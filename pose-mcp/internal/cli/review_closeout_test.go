@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
 )
@@ -1298,6 +1299,11 @@ delivers: contract:my-contract
 
 	headRaw, _ := gitOutputBounded(root, 1024, "rev-parse", "HEAD")
 	featureSha := strings.TrimSpace(string(headRaw))
+	// The component map is governance, so it is committed before the record:
+	// only derived records may follow the subject head.
+	publishReviewCLIIndexFixture(t, root)
+	artifactGit(t, root, "add", "-A", "--", ".pose/indexes")
+	artifactGit(t, root, "commit", "-q", "--allow-empty", "-m", "chore: index the components")
 	writeCloseoutCLIFile(t, root, ".pose/results/current.json", fmt.Sprintf(`{
   "schema_version": 1,
   "git_head": %q,
@@ -1316,7 +1322,12 @@ delivers: contract:my-contract
 		t.Fatalf("artifact-check: code=%d out=%s err=%s", code, acOut.String(), acErr.String())
 	}
 	publishReviewCLIIndexFixture(t, root)
-	artifactGit(t, root, "add", "-A", "--", ".pose/indexes")
+	// The index commit also rewrites the attributed record, a derived record
+	// the materialization check must leave out at the checkout head.
+	if raw, err := os.ReadFile(filepath.Join(root, ".pose/results/current.json")); err == nil {
+		writeCloseoutCLIFile(t, root, ".pose/results/current.json", string(raw)+"\n")
+	}
+	artifactGit(t, root, "add", "-A", "--", ".pose/indexes", ".pose/results")
 	artifactGit(t, root, "commit", "-q", "--allow-empty", "-m", "chore: index the matrix")
 	indexRaw, _ := gitOutputBounded(root, 1024, "rev-parse", "HEAD")
 	indexSha := strings.TrimSpace(string(indexRaw))
@@ -1332,10 +1343,58 @@ delivers: contract:my-contract
 		t.Fatalf("subject head %s checkout head %s, want %s and %s", bundle.Payload.Subject.Head, bundle.Payload.Subject.CheckoutHead, recordSha, indexSha)
 	}
 	// The dispatch makes its sealed checkout at that commit (R2).
-	writeReviewers(t, root, map[string]posemodel.ReviewerAdapter{"fake": {Command: []string{"sh", "-c", "printf 'decision: approved\\n'"}, Vendor: "fixture", Model: "fixture"}})
-	plan, err := (posemodel.Store{Root: root}).PlanReviewDispatch(bundle.BundleID, "review", "", "fake", "check the checkout commit")
+	// A run of it is made, interrupted and resumed at that commit, and its
+	// records still govern (review round 1, N4).
+	writeReviewers(t, root, map[string]posemodel.ReviewerAdapter{"fake": {
+		Command: []string{"sh", "-c", "pwd > \"$1\"; printf 'session: fixture-private-session\\n'; exit 75", "sh", filepath.Join(t.TempDir(), "pwd")},
+		Vendor:  "fixture", Model: "fixture",
+		Limit:   &posemodel.ReviewerLimit{ExitCodes: []int{75}},
+		Session: &posemodel.ReviewerSession{Pattern: `session: (\S+)`},
+		Resume:  &posemodel.ReviewerResume{Command: []string{"sh", "-c", "printf 'decision: approved\\n'", "sh", "{session}"}},
+	}})
+	store := posemodel.Store{Root: root}
+	plan, err := store.PlanReviewDispatch(bundle.BundleID, "review", "", "fake", "check the checkout commit")
 	if err != nil || plan.SealedCommit != indexSha {
 		t.Fatalf("the dispatch's sealed commit is %q (%v), want %s", plan.SealedCommit, err, indexSha)
+	}
+	first, _ := store.RunReviewDispatch(plan, time.Now)
+	if first.Status != posemodel.ReviewRunInterrupted || first.SealedCommit != indexSha {
+		t.Fatalf("the first run: status=%s sealed=%s failure=%s", first.Status, first.SealedCommit, first.Failure)
+	}
+	resume, err := store.PlanReviewResume(first.RunID)
+	if err != nil {
+		t.Fatalf("a run of a bundle with a checkout head cannot be resumed: %v", err)
+	}
+	second, err := store.RunReviewDispatch(resume, time.Now)
+	if err != nil || second.Status != posemodel.ReviewRunCompleted || second.SealedCommit != indexSha {
+		t.Fatalf("the resumed run: %v status=%s sealed=%s failure=%s", err, second.Status, second.SealedCommit, second.Failure)
+	}
+	recorded, err := store.LoadProvenanceReviewRun(second.RunID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if why := store.ReviewRunStillGoverns(recorded); why != "" {
+		t.Fatalf("the resumed run no longer governs: %s", why)
+	}
+	// An edited checkout head off the subject's line is refused where it is
+	// used (review round 1, N6).
+	artifactGit(t, root, "checkout", "-q", "-b", "edited", recordSha)
+	writeCloseoutCLIFile(t, root, "internal/mypkg/extra.go", "package mypkg\n")
+	artifactGit(t, root, "add", "--", "internal/mypkg/extra.go")
+	artifactGit(t, root, "commit", "-q", "-m", "an extra source file")
+	editedRaw, _ := gitOutputBounded(root, 1024, "rev-parse", "HEAD")
+	edited := strings.TrimSpace(string(editedRaw))
+	artifactGit(t, root, "checkout", "-q", "-")
+	bundlePath := filepath.Join(root, ".pose/review-bundles", bundle.BundleID+".json")
+	raw, err := os.ReadFile(bundlePath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(bundlePath, []byte(strings.Replace(string(raw), indexSha, edited, 1)), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.PlanReviewDispatch(bundle.BundleID, "review", "", "fake", "an edited checkout head"); err == nil || !strings.Contains(err.Error(), "checkout head") {
+		t.Fatalf("an edited checkout head was used: %v", err)
 	}
 	// The checkout made at that commit attributes the record's evidence.
 	wt := filepath.Join(t.TempDir(), "sealed")

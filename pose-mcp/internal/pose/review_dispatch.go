@@ -562,6 +562,12 @@ func (s Store) PlanReviewDispatch(target, kind, notes, adapter string, reason ..
 	if commit == "" || RawHistoryGit(s.Root, "cat-file", "-e", commit+"^{commit}").Run() != nil {
 		return DispatchPlan{}, fmt.Errorf("pose: the bundle's sealed commit %q is not in this repository", commit)
 	}
+	// The checkout head is not sealed: where it is used, it must still be a
+	// descendant of the subject head across derived records only (review
+	// round 1, N6).
+	if why := checkoutHeadRefusal(s.Root, bundle); why != "" {
+		return DispatchPlan{}, fmt.Errorf("pose: %s", why)
+	}
 	origin, err := dispatchWorktreeIdentity(s.Root)
 	if err != nil {
 		return DispatchPlan{}, err
@@ -1477,7 +1483,7 @@ func (s Store) checkDispatchOrigin(plan DispatchPlan) error {
 	if err := verifyBundleMaterialization(s.Root, plan.Bundle); err != nil {
 		return err
 	}
-	if mismatch := sourceMaterializationDiffers(s.Root, plan.SealedCommit, materialEntriesAt(plan.Bundle)); mismatch != "" {
+	if mismatch := sourceMaterializationDiffers(s.Root, plan.SealedCommit, materialEntriesAt(s.Root, plan.Bundle)); mismatch != "" {
 		return fmt.Errorf("source materialization differs: %s", mismatch)
 	}
 	if reason := s.dispatchNoLongerGoverns(plan); reason != "" {
@@ -1787,7 +1793,7 @@ func (s Store) dispatchNoLongerGoverns(plan DispatchPlan) string {
 			return "stale: the revision of the source could not be read: " + headErr.Error()
 		}
 	}
-	if mismatch := sourceMaterializationDiffers(s.Root, plan.SealedCommit, materialEntriesAt(plan.Bundle)); mismatch != "" {
+	if mismatch := sourceMaterializationDiffers(s.Root, plan.SealedCommit, materialEntriesAt(s.Root, plan.Bundle)); mismatch != "" {
 		return "stale: the source file " + mismatch + " differs from what the sealed commit records"
 	}
 	return ""
@@ -2312,16 +2318,39 @@ func (s Store) awaitContinuationClaim(ctx context.Context, prior ReviewRun) (*Re
 	return nil, nil
 }
 
+// checkoutHeadRefusal says why a bundle's checkout head cannot be used, or
+// "" when it can (or there is none).
+func checkoutHeadRefusal(root string, b ReviewBundle) string {
+	checkout := b.Payload.Subject.CheckoutHead
+	if checkout == "" {
+		return ""
+	}
+	scope, err := ParseScopeRef(b.Payload.Scope.Ref)
+	if err != nil {
+		return "the bundle's scope cannot be read: " + err.Error()
+	}
+	if _, ok := checkoutHeadChanges(root, b.Payload.Subject.Head, checkout, scope, b.Payload.Plan.Components); !ok {
+		return "the bundle's checkout head " + checkout + " is not its subject head followed by derived records only"
+	}
+	return ""
+}
+
 // materialEntriesAt is the subject entries the checkout commit must hold as
-// sealed: at a checkout head past the subject head, the administrative
-// records the commits after it changed are left out (R1).
-func materialEntriesAt(b ReviewBundle) []ReviewBundleSubjectEntry {
+// sealed: at a checkout head past the subject head, the entries the commits
+// after it changed are left out, and only those (review round 1, N3).
+func materialEntriesAt(root string, b ReviewBundle) []ReviewBundleSubjectEntry {
 	if b.Payload.Subject.CheckoutHead == "" {
 		return b.Payload.Subject.Entries
 	}
+	scope, _ := ParseScopeRef(b.Payload.Scope.Ref)
+	changed, _ := checkoutHeadChanges(root, b.Payload.Subject.Head, b.Payload.Subject.CheckoutHead, scope, b.Payload.Plan.Components)
+	moved := map[string]bool{}
+	for _, p := range changed {
+		moved[p] = true
+	}
 	out := make([]ReviewBundleSubjectEntry, 0, len(b.Payload.Subject.Entries))
 	for _, e := range b.Payload.Subject.Entries {
-		if !IsAdministrativePath(reviewBundleEntryPath(e)) {
+		if !moved[reviewBundleEntryPath(e)] {
 			out = append(out, e)
 		}
 	}

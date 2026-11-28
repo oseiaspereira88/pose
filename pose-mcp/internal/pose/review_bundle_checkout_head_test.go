@@ -37,27 +37,81 @@ func TestOnlyAdministrativeCommitsMoveTheCheckoutHead(t *testing.T) {
 	git("add", "-A")
 	git("commit", "-q", "-m", "a")
 	subject := head()
-	if got := administrativeCheckoutHead(root, subject); got != "" {
+	if got := administrativeCheckoutHead(root, subject, ScopeRef{Kind: "spec", Slug: "x"}, nil); got != "" {
 		t.Fatalf("no commit after the subject: %q", got)
 	}
 	write(".pose/indexes/delivery-integrity.json")
 	git("add", "-A")
 	git("commit", "-q", "-m", "index")
-	if got := administrativeCheckoutHead(root, subject); got != head() {
+	if got := administrativeCheckoutHead(root, subject, ScopeRef{Kind: "spec", Slug: "x"}, nil); got != head() {
 		t.Fatalf("an index commit after the subject: %q, want %s", got, head())
 	}
 	write("src/b.go")
 	git("add", "-A")
 	git("commit", "-q", "-m", "b")
-	if got := administrativeCheckoutHead(root, subject); got != "" {
+	if got := administrativeCheckoutHead(root, subject, ScopeRef{Kind: "spec", Slug: "x"}, nil); got != "" {
 		t.Fatalf("a material change after the subject moved the checkout head: %q", got)
 	}
+	scope := ScopeRef{Kind: "spec", Slug: "x"}
+	// Review round 1, N1, N2: a link or a gitlink under an administrative
+	// directory, and authored governance such as a review profile or the
+	// module metadata, are material; a HEAD off the subject's line is not its
+	// descendant.
+	for _, c := range []struct {
+		name string
+		make func()
+	}{
+		{"a link", func() {
+			if err := os.MkdirAll(filepath.Join(root, ".pose/results"), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.Symlink("/etc/hostname", filepath.Join(root, ".pose/results/x.json")); err != nil {
+				t.Fatal(err)
+			}
+		}},
+		{"a review profile", func() { write(".pose/review-profiles/p.json") }},
+		{"the module metadata", func() { write(".pose/indexes/module-metadata.json") }},
+	} {
+		git("checkout", "-q", "-B", "case", subject)
+		c.make()
+		git("add", "-A")
+		git("commit", "-q", "-m", c.name)
+		if got := administrativeCheckoutHead(root, subject, scope, nil); got != "" {
+			t.Fatalf("%s moved the checkout head: %q", c.name, got)
+		}
+	}
+	git("checkout", "-q", "-B", "side", subject+"~0")
+	write(".pose/indexes/delivery-integrity.json")
+	git("add", "-A")
+	git("commit", "-q", "-m", "index")
+	index := head()
+	git("checkout", "-q", "-B", "other", subject)
+	write(".pose/indexes/spec-graph.json")
+	git("add", "-A")
+	git("commit", "-q", "-m", "other index")
+	if _, ok := checkoutHeadChanges(root, index, head(), scope, nil); ok {
+		t.Fatal("a commit off the subject's line was taken for its descendant")
+	}
+	// N3: only the entries the later commits changed leave the check.
 	b := ReviewBundle{}
+	b.Payload.Scope.Ref = "spec:x"
 	b.Payload.Subject.Head = subject
-	b.Payload.Subject.CheckoutHead = "c"
-	b.Payload.Subject.Entries = []ReviewBundleSubjectEntry{{Path: "src/a.go"}, {Path: ".pose/indexes/delivery-integrity.json"}}
-	if got := materialEntriesAt(b); len(got) != 1 || got[0].Path != "src/a.go" || b.CheckoutCommit() != "c" {
+	b.Payload.Subject.CheckoutHead = index
+	b.Payload.Subject.Entries = []ReviewBundleSubjectEntry{{Path: "src/a.go"}, {Path: ".pose/indexes/delivery-integrity.json"}, {Path: ".pose/indexes/releases.json"}}
+	got := materialEntriesAt(root, b)
+	if len(got) != 2 || got[0].Path != "src/a.go" || got[1].Path != ".pose/indexes/releases.json" || b.CheckoutCommit() != index {
 		t.Fatalf("entries at the checkout head: %+v", got)
+	}
+	if why := checkoutHeadRefusal(root, b); why != "" {
+		t.Fatalf("a valid checkout head was refused: %s", why)
+	}
+	git("checkout", "-q", "-B", "edited", subject)
+	write("src/extra.go")
+	git("add", "-A")
+	git("commit", "-q", "-m", "extra source")
+	b.Payload.Subject.CheckoutHead = head()
+	if why := checkoutHeadRefusal(root, b); why == "" {
+		t.Fatal("an edited checkout head off the subject's line was used")
 	}
 }
 

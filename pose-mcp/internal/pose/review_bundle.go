@@ -901,7 +901,7 @@ func (s Store) reviewBundleSubject(scope ScopeRef, components []ReviewPlanCompon
 	subject.TreeDigest = digestBytes(treeRaw)
 	subject.ImplementationDigest = reviewImplementationDigest(subject)
 	subject.Attribution = reviewBundleAttribution(s.fsys(), s.Root, sets, allowedSpecs, subject.Entries)
-	subject.CheckoutHead = administrativeCheckoutHead(s.Root, subject.Head)
+	subject.CheckoutHead = administrativeCheckoutHead(s.Root, subject.Head, scope, components)
 	return subject, sortedBundleInputs(excluded), blockers, nil
 }
 
@@ -4992,10 +4992,9 @@ func (b ReviewBundle) CheckoutCommit() string {
 }
 
 // administrativeCheckoutHead returns the repository's HEAD when it descends
-// from head and every path changed between them is a derived administrative
-// record, and "" otherwise (spec pose-review-subject-includes-its-index R1,
-// R3).
-func administrativeCheckoutHead(root, head string) string {
+// from head and every entry changed between them is a derived record, and ""
+// otherwise (spec pose-review-subject-includes-its-index R1, R3).
+func administrativeCheckoutHead(root, head string, scope ScopeRef, components []ReviewPlanComponent) string {
 	if head == "" || !hasGitMetadata(root) {
 		return ""
 	}
@@ -5007,25 +5006,50 @@ func administrativeCheckoutHead(root, head string) string {
 	if current == "" || current == head {
 		return ""
 	}
-	if gitCommand("-C", root, "merge-base", "--is-ancestor", head, current).Run() != nil {
-		return ""
-	}
-	names, err := gitCommand("-C", root, "-c", "diff.relative=false", "diff", "--name-only", "-z", "--no-renames", head, current, "--").Output()
-	if err != nil {
-		return ""
-	}
-	changed := false
-	for _, name := range strings.Split(string(names), "\x00") {
-		if name == "" {
-			continue
-		}
-		if !IsAdministrativePath(name) {
-			return ""
-		}
-		changed = true
-	}
-	if !changed {
+	if _, ok := checkoutHeadChanges(root, head, current, scope, components); !ok {
 		return ""
 	}
 	return current
+}
+
+// checkoutHeadChanges returns the paths changed between head and checkout
+// when checkout descends from head and every change is a derived record: a
+// regular file (no link, no gitlink, on either side; review round 1, N1) at an
+// administrative path that the review classifies as derived evidence or a
+// derived index, never authored governance such as a review profile or the
+// module metadata (N2). ok is false otherwise.
+func checkoutHeadChanges(root, head, checkout string, scope ScopeRef, components []ReviewPlanComponent) ([]string, bool) {
+	if gitCommand("-C", root, "merge-base", "--is-ancestor", head, checkout).Run() != nil {
+		return nil, false
+	}
+	raw, err := gitCommand("-C", root, "-c", "diff.relative=false", "diff", "--raw", "-z", "--no-renames", "--no-abbrev", head, checkout, "--").Output()
+	if err != nil {
+		return nil, false
+	}
+	fields := strings.Split(string(raw), "\x00")
+	var paths []string
+	for i := 0; i+1 < len(fields); i += 2 {
+		meta, name := fields[i], fields[i+1]
+		if meta == "" {
+			break
+		}
+		parts := strings.Fields(strings.TrimPrefix(meta, ":"))
+		if len(parts) < 2 || !regularOrAbsentMode(parts[0]) || !regularOrAbsentMode(parts[1]) {
+			return nil, false
+		}
+		if !IsAdministrativePath(name) {
+			return nil, false
+		}
+		if class, _ := reviewBundlePathClass(name, scope, components); class != "derived-evidence" && class != "derived-index" {
+			return nil, false
+		}
+		paths = append(paths, name)
+	}
+	return paths, len(paths) > 0
+}
+
+// regularOrAbsentMode reports whether a git mode is a regular file or no
+// entry at all.
+func regularOrAbsentMode(mode string) bool {
+	return mode == "100644" || mode == "100755" || mode == "000000"
 }
