@@ -1,0 +1,230 @@
+{
+  "run": {
+    "run_id": "rrn-c3719fe9be39c1b6",
+    "proof_id": "rrp-e1e7a9effb3deafb9d22937057733ed8e3ef4fc5070dc3501cfea8de4d98d952"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-4408f4611afa1a51",
+  "bundle_id": "rvb-38be7abe43a77997",
+  "bundle_digest": "sha256:38be7abe43a77997087c84da288dfbeffd40ebf371bb5d2ddc7c79f3e60a5688",
+  "reviewer": "agent:anthropic/claude-sonnet-5-5",
+  "decision": "approved",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Examined the assumptions behind D1: that the tree diff sees every changed entry (now pinned and probed), that path classes separate derived from authored files (tested), and that unsealed values can be trusted only after re-checking. The subject head remains unsealed as before this change, so the dispatch re-check bounds the checkout head relative to it; editing both needs write access to the bundle. L1 states the accepted unverified paths."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "The change adds read-only Git calls and no shared mutable state; the end-to-end test interrupts and resumes a run at the checkout head."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-provenance-integration",
+      "rationale": "checkout_head is additive, omitted when empty, in the schema and outside the digest; CheckoutCommit falls back to head."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Git failures omit the checkout head, and an unusable stored value is refused at dispatch with a named reason."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-continuity-integration",
+      "rationale": "Dispatch, origin check, record stands, resume, handoff and provenance compare with CheckoutCommit; a handoff probe at the checkout head also passed."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "The dispatch refusal names the checkout head and the reason; the silent omission at seal is the tracked low follow-up N13."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Examined the fallback paths: a bundle without checkout_head skips the refusal and the filter and compares with head as before. Older engines refuse the new field, which the manual and spec state."
+    },
+    {
+      "id": "correctness",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Focused tests, including the link cases, passed here, and negative probes for hidden gitlinks kept the old head."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "The cause is a checkout at the record commit whose index predates the record. D1 (R1, R2) moves only the checkout to the commit holding the index across derived regular files, and R3 keeps the old head otherwise. The design assessment reports no structural deltas."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "N12"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N13"
+    },
+    {
+      "id": "requirements",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "R1 to R4 are covered by the two named tests, which passed here."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "The changed files match the spec's artifact list; the round 3 diff leaves attribution and the material digest untouched, as the non-goals require, and the deferred warning is recorded as a follow-up."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Only regular files in derived classes under a descendant commit move the checkout, configuration no longer hides gitlinks, and the unsealed value is re-checked before use. The unchanged unsealed subject head is the remaining pre-existing boundary."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "One optional field, one predicate shared by seal and dispatch and reuse of existing path classes is a small sufficient change. It would stop holding if a derived class came to carry authored content or the predicate missed a changed entry."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-subject-includes-its-index --strict",
+      "rationale": "Exit 0."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-9adf79568b84e2aa",
+      "rationale": "Ran; status observed, no deltas."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-provenance-integration",
+      "rationale": "Ran with --no-persist; the output tail showed a medium gap about an unobserved HTTP /mcp consumer, which this change does not touch."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Ran; the scan reports itself incomplete for two older spec files."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Ran and exited 1; it cannot pass before this review is recorded and the lifecycle completes."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Ran and exited 1; there is no review record before this conclusion."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-continuity-integration",
+      "rationale": "Exit 0 with zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Not rerun in this run because of the time budget; this rests solely on the sealed result. Focused tests and go vet were run here."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Not rerun in this run because of the time budget; this rests solely on the sealed result. Focused tests and go vet were run here."
+    }
+  ],
+  "evidence_refs": [
+    "N12",
+    "N13",
+    "delegated-run:rrn-c3719fe9be39c1b6",
+    "integration:pose-mcp/go/delegated-run-continuity-integration",
+    "integration:pose-mcp/go/delegated-run-provenance-integration",
+    "unit:pose-mcp/go/test"
+  ],
+  "findings": [
+    {
+      "id": "N11",
+      "severity": "low",
+      "evidence": "file:.pose/specs/2026-11-23-pose-review-subject-includes-its-index.md:73",
+      "action": "Inside L1 because it is the untested handoff comparison L1 names. L1's stated obstacle for the first check, a provenance policy and an issuer key, does not apply to the handoff: swapping the resume in the end-to-end test for a handoff to a second adapter passes, and fails when delegation_handoff.go:313 compares with the subject head. The behaviour is correct and a test is cheap to add.",
+      "disposition": "within-limit",
+      "rationale": "Inside L1 because it is the untested handoff comparison L1 names. L1's stated obstacle for the first check, a provenance policy and an issuer key, does not apply to the handoff: swapping the resume in the end-to-end test for a handoff to a second adapter passes, and fails when delegation_handoff.go:313 compares with the subject head. The behaviour is correct and a test is cheap to add.",
+      "limit": "L1"
+    },
+    {
+      "id": "N12",
+      "severity": "low",
+      "evidence": "file:.pose/specs/2026-11-23-pose-review-subject-includes-its-index.md:76",
+      "action": "Align the API wording and the field comment with the tree comparison, and add an empty-commit case or name it in the coverage record.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Record wording lags the code. The spec's API section and the CheckoutHead comment (review_bundle.go:97) still say every commit after head changes only derived records, while the engine compares the two end trees, as the manual now says. The round 2 coverage correction names three untested paths, but the empty-diff condition (len(paths) \u003e 0) can also be removed with both new tests passing.",
+      "review_by": "2026-12-28"
+    },
+    {
+      "id": "N13",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_bundle.go:904",
+      "action": "Report the first path that kept the checkout head from following the sealing head as a bundle warning.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Carries R2-N10: when the sealing head cannot be followed, checkout_head is omitted and, by code reading, no bundle warning names the disqualifying path. The previous head is kept, so this fails closed. The spec tracks it as an open follow-up.",
+      "review_by": "2026-12-28"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:38be7abe43a77997087c84da288dfbeffd40ebf371bb5d2ddc7c79f3e60a5688",
+    "principal": "agent:anthropic/claude-sonnet-5-5",
+    "role": "agent",
+    "review_execution": "rrn-c3719fe9be39c1b6",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:344ac5868944c155772d60a95ef6ff20644580a642e772ad5c92c29428464ff8",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-11-28T20:58:15Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-38be7abe43a77997",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "Gf9fiSsOL0bxGeyEH3eaoKdTMrN47oZom+AIGE2AdPOlgYa7JaBj7skBcBnSHzdYynffR3rAPXeMhG22artmBw=="
+  },
+  "attested_at": "2026-11-28T20:58:15Z",
+  "path": ".pose/review-attestations/rva-4408f4611afa1a51.json"
+}
