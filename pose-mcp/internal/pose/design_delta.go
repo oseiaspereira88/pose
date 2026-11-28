@@ -332,6 +332,10 @@ func canonicalDesignDeltaSubject(subject ReviewBundleSubject) ReviewBundleSubjec
 	// or rebase must not create a new structural projection when the sealed
 	// patch/tree manifest is unchanged.
 	copy.Base, copy.Head = "", ""
+	// The checkout head moves with every later derived record, and is kept
+	// out of the bundle digest for that reason (spec
+	// pose-review-subject-includes-its-index).
+	copy.CheckoutHead = ""
 	copy.Entries = append([]ReviewBundleSubjectEntry{}, subject.Entries...)
 	sort.Slice(copy.Entries, func(i, j int) bool {
 		return designDeltaEntryKey(copy.Entries[i]) < designDeltaEntryKey(copy.Entries[j])
