@@ -1,0 +1,242 @@
+{
+  "run": {
+    "run_id": "rrn-ef6fae4e7c67316a",
+    "proof_id": "rrp-713ef379ed85201d9264e4a1074bfdea26f0603c7f309f2042bd344f047380b8"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-3bb51b6cf6d0a81d",
+  "bundle_id": "rvb-19cafe380d73d02e",
+  "bundle_digest": "sha256:19cafe380d73d02e019b4b62abc7346733a9047ea1eae9fc487b86a6c9f363f3",
+  "reviewer": "agent:anthropic/claude-sonnet-5-5",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "N2"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "The change adds read-only Git calls during preparation and no shared mutable state, goroutine or lifecycle step."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-provenance-integration",
+      "rationale": "checkout_head is additive, omitted when empty, added to the schema and cleared from the digest; CheckoutCommit falls back to head. A full probe run with a checkout head completed, and its persisted record stood and governed."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Each Git failure in administrativeCheckoutHead returns no checkout head, which keeps the previous behaviour; dispatch still checks that the commit exists. Mode and provenance gaps are N1 and N6."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-continuity-integration",
+      "rationale": "A search of Subject.Head and SealedCommit users shows dispatch, origin check, record stands, resume, handoff and provenance compare with CheckoutCommit; federated eligibility and the prior-round text keep the subject head."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Existing dispatch and stale messages are unchanged and checkout_head is visible in the bundle. By code reading, a Git failure silently falls back to head, leaving the existing checkout checks to report any problem."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Examined digest canonicalisation, the schema, CheckoutCommit and materialEntriesAt: a bundle without checkout_head compares with head and checks all entries as before. Older engines would refuse a newer bundle carrying the field (strict decoding), noted in N5; the spec's compatibility requirement covers earlier records, which keep their meaning."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "The cause is a checkout at the record commit whose index predates the record. Under D1 (R1, R2) the checkout follows to the index commit, and the CLI test checks that the missing-evidence blocker is gone there. The design delta reports no structural facts. The predicate's gaps are N1 and N2."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "N5"
+    },
+    {
+      "id": "operability",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "No new operator step or error is introduced. A probe that sealed before and after the index commit got a new bundle with the checkout head on reseal."
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N4"
+    },
+    {
+      "id": "scope",
+      "disposition": "finding",
+      "evidence": "N3"
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "One optional field, one predicate and one accessor reusing the existing closed list is a small sufficient change; moving the subject head itself would alter attribution, a non-goal. The choice stops holding if the list admits non-derived content, which N1 and N2 show must be filtered."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-subject-includes-its-index --strict",
+      "rationale": "Exit 0; the excerpts read showed repository-wide orphan warnings."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-bf81da82c02a5f30",
+      "rationale": "Ran; status observed, no deltas."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-provenance-integration",
+      "rationale": "Ran with --no-persist; the output tail showed a medium gap about an unobserved HTTP /mcp consumer, which this change does not touch."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Ran; the scan reports itself incomplete for two older spec files."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Ran; it cannot pass before an approving review and lifecycle completion."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Ran; there is no review record before this conclusion."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-continuity-integration",
+      "rationale": "Exit 0."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Not rerun in this run because of the time budget; this rests solely on the sealed result. Only focused tests were run here."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Not rerun in this run because of the time budget; this rests solely on the sealed result. Only focused tests were run here."
+    }
+  ],
+  "evidence_refs": [
+    "N1",
+    "N2",
+    "N3",
+    "N4",
+    "N5",
+    "delegated-run:rrn-ef6fae4e7c67316a",
+    "integration:pose-mcp/go/delegated-run-continuity-integration",
+    "integration:pose-mcp/go/delegated-run-provenance-integration",
+    "unit:pose-mcp/go/test"
+  ],
+  "findings": [
+    {
+      "id": "N1",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_bundle.go:5022",
+      "action": "administrativeCheckoutHead judges later changes by path name only (diff --name-only). A symlink or gitlink committed under an administrative directory after the subject head (for example .pose/results/x.json pointing outside the tree) moves the checkout head. The engine's material-binding rule treats a non-regular entry there as material (material_binding.go:126), so R3 and the spec constraint are broken. Reproduced for symlink and gitlink. Check the modes of both sides of each changed entry and add a negative test.",
+      "disposition": "open"
+    },
+    {
+      "id": "N2",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_bundle.go:5022",
+      "action": "IsAdministrativePath admits authored governance as an administrative record: its .pose/review-*/ rule matches .pose/review-profiles/*.json, and .pose/indexes/module-metadata.json and task-map.json also match, although reviewBundlePathClass classifies all of these as governance review subject (review_bundle.go:1233 and 1282). An unattributed commit changing one after the subject head moves the checkout head into the sealed checkout (reproduced for a profile and module-metadata). D1 and the constraint allow only derived records; exclude governance-classified paths here and test it.",
+      "disposition": "open"
+    },
+    {
+      "id": "N3",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:2324",
+      "action": "materialEntriesAt drops every administrative subject entry once checkout_head is set, not only the entries the later commits changed as D1 and the execution log state. Unchanged entries such as an attributed review profile lose the mode and link comparison, and a rename into an administrative path also loses the absence check of its old material path.",
+      "disposition": "open"
+    },
+    {
+      "id": "N4",
+      "severity": "medium",
+      "evidence": "file:.pose/specs/2026-11-23-pose-review-subject-includes-its-index.md:105",
+      "action": "The claim that the two new tests fail with each guard mutated out is false. With the record-stands, dispatch-origin, source-materialization, resume, handoff and provenance changes all reverted to the subject head, both tests still pass; they also pass with the merge-base ancestry guard disabled. Neither new test runs, resumes, hands off or verifies a run of a bundle with a checkout head, nor covers a HEAD that does not descend from the subject head. Add those tests or correct the record.",
+      "disposition": "open"
+    },
+    {
+      "id": "N5",
+      "severity": "low",
+      "evidence": "file:.pose/specs/2026-11-23-pose-review-subject-includes-its-index.md:52",
+      "action": "The technical plan names the manual and its embedded copy as affected, but the change modifies neither POSE.md, its pt-BR locale nor the scaffold copies. A search of them found only the sealed commit wording, nothing saying it can be a checkout_head past the subject head. An engine without the field would also refuse such a bundle through strict decoding (review_bundle.go:2396), which is undocumented.",
+      "disposition": "open"
+    },
+    {
+      "id": "N6",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:561",
+      "action": "checkout_head is outside the bundle digest and dispatch does not re-check that it descends from the subject head across administrative records only. After hand-editing it in a sealed bundle to an off-branch commit carrying an extra source file, the dispatch planned and completed at that commit. It needs write access to the bundle, and head is likewise unsealed, but the D1 invariant is cheap to verify where the value is consumed.",
+      "disposition": "open"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:19cafe380d73d02e019b4b62abc7346733a9047ea1eae9fc487b86a6c9f363f3",
+    "principal": "agent:anthropic/claude-sonnet-5-5",
+    "role": "agent",
+    "review_execution": "rrn-ef6fae4e7c67316a",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:344ac5868944c155772d60a95ef6ff20644580a642e772ad5c92c29428464ff8",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-11-28T18:41:10Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-19cafe380d73d02e",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "NFHiJ5d3vByjmKg3/sDWmedpvathY3yIPUeRJmsdDFySSwPkuHI4j53+MwiCsnddbEeAkyZqupTSVUYemaG8Cg=="
+  },
+  "attested_at": "2026-11-28T18:41:10Z",
+  "path": ".pose/review-attestations/rva-3bb51b6cf6d0a81d.json"
+}
