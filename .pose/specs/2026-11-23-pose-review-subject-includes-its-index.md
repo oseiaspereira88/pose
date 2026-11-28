@@ -70,7 +70,7 @@ Records and indexes written by earlier engines keep their meaning.
 - capability:review-subject-includes-its-index module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/delegate.go
 
 ### Accepted limits
-- L1: The signed run-proof check compares with the checkout commit as the others do, but no test signs a proof over such a bundle, and the materialization filter is a defence no current path reaches. Accepted because the first needs a provenance policy and an issuer key the review fixture lacks, and the change there is the same one-line comparison the dispatch, resume and governance tests prove; the second can only leave out entries that are not material.
+- L1: The signed run-proof check and the handoff check compare with the checkout commit as the others do, but no test signs a proof or hands off a run of such a bundle, and the materialization filter is a defence no current path reaches. Accepted because the first needs a provenance policy and an issuer key the review fixture lacks, and the change there is the same one-line comparison the dispatch, resume and governance tests prove; the second can only leave out entries that are not material.
 
 ### API/contract changes
 A review bundle subject may carry `checkout_head`: the commit its sealed checkout is made at, when every commit after `head` changes only derived administrative records. Runs record that commit as `sealed_commit`. It is advisory provenance, outside the bundle digest, as `head` is.
@@ -111,6 +111,7 @@ Each requirement gets a regression test shown failing before its code.
 ### Execution log
 - 2026-11-28: `administrativeCheckoutHead` sets `checkout_head` when HEAD descends from the subject head across administrative records only; `ReviewBundle.CheckoutCommit` is what the dispatch checks out, records as its sealed commit and compares in resume, handoff and provenance; `materialEntriesAt` leaves those records out of the materialization check. `TestTheSealedCheckoutIncludesTheIndexAfterTheRecord` (record with the trailer, index without: checkout head, dispatch commit, the checkout attributes the record) and `TestOnlyAdministrativeCommitsMoveTheCheckoutHead` fail with each guard mutated out.
 - 2026-11-28: review round 1 (rrn-ef6fae4e7c67316a) requested changes. N1: changed entries are read with their modes (`git diff --raw`): a link or gitlink on either side is material. N2: only paths the review classifies as derived evidence or a derived index may follow the subject head; the component map, review profiles and module metadata are governance. N3: only the changed entries leave the materialization check. N4: the end-to-end test now dispatches, interrupts, resumes and checks the run still governs, all at the checkout head, and the dispatch, resume and governance comparisons fail it mutated back to the subject head; the package test adds a link, governance files, an off-line HEAD and an edited checkout head. N5: the manual in both locales. N6: `checkoutHeadRefusal` re-checks the head where the dispatch uses it. L1 states the two paths no test reaches.
+- 2026-11-28: review round 2 (rrn-ddc663ff0884d1e6) requested changes. N7: the diff pins `diff.ignoreSubmodules=none` and `--ignore-submodules=none`; a gitlink that `.gitmodules` says to ignore, committed with an index file, no longer moves the head, and the test fails with the flags removed. N8: the package test adds a link replaced by a regular file (the old side's mode) and a derived path outside the administrative list, each failing its guard mutated out; L1 now also names the handoff comparison, and the earlier claim that every guard has a failing test is corrected here: the signed-proof and handoff comparisons and the materialization filter do not. N9: the manual says the two trees are compared and names review records among derived ones. N10 is a follow-up.
 
 ### Results summary
 The full `pose-mcp` suite passes; the canonical result is refreshed with `pose validate --carry`.
@@ -139,4 +140,4 @@ A bundle sealed after a record and its index commit makes its sealed checkout at
 L1 above.
 
 ### Follow-ups
-None.
+- [open] Name, as a bundle warning, the first path that kept the checkout head from following the sealing head (review round 2, N10). (owner:@pose-maintainers crit:low review:2026-12-28)

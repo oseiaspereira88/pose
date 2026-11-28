@@ -70,6 +70,8 @@ func TestOnlyAdministrativeCommitsMoveTheCheckoutHead(t *testing.T) {
 			}
 		}},
 		{"a review profile", func() { write(".pose/review-profiles/p.json") }},
+		// N8: a derived path outside the administrative list.
+		{"a derived path outside the list", func() { write(".pose/capabilities/history.jsonl") }},
 		{"the module metadata", func() { write(".pose/indexes/module-metadata.json") }},
 	} {
 		git("checkout", "-q", "-B", "case", subject)
@@ -79,6 +81,43 @@ func TestOnlyAdministrativeCommitsMoveTheCheckoutHead(t *testing.T) {
 		if got := administrativeCheckoutHead(root, subject, scope, nil); got != "" {
 			t.Fatalf("%s moved the checkout head: %q", c.name, got)
 		}
+	}
+	// Review round 2, N7: a gitlink that .gitmodules says to ignore is still
+	// seen when it changes after the subject head.
+	git("checkout", "-q", "-B", "modules", subject)
+	if err := os.WriteFile(filepath.Join(root, ".gitmodules"), []byte("[submodule \"mod\"]\n\tpath = mod\n\turl = ./mod\n\tignore = all\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	git("add", ".gitmodules")
+	git("commit", "-q", "-m", "modules")
+	withModules := head()
+	write(".pose/indexes/delivery-integrity.json")
+	git("add", ".pose/indexes/delivery-integrity.json")
+	git("update-index", "--add", "--cacheinfo", "160000,"+subject+",mod")
+	git("commit", "-q", "-m", "index and a hidden gitlink")
+	if got := administrativeCheckoutHead(root, withModules, scope, nil); got != "" {
+		t.Fatalf("a gitlink hidden by .gitmodules moved the checkout head: %q", got)
+	}
+	// N8: a link at the subject head replaced by a regular file is material
+	// too (the old side's mode).
+	git("checkout", "-q", "-B", "linked", subject)
+	if err := os.MkdirAll(filepath.Join(root, ".pose/results"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink("/etc/hostname", filepath.Join(root, ".pose/results/y.json")); err != nil {
+		t.Fatal(err)
+	}
+	git("add", "-A")
+	git("commit", "-q", "-m", "link")
+	linked := head()
+	if err := os.Remove(filepath.Join(root, ".pose/results/y.json")); err != nil {
+		t.Fatal(err)
+	}
+	write(".pose/results/y.json")
+	git("add", "-A")
+	git("commit", "-q", "-m", "regular")
+	if _, ok := checkoutHeadChanges(root, linked, head(), scope, nil); ok {
+		t.Fatal("a link replaced by a regular file was taken for a derived change")
 	}
 	git("checkout", "-q", "-B", "side", subject+"~0")
 	write(".pose/indexes/delivery-integrity.json")

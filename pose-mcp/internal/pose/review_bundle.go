@@ -5022,7 +5022,8 @@ func checkoutHeadChanges(root, head, checkout string, scope ScopeRef, components
 	if gitCommand("-C", root, "merge-base", "--is-ancestor", head, checkout).Run() != nil {
 		return nil, false
 	}
-	raw, err := gitCommand("-C", root, "-c", "diff.relative=false", "diff", "--raw", "-z", "--no-renames", "--no-abbrev", head, checkout, "--").Output()
+	// Configuration never hides a changed gitlink (review round 2, N7).
+	raw, err := gitCommand("-C", root, "-c", "diff.relative=false", "-c", "diff.ignoreSubmodules=none", "diff", "--raw", "-z", "--no-renames", "--no-abbrev", "--ignore-submodules=none", head, checkout, "--").Output()
 	if err != nil {
 		return nil, false
 	}
