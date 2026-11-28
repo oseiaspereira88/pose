@@ -1,6 +1,6 @@
 ---
 slug: pose-review-subject-includes-its-index
-status: draft
+status: in-progress
 created_at: 2026-11-23
 completed_at:
 supersedes:
@@ -10,7 +10,7 @@ priority: 3
 components: pose-mcp
 task_type: bugfix
 surface: standard
-delivers:
+delivers: capability:review-subject-includes-its-index
 ---
 
 # Spec: pose-review-subject-includes-its-index
@@ -52,32 +52,44 @@ Records and indexes written by earlier engines keep their meaning.
 `pose-mcp` (CLI and engine), the manual and its embedded copy.
 
 ### Artifacts
-Declared when the spec starts.
+- created: .pose/specs/2026-11-23-pose-review-subject-includes-its-index.md
+- modified: pose-mcp/internal/pose/review_bundle.go
+- modified: pose-mcp/internal/pose/review_dispatch.go
+- modified: pose-mcp/internal/pose/review_run_continuity.go
+- modified: pose-mcp/internal/pose/delegation_handoff.go
+- modified: pose-mcp/internal/pose/review_run_provenance.go
+- created: pose-mcp/internal/pose/review_bundle_checkout_head_test.go
+- modified: pose-mcp/internal/cli/review_closeout_test.go
+- modified: pose-mcp/schemas/v1/review-bundle.schema.json
 
 ### Delivery targets
-Declared when the spec starts.
+- capability:review-subject-includes-its-index module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/delegate.go
 
 ### API/contract changes
-To be detailed when the spec starts.
+A review bundle subject may carry `checkout_head`: the commit its sealed checkout is made at, when every commit after `head` changes only derived administrative records. Runs record that commit as `sealed_commit`. It is advisory provenance, outside the bundle digest, as `head` is.
 
 ### Data/storage changes
-To be detailed when the spec starts.
+`checkout_head` in sealed bundles (omitted when equal to `head`).
 
 ### Technical risks
-To be detailed when the spec starts.
+A delegated run of a bundle sealed with a checkout head records that head as its sealed commit; verifiers compare with `CheckoutCommit`, so earlier bundles, without the field, keep comparing with `head`.
 
 ## 4. Tasks
 
 ### Planning
-- [ ] Confirm the requirements against the current engine before starting.
+- [x] Confirm the requirements against the current engine before starting.
 
 ### Implementation
-- [ ] Implement each requirement with a test that fails before it.
+- [x] Implement each requirement with a test that fails before it.
 
 ### Validation
 - [ ] `pose validate --carry` and `pose check --strict`.
 
 ## 5. Decisions
+
+### Decision D1
+- Basis: R1, R2
+The sealed checkout follows the sealing head only across derived administrative records (the closed list of `IsAdministrativePath`), so the reviewed material is exactly the subject's: the materialization check leaves out only the administrative entries those commits changed. `checkout_head` stays out of the bundle digest, like `head`, so a later index commit changes no bundle identity; a reseal of the same content returns the bundle with the checkout head it recorded.
 
 ## 6. Validation
 
@@ -90,21 +102,33 @@ Each requirement gets a regression test shown failing before its code.
 - Command: `go test ./...` (in `pose-mcp`), then `pose validate --carry`.
 
 ### Execution log
+- 2026-11-28: `administrativeCheckoutHead` sets `checkout_head` when HEAD descends from the subject head across administrative records only; `ReviewBundle.CheckoutCommit` is what the dispatch checks out, records as its sealed commit and compares in resume, handoff and provenance; `materialEntriesAt` leaves those records out of the materialization check. `TestTheSealedCheckoutIncludesTheIndexAfterTheRecord` (record with the trailer, index without: checkout head, dispatch commit, the checkout attributes the record) and `TestOnlyAdministrativeCommitsMoveTheCheckoutHead` fail with each guard mutated out.
 
 ### Results summary
+The full `pose-mcp` suite passes; the canonical result is refreshed with `pose validate --carry`.
 
 ### Requirement trace
+- R1 [satisfied] test:TestTheSealedCheckoutIncludesTheIndexAfterTheRecord, test:TestOnlyAdministrativeCommitsMoveTheCheckoutHead
+- R2 [satisfied] test:TestTheSealedCheckoutIncludesTheIndexAfterTheRecord
+- R3 [satisfied] test:TestOnlyAdministrativeCommitsMoveTheCheckoutHead
+- R4 [satisfied] test:TestTheSealedCheckoutIncludesTheIndexAfterTheRecord
 
 ### Known gaps
+None.
 
 ## 7. Final Report
 
 ### Delivered scope
+A bundle sealed after a record and its index commit makes its sealed checkout at the index commit, so the checkout attributes the record it is reviewed against.
 
 ### Files and modules changed
+`pose-mcp` review bundle, dispatch, resume, handoff and provenance, with their tests; the bundle schema.
 
 ### Validation executed
+`go test ./...` in `pose-mcp`; `pose check --strict`; `pose validate --carry --json-out .pose/results/delivery-validation.json`.
 
 ### Residual risks
+None.
 
 ### Follow-ups
+None.

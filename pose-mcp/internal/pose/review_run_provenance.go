@@ -780,7 +780,7 @@ func (s Store) runProofContextConflict(run ReviewRun) string {
 	if e != nil {
 		return e.Error()
 	}
-	if bundle.BundleDigest != run.BundleDigest || bundle.Payload.Scope.Ref != run.Scope || bundle.Payload.Subject.Head != run.SealedCommit {
+	if bundle.BundleDigest != run.BundleDigest || bundle.Payload.Scope.Ref != run.Scope || bundle.CheckoutCommit() != run.SealedCommit {
 		return "run names conflicting sealed inputs"
 	}
 	return s.dispatchNoLongerGoverns(DispatchPlan{Bundle: bundle, Brief: ReviewBrief{Scope: run.Scope}, SealedCommit: run.SealedCommit, PolicyDigest: run.PolicyDigest})

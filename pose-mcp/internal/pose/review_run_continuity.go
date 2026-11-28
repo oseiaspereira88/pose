@@ -395,7 +395,7 @@ func (s Store) PlanReviewResume(id string) (DispatchPlan, error) {
 	if e != nil {
 		return DispatchPlan{}, e
 	}
-	if brief.Digest != prior.BriefDigest || bundle.BundleDigest != prior.BundleDigest || bundle.Payload.Subject.Head != prior.SealedCommit {
+	if brief.Digest != prior.BriefDigest || bundle.BundleDigest != prior.BundleDigest || bundle.CheckoutCommit() != prior.SealedCommit {
 		return DispatchPlan{}, fmt.Errorf("resume bundle or brief digest changed")
 	}
 	origin, e := dispatchWorktreeIdentity(s.Root)

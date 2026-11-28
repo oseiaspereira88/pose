@@ -1200,6 +1200,155 @@ delivers: contract:my-contract
 	}
 }
 
+// Spec pose-review-subject-includes-its-index R1, R2, R4: a record committed
+// with the trailer and an index committed after it without one seal a subject
+// whose checkout head is the index commit, and the sealed checkout attributes
+// the record's evidence; R3: a material change after the subject keeps
+// today's head.
+func TestTheSealedCheckoutIncludesTheIndexAfterTheRecord(t *testing.T) {
+	root := t.TempDir()
+	writeCloseoutCLIFile(t, root, "pose-mcp/z_fixture_test.go", "package main\nimport \"testing\"\nfunc TestFixture(t *testing.T) {}\n")
+	artifactGit(t, root, "init", "-q")
+	artifactGit(t, root, "config", "user.email", "pose@example.invalid")
+	artifactGit(t, root, "config", "user.name", "POSE Tests")
+	// The trace cites test:TestFixture, and a traced test must exist (spec pose-trace-test-refs-resolve).
+	writeCloseoutCLIFile(t, root, "fixture_test.go", "package fixture\n\nfunc TestFixture(t *testing.T) {}\n")
+
+	writeCloseoutCLIFile(t, root, ".pose/policy/review.json", `{
+  "schema_version": 2,
+  "enabled": true,
+  "adopted_at": "2026-08-02",
+  "profiles": {"spec": "spec-closeout@2"},
+  "reviewer_independence": {"spec": "same-actor-separate-execution"},
+  "component_aware": true,
+  "component_aware_adopted_at": "2026-08-13",
+  "review_bundles": true,
+  "review_bundles_adopted_at": "2026-08-13",
+  "unmapped_component_behavior": "warning"
+}`)
+	writeCloseoutCLIFile(t, root, ".pose/review-profiles/spec-closeout.json", `{
+  "schema_version": 2,
+  "id": "spec-closeout",
+  "version": 2,
+  "scope": "spec",
+  "criteria": [
+    {"id": "correctness", "description": "reviewed", "evidence_classes": ["unit"]},
+    {"id": "delivery-verification", "description": "verified", "evidence_classes": ["build", "unit", "integration", "e2e"]}
+  ],
+  "tools": [
+    {"id": "review-check", "requiredness": "required", "criteria": ["correctness", "delivery-verification"]}
+  ]
+}`)
+	writeCloseoutCLIFile(t, root, ".pose/policy/artifacts.json", `{"schema_version":1,"enabled":true,"adopted_at":"2026-08-02","governed_roots":["cmd","internal"],"severities":{"action-mismatch":"error","undeclared":"error"}}`)
+	writeCloseoutCLIFile(t, root, ".pose/policy/delivery.json", `{"schema_version":1,"enabled":true,"adopted_at":"2026-08-02","results_path":".pose/results/current.json"}`)
+	writeCloseoutCLIFile(t, root, ".pose/indexes/validation-matrix.json", `{
+  "schema_version": 2,
+  "deliveryProfiles": {
+    "api-contract": {
+      "kind": "contract",
+      "required_evidence_classes": ["integration"]
+    }
+  }
+}`)
+	writeCloseoutCLIFile(t, root, ".pose/rules/security.md", "# Security\n")
+	writeCloseoutCLIFile(t, root, ".pose/rules/documentation-style.md", "# Docs\n")
+
+	// Single module Go repo with go.mod at root
+	writeCloseoutCLIFile(t, root, "go.mod", "module example.com/mycli\n\ngo 1.22\n")
+	writeCloseoutCLIFile(t, root, "README.md", "baseline\n")
+	writeCloseoutCLIFile(t, root, ".pose/specs/my-contract-spec.md", `---
+slug: my-contract-spec
+status: in-progress
+created_at: 2026-08-22
+completed_at:
+delivers: contract:my-contract
+---
+
+# Spec: My Contract Spec
+
+## 2. Requirements
+- R1: Root CLI works.
+
+## 3. Technical Plan
+
+### Artifacts
+- created: internal/mypkg/lib.go
+- created: cmd/myapp/main.go
+
+### Delivery targets
+- contract:my-contract module:internal/mypkg profile:api-contract entrypoint:cmd/myapp/main.go
+
+## 4. Tasks
+- [x] Implement contract and entrypoint.
+
+## 6. Validation
+
+### Requirement trace
+- R1 [satisfied] test:TestFixture
+`)
+	artifactGit(t, root, "add", "--", ".")
+	artifactGit(t, root, "commit", "-q", "-m", "baseline")
+
+	// Implement artifacts
+	writeCloseoutCLIFile(t, root, "internal/mypkg/lib.go", "package mypkg\nfunc Do() {}\n")
+	writeCloseoutCLIFile(t, root, "cmd/myapp/main.go", "package main\nfunc main() {}\n")
+
+	artifactGit(t, root, "add", "--", "internal/mypkg/lib.go", "cmd/myapp/main.go")
+	artifactGit(t, root, "commit", "-q", "-m", "feat: add mypkg and myapp", "-m", "POSE-Spec: my-contract-spec")
+
+	headRaw, _ := gitOutputBounded(root, 1024, "rev-parse", "HEAD")
+	featureSha := strings.TrimSpace(string(headRaw))
+	writeCloseoutCLIFile(t, root, ".pose/results/current.json", fmt.Sprintf(`{
+  "schema_version": 1,
+  "git_head": %q,
+  "generated_at": "2026-08-22T00:00:00Z",
+  "provenance_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+  "checks": [
+    {"id": "unit-root", "module": ".", "name": "go-unit", "evidence_class": "unit", "severity": "required", "outcome": "pass"}
+  ]
+}`, featureSha))
+	artifactGit(t, root, "add", "--", ".pose/results/current.json")
+	artifactGit(t, root, "commit", "-q", "-m", "chore: record the matrix", "-m", "POSE-Spec: my-contract-spec")
+	recordRaw, _ := gitOutputBounded(root, 1024, "rev-parse", "HEAD")
+	recordSha := strings.TrimSpace(string(recordRaw))
+	var acOut, acErr bytes.Buffer
+	if code := cmdArtifactCheck(root, []string{"--spec", "my-contract-spec", "--strict"}, &acOut, &acErr); code != 0 {
+		t.Fatalf("artifact-check: code=%d out=%s err=%s", code, acOut.String(), acErr.String())
+	}
+	publishReviewCLIIndexFixture(t, root)
+	artifactGit(t, root, "add", "-A", "--", ".pose/indexes")
+	artifactGit(t, root, "commit", "-q", "--allow-empty", "-m", "chore: index the matrix")
+	indexRaw, _ := gitOutputBounded(root, 1024, "rev-parse", "HEAD")
+	indexSha := strings.TrimSpace(string(indexRaw))
+	var out, errOut bytes.Buffer
+	if code := cmdReviewBundle(root, []string{"spec:my-contract-spec", "--seal"}, &out, &errOut); code != 0 {
+		t.Fatalf("seal: code=%d out=%s err=%s", code, out.String(), errOut.String())
+	}
+	bundle, err := (posemodel.Store{Root: root}).CurrentReviewBundle("spec:my-contract-spec")
+	if err != nil || bundle == nil {
+		t.Fatalf("no sealed bundle: %v", err)
+	}
+	if bundle.Payload.Subject.Head != recordSha || bundle.Payload.Subject.CheckoutHead != indexSha || bundle.CheckoutCommit() != indexSha {
+		t.Fatalf("subject head %s checkout head %s, want %s and %s", bundle.Payload.Subject.Head, bundle.Payload.Subject.CheckoutHead, recordSha, indexSha)
+	}
+	// The dispatch makes its sealed checkout at that commit (R2).
+	writeReviewers(t, root, map[string]posemodel.ReviewerAdapter{"fake": {Command: []string{"sh", "-c", "printf 'decision: approved\\n'"}, Vendor: "fixture", Model: "fixture"}})
+	plan, err := (posemodel.Store{Root: root}).PlanReviewDispatch(bundle.BundleID, "review", "", "fake", "check the checkout commit")
+	if err != nil || plan.SealedCommit != indexSha {
+		t.Fatalf("the dispatch's sealed commit is %q (%v), want %s", plan.SealedCommit, err, indexSha)
+	}
+	// The checkout made at that commit attributes the record's evidence.
+	wt := filepath.Join(t.TempDir(), "sealed")
+	artifactGit(t, root, "worktree", "add", "-q", "--detach", wt, bundle.CheckoutCommit())
+	prepared, err := (posemodel.Store{Root: wt}).PrepareReviewBundle("spec:my-contract-spec")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if blockers := strings.Join(prepared.Blockers, ";"); strings.Contains(blockers, "no passed structured validation evidence") {
+		t.Fatalf("the sealed checkout does not attribute the record: %s", blockers)
+	}
+}
+
 func TestReviewVerifyScopeIsolationFromUnrelatedCorruptedBundle(t *testing.T) {
 	root := t.TempDir()
 	writeCloseoutCLIFile(t, root, "pose-mcp/z_fixture_test.go", "package main\nimport \"testing\"\nfunc TestFixture(t *testing.T) {}\n")

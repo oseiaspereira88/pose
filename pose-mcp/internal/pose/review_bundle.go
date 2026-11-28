@@ -93,6 +93,12 @@ type ReviewBundleSubject struct {
 	ChangeSets []string `json:"change_sets"`
 	Base       string   `json:"base,omitempty"`
 	Head       string   `json:"head,omitempty"`
+	// CheckoutHead is the commit the sealed checkout is made at when it
+	// differs from Head: the sealing head, when every commit after Head
+	// changes only derived administrative records, such as the index that
+	// records the validation the bundle is reviewed against (spec
+	// pose-review-subject-includes-its-index R1).
+	CheckoutHead string `json:"checkout_head,omitempty"`
 	// ImplementationDigest identifies the implementation content alone: the
 	// attributed change sets, the range they resolve to and the ordered
 	// manifest of entries. It is computed from the subject and nothing else.
@@ -895,6 +901,7 @@ func (s Store) reviewBundleSubject(scope ScopeRef, components []ReviewPlanCompon
 	subject.TreeDigest = digestBytes(treeRaw)
 	subject.ImplementationDigest = reviewImplementationDigest(subject)
 	subject.Attribution = reviewBundleAttribution(s.fsys(), s.Root, sets, allowedSpecs, subject.Entries)
+	subject.CheckoutHead = administrativeCheckoutHead(s.Root, subject.Head)
 	return subject, sortedBundleInputs(excluded), blockers, nil
 }
 
@@ -2000,6 +2007,10 @@ func reviewBundlePayloadDigest(payload ReviewBundlePayload) (string, error) {
 	canonical.Subject.ChangeSets = nil
 	canonical.Subject.Base = ""
 	canonical.Subject.Head = ""
+	// The checkout head is a ref like the head: a derived-only follow-up
+	// commit moving it changes no content (spec
+	// pose-review-subject-includes-its-index).
+	canonical.Subject.CheckoutHead = ""
 	// The observation is derived from the head just cleared above, so sealing
 	// it would smuggle that ref back into the identity: a provider ref moving,
 	// or a derived-only follow-up commit, would flip a result from observed to
@@ -4969,4 +4980,52 @@ func unsealedLimitBlockers(bundle ReviewBundle, att ReviewAttestation) []string 
 		}
 	}
 	return blockers
+}
+
+// CheckoutCommit is the commit the sealed checkout of b is made at: its
+// checkout head when it recorded one, its subject head otherwise.
+func (b ReviewBundle) CheckoutCommit() string {
+	if b.Payload.Subject.CheckoutHead != "" {
+		return b.Payload.Subject.CheckoutHead
+	}
+	return b.Payload.Subject.Head
+}
+
+// administrativeCheckoutHead returns the repository's HEAD when it descends
+// from head and every path changed between them is a derived administrative
+// record, and "" otherwise (spec pose-review-subject-includes-its-index R1,
+// R3).
+func administrativeCheckoutHead(root, head string) string {
+	if head == "" || !hasGitMetadata(root) {
+		return ""
+	}
+	out, err := gitCommand("-C", root, "rev-parse", "--verify", "-q", "HEAD^{commit}").Output()
+	if err != nil {
+		return ""
+	}
+	current := strings.TrimSpace(string(out))
+	if current == "" || current == head {
+		return ""
+	}
+	if gitCommand("-C", root, "merge-base", "--is-ancestor", head, current).Run() != nil {
+		return ""
+	}
+	names, err := gitCommand("-C", root, "-c", "diff.relative=false", "diff", "--name-only", "-z", "--no-renames", head, current, "--").Output()
+	if err != nil {
+		return ""
+	}
+	changed := false
+	for _, name := range strings.Split(string(names), "\x00") {
+		if name == "" {
+			continue
+		}
+		if !IsAdministrativePath(name) {
+			return ""
+		}
+		changed = true
+	}
+	if !changed {
+		return ""
+	}
+	return current
 }

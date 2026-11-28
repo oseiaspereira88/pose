@@ -558,7 +558,7 @@ func (s Store) PlanReviewDispatch(target, kind, notes, adapter string, reason ..
 		sort.Strings(names)
 		return DispatchPlan{}, fmt.Errorf("pose: no reviewer adapter %q; configured: %s", adapter, strings.Join(names, ", "))
 	}
-	commit := bundle.Payload.Subject.Head
+	commit := bundle.CheckoutCommit()
 	if commit == "" || RawHistoryGit(s.Root, "cat-file", "-e", commit+"^{commit}").Run() != nil {
 		return DispatchPlan{}, fmt.Errorf("pose: the bundle's sealed commit %q is not in this repository", commit)
 	}
@@ -1446,7 +1446,7 @@ func (s Store) checkDispatchOrigin(plan DispatchPlan) error {
 	if !found || !reflect.DeepEqual(policy.Adapters[plan.Adapter], plan.Config) {
 		return fmt.Errorf("dispatch origin stale: reviewer adapter policy changed")
 	}
-	if plan.SealedCommit != plan.Bundle.Payload.Subject.Head || plan.Brief.BundleID != plan.Bundle.BundleID || plan.Brief.BundleDigest != plan.Bundle.BundleDigest {
+	if plan.SealedCommit != plan.Bundle.CheckoutCommit() || plan.Brief.BundleID != plan.Bundle.BundleID || plan.Brief.BundleDigest != plan.Bundle.BundleDigest {
 		return fmt.Errorf("dispatch input conflict: plan does not identify its sealed bundle")
 	}
 	// A handoff brief is the generated brief followed by its section; the
@@ -1477,7 +1477,7 @@ func (s Store) checkDispatchOrigin(plan DispatchPlan) error {
 	if err := verifyBundleMaterialization(s.Root, plan.Bundle); err != nil {
 		return err
 	}
-	if mismatch := sourceMaterializationDiffers(s.Root, plan.SealedCommit, plan.Bundle.Payload.Subject.Entries); mismatch != "" {
+	if mismatch := sourceMaterializationDiffers(s.Root, plan.SealedCommit, materialEntriesAt(plan.Bundle)); mismatch != "" {
 		return fmt.Errorf("source materialization differs: %s", mismatch)
 	}
 	if reason := s.dispatchNoLongerGoverns(plan); reason != "" {
@@ -1787,7 +1787,7 @@ func (s Store) dispatchNoLongerGoverns(plan DispatchPlan) string {
 			return "stale: the revision of the source could not be read: " + headErr.Error()
 		}
 	}
-	if mismatch := sourceMaterializationDiffers(s.Root, plan.SealedCommit, plan.Bundle.Payload.Subject.Entries); mismatch != "" {
+	if mismatch := sourceMaterializationDiffers(s.Root, plan.SealedCommit, materialEntriesAt(plan.Bundle)); mismatch != "" {
 		return "stale: the source file " + mismatch + " differs from what the sealed commit records"
 	}
 	return ""
@@ -1837,7 +1837,7 @@ func (s Store) ReviewRunRecordStands(run ReviewRun) string {
 		return "the bundle of the run can no longer be read: " + err.Error()
 	}
 	// The record says what it reviewed; what it says must be what the bundle is.
-	if run.BundleDigest != bundle.BundleDigest || run.Scope != bundle.Payload.Scope.Ref || run.SealedCommit != bundle.Payload.Subject.Head {
+	if run.BundleDigest != bundle.BundleDigest || run.Scope != bundle.Payload.Scope.Ref || run.SealedCommit != bundle.CheckoutCommit() {
 		return "the run record does not describe the bundle it names (bundle digest, scope or sealed commit differ)"
 	}
 	return ""
@@ -2310,4 +2310,20 @@ func (s Store) awaitContinuationClaim(ctx context.Context, prior ReviewRun) (*Re
 		}
 	}
 	return nil, nil
+}
+
+// materialEntriesAt is the subject entries the checkout commit must hold as
+// sealed: at a checkout head past the subject head, the administrative
+// records the commits after it changed are left out (R1).
+func materialEntriesAt(b ReviewBundle) []ReviewBundleSubjectEntry {
+	if b.Payload.Subject.CheckoutHead == "" {
+		return b.Payload.Subject.Entries
+	}
+	out := make([]ReviewBundleSubjectEntry, 0, len(b.Payload.Subject.Entries))
+	for _, e := range b.Payload.Subject.Entries {
+		if !IsAdministrativePath(reviewBundleEntryPath(e)) {
+			out = append(out, e)
+		}
+	}
+	return out
 }

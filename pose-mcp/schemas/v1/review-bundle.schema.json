@@ -23,6 +23,7 @@
           "properties": {
             "change_sets": {"type": "array", "items": {"type": "string"}},
             "implementation_digest": {"$ref": "#/$defs/digest"},
+            "checkout_head": {"type": "string", "pattern": "^[0-9a-f]{40,64}$"},
             "patch_digest": {"$ref": "#/$defs/digest"},
             "tree_digest": {"$ref": "#/$defs/digest"},
             "entries": {"type": "array", "items": {"type": "object"}},
