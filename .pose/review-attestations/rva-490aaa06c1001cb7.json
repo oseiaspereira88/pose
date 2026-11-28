@@ -1,0 +1,227 @@
+{
+  "run": {
+    "run_id": "rrn-ddc663ff0884d1e6",
+    "proof_id": "rrp-979affd73b615d365df70a6b382ce7325441621761a16a21992d27ccfc9f6163"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-490aaa06c1001cb7",
+  "bundle_id": "rvb-c6893b2e4fc9e57b",
+  "bundle_digest": "sha256:c6893b2e4fc9e57b5267e03b5e3e700564ab26ae91a74bd79f605becba56bc8d",
+  "reviewer": "agent:anthropic/claude-sonnet-5-5",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "N7"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "The change adds read-only Git calls and no shared mutable state; the end-to-end test interrupts and resumes a run at the checkout head."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-provenance-integration",
+      "rationale": "checkout_head is additive, omitted when empty, in the schema and outside the digest; CheckoutCommit falls back to head."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Git failures omit the checkout head or refuse it at dispatch with a named reason. The ignored-submodule input is N7."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-continuity-integration",
+      "rationale": "Run consumers compare with CheckoutCommit, and dispatch, resume and governance are exercised together by the focused test."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "The new refusal names the checkout head and the reason. The silent omission at seal is recorded as N10."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "A bundle without checkout_head returns early from the refusal and the filter and compares with head as before. Older engines refuse the new field, which the manual and the spec now state."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N7"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "D1 (R1, R2) moves only the checkout to the commit holding the index, which addresses the stale index at the record commit, and R3 keeps the old head otherwise. The design assessment reports no structural deltas. The implementation gap against D1 is N7."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "N9"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N10"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N8"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "The changed files match the spec's artifact list, including the four manual files now declared; the round 2 code diff does not touch attribution or the material digest, as the non-goals require."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "N7"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "One field, one predicate shared by seal and dispatch, and reuse of the existing path classes is a small sufficient change. L1 admits the materialization filter is unreachable, acceptable as a narrow defence. The choice fails if the predicate cannot see every changed entry, as N7 shows."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-subject-includes-its-index --strict",
+      "rationale": "Exit 0."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-1f5db8c9c2391787",
+      "rationale": "Ran; status observed, no deltas."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-provenance-integration",
+      "rationale": "Ran with --no-persist; the output tail showed a medium gap about an unobserved HTTP /mcp consumer, which this change does not touch."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Ran; the scan reports itself incomplete for two older spec files."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Ran and exited 1; it cannot pass before an approving review and lifecycle completion."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Ran and exited 1; there is no approving review record before this conclusion."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-continuity-integration",
+      "rationale": "Exit 0 with zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Not rerun in this run because of the time budget; this rests solely on the sealed result. Only focused tests were run here."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Not rerun in this run because of the time budget; this rests solely on the sealed result. Only focused tests were run here."
+    }
+  ],
+  "evidence_refs": [
+    "N10",
+    "N7",
+    "N8",
+    "N9",
+    "delegated-run:rrn-ddc663ff0884d1e6",
+    "integration:pose-mcp/go/delegated-run-continuity-integration",
+    "integration:pose-mcp/go/delegated-run-provenance-integration",
+    "unit:pose-mcp/go/test"
+  ],
+  "findings": [
+    {
+      "id": "N7",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_bundle.go:5025",
+      "action": "checkoutHeadChanges runs git diff without --ignore-submodules=none, so a committed .gitmodules ignore=all (or diff.ignoreSubmodules=all) hides gitlink changes. A material submodule bump, or a gitlink added under an administrative directory, committed with an index file after the subject head moves the checkout head. checkoutHeadRefusal uses the same function, so it does not catch this. Reproduced at function level for .gitmodules and config, and end to end with .gitmodules: seal, dispatch, resume and governance all passed at a checkout whose material gitlink differs from the subject head. This breaks R3 and D1. Pass -c diff.ignoreSubmodules=none and --ignore-submodules=none, as validate_carry.go:253 does, and add a negative test.",
+      "disposition": "open"
+    },
+    {
+      "id": "N8",
+      "severity": "low",
+      "evidence": "file:.pose/specs/2026-11-23-pose-review-subject-includes-its-index.md:113",
+      "action": "The test record still overstates coverage. The handoff comparison (delegation_handoff.go:313), the old-side mode check and the IsAdministrativePath check (review_bundle.go:5037 and 5040) can each be mutated out with both new tests passing, and none is covered by L1. The log says L1 states the two paths no test reaches, and the earlier line saying the tests fail with each guard mutated out remains. Add the cases or correct the record.",
+      "disposition": "open"
+    },
+    {
+      "id": "N9",
+      "severity": "low",
+      "evidence": "file:POSE.md:372",
+      "action": "The manual, in both locales and the scaffold copies, lists indexes, results, state and assessments as the derived records. Review records such as .pose/review-bundles and .pose/review-attestations are also administrative and derived evidence, so by code reading they move the checkout head too. It also says every commit must change only derived records, while the engine compares only the two end trees, so a material change later reverted still moves the head.",
+      "disposition": "open"
+    },
+    {
+      "id": "N10",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_bundle.go:904",
+      "action": "When a commit after the subject head is not derived-only, for example an index commit that also rewrites the component map, checkout_head is silently omitted. By code reading, no warning names the path that prevented it, so the operator meets only the later checkout blocker. The updated test commits the component map before the record because only derived records may follow the subject head. Report the first disqualifying path as a bundle warning.",
+      "disposition": "open"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:c6893b2e4fc9e57b5267e03b5e3e700564ab26ae91a74bd79f605becba56bc8d",
+    "principal": "agent:anthropic/claude-sonnet-5-5",
+    "role": "agent",
+    "review_execution": "rrn-ddc663ff0884d1e6",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:344ac5868944c155772d60a95ef6ff20644580a642e772ad5c92c29428464ff8",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-11-28T19:51:46Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-c6893b2e4fc9e57b",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "xaacPqpWbm8zga8qjAcUu1PEybsO950pOtMaovrKjk2vAuSxXB8uLN7EfNhWDEazvAKSYNQxmdp4lQONNaoRBw=="
+  },
+  "attested_at": "2026-11-28T19:51:46Z",
+  "path": ".pose/review-attestations/rva-490aaa06c1001cb7.json"
+}
