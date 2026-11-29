@@ -731,14 +731,9 @@ func (s Store) verifyRunReviewReference(bundle ReviewBundle, att ReviewAttestati
 		// pose-run-verification-pins-brief-inputs R2, D1). Records retained
 		// since can add attempts without a finding, which change nothing the
 		// reviewer had to account for; a finding they add is still open.
-		if run.BriefRound != nil {
-			if missing := unbriefedOpenFindings(round, *run.BriefRound); len(missing) > 0 {
-				return assurance, fmt.Errorf("the run's draft does not account for findings recorded after it was briefed: %s", strings.Join(missing, ", "))
-			}
-			round = *pinnedReviewRound(*run.BriefRound)
-		}
-		if problems := ValidateRoundDraft(round, run.Output); len(problems) > 0 {
-			return assurance, fmt.Errorf("the run's draft is invalid for round %d: %s", round.Number, strings.Join(problems, "; "))
+		judged, problems := briefedRoundDraft(round, run.BriefRound, run.Output)
+		if len(problems) > 0 {
+			return assurance, fmt.Errorf("the run's draft is invalid for round %d: %s", judged.Number, strings.Join(problems, "; "))
 		}
 	}
 	if !approval && (draft != "rejected" && draft != "changes-requested") {
@@ -957,17 +952,34 @@ func provenanceExecutableSelection(command, worktree string) (selected, hashed s
 	return selected, hashed, err
 }
 
+// briefedRoundDraft judges a run's draft against the rounds its brief
+// stated, when it recorded them, and otherwise against live (spec
+// pose-run-verification-pins-brief-inputs D1). A finding open in live that
+// the brief did not list, by the run that reported it and the id it gave it,
+// is a problem: the reviewer never saw it.
+func briefedRoundDraft(live ReviewRound, briefed *ReviewBriefRound, output string) (ReviewRound, []string) {
+	if briefed == nil {
+		return live, ValidateRoundDraft(live, output)
+	}
+	round := *pinnedReviewRound(*briefed)
+	problems := ValidateRoundDraft(round, output)
+	if missing := unbriefedOpenFindings(live, *briefed); len(missing) > 0 {
+		problems = append(problems, "it does not account for findings recorded after it was briefed: "+strings.Join(missing, ", "))
+	}
+	return round, problems
+}
+
 // unbriefedOpenFindings are the findings open in round that the brief a run
 // was sent did not list.
 func unbriefedOpenFindings(round ReviewRound, briefed ReviewBriefRound) []string {
 	listed := map[string]bool{}
 	for _, f := range briefed.Open {
-		listed[f.ID] = true
+		listed[f.key()] = true
 	}
 	var missing []string
 	for _, f := range round.Open {
-		if !listed[f.ID] {
-			missing = append(missing, f.ID)
+		if !listed[f.key()] {
+			missing = append(missing, f.ID+" (reported by "+orNone(f.Source)+")")
 		}
 	}
 	return missing

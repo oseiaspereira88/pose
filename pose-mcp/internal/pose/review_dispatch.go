@@ -1373,7 +1373,10 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 		if err != nil {
 			return finish(ReviewRunFailed, "the round of the bundle cannot be derived: "+err.Error())
 		}
-		run.Round, run.DraftProblems = round.Number, ValidateRoundDraft(round, run.Output)
+		// A run is judged against the rounds its brief stated (spec
+		// pose-run-verification-pins-brief-inputs D1; review round 1, N4).
+		judged, problems := briefedRoundDraft(round, plan.Brief.round, run.Output)
+		run.Round, run.DraftProblems = judged.Number, problems
 	}
 	published, err := finish(ReviewRunCompleted, "")
 	if err != nil {

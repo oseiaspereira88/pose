@@ -356,14 +356,25 @@ func validateReviewDraft(d ReviewDraft) error {
 // across rounds, the round it was first reported in, its details and, when it
 // was carried, the account the last round gave it (R2, R5).
 type ReviewOpenFinding struct {
-	ID          string
-	Round       int
-	Severity    string
-	Disposition string
-	File        string
-	Line        int
-	Summary     string
-	Carried     string
+	ID          string `json:"id"`
+	Round       int    `json:"round"`
+	Severity    string `json:"severity,omitempty"`
+	Disposition string `json:"disposition,omitempty"`
+	File        string `json:"file,omitempty"`
+	Line        int    `json:"line,omitempty"`
+	Summary     string `json:"summary,omitempty"`
+	Carried     string `json:"carried,omitempty"`
+	// Source is the run that reported the finding and Origin the id its
+	// draft gave it: what identifies the finding when retained runs renumber
+	// the rounds (spec pose-run-verification-pins-brief-inputs, review
+	// round 1, N1, N2).
+	Source string `json:"source,omitempty"`
+	Origin string `json:"origin,omitempty"`
+}
+
+// key identifies the finding across renumbered rounds.
+func (f ReviewOpenFinding) key() string {
+	return f.Source + "\x00" + f.Origin
 }
 
 // ReviewRound is the round a bundle is in and what it must account for.
@@ -555,7 +566,7 @@ func reviewRoundFrom(bundle ReviewBundle, bundles []ReviewBundle, runs []ReviewR
 			next = append(next, f)
 		}
 		for _, f := range draft.Findings {
-			next = append(next, ReviewOpenFinding{ID: roundFindingID(number, f.ID), Round: number, Severity: f.Severity, Disposition: f.Disposition, File: f.File, Line: f.Line, Summary: f.Summary})
+			next = append(next, ReviewOpenFinding{ID: roundFindingID(number, f.ID), Round: number, Severity: f.Severity, Disposition: f.Disposition, File: f.File, Line: f.Line, Summary: f.Summary, Source: c.run.RunID, Origin: f.ID})
 		}
 		open = next
 	}

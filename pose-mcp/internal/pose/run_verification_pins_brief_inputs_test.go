@@ -1,6 +1,7 @@
 package pose
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
@@ -103,4 +104,99 @@ func approvedOverKeptRuns(t *testing.T, finding bool) (runProvenanceFixture, str
 		t.Fatalf("the retained runs do not move the derived round: %+v %v", round.Number, err)
 	}
 	return f, draftPath, kept
+}
+
+// writeDraft makes the fixture's reviewer return decision over bundle, with
+// findings and, when prior is set, an account of the previous round.
+func writeDraft(t *testing.T, path string, bundle ReviewBundle, decision string, findings []ReviewDraftFinding, prior []ReviewDraftPrior) {
+	t.Helper()
+	att := approvedBundleAttestation(bundle, "agent:reviewer")
+	att.Decision = decision
+	draft := ReviewDraft{Schema: ReviewDraftSchema, Decision: decision, Findings: findings, PriorFindings: prior}
+	if draft.Findings == nil {
+		draft.Findings = []ReviewDraftFinding{}
+	}
+	if len(prior) > 0 {
+		draft.Sweep = "the whole subject"
+	}
+	for _, c := range att.Criteria {
+		draft.Criteria = append(draft.Criteria, ReviewDraftCriterion{ID: c.ID, Disposition: c.Disposition, Evidence: c.Evidence, Rationale: c.Rationale})
+	}
+	for _, tool := range att.Tools {
+		draft.Tools = append(draft.Tools, ReviewDraftTool{ID: tool.ID, Component: tool.Component, Disposition: tool.Disposition, Evidence: tool.Evidence, Rationale: tool.Rationale})
+	}
+	raw, _ := json.Marshal(draft)
+	if err := os.WriteFile(path, []byte("decision: "+decision+"\n```pose-draft\n"+string(raw)+"\n```\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// nextBundle seals the scope again over a changed subject, a second after
+// the last run, so the runs before it precede it in the round chain.
+func nextBundle(t *testing.T, f *runProvenanceFixture, body string) {
+	t.Helper()
+	time.Sleep(1100 * time.Millisecond)
+	writeReviewFixture(t, f.store.Root, "api/server.go", "package api\n\nfunc Ready() bool { return "+body+" }\n")
+	f.bundle = resealAfter(t, *f)
+}
+
+func finding(severity string) []ReviewDraftFinding {
+	return []ReviewDraftFinding{{ID: "N1", Severity: severity, Disposition: "blocker", File: "api/server.go", Line: 1, Summary: severity + " finding"}}
+}
+
+// Review round 1, N2: an older run without findings, retained after an
+// approval that accounted for a round-1 finding, renumbers that finding; it is
+// the same finding, and the approval stands.
+func TestARetainedRunThatRenumbersABriefedFindingKeepsTheApproval(t *testing.T) {
+	f, draftPath := conclusionFixture(t)
+	older := f.run.RunID
+	kept := t.TempDir()
+	moveRunRecords(t, f.store.Root, kept, older, false)
+	nextBundle(t, &f, "false")
+	writeDraft(t, draftPath, f.bundle, "changes-requested", finding("low"), nil)
+	dispatchConclusion(t, f, "round 1 with a finding")
+	nextBundle(t, &f, "true && true")
+	writeDraft(t, draftPath, f.bundle, "approved", nil, []ReviewDraftPrior{{ID: "R1-N1", Status: PriorFindingFixed, Evidence: "api/server.go:1"}})
+	run := dispatchConclusion(t, f, "round 2 approves")
+	if run.Round != 2 || len(run.DraftProblems) > 0 {
+		t.Fatalf("the approving run: round %d problems %v", run.Round, run.DraftProblems)
+	}
+	if c, err := f.store.ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now()); err != nil || c.Attestation == "" {
+		t.Fatalf("conclusion: %+v %v", c, err)
+	}
+	moveRunRecords(t, f.store.Root, kept, older, true)
+	if round, err := f.store.ReviewRoundOf(f.bundle); err != nil || round.Number != 3 || len(round.Open) != 1 || round.Open[0].ID != "R2-N1" {
+		t.Fatalf("the retained run does not renumber the finding: %+v %v", round, err)
+	}
+	if v, err := f.store.VerifyReviewBundle(f.bundle.Payload.Scope.Ref); err != nil || !v.Approved {
+		t.Fatalf("a renumbered briefed finding broke the approval: %+v %v", v.Blockers, err)
+	}
+}
+
+// Review round 1, N1: a later attempt of the earlier bundle, retained after
+// the approval, reports a different finding under the same positional id; the
+// reviewer never saw it, and the approval is refused.
+func TestARetainedFindingWithABriefedIDIsStillUnbriefed(t *testing.T) {
+	f, draftPath := conclusionFixture(t)
+	writeDraft(t, draftPath, f.bundle, "changes-requested", finding("low"), nil)
+	dispatchConclusion(t, f, "round 1 with a low finding")
+	time.Sleep(20 * time.Millisecond)
+	writeDraft(t, draftPath, f.bundle, "changes-requested", finding("high"), nil)
+	later := dispatchConclusion(t, f, "a later attempt with a high finding").RunID
+	kept := t.TempDir()
+	moveRunRecords(t, f.store.Root, kept, later, false)
+	nextBundle(t, &f, "false")
+	writeDraft(t, draftPath, f.bundle, "approved", nil, []ReviewDraftPrior{{ID: "R1-N1", Status: PriorFindingFixed, Evidence: "api/server.go:1"}})
+	run := dispatchConclusion(t, f, "round 2 approves over the low finding")
+	if run.Round != 2 || len(run.DraftProblems) > 0 {
+		t.Fatalf("the approving run: round %d problems %v", run.Round, run.DraftProblems)
+	}
+	if c, err := f.store.ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now()); err != nil || c.Attestation == "" {
+		t.Fatalf("conclusion: %+v %v", c, err)
+	}
+	moveRunRecords(t, f.store.Root, kept, later, true)
+	v, err := f.store.VerifyReviewBundle(f.bundle.Payload.Scope.Ref)
+	if err != nil || v.Approved || !strings.Contains(strings.Join(v.Blockers, " "), "R1-N1 (reported by "+later+")") {
+		t.Fatalf("an unbriefed finding with a briefed id was approved over: approved=%v %+v %v", v.Approved, v.Blockers, err)
+	}
 }
