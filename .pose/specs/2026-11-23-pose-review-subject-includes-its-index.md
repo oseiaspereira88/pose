@@ -1,8 +1,8 @@
 ---
 slug: pose-review-subject-includes-its-index
-status: in-progress
+status: done
 created_at: 2026-11-23
-completed_at:
+completed_at: 2026-11-29
 supersedes:
 depends_on: 
 remediates:
