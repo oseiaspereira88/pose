@@ -88,43 +88,79 @@ func ParseAcceptedLimits(body string) ([]ReviewAcceptedLimit, []string) {
 	}
 	// A comment Markdown never closes hides the rest of the spec, wherever it
 	// opens.
+	// Raw HTML passes into the rendered page as written, so a comment one
+	// raw HTML piece opens stays open over the Markdown after it until a
+	// later piece closes it. The pieces are read in document order: a section
+	// heading met while a comment is open is hidden, and a comment still open
+	// at the end hides the rest of the spec; both are reported, never read as
+	// an empty section (round 2 of pose-residuals-after-2026-11-28, N1).
 	// A comment block whose text outside its comments reads as the section's
-	// heading (one that ends or starts on the heading's line) is reported,
-	// never read as an empty section; a heading wholly inside a comment is
-	// an example Markdown hides (review round 1 of
-	// pose-review-declared-limits-followups, N2).
-	unterminated, hidden := false, false
+	// heading (one that ends or starts on the heading's line) is reported as
+	// well (review round 1 of pose-review-declared-limits-followups, N2).
+	open, hiddenHeading, sharedLine := false, false, false
 	_ = ast.Walk(doc, func(n ast.Node, entering bool) (ast.WalkStatus, error) {
-		b, ok := n.(*ast.HTMLBlock)
-		if !entering || !ok {
+		if !entering {
 			return ast.WalkContinue, nil
 		}
-		var all strings.Builder
-		lines := b.Lines()
-		for k := 0; k < lines.Len(); k++ {
-			seg := lines.At(k)
-			all.Write(seg.Value(src))
-		}
-		if b.HasClosure() {
-			all.Write(b.ClosureLine.Value(src))
-		}
-		block := all.String()
-		if b.HTMLBlockType == ast.HTMLBlockType2 && !strings.Contains(block, "-->") {
-			unterminated = true
-			return ast.WalkStop, nil
-		}
-		for _, l := range strings.Split(markdownCommentRE.ReplaceAllString(block, " "), "\n") {
-			if hiddenAcceptedLimitsHeadingRE.MatchString(l) {
-				hidden = true
+		switch b := n.(type) {
+		case *ast.HTMLBlock:
+			var all strings.Builder
+			lines := b.Lines()
+			for k := 0; k < lines.Len(); k++ {
+				seg := lines.At(k)
+				all.Write(seg.Value(src))
+			}
+			if b.HasClosure() {
+				all.Write(b.ClosureLine.Value(src))
+			}
+			block := all.String()
+			open = markdownCommentStateAfter(open, block)
+			if b.HTMLBlockType == ast.HTMLBlockType2 {
+				for _, l := range strings.Split(markdownCommentRE.ReplaceAllString(block, " "), "\n") {
+					if hiddenAcceptedLimitsHeadingRE.MatchString(l) {
+						sharedLine = true
+					}
+				}
+			}
+		case *ast.RawHTML:
+			for k := 0; k < b.Segments.Len(); k++ {
+				seg := b.Segments.At(k)
+				open = markdownCommentStateAfter(open, string(seg.Value(src)))
+			}
+		case *ast.Heading:
+			if text, _ := markdownInlineText(b, src); open && isAcceptedLimitsHeading(text) {
+				hiddenHeading = true
 			}
 		}
 		return ast.WalkContinue, nil
 	})
-	if unterminated {
+	switch {
+	case open:
 		return nil, []string{"accepted limits: an unterminated HTML comment hides the rest of the spec"}
-	}
-	if hidden {
+	case hiddenHeading:
+		return nil, []string{"accepted limits: the section heading is inside an HTML comment that raw HTML opened; write the limits outside comments"}
+	case sharedLine:
 		return nil, []string{"accepted limits: the section heading shares its line with an HTML comment; write it without comments"}
+	}
+	// A section heading nested in another block is shown, but is not where a
+	// reader of the spec looks for it: it is reported (round 2, N6).
+	for n := doc.FirstChild(); n != nil; n = n.NextSibling() {
+		if _, top := n.(*ast.Heading); top {
+			continue
+		}
+		nested := false
+		_ = ast.Walk(n, func(c ast.Node, entering bool) (ast.WalkStatus, error) {
+			if h, ok := c.(*ast.Heading); entering && ok {
+				if text, _ := markdownInlineText(h, src); isAcceptedLimitsHeading(text) {
+					nested = true
+					return ast.WalkStop, nil
+				}
+			}
+			return ast.WalkContinue, nil
+		})
+		if nested {
+			return nil, []string{"accepted limits: the section heading is nested in another block; write it unindented at the top level"}
+		}
 	}
 	refused := false
 	refuse := func(why string) {
@@ -138,9 +174,15 @@ func ParseAcceptedLimits(body string) ([]ReviewAcceptedLimit, []string) {
 		if h, ok := n.(*ast.Heading); ok {
 			heading, html := markdownInlineText(h, src)
 			line := markdownSourceLine(src, h)
-			indented := markdownIndent(line) > 0
+			// Only an unindented ATX heading, its '#' first as written, ends
+			// the section: a setext underline or an empty or indented heading
+			// would cut a limit a reader takes as whole (round 2, N2).
+			atx := line != "" && markdownIndent(line) == 0 && strings.HasPrefix(line, "#")
 			switch {
-			case in && indented:
+			case in && !atx:
+				if line == "" {
+					line = "an empty heading"
+				}
 				// An indented heading inside the section: written as one it
 				// would end the section and cut a limit (R1 of
 				// pose-review-declared-limits-followups; review round 1, N5).
@@ -164,6 +206,11 @@ func ParseAcceptedLimits(body string) ([]ReviewAcceptedLimit, []string) {
 		}
 		if markdownBlockHasCommentMarker(n, src) {
 			refuse("the section holds an HTML comment marker; write the limits without comments")
+			continue
+		}
+		if markdownBlockHasRawHTML(n) {
+			// Raw HTML may hide what a limit says (round 2, N4).
+			refuse("the section holds raw HTML; write the limits without it")
 			continue
 		}
 		list, ok := n.(*ast.List)
@@ -368,11 +415,44 @@ func markdownBlockHasCommentMarker(n ast.Node, src []byte) bool {
 	return false
 }
 
+// markdownBlockHasRawHTML reports whether a block holds inline raw HTML.
+func markdownBlockHasRawHTML(n ast.Node) bool {
+	found := false
+	_ = ast.Walk(n, func(c ast.Node, entering bool) (ast.WalkStatus, error) {
+		if _, ok := c.(*ast.RawHTML); entering && ok {
+			found = true
+			return ast.WalkStop, nil
+		}
+		return ast.WalkContinue, nil
+	})
+	return found
+}
+
+// markdownCommentStateAfter is whether an HTML comment is open after s, read
+// from open: an opener opens one, the next closer closes it.
+func markdownCommentStateAfter(open bool, s string) bool {
+	for {
+		if open {
+			end := strings.Index(s, "-->")
+			if end < 0 {
+				return true
+			}
+			s, open = s[end+3:], false
+			continue
+		}
+		start := strings.Index(s, "<!--")
+		if start < 0 {
+			return false
+		}
+		s, open = s[start+4:], true
+	}
+}
+
 // markdownBlockLines are the source lines a block spans, as written.
 func markdownBlockLines(n ast.Node, src []byte) []string {
 	start, end := markdownBlockRange(n)
 	if start < 0 {
-		return []string{markdownSourceLine(src, n)}
+		return []string{"a " + strings.ToLower(n.Kind().String()) + " block"}
 	}
 	lineStart := bytesLastLineStart(src, start)
 	if end > len(src) {

@@ -66,6 +66,29 @@ func TestAcceptedLimitsMarkdownEdges(t *testing.T) {
 	// closed comment is another heading.
 	sealed("another heading with a comment", "### Accepted risks <!-- hint -->\nProse.\n\n### Accepted limits\n"+limit)
 	sealed("a pt-BR heading with a comment", "## Limites conhecidos <!-- x -->\nProse.\n\n### Accepted limits\n"+limit)
+	// Round 2, N1: a comment raw HTML opens and leaves open hides the Markdown
+	// after it, the section too.
+	for _, before := range []string{"<!-- a --> <!--\n", "<!--\nnote\n--> <!--\n", "<pre>x</pre> <!--\n", "<div><!--\n\n", "<div>\n<!--\n</div>\n\n"} {
+		if limits, problems := ParseAcceptedLimits(before + "### Accepted limits\n" + limit); len(limits) != 0 || len(problems) == 0 {
+			t.Fatalf("%q: a section after an open comment: %+v %v", before, limits, problems)
+		}
+	}
+	if limits, problems := ParseAcceptedLimits("<!-- a --> <!--\n### Accepted limits\n" + limit + "### Next\n<!-- b -->\n"); len(limits) != 0 || !strings.Contains(strings.Join(problems, ";"), "inside an HTML comment") {
+		t.Fatalf("a section inside a comment closed later: %+v %v", limits, problems)
+	}
+	// An inline comment closes one a raw HTML block left open, as the page
+	// does: the section after it is shown.
+	sealed("an inline closer", "<div><!--\n\nText <!-- y --> after.\n\n### Accepted limits\n"+limit)
+	// Round 2, N2: a setext underline or an empty indented heading inside the
+	// section does not end it silently.
+	refused("a setext heading", "### Accepted limits\n"+limit+"\nexcept on Windows where it is common\n---\n")
+	refused("an empty indented heading", "### Accepted limits\n"+limit+" ###\n- L2: Another. Accepted because it is rarer.\n")
+	// Round 2, N4, N5, N6: raw HTML in a limit refuses the section; a <pre>
+	// example holding the heading line refuses nothing; a heading nested in
+	// a list item is reported.
+	refused("raw HTML in a limit", "### Accepted limits\n- L1: A <span hidden>x y</span> gap. Accepted because it is rare.\n")
+	sealed("a pre example", "<pre>\n### Accepted limits\n</pre>\n\n### Accepted limits\n"+limit)
+	refused("a nested heading", "- item\n\n  ### Accepted limits\n\n  "+limit)
 	// N4: a closer indented four columns does not close a top-level fence.
 	if limits, _ := ParseAcceptedLimits("```\n    ```\n### Accepted limits\n" + limit + "### Next\n```\n"); len(limits) != 0 {
 		t.Fatalf("an indented closer closed a fence: %+v", limits)

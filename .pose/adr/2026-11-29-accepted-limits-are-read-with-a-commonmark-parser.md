@@ -32,10 +32,16 @@ Inside the section the reading stays fail-closed, on the tree: only bullet
 items whose paragraphs are the limit, with every wrapped line indented past
 the marker as written; any other block (prose, a code block, a nested list, a
 heading, an ordered item) is reported and the limit it belongs to is not
-sealed; any comment marker or raw HTML in the section's source refuses the
-whole section. Outside it, a comment block that never closes refuses the
-spec's limits, and one whose text outside its comments reads as the section's
-heading is reported rather than read as an empty section.
+sealed; only an unindented `#` heading ends the section, so a setext
+underline or an empty or indented heading cannot cut a limit silently; any
+comment marker or raw HTML in the section refuses the whole section. Raw HTML
+passes into the rendered page as written, so the comment state is followed
+across raw HTML pieces in document order: a comment raw HTML leaves open hides
+the Markdown after it, and a section heading met inside one, or a comment
+still open at the end, refuses the spec's limits; a comment block whose text
+outside its comments reads as the section's heading is reported, and so is a
+section heading nested in another block, rather than read as an empty
+section.
 
 ## Alternatives rejected
 
@@ -58,3 +64,6 @@ heading is reported rather than read as an empty section.
   in the spec's decisions and tests.
 - A change of the parser version is a change of what a spec's limits are, and
   is reviewed as one.
+- The spec's own accepted limit L1 (the module metadata read of carry below
+  the repository top) is about the index reads of R1, not about this reader:
+  this decision accepts nothing of it.

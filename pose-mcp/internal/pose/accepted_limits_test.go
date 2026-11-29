@@ -294,13 +294,18 @@ func TestAcceptedLimitsReadCommentsWhereTheSectionIs(t *testing.T) {
 	whole := []struct{ name, body string }{
 		{"fenced example with a comment", "### Notes\n```\n### Accepted limits\n- L9: Example. Accepted because <!-- x --> shown.\n```\n### Accepted limits\n- L1: An escape is open. Accepted because it is rare.\n"},
 		{"unterminated marker in a fence", "### Notes\n```\n<!-- an opening shown as code\n```\n### Accepted limits\n- L1: An escape is open. Accepted because it is rare.\n"},
-		{"second comment on a line", "<!-- a --> text <!-- ### Accepted limits\n- L9: Example. Accepted because hidden. -->\n### Accepted limits\n- L1: An escape is open. Accepted because it is rare.\n"},
 	}
 	for _, c := range whole {
 		limits, problems := ParseAcceptedLimits(c.body)
 		if len(problems) != 0 || len(limits) != 1 || limits[0].ID != "L1" {
 			t.Fatalf("%s: limits %+v problems %v", c.name, limits, problems)
 		}
+	}
+	// The second comment of a raw HTML line is closed only by text, which the
+	// page escapes, so it stays open over the section: nothing is sealed
+	// (spec pose-residuals-after-2026-11-28 D3).
+	if limits, problems := ParseAcceptedLimits("<!-- a --> text <!-- ### Accepted limits\n- L9: Example. Accepted because hidden. -->\n### Accepted limits\n- L1: An escape is open. Accepted because it is rare.\n"); len(limits) != 0 || !strings.Contains(strings.Join(problems, ";"), "unterminated") {
+		t.Fatalf("second comment on a line: limits %+v problems %v", limits, problems)
 	}
 	indented := "### Accepted limits\n  - L1: An escape is open. Accepted because a shim covers it\n  # of cases on Linux.\n"
 	if limits, problems := ParseAcceptedLimits(indented); len(limits) != 0 || !strings.Contains(strings.Join(problems, ";"), "indented heading-like line") {

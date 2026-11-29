@@ -65,7 +65,12 @@ Records and indexes written by earlier engines keep their meaning.
 - modified: pose-mcp/internal/pose/accepted_limits.go
 - created: pose-mcp/internal/pose/accepted_limits_edges_test.go
 - modified: pose-mcp/internal/pose/accepted_limits_residuals_test.go
+- modified: pose-mcp/internal/pose/accepted_limits_test.go
 - created: .pose/adr/2026-11-29-accepted-limits-are-read-with-a-commonmark-parser.md
+- modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md
+- modified: pose-mcp/internal/scaffold/dist/POSE.md
+- modified: locales/pt-BR/POSE.md
+- modified: POSE.md
 - modified: pose-mcp/internal/pose/review_dispatch.go
 - modified: pose-mcp/internal/pose/review_run_continuity.go
 - modified: pose-mcp/internal/pose/delegation_handoff.go
@@ -101,7 +106,7 @@ Where the line-based reader departed from Markdown the answer changes (D3); ever
 ## 5. Decisions
 - D1: R4 is read as the origin finding states it (round 3, N16 of `pose-review-declared-limits-residuals`): that spec's Known gaps and Residual risks now name the follow-ups it left open. No engine check is added for every spec. Rationale: the finding is about one spec's report; a repository-wide rule would judge every closed spec and is a scope of its own.
 - D2: A fence nested in a list item is read as a fence again, as the engine before `pose-review-declared-limits-residuals` did and as Markdown does (origin round 3, N14); with D3 it ends with its item. Rationale: refusing every limit because a comment opener sits in such a fence failed closed for the wrong reason.
-- D3: The section is read from a CommonMark syntax tree (goldmark, already the engine's parser for association links), not by tracking comments, fences and code spans line by line; inside it the reading stays fail-closed on the tree. Rationale: round 1 showed the line-based fixes open new variants, one of which sealed a hidden section; the ADR records the alternatives. Changed answers: an inline comment opener with no closer is text, so the section after it is read (the origin's test for an open comment now opens it at the start of a line, where it is a comment block); a closer indented four columns does not close a top-level fence.
+- D3: The section is read from a CommonMark syntax tree (goldmark, already the engine's parser for association links), not by tracking comments, fences and code spans line by line; inside it the reading stays fail-closed on the tree. Rationale: round 1 showed the line-based fixes open new variants, one of which sealed a hidden section; the ADR records the alternatives. Changed answers: an inline comment opener with no closer is text, so the section after it is read (the origin's test for an open comment now opens it at the start of a line, where it is a comment block); a closer indented four columns does not close a top-level fence. A comment raw HTML leaves open hides the Markdown after it, so the origin's "second comment on a line", closed only by text the page escapes, now refuses its limits; and only an unindented `#` heading ends the section.
 
 ## 6. Validation
 
@@ -116,6 +121,7 @@ Each requirement gets a regression test shown failing before its code.
 ### Execution log
 - 2026-11-29: R1: a lower root's untracked file outside it was not listed, a spec named with a space or an accent was dropped from the ready-transition candidates, and carry's exclusions and `show` reads were top-relative below the top; each test failed before its change. The root-prefix lookup's failure now has a test, and the report comment states the fixed note. The origin's R1 trace no longer cites a scope-selection test. R2: the plans' waits end with the dispatch's context (a cancelled plan returned after about 2 s before); the claim-publication conflict, the handoff plan's waiting branches and a run with an earlier engine's random runtime name are tested end to end through test hooks (`beforeContinuationClaim`, a new `beforeContinuationAwait`, and `reviewRuntimeSourceHook`). R3: the four reader edges, each failing its test with its change mutated out. R4 (D1): the origin's Known gaps and Residual risks. The origins' follow-ups are marked covered by this spec; their reviews stay approved (retained). One fixture that matched the exact listing arguments was updated for `-z`. The full `go test ./...` of `pose-mcp` passed.
 - 2026-11-29: review round 1 (rrn-ca1438a37261e22c) requested changes. N1–N4 showed the line-based R3 fixes open new variants, one sealing a section hidden in a comment block, and that the test for a code span over two lines asserted it. D3: the section is read from goldmark's syntax tree; each of the reviewer's reproductions is a test case, as is a corrected code-span case. L2 is withdrawn: no list tracking remains. Both readers give the same answer on all 1000 spec files of this repository and Harne8; each guard of the new reader fails a test with it mutated out.
+- 2026-11-29: review round 2 (rrn-4a8932e748516dda) requested changes. N1: the comment state is now followed across raw HTML pieces in document order, so a comment raw HTML leaves open hides the section and refuses the limits; the reviewer's six reproductions are tests, with an inline closer that reopens the page. N2: only an unindented `#` heading ends the section (setext and empty indented headings are reported). N3: the ADR names L1. N4: the manual in both locales and the ADR describe the reader; inline raw HTML in the section refuses it. N5: the shared-line check reads comment blocks only, and blocks with no source line are named by kind. N6: a section heading nested in another block is reported. The previous reader sealed the new cases (shown with it restored); each new guard fails a test mutated out.
 
 ### Results summary
 
