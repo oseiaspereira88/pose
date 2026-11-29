@@ -48,13 +48,14 @@ func TestRetainingAnEarlierBundlesRunsKeepsTheApproval(t *testing.T) {
 	}
 }
 
-// D1: a finding the retained runs report is still open, and an approval that
-// never accounted for it is refused, as before.
-func TestARetainedFindingTheRunWasNotBriefedWithStaysOpen(t *testing.T) {
+// D1, L2: a run is judged by the rounds its brief stated; a finding that
+// records retained after its dispatch carry is not part of them, and does
+// not reopen its approval (review round 2: no live comparison of positional
+// ids is sound).
+func TestARetainedFindingTheRunWasNotBriefedWithLeavesTheApproval(t *testing.T) {
 	f, _, _ := approvedOverKeptRuns(t, true)
-	v, err := f.store.VerifyReviewBundle(f.bundle.Payload.Scope.Ref)
-	if err != nil || v.Approved || !strings.Contains(strings.Join(v.Blockers, " "), "recorded after it was briefed: R1-N1") {
-		t.Fatalf("an unaccounted retained finding was approved over: approved=%v %+v %v", v.Approved, v.Blockers, err)
+	if v, err := f.store.VerifyReviewBundle(f.bundle.Payload.Scope.Ref); err != nil || !v.Approved {
+		t.Fatalf("a retained finding changed what the run is judged by: %+v %v", v.Blockers, err)
 	}
 }
 
@@ -171,12 +172,50 @@ func TestARetainedRunThatRenumbersABriefedFindingKeepsTheApproval(t *testing.T) 
 	if v, err := f.store.VerifyReviewBundle(f.bundle.Payload.Scope.Ref); err != nil || !v.Approved {
 		t.Fatalf("a renumbered briefed finding broke the approval: %+v %v", v.Blockers, err)
 	}
+	// Review round 2, B3: the draft check of the run judges it as the
+	// conclusion does.
+	recorded, err := f.store.LoadProvenanceReviewRun(run.RunID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if reasons, err := f.store.CheckReviewDraft(run.RunID, recorded.Output, time.Now()); err != nil || len(reasons) > 0 {
+		t.Fatalf("the draft check of the run differs from its conclusion: %v %v", reasons, err)
+	}
 }
 
-// Review round 1, N1: a later attempt of the earlier bundle, retained after
-// the approval, reports a different finding under the same positional id; the
-// reviewer never saw it, and the approval is refused.
-func TestARetainedFindingWithABriefedIDIsStillUnbriefed(t *testing.T) {
+// Review round 2, B1: retained runs that renumber a chain in which a later
+// round closed a finding leave the approval standing.
+func TestARetainedRunUnderAClosedFindingKeepsTheApproval(t *testing.T) {
+	f, draftPath := conclusionFixture(t)
+	older := f.run.RunID
+	kept := t.TempDir()
+	moveRunRecords(t, f.store.Root, kept, older, false)
+	nextBundle(t, &f, "false")
+	writeDraft(t, draftPath, f.bundle, "changes-requested", finding("low"), nil)
+	dispatchConclusion(t, f, "round 1 reports N1")
+	nextBundle(t, &f, "true && true")
+	second := []ReviewDraftFinding{{ID: "N2", Severity: "low", Disposition: "blocker", File: "api/server.go", Line: 1, Summary: "another"}}
+	writeDraft(t, draftPath, f.bundle, "changes-requested", second, []ReviewDraftPrior{{ID: "R1-N1", Status: PriorFindingFixed, Evidence: "api/server.go:1"}})
+	dispatchConclusion(t, f, "round 2 closes R1-N1")
+	nextBundle(t, &f, "!false")
+	writeDraft(t, draftPath, f.bundle, "approved", nil, []ReviewDraftPrior{{ID: "R2-N2", Status: PriorFindingFixed, Evidence: "api/server.go:1"}})
+	run := dispatchConclusion(t, f, "round 3 approves")
+	if run.Round != 3 || len(run.DraftProblems) > 0 {
+		t.Fatalf("the approving run: round %d problems %v", run.Round, run.DraftProblems)
+	}
+	if c, err := f.store.ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now()); err != nil || c.Attestation == "" {
+		t.Fatalf("conclusion: %+v %v", c, err)
+	}
+	moveRunRecords(t, f.store.Root, kept, older, true)
+	if v, err := f.store.VerifyReviewBundle(f.bundle.Payload.Scope.Ref); err != nil || !v.Approved {
+		t.Fatalf("a renumbered chain reopened a closed finding over the approval: %+v %v", v.Blockers, err)
+	}
+}
+
+// Review rounds 1 and 2 (N1, B2): a later attempt of the earlier bundle,
+// retained after the approval, reports a different finding under the same
+// positional id; the run is still judged by what it was briefed with (L2).
+func TestARetainedFindingWithABriefedIDLeavesTheApproval(t *testing.T) {
 	f, draftPath := conclusionFixture(t)
 	writeDraft(t, draftPath, f.bundle, "changes-requested", finding("low"), nil)
 	dispatchConclusion(t, f, "round 1 with a low finding")
@@ -195,8 +234,7 @@ func TestARetainedFindingWithABriefedIDIsStillUnbriefed(t *testing.T) {
 		t.Fatalf("conclusion: %+v %v", c, err)
 	}
 	moveRunRecords(t, f.store.Root, kept, later, true)
-	v, err := f.store.VerifyReviewBundle(f.bundle.Payload.Scope.Ref)
-	if err != nil || v.Approved || !strings.Contains(strings.Join(v.Blockers, " "), "R1-N1 (reported by "+later+")") {
-		t.Fatalf("an unbriefed finding with a briefed id was approved over: approved=%v %+v %v", v.Approved, v.Blockers, err)
+	if v, err := f.store.VerifyReviewBundle(f.bundle.Payload.Scope.Ref); err != nil || !v.Approved {
+		t.Fatalf("a retained attempt changed what the run is judged by: %+v %v", v.Blockers, err)
 	}
 }

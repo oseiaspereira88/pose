@@ -954,33 +954,14 @@ func provenanceExecutableSelection(command, worktree string) (selected, hashed s
 
 // briefedRoundDraft judges a run's draft against the rounds its brief
 // stated, when it recorded them, and otherwise against live (spec
-// pose-run-verification-pins-brief-inputs D1). A finding open in live that
-// the brief did not list, by the run that reported it and the id it gave it,
-// is a problem: the reviewer never saw it.
+// pose-run-verification-pins-brief-inputs D1). The ledger is not consulted
+// again for a run that recorded its rounds: its positional finding ids are
+// renumbered by runs retained later, so no live comparison is sound (review
+// rounds 1 and 2).
 func briefedRoundDraft(live ReviewRound, briefed *ReviewBriefRound, output string) (ReviewRound, []string) {
 	if briefed == nil {
 		return live, ValidateRoundDraft(live, output)
 	}
 	round := *pinnedReviewRound(*briefed)
-	problems := ValidateRoundDraft(round, output)
-	if missing := unbriefedOpenFindings(live, *briefed); len(missing) > 0 {
-		problems = append(problems, "it does not account for findings recorded after it was briefed: "+strings.Join(missing, ", "))
-	}
-	return round, problems
-}
-
-// unbriefedOpenFindings are the findings open in round that the brief a run
-// was sent did not list.
-func unbriefedOpenFindings(round ReviewRound, briefed ReviewBriefRound) []string {
-	listed := map[string]bool{}
-	for _, f := range briefed.Open {
-		listed[f.key()] = true
-	}
-	var missing []string
-	for _, f := range round.Open {
-		if !listed[f.key()] {
-			missing = append(missing, f.ID+" (reported by "+orNone(f.Source)+")")
-		}
-	}
-	return missing
+	return round, ValidateRoundDraft(round, output)
 }

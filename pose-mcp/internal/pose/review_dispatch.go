@@ -1085,7 +1085,7 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 	// context that cannot be built leaves the check unavailable, never the
 	// review.
 	if plan.Purpose == DelegationPurposeReview {
-		if draftCtx, err := s.ReviewDraftContextFor(plan.Bundle); err == nil {
+		if draftCtx, err := s.reviewDraftContextBriefed(plan.Bundle, plan.Brief.round); err == nil {
 			if path, err := writeReviewDraftContext(tmp, draftCtx); err == nil {
 				env = append(env, ReviewDraftContextEnv+"="+path)
 				// The reviewer's shell may resolve another `pose` first; the
