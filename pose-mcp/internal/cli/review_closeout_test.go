@@ -1342,6 +1342,16 @@ delivers: contract:my-contract
 	if bundle.Payload.Subject.Head != recordSha || bundle.Payload.Subject.CheckoutHead != indexSha || bundle.CheckoutCommit() != indexSha {
 		t.Fatalf("subject head %s checkout head %s, want %s and %s", bundle.Payload.Subject.Head, bundle.Payload.Subject.CheckoutHead, recordSha, indexSha)
 	}
+	// Committing the sealed bundle moves the checkout head, and the bundle
+	// still represents the scope's semantic inputs: the checkout head is in no
+	// digest the match compares (closeout of round 3).
+	artifactGit(t, root, "add", "-A", "--", ".pose/review-bundles")
+	artifactGit(t, root, "commit", "-q", "-m", "chore: record the bundle")
+	if v, err := (posemodel.Store{Root: root}).VerifyReviewBundle("spec:my-contract-spec"); err != nil || v.Bundle == nil || v.Bundle.BundleID != bundle.BundleID {
+		t.Fatalf("a committed record superseded the sealed bundle: %v %+v", err, v.Blockers)
+	}
+	artifactGit(t, root, "reset", "-q", "--soft", "HEAD~1")
+	artifactGit(t, root, "reset", "-q")
 	// The dispatch makes its sealed checkout at that commit (R2).
 	// A run of it is made, interrupted and resumed at that commit, and its
 	// records still govern (review round 1, N4).

@@ -94,8 +94,8 @@ type ReviewBundleSubject struct {
 	Base       string   `json:"base,omitempty"`
 	Head       string   `json:"head,omitempty"`
 	// CheckoutHead is the commit the sealed checkout is made at when it
-	// differs from Head: the sealing head, when every commit after Head
-	// changes only derived administrative records, such as the index that
+	// differs from Head: the sealing head, when its tree differs from Head's
+	// only in derived administrative records, such as the index that
 	// records the validation the bundle is reviewed against (spec
 	// pose-review-subject-includes-its-index R1).
 	CheckoutHead string `json:"checkout_head,omitempty"`
