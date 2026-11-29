@@ -1,0 +1,231 @@
+{
+  "run": {
+    "run_id": "rrn-0986706831359fd8",
+    "proof_id": "rrp-7eb539fa2bc00f0b64ae4ad6f94ffb0beeec013fb7bfa2a5808bd0b5c89c0347"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-fdb50fb1f29d994d",
+  "bundle_id": "rvb-c57d34fb6e5ffee5",
+  "bundle_digest": "sha256:c57d34fb6e5ffee55b9a831dc2cccbac8eb120d393d717fb793cb593bb0e7356",
+  "reviewer": "agent:anthropic/claude-sonnet-5-5",
+  "decision": "approved",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-c6c0c9f9d2060538",
+      "rationale": "Verified here: the parser-based reader on the earlier reproductions, corpus agreement on 554 specs, and L1's untested read picking the root's metadata. Not verified: the Harne8 spec files and L1's remark about refusal below the top. L1 is a narrow missing test and stands as accepted."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "R2 context plumbing and no-op hooks unchanged; go test -race on the four R2 tests passed."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-continuity-integration",
+      "rationale": "Exported signatures are kept and the plans' Context variants wrap them; callers without a context get context.Background."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Malformed sections refuse with bounded problems; random inputs caused no panic. Wording residue is N1."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-continuity-integration",
+      "rationale": "Plan sealing and lint-spec consumers compile, focused tests and vet pass, and the spec's ready check passes."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Every probed refusal of a malformed section returns a problem; the exceptions are the contrived heading spellings of N2 and the wording of N1."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "structure:design-c6c0c9f9d2060538",
+      "rationale": "Changed reader answers are stated in D3 and the ADR, move toward refusing, and both readers agree on this repository's specs. Record and CLI formats are unchanged."
+    },
+    {
+      "id": "correctness",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "All earlier reproductions behave as required; focused tests pass."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-c6c0c9f9d2060538",
+      "rationale": "D3 reads the section from the parser's tree, removing the cause of the earlier line-tracking variants; the round 4 changes are local checks within it.",
+      "mappings": [
+        {
+          "delta": "SD-685db086",
+          "basis": "R3",
+          "disposition": "mapped",
+          "rationale": "R3 (the accepted-limits Markdown edges) causes the ADR; decision D3 records that the section is read from a CommonMark syntax tree, fail-closed inside it."
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "N2"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "requirements",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "R1 to R3 have the traced tests, which passed in the focused runs; R4 is met by D1 and the origin spec's updated report."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-c6c0c9f9d2060538",
+      "rationale": "The round 4 change is confined to the reader, its tests and the spec log, under R3 and D3; no non-goal is reopened."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "structure:design-c6c0c9f9d2060538",
+      "rationale": "No probe sealed a limit hidden by a comment or code, including the alt-text paths; the remaining heading cases seal nothing. R1 reads stay within the existing root naming."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-c6c0c9f9d2060538",
+      "rationale": "A parser already imported by the engine plus small local checks is proportionate and adds no dependency. It would be invalidated if rendered visibility had to cover hiding by raw elements as well as comments."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-residuals-after-2026-11-28 --strict",
+      "rationale": "Exit 0; the output tail shows orphan-provenance warnings."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-c6c0c9f9d2060538",
+      "rationale": "Rerun, exit 0, same input digest, one governance-contract delta."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-continuity-integration",
+      "rationale": "Rerun, exit 0; unobserved-consumer HTTP gaps are unrelated to this change."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Exit 0; the scan reports itself incomplete for two unreadable older specs."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "evidence": "command:pose closeout-check spec:pose-residuals-after-2026-11-28",
+      "rationale": "Needs the completed review; run now it exits 1: no approval, status not done, and no sealed bundle for the current inputs."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "evidence": "command:pose review-check spec:pose-residuals-after-2026-11-28",
+      "rationale": "Needs the attestation; run now it exits 1 and reports no sealed bundle for the current inputs."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-continuity-integration",
+      "rationale": "Rerun, exit 0, no findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Not rerun here under the time budget; relies on the sealed validation evidence."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Not rerun here under the time budget; relies on the sealed validation evidence."
+    }
+  ],
+  "evidence_refs": [
+    "N1",
+    "N2",
+    "delegated-run:rrn-0986706831359fd8",
+    "integration:pose-mcp/go/delegated-run-continuity-integration",
+    "structure:design-c6c0c9f9d2060538",
+    "unit:pose-mcp/go/test"
+  ],
+  "findings": [
+    {
+      "id": "N1",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/accepted_limits.go:197",
+      "action": "Name raw HTML in the heading refusal, say that an empty heading does not end the section (message and manual), and assert both texts.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Two refusals are worded wrongly. A raw HTML tag on the section heading ('### Accepted limits \u003cbr\u003e', '### \u003cspan\u003eAccepted limits\u003c/span\u003e') is reported as 'the section heading holds an HTML comment marker; write it without comments' although there is no comment. An empty unindented '###' in the section is reported (line 190) as 'a heading block is a heading-like line ... (only an unindented '#' heading does)', which neither quotes the line nor explains why an unindented '#' heading did not end the section; POSE.md says the same, without excepting an empty heading. Both still refuse, so nothing is sealed wrongly.",
+      "review_by": "2026-12-29"
+    },
+    {
+      "id": "N2",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/accepted_limits.go:366",
+      "action": "Compare the heading's text with its raw HTML nodes left out, not stripped by pattern, and report it when it holds any.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "A tag on the heading is still ignored silently in contrived spellings: '### Accep\u003cb\u003e\u003c/b\u003eted limits' (tags become spaces, splitting the word) and '### \u003cspan title=\"\u003e\"\u003eAccepted limits\u003c/span\u003e' (the tag pattern stops at the '\u003e' inside the attribute) yield no limit and no problem, though the page shows the heading and POSE.md says raw HTML on it refuses the section. It fails closed, as 59eba13e did.",
+      "review_by": "2026-12-29"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:c57d34fb6e5ffee55b9a831dc2cccbac8eb120d393d717fb793cb593bb0e7356",
+    "principal": "agent:anthropic/claude-sonnet-5-5",
+    "role": "agent",
+    "review_execution": "rrn-0986706831359fd8",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:344ac5868944c155772d60a95ef6ff20644580a642e772ad5c92c29428464ff8",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-11-29T17:20:36Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-c57d34fb6e5ffee5",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "b8E5IlwEM4iLeZU3e83UJfBYWBtw8Sxhh/VQn8CSDoELIydaDsXwUF0o9HsF1d6H0PiPRBEbrppRPIQ5UoiGBQ=="
+  },
+  "attested_at": "2026-11-29T17:20:36Z",
+  "path": ".pose/review-attestations/rva-fdb50fb1f29d994d.json"
+}
