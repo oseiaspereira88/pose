@@ -54,6 +54,7 @@ Records and indexes written by earlier engines keep their meaning.
 ### Artifacts
 - created: .pose/specs/2026-11-23-pose-review-subject-includes-its-index.md
 - modified: pose-mcp/internal/pose/review_bundle.go
+- modified: pose-mcp/internal/pose/design_delta.go
 - modified: pose-mcp/internal/pose/review_dispatch.go
 - modified: pose-mcp/internal/pose/review_run_continuity.go
 - modified: pose-mcp/internal/pose/delegation_handoff.go
