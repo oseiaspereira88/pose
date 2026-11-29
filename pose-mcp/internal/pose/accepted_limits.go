@@ -91,8 +91,23 @@ func ParseAcceptedLimits(body string) ([]ReviewAcceptedLimit, []string) {
 	refused := false
 	inComment := false
 	fence := ""
-	for _, raw := range strings.Split(body, "\n") {
+	// listContent is the column the content of the latest list item starts
+	// at, or 0 outside a list: a fence there may be indented up to three
+	// columns past it (spec pose-residuals-after-2026-11-28 R3).
+	listContent := 0
+	lines := strings.Split(body, "\n")
+	spans := codeSpanCarry(lines)
+	for i, raw := range lines {
 		marker := strings.Contains(raw, "<!--") || strings.Contains(raw, "-->")
+		if fence == "" && !inComment && marker && headingLine(raw) && opensAcceptedLimitsHeading(raw) && !isAcceptedLimitsHeading(raw) {
+			// A heading whose words read as the section's only once a stray
+			// closer or a comment closing on a later line is taken out
+			// (R3; review round 3, N12).
+			problems = append(problems, "accepted limits: the section heading holds an HTML comment marker; write it without comments")
+			refused, in = true, true
+			_, inComment = visibleOutsideCommentsCarry(raw, false, spans[i])
+			continue
+		}
 		if in && marker {
 			// The next section's heading closes the section, whatever
 			// comment it holds (spec pose-review-declared-limits-residuals R4).
@@ -100,7 +115,7 @@ func ParseAcceptedLimits(body string) ([]ReviewAcceptedLimit, []string) {
 			// first, is the next heading; one that reads as a heading only
 			// once a comment is removed stays inside and refuses (review
 			// round 1, N1).
-			if vis, still := visibleOutsideComments(raw, inComment); fence == "" && !inComment && strings.HasPrefix(raw, "#") && headingLine(raw) && headingLine(vis) && !isAcceptedLimitsHeading(vis) {
+			if vis, still := visibleOutsideCommentsCarry(raw, inComment, spans[i]); fence == "" && !inComment && strings.HasPrefix(raw, "#") && headingLine(raw) && headingLine(vis) && !isAcceptedLimitsHeading(vis) {
 				in, inComment = false, still
 				continue
 			}
@@ -108,12 +123,12 @@ func ParseAcceptedLimits(body string) ([]ReviewAcceptedLimit, []string) {
 				problems = append(problems, "accepted limits: the section holds an HTML comment marker; write the limits without comments")
 			}
 			refused = true
-			_, inComment = visibleOutsideComments(raw, inComment)
+			_, inComment = visibleOutsideCommentsCarry(raw, inComment, spans[i])
 			continue
 		}
 		line := raw
 		if fence == "" {
-			visible, still := visibleOutsideComments(raw, inComment)
+			visible, still := visibleOutsideCommentsCarry(raw, inComment, spans[i])
 			inComment = still
 			line = visible
 			if marker && isAcceptedLimitsHeading(line) {
@@ -125,10 +140,18 @@ func ParseAcceptedLimits(body string) ([]ReviewAcceptedLimit, []string) {
 			}
 		}
 		trimmed := strings.TrimSpace(line)
-		indent := len(line) - len(strings.TrimLeft(line, " \t"))
-		// Four spaces or more is indented code or a limit's continuation,
-		// never a fence (R3).
-		if m := fenceMarker(trimmed); m != "" && (indent <= 3 || fence != "") {
+		indent := indentColumns(line)
+		if fence == "" && trimmed != "" {
+			switch {
+			case listItemRE.MatchString(trimmed) && indent <= 3+listContent:
+				listContent = indent + listMarkerWidth(trimmed)
+			case indent < listContent:
+				listContent = 0
+			}
+		}
+		// Four columns or more past the enclosing list item's content is
+		// indented code or a limit's continuation, never a fence (R3).
+		if m := fenceMarker(trimmed); m != "" && (indent <= 3 || fence != "" || listContent > 0 && indent >= listContent && indent-listContent <= 3) {
 			if in {
 				report(line, "is a code fence; examples belong outside the section")
 			}
@@ -240,8 +263,47 @@ func isAcceptedLimitsHeading(line string) bool {
 // headingLine reports whether line is a Markdown heading (up to three spaces
 // of indent).
 func headingLine(line string) bool {
-	indent := len(line) - len(strings.TrimLeft(line, " \t"))
-	return indent <= 3 && markdownHeadingRE.MatchString(strings.TrimSpace(line))
+	return indentColumns(line) <= 3 && markdownHeadingRE.MatchString(strings.TrimSpace(line))
+}
+
+// indentColumns is the indentation of line in columns, a tab advancing to
+// the next multiple of four, as Markdown counts it (R3; review round 3, N13).
+func indentColumns(line string) int {
+	col := 0
+	for _, c := range line {
+		switch c {
+		case ' ':
+			col++
+		case '\t':
+			col += 4 - col%4
+		default:
+			return col
+		}
+	}
+	return col
+}
+
+// listMarkerWidth is the width of a list item's marker and the spaces after
+// it, up to where its content starts.
+func listMarkerWidth(trimmed string) int {
+	m := listItemRE.FindStringSubmatch(trimmed)
+	if m == nil {
+		return 0
+	}
+	n := len(m[1])
+	rest := trimmed[n:]
+	spaces := len(rest) - len(strings.TrimLeft(rest, " "))
+	if spaces == 0 || spaces > 4 {
+		spaces = 1
+	}
+	return n + spaces
+}
+
+// opensAcceptedLimitsHeading reports whether a heading's first word, with
+// comment markers taken out, opens the section's heading.
+func opensAcceptedLimitsHeading(line string) bool {
+	words := strings.Fields(strings.NewReplacer("<!--", " ", "-->", " ").Replace(strings.TrimLeft(strings.TrimSpace(line), "#")))
+	return len(words) > 0 && (strings.EqualFold(words[0], "accepted") || strings.EqualFold(words[0], "limites"))
 }
 
 var (
@@ -316,6 +378,21 @@ func sealedAcceptedLimit(bundle ReviewBundle, id string) bool {
 // that opens an HTML comment, or -1. One inside an inline code span of its
 // line opens nothing: Markdown shows it as text.
 func htmlCommentStart(s string, from int) int {
+	return htmlCommentStartCarry(s, from, 0)
+}
+
+// htmlCommentStartCarry is htmlCommentStart for a line that starts inside a
+// code span of carry backticks opened on an earlier line of its paragraph.
+func htmlCommentStartCarry(s string, from, carry int) int {
+	if carry > 0 {
+		end := closingBacktickRun(s, 0, carry)
+		if end < 0 {
+			return -1
+		}
+		if from < end+carry {
+			from = end + carry
+		}
+	}
 	// Inline code is read as Markdown reads it: a run of n backticks opens a
 	// span that only a run of exactly n backticks on the line closes; an
 	// unclosed run is text (R2).
@@ -380,8 +457,23 @@ func insideCodeSpan(line string, pos int) bool {
 // visibleOutsideComments returns what of line Markdown shows outside HTML
 // comments, and whether a comment is still open after it.
 func visibleOutsideComments(line string, inComment bool) (string, bool) {
+	return visibleOutsideCommentsCarry(line, inComment, 0)
+}
+
+// visibleOutsideCommentsCarry is visibleOutsideComments for a line that
+// starts inside a code span of carry backticks (R3; origin review round 1,
+// N7).
+func visibleOutsideCommentsCarry(line string, inComment bool, carry int) (string, bool) {
 	var visible strings.Builder
 	rest := line
+	if !inComment && carry > 0 {
+		end := closingBacktickRun(rest, 0, carry)
+		if end < 0 {
+			return rest, false
+		}
+		visible.WriteString(rest[:end+carry])
+		rest = rest[end+carry:]
+	}
 	for rest != "" {
 		if inComment {
 			end := strings.Index(rest, "-->")
@@ -402,4 +494,82 @@ func visibleOutsideComments(line string, inComment bool) (string, bool) {
 		inComment = true
 	}
 	return visible.String(), inComment
+}
+
+// closingBacktickRun returns the index in s, from from on, of the next run of
+// exactly n backticks, or -1.
+func closingBacktickRun(s string, from, n int) int {
+	for j := from; j < len(s); {
+		if s[j] != '`' {
+			j++
+			continue
+		}
+		m := 0
+		for j+m < len(s) && s[j+m] == '`' {
+			m++
+		}
+		if m == n {
+			return j
+		}
+		j += m
+	}
+	return -1
+}
+
+// codeSpanCarry returns, for each line, the length of the backtick run of a
+// code span that an earlier line of the same paragraph opened and that is
+// still open where the line starts, or 0. Markdown reads a paragraph left to
+// right: a comment opener starts a comment, a backtick run a span closed by
+// the next run of the same length in the paragraph; a run never closed is
+// text (R3).
+func codeSpanCarry(lines []string) []int {
+	carry := make([]int, len(lines))
+	for start := 0; start < len(lines); {
+		if strings.TrimSpace(lines[start]) == "" {
+			start++
+			continue
+		}
+		end := start
+		for end < len(lines) && strings.TrimSpace(lines[end]) != "" {
+			end++
+		}
+		text := strings.Join(lines[start:end], "\n")
+		offsets := make([]int, end-start)
+		at := 0
+		for k := range offsets {
+			offsets[k] = at
+			at += len(lines[start+k]) + 1
+		}
+		for i := 0; i < len(text); {
+			if strings.HasPrefix(text[i:], "<!--") {
+				close := strings.Index(text[i+4:], "-->")
+				if close < 0 {
+					break
+				}
+				i += 4 + close + 3
+				continue
+			}
+			if text[i] != '`' {
+				i++
+				continue
+			}
+			n := 0
+			for i+n < len(text) && text[i+n] == '`' {
+				n++
+			}
+			closer := closingBacktickRun(text, i+n, n)
+			if closer < 0 {
+				i += n
+				continue
+			}
+			for k, off := range offsets {
+				if off > i && off <= closer {
+					carry[start+k] = n
+				}
+			}
+			i = closer + n
+		}
+		start = end
+	}
+	return carry
 }

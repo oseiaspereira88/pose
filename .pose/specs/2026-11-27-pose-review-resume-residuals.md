@@ -148,4 +148,4 @@ L1 above.
 
 ### Follow-ups
 Origin: `pose-review-resume-runtime-dir-followups` (done 2026-11-27).
-- [open] Resume end to end a run whose recorded runtime name is a random one of an earlier engine, reach the handoff plan's pending branches, and pass the dispatch's context to the plans' waits (review rounds 1 N2, 2 N7–N8). (owner:@pose-maintainers crit:low review:2026-12-27)
+- [covered: pose-residuals-after-2026-11-28] Resume end to end a run whose recorded runtime name is a random one of an earlier engine, reach the handoff plan's pending branches, and pass the dispatch's context to the plans' waits (review rounds 1 N2, 2 N7–N8). (owner:@pose-maintainers crit:low review:2026-12-27)

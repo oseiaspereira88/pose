@@ -250,7 +250,10 @@ func planCarry(root, resultsPath, mode, matrixSHA, head string, matrix validatio
 // submodule or directory in a class stays a change.
 func carryExclusions(root, base, head, resultsPath string) []string {
 	exclude := []string{resultsPath}
-	out, err := posemodel.RawGit("-C", root, "-c", "diff.ignoreSubmodules=none", "diff", "--ignore-submodules=none", "--name-only", "-z", "--no-renames", base, head, "--").Output()
+	// Named from the root, as the selection names its changes, so an
+	// exclusion matches below the repository top too (spec
+	// pose-residuals-after-2026-11-28 R1).
+	out, err := posemodel.RawGit("-C", root, "-c", "diff.ignoreSubmodules=none", "diff", "--relative", "--ignore-submodules=none", "--name-only", "-z", "--no-renames", base, head, "--").Output()
 	if err != nil {
 		return exclude
 	}
@@ -716,7 +719,9 @@ func workingFileDiffersFromHead(root, head, rel string) (bool, error) {
 		// Absent from the commit: equal only when absent from the copy too.
 		return !errors.Is(werr, os.ErrNotExist), nil
 	}
-	committed, cerr := posemodel.RawGit("-C", root, "show", head+":"+rel).Output()
+	// <head>:./<rel> names rel from the root; <head>:<rel> would name it from
+	// the repository top (R1).
+	committed, cerr := posemodel.RawGit("-C", root, "show", head+":./"+rel).Output()
 	if cerr != nil {
 		return true, fmt.Errorf("%s at %s is unreadable: %v", rel, head, cerr)
 	}
@@ -773,7 +778,7 @@ func scopeMetadataAt(root, head string) (scopeMetadata, error) {
 	if !present {
 		return meta, nil
 	}
-	raw, err := posemodel.RawGit("-C", root, "show", head+":"+rel).Output()
+	raw, err := posemodel.RawGit("-C", root, "show", head+":./"+rel).Output()
 	if err != nil {
 		return meta, fmt.Errorf("module metadata at %s is unreadable: %v", head, err)
 	}

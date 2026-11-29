@@ -357,6 +357,12 @@ func (s Store) existingReviewContinuation(r ReviewRun, runs []ReviewRun) (*Revie
 
 // PlanReviewResume validates original evidence, policy and all accumulated budgets.
 func (s Store) PlanReviewResume(id string) (DispatchPlan, error) {
+	return s.PlanReviewResumeContext(context.Background(), id)
+}
+
+// PlanReviewResumeContext is PlanReviewResume whose wait for another resume's
+// claim ends with ctx (spec pose-residuals-after-2026-11-28 R2).
+func (s Store) PlanReviewResumeContext(ctx context.Context, id string) (DispatchPlan, error) {
 	runs, lost, e := s.ReadReviewRuns("")
 	if e != nil {
 		return DispatchPlan{}, e
@@ -432,10 +438,13 @@ func (s Store) PlanReviewResume(id string) (DispatchPlan, error) {
 		// Another resume takes the directory just before its claim: a claim
 		// that appears meanwhile makes this one pending (spec
 		// pose-review-resume-runtime-dir-followups R1).
-		existing, pending := s.awaitContinuationClaim(context.Background(), *prior)
+		existing, pending := s.awaitContinuationClaim(ctx, *prior)
 		if pending != nil {
 			plan.PendingContinuation = pending
 			return plan, nil
+		}
+		if err := ctx.Err(); err != nil && existing == nil {
+			return DispatchPlan{}, err
 		}
 		if existing != nil {
 			// Another continuation ended meanwhile: a resume is the answer,

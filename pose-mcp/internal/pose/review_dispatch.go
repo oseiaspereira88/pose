@@ -458,14 +458,15 @@ func (p DispatchPlan) Implementation() ReviewBundleImplementation {
 }
 
 // replanContinuation plans a continuation again at execution, as a resume or
-// as a handoff to the same agent.
-func (s Store) replanContinuation(plan DispatchPlan) (DispatchPlan, error) {
+// as a handoff to the same agent, its waits bounded by the dispatch's ctx
+// (spec pose-residuals-after-2026-11-28 R2).
+func (s Store) replanContinuation(ctx context.Context, plan DispatchPlan) (DispatchPlan, error) {
 	var fresh DispatchPlan
 	var err error
 	if plan.handoff {
-		fresh, err = s.PlanReviewHandoff(plan.predecessor.RunID, plan.Adapter)
+		fresh, err = s.PlanReviewHandoffContext(ctx, plan.predecessor.RunID, plan.Adapter)
 	} else {
-		fresh, err = s.PlanReviewResume(plan.predecessor.RunID)
+		fresh, err = s.PlanReviewResumeContext(ctx, plan.predecessor.RunID)
 	}
 	if err != nil {
 		return fresh, err
@@ -644,7 +645,7 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 		if plan.predecessor == nil {
 			return ReviewRun{}, fmt.Errorf("existing continuation lacks predecessor")
 		}
-		fresh, err := s.replanContinuation(plan)
+		fresh, err := s.replanContinuation(parent, plan)
 		if err != nil {
 			return ReviewRun{}, err
 		}
@@ -740,7 +741,7 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 		run.AttemptID, run.Reason = attempt.AttemptID, attempt.Reason
 	} else {
 		// Re-plan at execution, before the exclusive predecessor claim.
-		fresh, err := s.replanContinuation(plan)
+		fresh, err := s.replanContinuation(parent, plan)
 		if err != nil {
 			return ReviewRun{}, err
 		}
@@ -783,7 +784,7 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 			}
 			// Another resume claimed and may already have ended: its record
 			// is the answer, not the publication conflict (R1).
-			again, rerr := s.replanContinuation(plan)
+			again, rerr := s.replanContinuation(parent, plan)
 			if rerr != nil {
 				// The plan's own answer: handed off, already continued
 				// (review round 1, N4).
@@ -860,6 +861,7 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 	tmp, err := preparedRuntimeDir, error(nil)
 	if tmp == "" {
 		source, why := s.runtimeSourceFor(plan, run.AttemptID)
+		source = reviewRuntimeSourceHook(source)
 		tmp, err = reviewRunRuntimeDir(source)
 		if err != nil && errors.Is(err, fs.ErrExist) && source != run.AttemptID && plan.predecessor == nil {
 			// The previous round's path was taken after the plan: the round
@@ -2286,6 +2288,14 @@ func continuationKindMismatch(plan DispatchPlan, existing ReviewRun) error {
 var (
 	beforeContinuationTake  = func() {}
 	beforeContinuationClaim = func() {}
+	// reviewRuntimeSourceHook lets a test name a run's runtime directory as
+	// an earlier engine did, with a random name (spec
+	// pose-residuals-after-2026-11-28 R2).
+	reviewRuntimeSourceHook = func(source string) string { return source }
+	// beforeContinuationAwait lets a test make another continuation claim,
+	// or claim and end, while a plan waits for it (spec
+	// pose-residuals-after-2026-11-28 R2).
+	beforeContinuationAwait = func() {}
 )
 
 // continuationRecorded carries a continuation another resume already ended,
@@ -2302,6 +2312,7 @@ func (c *continuationRecorded) Error() string {
 // ledger only once a claim file is there, and stops when ctx ends (spec
 // pose-review-resume-residuals R1).
 func (s Store) awaitContinuationClaim(ctx context.Context, prior ReviewRun) (*ReviewRun, *PendingReviewContinuation) {
+	beforeContinuationAwait()
 	claim := filepath.Join(s.Root, continuationPath(prior.RunID, false))
 	for i := 0; i < 20; i++ {
 		if _, err := os.Lstat(claim); err == nil {

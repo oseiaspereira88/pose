@@ -116,7 +116,7 @@ Each requirement gets a regression test shown failing before its code.
 The full `pose-mcp` suite passes; the canonical result is refreshed with `pose validate --carry`.
 
 ### Requirement trace
-- R1 [satisfied] test:TestReadyTransitionsSeeSpecsBelowTheRepositoryTop, test:TestScopeSelectionBelowADirectoryWithALeadingSpace
+- R1 [satisfied] test:TestReadyTransitionsSeeSpecsBelowTheRepositoryTop
 - R2 [satisfied] test:TestTheReportStatesNoPath
 - R3 [satisfied] test:TestBoundsCutAtACharacter
 - R4 [satisfied] test:TestScopeSelectionReportsAFailedUntrackedListing
@@ -141,5 +141,5 @@ L1 above.
 
 ### Follow-ups
 Origin: `pose-validate-read-only-index-followups` (done 2026-11-27).
-- [open] Name carry exclusions and the `show <head>:<path>` reads of carry from the root, as scope selection now does, for when carry runs below the repository top (review round 2, N2). (owner:@pose-maintainers crit:low review:2026-12-27)
-- [open] List untracked files outside the root when the root is below the repository top, as tracked changes outside it now are (review round 3, N4; pre-existing). (owner:@pose-maintainers crit:low review:2026-12-27)
+- [covered: pose-residuals-after-2026-11-28] Name carry exclusions and the `show <head>:<path>` reads of carry from the root, as scope selection now does, for when carry runs below the repository top (review round 2, N2). (owner:@pose-maintainers crit:low review:2026-12-27)
+- [covered: pose-residuals-after-2026-11-28] List untracked files outside the root when the root is below the repository top, as tracked changes outside it now are (review round 3, N4; pre-existing). (owner:@pose-maintainers crit:low review:2026-12-27)

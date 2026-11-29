@@ -1132,8 +1132,10 @@ func (checker *nativeChecker) readyTransitionCandidates() []string {
 		// --relative: with the root below the repository top, Git names the
 		// paths top-relative otherwise and the filter below drops them (spec
 		// pose-validate-index-reads-residuals R1).
-		{"diff", "--relative", "--name-only", "HEAD", "--", ".pose/specs"},
-		{"ls-files", "--others", "--exclude-standard", "--", ".pose/specs"},
+		// -z: a name with a space or a non-ASCII letter is listed as it is,
+		// not split or quoted (spec pose-residuals-after-2026-11-28 R1).
+		{"diff", "--relative", "--name-only", "-z", "HEAD", "--", ".pose/specs"},
+		{"ls-files", "-z", "--others", "--exclude-standard", "--", ".pose/specs"},
 	} {
 		// The diff reads the index without writing it (spec
 		// pose-validate-reads-leave-the-index-alone R1).
@@ -1159,7 +1161,10 @@ func (checker *nativeChecker) readyTransitionCandidates() []string {
 			checker.failOrWarn(checker.message(fmt.Sprintf("ready transitions: the changed specs cannot be listed: %v", err), fmt.Sprintf("transições de prontidão: as specs alteradas não podem ser listadas: %v", err)))
 			continue
 		}
-		for _, rel := range strings.Fields(string(output)) {
+		for _, rel := range strings.Split(string(output), "\x00") {
+			if rel == "" {
+				continue
+			}
 			relNorm := filepath.ToSlash(rel)
 			if strings.HasPrefix(relNorm, ".pose/specs/") && (strings.HasSuffix(relNorm, "/spec.md") || (strings.HasSuffix(relNorm, ".md") && !strings.EqualFold(filepath.Base(relNorm), "README.md"))) {
 				changed[relNorm] = true

@@ -12,6 +12,11 @@ import (
 	"time"
 )
 
+// fixtureExtraReviewers are agents the fixture's policy declares from the
+// start beside "fake", so a continuation to them is planned against the
+// policy the run was dispatched under.
+var fixtureExtraReviewers map[string]ReviewerAdapter
+
 type runProvenanceFixture struct {
 	store  Store
 	key    IssuerKey
@@ -62,6 +67,9 @@ func provenanceRunFixtureAs(t *testing.T, identity *ReviewBundleImplementation, 
 		change(&adapter)
 	}
 	reviewers.Adapters["fake"] = adapter
+	for name, extra := range fixtureExtraReviewers {
+		reviewers.Adapters[name] = extra
+	}
 	raw, _ = json.Marshal(reviewers)
 	writeReviewFixture(t, root, ".pose/policy/reviewers.json", string(raw))
 	writeReviewFixture(t, root, ".gitignore", ".pose/indexes/delivery-integrity.json\n")

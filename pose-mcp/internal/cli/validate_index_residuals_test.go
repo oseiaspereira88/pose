@@ -119,9 +119,9 @@ func TestReadyTransitionsSeeSpecsBelowTheRepositoryTop(t *testing.T) {
 	}
 }
 
-// R2: the versioned report carries no message of Git, so no path of the
-// checkout, whatever its spelling; the warning on standard error carries it
-// (review round 1, N2–N6).
+// R2: the versioned report carries a fixed note and no message of Git, so no
+// path of the checkout, whatever its spelling; the warning on standard error
+// carries Git's message (review round 1, N2–N6).
 func TestTheReportStatesNoPath(t *testing.T) {
 	outside := filepath.Join(t.TempDir(), "jane doe proj")
 	if err := os.MkdirAll(outside, 0o755); err != nil {
@@ -152,7 +152,7 @@ func TestScopeSelectionReportsAFailedUntrackedListing(t *testing.T) {
 func TestTheRemainingIndexReadGuards(t *testing.T) {
 	root, _ := staleIndexRepo(t)
 	t.Setenv("LC_ALL", "pt_BR.UTF-8")
-	cliStandInGit(t, `case "$*" in *"ls-files --others --exclude-standard -- .pose/specs"*) echo "fatal: locale=$LC_ALL" >&2; exit 128;; *"status --porcelain=v1"*) echo "fatal: no status here" >&2; exit 128;; esac`)
+	cliStandInGit(t, `case "$*" in *"ls-files -z --others --exclude-standard -- .pose/specs"*) echo "fatal: locale=$LC_ALL" >&2; exit 128;; *"status --porcelain=v1"*) echo "fatal: no status here" >&2; exit 128;; esac`)
 	checker := &nativeChecker{root: root, mode: "strict", locale: localeEN, stdout: &strings.Builder{}}
 	checker.readyTransitionCandidates()
 	if out := checker.stdout.(*strings.Builder).String(); !strings.Contains(out, "locale=C") {

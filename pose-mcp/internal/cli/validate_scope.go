@@ -130,7 +130,11 @@ func computeChangedScopeWith(root, base, head string, modules []validationModule
 		// code must never silently narrow validation (safe execution wins).
 		// A failed listing fails the selection: untracked files never leave
 		// it silently (spec pose-validate-index-reads-residuals R4).
-		lsCmd := posemodel.RawHistoryGit(root, "ls-files", "-z", "--others", "--exclude-standard")
+		// From the whole repository, named from its top, then from the root
+		// as the diff's names are: below the top an untracked file outside
+		// the root selects the root, as a tracked change there does (spec
+		// pose-residuals-after-2026-11-28 R1).
+		lsCmd := posemodel.RawHistoryGit(root, "ls-files", "-z", "--others", "--exclude-standard", "--full-name", "--", ":/")
 		posemodel.GitEnglish(lsCmd)
 		var lsErr bytes.Buffer
 		lsCmd.Stderr = &lsErr
@@ -140,7 +144,7 @@ func computeChangedScopeWith(root, base, head string, modules []validationModule
 		}
 		for _, name := range strings.Split(string(untracked), "\x00") {
 			if name != "" {
-				sel.Changed = append(sel.Changed, filepath.ToSlash(name))
+				sel.Changed = append(sel.Changed, scopeRootRelative(prefix, filepath.ToSlash(name)))
 			}
 		}
 	}

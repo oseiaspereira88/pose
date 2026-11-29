@@ -1,6 +1,6 @@
 ---
 slug: pose-residuals-after-2026-11-28
-status: draft        # draft | in-progress | done | superseded | abandoned; blocked = operational wait, not terminal
+status: in-progress
 created_at: 2026-11-28
 completed_at:        # stamped on the transition to status: done
 supersedes:          # slug of the superseded spec (when applicable)
@@ -10,7 +10,7 @@ priority: 3
 components: pose-mcp
 task_type: bugfix
 surface: standard
-delivers:            # optional typed refs: surface:id, contract:id, capability:id, infrastructure:id, governance:id
+delivers: capability:residuals-after-2026-11-28
 ---
 
 # Spec: pose-residuals-after-2026-11-28
@@ -52,32 +52,54 @@ Records and indexes written by earlier engines keep their meaning.
 `pose-mcp`: `validate_carry.go`, `validate_scope.go`, `check.go`, `report.go`, `review_dispatch.go`, `review_run_continuity.go`, `delegation_handoff.go`, `accepted_limits.go`, and their tests.
 
 ### Artifacts
-Declared when the spec starts.
+- created: .pose/specs/2026-11-28-pose-residuals-after-2026-11-28.md
+- modified: .pose/specs/2026-11-27-pose-validate-index-reads-residuals.md
+- modified: .pose/specs/2026-11-27-pose-review-resume-residuals.md
+- modified: .pose/specs/2026-11-27-pose-review-declared-limits-residuals.md
+- modified: pose-mcp/internal/cli/validate_carry.go
+- modified: pose-mcp/internal/cli/validate_scope.go
+- modified: pose-mcp/internal/cli/check.go
+- modified: pose-mcp/internal/cli/report.go
+- modified: pose-mcp/internal/cli/validate_index_residuals_test.go
+- created: pose-mcp/internal/cli/residuals_after_1128_test.go
+- modified: pose-mcp/internal/pose/accepted_limits.go
+- created: pose-mcp/internal/pose/accepted_limits_edges_test.go
+- modified: pose-mcp/internal/pose/review_dispatch.go
+- modified: pose-mcp/internal/pose/review_run_continuity.go
+- modified: pose-mcp/internal/pose/delegation_handoff.go
+- modified: pose-mcp/internal/pose/review_run_provenance_test.go
+- created: pose-mcp/internal/pose/resume_residuals_after_1128_test.go
 
 ### Delivery targets
-Declared when the spec starts.
+- capability:residuals-after-2026-11-28 module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/delegate.go
+
+### Accepted limits
+- L1: The module metadata read of carry (`scopeMetadataAt`) names its file from the root as the other carry reads do, but no test reads it below the repository top. Accepted because it is the same `<head>:./<rel>` form the tested read uses, and carry is refused below the top by reading.
+- L2: The list-item tracking that lets a fence nested in a list item be read as one follows the latest item's content column and ends at a line indented less than it, not the full CommonMark list rules (laziness, nested containers). Accepted because every case it gets wrong is a line inside a list item read as a fence or not, which the section reports when it holds one, and a fence outside the section hides only what Markdown also shows as code.
 
 ### API/contract changes
-To be detailed when the spec starts.
+`PlanReviewResumeContext` and `PlanReviewHandoffContext` take a context their wait for another continuation's claim ends with; the dispatch's replan passes its own. The accepted-limits reader refuses a heading that reads as the section only with a comment marker taken out, counts tab stops, reads a fence nested in a list item and a code span continued over lines as Markdown does; a fenced block under a limit is reported.
 
 ### Data/storage changes
-To be detailed when the spec starts.
+None.
 
 ### Technical risks
-To be detailed when the spec starts.
+A spec whose accepted-limits section was sealed by the earlier reader and that holds one of these edges is read differently now: always toward reporting a problem or sealing what Markdown shows, never toward sealing a hidden limit.
 
 ## 4. Tasks
 
 ### Planning
-- [ ] Confirm each requirement against the current engine before starting.
+- [x] Confirm each requirement against the current engine before starting.
 
 ### Implementation
-- [ ] Implement each requirement with a test that fails before it.
+- [x] Implement each requirement with a test that fails before it.
 
 ### Validation
 - [ ] `pose validate --carry` and `pose check --strict`.
 
 ## 5. Decisions
+- D1: R4 is read as the origin finding states it (round 3, N16 of `pose-review-declared-limits-residuals`): that spec's Known gaps and Residual risks now name the follow-ups it left open. No engine check is added for every spec. Rationale: the finding is about one spec's report; a repository-wide rule would judge every closed spec and is a scope of its own.
+- D2: A fence nested in a list item at the item's content column is read as a fence again, as the engine before `pose-review-declared-limits-residuals` did, and as Markdown does (origin round 3, N14). Rationale: refusing every limit because a comment opener sits in such a fence failed closed for the wrong reason; reading the fence restores the answer and keeps indented code outside lists unchanged.
 
 ## 6. Validation
 
@@ -90,12 +112,18 @@ Each requirement gets a regression test shown failing before its code.
 - Command: `go test ./...` (in `pose-mcp`), then `pose validate --carry`.
 
 ### Execution log
+- 2026-11-29: R1: a lower root's untracked file outside it was not listed, a spec named with a space or an accent was dropped from the ready-transition candidates, and carry's exclusions and `show` reads were top-relative below the top; each test failed before its change. The root-prefix lookup's failure now has a test, and the report comment states the fixed note. The origin's R1 trace no longer cites a scope-selection test. R2: the plans' waits end with the dispatch's context (a cancelled plan returned after about 2 s before); the claim-publication conflict, the handoff plan's waiting branches and a run with an earlier engine's random runtime name are tested end to end through test hooks (`beforeContinuationClaim`, a new `beforeContinuationAwait`, and `reviewRuntimeSourceHook`). R3: the four reader edges, each failing its test with its change mutated out. R4 (D1): the origin's Known gaps and Residual risks. The origins' follow-ups are marked covered by this spec; their reviews stay approved (retained). One fixture that matched the exact listing arguments was updated for `-z`. The full `go test ./...` of `pose-mcp` passed.
 
 ### Results summary
 
 ### Requirement trace
+- R1 [satisfied] test:TestAnUntrackedFileOutsideALowerRootIsListed, test:TestASpecNamedWithASpaceOrAnAccentIsAReadyCandidate, test:TestAFailedRootPrefixLookupFailsTheSelection, test:TestCarryReadsBelowTheTopFromTheRoot
+- R2 [satisfied] test:TestThePlansWaitsEndWithTheirContext, test:TestTheHandoffPlansPendingBranches, test:TestARunWithARandomRuntimeNameIsResumed, test:TestAClaimPublicationConflictIsAnsweredByTheWinner
+- R3 [satisfied] test:TestAcceptedLimitsMarkdownEdges
+- R4 [satisfied] D1
 
 ### Known gaps
+L1 and L2 above.
 
 ## 7. Final Report
 

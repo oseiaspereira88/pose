@@ -316,10 +316,9 @@ func reportChangedFilesNoted(root, since string, locale cliLocale) ([]string, er
 	if since == "" && posemodel.RawGit("-C", root, "rev-parse", "--git-dir").Run() != nil {
 		return files, nil
 	}
-	// One line, bounded, without the checkout's absolute path, since the
-	// report is versioned (review round 3, N22).
-	// Every absolute path, not only the root: the index may lie outside it
-	// (review round 4, N26).
+	// The versioned report carries a fixed note, never Git's message, so no
+	// path of the checkout reaches it; the caller warns with Git's message
+	// (spec pose-validate-index-reads-residuals D1).
 	return []string{reportNote(locale)}, err
 }
 

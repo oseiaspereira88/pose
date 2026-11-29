@@ -126,7 +126,7 @@ The full `pose-mcp` suite passes; the canonical result is refreshed with `pose v
 - R8 [satisfied] test:TestAnEarlierWithinLimitDerivationStillMatches
 
 ### Known gaps
-None.
+Four Markdown edges of the reader stay open, each a Follow-up below: a heading with a stray `-->` or a comment closing on the next line, a tab as indentation, a fence nested in a list item, and an inline code span continued over lines.
 
 ## 7. Final Report
 
@@ -140,11 +140,11 @@ The accepted-limits reader handles comments in the heading, code spans and inden
 `go test ./...` in `pose-mcp`; `pose check --strict`; `pose validate --carry --json-out .pose/results/delivery-validation.json`.
 
 ### Residual risks
-None beyond those of the origin spec.
+The four reader edges named in Known gaps, besides those of the origin spec; none seals a limit that was not written, and each is covered by `pose-residuals-after-2026-11-28`.
 
 ### Follow-ups
 Origin: `pose-review-declared-limits-followups` (done 2026-11-27).
-- [open] Refuse a heading whose words hold a stray `-->` or a comment that closes on the next line (review round 1, N4). (owner:@pose-maintainers crit:low review:2026-12-28)
-- [open] Count a tab as indentation to the next multiple of four when deciding whether a line opens a fence (review round 1, N5). (owner:@pose-maintainers crit:low review:2026-12-28)
-- [open] Read a fence nested in a list item at four spaces as a fence, or record the changed answer as a decision (review round 1, N6). (owner:@pose-maintainers crit:low review:2026-12-28)
-- [open] Read an inline code span continued over lines as Markdown does, so a comment opener inside it hides nothing (review round 1, N7). (owner:@pose-maintainers crit:low review:2026-12-28)
+- [covered: pose-residuals-after-2026-11-28] Refuse a heading whose words hold a stray `-->` or a comment that closes on the next line (review round 1, N4). (owner:@pose-maintainers crit:low review:2026-12-28)
+- [covered: pose-residuals-after-2026-11-28] Count a tab as indentation to the next multiple of four when deciding whether a line opens a fence (review round 1, N5). (owner:@pose-maintainers crit:low review:2026-12-28)
+- [covered: pose-residuals-after-2026-11-28] Read a fence nested in a list item at four spaces as a fence, or record the changed answer as a decision (review round 1, N6). (owner:@pose-maintainers crit:low review:2026-12-28)
+- [covered: pose-residuals-after-2026-11-28] Read an inline code span continued over lines as Markdown does, so a comment opener inside it hides nothing (review round 1, N7). (owner:@pose-maintainers crit:low review:2026-12-28)

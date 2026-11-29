@@ -263,6 +263,13 @@ func handoffSectionMatching(run, prior ReviewRun, events []DelegationEvent, err 
 // PlanReviewHandoff plans the continuation of run id by agent, under the same
 // attempt and its continuation budget (R1–R4).
 func (s Store) PlanReviewHandoff(id, agent string) (DispatchPlan, error) {
+	return s.PlanReviewHandoffContext(context.Background(), id, agent)
+}
+
+// PlanReviewHandoffContext is PlanReviewHandoff whose wait for another
+// continuation's claim ends with ctx (spec pose-residuals-after-2026-11-28
+// R2).
+func (s Store) PlanReviewHandoffContext(ctx context.Context, id, agent string) (DispatchPlan, error) {
 	runs, lost, e := s.ReadReviewRuns("")
 	if e != nil {
 		return DispatchPlan{}, e
@@ -349,10 +356,13 @@ func (s Store) PlanReviewHandoff(id, agent string) (DispatchPlan, error) {
 		// Another resume takes the directory just before its claim: a claim
 		// that appears meanwhile makes this one pending (spec
 		// pose-review-resume-runtime-dir-followups R1).
-		existing, pending := s.awaitContinuationClaim(context.Background(), *prior)
+		existing, pending := s.awaitContinuationClaim(ctx, *prior)
 		if pending != nil {
 			plan.PendingContinuation = pending
 			return plan, nil
+		}
+		if err := ctx.Err(); err != nil && existing == nil {
+			return DispatchPlan{}, err
 		}
 		if existing != nil {
 			// Another continuation ended meanwhile: this agent's handoff is
