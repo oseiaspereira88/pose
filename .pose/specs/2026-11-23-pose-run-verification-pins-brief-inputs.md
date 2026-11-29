@@ -52,7 +52,7 @@ Records and indexes written by earlier engines keep their meaning.
 `pose-mcp` (CLI and engine), the manual and its embedded copy.
 
 ### Artifacts
-- modified: .pose/specs/2026-11-23-pose-run-verification-pins-brief-inputs.md
+- created: .pose/specs/2026-11-23-pose-run-verification-pins-brief-inputs.md
 - modified: pose-mcp/internal/pose/review_rounds.go
 - modified: pose-mcp/internal/pose/review_brief.go
 - modified: pose-mcp/internal/pose/review_dispatch.go
