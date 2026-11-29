@@ -225,10 +225,14 @@ type ReviewRun struct {
 	// keeps its draft from counting for that round, and Thread how its session
 	// relates to the previous round's (spec
 	// pose-delegated-review-round-protocol R1, R4, R6).
-	Round         int           `json:"round,omitempty"`
-	DraftProblems []string      `json:"draft_problems,omitempty"`
-	Thread        *ReviewThread `json:"thread,omitempty"`
-	Path          string        `json:"-"`
+	Round int `json:"round,omitempty"`
+	// BriefRound is what the run's brief said about earlier rounds; the
+	// brief is re-rendered from it to verify, resume or hand off the run
+	// (spec pose-run-verification-pins-brief-inputs R1, R2).
+	BriefRound    *ReviewBriefRound `json:"brief_round,omitempty"`
+	DraftProblems []string          `json:"draft_problems,omitempty"`
+	Thread        *ReviewThread     `json:"thread,omitempty"`
+	Path          string            `json:"-"`
 	// eventsDir is where a task run's files are; a review run's are in
 	// reviewRunsDir.
 	eventsDir string
@@ -655,7 +659,7 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 	run := ReviewRun{Provenance: plan.provenance, BriefNotes: plan.notes, LimitOf: plan.LimitOf, SchemaVersion: 1, Scope: plan.Brief.Scope, BundleID: plan.Bundle.BundleID, BundleDigest: plan.Bundle.BundleDigest,
 		SealedCommit: plan.SealedCommit, Kind: plan.Brief.Kind, BriefDigest: plan.Brief.Digest, Adapter: plan.Adapter,
 		Vendor: plan.Config.Vendor, Model: plan.Config.Model, Reason: plan.Reason, PolicyDigest: plan.PolicyDigest, StartedAt: now().UTC().Format(time.RFC3339Nano), ExitCode: -1,
-		Label: plan.Label, Purpose: plan.Purpose, Lead: plan.Lead, Events: plan.Config.Events, Routing: plan.Routing, Round: plan.round, Thread: plan.thread}
+		Label: plan.Label, Purpose: plan.Purpose, Lead: plan.Lead, Events: plan.Config.Events, Routing: plan.Routing, Round: plan.round, Thread: plan.thread, BriefRound: plan.Brief.round}
 	impl := plan.Implementation()
 	run.IndependenceAchieved = AchievedIndependence(impl.Vendor, impl.Model, plan.Config.Vendor, plan.Config.Model)
 	safety, err := ResolveReviewerContainment(plan.Config)

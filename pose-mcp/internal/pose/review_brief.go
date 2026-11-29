@@ -50,6 +50,10 @@ type ReviewBrief struct {
 	BundleDigest    string `json:"bundle_digest"`
 	Digest          string `json:"digest"`
 	Text            string `json:"text"`
+	// round is what the brief said about earlier rounds, nil when its
+	// template says nothing of them; a run records it (spec
+	// pose-run-verification-pins-brief-inputs R1).
+	round *ReviewBriefRound
 }
 
 // The review template that briefs rounds and asks for a pose-draft block
@@ -183,12 +187,18 @@ func (s Store) RenderReviewBrief(target, kind string, notes string) (ReviewBrief
 	return s.renderReviewBriefAs(target, kind, notes, "")
 }
 
+// renderPriorRunBrief re-renders the brief run was sent, with the rounds it
+// recorded, to continue it or hand it off.
+func (s Store) renderPriorRunBrief(run ReviewRun) (ReviewBrief, error) {
+	return s.renderReviewBriefMatching(run.BundleID, run.Kind, run.BriefNotes, run.BriefDigest, true, run.BriefRound)
+}
+
 // RenderReviewBriefMatching renders the brief a run was sent: the current
 // template, or the one before it when that is the one whose digest the run
 // recorded, so a run briefed before the round protocol still verifies and
 // continues.
 func (s Store) RenderReviewBriefMatching(target, kind, notes, digest string) (ReviewBrief, error) {
-	return s.renderReviewBriefMatching(target, kind, notes, digest, true)
+	return s.renderReviewBriefMatching(target, kind, notes, digest, true, nil)
 }
 
 // renderRunBriefMatching re-renders the brief a run of bundle target was
@@ -196,12 +206,15 @@ func (s Store) RenderReviewBriefMatching(target, kind, notes, digest string) (Re
 // verified against what it reviewed. Whether an approval still approves the
 // current subject is decided apart (spec
 // pose-review-conclude-ignores-unrelated-local-edits R1).
-func (s Store) renderRunBriefMatching(target, kind, notes, digest string) (ReviewBrief, error) {
-	return s.renderReviewBriefMatching(target, kind, notes, digest, false)
+func (s Store) renderRunBriefMatching(run ReviewRun) (ReviewBrief, error) {
+	return s.renderReviewBriefMatching(run.BundleID, run.Kind, run.BriefNotes, run.BriefDigest, false, run.BriefRound)
 }
 
-func (s Store) renderReviewBriefMatching(target, kind, notes, digest string, requireCurrent bool) (ReviewBrief, error) {
-	brief, err := s.renderReviewBriefAsCurrent(target, kind, notes, "", requireCurrent)
+// renderReviewBriefMatching renders the brief whose digest is digest. With
+// pinned, the rounds are the ones a run recorded at dispatch, never the
+// current ledger's (spec pose-run-verification-pins-brief-inputs R2).
+func (s Store) renderReviewBriefMatching(target, kind, notes, digest string, requireCurrent bool, pinned *ReviewBriefRound) (ReviewBrief, error) {
+	brief, err := s.renderReviewBriefPinned(target, kind, notes, "", requireCurrent, pinned)
 	if err != nil || brief.Digest == digest {
 		return brief, err
 	}
@@ -209,7 +222,7 @@ func (s Store) renderReviewBriefMatching(target, kind, notes, digest string, req
 		kind = ReviewBriefKindReview
 	}
 	for _, version := range briefEarlierTemplates[kind] {
-		if earlier, eerr := s.renderReviewBriefAsCurrent(target, kind, notes, version, requireCurrent); eerr == nil && earlier.Digest == digest {
+		if earlier, eerr := s.renderReviewBriefPinned(target, kind, notes, version, requireCurrent, pinned); eerr == nil && earlier.Digest == digest {
 			return earlier, nil
 		}
 	}
@@ -221,6 +234,10 @@ func (s Store) renderReviewBriefAs(target, kind, notes, version string) (ReviewB
 }
 
 func (s Store) renderReviewBriefAsCurrent(target, kind, notes, version string, requireCurrent bool) (ReviewBrief, error) {
+	return s.renderReviewBriefPinned(target, kind, notes, version, requireCurrent, nil)
+}
+
+func (s Store) renderReviewBriefPinned(target, kind, notes, version string, requireCurrent bool, pinned *ReviewBriefRound) (ReviewBrief, error) {
 	if kind == "" {
 		kind = ReviewBriefKindReview
 	}
@@ -267,11 +284,15 @@ func (s Store) renderReviewBriefAsCurrent(target, kind, notes, version string, r
 	}
 	var round *ReviewRound
 	if template == reviewBriefTemplateRounds || reviewBriefAsksConclusion(template) {
-		derived, err := s.ReviewRoundOf(bundle)
-		if err != nil {
-			return ReviewBrief{}, err
+		if pinned != nil {
+			round = pinnedReviewRound(*pinned)
+		} else {
+			derived, err := s.ReviewRoundOf(bundle)
+			if err != nil {
+				return ReviewBrief{}, err
+			}
+			round = &derived
 		}
-		round = &derived
 	}
 	var questions []AdjudicationQuestion
 	if template == adjudicationBriefTemplateTyped {
@@ -284,8 +305,13 @@ func (s Store) renderReviewBriefAsCurrent(target, kind, notes, version string, r
 	body := renderReviewBriefBody(bundle, kind, template, notes, smoke, round, reviewBriefAsksConclusion(template), questions)
 	sum := sha256.Sum256([]byte(body))
 	digest := "sha256:" + hex.EncodeToString(sum[:])
+	var said *ReviewBriefRound
+	if round != nil {
+		r := round.Brief()
+		said = &r
+	}
 	return ReviewBrief{Kind: kind, TemplateVersion: template, Scope: bundle.Payload.Scope.Ref, BundleID: bundle.BundleID,
-		BundleDigest: bundle.BundleDigest, Digest: digest, Text: body + "\n<!-- brief-digest: " + digest + " -->\n"}, nil
+		BundleDigest: bundle.BundleDigest, Digest: digest, Text: body + "\n<!-- brief-digest: " + digest + " -->\n", round: said}, nil
 }
 
 // smokeScript is what a smoke run exercises: each delivered surface with its

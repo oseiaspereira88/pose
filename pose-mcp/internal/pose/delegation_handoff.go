@@ -302,7 +302,7 @@ func (s Store) PlanReviewHandoff(id, agent string) (DispatchPlan, error) {
 	if !ok {
 		return DispatchPlan{}, fmt.Errorf("pose: no agent %q can run this purpose", agent)
 	}
-	brief, e := s.RenderReviewBriefMatching(prior.BundleID, prior.Kind, prior.BriefNotes, prior.BriefDigest)
+	brief, e := s.renderPriorRunBrief(*prior)
 	if e != nil {
 		return DispatchPlan{}, e
 	}

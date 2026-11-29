@@ -377,6 +377,44 @@ type ReviewRound struct {
 	// Broken names the drafts of the chain that could not be read: a round
 	// after one opens a new session; its open findings stay open.
 	Broken string
+	// pinned is the record a run kept of the rounds it was briefed with;
+	// when set, the brief says what it says (spec
+	// pose-run-verification-pins-brief-inputs R2).
+	pinned *ReviewBriefRound
+}
+
+// ReviewBriefRound is what a brief said about the rounds before it, recorded
+// with the run at dispatch so the brief is re-rendered from it and not from a
+// ledger that later records may have changed (spec
+// pose-run-verification-pins-brief-inputs R1, R2).
+type ReviewBriefRound struct {
+	Number           int                 `json:"number"`
+	PriorRunID       string              `json:"prior_run_id,omitempty"`
+	PriorBundleID    string              `json:"prior_bundle_id,omitempty"`
+	PriorHead        string              `json:"prior_head,omitempty"`
+	PriorDraftDigest string              `json:"prior_draft_digest,omitempty"`
+	Broken           string              `json:"broken,omitempty"`
+	Open             []ReviewOpenFinding `json:"open,omitempty"`
+}
+
+// Brief is what a brief says about round.
+func (round ReviewRound) Brief() ReviewBriefRound {
+	if round.pinned != nil {
+		return *round.pinned
+	}
+	out := ReviewBriefRound{Number: round.Number, Broken: round.Broken, Open: append([]ReviewOpenFinding(nil), round.Open...)}
+	if round.Prior != nil {
+		out.PriorRunID, out.PriorBundleID, out.PriorDraftDigest = round.Prior.RunID, round.Prior.BundleID, digestBytes([]byte(round.Prior.Output))
+		if round.PriorBundle != nil {
+			out.PriorHead = round.PriorBundle.Payload.Subject.Head
+		}
+	}
+	return out
+}
+
+// pinnedReviewRound is the round a brief is re-rendered with from a record.
+func pinnedReviewRound(p ReviewBriefRound) *ReviewRound {
+	return &ReviewRound{Number: p.Number, Open: p.Open, Broken: p.Broken, pinned: &p}
 }
 
 // roundFindingID is the identity a finding gets when first reported in round.
@@ -585,18 +623,15 @@ func quoteLedgerText(text string) string {
 
 // renderPriorRound is the brief's section of round 2 and later, built only
 // from the ledger, byte-stable for the same ledger state (R2, R3).
-func renderPriorRound(round ReviewRound) string {
+func renderPriorRound(r ReviewRound) string {
+	round := r.Brief()
 	var b strings.Builder
 	line := func(format string, a ...any) { fmt.Fprintf(&b, format+"\n", a...) }
 	line("## Previous round")
 	line("")
 	line("This is round %d of the scope.", round.Number)
-	if round.Prior != nil {
-		head := ""
-		if round.PriorBundle != nil {
-			head = round.PriorBundle.Payload.Subject.Head
-		}
-		line("The previous round is run %s on bundle %s (commit %s); its draft digest is %s.", round.Prior.RunID, round.Prior.BundleID, orNone(head), digestBytes([]byte(round.Prior.Output)))
+	if round.PriorRunID != "" {
+		line("The previous round is run %s on bundle %s (commit %s); its draft digest is %s.", round.PriorRunID, round.PriorBundleID, orNone(round.PriorHead), round.PriorDraftDigest)
 	}
 	if round.Broken != "" {
 		line("Some drafts of earlier rounds could not be read; the findings open before them stay open: %s.", quoteLedgerText(round.Broken))

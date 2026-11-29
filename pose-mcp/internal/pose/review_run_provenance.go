@@ -505,7 +505,7 @@ func (s Store) verifyRunProof(proof ReviewRunProof, run ReviewRun, now time.Time
 	if !validProofDigest(p.WorktreeDigest) {
 		return fail("the origin worktree of the run is not recorded")
 	}
-	brief, e := s.renderRunBriefMatching(run.BundleID, run.Kind, run.BriefNotes, run.BriefDigest)
+	brief, e := s.renderRunBriefMatching(run)
 	// A handoff run was sent the brief and the section its predecessor's
 	// record yields; the verifier derives the same bytes (spec
 	// pose-delegation-handoff R4).
@@ -727,6 +727,16 @@ func (s Store) verifyRunReviewReference(bundle ReviewBundle, att ReviewAttestati
 		if err != nil {
 			return assurance, err
 		}
+		// A run is judged against the rounds its brief stated (spec
+		// pose-run-verification-pins-brief-inputs R2, D1). Records retained
+		// since can add attempts without a finding, which change nothing the
+		// reviewer had to account for; a finding they add is still open.
+		if run.BriefRound != nil {
+			if missing := unbriefedOpenFindings(round, *run.BriefRound); len(missing) > 0 {
+				return assurance, fmt.Errorf("the run's draft does not account for findings recorded after it was briefed: %s", strings.Join(missing, ", "))
+			}
+			round = *pinnedReviewRound(*run.BriefRound)
+		}
 		if problems := ValidateRoundDraft(round, run.Output); len(problems) > 0 {
 			return assurance, fmt.Errorf("the run's draft is invalid for round %d: %s", round.Number, strings.Join(problems, "; "))
 		}
@@ -945,4 +955,20 @@ func provenanceExecutableSelection(command, worktree string) (selected, hashed s
 	}
 	hashed, err = filepath.Abs(hashed)
 	return selected, hashed, err
+}
+
+// unbriefedOpenFindings are the findings open in round that the brief a run
+// was sent did not list.
+func unbriefedOpenFindings(round ReviewRound, briefed ReviewBriefRound) []string {
+	listed := map[string]bool{}
+	for _, f := range briefed.Open {
+		listed[f.ID] = true
+	}
+	var missing []string
+	for _, f := range round.Open {
+		if !listed[f.ID] {
+			missing = append(missing, f.ID)
+		}
+	}
+	return missing
 }
