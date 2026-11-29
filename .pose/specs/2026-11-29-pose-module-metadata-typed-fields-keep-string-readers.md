@@ -6,7 +6,8 @@ completed_at:
 depends_on: pose-validate-carries-unchanged-checks
 components: pose-mcp
 task_type: bugfix
-surface: minimal
+surface: standard
+delivers: capability:module-metadata-typed-fields
 ---
 
 # Spec: Typed module metadata fields keep the string readers working
@@ -50,7 +51,9 @@ example) and a schema for the whole file.
 - R2: `pose update` evaluates its module metadata step on such a document and,
   when it adds a discovered module, keeps every existing field of every
   existing entry, typed fields included.
-- R3: A document holding only string fields reads and is rewritten as before.
+- R3: A document holding only string fields reads as before, and one the
+  engine wrote is rewritten byte for byte as before; a hand-written entry keeps
+  its field order instead of being sorted.
 
 ## 3. Technical Plan
 
@@ -69,6 +72,9 @@ field and keeps the string values, so a typed field is skipped by the string
 readers instead of failing the document. The four string readers use it. The
 update's seed keeps each existing entry as the raw JSON it read and appends
 the discovered entries, so nothing it does not write is lost.
+
+### Delivery targets
+- capability:module-metadata-typed-fields module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/index.go
 
 ### API/contract changes
 None. The readers return what they returned for string-only documents.
