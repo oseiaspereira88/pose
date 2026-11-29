@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
-  "input_digest": "sha256:d723501c77dd3fd4df45c4add878b61287d5e1c740710103a20d31690ab271fa",
-  "provenance_digest": "sha256:225efa8145240d247c7afdc691219fbb38e9e79771a2b7b9cee2c7ceb82628f6",
+  "input_digest": "sha256:96d0df32a8bbba1fca9a69333998dda5d808f2e5d222cbc9b2312cdfe56b3f6e",
+  "provenance_digest": "sha256:e8ae8809c94b25ce2dbc36aad009fd704a4983fadf484a8eb003657c114621c9",
   "implied_edges": [
     "changes"
   ],
@@ -48575,14 +48575,6 @@
       }
     },
     {
-      "id": "change-set:cs-52655a78db11",
-      "type": "change-set",
-      "attributes": {
-        "diff_digest": "sha256:28624f6c4857bb5a5f7131b223bcfb1b3ecc238e4d7b4e3751e07271b84281cd",
-        "selector": "trailers:pose-run-verification-pins-brief-inputs"
-      }
-    },
-    {
       "id": "change-set:cs-527d111f7ee6",
       "type": "change-set",
       "attributes": {
@@ -50828,6 +50820,14 @@
       "attributes": {
         "diff_digest": "sha256:beb8efe234802d15695c627ec720865d41337bcb604fbd6fcb485e312eea08a5",
         "selector": "trailers:pose-process-inventory-tolerates-exit"
+      }
+    },
+    {
+      "id": "change-set:cs-cd9031ec600d",
+      "type": "change-set",
+      "attributes": {
+        "diff_digest": "sha256:cf3ef6b2d6937cd4c297a13a24fcc16c37833cac9fd5f444694d306b649a1b06",
+        "selector": "trailers:pose-run-verification-pins-brief-inputs"
       }
     },
     {
@@ -138183,7 +138183,7 @@
     },
     {
       "from": "spec:pose-run-verification-pins-brief-inputs",
-      "to": "change-set:cs-52655a78db11",
+      "to": "change-set:cs-cd9031ec600d",
       "type": "observed-by"
     },
     {
@@ -228880,158 +228880,6 @@
       }
     },
     {
-      "id": "cs-52655a78db11",
-      "spec": "pose-run-verification-pins-brief-inputs",
-      "selector": "trailers:pose-run-verification-pins-brief-inputs",
-      "base": "1f83c1fbba489ef8d0ca5a7d3b0b1c49d56ba00c^",
-      "head": "b3b7a88b209b158eb458c785fdb9bb7cf3b57592",
-      "resolved_base": "3f63a1bb432801957ddb35354961f1825658531a",
-      "resolved_head": "b3b7a88b209b158eb458c785fdb9bb7cf3b57592",
-      "commits": [
-        "1f83c1fbba489ef8d0ca5a7d3b0b1c49d56ba00c",
-        "f3a216771125e9df2d2e4ee51b92be3445ba3bc6",
-        "8144c0af519aa89aeeb8502b5d7e1d588d5c2df2",
-        "f58465ba1dddb8db02b11838fb93c08801aab313",
-        "a2726236c1ed84802bd9d5919ec6d940ccd8cb71",
-        "ab54a721f31702edbaacbe5c1d3e88b5b456aa6b",
-        "ec01d96e93cd9047626777b1b506b9e01ecedbf3",
-        "0b5c1605952bc987ea06bd1c9b7ae18f1b6e3c00",
-        "8bdfe5a6ceae00ff1eb6e8d332c2b15e97a8bd73",
-        "2c13e4238be4c8237081e1c72205da80ecdde625",
-        "21e75c34a75ad5f37952d385eb2ba02a1a362714",
-        "b3b7a88b209b158eb458c785fdb9bb7cf3b57592"
-      ],
-      "paths": [
-        {
-          "action": "created",
-          "path": ".pose/results/pins-binding.md"
-        },
-        {
-          "action": "created",
-          "path": ".pose/specs/2026-11-23-pose-assess-leaves-sealed-checkouts-alone.md"
-        },
-        {
-          "action": "created",
-          "path": ".pose/specs/2026-11-23-pose-review-declared-threat-model.md"
-        },
-        {
-          "action": "created",
-          "path": ".pose/specs/2026-11-23-pose-review-readiness-before-seal.md"
-        },
-        {
-          "action": "created",
-          "path": ".pose/specs/2026-11-23-pose-review-subject-includes-its-index.md"
-        },
-        {
-          "action": "created",
-          "path": ".pose/specs/2026-11-23-pose-run-verification-pins-brief-inputs.md"
-        },
-        {
-          "action": "created",
-          "path": ".pose/specs/2026-11-23-pose-validate-carry-report-and-closeout-coverage.md"
-        },
-        {
-          "action": "created",
-          "path": ".pose/specs/2026-11-23-pose-validate-reads-leave-the-index-alone.md"
-        },
-        {
-          "action": "created",
-          "path": ".pose/starts/pose-run-verification-pins-brief-inputs.json"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/pose/run_verification_pins_brief_inputs_test.go"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/indexes/delivery-integrity.json"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/indexes/generation.json"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/indexes/spec-graph.json"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/results/delivery-validation.json"
-        },
-        {
-          "action": "modified",
-          "path": "POSE.md"
-        },
-        {
-          "action": "modified",
-          "path": "locales/pt-BR/POSE.md"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/pose/delegation_handoff.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/pose/review_brief.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/pose/review_dispatch.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/pose/review_rounds.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/pose/review_run_continuity.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/pose/review_run_provenance.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/scaffold/dist/POSE.md"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md"
-        }
-      ],
-      "diff_digest": "sha256:28624f6c4857bb5a5f7131b223bcfb1b3ecc238e4d7b4e3751e07271b84281cd",
-      "material_digest": "sha256:9eebe9449d15fe79fd48f4da0d7a8d40808cb9333bd555342c696146a4af2c77",
-      "material_inputs": {
-        "names": [
-          ".pose/indexes/delivery-integrity.json",
-          ".pose/indexes/generation.json",
-          ".pose/indexes/spec-graph.json",
-          ".pose/indexes/validation-matrix.json",
-          ".pose/results/delivery-validation.json",
-          ".pose/results/pins-binding.md",
-          ".pose/specs/2026-11-23-pose-assess-leaves-sealed-checkouts-alone.md",
-          ".pose/specs/2026-11-23-pose-review-declared-threat-model.md",
-          ".pose/specs/2026-11-23-pose-review-readiness-before-seal.md",
-          ".pose/specs/2026-11-23-pose-review-subject-includes-its-index.md",
-          ".pose/specs/2026-11-23-pose-run-verification-pins-brief-inputs.md",
-          ".pose/specs/2026-11-23-pose-validate-carry-report-and-closeout-coverage.md",
-          ".pose/specs/2026-11-23-pose-validate-reads-leave-the-index-alone.md",
-          ".pose/starts/pose-run-verification-pins-brief-inputs.json",
-          "POSE.md",
-          "locales/pt-BR/POSE.md",
-          "pose-mcp/internal/pose/delegation_handoff.go",
-          "pose-mcp/internal/pose/review_brief.go",
-          "pose-mcp/internal/pose/review_dispatch.go",
-          "pose-mcp/internal/pose/review_rounds.go",
-          "pose-mcp/internal/pose/review_run_continuity.go",
-          "pose-mcp/internal/pose/review_run_provenance.go",
-          "pose-mcp/internal/pose/run_verification_pins_brief_inputs_test.go",
-          "pose-mcp/internal/scaffold/dist/POSE.md",
-          "pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md"
-        ]
-      }
-    },
-    {
       "id": "cs-527d111f7ee6",
       "spec": "pose-policy-scope-validation",
       "selector": "trailers:pose-policy-scope-validation",
@@ -284021,6 +283869,160 @@
           "pose-mcp/internal/pose/process_inventory_unix_test.go",
           "pose-mcp/internal/pose/review_dispatch_unix.go",
           "pose-mcp/internal/pose/start_lock_linux.go"
+        ]
+      }
+    },
+    {
+      "id": "cs-cd9031ec600d",
+      "spec": "pose-run-verification-pins-brief-inputs",
+      "selector": "trailers:pose-run-verification-pins-brief-inputs",
+      "base": "1f83c1fbba489ef8d0ca5a7d3b0b1c49d56ba00c^",
+      "head": "9abef77de6c2b0ecefaed0e06daa3b701db49244",
+      "resolved_base": "3f63a1bb432801957ddb35354961f1825658531a",
+      "resolved_head": "9abef77de6c2b0ecefaed0e06daa3b701db49244",
+      "commits": [
+        "1f83c1fbba489ef8d0ca5a7d3b0b1c49d56ba00c",
+        "f3a216771125e9df2d2e4ee51b92be3445ba3bc6",
+        "8144c0af519aa89aeeb8502b5d7e1d588d5c2df2",
+        "f58465ba1dddb8db02b11838fb93c08801aab313",
+        "a2726236c1ed84802bd9d5919ec6d940ccd8cb71",
+        "ab54a721f31702edbaacbe5c1d3e88b5b456aa6b",
+        "ec01d96e93cd9047626777b1b506b9e01ecedbf3",
+        "0b5c1605952bc987ea06bd1c9b7ae18f1b6e3c00",
+        "8bdfe5a6ceae00ff1eb6e8d332c2b15e97a8bd73",
+        "2c13e4238be4c8237081e1c72205da80ecdde625",
+        "21e75c34a75ad5f37952d385eb2ba02a1a362714",
+        "b3b7a88b209b158eb458c785fdb9bb7cf3b57592",
+        "83618a9b7c3dec2456a99c5caa54ae39d0067343",
+        "9abef77de6c2b0ecefaed0e06daa3b701db49244"
+      ],
+      "paths": [
+        {
+          "action": "created",
+          "path": ".pose/results/pins-binding.md"
+        },
+        {
+          "action": "created",
+          "path": ".pose/specs/2026-11-23-pose-assess-leaves-sealed-checkouts-alone.md"
+        },
+        {
+          "action": "created",
+          "path": ".pose/specs/2026-11-23-pose-review-declared-threat-model.md"
+        },
+        {
+          "action": "created",
+          "path": ".pose/specs/2026-11-23-pose-review-readiness-before-seal.md"
+        },
+        {
+          "action": "created",
+          "path": ".pose/specs/2026-11-23-pose-review-subject-includes-its-index.md"
+        },
+        {
+          "action": "created",
+          "path": ".pose/specs/2026-11-23-pose-run-verification-pins-brief-inputs.md"
+        },
+        {
+          "action": "created",
+          "path": ".pose/specs/2026-11-23-pose-validate-carry-report-and-closeout-coverage.md"
+        },
+        {
+          "action": "created",
+          "path": ".pose/specs/2026-11-23-pose-validate-reads-leave-the-index-alone.md"
+        },
+        {
+          "action": "created",
+          "path": ".pose/starts/pose-run-verification-pins-brief-inputs.json"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/pose/run_verification_pins_brief_inputs_test.go"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/indexes/delivery-integrity.json"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/indexes/generation.json"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/indexes/spec-graph.json"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/results/delivery-validation.json"
+        },
+        {
+          "action": "modified",
+          "path": "POSE.md"
+        },
+        {
+          "action": "modified",
+          "path": "locales/pt-BR/POSE.md"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/delegation_handoff.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/review_brief.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/review_dispatch.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/review_rounds.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/review_run_continuity.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/review_run_provenance.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/scaffold/dist/POSE.md"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md"
+        }
+      ],
+      "diff_digest": "sha256:cf3ef6b2d6937cd4c297a13a24fcc16c37833cac9fd5f444694d306b649a1b06",
+      "material_digest": "sha256:9eebe9449d15fe79fd48f4da0d7a8d40808cb9333bd555342c696146a4af2c77",
+      "material_inputs": {
+        "names": [
+          ".pose/indexes/delivery-integrity.json",
+          ".pose/indexes/generation.json",
+          ".pose/indexes/spec-graph.json",
+          ".pose/indexes/validation-matrix.json",
+          ".pose/results/delivery-validation.json",
+          ".pose/results/pins-binding.md",
+          ".pose/specs/2026-11-23-pose-assess-leaves-sealed-checkouts-alone.md",
+          ".pose/specs/2026-11-23-pose-review-declared-threat-model.md",
+          ".pose/specs/2026-11-23-pose-review-readiness-before-seal.md",
+          ".pose/specs/2026-11-23-pose-review-subject-includes-its-index.md",
+          ".pose/specs/2026-11-23-pose-run-verification-pins-brief-inputs.md",
+          ".pose/specs/2026-11-23-pose-validate-carry-report-and-closeout-coverage.md",
+          ".pose/specs/2026-11-23-pose-validate-reads-leave-the-index-alone.md",
+          ".pose/starts/pose-run-verification-pins-brief-inputs.json",
+          "POSE.md",
+          "locales/pt-BR/POSE.md",
+          "pose-mcp/internal/pose/delegation_handoff.go",
+          "pose-mcp/internal/pose/review_brief.go",
+          "pose-mcp/internal/pose/review_dispatch.go",
+          "pose-mcp/internal/pose/review_rounds.go",
+          "pose-mcp/internal/pose/review_run_continuity.go",
+          "pose-mcp/internal/pose/review_run_provenance.go",
+          "pose-mcp/internal/pose/run_verification_pins_brief_inputs_test.go",
+          "pose-mcp/internal/scaffold/dist/POSE.md",
+          "pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md"
         ]
       }
     },
