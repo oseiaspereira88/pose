@@ -1,0 +1,230 @@
+{
+  "safety": {
+    "schema_version": 1,
+    "profile": "legacy-trusted",
+    "platform": "linux/amd64",
+    "capabilities": {
+      "automatic-expiry": "unavailable",
+      "bounded-capture": "available",
+      "cpu-limit": "unavailable",
+      "credential-filesystem-isolation": "unavailable",
+      "environment-allowlist": "available",
+      "escaped-descendant-termination": "environment-marked",
+      "filesystem-isolation": "unavailable",
+      "memory-limit": "unavailable",
+      "network-isolation": "unavailable",
+      "origin-isolation": "unavailable",
+      "parent-termination": "available",
+      "process-group-termination": "available",
+      "shared-git-isolation": "unavailable"
+    },
+    "limitations": [
+      "trusted local executable required; worktree is not a sandbox",
+      "outside writes, transient writes, shared Git and credential files are not isolated",
+      "no memory/CPU quota; the review run shim ends every process left in the run's subtree, including one in its own session",
+      "cleanup filesystem calls remain subject to operating-system I/O latency",
+      "legacy compatibility: HOME retained; other ambient credentials excluded"
+    ],
+    "stream_bytes": 8388608,
+    "output_bytes": 65536,
+    "retained_bytes": 16777216,
+    "timeout_ms": 3600000,
+    "max_runs_per_bundle": 3,
+    "retention": "retain-evidence; ttl=0; no automatic deletion",
+    "capture_complete": true,
+    "runtime_id": "pose-review-run-232efa822b",
+    "operation": {
+      "schema_version": 1,
+      "operation": "review.dispatch.cleanup",
+      "scope": "spec:pose-run-verification-pins-brief-inputs",
+      "outcome": "completed",
+      "steps_run": [
+        {
+          "id": "cleanup",
+          "result": "done"
+        }
+      ],
+      "effects": [],
+      "resumable": false
+    }
+  },
+  "provenance": {
+    "execution_state": "started",
+    "planned_wire_digest": "sha256:a378cd78f8c2708cb528a8617a016c7cabf0799f8f134e73983ffc1adbf732d1",
+    "wire_bytes": 36070,
+    "wire_complete": true,
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "audience": "proj.pose-dist",
+    "worktree_digest": "sha256:092ca52378c4c0d0f2b627da8d5031dbb854563bd4b9f2474458710c62a14816",
+    "trust": "executor-attested",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "execution": "sha256:344ac5868944c155772d60a95ef6ff20644580a642e772ad5c92c29428464ff8",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5"
+    },
+    "reviewer": {
+      "principal": "agent:anthropic/claude-sonnet-5-5",
+      "vendor": "anthropic",
+      "model": "claude-sonnet-5-5"
+    },
+    "config_digest": "sha256:b23684d462090c30b29c472aa98a57bfadccc0b92e14fbacb173eb47d1f5b8ea",
+    "command_template_digest": "sha256:0cefa095cbf1815cfe484d70666f139eda05e7e3bbec50e1597597514c69ffb4",
+    "argv_digest": "sha256:2760c0f8a1ece2fabb89cc1545da5dae5474c0067f0371f71e4d2f744d5c44d1",
+    "executable_digest": "sha256:c157074818b094c84aaf31b8c80a1e149f234bb1c8c84a25e9a53e96afa30a29",
+    "template_version": "review-brief/11",
+    "wire_digest": "sha256:a378cd78f8c2708cb528a8617a016c7cabf0799f8f134e73983ffc1adbf732d1",
+    "notes_digest": "sha256:a98e51a34b646f93b630a395b8156a0b584b735bb8044ebcfac0e54222f6ca2a",
+    "raw_transcript_digest": "sha256:4d672ac58ec64c0185bc0844ce23a1867b33011e99d83150067905a3e467fffe",
+    "raw_output_digest": "sha256:d0b9af3d7f7ef49f4d203f70f010d5c7e063511eff012ed05506f9ed3f2fdc40",
+    "output_source": "stream-final",
+    "output_complete": true
+  },
+  "session_digest": "sha256:d01cc742d0ca323c034b70c25014b735af7fcf8b72a209d10e5ca188fe705042",
+  "tree_digest": "sha256:f96599e694ef4ed337d432e079f683d16d30cf61ccdac9d5cd8a7a8d375802ec",
+  "brief_notes": "IMPORTANT, time budget: do not run `go test ./...` of `pose-mcp` nor the full `pose validate`; both ran on the sealed commit and their results are sealed. Record the validate tools of the plan `passed` with the sealed ref `unit:pose-mcp/go/test` as evidence. Keep test runs focused, and let every command you start finish before you end.\n\nImplementer notes (Claude Opus 5.5, the lead). Use them as context only; the judgment is yours.\n\nScope: spec `pose-run-verification-pins-brief-inputs` (R1–R4, decision D1, accepted limits L1–L2). Retaining an earlier bundle's runs after a later bundle was approved made `review verify` fail, because the verifier re-derived the round from the current ledger and re-rendered a brief with a previous-round section the run was never sent.\n- R1: a run records `brief_round` (`ReviewBriefRound`, `review_rounds.go`), what its brief said about earlier rounds, taken from the brief the dispatch rendered (`ReviewBrief.round`, `review_dispatch.go`).\n- R2: `renderRunBriefMatching(run)` and `renderPriorRunBrief(run)` (verify, resume, handoff) re-render with it (`renderReviewBriefPinned`); records without it keep the ledger.\n- D1: the approving draft is judged against the recorded rounds (`review_run_provenance.go`); a finding open in the ledger now that the brief did not list still refuses it (`unbriefedOpenFindings`).\n- R3/R4: `run_verification_pins_brief_inputs_test.go` reproduces the reported failure and proves the refusal of an unbriefed finding.\nEach guard failed its test with it mutated out; the full `go test ./...` passed.\n\nPlease check in particular that a recorded round cannot make a brief verify that the reviewer was not sent, that D1 cannot approve over a finding the reviewer never saw, and that runs recorded before the field verify as before.\n\nFocused commands: `go -C pose-mcp test ./internal/pose -run 'RetainingAnEarlierBundlesRuns|RetainedFindingTheRun|Round|Brief|Provenance' -count=1`, `go -C pose-mcp vet ./internal/pose`.\n\nBefore you finish, run `\"$POSE_REVIEW_CLI\" review draft-check --draft -` on your final message (pipe it on standard input) and fix every reason it reports.\n\nDraft format rules, enforced by the conclusion preflight:\n- New findings use short unprefixed IDs (N1, N2, …). Round-prefixed IDs go only in `prior_findings`, and only for the findings the brief lists under \"Findings to account for\", with exactly id, status and evidence.\n- Structural-delta mappings go inside the criterion that answers them, with `basis` set to a requirement or a decision of this spec (R1–R4, D1).\n- A criterion scoped to a component cites evidence from that component only.\n\nSandbox limits: the checkout is sealed and read-only. Never `cd`; keep the checkout root as the working directory. Run every planned `pose` command as `\"$POSE_REVIEW_CLI\"`. A tool you cannot rerun in the sandbox is a limit of the run, not a defect of the subject: cite the sealed evidence that covers it, then decide on the code itself.\n\nRound 2 notes: round 1 (rrn-c4da36d6d56d2a2b) requested changes. N1/N2: open findings now carry `source` (the reporting run) and `origin` (the draft's id), and `unbriefedOpenFindings` compares those, not the positional id; two new tests reproduce both of your scenarios. N3: L2 restated. N4: completion judges the draft with `briefedRoundDraft` too (L3: no test retains between dispatch and completion). N5: R1 narrowed to ledger inputs; smoke/adjudication are L4 and a follow-up. N6: manual. N7: JSON tags. Focused tests: `-run 'Retain|Round|Brief|Provenance'`.\n",
+  "ledger_version": 1,
+  "attempt_id": "rat-a6f7a503fe9ba27dce5c078fc0278dbcd965f71a739f50ad7179e8348c5f01ec",
+  "schema_version": 1,
+  "run_id": "rrn-af099721d6a0dd50",
+  "scope": "spec:pose-run-verification-pins-brief-inputs",
+  "bundle_id": "rvb-af9867297aa5d7b9",
+  "bundle_digest": "sha256:af9867297aa5d7b9816d1e4abce6e561bf64baf655d63dd0a6a5f94c6379e4d2",
+  "sealed_commit": "e7d56b0e864e8e5544fc7f4db6f34121f889ad8f",
+  "kind": "review",
+  "brief_digest": "sha256:d70456838ba267d00ec347f344b818210a360767b55275e389d7f166c35c96b9",
+  "adapter": "claude-sonnet-5-5",
+  "vendor": "anthropic",
+  "model": "claude-sonnet-5-5",
+  "started_at": "2026-11-29T04:19:00.31838044Z",
+  "ended_at": "2026-11-29T04:31:02.758602955Z",
+  "exit_code": 0,
+  "status": "completed",
+  "transcript_digest": "sha256:547faccf81b71be2cf7e053723087f602052a33ac84fa185de7f1bb4a2fe1fcc",
+  "transcript_path": ".pose/review-runs/rrn-af099721d6a0dd50.transcript",
+  "output": "decision: changes-requested\n\nYour two round 1 scenarios are fixed, but R3 is still unmet. Retaining older runs with no finding can still break a verified approval, because earlier rounds' accounts are still matched by positional ID.\n\n## New defects\n\n| ID | Severity | Location | Defect |\n|---|---|---|---|\n| B1 | high, blocker | `pose-mcp/internal/pose/review_rounds.go:555` | B reports N1, C reports it fixed, D approves and verifies. Retaining older finding-free runs renumbers B's finding to `R2-N1`, so C's account no longer matches it. The finding reopens and verify refuses the approval. |\n| B2 | medium, blocker | same line | B reports a low N1, and a later attempt on the same bundle (kept apart) reports a high N1. C marks `R1-N1` fixed and D approves. Retaining the later attempt lets C's account close the high finding, and verify still approves with no blockers. By code reading this predates the change, but the spec says it cannot happen. |\n| B3 | medium, blocker | `pose-mcp/internal/pose/review_draft_check.go:43` | `draft-check` still judges against the live ledger. After retention, verify approved a run while `draft-check \u003crun-id\u003e` rejected the same draft. By code reading, the in-run context (`review_dispatch.go:1088`) has the same problem for resumed and handed-off runs. |\n| B4 | medium, blocker | spec, line 73 | This disputes limit L2: B1 and B2 contradict it. An earlier, non-concluding attempt with a high finding can also be retained while the approval stands. |\n\n## Round 1 findings\n- **Fixed:** R1-N1, R1-N4, R1-N6 and R1-N7. R1-N4 has no retention test, as L3 declares.\n- **Partial:** R1-N2 (see B1) and R1-N3 (see B4).\n- **Superseded:** R1-N5, now covered by the narrowed R1, limit L4 and an open follow-up.\n\n## What I ran\n- **Tests:** `go test -run 'Retain|Round|Brief|Provenance'` and `go vet ./internal/pose` passed.\n- **Reproductions:** temporary tests in `$TMPDIR`, loaded with `-overlay`; the checkout was not changed. My first probe run had setup errors in the probes themselves (a missing sweep and a bad record move). I corrected them and reran the three affected scenarios.\n- **POSE tools:** the planned checks ran. `review-check` and `closeout-check` are deferred until the review completes (I ran `closeout-check` once for information; it reports the scope not yet approved). The tech-debt scan was incomplete because two unrelated specs could not be read.\n- **Not rerun:** the full test suite and `pose validate`, as instructed; they rest on the sealed results.\n- **Cleanup:** `go clean -cache` and the `go-build*` removal both exited 0 inside the sandbox, with none of those directories left.\n\n## Criteria\n- **Finding:** `correctness`, `requirements` and `design-causality` (B1); `security` (B2); `operability` and `backend-integration-impact` (B3); `assumption-integrity` (B4).\n- **Passed:** the other eight, with evidence in the block below, which `draft-check` accepted.\n\n```pose-draft\n{\"schema\":\"pose.review.draft/v1\",\"decision\":\"changes-requested\",\n\"findings\":[\n{\"id\":\"B1\",\"severity\":\"high\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/pose/review_rounds.go\",\"line\":555,\"summary\":\"R3 is still unmet. Earlier rounds' prior_findings are matched by positional id (accounted[f.ID]), which retained runs renumber. Reproduced: B reports N1, C reports R1-N1 fixed, D approves and verifies; retaining older runs with NO finding makes B's finding R2-N1, C's account no longer matches it, it reopens, and verify refuses with 'recorded after it was briefed: R2-N1 (reported by B)'. Any approval whose chain closed a finding can break this way. Resolve each historical account by finding identity (source and origin, e.g. through that run's brief_round) and test a three-round chain.\"},\n{\"id\":\"B2\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/pose/review_rounds.go\",\"line\":555,\"summary\":\"The same positional match closes a finding nobody saw. Reproduced: B reports low N1; a later attempt on B's bundle reporting high N1 is kept apart; C reports R1-N1 fixed; D approves. Retaining the later attempt makes it the concluding run of that round and C's account of the low finding closes its high one: no open finding, approved=true, no blockers, against D1 and L2. By code reading the pre-change verifier would re-render the same brief, so this is not new, but the spec states it cannot happen.\"},\n{\"id\":\"B3\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/pose/review_draft_check.go\",\"line\":43,\"summary\":\"draft-check still judges against the live ledger while completion and verification judge against brief_round. Reproduced: in the renumbering scenario verify approves, but 'draft-check \u003crun-id\u003e' on the same run and draft reports R1-N1 not open and R2-N1 unaccounted. By code reading, the in-run context (review_dispatch.go:1088) is also built from the live ledger, so a resumed or handed-off reviewer after retention is told to use ids that completion refuses. This contradicts R2 and the manual's claim that draft-check reports what conclusion would refuse.\"},\n{\"id\":\"B4\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\".pose/specs/2026-11-23-pose-run-verification-pins-brief-inputs.md\",\"line\":73,\"summary\":\"Disputes limit L2. Finding-free retained attempts do not leave the approval standing when an earlier round had closed a finding (B1). A retained attempt carrying a finding does not always refuse it: its finding can be closed by position (B2), and an earlier, non-concluding attempt with a high finding retained beside the concluding one leaves approved=true (reproduced; only the concluding run of a bundle counts, which L2 and D1 do not say).\"}\n],\n\"prior_findings\":[\n{\"id\":\"R1-N1\",\"status\":\"fixed\",\"evidence\":\"unbriefedOpenFindings compares source run and origin id (review_run_provenance.go:972, review_rounds.go key()); TestARetainedFindingWithABriefedIDIsStillUnbriefed covers the reported scenario and passed in go test -run 'Retain|Round|Brief|Provenance'. A different path through positional accounts is reported as B2.\"},\n{\"id\":\"R1-N2\",\"status\":\"partial\",\"evidence\":\"A briefed finding that is still open now survives renumbering (TestARetainedRunThatRenumbersABriefedFindingKeepsTheApproval passes). A finding-free retained run still breaks an approval when an earlier round had closed a finding; reproduced with a temporary overlay test, see B1.\"},\n{\"id\":\"R1-N3\",\"status\":\"partial\",\"evidence\":\"L2 was restated and the two original scenarios are fixed, but both of its claims still have reproduced counterexamples, see B4.\"},\n{\"id\":\"R1-N4\",\"status\":\"fixed\",\"evidence\":\"review_dispatch.go:1378 judges the completion draft with briefedRoundDraft(round, plan.Brief.round, ...); resume and handoff plans carry the pinned round. No retention test, as L3 declares.\"},\n{\"id\":\"R1-N5\",\"status\":\"superseded\",\"evidence\":\"R1 is narrowed to ledger inputs, L4 declares the live-spec reads, and the spec records an open follow-up with owner and review date.\"},\n{\"id\":\"R1-N6\",\"status\":\"fixed\",\"evidence\":\"The Review rounds paragraph of POSE.md, locales/pt-BR/POSE.md and both embedded copies now describes brief_round, the unbriefed-finding refusal and older engines (git diff 0b5c1605 9abef77d).\"},\n{\"id\":\"R1-N7\",\"status\":\"fixed\",\"evidence\":\"ReviewOpenFinding at review_rounds.go:358 carries snake_case JSON tags, including source and origin.\"}\n],\n\"sweep\":\"Diff 0b5c1605..9abef77d (code, tests, spec, both manuals and embedded copies); round derivation, brief render, completion, verification, resume, handoff and draft-check paths; older records and brief_round signing; limits L1-L4; focused tests and vet; overlay tests for retention across three rounds, a later and an earlier attempt, and draft-check by run id; the planned pose tools.\",\n\"criteria\":[\n{\"id\":\"assumption-integrity\",\"disposition\":\"finding\",\"evidence\":\"B4\"},\n{\"id\":\"backend-concurrency\",\"disposition\":\"passed\",\"evidence\":\"unit:pose-mcp/go/test\",\"rationale\":\"The change records and reads one immutable value; no new goroutine, lock or lifecycle step. Completion uses the plan's pinned round.\"},\n{\"id\":\"backend-contracts\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/delegated-run-provenance-integration\",\"rationale\":\"brief_round is additive and snake_case; records without it follow the ledger path; the refusal by older strict readers is stated in the spec and manual.\"},\n{\"id\":\"backend-input-errors\",\"disposition\":\"passed\",\"evidence\":\"unit:pose-mcp/go/test\",\"rationale\":\"brief_round is inside the run identity, witness and signed record digest; refusals are returned as draft problems or blockers. Wrong judgments are reported under correctness.\"},\n{\"id\":\"backend-integration-impact\",\"disposition\":\"finding\",\"evidence\":\"B3\"},\n{\"id\":\"backend-observability\",\"disposition\":\"passed\",\"evidence\":\"unit:pose-mcp/go/test\",\"rationale\":\"The refusal names the finding id and the reporting run, with no sensitive text.\"},\n{\"id\":\"compatibility\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/delegated-run-continuity-integration\",\"rationale\":\"Examined record fields, JSON tags, the legacy path and the draft context, which the dispatching engine both writes and reads. Legacy records keep the previous behaviour; older engines are an explicit, documented limitation.\"},\n{\"id\":\"correctness\",\"disposition\":\"finding\",\"evidence\":\"B1\"},\n{\"id\":\"design-causality\",\"disposition\":\"finding\",\"evidence\":\"B1\"},\n{\"id\":\"documentation\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/distributed-instructions-parity-integration\",\"rationale\":\"Both manuals and embedded copies describe brief_round and D1. The draft-check divergence from the manual is a runtime defect reported as B3.\"},\n{\"id\":\"operability\",\"disposition\":\"finding\",\"evidence\":\"B3\"},\n{\"id\":\"requirements\",\"disposition\":\"finding\",\"evidence\":\"B1\"},\n{\"id\":\"scope\",\"disposition\":\"passed\",\"evidence\":\"unit:pose-mcp/go/test\",\"rationale\":\"Changed files match the declared artifacts. R1 and R2 were reworded after the atomic start with no amendment journal; history is opt-in and the execution log states the change. Unmet behaviour is reported as B1.\"},\n{\"id\":\"security\",\"disposition\":\"finding\",\"evidence\":\"B2\"},\n{\"id\":\"solution-proportionality\",\"disposition\":\"passed\",\"evidence\":\"unit:pose-mcp/go/test\",\"rationale\":\"A recorded snapshot plus source and origin identity is small and adds nothing speculative. Its limit is that historical accounts still resolve by position (B1, B2).\"}\n],\n\"tools\":[\n{\"id\":\"artifact-check\",\"disposition\":\"passed\",\"evidence\":\"command:pose artifact-check --spec pose-run-verification-pins-brief-inputs --strict\",\"rationale\":\"Exit 0.\"},\n{\"id\":\"assess-design\",\"disposition\":\"passed\",\"evidence\":\"structure:design-13748e57099bc146\",\"rationale\":\"Rerun: observed, no structural deltas.\"},\n{\"id\":\"assess-discover\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"command:pose assess discover --no-persist --component pose-mcp\"},\n{\"id\":\"assess-integrate\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/delivery-integration\",\"rationale\":\"Rerun: exit 0, three medium unobserved-consumer HTTP gaps outside this change.\"},\n{\"id\":\"assess-tech-debt\",\"disposition\":\"passed\",\"evidence\":\"command:pose assess tech-debt --no-persist\",\"rationale\":\"Ran; scan reported incomplete because two unrelated specs could not be read.\"},\n{\"id\":\"closeout-check\",\"disposition\":\"deferred\",\"rationale\":\"Requires the completed review.\"},\n{\"id\":\"review-check\",\"disposition\":\"deferred\",\"rationale\":\"Requires the completed review.\"},\n{\"id\":\"suggest-review\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"command:pose suggest review --path pose-mcp\"},\n{\"id\":\"surface-check\",\"disposition\":\"passed\",\"evidence\":\"reachability:pose-mcp/go/delivery-reachability\",\"rationale\":\"Rerun: exit 0, zero findings.\"},\n{\"id\":\"validate\",\"disposition\":\"passed\",\"evidence\":\"unit:pose-mcp/go/test\",\"rationale\":\"Sealed result; not rerun, as the time budget instructs.\"},\n{\"id\":\"validate\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"unit:pose-mcp/go/test\",\"rationale\":\"Sealed result; not rerun, as the time budget instructs.\"}\n]}\n```",
+  "policy_digest": "sha256:96d45d57ca07ec9abf850150e8563fe243393ebd1604a49798920f6dade4dbe7",
+  "label": "pins-review-r2",
+  "purpose": "review",
+  "env_removed": [
+    "CLAUDECODE",
+    "CLAUDE_CODE_BRIDGE_SESSION_ID",
+    "CLAUDE_CODE_CHILD_SESSION",
+    "CLAUDE_CODE_ENTRYPOINT",
+    "CLAUDE_CODE_EXECPATH",
+    "CLAUDE_CODE_MESSAGING_SOCKET",
+    "CLAUDE_CODE_MESSAGING_TOKEN",
+    "CLAUDE_CODE_SESSION_ATTENDED",
+    "CLAUDE_CODE_SESSION_ID",
+    "CLAUDE_EFFORT",
+    "CLAUDE_PID"
+  ],
+  "events": "claude-stream-json",
+  "events_digest": "sha256:d89bcbc1c588bd5679bc350e4da4dd22861b57096b8f66aedab504a12a453cd0",
+  "routing": {
+    "requested": "claude-sonnet-5-5",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5",
+      "execution_digest": "sha256:344ac5868944c155772d60a95ef6ff20644580a642e772ad5c92c29428464ff8",
+      "source": "declared"
+    },
+    "implementation_from": "bundle",
+    "step": "explicit"
+  },
+  "independence_achieved": "different-model",
+  "round": 2,
+  "brief_round": {
+    "number": 2,
+    "prior_run_id": "rrn-c4da36d6d56d2a2b",
+    "prior_bundle_id": "rvb-4eca89bb38262ef1",
+    "prior_head": "0b5c1605952bc987ea06bd1c9b7ae18f1b6e3c00",
+    "prior_draft_digest": "sha256:8ef3d68b0c63c283008a3cb2cea4b32834c963d90f2a6409aa1bcc5b8729a7dc",
+    "open": [
+      {
+        "id": "R1-N1",
+        "round": 1,
+        "severity": "high",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_run_provenance.go",
+        "line": 962,
+        "summary": "unbriefedOpenFindings compares only the positional id R\u003cround\u003e-\u003cid\u003e. Reproduced: a run briefed with low R1-N1 approves; a later attempt of the same earlier bundle, kept apart and then retained, takes that round and yields a different high-severity R1-N1. VerifyReviewBundle still returns approved=true with no blockers, so the approval stands over a finding the reviewer never saw (violates D1). Compare what identifies the finding (source run or content), not the id alone, and test it.",
+        "source": "rrn-c4da36d6d56d2a2b",
+        "origin": "N1"
+      },
+      {
+        "id": "R1-N2",
+        "round": 1,
+        "severity": "high",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_run_provenance.go",
+        "line": 735,
+        "summary": "Retaining an older run renumbers later rounds. Reproduced: the approving run was briefed with R1-N1 and reported it fixed; retaining an older run with NO finding makes the same finding R2-N1, and verify refuses with 'findings recorded after it was briefed: R2-N1'. R3 is unmet whenever the approving brief listed an open finding; the message also names a briefed finding as unbriefed. With an older finding retained, the older R1-N1 is treated as briefed and the briefed one is reported. The R4 test covers only a round-1 approving run.",
+        "source": "rrn-c4da36d6d56d2a2b",
+        "origin": "N2"
+      },
+      {
+        "id": "R1-N3",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": ".pose/specs/2026-11-23-pose-run-verification-pins-brief-inputs.md",
+        "line": 69,
+        "summary": "Disputes limit L2. Both of its claims are false: an approval does not stand once finding-free attempts return if its brief listed an open finding (N2), and a retained attempt carrying a finding does not always refuse the approval (N1). The limit accepts nothing until the behaviour matches it.",
+        "source": "rrn-c4da36d6d56d2a2b",
+        "origin": "N3"
+      },
+      {
+        "id": "R1-N4",
+        "round": 1,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_dispatch.go",
+        "line": 1376,
+        "summary": "By code reading, not reproduced: completion still judges a run's draft against the live ledger, also for a resumed or handed-off run briefed from recorded rounds. If records retained since dispatch move the round or renumber findings, DraftProblems refuses a draft that answers its brief, after the attempt is spent; D1 is not applied there.",
+        "source": "rrn-c4da36d6d56d2a2b",
+        "origin": "N4"
+      },
+      {
+        "id": "R1-N5",
+        "round": 1,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_brief.go",
+        "line": 299,
+        "summary": "R1 and R2 say every brief input is recorded and re-rendered from the record, but adjudication questions (line 299) and the smoke script (line 279) are still read from the live spec; only the round snapshot is recorded, so editing the spec can change those briefs on re-render.",
+        "source": "rrn-c4da36d6d56d2a2b",
+        "origin": "N5"
+      },
+      {
+        "id": "R1-N6",
+        "round": 1,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "POSE.md",
+        "line": 956,
+        "summary": "The manual and its embedded copies, named as affected areas by the spec, are unchanged: nothing says verify, resume and handoff use the run's brief_round, the new unbriefed-finding refusal, or that an older engine's strict reader rejects a record with the unknown field and so reports the run history incomplete (the spec only says it 'does not read it').",
+        "source": "rrn-c4da36d6d56d2a2b",
+        "origin": "N6"
+      },
+      {
+        "id": "R1-N7",
+        "round": 1,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_rounds.go",
+        "line": 358,
+        "summary": "ReviewOpenFinding has no JSON tags, so the new persisted brief_round.open writes ID, Round, Severity and so on in Go casing inside an otherwise snake_case record. It becomes a signed file contract once released.",
+        "source": "rrn-c4da36d6d56d2a2b",
+        "origin": "N7"
+      }
+    ]
+  },
+  "thread": {
+    "round": 2,
+    "mode": "continued",
+    "from": "rrn-c4da36d6d56d2a2b"
+  }
+}
