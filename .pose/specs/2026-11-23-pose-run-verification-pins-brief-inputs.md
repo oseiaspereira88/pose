@@ -1,8 +1,8 @@
 ---
 slug: pose-run-verification-pins-brief-inputs
-status: in-progress
+status: done
 created_at: 2026-11-23
-completed_at:
+completed_at: 2026-11-29
 supersedes:
 depends_on: 
 remediates:
@@ -135,4 +135,6 @@ Each requirement gets a regression test shown failing before its code.
 ### Residual risks
 
 ### Follow-ups
+- [open] Judge a run that recorded its rounds without deriving the live round first, so a retained run whose bundle is missing does not refuse verification or completion; and correct the stale comment above `briefedRoundDraft` (review round 3, N1, N2). (owner:@pose-maintainers crit:low review:2026-12-29)
+- [open] Give ledger findings a stable identity (reporting run and origin id) in round accounting, so a later round's positional account cannot close a retained run's finding, and warn when retained records carry findings no round lists (review round 3, N3). (owner:@pose-maintainers crit:low review:2026-12-29)
 - [open] Record the smoke script and the adjudication questions a brief was rendered with, so a spec edit does not change a re-rendered brief (review round 1, N5). (owner:@pose-maintainers crit:low review:2026-12-29)
