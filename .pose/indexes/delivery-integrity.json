@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
-  "input_digest": "sha256:9974cf521604f1f3cdfd619c7f372eb79cf42dc216c03a635745b9a135840a50",
-  "provenance_digest": "sha256:8075ffc8a21c574dfd262b1a95188f296819828bb1c0f01778120d05999d9417",
+  "input_digest": "sha256:5ba5eef0d824e06a6e668ea79e950388f2b22961f55064d1ba80a02c1dc66443",
+  "provenance_digest": "sha256:57d4d150a1ac2b97ed11400e9557d1d0e26ed51da946a96435b158543892775f",
   "implied_edges": [
     "changes"
   ],
@@ -46953,6 +46953,14 @@
       }
     },
     {
+      "id": "change-set:cs-01693510d91d",
+      "type": "change-set",
+      "attributes": {
+        "diff_digest": "sha256:f3287793a26a0d4828d5c4d6d40d98e1e495f863d9a2ce157761d1c2ee9942ae",
+        "selector": "trailers:pose-residuals-after-2026-11-28"
+      }
+    },
+    {
       "id": "change-set:cs-01a701b5e49c",
       "type": "change-set",
       "attributes": {
@@ -50886,14 +50894,6 @@
       "attributes": {
         "diff_digest": "sha256:2f0121023a8c63e67168fc892ca21dbc0aca04eb2f39d2642c950d2f659c9b6a",
         "selector": "trailers:pose-review-plan-producible-evidence-classes"
-      }
-    },
-    {
-      "id": "change-set:cs-cf69ae917dd1",
-      "type": "change-set",
-      "attributes": {
-        "diff_digest": "sha256:ff55803e7172c29e1a1f385d85c6761efc61061445abe1c5112c033ad4408c6e",
-        "selector": "trailers:pose-residuals-after-2026-11-28"
       }
     },
     {
@@ -134908,7 +134908,7 @@
     },
     {
       "from": "spec:pose-residuals-after-2026-11-28",
-      "to": "change-set:cs-cf69ae917dd1",
+      "to": "change-set:cs-01693510d91d",
       "type": "observed-by"
     },
     {
@@ -184051,6 +184051,164 @@
           "pose-mcp/internal/pose/review_bundle.go",
           "pose-mcp/internal/pose/roadmap_close_keeps_approvals_test.go",
           "pose-mcp/internal/pose/spec.go"
+        ]
+      }
+    },
+    {
+      "id": "cs-01693510d91d",
+      "spec": "pose-residuals-after-2026-11-28",
+      "selector": "trailers:pose-residuals-after-2026-11-28",
+      "base": "8395893f65b9cd9dc0a9bcdc3ae4dd395d947920^",
+      "head": "100226e7ecd83dfed363a5b43b34d6453b79119b",
+      "resolved_base": "59eba13e9830bcaa42d27a3813612dfcc0896743",
+      "resolved_head": "100226e7ecd83dfed363a5b43b34d6453b79119b",
+      "commits": [
+        "8395893f65b9cd9dc0a9bcdc3ae4dd395d947920",
+        "a9ab881a31e09d0d962811bb999e97b65e422c89",
+        "fbb4eb9f4edc34c2be0591a52011e621aa4065ab",
+        "077105aaf4c80061b9eb8813f2740a97b56865f2",
+        "52d19341e72fefd56f35ab86e71439f90f560715",
+        "420423496a25d715a4eff25cebf78766645fe906",
+        "adea2a6b39345cb7921ee723d23e92b2b37b5fad",
+        "8b97253446b02ac36e129b16f5c712eaea27edde",
+        "b96af439031fad2d51a1a129ff6758331ee7e85f",
+        "ea2ebbbf6c0a9afcea13a217c58eb22198450e6f",
+        "ab9b0fcba67bb338ad4c10091a0ea2c7dba0a950",
+        "800e6bf0fcd03c9a0df3d7edc66d5268217e55d1",
+        "100226e7ecd83dfed363a5b43b34d6453b79119b"
+      ],
+      "paths": [
+        {
+          "action": "created",
+          "path": ".pose/adr/2026-11-29-accepted-limits-are-read-with-a-commonmark-parser.md"
+        },
+        {
+          "action": "created",
+          "path": ".pose/results/resid-binding.md"
+        },
+        {
+          "action": "created",
+          "path": ".pose/specs/2026-11-28-pose-residuals-after-2026-11-28.md"
+        },
+        {
+          "action": "created",
+          "path": ".pose/starts/pose-residuals-after-2026-11-28.json"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/cli/residuals_after_1128_test.go"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/pose/accepted_limits_edges_test.go"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/pose/resume_residuals_after_1128_test.go"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/indexes/delivery-integrity.json"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/indexes/generation.json"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/indexes/spec-graph.json"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/results/delivery-validation.json"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/specs/2026-11-27-pose-review-declared-limits-residuals.md"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/specs/2026-11-27-pose-review-resume-residuals.md"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/specs/2026-11-27-pose-validate-index-reads-residuals.md"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/check.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/report.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/validate_carry.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/validate_index_residuals_test.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/validate_scope.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/accepted_limits.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/accepted_limits_residuals_test.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/delegation_handoff.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/review_dispatch.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/review_run_continuity.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/review_run_provenance_test.go"
+        }
+      ],
+      "diff_digest": "sha256:f3287793a26a0d4828d5c4d6d40d98e1e495f863d9a2ce157761d1c2ee9942ae",
+      "material_digest": "sha256:75bf8a8b44b0378d54c327adce6c829762479e956c5d831eb5a412a06e5d5ddf",
+      "material_inputs": {
+        "names": [
+          ".pose/adr/2026-11-29-accepted-limits-are-read-with-a-commonmark-parser.md",
+          ".pose/indexes/delivery-integrity.json",
+          ".pose/indexes/generation.json",
+          ".pose/indexes/spec-graph.json",
+          ".pose/indexes/validation-matrix.json",
+          ".pose/results/delivery-validation.json",
+          ".pose/results/resid-binding.md",
+          ".pose/specs/2026-11-27-pose-review-declared-limits-residuals.md",
+          ".pose/specs/2026-11-27-pose-review-resume-residuals.md",
+          ".pose/specs/2026-11-27-pose-validate-index-reads-residuals.md",
+          ".pose/specs/2026-11-28-pose-residuals-after-2026-11-28.md",
+          ".pose/starts/pose-residuals-after-2026-11-28.json",
+          "pose-mcp/internal/cli/check.go",
+          "pose-mcp/internal/cli/report.go",
+          "pose-mcp/internal/cli/residuals_after_1128_test.go",
+          "pose-mcp/internal/cli/validate_carry.go",
+          "pose-mcp/internal/cli/validate_index_residuals_test.go",
+          "pose-mcp/internal/cli/validate_scope.go",
+          "pose-mcp/internal/pose/accepted_limits.go",
+          "pose-mcp/internal/pose/accepted_limits_edges_test.go",
+          "pose-mcp/internal/pose/accepted_limits_residuals_test.go",
+          "pose-mcp/internal/pose/delegation_handoff.go",
+          "pose-mcp/internal/pose/resume_residuals_after_1128_test.go",
+          "pose-mcp/internal/pose/review_dispatch.go",
+          "pose-mcp/internal/pose/review_run_continuity.go",
+          "pose-mcp/internal/pose/review_run_provenance_test.go"
         ]
       }
     },
@@ -285105,162 +285263,6 @@
           ".pose/specs/2026-09-07-pose-review-plan-producible-evidence-classes.md",
           "pose-mcp/internal/pose/review_plan.go",
           "pose-mcp/internal/pose/review_plan_test.go"
-        ]
-      }
-    },
-    {
-      "id": "cs-cf69ae917dd1",
-      "spec": "pose-residuals-after-2026-11-28",
-      "selector": "trailers:pose-residuals-after-2026-11-28",
-      "base": "8395893f65b9cd9dc0a9bcdc3ae4dd395d947920^",
-      "head": "ab9b0fcba67bb338ad4c10091a0ea2c7dba0a950",
-      "resolved_base": "59eba13e9830bcaa42d27a3813612dfcc0896743",
-      "resolved_head": "ab9b0fcba67bb338ad4c10091a0ea2c7dba0a950",
-      "commits": [
-        "8395893f65b9cd9dc0a9bcdc3ae4dd395d947920",
-        "a9ab881a31e09d0d962811bb999e97b65e422c89",
-        "fbb4eb9f4edc34c2be0591a52011e621aa4065ab",
-        "077105aaf4c80061b9eb8813f2740a97b56865f2",
-        "52d19341e72fefd56f35ab86e71439f90f560715",
-        "420423496a25d715a4eff25cebf78766645fe906",
-        "adea2a6b39345cb7921ee723d23e92b2b37b5fad",
-        "8b97253446b02ac36e129b16f5c712eaea27edde",
-        "b96af439031fad2d51a1a129ff6758331ee7e85f",
-        "ea2ebbbf6c0a9afcea13a217c58eb22198450e6f",
-        "ab9b0fcba67bb338ad4c10091a0ea2c7dba0a950"
-      ],
-      "paths": [
-        {
-          "action": "created",
-          "path": ".pose/adr/2026-11-29-accepted-limits-are-read-with-a-commonmark-parser.md"
-        },
-        {
-          "action": "created",
-          "path": ".pose/results/resid-binding.md"
-        },
-        {
-          "action": "created",
-          "path": ".pose/specs/2026-11-28-pose-residuals-after-2026-11-28.md"
-        },
-        {
-          "action": "created",
-          "path": ".pose/starts/pose-residuals-after-2026-11-28.json"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/cli/residuals_after_1128_test.go"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/pose/accepted_limits_edges_test.go"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/pose/resume_residuals_after_1128_test.go"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/indexes/delivery-integrity.json"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/indexes/generation.json"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/indexes/spec-graph.json"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/results/delivery-validation.json"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/specs/2026-11-27-pose-review-declared-limits-residuals.md"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/specs/2026-11-27-pose-review-resume-residuals.md"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/specs/2026-11-27-pose-validate-index-reads-residuals.md"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/check.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/report.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/validate_carry.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/validate_index_residuals_test.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/validate_scope.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/pose/accepted_limits.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/pose/accepted_limits_residuals_test.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/pose/delegation_handoff.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/pose/review_dispatch.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/pose/review_run_continuity.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/pose/review_run_provenance_test.go"
-        }
-      ],
-      "diff_digest": "sha256:ff55803e7172c29e1a1f385d85c6761efc61061445abe1c5112c033ad4408c6e",
-      "material_digest": "sha256:75bf8a8b44b0378d54c327adce6c829762479e956c5d831eb5a412a06e5d5ddf",
-      "material_inputs": {
-        "names": [
-          ".pose/adr/2026-11-29-accepted-limits-are-read-with-a-commonmark-parser.md",
-          ".pose/indexes/delivery-integrity.json",
-          ".pose/indexes/generation.json",
-          ".pose/indexes/spec-graph.json",
-          ".pose/indexes/validation-matrix.json",
-          ".pose/results/delivery-validation.json",
-          ".pose/results/resid-binding.md",
-          ".pose/specs/2026-11-27-pose-review-declared-limits-residuals.md",
-          ".pose/specs/2026-11-27-pose-review-resume-residuals.md",
-          ".pose/specs/2026-11-27-pose-validate-index-reads-residuals.md",
-          ".pose/specs/2026-11-28-pose-residuals-after-2026-11-28.md",
-          ".pose/starts/pose-residuals-after-2026-11-28.json",
-          "pose-mcp/internal/cli/check.go",
-          "pose-mcp/internal/cli/report.go",
-          "pose-mcp/internal/cli/residuals_after_1128_test.go",
-          "pose-mcp/internal/cli/validate_carry.go",
-          "pose-mcp/internal/cli/validate_index_residuals_test.go",
-          "pose-mcp/internal/cli/validate_scope.go",
-          "pose-mcp/internal/pose/accepted_limits.go",
-          "pose-mcp/internal/pose/accepted_limits_edges_test.go",
-          "pose-mcp/internal/pose/accepted_limits_residuals_test.go",
-          "pose-mcp/internal/pose/delegation_handoff.go",
-          "pose-mcp/internal/pose/resume_residuals_after_1128_test.go",
-          "pose-mcp/internal/pose/review_dispatch.go",
-          "pose-mcp/internal/pose/review_run_continuity.go",
-          "pose-mcp/internal/pose/review_run_provenance_test.go"
         ]
       }
     },
