@@ -1,8 +1,8 @@
 ---
 slug: pose-residuals-after-2026-11-28
-status: in-progress
+status: done
 created_at: 2026-11-28
-completed_at:        # stamped on the transition to status: done
+completed_at: 2026-11-29
 supersedes:          # slug of the superseded spec (when applicable)
 depends_on:          # prerequisites, inline list: other-spec, milestone:<roadmap>/<id>, roadmap:<slug>
 remediates:          # optional explicit links: spec:slug@defect-fix, finding:rva-<16hex>/F1@revert (never inferred from depends_on)
@@ -146,4 +146,6 @@ L1 above.
 ### Residual risks
 
 ### Follow-ups
+- [open] Word the refusals of a raw HTML tag on the section heading and of an empty unindented heading in the section by what they are, and say in the manual that an empty heading does not end the section (review round 4, N1). (owner:@pose-maintainers crit:low review:2026-12-29)
+- [open] Read the section heading's text from the parsed inline nodes, so a tag inside a word or a '>' inside an attribute still refuses the section instead of hiding it (review round 4, N2). (owner:@pose-maintainers crit:low review:2026-12-29)
 Origins: `pose-validate-index-reads-residuals`, `pose-review-resume-residuals`, `pose-review-declared-limits-residuals`.
