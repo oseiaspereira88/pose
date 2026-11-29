@@ -1,0 +1,233 @@
+{
+  "run": {
+    "run_id": "rrn-c8797e23925b17c8",
+    "proof_id": "rrp-ec414166e635fe40926a1b8b20f4e9f800c9550ca44a7fbafead4aec7369af73"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-a2722d0315ce7576",
+  "bundle_id": "rvb-83121eb767017a21",
+  "bundle_digest": "sha256:83121eb767017a210c7e62704b08e43e74b52c4ef2cbecf17e4487ffd86674d1",
+  "reviewer": "agent:anthropic/claude-sonnet-5-5",
+  "decision": "approved",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Verified by test: renumbered, closed-finding and retained-finding cases keep the approval. Accepted: L1-L4. L2 is an acceptable trade-off: R3 requires retention to leave an approval unchanged, positional ids give no sound live comparison, and the run's signed record is what the reviewer received. Its cost is that a run kept out at dispatch no longer revokes the approval on return. The implementer's mutation claim was not re-verified. N1 and N3 record two over-broad statements."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "The recorded round is written once at dispatch and only read afterwards; no new goroutine, lock or lifecycle step. Records imported later cannot alter the judgment of a recorded draft."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-provenance-integration",
+      "rationale": "brief_round is additive; source and origin stay readable so records already written keep their identity; the older-engine refusal is documented."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "brief_round is bound by run identity, witness and signed record digest; draft problems and blockers remain explicit."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-continuity-integration",
+      "rationale": "Completion, verification and both draft-check paths now use the same recorded round; resume and handoff carry it. The residual ledger read is N1."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Refusals name the run, bundle or finding id without sensitive text."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-provenance-integration",
+      "rationale": "Records without brief_round take the previous ledger path; the removed refusal existed only in unreleased builds of this spec; older engines are a stated limitation."
+    },
+    {
+      "id": "correctness",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Focused tests and vet passed and cover the earlier reproductions."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-71059d1cac13f027",
+      "rationale": "The cause was verification re-deriving rounds from a ledger that retention changes. D1 re-renders and judges from the run's own record (R1, R2), which removes that cause for R3. The design assessment observed no structural deltas. N1 is a leftover read."
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/distributed-instructions-parity-integration",
+      "rationale": "Both manuals and embedded copies describe the recorded round, judgment at completion and verification, draft-check by run and the older-engine behaviour. The visibility wording is N3."
+    },
+    {
+      "id": "operability",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "draft-check now agrees with the conclusion for a recorded run; the remaining refusal on retention names the missing bundle."
+    },
+    {
+      "id": "requirements",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "R1: brief_round stored at dispatch. R2: render and judgment use it. R3: retention tests keep the approval, and the closeout plan reads the same verify (closeout_plan.go:221, by code reading); runs retained without their bundle are N1. R4: regression tests present and passing."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Changed files match the declared artifacts and round accounting is unchanged. R1 and R2 were reworded after the start with no amendment journal, which is opt-in; the execution log records the changes."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-provenance-integration",
+      "rationale": "No new boundary; the recorded round is covered by the signed proof. Not reopening an approval for later-retained findings is the declared L2, given records kept outside the repository were never within the engine's reach."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Judging by the record is the smallest sufficient design and removes the live comparison. Source and origin remain only for record readability. It would need revisiting if finding identities stopped being positional."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-run-verification-pins-brief-inputs --strict",
+      "rationale": "Exit 0."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-71059d1cac13f027",
+      "rationale": "Rerun: observed, no structural deltas."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "Rerun: exit 0, three medium unobserved-consumer HTTP gaps outside this change."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Ran; scan reported incomplete because two unrelated specs could not be read."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires the completed review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires the completed review."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/delivery-reachability",
+      "rationale": "Rerun: exit 0, zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Sealed result; not rerun, as the time budget instructs."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Sealed result; not rerun, as the time budget instructs."
+    }
+  ],
+  "evidence_refs": [
+    "delegated-run:rrn-c8797e23925b17c8",
+    "integration:pose-mcp/go/delegated-run-continuity-integration",
+    "integration:pose-mcp/go/delegated-run-provenance-integration",
+    "integration:pose-mcp/go/distributed-instructions-parity-integration",
+    "structure:design-71059d1cac13f027",
+    "unit:pose-mcp/go/test"
+  ],
+  "findings": [
+    {
+      "id": "N1",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_run_provenance.go:726",
+      "action": "Derive the live round only for runs without brief_round, or state in D1 that retained runs need their bundles, and test it.",
+      "disposition": "accepted-risk",
+      "owner": "pose-maintainers",
+      "rationale": "D1 says the ledger is not consulted again for a run that recorded its rounds, but verification still calls ReviewRoundOf and returns its error before judging by brief_round (completion does the same at review_dispatch.go:1372). Reproduced: an approval verifies, retaining an earlier bundle's run without that bundle's file makes verify refuse with 'which is missing, so the round cannot be derived', and restoring the bundle approves again. The message names the remedy and the older verifier needed the same derivation.",
+      "review_by": "2026-12-29"
+    },
+    {
+      "id": "N2",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_run_provenance.go:729",
+      "action": "Rewrite the comment to match D1.",
+      "disposition": "accepted-risk",
+      "owner": "pose-maintainers",
+      "rationale": "Stale comment: it still says a finding that retained records add is still open and refuses, the opposite of the new D1 and L2 implemented directly below it.",
+      "review_by": "2026-12-29"
+    },
+    {
+      "id": "N3",
+      "severity": "low",
+      "evidence": "file:.pose/specs/2026-11-23-pose-run-verification-pins-brief-inputs.md:74",
+      "action": "State that such a finding may not be carried into later rounds, and consider a verify warning or identity-based accounts in a follow-up spec.",
+      "disposition": "accepted-risk",
+      "owner": "pose-maintainers",
+      "rationale": "L2 and the manual (POSE.md:956, both locales) say a retained run's finding stays visible in the ledger. That holds for its run record only. Reproduced: a retained later attempt's high finding is closed by a later round's positional account, and the next bundle's round lists no open finding; by code reading verify adds no warning about it. This is round accounting, a declared non-goal, and does not make L2's choice about the approval unsound.",
+      "review_by": "2026-12-29"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:83121eb767017a210c7e62704b08e43e74b52c4ef2cbecf17e4487ffd86674d1",
+    "principal": "agent:anthropic/claude-sonnet-5-5",
+    "role": "agent",
+    "review_execution": "rrn-c8797e23925b17c8",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:344ac5868944c155772d60a95ef6ff20644580a642e772ad5c92c29428464ff8",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-11-29T06:35:08Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-83121eb767017a21",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "ljFXOJiMDFqiAKMMTECF1oT3XLHgKbKot6In8GuGVgH2oQHfFGwP0Izm5WiLCEjwGWXhV69N7GRwLfHxcirlAw=="
+  },
+  "attested_at": "2026-11-29T06:35:08Z",
+  "path": ".pose/review-attestations/rva-a2722d0315ce7576.json"
+}
