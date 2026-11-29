@@ -89,6 +89,24 @@ func TestAcceptedLimitsMarkdownEdges(t *testing.T) {
 	refused("raw HTML in a limit", "### Accepted limits\n- L1: A <span hidden>x y</span> gap. Accepted because it is rare.\n")
 	sealed("a pre example", "<pre>\n### Accepted limits\n</pre>\n\n### Accepted limits\n"+limit)
 	refused("a nested heading", "- item\n\n  ### Accepted limits\n\n  "+limit)
+	// Round 3, N1: a setext heading whose first line starts with '#' but is
+	// no ATX heading does not end the section.
+	refused("a '#1' setext heading", "### Accepted limits\n"+limit+"\n#1 exception: this is common on Windows\n---\n")
+	refused("a seven-'#' setext heading", "### Accepted limits\n"+limit+"\n####### except on Windows\n===\n")
+	refused("a '#word' setext heading", "### Accepted limits\n"+limit+"\n#windows is excluded\n---\n- L2: Another. Accepted because it is rarer.\n")
+	// Round 3, N2: raw HTML in alt text closes nothing on the page.
+	for _, alt := range []string{"![a <!-- y --> b](x)", "![<a title=\"-->\">](x)"} {
+		if limits, _ := ParseAcceptedLimits("<div><!--\n\n" + alt + "\n\n### Accepted limits\n" + limit); len(limits) != 0 {
+			t.Fatalf("%s closed a comment: %+v", alt, limits)
+		}
+	}
+	// Round 3, N3: a raw HTML tag on the section heading refuses it.
+	refused("a tag after the heading", "### Accepted limits <br>\n"+limit)
+	refused("a heading in a span", "### <span>Accepted limits</span>\n"+limit)
+	// Round 3, N4: an empty item is named by its kind.
+	if _, problems := ParseAcceptedLimits("### Accepted limits\n" + limit + "-\n"); !strings.Contains(strings.Join(problems, ";"), "listitem block") {
+		t.Fatalf("an empty item: %v", problems)
+	}
 	// N4: a closer indented four columns does not close a top-level fence.
 	if limits, _ := ParseAcceptedLimits("```\n    ```\n### Accepted limits\n" + limit + "### Next\n```\n"); len(limits) != 0 {
 		t.Fatalf("an indented closer closed a fence: %+v", limits)

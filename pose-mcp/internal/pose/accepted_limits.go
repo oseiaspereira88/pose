@@ -122,6 +122,10 @@ func ParseAcceptedLimits(body string) ([]ReviewAcceptedLimit, []string) {
 					}
 				}
 			}
+		case *ast.Image:
+			// Alt text is not emitted as HTML: raw HTML in it opens or closes
+			// nothing on the page (round 3, N2).
+			return ast.WalkSkipChildren, nil
 		case *ast.RawHTML:
 			for k := 0; k < b.Segments.Len(); k++ {
 				seg := b.Segments.At(k)
@@ -177,16 +181,13 @@ func ParseAcceptedLimits(body string) ([]ReviewAcceptedLimit, []string) {
 			// Only an unindented ATX heading, its '#' first as written, ends
 			// the section: a setext underline or an empty or indented heading
 			// would cut a limit a reader takes as whole (round 2, N2).
-			atx := line != "" && markdownIndent(line) == 0 && strings.HasPrefix(line, "#")
+			atx := markdownIndent(line) == 0 && atxHeadingLineRE.MatchString(line)
 			switch {
 			case in && !atx:
-				if line == "" {
-					line = "an empty heading"
-				}
 				// An indented heading inside the section: written as one it
 				// would end the section and cut a limit (R1 of
 				// pose-review-declared-limits-followups; review round 1, N5).
-				report(line, "is an indented heading-like line in the accepted limits section; write headings unindented and each limit as one item")
+				report(line, "is a heading-like line in the accepted limits section that does not end it (only an unindented '#' heading does); write each limit as one item")
 				if html || markdownHasCommentMarker(line) {
 					refuse("the section holds an HTML comment marker; write the limits without comments")
 				}
@@ -258,7 +259,7 @@ func ParseAcceptedLimits(body string) ([]ReviewAcceptedLimit, []string) {
 				case *ast.Heading:
 					line := markdownSourceLine(src, c)
 					bad = append(bad, func() {
-						report(line, "is an indented heading-like line in the accepted limits section; write headings unindented and each limit as one item")
+						report(line, "is a heading-like line in the accepted limits section that does not end it (only an unindented '#' heading does); write each limit as one item")
 					})
 				case *ast.FencedCodeBlock:
 					for _, line := range markdownBlockLines(c, src) {
@@ -347,6 +348,8 @@ func isAcceptedLimitsHeading(heading string) bool {
 func readsAsAcceptedLimitsHeading(heading string) bool {
 	stripped := markdownCommentRE.ReplaceAllString(heading, " ")
 	stripped = strings.NewReplacer("<!--", " ", "-->", " ").Replace(stripped)
+	// A raw HTML tag in the heading too (round 3, N3).
+	stripped = markdownTagRE.ReplaceAllString(stripped, " ")
 	if isAcceptedLimitsHeading(stripped) {
 		return true
 	}
@@ -360,6 +363,10 @@ var (
 	acceptedLimitsHeadingRE = regexp.MustCompile(`(?i)^(accepted limits|limites aceitos)$`)
 	acceptedLimitItemRE     = regexp.MustCompile(`^(L[1-9][0-9]*):\s+(.+)$`)
 	markdownCommentRE       = regexp.MustCompile(`(?s)<!--.*?-->`)
+	markdownTagRE           = regexp.MustCompile(`<[^<>]*>`)
+	// atxHeadingLineRE is an ATX heading line as written: one to six '#'
+	// then a space or the end; a setext heading's first line is not one.
+	atxHeadingLineRE = regexp.MustCompile(`^#{1,6}([ \t]|$)`)
 	// hiddenAcceptedLimitsHeadingRE is a line of a comment that reads as the
 	// section's heading once the comment markers are taken out.
 	hiddenAcceptedLimitsHeadingRE = regexp.MustCompile(`(?i)^\s*#{1,6}\s+(accepted limits|limites aceitos)\s*#*\s*$`)
@@ -493,11 +500,12 @@ func markdownBlockRange(n ast.Node) (int, int) {
 	return start, end
 }
 
-// markdownSourceLine is the source line a block starts on.
+// markdownSourceLine is the source line a block starts on, or its kind when
+// it has no source line (an empty item or heading, a thematic break).
 func markdownSourceLine(src []byte, n ast.Node) string {
 	start, _ := markdownBlockRange(n)
 	if start < 0 {
-		return ""
+		return "a " + strings.ToLower(n.Kind().String()) + " block"
 	}
 	return markdownLineAt(src, start)
 }
