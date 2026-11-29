@@ -1,0 +1,243 @@
+{
+  "run": {
+    "run_id": "rrn-3e0cfda8d163613f",
+    "proof_id": "rrp-11dcbf2ca7c33a3c36f42cc6d7c51938a869cb080e37c758fd1b605bae2ec691"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-fd720b939cc395e9",
+  "bundle_id": "rvb-f88c4814f104a21b",
+  "bundle_digest": "sha256:f88c4814f104a21b65def0480efb84ff2858953ea09b3fca8762ed5f7afbc792",
+  "reviewer": "agent:anthropic/claude-sonnet-5-5",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "R2 context plumbing and no-op hooks unchanged; go test -race on the four R2 tests passed."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-continuity-integration",
+      "rationale": "Exported signatures are kept and the plans' Context variants wrap them. The reader's behaviour defect is N1."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-continuity-integration",
+      "rationale": "Plan sealing and lint-spec consumers compile, focused tests and vet pass, and the spec's ready check passes."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "N4"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-bf78d16808f11ede",
+      "rationale": "D3 replaces hand tracking of Markdown with the parser's tree, which removes the cause of the earlier variants; raw HTML comment state is followed explicitly. The remaining defects (N1, N2) are local checks within that design.",
+      "mappings": [
+        {
+          "delta": "SD-685db086",
+          "basis": "D3",
+          "disposition": "mapped",
+          "rationale": "D3 causes the ADR: accepted limits are read from a CommonMark syntax tree, fail-closed inside the section."
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "N3"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N4"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-bf78d16808f11ede",
+      "rationale": "The round 3 change is confined to the reader, its tests, the ADR, the spec and the manuals, all under R3 and D3 and listed in the artifacts; no non-goal is reopened."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "N2"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-bf78d16808f11ede",
+      "rationale": "Reusing the already imported goldmark parser with a small comment-state function is smaller than further line tracking and adds no dependency (go.mod unchanged). It would be invalidated if rendered visibility had to cover raw HTML beyond comments."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-residuals-after-2026-11-28 --strict",
+      "rationale": "Exit 0; the output tail shows orphan-provenance warnings."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-bf78d16808f11ede",
+      "rationale": "Rerun, exit 0, same input digest, one governance-contract delta."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-continuity-integration",
+      "rationale": "Rerun, exit 0; unobserved-consumer HTTP gaps are unrelated to this change."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Exit 0; the scan reports itself incomplete for two unreadable older specs."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "evidence": "command:pose closeout-check spec:pose-residuals-after-2026-11-28",
+      "rationale": "Needs the completed review; run now it exits 1: no approval, status not done, and no sealed bundle for the current inputs."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "evidence": "command:pose review-check spec:pose-residuals-after-2026-11-28",
+      "rationale": "Needs the attestation; run now it exits 1 and reports no sealed bundle for the current inputs."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-continuity-integration",
+      "rationale": "Rerun, exit 0, no findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Not rerun here under the time budget; relies on the sealed validation evidence."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Not rerun here under the time budget; relies on the sealed validation evidence."
+    }
+  ],
+  "evidence_refs": [
+    "N1",
+    "N2",
+    "N3",
+    "N4",
+    "delegated-run:rrn-3e0cfda8d163613f",
+    "integration:pose-mcp/go/delegated-run-continuity-integration",
+    "structure:design-bf78d16808f11ede",
+    "unit:pose-mcp/go/test"
+  ],
+  "findings": [
+    {
+      "id": "N1",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/accepted_limits.go:180",
+      "action": "A setext heading whose first line starts with '#' at column 0 passes the 'unindented ATX' test (only HasPrefix '#'), so it ends the section and seals a limit without the text that follows it, with no problem. Reproduced: '- L1: ... Accepted because it is rare.', blank, '#1 exception: this is common on Windows', '---' seals L1; the same with '####### except on Windows' and '===', and with '#windows is excluded', '---', where a following '- L2' is also dropped silently. The 59eba13e reader reported these lines (and left L1 unsealed). Contradicts D3, the ADR and POSE.md: a setext underline cannot cut a limit silently and only an unindented '#' heading ends the section.",
+      "disposition": "open"
+    },
+    {
+      "id": "N2",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/accepted_limits.go:125",
+      "action": "Skip image children when following the comment state, with a test.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The comment state also counts raw HTML inside image alt text, which the renderer does not emit as HTML. '\u003cdiv\u003e\u003c!--', blank, '![a \u003c!-- y --\u003e b](x)' (or '![\u003ca title=\"--\u003e\"\u003e](x)'), blank, the section: goldmark's output keeps the comment open over the section, yet 1 limit is sealed with no problem. It needs a contrived spec and 59eba13e sealed it too.",
+      "review_by": "2026-12-29"
+    },
+    {
+      "id": "N3",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/accepted_limits.go:194",
+      "action": "Strip raw HTML tags when deciding whether a heading reads as the section, and report it.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "A section heading holding a raw HTML tag ('### Accepted limits \u003cbr\u003e', '### \u003cspan\u003eAccepted limits\u003c/span\u003e') yields no limit and no problem, though POSE.md and its copies say raw HTML on the heading refuses the section. Only comments are stripped before the heading is compared. It fails closed but silently, as 59eba13e did.",
+      "review_by": "2026-12-29"
+    },
+    {
+      "id": "N4",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/accepted_limits.go:233",
+      "action": "Name the empty item and word the heading message for setext and empty headings.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Diagnostics: an empty item in the section ('-') is still reported with an empty quoted line, because markdownSourceLine returns '' and this path (also line 277) does not name the block. A setext or empty unindented heading is described as 'an indented heading-like line', which it is not.",
+      "review_by": "2026-12-29"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:f88c4814f104a21b65def0480efb84ff2858953ea09b3fca8762ed5f7afbc792",
+    "principal": "agent:anthropic/claude-sonnet-5-5",
+    "role": "agent",
+    "review_execution": "rrn-3e0cfda8d163613f",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:344ac5868944c155772d60a95ef6ff20644580a642e772ad5c92c29428464ff8",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-11-29T16:18:44Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-f88c4814f104a21b",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "r3Fpu7MFqNc589jGDXWCUBVnuujYpkmoN/yZTmFhz9JDwtROYt3A08m6HMnlJ/neiB5CjP+MXceV7CrI5U1uBA=="
+  },
+  "attested_at": "2026-11-29T16:18:44Z",
+  "path": ".pose/review-attestations/rva-fd720b939cc395e9.json"
+}
