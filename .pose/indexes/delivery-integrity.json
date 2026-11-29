@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
-  "input_digest": "sha256:389258e34e36049141346f305f6325b966e81f92e1888d54cea9bea772bf8bed",
-  "provenance_digest": "sha256:6214feddd54f2fc02d49f21554059e6aca2acefd20d85bd2b9e81dc2de943030",
+  "input_digest": "sha256:25301d9c0a5506cb43d778b2004a13b0eeb4f81cc3caf50e5c03593e919214b8",
+  "provenance_digest": "sha256:e3de647b09f3441a01398f088f63404bbf9f9ff058acf880ffaf091a664e672d",
   "implied_edges": [
     "changes"
   ],
@@ -774,6 +774,13 @@
       "type": "artifact",
       "attributes": {
         "path": ".pose/adr/2026-11-14-governance-association-links-are-read-with-a-commonmark-parser.md"
+      }
+    },
+    {
+      "id": "artifact:.pose/adr/2026-11-17-separate-active-spec-discovery-from-historical-artifact-resolution.md",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/adr/2026-11-17-separate-active-spec-discovery-from-historical-artifact-resolution.md"
       }
     },
     {
@@ -6923,6 +6930,13 @@
       }
     },
     {
+      "id": "artifact:.pose/reports/2026-11-17-spec-archive-and-input-scaling.md",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/2026-11-17-spec-archive-and-input-scaling.md"
+      }
+    },
+    {
       "id": "artifact:.pose/reports/claude-review-sandbox-qualification.md",
       "type": "artifact",
       "attributes": {
@@ -7445,6 +7459,783 @@
       "type": "artifact",
       "attributes": {
         "path": ".pose/reports/release-backfill.json"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/README.md",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/README.md"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/archive-lint-r4-clean.json",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/archive-lint-r4-clean.json"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/archive_ledger_baseline_test.go.txt",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/archive_ledger_baseline_test.go.txt"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/archive_ledger_scaled_baseline_test.go.txt",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/archive_ledger_scaled_baseline_test.go.txt"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/archive_research_test.go.txt",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/archive_research_test.go.txt"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/build-inventory.py",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/build-inventory.py"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/completion-audit.json",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/completion-audit.json"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/deterministic-move-semantics.txt",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/deterministic-move-semantics.txt"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/deterministic-spec-cost.txt",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/deterministic-spec-cost.txt"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/final-baseline-comparison.json",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/final-baseline-comparison.json"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/global-check-final.stderr.txt",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/global-check-final.stderr.txt"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/global-check-final.stdout.txt",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/global-check-final.stdout.txt"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/global-check-r2.json",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/global-check-r2.json"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/global-check-r2.stderr.txt",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/global-check-r2.stderr.txt"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/global-check-r2.stdout.txt",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/global-check-r2.stdout.txt"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/global-check-r3.json",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/global-check-r3.json"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/global-check-r3.stderr.txt",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/global-check-r3.stderr.txt"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/global-check-r3.stdout.txt",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/global-check-r3.stdout.txt"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/global-check-r4.stderr.txt",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/global-check-r4.stderr.txt"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/global-check-r4.stdout.txt",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/global-check-r4.stdout.txt"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/harne8-moved-specs.json",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/harne8-moved-specs.json"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/harne8-revisions.json",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/harne8-revisions.json"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/historical-doctor-cum.txt",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/historical-doctor-cum.txt"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/historical-doctor2-cum.txt",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/historical-doctor2-cum.txt"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/index-before-planning-r2.json",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/index-before-planning-r2.json"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/index-final.stderr.txt",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/index-final.stderr.txt"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/index-final.stdout.txt",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/index-final.stdout.txt"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/index-planning-r2.json",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/index-planning-r2.json"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/index-r3.json",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/index-r3.json"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/index-r3.stderr.txt",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/index-r3.stderr.txt"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/index-r3.stdout.txt",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/index-r3.stdout.txt"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/index-r4.stderr.txt",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/index-r4.stderr.txt"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/index-r4.stdout.txt",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/index-r4.stdout.txt"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/index-verify-final.stderr.txt",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/index-verify-final.stderr.txt"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/index-verify-final.stdout.txt",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/index-verify-final.stdout.txt"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/index-verify-r2.json",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/index-verify-r2.json"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/index-verify-r2.stderr.txt",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/index-verify-r2.stderr.txt"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/index-verify-r2.stdout.txt",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/index-verify-r2.stdout.txt"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/index-verify-r3.json",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/index-verify-r3.json"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/index-verify-r3.stderr.txt",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/index-verify-r3.stderr.txt"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/index-verify-r3.stdout.txt",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/index-verify-r3.stdout.txt"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/index-verify-r4.stderr.txt",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/index-verify-r4.stderr.txt"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/index-verify-r4.stdout.txt",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/index-verify-r4.stdout.txt"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/inventory-expanded-metadata.json",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/inventory-expanded-metadata.json"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/inventory-expanded.tsv",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/inventory-expanded.tsv"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/inventory.json",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/inventory.json"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/inventory.tsv",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/inventory.tsv"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/ledger-baseline-instrumentation.patch.txt",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/ledger-baseline-instrumentation.patch.txt"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/ledger-current-memo-baseline.json",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/ledger-current-memo-baseline.json"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/ledger-current-memo-baseline.txt",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/ledger-current-memo-baseline.txt"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/ledger-current-memo-scaled.json",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/ledger-current-memo-scaled.json"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/ledger-current-memo-scaled.txt",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/ledger-current-memo-scaled.txt"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/mcp-summary.json",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/mcp-summary.json"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/measure-extra.py",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/measure-extra.py"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/measure.py",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/measure.py"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/measurements.jsonl",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/measurements.jsonl"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/measurements.md",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/measurements.md"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/moved-specs.json",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/moved-specs.json"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/native-final-checks-r2.json",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/native-final-checks-r2.json"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/native-final-checks-r3.json",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/native-final-checks-r3.json"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/native-final-checks-r4.json",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/native-final-checks-r4.json"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/native-final-checks.json",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/native-final-checks.json"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/opus-findings-disposition.md",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/opus-findings-disposition.md"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/opus-r1-provenance.json",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/opus-r1-provenance.json"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/opus-r1.md",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/opus-r1.md"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/opus-r2-disposition.md",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/opus-r2-disposition.md"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/opus-r2-provenance.json",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/opus-r2-provenance.json"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/opus-r2.md",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/opus-r2.md"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/opus-r3-disposition.md",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/opus-r3-disposition.md"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/opus-r3-provenance.json",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/opus-r3-provenance.json"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/opus-r3.md",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/opus-r3.md"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/opus-r4-disposition.md",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/opus-r4-disposition.md"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/opus-r4-provenance.json",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/opus-r4-provenance.json"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/opus-r4.md",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/opus-r4.md"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/opus-r5-disposition.md",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/opus-r5-disposition.md"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/opus-r5-provenance.json",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/opus-r5-provenance.json"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/opus-r5.md",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/opus-r5.md"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/opus-r6-provenance.json",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/opus-r6-provenance.json"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/opus-r6.md",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/opus-r6.md"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/planning-integrity-final.json",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/planning-integrity-final.json"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/planning-integrity-r2.json",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/planning-integrity-r2.json"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/planning-integrity-r3.json",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/planning-integrity-r3.json"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/planning-integrity-r4-clean.json",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/planning-integrity-r4-clean.json"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/planning-integrity-r4.json",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/planning-integrity-r4.json"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/planning-integrity-r5.json",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/planning-integrity-r5.json"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/planning-integrity-r6.json",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/planning-integrity-r6.json"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/planning-integrity.json",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/planning-integrity.json"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/planning-lint-bound-r2.json",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/planning-lint-bound-r2.json"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/planning-lint-bound-r3.json",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/planning-lint-bound-r3.json"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/planning-lint-bound-r4.json",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/planning-lint-bound-r4.json"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/planning-lint-bound-r5.json",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/planning-lint-bound-r5.json"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/planning-lint-bound-r6.json",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/planning-lint-bound-r6.json"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/planning-lint-r1.json",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/planning-lint-r1.json"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/planning-lint.json",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/planning-lint.json"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/planning-subject-r3.json",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/planning-subject-r3.json"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/planning-subject-r4-clean.json",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/planning-subject-r4-clean.json"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/planning-subject-r4.json",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/planning-subject-r4.json"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/planning-subject-r5.json",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/planning-subject-r5.json"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/planning-subject-r6.json",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/planning-subject-r6.json"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/planning-validation.md",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/planning-validation.md"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/preexisting-attribution-comparison.json",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/preexisting-attribution-comparison.json"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/preserved-inputs.sha256",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/preserved-inputs.sha256"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/progress.json",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/progress.json"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/r4-editorial-cleanup.json",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/r4-editorial-cleanup.json"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/readiness-next-actions.md",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/readiness-next-actions.md"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/revision.txt",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/revision.txt"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/source-code-sha256.json",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/source-code-sha256.json"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/spec-links.tsv",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/spec-links.tsv"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/spec-path-claims.tsv",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/spec-path-claims.tsv"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/validate-planning.py",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/validate-planning.py"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/spec-archive-study/validation.json",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/spec-archive-study/validation.json"
       }
     },
     {
@@ -33208,6 +33999,13 @@
       }
     },
     {
+      "id": "artifact:.pose/specs/2026-11-17-pose-governance-ledgers-indexed-by-scope.md",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/specs/2026-11-17-pose-governance-ledgers-indexed-by-scope.md"
+      }
+    },
+    {
       "id": "artifact:.pose/specs/2026-11-17-pose-read-view-audit-repeats-a-read-under-its-own-time.md",
       "type": "artifact",
       "attributes": {
@@ -33215,10 +34013,38 @@
       }
     },
     {
+      "id": "artifact:.pose/specs/2026-11-17-pose-review-evidence-packs-preserve-witnesses.md",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/specs/2026-11-17-pose-review-evidence-packs-preserve-witnesses.md"
+      }
+    },
+    {
       "id": "artifact:.pose/specs/2026-11-17-pose-review-guard-reads-the-integrity-graph-in-place.md",
       "type": "artifact",
       "attributes": {
         "path": ".pose/specs/2026-11-17-pose-review-guard-reads-the-integrity-graph-in-place.md"
+      }
+    },
+    {
+      "id": "artifact:.pose/specs/2026-11-17-pose-spec-archive-preserves-reference-history.md",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/specs/2026-11-17-pose-spec-archive-preserves-reference-history.md"
+      }
+    },
+    {
+      "id": "artifact:.pose/specs/2026-11-17-pose-spec-catalogue-indexed-by-identity.md",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/specs/2026-11-17-pose-spec-catalogue-indexed-by-identity.md"
+      }
+    },
+    {
+      "id": "artifact:.pose/specs/2026-11-17-pose-spec-discovery-selects-active-work.md",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/specs/2026-11-17-pose-spec-discovery-selects-active-work.md"
       }
     },
     {
@@ -37968,6 +38794,13 @@
       }
     },
     {
+      "id": "artifact:pose-mcp/internal/cli/recurrence_effect.go",
+      "type": "artifact",
+      "attributes": {
+        "path": "pose-mcp/internal/cli/recurrence_effect.go"
+      }
+    },
+    {
       "id": "artifact:pose-mcp/internal/cli/release_compatibility_test.go",
       "type": "artifact",
       "attributes": {
@@ -38241,6 +39074,13 @@
       }
     },
     {
+      "id": "artifact:pose-mcp/internal/cli/review_evidence_pack.go",
+      "type": "artifact",
+      "attributes": {
+        "path": "pose-mcp/internal/cli/review_evidence_pack.go"
+      }
+    },
+    {
       "id": "artifact:pose-mcp/internal/cli/review_independence_wording_test.go",
       "type": "artifact",
       "attributes": {
@@ -38423,6 +39263,13 @@
       }
     },
     {
+      "id": "artifact:pose-mcp/internal/cli/semantic_suggest.go",
+      "type": "artifact",
+      "attributes": {
+        "path": "pose-mcp/internal/cli/semantic_suggest.go"
+      }
+    },
+    {
       "id": "artifact:pose-mcp/internal/cli/setup.go",
       "type": "artifact",
       "attributes": {
@@ -38462,6 +39309,13 @@
       "type": "artifact",
       "attributes": {
         "path": "pose-mcp/internal/cli/source_coverage_parity_test.go"
+      }
+    },
+    {
+      "id": "artifact:pose-mcp/internal/cli/spec_archive.go",
+      "type": "artifact",
+      "attributes": {
+        "path": "pose-mcp/internal/cli/spec_archive.go"
       }
     },
     {
@@ -39144,6 +39998,13 @@
       }
     },
     {
+      "id": "artifact:pose-mcp/internal/mcpserver/pagination_test.go",
+      "type": "artifact",
+      "attributes": {
+        "path": "pose-mcp/internal/mcpserver/pagination_test.go"
+      }
+    },
+    {
       "id": "artifact:pose-mcp/internal/mcpserver/policy_scope_validation_test.go",
       "type": "artifact",
       "attributes": {
@@ -39281,6 +40142,13 @@
       "type": "artifact",
       "attributes": {
         "path": "pose-mcp/internal/mcpserver/source_coverage_parity_test.go"
+      }
+    },
+    {
+      "id": "artifact:pose-mcp/internal/mcpserver/spec_discovery_contract_test.go",
+      "type": "artifact",
+      "attributes": {
+        "path": "pose-mcp/internal/mcpserver/spec_discovery_contract_test.go"
       }
     },
     {
@@ -41874,6 +42742,20 @@
       }
     },
     {
+      "id": "artifact:pose-mcp/internal/pose/review_evidence_pack.go",
+      "type": "artifact",
+      "attributes": {
+        "path": "pose-mcp/internal/pose/review_evidence_pack.go"
+      }
+    },
+    {
+      "id": "artifact:pose-mcp/internal/pose/review_evidence_pack_test.go",
+      "type": "artifact",
+      "attributes": {
+        "path": "pose-mcp/internal/pose/review_evidence_pack_test.go"
+      }
+    },
+    {
       "id": "artifact:pose-mcp/internal/pose/review_executable_budget_test.go",
       "type": "artifact",
       "attributes": {
@@ -41913,6 +42795,20 @@
       "type": "artifact",
       "attributes": {
         "path": "pose-mcp/internal/pose/review_guard_probe_unix_test.go"
+      }
+    },
+    {
+      "id": "artifact:pose-mcp/internal/pose/review_ledger_index.go",
+      "type": "artifact",
+      "attributes": {
+        "path": "pose-mcp/internal/pose/review_ledger_index.go"
+      }
+    },
+    {
+      "id": "artifact:pose-mcp/internal/pose/review_ledger_index_test.go",
+      "type": "artifact",
+      "attributes": {
+        "path": "pose-mcp/internal/pose/review_ledger_index_test.go"
       }
     },
     {
@@ -42340,6 +43236,41 @@
       "type": "artifact",
       "attributes": {
         "path": "pose-mcp/internal/pose/spec.go"
+      }
+    },
+    {
+      "id": "artifact:pose-mcp/internal/pose/spec_archive.go",
+      "type": "artifact",
+      "attributes": {
+        "path": "pose-mcp/internal/pose/spec_archive.go"
+      }
+    },
+    {
+      "id": "artifact:pose-mcp/internal/pose/spec_archive_test.go",
+      "type": "artifact",
+      "attributes": {
+        "path": "pose-mcp/internal/pose/spec_archive_test.go"
+      }
+    },
+    {
+      "id": "artifact:pose-mcp/internal/pose/spec_catalogue.go",
+      "type": "artifact",
+      "attributes": {
+        "path": "pose-mcp/internal/pose/spec_catalogue.go"
+      }
+    },
+    {
+      "id": "artifact:pose-mcp/internal/pose/spec_catalogue_test.go",
+      "type": "artifact",
+      "attributes": {
+        "path": "pose-mcp/internal/pose/spec_catalogue_test.go"
+      }
+    },
+    {
+      "id": "artifact:pose-mcp/internal/pose/spec_discovery_projection_test.go",
+      "type": "artifact",
+      "attributes": {
+        "path": "pose-mcp/internal/pose/spec_discovery_projection_test.go"
       }
     },
     {
@@ -47137,14 +48068,6 @@
       }
     },
     {
-      "id": "change-set:cs-0a64bfbc78f9",
-      "type": "change-set",
-      "attributes": {
-        "diff_digest": "sha256:5435437240849fe29118063649153cd811fb01197f179e081e18ff567493f077",
-        "selector": "trailers:pose-residuals-after-2026-11-28"
-      }
-    },
-    {
       "id": "change-set:cs-0aabc176d27a",
       "type": "change-set",
       "attributes": {
@@ -48321,6 +49244,14 @@
       }
     },
     {
+      "id": "change-set:cs-42f01ff85df3",
+      "type": "change-set",
+      "attributes": {
+        "diff_digest": "sha256:d759cfdfedfa89bf1b3ea71cfd91341138bbfcd90d24846e24a3839bc6de5448",
+        "selector": "trailers:pose-spec-discovery-selects-active-work"
+      }
+    },
+    {
       "id": "change-set:cs-4344f871fac4",
       "type": "change-set",
       "attributes": {
@@ -49113,6 +50044,14 @@
       }
     },
     {
+      "id": "change-set:cs-6bbc1e83cfbd",
+      "type": "change-set",
+      "attributes": {
+        "diff_digest": "sha256:7d9a8680a6d4d0df410e117ab0326dc949f730b59ecc28fc64e0586da40c1449",
+        "selector": "trailers:pose-residuals-after-2026-11-28"
+      }
+    },
+    {
       "id": "change-set:cs-6c5f2ffc532f",
       "type": "change-set",
       "attributes": {
@@ -49718,6 +50657,14 @@
       "attributes": {
         "diff_digest": "sha256:3fa19f690302a826a4155f9cf65817139d59375a9bfba66a207431936cb6d90f",
         "selector": "trailers:pose-scaffold-exclusion-policy"
+      }
+    },
+    {
+      "id": "change-set:cs-9165125caefb",
+      "type": "change-set",
+      "attributes": {
+        "diff_digest": "sha256:22148e7eb996eaff2df03cad7ad2e38823f5bf3fbfd203ef4a92b1e840785207",
+        "selector": "trailers:pose-spec-catalogue-indexed-by-identity"
       }
     },
     {
@@ -50369,6 +51316,14 @@
       }
     },
     {
+      "id": "change-set:cs-b344c6ef1116",
+      "type": "change-set",
+      "attributes": {
+        "diff_digest": "sha256:d2a0db516eff4189e0c1153b24fd3db5fc452a389ad9f5db728bef82062ee7d5",
+        "selector": "trailers:pose-review-evidence-packs-preserve-witnesses"
+      }
+    },
+    {
       "id": "change-set:cs-b35628db2067",
       "type": "change-set",
       "attributes": {
@@ -50873,6 +51828,14 @@
       }
     },
     {
+      "id": "change-set:cs-cd44da5a3723",
+      "type": "change-set",
+      "attributes": {
+        "diff_digest": "sha256:869c072eea862a047f8605234c351d305c72fa4bc29cf19a36a27230e7f6abbb",
+        "selector": "trailers:pose-governance-ledgers-indexed-by-scope"
+      }
+    },
+    {
       "id": "change-set:cs-cdf835773d4c",
       "type": "change-set",
       "attributes": {
@@ -50974,6 +51937,14 @@
       "attributes": {
         "diff_digest": "sha256:f2bc3d6f96ecd22daf3d0c445a279ae68ea6b91cf304947264e757be96366abf",
         "selector": "trailers:pose-docs-asset-parity"
+      }
+    },
+    {
+      "id": "change-set:cs-d7d086c6a37e",
+      "type": "change-set",
+      "attributes": {
+        "diff_digest": "sha256:ab556d0a28f24cdd8b88ef1333e3aa4d284b63c1e5c8baef0bad4c1ceb7c7473",
+        "selector": "trailers:pose-spec-archive-preserves-reference-history"
       }
     },
     {
@@ -58229,6 +59200,13 @@
       }
     },
     {
+      "id": "spec:pose-governance-ledgers-indexed-by-scope",
+      "type": "spec",
+      "attributes": {
+        "status": "draft"
+      }
+    },
+    {
       "id": "spec:pose-governance-operation-performance",
       "type": "spec",
       "attributes": {
@@ -59419,6 +60397,13 @@
       }
     },
     {
+      "id": "spec:pose-review-evidence-packs-preserve-witnesses",
+      "type": "spec",
+      "attributes": {
+        "status": "draft"
+      }
+    },
+    {
       "id": "spec:pose-review-guard-reads-the-integrity-graph-in-place",
       "type": "spec",
       "attributes": {
@@ -59825,10 +60810,31 @@
       }
     },
     {
+      "id": "spec:pose-spec-archive-preserves-reference-history",
+      "type": "spec",
+      "attributes": {
+        "status": "draft"
+      }
+    },
+    {
       "id": "spec:pose-spec-authority-transfer",
       "type": "spec",
       "attributes": {
         "status": "done"
+      }
+    },
+    {
+      "id": "spec:pose-spec-catalogue-indexed-by-identity",
+      "type": "spec",
+      "attributes": {
+        "status": "draft"
+      }
+    },
+    {
+      "id": "spec:pose-spec-discovery-selects-active-work",
+      "type": "spec",
+      "attributes": {
+        "status": "draft"
       }
     },
     {
@@ -125222,6 +126228,46 @@
       "type": "observed-by"
     },
     {
+      "from": "spec:pose-governance-ledgers-indexed-by-scope",
+      "to": "artifact:.pose/indexes/validation-matrix.json",
+      "type": "declares"
+    },
+    {
+      "from": "spec:pose-governance-ledgers-indexed-by-scope",
+      "to": "artifact:pose-mcp/internal/pose/index_generation.go",
+      "type": "declares"
+    },
+    {
+      "from": "spec:pose-governance-ledgers-indexed-by-scope",
+      "to": "artifact:pose-mcp/internal/pose/review_bundle.go",
+      "type": "declares"
+    },
+    {
+      "from": "spec:pose-governance-ledgers-indexed-by-scope",
+      "to": "artifact:pose-mcp/internal/pose/review_dispatch.go",
+      "type": "declares"
+    },
+    {
+      "from": "spec:pose-governance-ledgers-indexed-by-scope",
+      "to": "artifact:pose-mcp/internal/pose/review_ledger_index.go",
+      "type": "declares"
+    },
+    {
+      "from": "spec:pose-governance-ledgers-indexed-by-scope",
+      "to": "artifact:pose-mcp/internal/pose/review_ledger_index_test.go",
+      "type": "declares"
+    },
+    {
+      "from": "spec:pose-governance-ledgers-indexed-by-scope",
+      "to": "artifact:pose-mcp/internal/pose/review_operation_view.go",
+      "type": "declares"
+    },
+    {
+      "from": "spec:pose-governance-ledgers-indexed-by-scope",
+      "to": "change-set:cs-cd44da5a3723",
+      "type": "observed-by"
+    },
+    {
       "from": "spec:pose-governance-operation-performance",
       "to": "artifact:.pose/changelogs/unreleased/pose-governance-operation-performance.md",
       "type": "declares"
@@ -134958,7 +136004,7 @@
     },
     {
       "from": "spec:pose-residuals-after-2026-11-28",
-      "to": "change-set:cs-0a64bfbc78f9",
+      "to": "change-set:cs-6bbc1e83cfbd",
       "type": "observed-by"
     },
     {
@@ -137054,6 +138100,46 @@
     {
       "from": "spec:pose-review-evidence-and-fixture-lifetimes",
       "to": "change-set:cs-ec584244fefb",
+      "type": "observed-by"
+    },
+    {
+      "from": "spec:pose-review-evidence-packs-preserve-witnesses",
+      "to": "artifact:.pose/indexes/validation-matrix.json",
+      "type": "declares"
+    },
+    {
+      "from": "spec:pose-review-evidence-packs-preserve-witnesses",
+      "to": "artifact:pose-mcp/internal/cli/historycheck.go",
+      "type": "declares"
+    },
+    {
+      "from": "spec:pose-review-evidence-packs-preserve-witnesses",
+      "to": "artifact:pose-mcp/internal/cli/review_evidence_pack.go",
+      "type": "declares"
+    },
+    {
+      "from": "spec:pose-review-evidence-packs-preserve-witnesses",
+      "to": "artifact:pose-mcp/internal/pose/review_bundle.go",
+      "type": "declares"
+    },
+    {
+      "from": "spec:pose-review-evidence-packs-preserve-witnesses",
+      "to": "artifact:pose-mcp/internal/pose/review_dispatch.go",
+      "type": "declares"
+    },
+    {
+      "from": "spec:pose-review-evidence-packs-preserve-witnesses",
+      "to": "artifact:pose-mcp/internal/pose/review_evidence_pack.go",
+      "type": "declares"
+    },
+    {
+      "from": "spec:pose-review-evidence-packs-preserve-witnesses",
+      "to": "artifact:pose-mcp/internal/pose/review_evidence_pack_test.go",
+      "type": "declares"
+    },
+    {
+      "from": "spec:pose-review-evidence-packs-preserve-witnesses",
+      "to": "change-set:cs-b344c6ef1116",
       "type": "observed-by"
     },
     {
@@ -139917,6 +141003,181 @@
       "type": "observed-by"
     },
     {
+      "from": "spec:pose-spec-archive-preserves-reference-history",
+      "to": "artifact:.gitignore",
+      "type": "declares"
+    },
+    {
+      "from": "spec:pose-spec-archive-preserves-reference-history",
+      "to": "artifact:.pose/indexes/validation-matrix.json",
+      "type": "declares"
+    },
+    {
+      "from": "spec:pose-spec-archive-preserves-reference-history",
+      "to": "artifact:POSE.md",
+      "type": "declares"
+    },
+    {
+      "from": "spec:pose-spec-archive-preserves-reference-history",
+      "to": "artifact:locales/pt-BR/POSE.md",
+      "type": "declares"
+    },
+    {
+      "from": "spec:pose-spec-archive-preserves-reference-history",
+      "to": "artifact:pose-mcp/internal/cli/check.go",
+      "type": "declares"
+    },
+    {
+      "from": "spec:pose-spec-archive-preserves-reference-history",
+      "to": "artifact:pose-mcp/internal/cli/help_catalog.go",
+      "type": "declares"
+    },
+    {
+      "from": "spec:pose-spec-archive-preserves-reference-history",
+      "to": "artifact:pose-mcp/internal/cli/historycheck.go",
+      "type": "declares"
+    },
+    {
+      "from": "spec:pose-spec-archive-preserves-reference-history",
+      "to": "artifact:pose-mcp/internal/cli/insights.go",
+      "type": "declares"
+    },
+    {
+      "from": "spec:pose-spec-archive-preserves-reference-history",
+      "to": "artifact:pose-mcp/internal/cli/lintspec.go",
+      "type": "declares"
+    },
+    {
+      "from": "spec:pose-spec-archive-preserves-reference-history",
+      "to": "artifact:pose-mcp/internal/cli/recurrence_effect.go",
+      "type": "declares"
+    },
+    {
+      "from": "spec:pose-spec-archive-preserves-reference-history",
+      "to": "artifact:pose-mcp/internal/cli/review_closeout.go",
+      "type": "declares"
+    },
+    {
+      "from": "spec:pose-spec-archive-preserves-reference-history",
+      "to": "artifact:pose-mcp/internal/cli/scaffold.go",
+      "type": "declares"
+    },
+    {
+      "from": "spec:pose-spec-archive-preserves-reference-history",
+      "to": "artifact:pose-mcp/internal/cli/semantic_suggest.go",
+      "type": "declares"
+    },
+    {
+      "from": "spec:pose-spec-archive-preserves-reference-history",
+      "to": "artifact:pose-mcp/internal/cli/spec_archive.go",
+      "type": "declares"
+    },
+    {
+      "from": "spec:pose-spec-archive-preserves-reference-history",
+      "to": "artifact:pose-mcp/internal/mcpserver/pagination.go",
+      "type": "declares"
+    },
+    {
+      "from": "spec:pose-spec-archive-preserves-reference-history",
+      "to": "artifact:pose-mcp/internal/mcpserver/pagination_test.go",
+      "type": "declares"
+    },
+    {
+      "from": "spec:pose-spec-archive-preserves-reference-history",
+      "to": "artifact:pose-mcp/internal/pose/amendments.go",
+      "type": "declares"
+    },
+    {
+      "from": "spec:pose-spec-archive-preserves-reference-history",
+      "to": "artifact:pose-mcp/internal/pose/artifact_ref.go",
+      "type": "declares"
+    },
+    {
+      "from": "spec:pose-spec-archive-preserves-reference-history",
+      "to": "artifact:pose-mcp/internal/pose/closeout_plan.go",
+      "type": "declares"
+    },
+    {
+      "from": "spec:pose-spec-archive-preserves-reference-history",
+      "to": "artifact:pose-mcp/internal/pose/delivery_integrity.go",
+      "type": "declares"
+    },
+    {
+      "from": "spec:pose-spec-archive-preserves-reference-history",
+      "to": "artifact:pose-mcp/internal/pose/federated_acceptance.go",
+      "type": "declares"
+    },
+    {
+      "from": "spec:pose-spec-archive-preserves-reference-history",
+      "to": "artifact:pose-mcp/internal/pose/followups_parse.go",
+      "type": "declares"
+    },
+    {
+      "from": "spec:pose-spec-archive-preserves-reference-history",
+      "to": "artifact:pose-mcp/internal/pose/index_federated_material.go",
+      "type": "declares"
+    },
+    {
+      "from": "spec:pose-spec-archive-preserves-reference-history",
+      "to": "artifact:pose-mcp/internal/pose/index_generation.go",
+      "type": "declares"
+    },
+    {
+      "from": "spec:pose-spec-archive-preserves-reference-history",
+      "to": "artifact:pose-mcp/internal/pose/index_generation_test.go",
+      "type": "declares"
+    },
+    {
+      "from": "spec:pose-spec-archive-preserves-reference-history",
+      "to": "artifact:pose-mcp/internal/pose/remediation_lineage.go",
+      "type": "declares"
+    },
+    {
+      "from": "spec:pose-spec-archive-preserves-reference-history",
+      "to": "artifact:pose-mcp/internal/pose/review_bundle.go",
+      "type": "declares"
+    },
+    {
+      "from": "spec:pose-spec-archive-preserves-reference-history",
+      "to": "artifact:pose-mcp/internal/pose/review_closeout.go",
+      "type": "declares"
+    },
+    {
+      "from": "spec:pose-spec-archive-preserves-reference-history",
+      "to": "artifact:pose-mcp/internal/pose/spec.go",
+      "type": "declares"
+    },
+    {
+      "from": "spec:pose-spec-archive-preserves-reference-history",
+      "to": "artifact:pose-mcp/internal/pose/spec_archive.go",
+      "type": "declares"
+    },
+    {
+      "from": "spec:pose-spec-archive-preserves-reference-history",
+      "to": "artifact:pose-mcp/internal/pose/spec_archive_test.go",
+      "type": "declares"
+    },
+    {
+      "from": "spec:pose-spec-archive-preserves-reference-history",
+      "to": "artifact:pose-mcp/internal/pose/spec_transfer.go",
+      "type": "declares"
+    },
+    {
+      "from": "spec:pose-spec-archive-preserves-reference-history",
+      "to": "artifact:pose-mcp/internal/scaffold/dist/POSE.md",
+      "type": "declares"
+    },
+    {
+      "from": "spec:pose-spec-archive-preserves-reference-history",
+      "to": "artifact:pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md",
+      "type": "declares"
+    },
+    {
+      "from": "spec:pose-spec-archive-preserves-reference-history",
+      "to": "change-set:cs-d7d086c6a37e",
+      "type": "observed-by"
+    },
+    {
       "from": "spec:pose-spec-authority-transfer",
       "to": "artifact:.pose/indexes/validation-matrix.json",
       "type": "declares"
@@ -140049,6 +141310,136 @@
     {
       "from": "spec:pose-spec-authority-transfer",
       "to": "change-set:cs-1f961f2ae15d",
+      "type": "observed-by"
+    },
+    {
+      "from": "spec:pose-spec-catalogue-indexed-by-identity",
+      "to": "artifact:.pose/indexes/validation-matrix.json",
+      "type": "declares"
+    },
+    {
+      "from": "spec:pose-spec-catalogue-indexed-by-identity",
+      "to": "artifact:pose-mcp/internal/pose/artifact_ref.go",
+      "type": "declares"
+    },
+    {
+      "from": "spec:pose-spec-catalogue-indexed-by-identity",
+      "to": "artifact:pose-mcp/internal/pose/closeout_review_policy.go",
+      "type": "declares"
+    },
+    {
+      "from": "spec:pose-spec-catalogue-indexed-by-identity",
+      "to": "artifact:pose-mcp/internal/pose/federated_acceptance.go",
+      "type": "declares"
+    },
+    {
+      "from": "spec:pose-spec-catalogue-indexed-by-identity",
+      "to": "artifact:pose-mcp/internal/pose/index_generation.go",
+      "type": "declares"
+    },
+    {
+      "from": "spec:pose-spec-catalogue-indexed-by-identity",
+      "to": "artifact:pose-mcp/internal/pose/review_operation_view.go",
+      "type": "declares"
+    },
+    {
+      "from": "spec:pose-spec-catalogue-indexed-by-identity",
+      "to": "artifact:pose-mcp/internal/pose/spec.go",
+      "type": "declares"
+    },
+    {
+      "from": "spec:pose-spec-catalogue-indexed-by-identity",
+      "to": "artifact:pose-mcp/internal/pose/spec_catalogue.go",
+      "type": "declares"
+    },
+    {
+      "from": "spec:pose-spec-catalogue-indexed-by-identity",
+      "to": "artifact:pose-mcp/internal/pose/spec_catalogue_test.go",
+      "type": "declares"
+    },
+    {
+      "from": "spec:pose-spec-catalogue-indexed-by-identity",
+      "to": "change-set:cs-9165125caefb",
+      "type": "observed-by"
+    },
+    {
+      "from": "spec:pose-spec-discovery-selects-active-work",
+      "to": "artifact:.pose/indexes/validation-matrix.json",
+      "type": "declares"
+    },
+    {
+      "from": "spec:pose-spec-discovery-selects-active-work",
+      "to": "artifact:POSE.md",
+      "type": "declares"
+    },
+    {
+      "from": "spec:pose-spec-discovery-selects-active-work",
+      "to": "artifact:docs-site/docs/cli.md",
+      "type": "declares"
+    },
+    {
+      "from": "spec:pose-spec-discovery-selects-active-work",
+      "to": "artifact:locales/pt-BR/POSE.md",
+      "type": "declares"
+    },
+    {
+      "from": "spec:pose-spec-discovery-selects-active-work",
+      "to": "artifact:pose-mcp/internal/cli/help_catalog.go",
+      "type": "declares"
+    },
+    {
+      "from": "spec:pose-spec-discovery-selects-active-work",
+      "to": "artifact:pose-mcp/internal/cli/operation_results_test.go",
+      "type": "declares"
+    },
+    {
+      "from": "spec:pose-spec-discovery-selects-active-work",
+      "to": "artifact:pose-mcp/internal/cli/specs_cmd.go",
+      "type": "declares"
+    },
+    {
+      "from": "spec:pose-spec-discovery-selects-active-work",
+      "to": "artifact:pose-mcp/internal/cli/specs_cmd_test.go",
+      "type": "declares"
+    },
+    {
+      "from": "spec:pose-spec-discovery-selects-active-work",
+      "to": "artifact:pose-mcp/internal/mcpserver/pagination.go",
+      "type": "declares"
+    },
+    {
+      "from": "spec:pose-spec-discovery-selects-active-work",
+      "to": "artifact:pose-mcp/internal/mcpserver/server.go",
+      "type": "declares"
+    },
+    {
+      "from": "spec:pose-spec-discovery-selects-active-work",
+      "to": "artifact:pose-mcp/internal/mcpserver/spec_discovery_contract_test.go",
+      "type": "declares"
+    },
+    {
+      "from": "spec:pose-spec-discovery-selects-active-work",
+      "to": "artifact:pose-mcp/internal/pose/roadmaps.go",
+      "type": "declares"
+    },
+    {
+      "from": "spec:pose-spec-discovery-selects-active-work",
+      "to": "artifact:pose-mcp/internal/pose/spec_discovery_projection_test.go",
+      "type": "declares"
+    },
+    {
+      "from": "spec:pose-spec-discovery-selects-active-work",
+      "to": "artifact:pose-mcp/internal/scaffold/dist/POSE.md",
+      "type": "declares"
+    },
+    {
+      "from": "spec:pose-spec-discovery-selects-active-work",
+      "to": "artifact:pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md",
+      "type": "declares"
+    },
+    {
+      "from": "spec:pose-spec-discovery-selects-active-work",
+      "to": "change-set:cs-42f01ff85df3",
       "type": "observed-by"
     },
     {
@@ -165179,6 +166570,41 @@
       "path": "pose-mcp/internal/pose/governance_read_view_stream.go"
     },
     {
+      "spec": "pose-governance-ledgers-indexed-by-scope",
+      "action": "created",
+      "path": "pose-mcp/internal/pose/review_ledger_index.go"
+    },
+    {
+      "spec": "pose-governance-ledgers-indexed-by-scope",
+      "action": "created",
+      "path": "pose-mcp/internal/pose/review_ledger_index_test.go"
+    },
+    {
+      "spec": "pose-governance-ledgers-indexed-by-scope",
+      "action": "modified",
+      "path": ".pose/indexes/validation-matrix.json"
+    },
+    {
+      "spec": "pose-governance-ledgers-indexed-by-scope",
+      "action": "modified",
+      "path": "pose-mcp/internal/pose/index_generation.go"
+    },
+    {
+      "spec": "pose-governance-ledgers-indexed-by-scope",
+      "action": "modified",
+      "path": "pose-mcp/internal/pose/review_bundle.go"
+    },
+    {
+      "spec": "pose-governance-ledgers-indexed-by-scope",
+      "action": "modified",
+      "path": "pose-mcp/internal/pose/review_dispatch.go"
+    },
+    {
+      "spec": "pose-governance-ledgers-indexed-by-scope",
+      "action": "modified",
+      "path": "pose-mcp/internal/pose/review_operation_view.go"
+    },
+    {
       "spec": "pose-governance-operation-performance",
       "action": "created",
       "path": ".pose/changelogs/unreleased/pose-governance-operation-performance.md"
@@ -175223,6 +176649,41 @@
       "path": "pose-mcp/internal/pose/roadmap_reviews_findings_test.go"
     },
     {
+      "spec": "pose-review-evidence-packs-preserve-witnesses",
+      "action": "created",
+      "path": "pose-mcp/internal/cli/review_evidence_pack.go"
+    },
+    {
+      "spec": "pose-review-evidence-packs-preserve-witnesses",
+      "action": "created",
+      "path": "pose-mcp/internal/pose/review_evidence_pack.go"
+    },
+    {
+      "spec": "pose-review-evidence-packs-preserve-witnesses",
+      "action": "created",
+      "path": "pose-mcp/internal/pose/review_evidence_pack_test.go"
+    },
+    {
+      "spec": "pose-review-evidence-packs-preserve-witnesses",
+      "action": "modified",
+      "path": ".pose/indexes/validation-matrix.json"
+    },
+    {
+      "spec": "pose-review-evidence-packs-preserve-witnesses",
+      "action": "modified",
+      "path": "pose-mcp/internal/cli/historycheck.go"
+    },
+    {
+      "spec": "pose-review-evidence-packs-preserve-witnesses",
+      "action": "modified",
+      "path": "pose-mcp/internal/pose/review_bundle.go"
+    },
+    {
+      "spec": "pose-review-evidence-packs-preserve-witnesses",
+      "action": "modified",
+      "path": "pose-mcp/internal/pose/review_dispatch.go"
+    },
+    {
       "spec": "pose-review-guard-reads-the-integrity-graph-in-place",
       "action": "created",
       "path": "pose-mcp/internal/pose/review_guard_in_place_test.go"
@@ -177488,6 +178949,176 @@
       "path": "pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md"
     },
     {
+      "spec": "pose-spec-archive-preserves-reference-history",
+      "action": "created",
+      "path": "pose-mcp/internal/cli/spec_archive.go"
+    },
+    {
+      "spec": "pose-spec-archive-preserves-reference-history",
+      "action": "created",
+      "path": "pose-mcp/internal/pose/spec_archive.go"
+    },
+    {
+      "spec": "pose-spec-archive-preserves-reference-history",
+      "action": "created",
+      "path": "pose-mcp/internal/pose/spec_archive_test.go"
+    },
+    {
+      "spec": "pose-spec-archive-preserves-reference-history",
+      "action": "modified",
+      "path": ".gitignore"
+    },
+    {
+      "spec": "pose-spec-archive-preserves-reference-history",
+      "action": "modified",
+      "path": ".pose/indexes/validation-matrix.json"
+    },
+    {
+      "spec": "pose-spec-archive-preserves-reference-history",
+      "action": "modified",
+      "path": "POSE.md"
+    },
+    {
+      "spec": "pose-spec-archive-preserves-reference-history",
+      "action": "modified",
+      "path": "locales/pt-BR/POSE.md"
+    },
+    {
+      "spec": "pose-spec-archive-preserves-reference-history",
+      "action": "modified",
+      "path": "pose-mcp/internal/cli/check.go"
+    },
+    {
+      "spec": "pose-spec-archive-preserves-reference-history",
+      "action": "modified",
+      "path": "pose-mcp/internal/cli/help_catalog.go"
+    },
+    {
+      "spec": "pose-spec-archive-preserves-reference-history",
+      "action": "modified",
+      "path": "pose-mcp/internal/cli/historycheck.go"
+    },
+    {
+      "spec": "pose-spec-archive-preserves-reference-history",
+      "action": "modified",
+      "path": "pose-mcp/internal/cli/insights.go"
+    },
+    {
+      "spec": "pose-spec-archive-preserves-reference-history",
+      "action": "modified",
+      "path": "pose-mcp/internal/cli/lintspec.go"
+    },
+    {
+      "spec": "pose-spec-archive-preserves-reference-history",
+      "action": "modified",
+      "path": "pose-mcp/internal/cli/recurrence_effect.go"
+    },
+    {
+      "spec": "pose-spec-archive-preserves-reference-history",
+      "action": "modified",
+      "path": "pose-mcp/internal/cli/review_closeout.go"
+    },
+    {
+      "spec": "pose-spec-archive-preserves-reference-history",
+      "action": "modified",
+      "path": "pose-mcp/internal/cli/scaffold.go"
+    },
+    {
+      "spec": "pose-spec-archive-preserves-reference-history",
+      "action": "modified",
+      "path": "pose-mcp/internal/cli/semantic_suggest.go"
+    },
+    {
+      "spec": "pose-spec-archive-preserves-reference-history",
+      "action": "modified",
+      "path": "pose-mcp/internal/mcpserver/pagination.go"
+    },
+    {
+      "spec": "pose-spec-archive-preserves-reference-history",
+      "action": "modified",
+      "path": "pose-mcp/internal/mcpserver/pagination_test.go"
+    },
+    {
+      "spec": "pose-spec-archive-preserves-reference-history",
+      "action": "modified",
+      "path": "pose-mcp/internal/pose/amendments.go"
+    },
+    {
+      "spec": "pose-spec-archive-preserves-reference-history",
+      "action": "modified",
+      "path": "pose-mcp/internal/pose/artifact_ref.go"
+    },
+    {
+      "spec": "pose-spec-archive-preserves-reference-history",
+      "action": "modified",
+      "path": "pose-mcp/internal/pose/closeout_plan.go"
+    },
+    {
+      "spec": "pose-spec-archive-preserves-reference-history",
+      "action": "modified",
+      "path": "pose-mcp/internal/pose/delivery_integrity.go"
+    },
+    {
+      "spec": "pose-spec-archive-preserves-reference-history",
+      "action": "modified",
+      "path": "pose-mcp/internal/pose/federated_acceptance.go"
+    },
+    {
+      "spec": "pose-spec-archive-preserves-reference-history",
+      "action": "modified",
+      "path": "pose-mcp/internal/pose/followups_parse.go"
+    },
+    {
+      "spec": "pose-spec-archive-preserves-reference-history",
+      "action": "modified",
+      "path": "pose-mcp/internal/pose/index_federated_material.go"
+    },
+    {
+      "spec": "pose-spec-archive-preserves-reference-history",
+      "action": "modified",
+      "path": "pose-mcp/internal/pose/index_generation.go"
+    },
+    {
+      "spec": "pose-spec-archive-preserves-reference-history",
+      "action": "modified",
+      "path": "pose-mcp/internal/pose/index_generation_test.go"
+    },
+    {
+      "spec": "pose-spec-archive-preserves-reference-history",
+      "action": "modified",
+      "path": "pose-mcp/internal/pose/remediation_lineage.go"
+    },
+    {
+      "spec": "pose-spec-archive-preserves-reference-history",
+      "action": "modified",
+      "path": "pose-mcp/internal/pose/review_bundle.go"
+    },
+    {
+      "spec": "pose-spec-archive-preserves-reference-history",
+      "action": "modified",
+      "path": "pose-mcp/internal/pose/review_closeout.go"
+    },
+    {
+      "spec": "pose-spec-archive-preserves-reference-history",
+      "action": "modified",
+      "path": "pose-mcp/internal/pose/spec.go"
+    },
+    {
+      "spec": "pose-spec-archive-preserves-reference-history",
+      "action": "modified",
+      "path": "pose-mcp/internal/pose/spec_transfer.go"
+    },
+    {
+      "spec": "pose-spec-archive-preserves-reference-history",
+      "action": "modified",
+      "path": "pose-mcp/internal/scaffold/dist/POSE.md"
+    },
+    {
+      "spec": "pose-spec-archive-preserves-reference-history",
+      "action": "modified",
+      "path": "pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md"
+    },
+    {
       "spec": "pose-spec-authority-transfer",
       "action": "created",
       "path": "pose-mcp/internal/cli/spec_transfer.go"
@@ -177609,6 +179240,126 @@
     },
     {
       "spec": "pose-spec-authority-transfer",
+      "action": "modified",
+      "path": "pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md"
+    },
+    {
+      "spec": "pose-spec-catalogue-indexed-by-identity",
+      "action": "created",
+      "path": "pose-mcp/internal/pose/spec_catalogue.go"
+    },
+    {
+      "spec": "pose-spec-catalogue-indexed-by-identity",
+      "action": "created",
+      "path": "pose-mcp/internal/pose/spec_catalogue_test.go"
+    },
+    {
+      "spec": "pose-spec-catalogue-indexed-by-identity",
+      "action": "modified",
+      "path": ".pose/indexes/validation-matrix.json"
+    },
+    {
+      "spec": "pose-spec-catalogue-indexed-by-identity",
+      "action": "modified",
+      "path": "pose-mcp/internal/pose/artifact_ref.go"
+    },
+    {
+      "spec": "pose-spec-catalogue-indexed-by-identity",
+      "action": "modified",
+      "path": "pose-mcp/internal/pose/closeout_review_policy.go"
+    },
+    {
+      "spec": "pose-spec-catalogue-indexed-by-identity",
+      "action": "modified",
+      "path": "pose-mcp/internal/pose/federated_acceptance.go"
+    },
+    {
+      "spec": "pose-spec-catalogue-indexed-by-identity",
+      "action": "modified",
+      "path": "pose-mcp/internal/pose/index_generation.go"
+    },
+    {
+      "spec": "pose-spec-catalogue-indexed-by-identity",
+      "action": "modified",
+      "path": "pose-mcp/internal/pose/review_operation_view.go"
+    },
+    {
+      "spec": "pose-spec-catalogue-indexed-by-identity",
+      "action": "modified",
+      "path": "pose-mcp/internal/pose/spec.go"
+    },
+    {
+      "spec": "pose-spec-discovery-selects-active-work",
+      "action": "created",
+      "path": "pose-mcp/internal/mcpserver/spec_discovery_contract_test.go"
+    },
+    {
+      "spec": "pose-spec-discovery-selects-active-work",
+      "action": "created",
+      "path": "pose-mcp/internal/pose/spec_discovery_projection_test.go"
+    },
+    {
+      "spec": "pose-spec-discovery-selects-active-work",
+      "action": "modified",
+      "path": ".pose/indexes/validation-matrix.json"
+    },
+    {
+      "spec": "pose-spec-discovery-selects-active-work",
+      "action": "modified",
+      "path": "POSE.md"
+    },
+    {
+      "spec": "pose-spec-discovery-selects-active-work",
+      "action": "modified",
+      "path": "docs-site/docs/cli.md"
+    },
+    {
+      "spec": "pose-spec-discovery-selects-active-work",
+      "action": "modified",
+      "path": "locales/pt-BR/POSE.md"
+    },
+    {
+      "spec": "pose-spec-discovery-selects-active-work",
+      "action": "modified",
+      "path": "pose-mcp/internal/cli/help_catalog.go"
+    },
+    {
+      "spec": "pose-spec-discovery-selects-active-work",
+      "action": "modified",
+      "path": "pose-mcp/internal/cli/operation_results_test.go"
+    },
+    {
+      "spec": "pose-spec-discovery-selects-active-work",
+      "action": "modified",
+      "path": "pose-mcp/internal/cli/specs_cmd.go"
+    },
+    {
+      "spec": "pose-spec-discovery-selects-active-work",
+      "action": "modified",
+      "path": "pose-mcp/internal/cli/specs_cmd_test.go"
+    },
+    {
+      "spec": "pose-spec-discovery-selects-active-work",
+      "action": "modified",
+      "path": "pose-mcp/internal/mcpserver/pagination.go"
+    },
+    {
+      "spec": "pose-spec-discovery-selects-active-work",
+      "action": "modified",
+      "path": "pose-mcp/internal/mcpserver/server.go"
+    },
+    {
+      "spec": "pose-spec-discovery-selects-active-work",
+      "action": "modified",
+      "path": "pose-mcp/internal/pose/roadmaps.go"
+    },
+    {
+      "spec": "pose-spec-discovery-selects-active-work",
+      "action": "modified",
+      "path": "pose-mcp/internal/scaffold/dist/POSE.md"
+    },
+    {
+      "spec": "pose-spec-discovery-selects-active-work",
       "action": "modified",
       "path": "pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md"
     },
@@ -190094,203 +191845,6 @@
           "pose-mcp/internal/scaffold/dist/.pose/indexes/spec-graph.json",
           "pose-mcp/internal/scaffold/distpolicy/distpolicy.go",
           "pose-mcp/internal/scaffold/distpolicy/distpolicy_test.go"
-        ]
-      }
-    },
-    {
-      "id": "cs-0a64bfbc78f9",
-      "spec": "pose-residuals-after-2026-11-28",
-      "selector": "trailers:pose-residuals-after-2026-11-28",
-      "base": "8395893f65b9cd9dc0a9bcdc3ae4dd395d947920^",
-      "head": "ad00b8a198fb5a833bc303e662b9c5a49057ea00",
-      "resolved_base": "59eba13e9830bcaa42d27a3813612dfcc0896743",
-      "resolved_head": "ad00b8a198fb5a833bc303e662b9c5a49057ea00",
-      "commits": [
-        "8395893f65b9cd9dc0a9bcdc3ae4dd395d947920",
-        "a9ab881a31e09d0d962811bb999e97b65e422c89",
-        "fbb4eb9f4edc34c2be0591a52011e621aa4065ab",
-        "077105aaf4c80061b9eb8813f2740a97b56865f2",
-        "52d19341e72fefd56f35ab86e71439f90f560715",
-        "420423496a25d715a4eff25cebf78766645fe906",
-        "adea2a6b39345cb7921ee723d23e92b2b37b5fad",
-        "8b97253446b02ac36e129b16f5c712eaea27edde",
-        "b96af439031fad2d51a1a129ff6758331ee7e85f",
-        "ea2ebbbf6c0a9afcea13a217c58eb22198450e6f",
-        "ab9b0fcba67bb338ad4c10091a0ea2c7dba0a950",
-        "800e6bf0fcd03c9a0df3d7edc66d5268217e55d1",
-        "100226e7ecd83dfed363a5b43b34d6453b79119b",
-        "2db96a31174fa9c5c5573ade0bbeea7eec33a061",
-        "5a8a816bd35db2ef6820e98ba3249c7bb8abd6b6",
-        "ca1ff753035766f956cabfe8d7ca8a1f020c2b0b",
-        "9d48d33eddc34056d8d5cb9751c29f815e5094f7",
-        "d6b6dfb11279fcc2af4fede2451f58dab9d70c5f",
-        "da28d161362e4e284f62cbc4ed1c0dc1486f36b6",
-        "762954de2e73da241329a7ab1fefadd143c3b07c",
-        "da95ec219bf75bc8f2c35e392ceb3e27c1bde064",
-        "837ac0e6b7513283c1a9c35ba178f29cd238d3ee",
-        "44596537715f9a23a2a056c9d4c535e1d008e65b",
-        "3c53a534da3d4ae6c3f1e34779984f081ef8187b",
-        "fba3ca59f91969aec9752c180e8a0fb90bb9cad2",
-        "bf67478af6b9dcea77f83405cca32d1fb55d7386",
-        "ad00b8a198fb5a833bc303e662b9c5a49057ea00"
-      ],
-      "paths": [
-        {
-          "action": "created",
-          "path": ".pose/adr/2026-11-29-accepted-limits-are-read-with-a-commonmark-parser.md"
-        },
-        {
-          "action": "created",
-          "path": ".pose/results/resid-binding.md"
-        },
-        {
-          "action": "created",
-          "path": ".pose/specs/2026-11-28-pose-residuals-after-2026-11-28.md"
-        },
-        {
-          "action": "created",
-          "path": ".pose/starts/pose-residuals-after-2026-11-28.json"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/cli/residuals_after_1128_test.go"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/pose/accepted_limits_edges_test.go"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/pose/resume_residuals_after_1128_test.go"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/indexes/delivery-integrity.json"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/indexes/generation.json"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/indexes/spec-graph.json"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/results/delivery-validation.json"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/specs/2026-11-27-pose-review-declared-limits-residuals.md"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/specs/2026-11-27-pose-review-resume-residuals.md"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/specs/2026-11-27-pose-validate-index-reads-residuals.md"
-        },
-        {
-          "action": "modified",
-          "path": "POSE.md"
-        },
-        {
-          "action": "modified",
-          "path": "locales/pt-BR/POSE.md"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/check.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/report.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/validate_carry.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/validate_index_residuals_test.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/validate_scope.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/pose/accepted_limits.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/pose/accepted_limits_residuals_test.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/pose/accepted_limits_test.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/pose/delegation_handoff.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/pose/review_dispatch.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/pose/review_run_continuity.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/pose/review_run_provenance_test.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/scaffold/dist/POSE.md"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md"
-        }
-      ],
-      "diff_digest": "sha256:5435437240849fe29118063649153cd811fb01197f179e081e18ff567493f077",
-      "material_digest": "sha256:a10ccae11e9c62f6a4d7fcaec653e4bdcef14ea946de3688b75baa55d85f0afc",
-      "material_inputs": {
-        "names": [
-          ".pose/adr/2026-11-29-accepted-limits-are-read-with-a-commonmark-parser.md",
-          ".pose/indexes/delivery-integrity.json",
-          ".pose/indexes/generation.json",
-          ".pose/indexes/spec-graph.json",
-          ".pose/indexes/validation-matrix.json",
-          ".pose/results/delivery-validation.json",
-          ".pose/results/resid-binding.md",
-          ".pose/specs/2026-11-27-pose-review-declared-limits-residuals.md",
-          ".pose/specs/2026-11-27-pose-review-resume-residuals.md",
-          ".pose/specs/2026-11-27-pose-validate-index-reads-residuals.md",
-          ".pose/specs/2026-11-28-pose-residuals-after-2026-11-28.md",
-          ".pose/starts/pose-residuals-after-2026-11-28.json",
-          "POSE.md",
-          "locales/pt-BR/POSE.md",
-          "pose-mcp/internal/cli/check.go",
-          "pose-mcp/internal/cli/report.go",
-          "pose-mcp/internal/cli/residuals_after_1128_test.go",
-          "pose-mcp/internal/cli/validate_carry.go",
-          "pose-mcp/internal/cli/validate_index_residuals_test.go",
-          "pose-mcp/internal/cli/validate_scope.go",
-          "pose-mcp/internal/pose/accepted_limits.go",
-          "pose-mcp/internal/pose/accepted_limits_edges_test.go",
-          "pose-mcp/internal/pose/accepted_limits_residuals_test.go",
-          "pose-mcp/internal/pose/accepted_limits_test.go",
-          "pose-mcp/internal/pose/delegation_handoff.go",
-          "pose-mcp/internal/pose/resume_residuals_after_1128_test.go",
-          "pose-mcp/internal/pose/review_dispatch.go",
-          "pose-mcp/internal/pose/review_run_continuity.go",
-          "pose-mcp/internal/pose/review_run_provenance_test.go",
-          "pose-mcp/internal/scaffold/dist/POSE.md",
-          "pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md"
         ]
       }
     },
@@ -222691,6 +224245,43 @@
       }
     },
     {
+      "id": "cs-42f01ff85df3",
+      "spec": "pose-spec-discovery-selects-active-work",
+      "selector": "trailers:pose-spec-discovery-selects-active-work",
+      "base": "b183400fe50564b67d94202f992d7381c3fcffa4^",
+      "head": "08a878327cb468ef8686ec0ea5b0a20238f244ed",
+      "resolved_base": "c24c1b6522a65bc31f18323ac80ed15d695bb9e7",
+      "resolved_head": "08a878327cb468ef8686ec0ea5b0a20238f244ed",
+      "commits": [
+        "b183400fe50564b67d94202f992d7381c3fcffa4",
+        "08a878327cb468ef8686ec0ea5b0a20238f244ed"
+      ],
+      "paths": [
+        {
+          "action": "created",
+          "path": ".pose/adr/2026-11-17-separate-active-spec-discovery-from-historical-artifact-resolution.md"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/2026-11-17-spec-archive-and-input-scaling.md"
+        },
+        {
+          "action": "created",
+          "path": ".pose/specs/2026-11-17-pose-spec-discovery-selects-active-work.md"
+        }
+      ],
+      "diff_digest": "sha256:d759cfdfedfa89bf1b3ea71cfd91341138bbfcd90d24846e24a3839bc6de5448",
+      "material_digest": "sha256:d9767b3b56132134cd342462290f4b95b4291fdf152108fa73115e7670aa6b9c",
+      "material_inputs": {
+        "names": [
+          ".pose/adr/2026-11-17-separate-active-spec-discovery-from-historical-artifact-resolution.md",
+          ".pose/indexes/validation-matrix.json",
+          ".pose/reports/2026-11-17-spec-archive-and-input-scaling.md",
+          ".pose/specs/2026-11-17-pose-spec-discovery-selects-active-work.md"
+        ]
+      }
+    },
+    {
       "id": "cs-4344f871fac4",
       "spec": "pose-onboarding-context-extraction",
       "selector": "trailers:pose-onboarding-context-extraction",
@@ -241104,6 +242695,204 @@
       }
     },
     {
+      "id": "cs-6bbc1e83cfbd",
+      "spec": "pose-residuals-after-2026-11-28",
+      "selector": "trailers:pose-residuals-after-2026-11-28",
+      "base": "8395893f65b9cd9dc0a9bcdc3ae4dd395d947920^",
+      "head": "6d2ba9df53fea8cca3020ee567f9fb20ca7b9265",
+      "resolved_base": "59eba13e9830bcaa42d27a3813612dfcc0896743",
+      "resolved_head": "6d2ba9df53fea8cca3020ee567f9fb20ca7b9265",
+      "commits": [
+        "8395893f65b9cd9dc0a9bcdc3ae4dd395d947920",
+        "a9ab881a31e09d0d962811bb999e97b65e422c89",
+        "fbb4eb9f4edc34c2be0591a52011e621aa4065ab",
+        "077105aaf4c80061b9eb8813f2740a97b56865f2",
+        "52d19341e72fefd56f35ab86e71439f90f560715",
+        "420423496a25d715a4eff25cebf78766645fe906",
+        "adea2a6b39345cb7921ee723d23e92b2b37b5fad",
+        "8b97253446b02ac36e129b16f5c712eaea27edde",
+        "b96af439031fad2d51a1a129ff6758331ee7e85f",
+        "ea2ebbbf6c0a9afcea13a217c58eb22198450e6f",
+        "ab9b0fcba67bb338ad4c10091a0ea2c7dba0a950",
+        "800e6bf0fcd03c9a0df3d7edc66d5268217e55d1",
+        "100226e7ecd83dfed363a5b43b34d6453b79119b",
+        "2db96a31174fa9c5c5573ade0bbeea7eec33a061",
+        "5a8a816bd35db2ef6820e98ba3249c7bb8abd6b6",
+        "ca1ff753035766f956cabfe8d7ca8a1f020c2b0b",
+        "9d48d33eddc34056d8d5cb9751c29f815e5094f7",
+        "d6b6dfb11279fcc2af4fede2451f58dab9d70c5f",
+        "da28d161362e4e284f62cbc4ed1c0dc1486f36b6",
+        "762954de2e73da241329a7ab1fefadd143c3b07c",
+        "da95ec219bf75bc8f2c35e392ceb3e27c1bde064",
+        "837ac0e6b7513283c1a9c35ba178f29cd238d3ee",
+        "44596537715f9a23a2a056c9d4c535e1d008e65b",
+        "3c53a534da3d4ae6c3f1e34779984f081ef8187b",
+        "fba3ca59f91969aec9752c180e8a0fb90bb9cad2",
+        "bf67478af6b9dcea77f83405cca32d1fb55d7386",
+        "ad00b8a198fb5a833bc303e662b9c5a49057ea00",
+        "6d2ba9df53fea8cca3020ee567f9fb20ca7b9265"
+      ],
+      "paths": [
+        {
+          "action": "created",
+          "path": ".pose/adr/2026-11-29-accepted-limits-are-read-with-a-commonmark-parser.md"
+        },
+        {
+          "action": "created",
+          "path": ".pose/results/resid-binding.md"
+        },
+        {
+          "action": "created",
+          "path": ".pose/specs/2026-11-28-pose-residuals-after-2026-11-28.md"
+        },
+        {
+          "action": "created",
+          "path": ".pose/starts/pose-residuals-after-2026-11-28.json"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/cli/residuals_after_1128_test.go"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/pose/accepted_limits_edges_test.go"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/pose/resume_residuals_after_1128_test.go"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/indexes/delivery-integrity.json"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/indexes/generation.json"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/indexes/spec-graph.json"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/results/delivery-validation.json"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/specs/2026-11-27-pose-review-declared-limits-residuals.md"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/specs/2026-11-27-pose-review-resume-residuals.md"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/specs/2026-11-27-pose-validate-index-reads-residuals.md"
+        },
+        {
+          "action": "modified",
+          "path": "POSE.md"
+        },
+        {
+          "action": "modified",
+          "path": "locales/pt-BR/POSE.md"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/check.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/report.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/validate_carry.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/validate_index_residuals_test.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/validate_scope.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/accepted_limits.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/accepted_limits_residuals_test.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/accepted_limits_test.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/delegation_handoff.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/review_dispatch.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/review_run_continuity.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/review_run_provenance_test.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/scaffold/dist/POSE.md"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md"
+        }
+      ],
+      "diff_digest": "sha256:7d9a8680a6d4d0df410e117ab0326dc949f730b59ecc28fc64e0586da40c1449",
+      "material_digest": "sha256:a10ccae11e9c62f6a4d7fcaec653e4bdcef14ea946de3688b75baa55d85f0afc",
+      "material_inputs": {
+        "names": [
+          ".pose/adr/2026-11-29-accepted-limits-are-read-with-a-commonmark-parser.md",
+          ".pose/indexes/delivery-integrity.json",
+          ".pose/indexes/generation.json",
+          ".pose/indexes/spec-graph.json",
+          ".pose/indexes/validation-matrix.json",
+          ".pose/results/delivery-validation.json",
+          ".pose/results/resid-binding.md",
+          ".pose/specs/2026-11-27-pose-review-declared-limits-residuals.md",
+          ".pose/specs/2026-11-27-pose-review-resume-residuals.md",
+          ".pose/specs/2026-11-27-pose-validate-index-reads-residuals.md",
+          ".pose/specs/2026-11-28-pose-residuals-after-2026-11-28.md",
+          ".pose/starts/pose-residuals-after-2026-11-28.json",
+          "POSE.md",
+          "locales/pt-BR/POSE.md",
+          "pose-mcp/internal/cli/check.go",
+          "pose-mcp/internal/cli/report.go",
+          "pose-mcp/internal/cli/residuals_after_1128_test.go",
+          "pose-mcp/internal/cli/validate_carry.go",
+          "pose-mcp/internal/cli/validate_index_residuals_test.go",
+          "pose-mcp/internal/cli/validate_scope.go",
+          "pose-mcp/internal/pose/accepted_limits.go",
+          "pose-mcp/internal/pose/accepted_limits_edges_test.go",
+          "pose-mcp/internal/pose/accepted_limits_residuals_test.go",
+          "pose-mcp/internal/pose/accepted_limits_test.go",
+          "pose-mcp/internal/pose/delegation_handoff.go",
+          "pose-mcp/internal/pose/resume_residuals_after_1128_test.go",
+          "pose-mcp/internal/pose/review_dispatch.go",
+          "pose-mcp/internal/pose/review_run_continuity.go",
+          "pose-mcp/internal/pose/review_run_provenance_test.go",
+          "pose-mcp/internal/scaffold/dist/POSE.md",
+          "pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md"
+        ]
+      }
+    },
+    {
       "id": "cs-6c5f2ffc532f",
       "spec": "pose-attestation-evidence-must-be-in-the-bundle",
       "selector": "trailers:pose-attestation-evidence-must-be-in-the-bundle",
@@ -257517,6 +259306,32 @@
           "pose-mcp/internal/scaffold/distpolicy/distpolicy.go",
           "pose-mcp/internal/scaffold/gen/main.go",
           "pose-mcp/internal/scaffold/scaffold_test.go"
+        ]
+      }
+    },
+    {
+      "id": "cs-9165125caefb",
+      "spec": "pose-spec-catalogue-indexed-by-identity",
+      "selector": "trailers:pose-spec-catalogue-indexed-by-identity",
+      "base": "c24c1b6522a65bc31f18323ac80ed15d695bb9e7^",
+      "head": "c24c1b6522a65bc31f18323ac80ed15d695bb9e7",
+      "resolved_base": "6d2ba9df53fea8cca3020ee567f9fb20ca7b9265",
+      "resolved_head": "c24c1b6522a65bc31f18323ac80ed15d695bb9e7",
+      "commits": [
+        "c24c1b6522a65bc31f18323ac80ed15d695bb9e7"
+      ],
+      "paths": [
+        {
+          "action": "created",
+          "path": ".pose/specs/2026-11-17-pose-spec-catalogue-indexed-by-identity.md"
+        }
+      ],
+      "diff_digest": "sha256:22148e7eb996eaff2df03cad7ad2e38823f5bf3fbfd203ef4a92b1e840785207",
+      "material_digest": "sha256:08db4165818642bdf834bd4dc33fb07939ae17d4ede6edfa52d7e683ac7f0ed7",
+      "material_inputs": {
+        "names": [
+          ".pose/indexes/validation-matrix.json",
+          ".pose/specs/2026-11-17-pose-spec-catalogue-indexed-by-identity.md"
         ]
       }
     },
@@ -274137,6 +275952,32 @@
       "diff_digest": "sha256:36e0fcc803e6b80d451e5156502d0987769ee5f5b13683daeb8b22988baef38a"
     },
     {
+      "id": "cs-b344c6ef1116",
+      "spec": "pose-review-evidence-packs-preserve-witnesses",
+      "selector": "trailers:pose-review-evidence-packs-preserve-witnesses",
+      "base": "d5bf4a205b19a0a71d19d9633500e0f856f1eaa7^",
+      "head": "d5bf4a205b19a0a71d19d9633500e0f856f1eaa7",
+      "resolved_base": "1fd862b56c99968de4210a16207407c567d620b4",
+      "resolved_head": "d5bf4a205b19a0a71d19d9633500e0f856f1eaa7",
+      "commits": [
+        "d5bf4a205b19a0a71d19d9633500e0f856f1eaa7"
+      ],
+      "paths": [
+        {
+          "action": "created",
+          "path": ".pose/specs/2026-11-17-pose-review-evidence-packs-preserve-witnesses.md"
+        }
+      ],
+      "diff_digest": "sha256:d2a0db516eff4189e0c1153b24fd3db5fc452a389ad9f5db728bef82062ee7d5",
+      "material_digest": "sha256:4de8c4c5977ba452818070df3606efc79522c24ebe600da4b350325e8b308b9a",
+      "material_inputs": {
+        "names": [
+          ".pose/indexes/validation-matrix.json",
+          ".pose/specs/2026-11-17-pose-review-evidence-packs-preserve-witnesses.md"
+        ]
+      }
+    },
+    {
       "id": "cs-b35628db2067",
       "spec": "pose-release-cycle-debt-closure",
       "selector": "trailers:pose-release-cycle-debt-closure",
@@ -284642,6 +286483,32 @@
       }
     },
     {
+      "id": "cs-cd44da5a3723",
+      "spec": "pose-governance-ledgers-indexed-by-scope",
+      "selector": "trailers:pose-governance-ledgers-indexed-by-scope",
+      "base": "1fd862b56c99968de4210a16207407c567d620b4^",
+      "head": "1fd862b56c99968de4210a16207407c567d620b4",
+      "resolved_base": "22280df14833d1901707ed72a8974d4980aaacce",
+      "resolved_head": "1fd862b56c99968de4210a16207407c567d620b4",
+      "commits": [
+        "1fd862b56c99968de4210a16207407c567d620b4"
+      ],
+      "paths": [
+        {
+          "action": "created",
+          "path": ".pose/specs/2026-11-17-pose-governance-ledgers-indexed-by-scope.md"
+        }
+      ],
+      "diff_digest": "sha256:869c072eea862a047f8605234c351d305c72fa4bc29cf19a36a27230e7f6abbb",
+      "material_digest": "sha256:065c9116e545df49117d5f49af7e4dcfd24a07ce88d32e5ae34923f70c1c8899",
+      "material_inputs": {
+        "names": [
+          ".pose/indexes/validation-matrix.json",
+          ".pose/specs/2026-11-17-pose-governance-ledgers-indexed-by-scope.md"
+        ]
+      }
+    },
+    {
       "id": "cs-cdf835773d4c",
       "spec": "pose-only-the-signing-gate-is-read-live",
       "selector": "trailers:pose-only-the-signing-gate-is-read-live",
@@ -288308,6 +290175,588 @@
           "pose-mcp/internal/scaffold/dist/.pose/changelogs/unreleased/pose-docs-asset-parity.md",
           "pose-mcp/internal/scaffold/dist/.pose/specs/pose-docs-asset-parity/spec.md",
           "tests/release/docs-asset-parity.sh"
+        ]
+      }
+    },
+    {
+      "id": "cs-d7d086c6a37e",
+      "spec": "pose-spec-archive-preserves-reference-history",
+      "selector": "trailers:pose-spec-archive-preserves-reference-history",
+      "base": "22280df14833d1901707ed72a8974d4980aaacce^",
+      "head": "14736c5a97619f8a8686f281d0accbcde2bd158d",
+      "resolved_base": "b183400fe50564b67d94202f992d7381c3fcffa4",
+      "resolved_head": "14736c5a97619f8a8686f281d0accbcde2bd158d",
+      "commits": [
+        "22280df14833d1901707ed72a8974d4980aaacce",
+        "14736c5a97619f8a8686f281d0accbcde2bd158d"
+      ],
+      "paths": [
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/README.md"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/archive-lint-r4-clean.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/archive_ledger_baseline_test.go.txt"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/archive_ledger_scaled_baseline_test.go.txt"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/archive_research_test.go.txt"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/build-inventory.py"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/completion-audit.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/deterministic-move-semantics.txt"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/deterministic-spec-cost.txt"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/final-baseline-comparison.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/global-check-final.stderr.txt"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/global-check-final.stdout.txt"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/global-check-r2.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/global-check-r2.stderr.txt"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/global-check-r2.stdout.txt"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/global-check-r3.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/global-check-r3.stderr.txt"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/global-check-r3.stdout.txt"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/global-check-r4.stderr.txt"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/global-check-r4.stdout.txt"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/harne8-moved-specs.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/harne8-revisions.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/historical-doctor-cum.txt"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/historical-doctor2-cum.txt"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/index-before-planning-r2.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/index-final.stderr.txt"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/index-final.stdout.txt"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/index-planning-r2.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/index-r3.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/index-r3.stderr.txt"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/index-r3.stdout.txt"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/index-r4.stderr.txt"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/index-r4.stdout.txt"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/index-verify-final.stderr.txt"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/index-verify-final.stdout.txt"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/index-verify-r2.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/index-verify-r2.stderr.txt"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/index-verify-r2.stdout.txt"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/index-verify-r3.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/index-verify-r3.stderr.txt"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/index-verify-r3.stdout.txt"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/index-verify-r4.stderr.txt"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/index-verify-r4.stdout.txt"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/inventory-expanded-metadata.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/inventory-expanded.tsv"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/inventory.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/inventory.tsv"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/ledger-baseline-instrumentation.patch.txt"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/ledger-current-memo-baseline.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/ledger-current-memo-baseline.txt"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/ledger-current-memo-scaled.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/ledger-current-memo-scaled.txt"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/mcp-summary.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/measure-extra.py"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/measure.py"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/measurements.jsonl"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/measurements.md"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/moved-specs.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/native-final-checks-r2.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/native-final-checks-r3.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/native-final-checks-r4.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/native-final-checks.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/opus-findings-disposition.md"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/opus-r1-provenance.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/opus-r1.md"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/opus-r2-disposition.md"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/opus-r2-provenance.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/opus-r2.md"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/opus-r3-disposition.md"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/opus-r3-provenance.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/opus-r3.md"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/opus-r4-disposition.md"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/opus-r4-provenance.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/opus-r4.md"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/opus-r5-disposition.md"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/opus-r5-provenance.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/opus-r5.md"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/opus-r6-provenance.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/opus-r6.md"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/planning-integrity-final.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/planning-integrity-r2.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/planning-integrity-r3.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/planning-integrity-r4-clean.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/planning-integrity-r4.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/planning-integrity-r5.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/planning-integrity-r6.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/planning-integrity.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/planning-lint-bound-r2.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/planning-lint-bound-r3.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/planning-lint-bound-r4.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/planning-lint-bound-r5.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/planning-lint-bound-r6.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/planning-lint-r1.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/planning-lint.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/planning-subject-r3.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/planning-subject-r4-clean.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/planning-subject-r4.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/planning-subject-r5.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/planning-subject-r6.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/planning-validation.md"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/preexisting-attribution-comparison.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/preserved-inputs.sha256"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/progress.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/r4-editorial-cleanup.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/readiness-next-actions.md"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/revision.txt"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/source-code-sha256.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/spec-links.tsv"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/spec-path-claims.tsv"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/validate-planning.py"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/spec-archive-study/validation.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/specs/2026-11-17-pose-spec-archive-preserves-reference-history.md"
+        }
+      ],
+      "diff_digest": "sha256:ab556d0a28f24cdd8b88ef1333e3aa4d284b63c1e5c8baef0bad4c1ceb7c7473",
+      "material_digest": "sha256:2fc5ffa2e014f8b7afabc46d7c9d5253d28033f97b17d715c77648d8f8450ded",
+      "material_inputs": {
+        "names": [
+          ".pose/indexes/validation-matrix.json",
+          ".pose/reports/spec-archive-study/README.md",
+          ".pose/reports/spec-archive-study/archive-lint-r4-clean.json",
+          ".pose/reports/spec-archive-study/archive_ledger_baseline_test.go.txt",
+          ".pose/reports/spec-archive-study/archive_ledger_scaled_baseline_test.go.txt",
+          ".pose/reports/spec-archive-study/archive_research_test.go.txt",
+          ".pose/reports/spec-archive-study/build-inventory.py",
+          ".pose/reports/spec-archive-study/completion-audit.json",
+          ".pose/reports/spec-archive-study/deterministic-move-semantics.txt",
+          ".pose/reports/spec-archive-study/deterministic-spec-cost.txt",
+          ".pose/reports/spec-archive-study/final-baseline-comparison.json",
+          ".pose/reports/spec-archive-study/global-check-final.stderr.txt",
+          ".pose/reports/spec-archive-study/global-check-final.stdout.txt",
+          ".pose/reports/spec-archive-study/global-check-r2.json",
+          ".pose/reports/spec-archive-study/global-check-r2.stderr.txt",
+          ".pose/reports/spec-archive-study/global-check-r2.stdout.txt",
+          ".pose/reports/spec-archive-study/global-check-r3.json",
+          ".pose/reports/spec-archive-study/global-check-r3.stderr.txt",
+          ".pose/reports/spec-archive-study/global-check-r3.stdout.txt",
+          ".pose/reports/spec-archive-study/global-check-r4.stderr.txt",
+          ".pose/reports/spec-archive-study/global-check-r4.stdout.txt",
+          ".pose/reports/spec-archive-study/harne8-moved-specs.json",
+          ".pose/reports/spec-archive-study/harne8-revisions.json",
+          ".pose/reports/spec-archive-study/historical-doctor-cum.txt",
+          ".pose/reports/spec-archive-study/historical-doctor2-cum.txt",
+          ".pose/reports/spec-archive-study/index-before-planning-r2.json",
+          ".pose/reports/spec-archive-study/index-final.stderr.txt",
+          ".pose/reports/spec-archive-study/index-final.stdout.txt",
+          ".pose/reports/spec-archive-study/index-planning-r2.json",
+          ".pose/reports/spec-archive-study/index-r3.json",
+          ".pose/reports/spec-archive-study/index-r3.stderr.txt",
+          ".pose/reports/spec-archive-study/index-r3.stdout.txt",
+          ".pose/reports/spec-archive-study/index-r4.stderr.txt",
+          ".pose/reports/spec-archive-study/index-r4.stdout.txt",
+          ".pose/reports/spec-archive-study/index-verify-final.stderr.txt",
+          ".pose/reports/spec-archive-study/index-verify-final.stdout.txt",
+          ".pose/reports/spec-archive-study/index-verify-r2.json",
+          ".pose/reports/spec-archive-study/index-verify-r2.stderr.txt",
+          ".pose/reports/spec-archive-study/index-verify-r2.stdout.txt",
+          ".pose/reports/spec-archive-study/index-verify-r3.json",
+          ".pose/reports/spec-archive-study/index-verify-r3.stderr.txt",
+          ".pose/reports/spec-archive-study/index-verify-r3.stdout.txt",
+          ".pose/reports/spec-archive-study/index-verify-r4.stderr.txt",
+          ".pose/reports/spec-archive-study/index-verify-r4.stdout.txt",
+          ".pose/reports/spec-archive-study/inventory-expanded-metadata.json",
+          ".pose/reports/spec-archive-study/inventory-expanded.tsv",
+          ".pose/reports/spec-archive-study/inventory.json",
+          ".pose/reports/spec-archive-study/inventory.tsv",
+          ".pose/reports/spec-archive-study/ledger-baseline-instrumentation.patch.txt",
+          ".pose/reports/spec-archive-study/ledger-current-memo-baseline.json",
+          ".pose/reports/spec-archive-study/ledger-current-memo-baseline.txt",
+          ".pose/reports/spec-archive-study/ledger-current-memo-scaled.json",
+          ".pose/reports/spec-archive-study/ledger-current-memo-scaled.txt",
+          ".pose/reports/spec-archive-study/mcp-summary.json",
+          ".pose/reports/spec-archive-study/measure-extra.py",
+          ".pose/reports/spec-archive-study/measure.py",
+          ".pose/reports/spec-archive-study/measurements.jsonl",
+          ".pose/reports/spec-archive-study/measurements.md",
+          ".pose/reports/spec-archive-study/moved-specs.json",
+          ".pose/reports/spec-archive-study/native-final-checks-r2.json",
+          ".pose/reports/spec-archive-study/native-final-checks-r3.json",
+          ".pose/reports/spec-archive-study/native-final-checks-r4.json",
+          ".pose/reports/spec-archive-study/native-final-checks.json",
+          ".pose/reports/spec-archive-study/opus-findings-disposition.md",
+          ".pose/reports/spec-archive-study/opus-r1-provenance.json",
+          ".pose/reports/spec-archive-study/opus-r1.md",
+          ".pose/reports/spec-archive-study/opus-r2-disposition.md",
+          ".pose/reports/spec-archive-study/opus-r2-provenance.json",
+          ".pose/reports/spec-archive-study/opus-r2.md",
+          ".pose/reports/spec-archive-study/opus-r3-disposition.md",
+          ".pose/reports/spec-archive-study/opus-r3-provenance.json",
+          ".pose/reports/spec-archive-study/opus-r3.md",
+          ".pose/reports/spec-archive-study/opus-r4-disposition.md",
+          ".pose/reports/spec-archive-study/opus-r4-provenance.json",
+          ".pose/reports/spec-archive-study/opus-r4.md",
+          ".pose/reports/spec-archive-study/opus-r5-disposition.md",
+          ".pose/reports/spec-archive-study/opus-r5-provenance.json",
+          ".pose/reports/spec-archive-study/opus-r5.md",
+          ".pose/reports/spec-archive-study/opus-r6-provenance.json",
+          ".pose/reports/spec-archive-study/opus-r6.md",
+          ".pose/reports/spec-archive-study/planning-integrity-final.json",
+          ".pose/reports/spec-archive-study/planning-integrity-r2.json",
+          ".pose/reports/spec-archive-study/planning-integrity-r3.json",
+          ".pose/reports/spec-archive-study/planning-integrity-r4-clean.json",
+          ".pose/reports/spec-archive-study/planning-integrity-r4.json",
+          ".pose/reports/spec-archive-study/planning-integrity-r5.json",
+          ".pose/reports/spec-archive-study/planning-integrity-r6.json",
+          ".pose/reports/spec-archive-study/planning-integrity.json",
+          ".pose/reports/spec-archive-study/planning-lint-bound-r2.json",
+          ".pose/reports/spec-archive-study/planning-lint-bound-r3.json",
+          ".pose/reports/spec-archive-study/planning-lint-bound-r4.json",
+          ".pose/reports/spec-archive-study/planning-lint-bound-r5.json",
+          ".pose/reports/spec-archive-study/planning-lint-bound-r6.json",
+          ".pose/reports/spec-archive-study/planning-lint-r1.json",
+          ".pose/reports/spec-archive-study/planning-lint.json",
+          ".pose/reports/spec-archive-study/planning-subject-r3.json",
+          ".pose/reports/spec-archive-study/planning-subject-r4-clean.json",
+          ".pose/reports/spec-archive-study/planning-subject-r4.json",
+          ".pose/reports/spec-archive-study/planning-subject-r5.json",
+          ".pose/reports/spec-archive-study/planning-subject-r6.json",
+          ".pose/reports/spec-archive-study/planning-validation.md",
+          ".pose/reports/spec-archive-study/preexisting-attribution-comparison.json",
+          ".pose/reports/spec-archive-study/preserved-inputs.sha256",
+          ".pose/reports/spec-archive-study/progress.json",
+          ".pose/reports/spec-archive-study/r4-editorial-cleanup.json",
+          ".pose/reports/spec-archive-study/readiness-next-actions.md",
+          ".pose/reports/spec-archive-study/revision.txt",
+          ".pose/reports/spec-archive-study/source-code-sha256.json",
+          ".pose/reports/spec-archive-study/spec-links.tsv",
+          ".pose/reports/spec-archive-study/spec-path-claims.tsv",
+          ".pose/reports/spec-archive-study/validate-planning.py",
+          ".pose/reports/spec-archive-study/validation.json",
+          ".pose/specs/2026-11-17-pose-spec-archive-preserves-reference-history.md"
         ]
       }
     },
@@ -309381,6 +311830,7 @@
       "pose-journal-checkpoint-and-lock-recovery",
       "pose-release-security-gate-integrity",
       "pose-review-evidence-and-fixture-lifetimes",
+      "pose-spec-archive-preserves-reference-history",
       "pose-writer-coordination-and-atomic-publication"
     ],
     ".gitleaks.toml": [
@@ -311417,6 +313867,7 @@
       "pose-git-status-leaves-the-git-directory-alone",
       "pose-governance-audit-skips-pure-git-reads",
       "pose-governance-git-reads-untranslated",
+      "pose-governance-ledgers-indexed-by-scope",
       "pose-governance-operation-performance",
       "pose-governance-outcomes-v2",
       "pose-governance-read-view-generation",
@@ -311488,6 +313939,7 @@
       "pose-review-bundle-convergence",
       "pose-review-cleanup-removes-go-build-leftovers",
       "pose-review-evidence-and-fixture-lifetimes",
+      "pose-review-evidence-packs-preserve-witnesses",
       "pose-review-guard-reads-the-integrity-graph-in-place",
       "pose-review-ledger-is-read-once-per-operation",
       "pose-review-subject-head-is-the-newest",
@@ -311498,7 +313950,10 @@
       "pose-setup-command",
       "pose-signed-action-answers",
       "pose-source-coverage-integrity",
+      "pose-spec-archive-preserves-reference-history",
       "pose-spec-authority-transfer",
+      "pose-spec-catalogue-indexed-by-identity",
+      "pose-spec-discovery-selects-active-work",
       "pose-spec-facts-evidence-binding",
       "pose-state-attention",
       "pose-strict-json-readers-require-the-end",
@@ -314826,7 +317281,9 @@
       "pose-setup-command",
       "pose-signed-action-answers",
       "pose-source-coverage-integrity",
+      "pose-spec-archive-preserves-reference-history",
       "pose-spec-authority-transfer",
+      "pose-spec-discovery-selects-active-work",
       "pose-spec-facts-evidence-binding",
       "pose-spec-format-migration-command",
       "pose-spec-trailer-workflow-documentation",
@@ -315019,6 +317476,7 @@
       "pose-setup-command",
       "pose-signed-action-answers",
       "pose-signed-legacy-attestation-ledger",
+      "pose-spec-discovery-selects-active-work",
       "pose-spec-format-migration-command",
       "pose-specs-ergonomics-and-discovery",
       "pose-usage-findings-adjudication",
@@ -315568,7 +318026,9 @@
       "pose-setup-command",
       "pose-signed-action-answers",
       "pose-source-coverage-integrity",
+      "pose-spec-archive-preserves-reference-history",
       "pose-spec-authority-transfer",
+      "pose-spec-discovery-selects-active-work",
       "pose-spec-facts-evidence-binding",
       "pose-spec-format-migration-command",
       "pose-spec-trailer-workflow-documentation",
@@ -315860,6 +318320,7 @@
       "pose-recoverable-closeout-plan",
       "pose-release-lifecycle-closure",
       "pose-residuals-after-2026-11-28",
+      "pose-spec-archive-preserves-reference-history",
       "pose-specs-ergonomics-and-discovery",
       "pose-stdio-server-honours-sigterm",
       "pose-update-dry-run-reports-the-whole-update",
@@ -316516,7 +318977,9 @@
       "pose-setup-command",
       "pose-signed-action-answers",
       "pose-signed-legacy-attestation-ledger",
+      "pose-spec-archive-preserves-reference-history",
       "pose-spec-authority-transfer",
+      "pose-spec-discovery-selects-active-work",
       "pose-spec-format-migration-command",
       "pose-spec-transfer-reconcile-terminal",
       "pose-specs-ergonomics-and-discovery",
@@ -316541,7 +319004,9 @@
       "pose-cli-output-machine-channel",
       "pose-delegated-review-attempt-ledger",
       "pose-engine-reads-raw-history",
-      "pose-history-quiet-tolerated-verdict"
+      "pose-history-quiet-tolerated-verdict",
+      "pose-review-evidence-packs-preserve-witnesses",
+      "pose-spec-archive-preserves-reference-history"
     ],
     "pose-mcp/internal/cli/hook_runner_test.go": [
       "pose-hooks-delegate-to-the-instance-runner"
@@ -316612,7 +319077,8 @@
       "pose-delegated-review-round-protocol",
       "pose-delegated-review-run-continuity",
       "pose-recurrence-check-resolved-clusters",
-      "pose-recurrence-flapping-signal"
+      "pose-recurrence-flapping-signal",
+      "pose-spec-archive-preserves-reference-history"
     ],
     "pose-mcp/internal/cli/install.go": [
       "pose-code-cites-the-specs-that-delivered-it",
@@ -316699,6 +319165,7 @@
       "pose-review-declared-limits-followups",
       "pose-review-declared-threat-model",
       "pose-source-coverage-integrity",
+      "pose-spec-archive-preserves-reference-history",
       "pose-spec-transfer-completion-and-references",
       "pose-trace-test-refs-resolve",
       "pose-usage-metrics",
@@ -316839,6 +319306,7 @@
       "pose-cli-mcp-operation-results",
       "pose-git-and-dispatch-snapshot-integrity",
       "pose-governance-read-view-generation",
+      "pose-spec-discovery-selects-active-work",
       "pose-writer-coordination-and-atomic-publication"
     ],
     "pose-mcp/internal/cli/output.go": [
@@ -316921,6 +319389,9 @@
     "pose-mcp/internal/cli/recurrence_check_clusters_test.go": [
       "pose-recurrence-check-resolved-clusters",
       "pose-recurrence-flapping-signal"
+    ],
+    "pose-mcp/internal/cli/recurrence_effect.go": [
+      "pose-spec-archive-preserves-reference-history"
     ],
     "pose-mcp/internal/cli/release_compatibility_test.go": [
       "pose-closeout-review-policy-by-cost-benefit",
@@ -317119,6 +319590,7 @@
       "pose-roadmap-gate-scopes-milestones-and-external-members",
       "pose-roadmap-reviews-findings",
       "pose-source-coverage-integrity",
+      "pose-spec-archive-preserves-reference-history",
       "pose-trace-test-refs-resolve",
       "pose-unified-review-convergence",
       "pose-writer-coordination-and-atomic-publication"
@@ -317188,6 +319660,9 @@
     ],
     "pose-mcp/internal/cli/review_draft_check_test.go": [
       "pose-review-readiness-before-seal"
+    ],
+    "pose-mcp/internal/cli/review_evidence_pack.go": [
+      "pose-review-evidence-packs-preserve-witnesses"
     ],
     "pose-mcp/internal/cli/review_independence_wording_test.go": [
       "pose-review-assurance-disclosure"
@@ -317286,6 +319761,7 @@
       "pose-agent-project-context",
       "pose-new-spec-default-flat-format",
       "pose-progressive-spec-surface",
+      "pose-spec-archive-preserves-reference-history",
       "pose-spec-surface-single-key",
       "pose-specs-ergonomics-and-discovery"
     ],
@@ -317303,6 +319779,9 @@
       "pose-stdio-server-honours-sigterm",
       "pose-update-reports-what-it-delivered",
       "pose-usage-findings-adjudication"
+    ],
+    "pose-mcp/internal/cli/semantic_suggest.go": [
+      "pose-spec-archive-preserves-reference-history"
     ],
     "pose-mcp/internal/cli/setup.go": [
       "pose-closeout-review-policy-by-cost-benefit",
@@ -317339,6 +319818,9 @@
     "pose-mcp/internal/cli/source_coverage_parity_test.go": [
       "pose-source-coverage-integrity"
     ],
+    "pose-mcp/internal/cli/spec_archive.go": [
+      "pose-spec-archive-preserves-reference-history"
+    ],
     "pose-mcp/internal/cli/spec_facts_binding_test.go": [
       "pose-spec-facts-evidence-binding"
     ],
@@ -317365,11 +319847,13 @@
     "pose-mcp/internal/cli/specs_cmd.go": [
       "pose-cli-mcp-operation-results",
       "pose-progressive-spec-surface",
+      "pose-spec-discovery-selects-active-work",
       "pose-spec-facts-evidence-binding",
       "pose-specs-ergonomics-and-discovery"
     ],
     "pose-mcp/internal/cli/specs_cmd_test.go": [
       "pose-new-spec-default-flat-format",
+      "pose-spec-discovery-selects-active-work",
       "pose-specs-ergonomics-and-discovery"
     ],
     "pose-mcp/internal/cli/stack_manifest.go": [
@@ -317830,13 +320314,18 @@
       "pose-cli-mcp-operation-results"
     ],
     "pose-mcp/internal/mcpserver/pagination.go": [
-      "pose-generation-bound-query-cursors"
+      "pose-generation-bound-query-cursors",
+      "pose-spec-archive-preserves-reference-history",
+      "pose-spec-discovery-selects-active-work"
     ],
     "pose-mcp/internal/mcpserver/pagination_identity_linux.go": [
       "pose-generation-bound-query-cursors"
     ],
     "pose-mcp/internal/mcpserver/pagination_identity_other.go": [
       "pose-generation-bound-query-cursors"
+    ],
+    "pose-mcp/internal/mcpserver/pagination_test.go": [
+      "pose-spec-archive-preserves-reference-history"
     ],
     "pose-mcp/internal/mcpserver/policy_scope_validation_test.go": [
       "pose-policy-scope-validation"
@@ -317940,6 +320429,7 @@
       "pose-scaffold-self-referential-policy-fix",
       "pose-source-coverage-integrity",
       "pose-spec-authority-transfer",
+      "pose-spec-discovery-selects-active-work",
       "pose-specs-ergonomics-and-discovery",
       "pose-state-attention",
       "pose-stdio-server-honours-sigterm",
@@ -317975,6 +320465,9 @@
     ],
     "pose-mcp/internal/mcpserver/source_coverage_parity_test.go": [
       "pose-source-coverage-integrity"
+    ],
+    "pose-mcp/internal/mcpserver/spec_discovery_contract_test.go": [
+      "pose-spec-discovery-selects-active-work"
     ],
     "pose-mcp/internal/mcpserver/spec_transfer_test.go": [
       "pose-spec-authority-transfer"
@@ -318153,7 +320646,8 @@
     "pose-mcp/internal/pose/amendments.go": [
       "pose-abm-contract-nodes",
       "pose-amendment-history-holds-before-close",
-      "pose-flat-spec-amendments"
+      "pose-flat-spec-amendments",
+      "pose-spec-archive-preserves-reference-history"
     ],
     "pose-mcp/internal/pose/amendments_flat_test.go": [
       "pose-flat-spec-amendments"
@@ -318176,7 +320670,9 @@
       "pose-project-binding-consistency",
       "pose-project-identity-file",
       "pose-qualified-artifact-resolution",
+      "pose-spec-archive-preserves-reference-history",
       "pose-spec-authority-transfer",
+      "pose-spec-catalogue-indexed-by-identity",
       "pose-update-dry-run-reports-the-whole-update",
       "project-id-from-any-directory-name"
     ],
@@ -318338,6 +320834,7 @@
       "pose-journal-checkpoint-and-lock-recovery",
       "pose-quickstart-real-lifecycle",
       "pose-recoverable-closeout-plan",
+      "pose-spec-archive-preserves-reference-history",
       "pose-update-dry-run-reports-the-whole-update",
       "pose-writer-coordination-and-atomic-publication"
     ],
@@ -318347,7 +320844,8 @@
     "pose-mcp/internal/pose/closeout_review_policy.go": [
       "pose-closeout-review-policy-by-cost-benefit",
       "pose-doctor-asks-every-closeout-in-one-operation",
-      "pose-index-material-does-not-ask-closeout"
+      "pose-index-material-does-not-ask-closeout",
+      "pose-spec-catalogue-indexed-by-identity"
     ],
     "pose-mcp/internal/pose/closeout_review_policy_test.go": [
       "pose-closeout-review-policy-by-cost-benefit",
@@ -318557,6 +321055,7 @@
       "pose-index-generation-integrity",
       "pose-release-archival-attested-by-the-ledger",
       "pose-review-guard-reads-the-integrity-graph-in-place",
+      "pose-spec-archive-preserves-reference-history",
       "pose-update-dry-run-reports-the-whole-update",
       "pose-validation-evidence-material-binding"
     ],
@@ -318765,6 +321264,8 @@
       "pose-index-material-does-not-ask-closeout",
       "pose-milestone-closes-when-reached",
       "pose-milestone-review-proportional",
+      "pose-spec-archive-preserves-reference-history",
+      "pose-spec-catalogue-indexed-by-identity",
       "pose-update-dry-run-reports-the-whole-update"
     ],
     "pose-mcp/internal/pose/federated_acceptance_test.go": [
@@ -318807,6 +321308,7 @@
       "pose-residual-nature-commitment-and-effect",
       "pose-residual-triage-and-risk-acceptance",
       "pose-source-coverage-integrity",
+      "pose-spec-archive-preserves-reference-history",
       "pose-update-dry-run-reports-the-whole-update"
     ],
     "pose-mcp/internal/pose/generation_query.go": [
@@ -319044,21 +321546,26 @@
     ],
     "pose-mcp/internal/pose/index_federated_material.go": [
       "pose-governance-read-view-generation",
-      "pose-index-material-does-not-ask-closeout"
+      "pose-index-material-does-not-ask-closeout",
+      "pose-spec-archive-preserves-reference-history"
     ],
     "pose-mcp/internal/pose/index_federated_material_test.go": [
       "pose-governance-read-view-generation"
     ],
     "pose-mcp/internal/pose/index_generation.go": [
+      "pose-governance-ledgers-indexed-by-scope",
       "pose-governance-read-view-generation",
       "pose-index-generation-integrity",
       "pose-index-material-is-kept-per-repository-state",
       "pose-removal-witness-freshness",
       "pose-retroactive-attribution-record",
+      "pose-spec-archive-preserves-reference-history",
+      "pose-spec-catalogue-indexed-by-identity",
       "pose-update-dry-run-reports-the-whole-update"
     ],
     "pose-mcp/internal/pose/index_generation_test.go": [
-      "pose-index-generation-integrity"
+      "pose-index-generation-integrity",
+      "pose-spec-archive-preserves-reference-history"
     ],
     "pose-mcp/internal/pose/index_inputs.go": [
       "pose-governance-read-view-generation"
@@ -319449,6 +321956,7 @@
     "pose-mcp/internal/pose/remediation_lineage.go": [
       "pose-abm-remediation-lineage",
       "pose-governance-outcomes-v2",
+      "pose-spec-archive-preserves-reference-history",
       "pose-update-dry-run-reports-the-whole-update"
     ],
     "pose-mcp/internal/pose/remediation_lineage_test.go": [
@@ -319661,6 +322169,7 @@
       "pose-federated-roadmap-acceptance",
       "pose-federated-spec-dependency-acceptance",
       "pose-git-and-dispatch-snapshot-integrity",
+      "pose-governance-ledgers-indexed-by-scope",
       "pose-governance-operation-performance",
       "pose-governance-read-view-generation",
       "pose-governance-residual-diagnostics",
@@ -319695,6 +322204,7 @@
       "pose-review-declared-limits-residuals",
       "pose-review-declared-threat-model",
       "pose-review-disclosure-requires-proof",
+      "pose-review-evidence-packs-preserve-witnesses",
       "pose-review-ledger-is-read-once-per-operation",
       "pose-review-policy-v2-migration-and-verify-compat",
       "pose-review-readiness-before-seal",
@@ -319711,6 +322221,7 @@
       "pose-seal-names-carried-forward-evidence",
       "pose-signed-legacy-attestation-ledger",
       "pose-source-coverage-integrity",
+      "pose-spec-archive-preserves-reference-history",
       "pose-structural-facts-stay-in-their-commits",
       "pose-tool-dispositions-must-be-supported",
       "pose-typed-producer-diagnostics",
@@ -319823,6 +322334,7 @@
       "pose-review-overlay-uninstalled-rules-graceful-degradation",
       "pose-seal-names-carried-forward-evidence",
       "pose-source-coverage-integrity",
+      "pose-spec-archive-preserves-reference-history",
       "pose-spec-authority-transfer",
       "pose-tool-dispositions-must-be-supported",
       "pose-typed-producer-diagnostics",
@@ -319886,9 +322398,11 @@
       "pose-delegation-task",
       "pose-engine-reads-raw-history",
       "pose-git-and-dispatch-snapshot-integrity",
+      "pose-governance-ledgers-indexed-by-scope",
       "pose-governance-read-view-generation",
       "pose-residuals-after-2026-11-28",
       "pose-review-dispatch-materializes-sealed-gitlinks",
+      "pose-review-evidence-packs-preserve-witnesses",
       "pose-review-ledger-is-read-once-per-operation",
       "pose-review-readiness-before-seal",
       "pose-review-resume-keeps-the-sealed-checkout",
@@ -319924,6 +322438,12 @@
       "pose-review-readiness-before-seal",
       "pose-run-verification-pins-brief-inputs"
     ],
+    "pose-mcp/internal/pose/review_evidence_pack.go": [
+      "pose-review-evidence-packs-preserve-witnesses"
+    ],
+    "pose-mcp/internal/pose/review_evidence_pack_test.go": [
+      "pose-review-evidence-packs-preserve-witnesses"
+    ],
     "pose-mcp/internal/pose/review_executable_budget_test.go": [
       "pose-governance-read-view-generation"
     ],
@@ -319942,6 +322462,12 @@
     "pose-mcp/internal/pose/review_guard_probe_unix_test.go": [
       "pose-review-guard-reads-the-integrity-graph-in-place"
     ],
+    "pose-mcp/internal/pose/review_ledger_index.go": [
+      "pose-governance-ledgers-indexed-by-scope"
+    ],
+    "pose-mcp/internal/pose/review_ledger_index_test.go": [
+      "pose-governance-ledgers-indexed-by-scope"
+    ],
     "pose-mcp/internal/pose/review_ledger_memo.go": [
       "pose-review-ledger-is-read-once-per-operation"
     ],
@@ -319952,9 +322478,11 @@
       "pose-check-shares-the-federated-material",
       "pose-doctor-asks-every-closeout-in-one-operation",
       "pose-federated-proof-reads-each-input-once",
+      "pose-governance-ledgers-indexed-by-scope",
       "pose-governance-operation-performance",
       "pose-governance-read-view-generation",
-      "pose-review-ledger-is-read-once-per-operation"
+      "pose-review-ledger-is-read-once-per-operation",
+      "pose-spec-catalogue-indexed-by-identity"
     ],
     "pose-mcp/internal/pose/review_operation_view_test.go": [
       "pose-governance-operation-performance",
@@ -320194,6 +322722,7 @@
       "pose-federated-roadmap-acceptance",
       "pose-milestone-closes-when-reached",
       "pose-milestone-review-proportional",
+      "pose-spec-discovery-selects-active-work",
       "pose-update-dry-run-reports-the-whole-update"
     ],
     "pose-mcp/internal/pose/roots.go": [
@@ -320255,8 +322784,25 @@
       "pose-review-approval-follows-children",
       "pose-roadmap-close-keeps-its-approvals",
       "pose-source-coverage-integrity",
+      "pose-spec-archive-preserves-reference-history",
+      "pose-spec-catalogue-indexed-by-identity",
       "pose-specs-ergonomics-and-discovery",
       "pose-update-dry-run-reports-the-whole-update"
+    ],
+    "pose-mcp/internal/pose/spec_archive.go": [
+      "pose-spec-archive-preserves-reference-history"
+    ],
+    "pose-mcp/internal/pose/spec_archive_test.go": [
+      "pose-spec-archive-preserves-reference-history"
+    ],
+    "pose-mcp/internal/pose/spec_catalogue.go": [
+      "pose-spec-catalogue-indexed-by-identity"
+    ],
+    "pose-mcp/internal/pose/spec_catalogue_test.go": [
+      "pose-spec-catalogue-indexed-by-identity"
+    ],
+    "pose-mcp/internal/pose/spec_discovery_projection_test.go": [
+      "pose-spec-discovery-selects-active-work"
     ],
     "pose-mcp/internal/pose/spec_facts.go": [
       "pose-progressive-spec-surface",
@@ -320293,6 +322839,7 @@
       "pose-engine-reads-raw-history",
       "pose-governance-read-view-generation",
       "pose-index-input-binding-reads-each-transfer-once",
+      "pose-spec-archive-preserves-reference-history",
       "pose-spec-authority-transfer",
       "pose-spec-transfer-completion-and-references",
       "pose-spec-transfer-reconcile-terminal",
@@ -320798,7 +323345,9 @@
       "pose-setup-command",
       "pose-signed-action-answers",
       "pose-source-coverage-integrity",
+      "pose-spec-archive-preserves-reference-history",
       "pose-spec-authority-transfer",
+      "pose-spec-discovery-selects-active-work",
       "pose-spec-facts-evidence-binding",
       "pose-spec-trailer-workflow-documentation",
       "pose-spec-transfer-reconcile-terminal",
@@ -321053,7 +323602,9 @@
       "pose-setup-command",
       "pose-signed-action-answers",
       "pose-source-coverage-integrity",
+      "pose-spec-archive-preserves-reference-history",
       "pose-spec-authority-transfer",
+      "pose-spec-discovery-selects-active-work",
       "pose-spec-facts-evidence-binding",
       "pose-spec-trailer-workflow-documentation",
       "pose-spec-transfer-reconcile-terminal",
@@ -321490,6 +324041,15 @@
   },
   "findings": [
     {
+      "id": "dif-001cec571b97",
+      "code": "action-mismatch",
+      "severity": "error",
+      "spec": "pose-spec-archive-preserves-reference-history",
+      "path": "pose-mcp/internal/pose/closeout_plan.go",
+      "message": "declared artifact action is absent from the attributed Git change sets",
+      "remediation": "correct the action or record the exact attributed revisions"
+    },
+    {
       "id": "dif-008f04a99bca",
       "code": "action-mismatch",
       "severity": "error",
@@ -321565,6 +324125,51 @@
       "path": "pose-mcp/internal/cli/residual_identity_parity_test.go",
       "message": "declared artifact action is absent from the attributed Git change sets",
       "remediation": "no Git change sets are attributed to spec pose-residual-material-coverage-and-identity (ensure commits carry 'POSE-Spec: pose-residual-material-coverage-and-identity' trailer or generate report with pose report)"
+    },
+    {
+      "id": "dif-02756fed68a8",
+      "code": "action-mismatch",
+      "severity": "error",
+      "spec": "pose-spec-catalogue-indexed-by-identity",
+      "path": "pose-mcp/internal/pose/review_operation_view.go",
+      "message": "declared artifact action is absent from the attributed Git change sets",
+      "remediation": "correct the action or record the exact attributed revisions"
+    },
+    {
+      "id": "dif-02b4827a7f00",
+      "code": "action-mismatch",
+      "severity": "error",
+      "spec": "pose-spec-archive-preserves-reference-history",
+      "path": "pose-mcp/internal/mcpserver/pagination_test.go",
+      "message": "declared artifact action is absent from the attributed Git change sets",
+      "remediation": "correct the action or record the exact attributed revisions"
+    },
+    {
+      "id": "dif-03421d6b5c1a",
+      "code": "action-mismatch",
+      "severity": "error",
+      "spec": "pose-review-evidence-packs-preserve-witnesses",
+      "path": "pose-mcp/internal/pose/review_evidence_pack.go",
+      "message": "declared artifact action is absent from the attributed Git change sets",
+      "remediation": "correct the action or record the exact attributed revisions"
+    },
+    {
+      "id": "dif-0377535ee2d0",
+      "code": "action-mismatch",
+      "severity": "error",
+      "spec": "pose-spec-archive-preserves-reference-history",
+      "path": "pose-mcp/internal/mcpserver/pagination.go",
+      "message": "declared artifact action is absent from the attributed Git change sets",
+      "remediation": "correct the action or record the exact attributed revisions"
+    },
+    {
+      "id": "dif-03a89d3e71a9",
+      "code": "action-mismatch",
+      "severity": "error",
+      "spec": "pose-spec-archive-preserves-reference-history",
+      "path": "pose-mcp/internal/pose/index_generation_test.go",
+      "message": "declared artifact action is absent from the attributed Git change sets",
+      "remediation": "correct the action or record the exact attributed revisions"
     },
     {
       "id": "dif-03e3efd4a687",
@@ -321822,6 +324427,15 @@
       "remediation": "no Git change sets are attributed to spec pose-residual-material-coverage-and-identity (ensure commits carry 'POSE-Spec: pose-residual-material-coverage-and-identity' trailer or generate report with pose report)"
     },
     {
+      "id": "dif-1438dca5d9ff",
+      "code": "action-mismatch",
+      "severity": "error",
+      "spec": "pose-spec-archive-preserves-reference-history",
+      "path": "POSE.md",
+      "message": "declared artifact action is absent from the attributed Git change sets",
+      "remediation": "correct the action or record the exact attributed revisions"
+    },
+    {
       "id": "dif-146c8c3cdd96",
       "code": "action-mismatch",
       "severity": "error",
@@ -321953,6 +324567,15 @@
       "remediation": "add a machine-parseable ### Artifacts section"
     },
     {
+      "id": "dif-1a9994fefe53",
+      "code": "action-mismatch",
+      "severity": "error",
+      "spec": "pose-spec-discovery-selects-active-work",
+      "path": "pose-mcp/internal/cli/specs_cmd_test.go",
+      "message": "declared artifact action is absent from the attributed Git change sets",
+      "remediation": "correct the action or record the exact attributed revisions"
+    },
+    {
       "id": "dif-1aac229ebc01",
       "code": "action-mismatch",
       "severity": "error",
@@ -321995,6 +324618,15 @@
       "path": ".pose/workflows/documentation-update.md",
       "message": "governed tracked path has no spec provenance claim",
       "remediation": "backfill an explicit claim or add an exact reviewed exclusion"
+    },
+    {
+      "id": "dif-1d54523ca0bc",
+      "code": "action-mismatch",
+      "severity": "error",
+      "spec": "pose-spec-archive-preserves-reference-history",
+      "path": "pose-mcp/internal/cli/recurrence_effect.go",
+      "message": "declared artifact action is absent from the attributed Git change sets",
+      "remediation": "correct the action or record the exact attributed revisions"
     },
     {
       "id": "dif-1e4364b3e950",
@@ -322044,6 +324676,15 @@
       "remediation": "correct the exact path or commit the artifact before closeout"
     },
     {
+      "id": "dif-20dc07d2c45b",
+      "code": "existence",
+      "severity": "error",
+      "spec": "pose-spec-catalogue-indexed-by-identity",
+      "path": "pose-mcp/internal/pose/spec_catalogue.go",
+      "message": "declared current artifact is not tracked at the selected head",
+      "remediation": "correct the exact path or commit the artifact before closeout"
+    },
+    {
       "id": "dif-2137b27ad8dc",
       "code": "action-mismatch",
       "severity": "error",
@@ -322060,6 +324701,15 @@
       "path": "pose-mcp/internal/pose/release_recovery.go",
       "message": "declared current artifact is not tracked at the selected head",
       "remediation": "correct the exact path or commit the artifact before closeout"
+    },
+    {
+      "id": "dif-220b12b57bd5",
+      "code": "action-mismatch",
+      "severity": "error",
+      "spec": "pose-spec-archive-preserves-reference-history",
+      "path": "pose-mcp/internal/pose/spec_transfer.go",
+      "message": "declared artifact action is absent from the attributed Git change sets",
+      "remediation": "correct the action or record the exact attributed revisions"
     },
     {
       "id": "dif-22779adaa4ef",
@@ -322124,6 +324774,15 @@
       "remediation": "backfill an explicit claim or add an exact reviewed exclusion"
     },
     {
+      "id": "dif-276cb76c31e3",
+      "code": "existence",
+      "severity": "error",
+      "spec": "pose-spec-discovery-selects-active-work",
+      "path": "pose-mcp/internal/mcpserver/spec_discovery_contract_test.go",
+      "message": "declared current artifact is not tracked at the selected head",
+      "remediation": "correct the exact path or commit the artifact before closeout"
+    },
+    {
       "id": "dif-27b2da531c6c",
       "code": "undeclared-delivery",
       "severity": "warning",
@@ -322141,6 +324800,24 @@
       "path": "pose-mcp/internal/cli/adversarial_corpus_test.go",
       "message": "declared artifact action is absent from the attributed Git change sets",
       "remediation": "no Git change sets are attributed to spec pose-integrated-agency-and-runtime-pilot (ensure commits carry 'POSE-Spec: pose-integrated-agency-and-runtime-pilot' trailer or generate report with pose report)"
+    },
+    {
+      "id": "dif-280da6682645",
+      "code": "action-mismatch",
+      "severity": "error",
+      "spec": "pose-spec-discovery-selects-active-work",
+      "path": "pose-mcp/internal/cli/help_catalog.go",
+      "message": "declared artifact action is absent from the attributed Git change sets",
+      "remediation": "correct the action or record the exact attributed revisions"
+    },
+    {
+      "id": "dif-28aded1b1129",
+      "code": "existence",
+      "severity": "error",
+      "spec": "pose-governance-ledgers-indexed-by-scope",
+      "path": "pose-mcp/internal/pose/review_ledger_index_test.go",
+      "message": "declared current artifact is not tracked at the selected head",
+      "remediation": "correct the exact path or commit the artifact before closeout"
     },
     {
       "id": "dif-28dd01928067",
@@ -322233,6 +324910,15 @@
       "remediation": "no Git change sets are attributed to spec pose-residual-nature-commitment-and-effect (ensure commits carry 'POSE-Spec: pose-residual-nature-commitment-and-effect' trailer or generate report with pose report)"
     },
     {
+      "id": "dif-2efc5d2ee6af",
+      "code": "existence",
+      "severity": "error",
+      "spec": "pose-spec-catalogue-indexed-by-identity",
+      "path": "pose-mcp/internal/pose/spec_catalogue_test.go",
+      "message": "declared current artifact is not tracked at the selected head",
+      "remediation": "correct the exact path or commit the artifact before closeout"
+    },
+    {
       "id": "dif-2fd39cf54f18",
       "code": "legacy-narrative",
       "severity": "info",
@@ -322311,6 +324997,15 @@
       "path": ".pose/roadmaps/agency-readiness.md",
       "message": "declared artifact action is absent from the attributed Git change sets",
       "remediation": "no Git change sets are attributed to spec pose-planning-and-release-narrative-reconciliation (ensure commits carry 'POSE-Spec: pose-planning-and-release-narrative-reconciliation' trailer or generate report with pose report)"
+    },
+    {
+      "id": "dif-373c54527138",
+      "code": "action-mismatch",
+      "severity": "error",
+      "spec": "pose-spec-discovery-selects-active-work",
+      "path": "pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md",
+      "message": "declared artifact action is absent from the attributed Git change sets",
+      "remediation": "correct the action or record the exact attributed revisions"
     },
     {
       "id": "dif-3805e9b13c9e",
@@ -322411,6 +325106,24 @@
       "path": "surface:remediation-lineage-lint",
       "message": "evidence for reachability comes only from a module containing pose-mcp/internal/cli, so covering it is inferred rather than reported",
       "remediation": "register a check for pose-mcp/internal/cli, or accept that a run of the containing module is what this target is gated on"
+    },
+    {
+      "id": "dif-3ca6acc9076d",
+      "code": "action-mismatch",
+      "severity": "error",
+      "spec": "pose-spec-catalogue-indexed-by-identity",
+      "path": "pose-mcp/internal/pose/artifact_ref.go",
+      "message": "declared artifact action is absent from the attributed Git change sets",
+      "remediation": "correct the action or record the exact attributed revisions"
+    },
+    {
+      "id": "dif-3d0de58825f8",
+      "code": "action-mismatch",
+      "severity": "error",
+      "spec": "pose-spec-archive-preserves-reference-history",
+      "path": "pose-mcp/internal/pose/spec_archive.go",
+      "message": "declared artifact action is absent from the attributed Git change sets",
+      "remediation": "correct the action or record the exact attributed revisions"
     },
     {
       "id": "dif-3d4485516baf",
@@ -322522,6 +325235,15 @@
       "remediation": "add a machine-parseable ### Artifacts section"
     },
     {
+      "id": "dif-434f6569d0f7",
+      "code": "action-mismatch",
+      "severity": "error",
+      "spec": "pose-spec-discovery-selects-active-work",
+      "path": "pose-mcp/internal/mcpserver/spec_discovery_contract_test.go",
+      "message": "declared artifact action is absent from the attributed Git change sets",
+      "remediation": "correct the action or record the exact attributed revisions"
+    },
+    {
       "id": "dif-448a83b3f971",
       "code": "undeclared-delivery",
       "severity": "warning",
@@ -322539,14 +325261,6 @@
       "path": "POSE.md",
       "message": "declared artifact action is absent from the attributed Git change sets",
       "remediation": "no Git change sets are attributed to spec pose-release-prepare-record-recovery (ensure commits carry 'POSE-Spec: pose-release-prepare-record-recovery' trailer or generate report with pose report)"
-    },
-    {
-      "id": "dif-45fd2716f5a9",
-      "code": "orphan",
-      "severity": "warning",
-      "path": "pose-mcp/internal/mcpserver/pagination_test.go",
-      "message": "governed tracked path has no spec provenance claim",
-      "remediation": "backfill an explicit claim or add an exact reviewed exclusion"
     },
     {
       "id": "dif-4636826258e3",
@@ -322669,6 +325383,15 @@
       "remediation": "no Git change sets are attributed to spec pose-proportional-next-action (ensure commits carry 'POSE-Spec: pose-proportional-next-action' trailer or generate report with pose report)"
     },
     {
+      "id": "dif-4b8ae7bbd0f2",
+      "code": "action-mismatch",
+      "severity": "error",
+      "spec": "pose-spec-archive-preserves-reference-history",
+      "path": "pose-mcp/internal/cli/lintspec.go",
+      "message": "declared artifact action is absent from the attributed Git change sets",
+      "remediation": "correct the action or record the exact attributed revisions"
+    },
+    {
       "id": "dif-4c0d0abd52d1",
       "code": "action-mismatch",
       "severity": "error",
@@ -322741,6 +325464,15 @@
       "remediation": "no Git change sets are attributed to spec pose-release-shared-sufficiency-contract (ensure commits carry 'POSE-Spec: pose-release-shared-sufficiency-contract' trailer or generate report with pose report)"
     },
     {
+      "id": "dif-4fe864a40a66",
+      "code": "existence",
+      "severity": "error",
+      "spec": "pose-review-evidence-packs-preserve-witnesses",
+      "path": "pose-mcp/internal/cli/review_evidence_pack.go",
+      "message": "declared current artifact is not tracked at the selected head",
+      "remediation": "correct the exact path or commit the artifact before closeout"
+    },
+    {
       "id": "dif-5024c2f9bbfc",
       "code": "action-mismatch",
       "severity": "error",
@@ -322764,6 +325496,24 @@
       "path": "pose-mcp/internal/cli/docs_review.go",
       "message": "governed tracked path has no spec provenance claim",
       "remediation": "backfill an explicit claim or add an exact reviewed exclusion"
+    },
+    {
+      "id": "dif-5316d91bd936",
+      "code": "action-mismatch",
+      "severity": "error",
+      "spec": "pose-spec-archive-preserves-reference-history",
+      "path": "pose-mcp/internal/pose/index_generation.go",
+      "message": "declared artifact action is absent from the attributed Git change sets",
+      "remediation": "correct the action or record the exact attributed revisions"
+    },
+    {
+      "id": "dif-535f2027389a",
+      "code": "action-mismatch",
+      "severity": "error",
+      "spec": "pose-review-evidence-packs-preserve-witnesses",
+      "path": "pose-mcp/internal/cli/historycheck.go",
+      "message": "declared artifact action is absent from the attributed Git change sets",
+      "remediation": "correct the action or record the exact attributed revisions"
     },
     {
       "id": "dif-53a32012eeb8",
@@ -322856,6 +325606,15 @@
       "remediation": "no Git change sets are attributed to spec pose-release-scope-selection-and-exclusivity (ensure commits carry 'POSE-Spec: pose-release-scope-selection-and-exclusivity' trailer or generate report with pose report)"
     },
     {
+      "id": "dif-57c6cc2fa966",
+      "code": "action-mismatch",
+      "severity": "error",
+      "spec": "pose-governance-ledgers-indexed-by-scope",
+      "path": "pose-mcp/internal/pose/review_operation_view.go",
+      "message": "declared artifact action is absent from the attributed Git change sets",
+      "remediation": "correct the action or record the exact attributed revisions"
+    },
+    {
       "id": "dif-57d1b3ddacb8",
       "code": "existence",
       "severity": "error",
@@ -322863,6 +325622,15 @@
       "path": "pose-mcp/internal/cli/residual_identity_parity_test.go",
       "message": "declared current artifact is not tracked at the selected head",
       "remediation": "correct the exact path or commit the artifact before closeout"
+    },
+    {
+      "id": "dif-58eb46247dfc",
+      "code": "action-mismatch",
+      "severity": "error",
+      "spec": "pose-spec-archive-preserves-reference-history",
+      "path": "pose-mcp/internal/cli/insights.go",
+      "message": "declared artifact action is absent from the attributed Git change sets",
+      "remediation": "correct the action or record the exact attributed revisions"
     },
     {
       "id": "dif-5912a58a3041",
@@ -322929,6 +325697,15 @@
       "remediation": "declare a typed delivery target or narrow the attributed change set"
     },
     {
+      "id": "dif-5c44e7d5a20a",
+      "code": "action-mismatch",
+      "severity": "error",
+      "spec": "pose-spec-discovery-selects-active-work",
+      "path": "locales/pt-BR/POSE.md",
+      "message": "declared artifact action is absent from the attributed Git change sets",
+      "remediation": "correct the action or record the exact attributed revisions"
+    },
+    {
       "id": "dif-5cf6ded4141a",
       "code": "orphan",
       "severity": "warning",
@@ -322963,6 +325740,15 @@
       "path": "pose-mcp/internal/pose/followup_metadata_routing_test.go",
       "message": "declared current artifact is not tracked at the selected head",
       "remediation": "correct the exact path or commit the artifact before closeout"
+    },
+    {
+      "id": "dif-5d675deb8ae3",
+      "code": "action-mismatch",
+      "severity": "error",
+      "spec": "pose-spec-archive-preserves-reference-history",
+      "path": "pose-mcp/internal/pose/remediation_lineage.go",
+      "message": "declared artifact action is absent from the attributed Git change sets",
+      "remediation": "correct the action or record the exact attributed revisions"
     },
     {
       "id": "dif-5da557abb720",
@@ -323073,6 +325859,15 @@
       "remediation": "correct the exact path or commit the artifact before closeout"
     },
     {
+      "id": "dif-637f89bb318d",
+      "code": "action-mismatch",
+      "severity": "error",
+      "spec": "pose-governance-ledgers-indexed-by-scope",
+      "path": "pose-mcp/internal/pose/review_bundle.go",
+      "message": "declared artifact action is absent from the attributed Git change sets",
+      "remediation": "correct the action or record the exact attributed revisions"
+    },
+    {
       "id": "dif-638be99ca990",
       "code": "legacy-narrative",
       "severity": "info",
@@ -323089,6 +325884,15 @@
       "remediation": "add a machine-parseable ### Artifacts section"
     },
     {
+      "id": "dif-6446f89e027f",
+      "code": "action-mismatch",
+      "severity": "error",
+      "spec": "pose-spec-discovery-selects-active-work",
+      "path": ".pose/indexes/validation-matrix.json",
+      "message": "declared artifact action is absent from the attributed Git change sets",
+      "remediation": "correct the action or record the exact attributed revisions"
+    },
+    {
       "id": "dif-644d40264f44",
       "code": "undeclared",
       "severity": "error",
@@ -323097,6 +325901,24 @@
       "change_set": "cs-e383909d31f4",
       "message": "Git observed a governed path not declared by the spec",
       "remediation": "declare the exact action or narrow the attributed change set"
+    },
+    {
+      "id": "dif-64c4dd6c3601",
+      "code": "action-mismatch",
+      "severity": "error",
+      "spec": "pose-spec-archive-preserves-reference-history",
+      "path": "pose-mcp/internal/cli/help_catalog.go",
+      "message": "declared artifact action is absent from the attributed Git change sets",
+      "remediation": "correct the action or record the exact attributed revisions"
+    },
+    {
+      "id": "dif-66de3a794863",
+      "code": "action-mismatch",
+      "severity": "error",
+      "spec": "pose-governance-ledgers-indexed-by-scope",
+      "path": "pose-mcp/internal/pose/review_dispatch.go",
+      "message": "declared artifact action is absent from the attributed Git change sets",
+      "remediation": "correct the action or record the exact attributed revisions"
     },
     {
       "id": "dif-66e2a80a9af6",
@@ -323143,12 +325965,39 @@
       "remediation": "backfill an explicit claim or add an exact reviewed exclusion"
     },
     {
+      "id": "dif-684a8c9e7246",
+      "code": "action-mismatch",
+      "severity": "error",
+      "spec": "pose-spec-archive-preserves-reference-history",
+      "path": "pose-mcp/internal/pose/amendments.go",
+      "message": "declared artifact action is absent from the attributed Git change sets",
+      "remediation": "correct the action or record the exact attributed revisions"
+    },
+    {
+      "id": "dif-688b75358e06",
+      "code": "action-mismatch",
+      "severity": "error",
+      "spec": "pose-governance-ledgers-indexed-by-scope",
+      "path": "pose-mcp/internal/pose/index_generation.go",
+      "message": "declared artifact action is absent from the attributed Git change sets",
+      "remediation": "correct the action or record the exact attributed revisions"
+    },
+    {
       "id": "dif-68904ccabbc0",
       "code": "orphan",
       "severity": "warning",
       "path": ".pose/templates/knowledge.md",
       "message": "governed tracked path has no spec provenance claim",
       "remediation": "backfill an explicit claim or add an exact reviewed exclusion"
+    },
+    {
+      "id": "dif-689eb6160365",
+      "code": "action-mismatch",
+      "severity": "error",
+      "spec": "pose-review-evidence-packs-preserve-witnesses",
+      "path": ".pose/indexes/validation-matrix.json",
+      "message": "declared artifact action is absent from the attributed Git change sets",
+      "remediation": "correct the action or record the exact attributed revisions"
     },
     {
       "id": "dif-6938ba3b4edb",
@@ -323205,6 +326054,15 @@
       "remediation": "declare a typed delivery target or narrow the attributed change set"
     },
     {
+      "id": "dif-6ad29a9fcd04",
+      "code": "action-mismatch",
+      "severity": "error",
+      "spec": "pose-spec-archive-preserves-reference-history",
+      "path": "pose-mcp/internal/pose/spec.go",
+      "message": "declared artifact action is absent from the attributed Git change sets",
+      "remediation": "correct the action or record the exact attributed revisions"
+    },
+    {
       "id": "dif-6b13d68bb06c",
       "code": "action-mismatch",
       "severity": "error",
@@ -323238,6 +326096,15 @@
       "path": ".pose/adr/2026-10-14-release-temporal-evidence-and-attempt-lineage.md",
       "message": "declared artifact action is absent from the attributed Git change sets",
       "remediation": "no Git change sets are attributed to spec pose-release-publication-evidence-replay (ensure commits carry 'POSE-Spec: pose-release-publication-evidence-replay' trailer or generate report with pose report)"
+    },
+    {
+      "id": "dif-6ca9ad096a4b",
+      "code": "action-mismatch",
+      "severity": "error",
+      "spec": "pose-spec-archive-preserves-reference-history",
+      "path": "pose-mcp/internal/cli/spec_archive.go",
+      "message": "declared artifact action is absent from the attributed Git change sets",
+      "remediation": "correct the action or record the exact attributed revisions"
     },
     {
       "id": "dif-6cb0997bcca3",
@@ -323299,6 +326166,15 @@
       "path": "pose-mcp/internal/pose/state_test.go",
       "message": "governed tracked path has no spec provenance claim",
       "remediation": "backfill an explicit claim or add an exact reviewed exclusion"
+    },
+    {
+      "id": "dif-6e468d81cd4b",
+      "code": "action-mismatch",
+      "severity": "error",
+      "spec": "pose-spec-archive-preserves-reference-history",
+      "path": "pose-mcp/internal/cli/scaffold.go",
+      "message": "declared artifact action is absent from the attributed Git change sets",
+      "remediation": "correct the action or record the exact attributed revisions"
     },
     {
       "id": "dif-6e501a4fba10",
@@ -323503,6 +326379,15 @@
       "remediation": "backfill an explicit claim or add an exact reviewed exclusion"
     },
     {
+      "id": "dif-7a494047a8ca",
+      "code": "action-mismatch",
+      "severity": "error",
+      "spec": "pose-spec-discovery-selects-active-work",
+      "path": "pose-mcp/internal/cli/operation_results_test.go",
+      "message": "declared artifact action is absent from the attributed Git change sets",
+      "remediation": "correct the action or record the exact attributed revisions"
+    },
+    {
       "id": "dif-7a5c01e533f1",
       "code": "legacy-narrative",
       "severity": "info",
@@ -323528,6 +326413,15 @@
       "remediation": "backfill an explicit claim or add an exact reviewed exclusion"
     },
     {
+      "id": "dif-7b2bdaba4bd8",
+      "code": "action-mismatch",
+      "severity": "error",
+      "spec": "pose-spec-archive-preserves-reference-history",
+      "path": "pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md",
+      "message": "declared artifact action is absent from the attributed Git change sets",
+      "remediation": "correct the action or record the exact attributed revisions"
+    },
+    {
       "id": "dif-7c0e9540c32f",
       "code": "unconsumed-capability",
       "severity": "error",
@@ -323535,6 +326429,24 @@
       "path": "governance:release-publication-evidence-replay",
       "message": "required current evidence is missing: integration",
       "remediation": "run registered checks with the required evidenceClass against the current provenance digest"
+    },
+    {
+      "id": "dif-7c6b80dd96bd",
+      "code": "existence",
+      "severity": "error",
+      "spec": "pose-spec-archive-preserves-reference-history",
+      "path": "pose-mcp/internal/pose/spec_archive.go",
+      "message": "declared current artifact is not tracked at the selected head",
+      "remediation": "correct the exact path or commit the artifact before closeout"
+    },
+    {
+      "id": "dif-7c6bb4c6c911",
+      "code": "action-mismatch",
+      "severity": "error",
+      "spec": "pose-spec-catalogue-indexed-by-identity",
+      "path": "pose-mcp/internal/pose/spec.go",
+      "message": "declared artifact action is absent from the attributed Git change sets",
+      "remediation": "correct the action or record the exact attributed revisions"
     },
     {
       "id": "dif-7c9ffe745bd7",
@@ -323580,6 +326492,15 @@
       "remediation": "no Git change sets are attributed to spec pose-residual-nature-commitment-and-effect (ensure commits carry 'POSE-Spec: pose-residual-nature-commitment-and-effect' trailer or generate report with pose report)"
     },
     {
+      "id": "dif-7dc7dfb0a67d",
+      "code": "action-mismatch",
+      "severity": "error",
+      "spec": "pose-governance-ledgers-indexed-by-scope",
+      "path": ".pose/indexes/validation-matrix.json",
+      "message": "declared artifact action is absent from the attributed Git change sets",
+      "remediation": "correct the action or record the exact attributed revisions"
+    },
+    {
       "id": "dif-7f15c514a049",
       "code": "existence",
       "severity": "error",
@@ -323587,14 +326508,6 @@
       "path": ".pose/starts/pose-release-prepare-record-recovery.json",
       "message": "declared current artifact is not tracked at the selected head",
       "remediation": "correct the exact path or commit the artifact before closeout"
-    },
-    {
-      "id": "dif-8168b17b2e5b",
-      "code": "orphan",
-      "severity": "warning",
-      "path": "pose-mcp/internal/cli/recurrence_effect.go",
-      "message": "governed tracked path has no spec provenance claim",
-      "remediation": "backfill an explicit claim or add an exact reviewed exclusion"
     },
     {
       "id": "dif-816e15c806f1",
@@ -323768,6 +326681,15 @@
       "remediation": "backfill an explicit claim or add an exact reviewed exclusion"
     },
     {
+      "id": "dif-8cef89cf22ba",
+      "code": "action-mismatch",
+      "severity": "error",
+      "spec": "pose-spec-discovery-selects-active-work",
+      "path": "POSE.md",
+      "message": "declared artifact action is absent from the attributed Git change sets",
+      "remediation": "correct the action or record the exact attributed revisions"
+    },
+    {
       "id": "dif-8d11a95391f5",
       "code": "action-mismatch",
       "severity": "error",
@@ -323866,6 +326788,15 @@
       "remediation": "correct the exact path or commit the artifact before closeout"
     },
     {
+      "id": "dif-92e0a47aae94",
+      "code": "action-mismatch",
+      "severity": "error",
+      "spec": "pose-spec-archive-preserves-reference-history",
+      "path": "pose-mcp/internal/pose/index_federated_material.go",
+      "message": "declared artifact action is absent from the attributed Git change sets",
+      "remediation": "correct the action or record the exact attributed revisions"
+    },
+    {
       "id": "dif-93891c4903d3",
       "code": "action-mismatch",
       "severity": "error",
@@ -323929,6 +326860,15 @@
       "remediation": "no Git change sets are attributed to spec pose-release-shared-sufficiency-contract (ensure commits carry 'POSE-Spec: pose-release-shared-sufficiency-contract' trailer or generate report with pose report)"
     },
     {
+      "id": "dif-9669c2991577",
+      "code": "action-mismatch",
+      "severity": "error",
+      "spec": "pose-spec-archive-preserves-reference-history",
+      "path": "pose-mcp/internal/cli/review_closeout.go",
+      "message": "declared artifact action is absent from the attributed Git change sets",
+      "remediation": "correct the action or record the exact attributed revisions"
+    },
+    {
       "id": "dif-968375a6b319",
       "code": "undeclared-delivery",
       "severity": "warning",
@@ -323948,6 +326888,15 @@
       "remediation": "no Git change sets are attributed to spec pose-integrated-agency-and-runtime-pilot (ensure commits carry 'POSE-Spec: pose-integrated-agency-and-runtime-pilot' trailer or generate report with pose report)"
     },
     {
+      "id": "dif-96bf8e69921d",
+      "code": "action-mismatch",
+      "severity": "error",
+      "spec": "pose-spec-catalogue-indexed-by-identity",
+      "path": "pose-mcp/internal/pose/spec_catalogue.go",
+      "message": "declared artifact action is absent from the attributed Git change sets",
+      "remediation": "correct the action or record the exact attributed revisions"
+    },
+    {
       "id": "dif-97159c79c756",
       "code": "orphan",
       "severity": "warning",
@@ -323963,6 +326912,15 @@
       "path": "capability:followup-metadata-and-routing-integrity",
       "message": "delivery target has no structured artifact provenance",
       "remediation": "declare and reconcile exact artifacts before asserting delivery"
+    },
+    {
+      "id": "dif-985f3ac7318b",
+      "code": "action-mismatch",
+      "severity": "error",
+      "spec": "pose-spec-archive-preserves-reference-history",
+      "path": "pose-mcp/internal/cli/semantic_suggest.go",
+      "message": "declared artifact action is absent from the attributed Git change sets",
+      "remediation": "correct the action or record the exact attributed revisions"
     },
     {
       "id": "dif-992d798fd245",
@@ -324046,6 +327004,15 @@
       "remediation": "correct the exact path or commit the artifact before closeout"
     },
     {
+      "id": "dif-9c528febddb9",
+      "code": "action-mismatch",
+      "severity": "error",
+      "spec": "pose-spec-discovery-selects-active-work",
+      "path": "pose-mcp/internal/pose/spec_discovery_projection_test.go",
+      "message": "declared artifact action is absent from the attributed Git change sets",
+      "remediation": "correct the action or record the exact attributed revisions"
+    },
+    {
       "id": "dif-9d32a8188a92",
       "code": "orphan",
       "severity": "warning",
@@ -324073,6 +327040,15 @@
       "remediation": "no Git change sets are attributed to spec pose-release-prepare-record-recovery (ensure commits carry 'POSE-Spec: pose-release-prepare-record-recovery' trailer or generate report with pose report)"
     },
     {
+      "id": "dif-9edf8d3e6156",
+      "code": "action-mismatch",
+      "severity": "error",
+      "spec": "pose-spec-archive-preserves-reference-history",
+      "path": "pose-mcp/internal/pose/artifact_ref.go",
+      "message": "declared artifact action is absent from the attributed Git change sets",
+      "remediation": "correct the action or record the exact attributed revisions"
+    },
+    {
       "id": "dif-9ee9b699c226",
       "code": "action-mismatch",
       "severity": "error",
@@ -324089,6 +327065,15 @@
       "path": "pose-mcp/internal/cli/release_lifecycle.go",
       "message": "declared artifact action is absent from the attributed Git change sets",
       "remediation": "no Git change sets are attributed to spec pose-release-publication-evidence-replay (ensure commits carry 'POSE-Spec: pose-release-publication-evidence-replay' trailer or generate report with pose report)"
+    },
+    {
+      "id": "dif-9f28a2f812c1",
+      "code": "action-mismatch",
+      "severity": "error",
+      "spec": "pose-spec-discovery-selects-active-work",
+      "path": "pose-mcp/internal/mcpserver/server.go",
+      "message": "declared artifact action is absent from the attributed Git change sets",
+      "remediation": "correct the action or record the exact attributed revisions"
     },
     {
       "id": "dif-9f57bf18948c",
@@ -324163,6 +327148,15 @@
       "remediation": "add a machine-parseable ### Artifacts section"
     },
     {
+      "id": "dif-a28642c3e7ac",
+      "code": "existence",
+      "severity": "error",
+      "spec": "pose-review-evidence-packs-preserve-witnesses",
+      "path": "pose-mcp/internal/pose/review_evidence_pack_test.go",
+      "message": "declared current artifact is not tracked at the selected head",
+      "remediation": "correct the exact path or commit the artifact before closeout"
+    },
+    {
       "id": "dif-a29ed18eabc8",
       "code": "orphan",
       "severity": "warning",
@@ -324179,6 +327173,15 @@
       "change_set": "pose-mcp/go/abm-atomic-start-integration",
       "message": "passed integration evidence is bound to a different scoped provenance digest",
       "remediation": "rerun the registered validation check for this delivery scope"
+    },
+    {
+      "id": "dif-a2ad54b33e0d",
+      "code": "action-mismatch",
+      "severity": "error",
+      "spec": "pose-spec-discovery-selects-active-work",
+      "path": "pose-mcp/internal/mcpserver/pagination.go",
+      "message": "declared artifact action is absent from the attributed Git change sets",
+      "remediation": "correct the action or record the exact attributed revisions"
     },
     {
       "id": "dif-a2f320b0c145",
@@ -324284,6 +327287,15 @@
       "path": ".pose/templates/doc-audit-report.md",
       "message": "governed tracked path has no spec provenance claim",
       "remediation": "backfill an explicit claim or add an exact reviewed exclusion"
+    },
+    {
+      "id": "dif-a955bf022605",
+      "code": "action-mismatch",
+      "severity": "error",
+      "spec": "pose-spec-archive-preserves-reference-history",
+      "path": "pose-mcp/internal/scaffold/dist/POSE.md",
+      "message": "declared artifact action is absent from the attributed Git change sets",
+      "remediation": "correct the action or record the exact attributed revisions"
     },
     {
       "id": "dif-a964395312b3",
@@ -324448,6 +327460,15 @@
       "remediation": "rerun the registered validation check for this delivery scope"
     },
     {
+      "id": "dif-b00697995f47",
+      "code": "action-mismatch",
+      "severity": "error",
+      "spec": "pose-spec-archive-preserves-reference-history",
+      "path": "pose-mcp/internal/pose/review_closeout.go",
+      "message": "declared artifact action is absent from the attributed Git change sets",
+      "remediation": "correct the action or record the exact attributed revisions"
+    },
+    {
       "id": "dif-b071bcc0ab26",
       "code": "undeclared-delivery",
       "severity": "warning",
@@ -324504,6 +327525,15 @@
       "remediation": "declare a typed delivery target or narrow the attributed change set"
     },
     {
+      "id": "dif-b1df549cf949",
+      "code": "action-mismatch",
+      "severity": "error",
+      "spec": "pose-spec-catalogue-indexed-by-identity",
+      "path": ".pose/indexes/validation-matrix.json",
+      "message": "declared artifact action is absent from the attributed Git change sets",
+      "remediation": "correct the action or record the exact attributed revisions"
+    },
+    {
       "id": "dif-b2b975951bfb",
       "code": "action-mismatch",
       "severity": "error",
@@ -324548,6 +327578,15 @@
       "remediation": "backfill an explicit claim or add an exact reviewed exclusion"
     },
     {
+      "id": "dif-b5257301703f",
+      "code": "existence",
+      "severity": "error",
+      "spec": "pose-spec-discovery-selects-active-work",
+      "path": "pose-mcp/internal/pose/spec_discovery_projection_test.go",
+      "message": "declared current artifact is not tracked at the selected head",
+      "remediation": "correct the exact path or commit the artifact before closeout"
+    },
+    {
       "id": "dif-b525a7159445",
       "code": "unconsumed-capability",
       "severity": "error",
@@ -324555,6 +327594,15 @@
       "path": "capability:release-shared-sufficiency-contract",
       "message": "required current evidence is missing: integration",
       "remediation": "run registered checks with the required evidenceClass against the current provenance digest"
+    },
+    {
+      "id": "dif-b556fb1cd524",
+      "code": "action-mismatch",
+      "severity": "error",
+      "spec": "pose-review-evidence-packs-preserve-witnesses",
+      "path": "pose-mcp/internal/pose/review_dispatch.go",
+      "message": "declared artifact action is absent from the attributed Git change sets",
+      "remediation": "correct the action or record the exact attributed revisions"
     },
     {
       "id": "dif-b5a98739a772",
@@ -324728,6 +327776,33 @@
       "remediation": "no Git change sets are attributed to spec pose-residual-nature-commitment-and-effect (ensure commits carry 'POSE-Spec: pose-residual-nature-commitment-and-effect' trailer or generate report with pose report)"
     },
     {
+      "id": "dif-bf410a733102",
+      "code": "existence",
+      "severity": "error",
+      "spec": "pose-review-evidence-packs-preserve-witnesses",
+      "path": "pose-mcp/internal/pose/review_evidence_pack.go",
+      "message": "declared current artifact is not tracked at the selected head",
+      "remediation": "correct the exact path or commit the artifact before closeout"
+    },
+    {
+      "id": "dif-bf62601a7d27",
+      "code": "action-mismatch",
+      "severity": "error",
+      "spec": "pose-spec-discovery-selects-active-work",
+      "path": "pose-mcp/internal/scaffold/dist/POSE.md",
+      "message": "declared artifact action is absent from the attributed Git change sets",
+      "remediation": "correct the action or record the exact attributed revisions"
+    },
+    {
+      "id": "dif-bfb7c07e7fc9",
+      "code": "existence",
+      "severity": "error",
+      "spec": "pose-governance-ledgers-indexed-by-scope",
+      "path": "pose-mcp/internal/pose/review_ledger_index.go",
+      "message": "declared current artifact is not tracked at the selected head",
+      "remediation": "correct the exact path or commit the artifact before closeout"
+    },
+    {
       "id": "dif-c07e6bca9ed0",
       "code": "existence",
       "severity": "error",
@@ -324773,6 +327848,15 @@
       "remediation": "declare a typed delivery target or narrow the attributed change set"
     },
     {
+      "id": "dif-c3d5d3a77de9",
+      "code": "action-mismatch",
+      "severity": "error",
+      "spec": "pose-spec-archive-preserves-reference-history",
+      "path": ".gitignore",
+      "message": "declared artifact action is absent from the attributed Git change sets",
+      "remediation": "correct the action or record the exact attributed revisions"
+    },
+    {
       "id": "dif-c4c6cfbbed00",
       "code": "undeclared",
       "severity": "error",
@@ -324810,6 +327894,15 @@
       "remediation": "declare the exact action or narrow the attributed change set"
     },
     {
+      "id": "dif-c6e8b59d914c",
+      "code": "action-mismatch",
+      "severity": "error",
+      "spec": "pose-spec-archive-preserves-reference-history",
+      "path": "pose-mcp/internal/pose/federated_acceptance.go",
+      "message": "declared artifact action is absent from the attributed Git change sets",
+      "remediation": "correct the action or record the exact attributed revisions"
+    },
+    {
       "id": "dif-c727af456ea5",
       "code": "stale-evidence",
       "severity": "error",
@@ -324818,6 +327911,15 @@
       "change_set": "pose-mcp/go/abm-atomic-start-integration",
       "message": "passed integration evidence is bound to a different scoped provenance digest",
       "remediation": "rerun the registered validation check for this delivery scope"
+    },
+    {
+      "id": "dif-c73848da9ba4",
+      "code": "action-mismatch",
+      "severity": "error",
+      "spec": "pose-spec-archive-preserves-reference-history",
+      "path": "pose-mcp/internal/pose/review_bundle.go",
+      "message": "declared artifact action is absent from the attributed Git change sets",
+      "remediation": "correct the action or record the exact attributed revisions"
     },
     {
       "id": "dif-c8631fc47396",
@@ -324830,6 +327932,15 @@
       "remediation": "declare a typed delivery target or narrow the attributed change set"
     },
     {
+      "id": "dif-c86b2213df45",
+      "code": "action-mismatch",
+      "severity": "error",
+      "spec": "pose-spec-discovery-selects-active-work",
+      "path": "pose-mcp/internal/cli/specs_cmd.go",
+      "message": "declared artifact action is absent from the attributed Git change sets",
+      "remediation": "correct the action or record the exact attributed revisions"
+    },
+    {
       "id": "dif-c89879f4a85e",
       "code": "existence",
       "severity": "error",
@@ -324837,6 +327948,15 @@
       "path": ".pose/changelogs/unreleased/pose-followup-metadata-and-routing-integrity.md",
       "message": "declared current artifact is not tracked at the selected head; no release manifest archives .pose/changelogs/unreleased/pose-followup-metadata-and-routing-integrity.md",
       "remediation": "correct the exact path or commit the artifact before closeout"
+    },
+    {
+      "id": "dif-c94df6542817",
+      "code": "action-mismatch",
+      "severity": "error",
+      "spec": "pose-spec-catalogue-indexed-by-identity",
+      "path": "pose-mcp/internal/pose/closeout_review_policy.go",
+      "message": "declared artifact action is absent from the attributed Git change sets",
+      "remediation": "correct the action or record the exact attributed revisions"
     },
     {
       "id": "dif-c95f2ca1941c",
@@ -324939,6 +328059,15 @@
       "remediation": "declare a typed delivery target or narrow the attributed change set"
     },
     {
+      "id": "dif-cc1333a67611",
+      "code": "action-mismatch",
+      "severity": "error",
+      "spec": "pose-spec-archive-preserves-reference-history",
+      "path": "pose-mcp/internal/pose/followups_parse.go",
+      "message": "declared artifact action is absent from the attributed Git change sets",
+      "remediation": "correct the action or record the exact attributed revisions"
+    },
+    {
       "id": "dif-cc1d10237811",
       "code": "action-mismatch",
       "severity": "error",
@@ -324946,6 +328075,15 @@
       "path": "pose-mcp/internal/pose/followups_parse.go",
       "message": "declared artifact action is absent from the attributed Git change sets",
       "remediation": "no Git change sets are attributed to spec pose-residual-material-coverage-and-identity (ensure commits carry 'POSE-Spec: pose-residual-material-coverage-and-identity' trailer or generate report with pose report)"
+    },
+    {
+      "id": "dif-cc6c3d0511f7",
+      "code": "action-mismatch",
+      "severity": "error",
+      "spec": "pose-spec-archive-preserves-reference-history",
+      "path": "pose-mcp/internal/cli/check.go",
+      "message": "declared artifact action is absent from the attributed Git change sets",
+      "remediation": "correct the action or record the exact attributed revisions"
     },
     {
       "id": "dif-cd3498609749",
@@ -324956,14 +328094,6 @@
       "change_set": "cs-a3a7991407a9",
       "message": "changed delivery root pose-mcp/internal/mcpserver has no delivery declaration",
       "remediation": "declare a typed delivery target or narrow the attributed change set"
-    },
-    {
-      "id": "dif-cd685e4fbcf6",
-      "code": "orphan",
-      "severity": "warning",
-      "path": "pose-mcp/internal/cli/semantic_suggest.go",
-      "message": "governed tracked path has no spec provenance claim",
-      "remediation": "backfill an explicit claim or add an exact reviewed exclusion"
     },
     {
       "id": "dif-cdf3f338ea59",
@@ -325075,6 +328205,15 @@
       "remediation": "correct the exact path or commit the artifact before closeout"
     },
     {
+      "id": "dif-d66b39dfd754",
+      "code": "action-mismatch",
+      "severity": "error",
+      "spec": "pose-spec-catalogue-indexed-by-identity",
+      "path": "pose-mcp/internal/pose/spec_catalogue_test.go",
+      "message": "declared artifact action is absent from the attributed Git change sets",
+      "remediation": "correct the action or record the exact attributed revisions"
+    },
+    {
       "id": "dif-d6a26ecb1763",
       "code": "action-mismatch",
       "severity": "error",
@@ -325100,6 +328239,15 @@
       "path": "pose-mcp/internal/pose/release_lifecycle_test.go",
       "message": "declared artifact action is absent from the attributed Git change sets",
       "remediation": "no Git change sets are attributed to spec pose-release-publication-evidence-replay (ensure commits carry 'POSE-Spec: pose-release-publication-evidence-replay' trailer or generate report with pose report)"
+    },
+    {
+      "id": "dif-d7482cf50b8f",
+      "code": "action-mismatch",
+      "severity": "error",
+      "spec": "pose-spec-discovery-selects-active-work",
+      "path": "docs-site/docs/cli.md",
+      "message": "declared artifact action is absent from the attributed Git change sets",
+      "remediation": "correct the action or record the exact attributed revisions"
     },
     {
       "id": "dif-d753f7187a0c",
@@ -325128,6 +328276,15 @@
       "change_set": "pose-mcp/go/abm-atomic-start-integration",
       "message": "passed integration evidence is bound to a different scoped provenance digest",
       "remediation": "rerun the registered validation check for this delivery scope"
+    },
+    {
+      "id": "dif-d9286ce5ed5f",
+      "code": "action-mismatch",
+      "severity": "error",
+      "spec": "pose-governance-ledgers-indexed-by-scope",
+      "path": "pose-mcp/internal/pose/review_ledger_index_test.go",
+      "message": "declared artifact action is absent from the attributed Git change sets",
+      "remediation": "correct the action or record the exact attributed revisions"
     },
     {
       "id": "dif-d9363fc1d874",
@@ -325231,6 +328388,15 @@
       "remediation": "backfill an explicit claim or add an exact reviewed exclusion"
     },
     {
+      "id": "dif-dd2f83fc26fb",
+      "code": "action-mismatch",
+      "severity": "error",
+      "spec": "pose-spec-catalogue-indexed-by-identity",
+      "path": "pose-mcp/internal/pose/federated_acceptance.go",
+      "message": "declared artifact action is absent from the attributed Git change sets",
+      "remediation": "correct the action or record the exact attributed revisions"
+    },
+    {
       "id": "dif-de64ae0762a7",
       "code": "orphan",
       "severity": "warning",
@@ -325272,6 +328438,15 @@
       "spec": "pose-review-run-reaping-beyond-linux",
       "message": "spec has no structured Artifacts section",
       "remediation": "add a machine-parseable ### Artifacts section"
+    },
+    {
+      "id": "dif-e1a8cd2cbf4a",
+      "code": "existence",
+      "severity": "error",
+      "spec": "pose-spec-archive-preserves-reference-history",
+      "path": "pose-mcp/internal/cli/spec_archive.go",
+      "message": "declared current artifact is not tracked at the selected head",
+      "remediation": "correct the exact path or commit the artifact before closeout"
     },
     {
       "id": "dif-e1de9008bcb6",
@@ -325318,6 +328493,33 @@
       "path": "pose-mcp/internal/pose/release_selection_exclusivity_test.go",
       "message": "declared artifact action is absent from the attributed Git change sets",
       "remediation": "no Git change sets are attributed to spec pose-release-scope-selection-and-exclusivity (ensure commits carry 'POSE-Spec: pose-release-scope-selection-and-exclusivity' trailer or generate report with pose report)"
+    },
+    {
+      "id": "dif-e29071f5e1e1",
+      "code": "action-mismatch",
+      "severity": "error",
+      "spec": "pose-review-evidence-packs-preserve-witnesses",
+      "path": "pose-mcp/internal/pose/review_bundle.go",
+      "message": "declared artifact action is absent from the attributed Git change sets",
+      "remediation": "correct the action or record the exact attributed revisions"
+    },
+    {
+      "id": "dif-e4b396dbeeb2",
+      "code": "action-mismatch",
+      "severity": "error",
+      "spec": "pose-spec-discovery-selects-active-work",
+      "path": "pose-mcp/internal/pose/roadmaps.go",
+      "message": "declared artifact action is absent from the attributed Git change sets",
+      "remediation": "correct the action or record the exact attributed revisions"
+    },
+    {
+      "id": "dif-e4deb75236e5",
+      "code": "existence",
+      "severity": "error",
+      "spec": "pose-spec-archive-preserves-reference-history",
+      "path": "pose-mcp/internal/pose/spec_archive_test.go",
+      "message": "declared current artifact is not tracked at the selected head",
+      "remediation": "correct the exact path or commit the artifact before closeout"
     },
     {
       "id": "dif-e50790ebb7a9",
@@ -325412,6 +328614,15 @@
       "remediation": "no Git change sets are attributed to spec pose-proportional-next-action (ensure commits carry 'POSE-Spec: pose-proportional-next-action' trailer or generate report with pose report)"
     },
     {
+      "id": "dif-e944ce8af958",
+      "code": "action-mismatch",
+      "severity": "error",
+      "spec": "pose-governance-ledgers-indexed-by-scope",
+      "path": "pose-mcp/internal/pose/review_ledger_index.go",
+      "message": "declared artifact action is absent from the attributed Git change sets",
+      "remediation": "correct the action or record the exact attributed revisions"
+    },
+    {
       "id": "dif-e9489433ff6d",
       "code": "undeclared-delivery",
       "severity": "error",
@@ -325500,6 +328711,15 @@
       "remediation": "correct the exact path or commit the artifact before closeout"
     },
     {
+      "id": "dif-ed2c2228f93d",
+      "code": "action-mismatch",
+      "severity": "error",
+      "spec": "pose-review-evidence-packs-preserve-witnesses",
+      "path": "pose-mcp/internal/pose/review_evidence_pack_test.go",
+      "message": "declared artifact action is absent from the attributed Git change sets",
+      "remediation": "correct the action or record the exact attributed revisions"
+    },
+    {
       "id": "dif-ed34de61651f",
       "code": "action-mismatch",
       "severity": "error",
@@ -325515,6 +328735,15 @@
       "spec": "pose-localization-docs-contract",
       "message": "spec has no structured Artifacts section",
       "remediation": "add a machine-parseable ### Artifacts section"
+    },
+    {
+      "id": "dif-ed8f7061be18",
+      "code": "action-mismatch",
+      "severity": "error",
+      "spec": "pose-spec-archive-preserves-reference-history",
+      "path": "pose-mcp/internal/pose/spec_archive_test.go",
+      "message": "declared artifact action is absent from the attributed Git change sets",
+      "remediation": "correct the action or record the exact attributed revisions"
     },
     {
       "id": "dif-edd603317832",
@@ -325544,6 +328773,15 @@
       "remediation": "correct the exact path or commit the artifact before closeout"
     },
     {
+      "id": "dif-f044df8e2ebd",
+      "code": "action-mismatch",
+      "severity": "error",
+      "spec": "pose-spec-archive-preserves-reference-history",
+      "path": "pose-mcp/internal/cli/historycheck.go",
+      "message": "declared artifact action is absent from the attributed Git change sets",
+      "remediation": "correct the action or record the exact attributed revisions"
+    },
+    {
       "id": "dif-f0cdbaa84a6c",
       "code": "retroactive-attribution",
       "severity": "info",
@@ -325552,6 +328790,15 @@
       "change_set": "cs-ba9770e7c824",
       "message": "historical attribution signed by human:oseias (SHA256:E4BlxtexLxWA+LN47tL2OBrw59R3aPXUfI9tDlvK0M0), witness 80b49143698e7a4d175456448bad10c6cf9bd993: Published change 80b49143698e (fix: the resident memo key holds the effective Git configuration; the ADR is accepted for the delivered scope) is within the attributed range and accounts for the observed path.",
       "remediation": "see .pose/policy/artifact-attributions.json"
+    },
+    {
+      "id": "dif-f0e8fee6307e",
+      "code": "action-mismatch",
+      "severity": "error",
+      "spec": "pose-spec-archive-preserves-reference-history",
+      "path": ".pose/indexes/validation-matrix.json",
+      "message": "declared artifact action is absent from the attributed Git change sets",
+      "remediation": "correct the action or record the exact attributed revisions"
     },
     {
       "id": "dif-f11e1732bf9c",
@@ -325742,6 +328989,15 @@
       "remediation": "backfill an explicit claim or add an exact reviewed exclusion"
     },
     {
+      "id": "dif-f6db040cf124",
+      "code": "action-mismatch",
+      "severity": "error",
+      "spec": "pose-review-evidence-packs-preserve-witnesses",
+      "path": "pose-mcp/internal/cli/review_evidence_pack.go",
+      "message": "declared artifact action is absent from the attributed Git change sets",
+      "remediation": "correct the action or record the exact attributed revisions"
+    },
+    {
       "id": "dif-f7432d460cc7",
       "code": "undeclared-delivery",
       "severity": "warning",
@@ -325822,6 +329078,24 @@
       "remediation": "add a machine-parseable ### Artifacts section"
     },
     {
+      "id": "dif-fd2cc26a58aa",
+      "code": "action-mismatch",
+      "severity": "error",
+      "spec": "pose-spec-catalogue-indexed-by-identity",
+      "path": "pose-mcp/internal/pose/index_generation.go",
+      "message": "declared artifact action is absent from the attributed Git change sets",
+      "remediation": "correct the action or record the exact attributed revisions"
+    },
+    {
+      "id": "dif-fd451ffabe99",
+      "code": "action-mismatch",
+      "severity": "error",
+      "spec": "pose-spec-archive-preserves-reference-history",
+      "path": "locales/pt-BR/POSE.md",
+      "message": "declared artifact action is absent from the attributed Git change sets",
+      "remediation": "correct the action or record the exact attributed revisions"
+    },
+    {
       "id": "dif-fe2f88fcd3e6",
       "code": "undeclared-delivery",
       "severity": "warning",
@@ -325830,6 +329104,15 @@
       "change_set": "cs-a3a7991407a9",
       "message": "changed delivery root pose-mcp/internal/cli has no delivery declaration",
       "remediation": "declare a typed delivery target or narrow the attributed change set"
+    },
+    {
+      "id": "dif-fe33ff6caa9f",
+      "code": "action-mismatch",
+      "severity": "error",
+      "spec": "pose-spec-archive-preserves-reference-history",
+      "path": "pose-mcp/internal/pose/delivery_integrity.go",
+      "message": "declared artifact action is absent from the attributed Git change sets",
+      "remediation": "correct the action or record the exact attributed revisions"
     },
     {
       "id": "dif-fed9ce6d491e",
