@@ -182,17 +182,29 @@ func seedModuleMetadataFromDiscoveryIn(files posemodel.Files, target string, log
 	if err != nil {
 		return // no module-metadata.json to merge into (e.g. --skip-mcp-only fixtures)
 	}
+	// Each existing entry and the defaults are kept as the JSON they were
+	// read as, so the typed fields the engine documents (`dependsOn`,
+	// `selfContained`) and the hand-written order survive the rewrite; a
+	// map of strings refused the document and the step was never evaluated
+	// (spec pose-module-metadata-typed-fields-keep-string-readers, R2).
 	var doc struct {
-		SchemaVersion int                          `json:"schemaVersion"`
-		Defaults      map[string]string            `json:"defaults"`
-		Modules       map[string]map[string]string `json:"modules"`
+		SchemaVersion int                        `json:"schemaVersion"`
+		Defaults      json.RawMessage            `json:"defaults"`
+		Modules       map[string]json.RawMessage `json:"modules"`
 	}
 	if err := json.Unmarshal(raw, &doc); err != nil {
 		updatePhaseFailure(files, log, "module metadata discovery", err)
 		return // preserve a malformed instance file, but do not claim it was evaluated
 	}
+	if _, _, err := posemodel.DecodeModuleMetadataStrings(raw); err != nil {
+		updatePhaseFailure(files, log, "module metadata discovery", err)
+		return // a module that is not an object is malformed, as it was
+	}
+	if doc.Defaults == nil {
+		doc.Defaults = json.RawMessage("null")
+	}
 	if doc.Modules == nil {
-		doc.Modules = map[string]map[string]string{}
+		doc.Modules = map[string]json.RawMessage{}
 	}
 	discovered, err := discoverValidationModulesIn(files, target)
 	if err != nil {
@@ -210,7 +222,7 @@ func seedModuleMetadataFromDiscoveryIn(files posemodel.Files, target string, log
 	// avoid mistaking genuinely stale entries for root aliases (spec
 	// pose-discovery-gitignore-and-root-alias-fix).
 	rootAlreadyAliased := false
-	if rootAlias := filepath.Base(target); doc.Modules[rootAlias] != nil {
+	if rootAlias := filepath.Base(target); doc.Modules[rootAlias] != nil && string(doc.Modules[rootAlias]) != "null" {
 		if _, err := files.Stat(filepath.Join(target, rootAlias)); err != nil {
 			rootAlreadyAliased = true
 		}
@@ -224,11 +236,15 @@ func seedModuleMetadataFromDiscoveryIn(files posemodel.Files, target string, log
 		if m.Rel == "." && rootAlreadyAliased {
 			continue
 		}
-		doc.Modules[m.Rel] = map[string]string{
+		entry, err := json.Marshal(map[string]string{
 			"criticality":       "medium",
 			"domain":            m.Stack,
 			"validationProfile": "baseline",
+		})
+		if err != nil {
+			return
 		}
+		doc.Modules[m.Rel] = entry
 		added = append(added, m.Rel)
 	}
 	if len(added) == 0 {

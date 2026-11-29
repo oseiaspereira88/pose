@@ -553,13 +553,11 @@ func (s Store) componentMetadata(componentPath string) map[string]string {
 	if err != nil {
 		return result
 	}
-	var document struct {
-		Modules map[string]map[string]string `json:"modules"`
-	}
-	if json.Unmarshal(raw, &document) != nil {
+	_, modules, err := DecodeModuleMetadataStrings(raw)
+	if err != nil {
 		return result
 	}
-	for path, values := range document.Modules {
+	for path, values := range modules {
 		resolved, ok := resolveDeclaredModulePath(s.Root, path)
 		if !ok || filepath.ToSlash(resolved) != filepath.ToSlash(componentPath) {
 			continue

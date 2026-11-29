@@ -568,9 +568,11 @@ func runDoctorDiagnostics(locale cliLocale) (root string, findings []doctorFindi
 	// (Decision 1), so this only ever recommends by name.
 	if raw, err := os.ReadFile(filepath.Join(root, ".pose", "indexes", "module-metadata.json")); err == nil {
 		var doc struct {
-			Modules map[string]map[string]string `json:"modules"`
+			Modules map[string]map[string]string
 		}
-		if json.Unmarshal(raw, &doc) == nil {
+		var decodeErr error
+		_, doc.Modules, decodeErr = posemodel.DecodeModuleMetadataStrings(raw)
+		if decodeErr == nil {
 			var recommend []string
 			paths := make([]string, 0, len(doc.Modules))
 			for p := range doc.Modules {

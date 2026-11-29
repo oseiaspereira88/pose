@@ -126,11 +126,12 @@ func LoadDeliveryPolicyIn(files Files, root string) (DeliveryPolicy, error) {
 	if err := json.Unmarshal(raw, &policy); err != nil || policy.SchemaVersion != DeliveryIntegritySchemaVersion {
 		return DeliveryPolicy{}, fmt.Errorf("pose: invalid delivery policy")
 	}
-	var metadata struct {
-		Modules map[string]map[string]string `json:"modules"`
-	}
-	if metadataRaw, readErr := files.ReadFile(filepath.Join(root, ".pose", "indexes", "module-metadata.json")); readErr == nil && json.Unmarshal(metadataRaw, &metadata) == nil {
-		for module, values := range metadata.Modules {
+	if metadataRaw, readErr := files.ReadFile(filepath.Join(root, ".pose", "indexes", "module-metadata.json")); readErr == nil {
+		_, modules, decodeErr := DecodeModuleMetadataStrings(metadataRaw)
+		if decodeErr != nil {
+			modules = nil
+		}
+		for module, values := range modules {
 			if values["deliveryRole"] == "" || values["entrypoints"] == "" {
 				continue
 			}

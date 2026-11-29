@@ -1,7 +1,6 @@
 package cli
 
 import (
-	"encoding/json"
 	"errors"
 	"github.com/harne8/pose-mcp/internal/cli/cliout"
 	"io"
@@ -147,20 +146,11 @@ func loadModuleMetadataIn(files posepkg.Files, root string) (map[string]string, 
 	if e != nil {
 		return map[string]string{}, map[string]map[string]string{}
 	}
-	var payload struct {
-		Defaults map[string]string            `json:"defaults"`
-		Modules  map[string]map[string]string `json:"modules"`
-	}
-	if json.Unmarshal(raw, &payload) != nil {
+	defaults, modules, err := posepkg.DecodeModuleMetadataStrings(raw)
+	if err != nil {
 		return map[string]string{}, map[string]map[string]string{}
 	}
-	if payload.Defaults == nil {
-		payload.Defaults = map[string]string{}
-	}
-	if payload.Modules == nil {
-		payload.Modules = map[string]map[string]string{}
-	}
-	return payload.Defaults, payload.Modules
+	return defaults, modules
 }
 
 // loadModuleMetadata reads and writes the filesystem directly; loadModuleMetadataIn takes the
