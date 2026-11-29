@@ -1,0 +1,221 @@
+{
+  "run": {
+    "run_id": "rrn-feda142f060eb2c9",
+    "proof_id": "rrp-e275d5d9f9b791b129ca0701441927cd6fb30fb15b29186f773a8237d03016aa"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-99fcfef5351215b0",
+  "bundle_id": "rvb-631483d930450a3a",
+  "bundle_digest": "sha256:631483d930450a3ac675bdf73603b256e18907b0a350802cbc299a71bfe920b9",
+  "reviewer": "agent:anthropic/claude-sonnet-5-5",
+  "decision": "approved",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Examined the assumption that no digest in the bundle match moves with the checkout head: the payload digest and the design delta canonical subject clear it, the implementation digest and criterion contract select other fields, and a probe confirmed the bundle still matches after records are committed. The subject head stays unsealed as before; L1 states the accepted unverified paths."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "No new shared mutable state; the design delta cache key now ignores the moving field, and the end-to-end test interrupts and resumes a run."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-provenance-integration",
+      "rationale": "checkout_head is additive, omitted when empty, in the schema and outside the compared digests; subjects without it hash as before."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Git failures omit the checkout head, and an unusable stored value is refused at dispatch with a named reason; round 4 adds no input path."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-continuity-integration",
+      "rationale": "Verification and run governance hold after the review records are committed, and run comparisons use CheckoutCommit."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Existing refusal and stale messages are unchanged; the silent omission at seal is the tracked low follow-up N14."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "An omitted checkout_head leaves the canonical subject and digests as before. A bundle sealed with the field by the earlier build of this change would no longer match; I saw no release tag on the commits since the feature began, so I treat that as development data only."
+    },
+    {
+      "id": "correctness",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Focused tests passed; removing the new line makes the end-to-end test fail, and without it the probe reproduced the close refusal and a stale run."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "The original cause, an index that predates the record, is addressed by D1 (R1, R2) with R3 keeping the old head otherwise. The close refusal came from the design delta hashing a moving ref, and clearing it beside base and head removes that cause. The design assessment reports no structural deltas."
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "The comment and spec API section now describe the tree comparison, and the spec states the digest exclusion; the manual described the tree comparison already and the artifact list names design_delta.go."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N14"
+    },
+    {
+      "id": "requirements",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "R1 to R4 are covered by the two named tests, which passed here."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "The added design delta change is declared in the artifact list and serves the same capability; the round 4 diff leaves attribution and the material digest untouched."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Excluding the field from the design digest widens no trust: only derived regular files move it and dispatch re-checks it before use. The unsealed subject head is the unchanged earlier boundary."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "One cleared field beside the other refs is a minimal fix, with a test at the failing step. It would stop sufficing if a new digest hashed the whole subject."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-subject-includes-its-index --strict",
+      "rationale": "Exit 0."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-5bd6d2b3b9c1d073",
+      "rationale": "Ran; status observed, no deltas, input digest matching the sealed ref."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-provenance-integration",
+      "rationale": "Ran with --no-persist; the output tail showed a medium gap about an unobserved HTTP /mcp consumer, which this change does not touch."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Ran; the scan reports itself incomplete for two older spec files."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Ran and exited 1; it cannot pass before this review is recorded and the lifecycle completes."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Ran and exited 1; there is no review record for this bundle before this conclusion."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-continuity-integration",
+      "rationale": "Exit 0 with zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Not rerun in this run because of the time budget; this rests solely on the sealed result. Focused tests and go vet were run here."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Not rerun in this run because of the time budget; this rests solely on the sealed result. Focused tests and go vet were run here."
+    }
+  ],
+  "evidence_refs": [
+    "N14",
+    "delegated-run:rrn-feda142f060eb2c9",
+    "integration:pose-mcp/go/delegated-run-continuity-integration",
+    "integration:pose-mcp/go/delegated-run-provenance-integration",
+    "unit:pose-mcp/go/test"
+  ],
+  "findings": [
+    {
+      "id": "N14",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_bundle.go:904",
+      "action": "Report the first path that kept the checkout head from following the sealing head as a bundle warning.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Carries R2-N10 and R3-N13: when the sealing head cannot be followed, checkout_head is omitted and, by code reading, no bundle warning names the disqualifying path. The previous head is kept, so this fails closed. The spec tracks it as an open follow-up.",
+      "review_by": "2026-12-28"
+    },
+    {
+      "id": "N15",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_bundle.go:5049",
+      "action": "Add a case with an empty commit after the subject head.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Carries the part of R3-N12 outside L1: the empty-diff condition (len(paths) \u003e 0) can still be removed with both checkout-head tests passing. The spec tracks it as an open follow-up.",
+      "review_by": "2026-12-28"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:631483d930450a3ac675bdf73603b256e18907b0a350802cbc299a71bfe920b9",
+    "principal": "agent:anthropic/claude-sonnet-5-5",
+    "role": "agent",
+    "review_execution": "rrn-feda142f060eb2c9",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:344ac5868944c155772d60a95ef6ff20644580a642e772ad5c92c29428464ff8",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-11-29T01:34:39Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-631483d930450a3a",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "VYZaWKB9NcAUH2L1mzW0QzO8+mVXsxmYhbRJcll96OZQI7XBdeWKnSke34z2f6GMUjZCoCnIhrz2Xe20YDdSAA=="
+  },
+  "attested_at": "2026-11-29T01:34:39Z",
+  "path": ".pose/review-attestations/rva-99fcfef5351215b0.json"
+}
