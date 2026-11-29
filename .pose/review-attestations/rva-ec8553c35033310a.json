@@ -1,0 +1,257 @@
+{
+  "run": {
+    "run_id": "rrn-4a8932e748516dda",
+    "proof_id": "rrp-b41e3f56b59edca0521f112a5a8976625d0835be1f1ee4c87789d93db0768561"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-ec8553c35033310a",
+  "bundle_id": "rvb-4350951814df2145",
+  "bundle_digest": "sha256:4350951814df2145163d2b6a15c29db3292bec00bc3690936c2fc0148cead742",
+  "reviewer": "agent:anthropic/claude-sonnet-5-5",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "R2 context plumbing and no-op hooks unchanged since round 1; go test -race on the four R2 tests passed."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-continuity-integration",
+      "rationale": "Exported signatures are kept; the plans' Context variants wrap them. ParseAcceptedLimits keeps its signature; its behaviour defects are N1 and N2."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N2"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-continuity-integration",
+      "rationale": "The plan sealing and lint-spec consumers compile and their focused tests pass; vet passed. The ADR gate failure is N3."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "N5"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "N2"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "finding",
+      "evidence": "N1",
+      "mappings": [
+        {
+          "delta": "SD-db6992a9",
+          "basis": "D3",
+          "disposition": "mapped",
+          "rationale": "D3 causes the ADR: the section is read from a CommonMark tree after round 1 showed the line-based fixes opening new variants. The tree does not decide comment visibility inside raw HTML, which is N1."
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "N4"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N3"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-623daf5c721ae65a",
+      "rationale": "The round 2 change is confined to the accepted-limits reader, its tests, the ADR and the spec, all under R3 and D3 and listed in the artifacts; no non-goal is reopened."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-623daf5c721ae65a",
+      "rationale": "Compared with further line-based patches and with refusing any section near a comment or fence (ADR alternatives): reusing goldmark, already imported by the engine, is proportionate and adds no dependency. It stays valid only if raw HTML comment state is also tracked (N1)."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-residuals-after-2026-11-28 --strict",
+      "rationale": "Exit 0; the output tail shows orphan-provenance warnings."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-623daf5c721ae65a",
+      "rationale": "Rerun, exit 0, same input digest, one governance-contract delta."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-continuity-integration",
+      "rationale": "Rerun, exit 0; unobserved-consumer HTTP gaps are unrelated to this change."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Exit 0; the scan reports itself incomplete for two unreadable older specs."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "evidence": "command:pose closeout-check spec:pose-residuals-after-2026-11-28",
+      "rationale": "Needs the completed review; run now it exits 1: no approval, status not done, and it reports no sealed bundle for the current inputs."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "evidence": "command:pose review-check spec:pose-residuals-after-2026-11-28",
+      "rationale": "Needs the attestation; run now it exits 1 and reports no sealed bundle for the current inputs."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-continuity-integration",
+      "rationale": "Rerun, exit 0, no findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Not rerun here under the time budget; relies on the sealed validation evidence."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Not rerun here under the time budget; relies on the sealed validation evidence."
+    }
+  ],
+  "evidence_refs": [
+    "N1",
+    "N2",
+    "N3",
+    "N4",
+    "N5",
+    "delegated-run:rrn-4a8932e748516dda",
+    "integration:pose-mcp/go/delegated-run-continuity-integration",
+    "structure:design-623daf5c721ae65a",
+    "unit:pose-mcp/go/test"
+  ],
+  "findings": [
+    {
+      "id": "N1",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/pose/accepted_limits.go:112",
+      "action": "A limits section hidden by an unterminated HTML comment is sealed with no problem. The unterminated check covers only a type-2 HTML block that holds no '--\u003e' at all, so it misses a comment reopened after a closed one and a comment opened inside another raw HTML block. Reproduced, each sealing 1 limit with no problem: '\u003c!-- a --\u003e \u003c!--' then the section; '\u003c!--\\nnote\\n--\u003e \u003c!--' then the section; '\u003cpre\u003ex\u003c/pre\u003e \u003c!--' then the section; '\u003cdiv\u003e\u003c!--', blank line, the section; '\u003cdiv\u003e\\n\u003c!--\\n\u003c/div\u003e', blank line, the section; '\u003c!-- a --\u003e \u003c!--', section, '### Next', '\u003c!-- b --\u003e'. goldmark's HTML output passes the open '\u003c!--' through, so the following h3 and list are inside a comment. The 59eba13e reader sealed 0 in the six cases (it reported the unterminated comment in those never closed). Contradicts D3, the code comment and POSE.md: what Markdown hides in a comment is never a limit.",
+      "disposition": "open"
+    },
+    {
+      "id": "N2",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/accepted_limits.go:138",
+      "action": "The section is no longer fail-closed against a heading that cuts a limit. A setext underline turns a following unindented line into a heading ('- L1: ...', blank, 'except on Windows where it is common', '---'), and an empty ATX heading indented one space (' ###') has no source line, so its indentation reads as 0. Both end the section and seal L1 without the text after it, with no problem; 59eba13e reported both and left L1 unsealed. D3 and the ADR say the reading inside the section stays fail-closed, and neither changed answer is listed.",
+      "disposition": "open"
+    },
+    {
+      "id": "N3",
+      "severity": "medium",
+      "evidence": "file:.pose/adr/2026-11-29-accepted-limits-are-read-with-a-commonmark-parser.md:1",
+      "action": "The new ADR cites this spec and does not name its accepted limit L1, so the engine's own gate now fails for the scope: 'pose lint-spec pose-residuals-after-2026-11-28 --ready-check' exits 1 with 'DoR: accepted limit L1 is not named by the ADR that cites pose-residuals-after-2026-11-28'.",
+      "disposition": "open"
+    },
+    {
+      "id": "N4",
+      "severity": "low",
+      "evidence": "file:POSE.md:1078",
+      "action": "Update POSE.md, its scaffold copies and the ADR to the reader's behaviour, or make the reader refuse raw HTML as the ADR says.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Docs do not match the new reader. POSE.md and its scaffold copies (dist/POSE.md:1065, pt-BR:1075) still say an unterminated comment anywhere refuses every limit, but an inline opener with no closer is now text and the limits are sealed (D3). The ADR (line 35) says any raw HTML in the section refuses it, but '- L1: A \u003cspan hidden\u003ex y\u003c/span\u003e gap. Accepted because it is rare.' is sealed with no problem.",
+      "review_by": "2026-12-29"
+    },
+    {
+      "id": "N5",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/accepted_limits.go:127",
+      "action": "Apply the hidden-heading check to comment text only, and quote the offending source line for blocks without content lines.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Misleading diagnostics. A \u003cpre\u003e example holding the heading line, followed by a well-formed section, refuses every limit with 'shares its line with an HTML comment' although there is no comment (59eba13e sealed the limit). A thematic break, empty item or empty fence in the section is reported with an empty quoted line (markdownSourceLine returns '' for a block with no lines).",
+      "review_by": "2026-12-29"
+    },
+    {
+      "id": "N6",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/accepted_limits.go:137",
+      "action": "Report a nested heading that reads as the section's heading.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Only top-level headings are read, so an '### Accepted limits' heading indented under a list item, which Markdown shows, yields no limit and no problem; 59eba13e sealed it. It fails closed but silently.",
+      "review_by": "2026-12-29"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:4350951814df2145163d2b6a15c29db3292bec00bc3690936c2fc0148cead742",
+    "principal": "agent:anthropic/claude-sonnet-5-5",
+    "role": "agent",
+    "review_execution": "rrn-4a8932e748516dda",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:344ac5868944c155772d60a95ef6ff20644580a642e772ad5c92c29428464ff8",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-11-29T15:16:01Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-4350951814df2145",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "YGRFCYDbG+pkqycpWBlozG+XtWPvJOdGAsV66IB7IdzFGdY4G9l1CjtcgbleMqvuMIopVdvlDyIWOsPgcSOmCg=="
+  },
+  "attested_at": "2026-11-29T15:16:01Z",
+  "path": ".pose/review-attestations/rva-ec8553c35033310a.json"
+}
