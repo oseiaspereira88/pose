@@ -41,5 +41,33 @@ func TestAcceptedLimitsMarkdownEdges(t *testing.T) {
 	}
 	// N7 of the origin: a code span continued over lines shows a comment
 	// opener inside it as text.
-	sealed("a code span over two lines", "Text `code\n<!-- shown` text.\n\n### Accepted limits\n"+limit+"\n### Next\nAfter --> it.\n")
+	sealed("a code span over two lines", "Text `code\nmore <!-- shown` text.\n\n### Accepted limits\n"+limit+"\n### Next\nAfter --> it.\n")
+	// Round 1 of this spec, N1: a line that opens with a comment opener is a
+	// comment block, whatever backtick came before; the section it holds is
+	// hidden and never sealed, also after a heading or a fence holding a
+	// backtick.
+	for name, before := range map[string]string{"a stray backtick": "Stray ` backtick.\n", "a heading with a backtick": "### A ` heading\n", "a fence with a backtick": "~~~\n`\n~~~\n"} {
+		if limits, _ := ParseAcceptedLimits(before + "<!--\n### Accepted limits\n" + limit + "### Next\n`\n-->\n"); len(limits) != 0 {
+			t.Fatalf("%s: a section inside a comment was sealed: %+v", name, limits)
+		}
+	}
+	// N2: a fence nested in a list item ends with the item; a thematic break
+	// is no list item.
+	sealed("a nested fence ended by its item", "- item\n\n    ```\n    code\n\n### Accepted limits\n"+limit)
+	for name, body := range map[string]string{
+		"a nested fence holding the section": "- item\n\n    ```\n\n    Outro.\n\n```\n### Accepted limits\n" + limit + "### Next\n```\n",
+		"a thematic break before a fence":    "* * *\n\n    ```\n\n```\n### Accepted limits\n" + limit + "### Next\n```\n",
+	} {
+		if limits, _ := ParseAcceptedLimits(body); len(limits) != 0 {
+			t.Fatalf("%s: a section shown only as code was sealed: %+v", name, limits)
+		}
+	}
+	// N3: a heading that opens with the section's first word and holds a
+	// closed comment is another heading.
+	sealed("another heading with a comment", "### Accepted risks <!-- hint -->\nProse.\n\n### Accepted limits\n"+limit)
+	sealed("a pt-BR heading with a comment", "## Limites conhecidos <!-- x -->\nProse.\n\n### Accepted limits\n"+limit)
+	// N4: a closer indented four columns does not close a top-level fence.
+	if limits, _ := ParseAcceptedLimits("```\n    ```\n### Accepted limits\n" + limit + "### Next\n```\n"); len(limits) != 0 {
+		t.Fatalf("an indented closer closed a fence: %+v", limits)
+	}
 }

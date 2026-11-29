@@ -18,8 +18,15 @@ func TestAcceptedLimitsResiduals(t *testing.T) {
 	if limits, problems := ParseAcceptedLimits("A span ``a ` <!-- b`` is code.\n\n### Accepted limits\n" + limit); len(problems) != 0 || len(limits) != 1 {
 		t.Fatalf("R2: a double-backtick span: %+v %v", limits, problems)
 	}
-	if _, problems := ParseAcceptedLimits("A stray ` backtick, then <!-- an open comment\n\n### Accepted limits\n" + limit); !strings.Contains(strings.Join(problems, ";"), "unterminated") {
-		t.Fatalf("R2: a stray backtick hid an open comment: %v", problems)
+	// A comment opener inside a paragraph that no closer follows is text in
+	// Markdown, so the section after it is shown and sealed (spec
+	// pose-residuals-after-2026-11-28 D3); one opening a line is a comment
+	// block and hides the rest.
+	if limits, problems := ParseAcceptedLimits("A stray ` backtick, then <!-- an open comment\n\n### Accepted limits\n" + limit); len(problems) != 0 || len(limits) != 1 {
+		t.Fatalf("R2: an inline opener without a closer: %+v %v", limits, problems)
+	}
+	if _, problems := ParseAcceptedLimits("A stray ` backtick, then\n<!-- an open comment\n\n### Accepted limits\n" + limit); !strings.Contains(strings.Join(problems, ";"), "unterminated") {
+		t.Fatalf("R2: an open comment block: %v", problems)
 	}
 	if limits, problems := ParseAcceptedLimits("Example:\n\n    ```\n    code\n\n### Accepted limits\n" + limit); len(problems) != 0 || len(limits) != 1 {
 		t.Fatalf("R3: indented code opened a fence: %+v %v", limits, problems)

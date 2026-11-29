@@ -12,6 +12,10 @@ import (
 	"fmt"
 	"regexp"
 	"strings"
+
+	"github.com/yuin/goldmark"
+	"github.com/yuin/goldmark/ast"
+	"github.com/yuin/goldmark/text"
 )
 
 // ReviewAcceptedLimit is one declared residual limit.
@@ -22,8 +26,6 @@ type ReviewAcceptedLimit struct {
 	// than one; the id is then qualified as <spec>#L<N> (review round 1, N1).
 	Spec string `json:"spec,omitempty"`
 }
-
-var acceptedLimitRE = regexp.MustCompile(`^[-*+]\s+(L[1-9][0-9]*):\s+(.+)$`)
 
 // acceptedLimitMarkerRE finds the marker where a sentence opens, after the
 // assumption: "<assumption>. Accepted because <reason>." A marker inside a
@@ -55,22 +57,24 @@ func hasAcceptedLimitReason(text string) bool {
 // read as written: a bullet that is not `- L<N>: ...`, a repeated id, or a
 // limit that does not say why it is accepted ("Accepted because ..." or
 // "Aceito porque ...").
+//
+// The body is read with a CommonMark parser, as association links are (ADR
+// 2026-11-14-governance-association-links-are-read-with-a-commonmark-parser;
+// spec pose-residuals-after-2026-11-28 D3): what Markdown hides in a comment,
+// a code block or a code span is never a limit, and the section is the one a
+// reader sees. Inside the section the reading stays fail-closed (review
+// rounds 8 to 10 of pose-review-declared-threat-model): it holds only limits,
+// each one bullet item whose wrapped lines are indented deeper than its
+// marker; any other block (prose, a lazy continuation, a nested list, a code
+// block, another kind of item) is reported and the limit it belongs to or
+// follows is not sealed, and any comment marker refuses the whole section.
 func ParseAcceptedLimits(body string) ([]ReviewAcceptedLimit, []string) {
+	src := []byte(body)
+	doc := goldmark.New().Parser().Parse(text.NewReader(src))
 	var limits []ReviewAcceptedLimit
 	var problems []string
-	in := false
-	seen := map[string]bool{}
-	// The section is read fail-closed (review rounds 8 to 10): it holds only
-	// limits, each one list item whose wrapped lines are indented deeper than
-	// its marker (also after a blank line). Any other line in the section
-	// (prose, a lazy unindented continuation, a nested list, a fence, another
-	// kind of item) is reported, and the limit it belongs to or follows is
-	// not sealed: the engine never seals a limit it may have read in part.
-	// Fenced blocks and HTML comments outside the section are not the spec's
-	// declarations, so examples there are never read.
 	type entry struct {
 		id, text string
-		indent   int
 		bad      bool
 	}
 	var entries []entry
@@ -82,135 +86,164 @@ func ParseAcceptedLimits(body string) ([]ReviewAcceptedLimit, []string) {
 			entries[len(entries)-1].bad = true
 		}
 	}
-	// One pass over the raw text, so comments, fences and the section are
-	// read from the same lines (spec pose-review-declared-limits-followups
-	// D1; review round 1, N1–N4). Outside the section a comment hides what
-	// it holds, as Markdown does, and a marker in inline code opens none.
-	// Inside the section, and on its heading, any comment marker refuses the
-	// whole section: the engine never seals a limit a comment may have cut.
+	// A comment Markdown never closes hides the rest of the spec, wherever it
+	// opens.
+	// A comment block whose text outside its comments reads as the section's
+	// heading (one that ends or starts on the heading's line) is reported,
+	// never read as an empty section; a heading wholly inside a comment is
+	// an example Markdown hides (review round 1 of
+	// pose-review-declared-limits-followups, N2).
+	unterminated, hidden := false, false
+	_ = ast.Walk(doc, func(n ast.Node, entering bool) (ast.WalkStatus, error) {
+		b, ok := n.(*ast.HTMLBlock)
+		if !entering || !ok {
+			return ast.WalkContinue, nil
+		}
+		var all strings.Builder
+		lines := b.Lines()
+		for k := 0; k < lines.Len(); k++ {
+			seg := lines.At(k)
+			all.Write(seg.Value(src))
+		}
+		if b.HasClosure() {
+			all.Write(b.ClosureLine.Value(src))
+		}
+		block := all.String()
+		if b.HTMLBlockType == ast.HTMLBlockType2 && !strings.Contains(block, "-->") {
+			unterminated = true
+			return ast.WalkStop, nil
+		}
+		for _, l := range strings.Split(markdownCommentRE.ReplaceAllString(block, " "), "\n") {
+			if hiddenAcceptedLimitsHeadingRE.MatchString(l) {
+				hidden = true
+			}
+		}
+		return ast.WalkContinue, nil
+	})
+	if unterminated {
+		return nil, []string{"accepted limits: an unterminated HTML comment hides the rest of the spec"}
+	}
+	if hidden {
+		return nil, []string{"accepted limits: the section heading shares its line with an HTML comment; write it without comments"}
+	}
 	refused := false
-	inComment := false
-	fence := ""
-	// listContent is the column the content of the latest list item starts
-	// at, or 0 outside a list: a fence there may be indented up to three
-	// columns past it (spec pose-residuals-after-2026-11-28 R3).
-	listContent := 0
-	lines := strings.Split(body, "\n")
-	spans := codeSpanCarry(lines)
-	for i, raw := range lines {
-		marker := strings.Contains(raw, "<!--") || strings.Contains(raw, "-->")
-		if fence == "" && !inComment && marker && headingLine(raw) && opensAcceptedLimitsHeading(raw) && !isAcceptedLimitsHeading(raw) {
-			// A heading whose words read as the section's only once a stray
-			// closer or a comment closing on a later line is taken out
-			// (R3; review round 3, N12).
-			problems = append(problems, "accepted limits: the section heading holds an HTML comment marker; write it without comments")
-			refused, in = true, true
-			_, inComment = visibleOutsideCommentsCarry(raw, false, spans[i])
-			continue
+	refuse := func(why string) {
+		if !refused {
+			problems = append(problems, "accepted limits: "+why)
 		}
-		if in && marker {
-			// The next section's heading closes the section, whatever
-			// comment it holds (spec pose-review-declared-limits-residuals R4).
-			// Only a line that is an unindented heading as written, its '#'
-			// first, is the next heading; one that reads as a heading only
-			// once a comment is removed stays inside and refuses (review
-			// round 1, N1).
-			if vis, still := visibleOutsideCommentsCarry(raw, inComment, spans[i]); fence == "" && !inComment && strings.HasPrefix(raw, "#") && headingLine(raw) && headingLine(vis) && !isAcceptedLimitsHeading(vis) {
-				in, inComment = false, still
+		refused = true
+	}
+	in := false
+	for n := doc.FirstChild(); n != nil; n = n.NextSibling() {
+		if h, ok := n.(*ast.Heading); ok {
+			heading, html := markdownInlineText(h, src)
+			line := markdownSourceLine(src, h)
+			indented := markdownIndent(line) > 0
+			switch {
+			case in && indented:
+				// An indented heading inside the section: written as one it
+				// would end the section and cut a limit (R1 of
+				// pose-review-declared-limits-followups; review round 1, N5).
+				report(line, "is an indented heading-like line in the accepted limits section; write headings unindented and each limit as one item")
+				if html || markdownHasCommentMarker(line) {
+					refuse("the section holds an HTML comment marker; write the limits without comments")
+				}
 				continue
-			}
-			if !refused {
-				problems = append(problems, "accepted limits: the section holds an HTML comment marker; write the limits without comments")
-			}
-			refused = true
-			_, inComment = visibleOutsideCommentsCarry(raw, inComment, spans[i])
-			continue
-		}
-		line := raw
-		if fence == "" {
-			visible, still := visibleOutsideCommentsCarry(raw, inComment, spans[i])
-			inComment = still
-			line = visible
-			if marker && isAcceptedLimitsHeading(line) {
-				// A comment on the section's own heading line.
-				problems = append(problems, "accepted limits: the section heading holds an HTML comment marker; write it without comments")
-				refused = true
+			case (html || markdownHasCommentMarker(heading)) && readsAsAcceptedLimitsHeading(heading):
+				// A heading that reads as the section's only once a comment or
+				// a stray marker is taken out (R3; review round 3, N12).
+				refuse("the section heading holds an HTML comment marker; write it without comments")
 				in = true
 				continue
 			}
+			in = isAcceptedLimitsHeading(heading)
+			continue
 		}
-		trimmed := strings.TrimSpace(line)
-		indent := indentColumns(line)
-		if fence == "" && trimmed != "" {
-			switch {
-			case listItemRE.MatchString(trimmed) && indent <= 3+listContent:
-				listContent = indent + listMarkerWidth(trimmed)
-			case indent < listContent:
-				listContent = 0
+		if !in {
+			continue
+		}
+		if markdownBlockHasCommentMarker(n, src) {
+			refuse("the section holds an HTML comment marker; write the limits without comments")
+			continue
+		}
+		list, ok := n.(*ast.List)
+		if !ok {
+			why := "is neither a limit nor indented under one; the section holds only limits"
+			switch n.(type) {
+			case *ast.FencedCodeBlock:
+				why = "is a code fence; examples belong outside the section"
+			case *ast.CodeBlock:
+				why = "is indented code; examples belong outside the section"
 			}
-		}
-		// Four columns or more past the enclosing list item's content is
-		// indented code or a limit's continuation, never a fence (R3).
-		if m := fenceMarker(trimmed); m != "" && (indent <= 3 || fence != "" || listContent > 0 && indent >= listContent && indent-listContent <= 3) {
-			if in {
-				report(line, "is a code fence; examples belong outside the section")
-			}
-			switch {
-			case fence == "":
-				fence = m
-			case m[0] == fence[0] && len(m) >= len(fence) && strings.TrimLeft(trimmed, m[:1]) == "":
-				fence = ""
+			for _, line := range markdownBlockLines(n, src) {
+				report(line, why)
 			}
 			continue
 		}
-		if fence != "" {
-			continue
-		}
-		if in && indent >= 1 && indent <= 3 && markdownHeadingRE.MatchString(trimmed) {
-			// An indented heading-like line inside the section: read as a
-			// heading it would end the section and cut a limit (R1; review
-			// round 1, N5).
-			report(line, "is an indented heading-like line in the accepted limits section; write headings unindented and each limit as one item")
-			continue
-		}
-		if indent <= 3 && markdownHeadingRE.MatchString(trimmed) {
-			in = isAcceptedLimitsHeading(trimmed)
-			continue
-		}
-		if !in || trimmed == "" {
-			continue
-		}
-		// A line indented under the current limit belongs to it: a list
-		// there is nested, anything else continues the limit.
-		under := len(entries) > 0 && indent > entries[len(entries)-1].indent
-		if under && listItemRE.MatchString(trimmed) {
-			report(line, "is a nested list; write the limit as one item")
-			continue
-		}
-		if !under && indent <= 3 {
-			if m := acceptedLimitRE.FindStringSubmatch(trimmed); m != nil {
-				entries = append(entries, entry{id: m[1], text: strings.TrimSpace(m[2]), indent: indent})
-				continue
-			}
-			if listItemRE.MatchString(trimmed) {
-				report(line, "is not written as '- L<N>: <assumption>. Accepted because <reason>.'")
+		for item := list.FirstChild(); item != nil; item = item.NextSibling() {
+			first := markdownSourceLine(src, item)
+			if list.IsOrdered() {
+				report(first, "is not written as '- L<N>: <assumption>. Accepted because <reason>.'")
 				entries = append(entries, entry{bad: true})
 				continue
 			}
+			marker := markdownIndent(first)
+			var parts []string
+			var bad []func()
+			for child := item.FirstChild(); child != nil; child = child.NextSibling() {
+				switch c := child.(type) {
+				case *ast.Paragraph, *ast.TextBlock:
+					lines := c.Lines()
+					for k := 0; k < lines.Len(); k++ {
+						seg := lines.At(k)
+						raw := markdownLineAt(src, seg.Start)
+						if (k > 0 || len(parts) > 0) && markdownIndent(raw) <= marker {
+							// A lazy continuation: Markdown joins it, a reader
+							// of the file may not (review rounds 8 to 10).
+							line := raw
+							bad = append(bad, func() { report(line, "is neither a limit nor indented under one; the section holds only limits") })
+						}
+						parts = append(parts, strings.TrimSpace(string(seg.Value(src))))
+					}
+				case *ast.List:
+					line := markdownSourceLine(src, c)
+					bad = append(bad, func() { report(line, "is a nested list; write the limit as one item") })
+				case *ast.Heading:
+					line := markdownSourceLine(src, c)
+					bad = append(bad, func() {
+						report(line, "is an indented heading-like line in the accepted limits section; write headings unindented and each limit as one item")
+					})
+				case *ast.FencedCodeBlock:
+					for _, line := range markdownBlockLines(c, src) {
+						line := line
+						bad = append(bad, func() { report(line, "is a code fence; examples belong outside the section") })
+					}
+				default:
+					for _, line := range markdownBlockLines(c, src) {
+						line := line
+						bad = append(bad, func() { report(line, "is neither a limit nor indented under one; the section holds only limits") })
+					}
+				}
+			}
+			m := acceptedLimitItemRE.FindStringSubmatch(strings.Join(parts, " "))
+			if m == nil {
+				report(first, "is not written as '- L<N>: <assumption>. Accepted because <reason>.'")
+				entries = append(entries, entry{bad: true})
+				for _, b := range bad {
+					b()
+				}
+				continue
+			}
+			entries = append(entries, entry{id: m[1], text: strings.TrimSpace(m[2])})
+			for _, b := range bad {
+				b()
+			}
 		}
-		if !under {
-			report(line, "is neither a limit nor indented under one; the section holds only limits")
-			continue
-		}
-		entries[len(entries)-1].text += " " + trimmed
-	}
-	if inComment {
-		problems = append(problems, "accepted limits: an unterminated HTML comment hides the rest of the spec")
-		return nil, boundProblems(problems)
 	}
 	if refused {
 		return nil, boundProblems(problems)
 	}
+	seen := map[string]bool{}
 	for _, e := range entries {
 		if e.id == "" {
 			continue
@@ -254,21 +287,161 @@ func boundProblems(problems []string) []string {
 	return append(problems[:acceptedLimitProblemLimit:acceptedLimitProblemLimit], fmt.Sprintf("accepted limits: %d more problems not shown", rest))
 }
 
-// isAcceptedLimitsHeading reports whether line, its words read as Markdown
-// shows them (a comment between them removed), is the section's heading (R1).
-func isAcceptedLimitsHeading(line string) bool {
-	return acceptedLimitsHeadingRE.MatchString(strings.Join(strings.Fields(line), " "))
+// isAcceptedLimitsHeading reports whether a heading's text, its words read as
+// Markdown shows them, is the section's heading (R1).
+func isAcceptedLimitsHeading(heading string) bool {
+	return acceptedLimitsHeadingRE.MatchString(strings.Join(strings.Fields(heading), " "))
 }
 
-// headingLine reports whether line is a Markdown heading (up to three spaces
-// of indent).
-func headingLine(line string) bool {
-	return indentColumns(line) <= 3 && markdownHeadingRE.MatchString(strings.TrimSpace(line))
+// readsAsAcceptedLimitsHeading reports whether a heading holding a comment
+// or a comment marker reads as the section's heading once they are taken
+// out, or opens with the heading's first word and leaves a comment open
+// (R3; review round 3, N12; round 1 of pose-residuals-after-2026-11-28, N3).
+func readsAsAcceptedLimitsHeading(heading string) bool {
+	stripped := markdownCommentRE.ReplaceAllString(heading, " ")
+	stripped = strings.NewReplacer("<!--", " ", "-->", " ").Replace(stripped)
+	if isAcceptedLimitsHeading(stripped) {
+		return true
+	}
+	words := strings.Fields(stripped)
+	open := strings.LastIndex(heading, "<!--") > strings.LastIndex(heading, "-->")
+	return open && len(words) > 0 && (strings.EqualFold(words[0], "accepted") || strings.EqualFold(words[0], "limites"))
 }
 
-// indentColumns is the indentation of line in columns, a tab advancing to
-// the next multiple of four, as Markdown counts it (R3; review round 3, N13).
-func indentColumns(line string) int {
+var (
+	// acceptedLimitsHeadingRE is the text of the accepted limits heading.
+	acceptedLimitsHeadingRE = regexp.MustCompile(`(?i)^(accepted limits|limites aceitos)$`)
+	acceptedLimitItemRE     = regexp.MustCompile(`^(L[1-9][0-9]*):\s+(.+)$`)
+	markdownCommentRE       = regexp.MustCompile(`(?s)<!--.*?-->`)
+	// hiddenAcceptedLimitsHeadingRE is a line of a comment that reads as the
+	// section's heading once the comment markers are taken out.
+	hiddenAcceptedLimitsHeadingRE = regexp.MustCompile(`(?i)^\s*#{1,6}\s+(accepted limits|limites aceitos)\s*#*\s*$`)
+)
+
+// markdownInlineText is the text Markdown shows for a block's inline content,
+// with raw HTML kept as written, and whether it holds raw HTML.
+func markdownInlineText(n ast.Node, src []byte) (string, bool) {
+	var b strings.Builder
+	html := false
+	_ = ast.Walk(n, func(c ast.Node, entering bool) (ast.WalkStatus, error) {
+		if !entering {
+			return ast.WalkContinue, nil
+		}
+		switch t := c.(type) {
+		case *ast.Text:
+			b.Write(t.Segment.Value(src))
+			if t.SoftLineBreak() || t.HardLineBreak() {
+				b.WriteByte(' ')
+			}
+		case *ast.String:
+			b.Write(t.Value)
+		case *ast.RawHTML:
+			html = true
+			for k := 0; k < t.Segments.Len(); k++ {
+				seg := t.Segments.At(k)
+				b.Write(seg.Value(src))
+			}
+			return ast.WalkSkipChildren, nil
+		}
+		return ast.WalkContinue, nil
+	})
+	return b.String(), html
+}
+
+// markdownHasCommentMarker reports whether s holds a comment marker.
+func markdownHasCommentMarker(s string) bool {
+	return strings.Contains(s, "<!--") || strings.Contains(s, "-->")
+}
+
+// markdownBlockHasCommentMarker reports whether a block, as written, holds a
+// comment marker or raw HTML anywhere, in code too: inside the section any
+// marker refuses it (spec pose-review-declared-limits-followups).
+func markdownBlockHasCommentMarker(n ast.Node, src []byte) bool {
+	if _, ok := n.(*ast.HTMLBlock); ok {
+		return true
+	}
+	for _, line := range markdownBlockLines(n, src) {
+		if markdownHasCommentMarker(line) {
+			return true
+		}
+	}
+	return false
+}
+
+// markdownBlockLines are the source lines a block spans, as written.
+func markdownBlockLines(n ast.Node, src []byte) []string {
+	start, end := markdownBlockRange(n)
+	if start < 0 {
+		return []string{markdownSourceLine(src, n)}
+	}
+	lineStart := bytesLastLineStart(src, start)
+	if end > len(src) {
+		end = len(src)
+	}
+	block := strings.TrimRight(string(src[lineStart:end]), "\n")
+	var out []string
+	for _, l := range strings.Split(block, "\n") {
+		if strings.TrimSpace(l) != "" {
+			out = append(out, l)
+		}
+	}
+	if len(out) == 0 {
+		out = []string{markdownSourceLine(src, n)}
+	}
+	return out
+}
+
+// markdownBlockRange is the byte range of the lines under n, or -1.
+func markdownBlockRange(n ast.Node) (int, int) {
+	start, end := -1, -1
+	_ = ast.Walk(n, func(c ast.Node, entering bool) (ast.WalkStatus, error) {
+		if !entering || c.Type() != ast.TypeBlock {
+			return ast.WalkContinue, nil
+		}
+		lines := c.Lines()
+		for k := 0; k < lines.Len(); k++ {
+			seg := lines.At(k)
+			if start < 0 || seg.Start < start {
+				start = seg.Start
+			}
+			if seg.Stop > end {
+				end = seg.Stop
+			}
+		}
+		return ast.WalkContinue, nil
+	})
+	return start, end
+}
+
+// markdownSourceLine is the source line a block starts on.
+func markdownSourceLine(src []byte, n ast.Node) string {
+	start, _ := markdownBlockRange(n)
+	if start < 0 {
+		return ""
+	}
+	return markdownLineAt(src, start)
+}
+
+// markdownLineAt is the whole source line holding offset at.
+func markdownLineAt(src []byte, at int) string {
+	start := bytesLastLineStart(src, at)
+	end := strings.IndexByte(string(src[at:]), '\n')
+	if end < 0 {
+		return string(src[start:])
+	}
+	return string(src[start : at+end])
+}
+
+func bytesLastLineStart(src []byte, at int) int {
+	if at > len(src) {
+		at = len(src)
+	}
+	return strings.LastIndexByte(string(src[:at]), '\n') + 1
+}
+
+// markdownIndent is the indentation of line in columns, a tab advancing to
+// the next multiple of four, as Markdown counts it.
+func markdownIndent(line string) int {
 	col := 0
 	for _, c := range line {
 		switch c {
@@ -281,53 +454,6 @@ func indentColumns(line string) int {
 		}
 	}
 	return col
-}
-
-// listMarkerWidth is the width of a list item's marker and the spaces after
-// it, up to where its content starts.
-func listMarkerWidth(trimmed string) int {
-	m := listItemRE.FindStringSubmatch(trimmed)
-	if m == nil {
-		return 0
-	}
-	n := len(m[1])
-	rest := trimmed[n:]
-	spaces := len(rest) - len(strings.TrimLeft(rest, " "))
-	if spaces == 0 || spaces > 4 {
-		spaces = 1
-	}
-	return n + spaces
-}
-
-// opensAcceptedLimitsHeading reports whether a heading's first word, with
-// comment markers taken out, opens the section's heading.
-func opensAcceptedLimitsHeading(line string) bool {
-	words := strings.Fields(strings.NewReplacer("<!--", " ", "-->", " ").Replace(strings.TrimLeft(strings.TrimSpace(line), "#")))
-	return len(words) > 0 && (strings.EqualFold(words[0], "accepted") || strings.EqualFold(words[0], "limites"))
-}
-
-var (
-	// acceptedLimitsHeadingRE is the heading of the accepted limits section.
-	acceptedLimitsHeadingRE = regexp.MustCompile(`(?i)^#{1,6}\s+(accepted limits|limites aceitos)\s*#*$`)
-	markdownHeadingRE       = regexp.MustCompile(`^#{1,6}(\s|$)`)
-	listItemRE              = regexp.MustCompile(`^([-*+]|[0-9]+[.)])(\s|$)`)
-)
-
-// fenceMarker returns the run of backticks or tildes that opens or closes a
-// code fence on trimmed, or "". A backtick run followed by more backticks on
-// the line is inline code, not a fence.
-func fenceMarker(trimmed string) string {
-	for _, c := range []string{"`", "~"} {
-		n := len(trimmed) - len(strings.TrimLeft(trimmed, c))
-		if n < 3 {
-			continue
-		}
-		if c == "`" && strings.Contains(trimmed[n:], "`") {
-			return ""
-		}
-		return trimmed[:n]
-	}
-	return ""
 }
 
 // acceptedLimitsAndProblemsOf collects the limits the scope's specs declare, with the problems that kept
@@ -372,204 +498,4 @@ func sealedAcceptedLimit(bundle ReviewBundle, id string) bool {
 		}
 	}
 	return false
-}
-
-// htmlCommentStart returns the index in s, from from on, of the next "<!--"
-// that opens an HTML comment, or -1. One inside an inline code span of its
-// line opens nothing: Markdown shows it as text.
-func htmlCommentStart(s string, from int) int {
-	return htmlCommentStartCarry(s, from, 0)
-}
-
-// htmlCommentStartCarry is htmlCommentStart for a line that starts inside a
-// code span of carry backticks opened on an earlier line of its paragraph.
-func htmlCommentStartCarry(s string, from, carry int) int {
-	if carry > 0 {
-		end := closingBacktickRun(s, 0, carry)
-		if end < 0 {
-			return -1
-		}
-		if from < end+carry {
-			from = end + carry
-		}
-	}
-	// Inline code is read as Markdown reads it: a run of n backticks opens a
-	// span that only a run of exactly n backticks on the line closes; an
-	// unclosed run is text (R2).
-	for {
-		k := strings.Index(s[from:], "<!--")
-		if k < 0 {
-			return -1
-		}
-		k += from
-		lineStart := strings.LastIndex(s[:k], "\n") + 1
-		if !insideCodeSpan(s[lineStart:], k-lineStart) {
-			return k
-		}
-		from = k + 4
-	}
-}
-
-// insideCodeSpan reports whether position pos of line falls inside an inline
-// code span.
-func insideCodeSpan(line string, pos int) bool {
-	i := 0
-	for i < len(line) {
-		if line[i] != '`' {
-			i++
-			continue
-		}
-		n := 0
-		for i+n < len(line) && line[i+n] == '`' {
-			n++
-		}
-		open := i
-		j := i + n
-		closed := -1
-		for j < len(line) {
-			if line[j] != '`' {
-				j++
-				continue
-			}
-			m := 0
-			for j+m < len(line) && line[j+m] == '`' {
-				m++
-			}
-			if m == n {
-				closed = j
-				break
-			}
-			j += m
-		}
-		if closed < 0 {
-			// An unclosed run is text; go on after it.
-			i = open + n
-			continue
-		}
-		if pos > open && pos < closed {
-			return true
-		}
-		i = closed + n
-	}
-	return false
-}
-
-// visibleOutsideComments returns what of line Markdown shows outside HTML
-// comments, and whether a comment is still open after it.
-func visibleOutsideComments(line string, inComment bool) (string, bool) {
-	return visibleOutsideCommentsCarry(line, inComment, 0)
-}
-
-// visibleOutsideCommentsCarry is visibleOutsideComments for a line that
-// starts inside a code span of carry backticks (R3; origin review round 1,
-// N7).
-func visibleOutsideCommentsCarry(line string, inComment bool, carry int) (string, bool) {
-	var visible strings.Builder
-	rest := line
-	if !inComment && carry > 0 {
-		end := closingBacktickRun(rest, 0, carry)
-		if end < 0 {
-			return rest, false
-		}
-		visible.WriteString(rest[:end+carry])
-		rest = rest[end+carry:]
-	}
-	for rest != "" {
-		if inComment {
-			end := strings.Index(rest, "-->")
-			if end < 0 {
-				return visible.String(), true
-			}
-			rest = rest[end+3:]
-			inComment = false
-			continue
-		}
-		start := htmlCommentStart(rest, 0)
-		if start < 0 {
-			visible.WriteString(rest)
-			break
-		}
-		visible.WriteString(rest[:start])
-		rest = rest[start+4:]
-		inComment = true
-	}
-	return visible.String(), inComment
-}
-
-// closingBacktickRun returns the index in s, from from on, of the next run of
-// exactly n backticks, or -1.
-func closingBacktickRun(s string, from, n int) int {
-	for j := from; j < len(s); {
-		if s[j] != '`' {
-			j++
-			continue
-		}
-		m := 0
-		for j+m < len(s) && s[j+m] == '`' {
-			m++
-		}
-		if m == n {
-			return j
-		}
-		j += m
-	}
-	return -1
-}
-
-// codeSpanCarry returns, for each line, the length of the backtick run of a
-// code span that an earlier line of the same paragraph opened and that is
-// still open where the line starts, or 0. Markdown reads a paragraph left to
-// right: a comment opener starts a comment, a backtick run a span closed by
-// the next run of the same length in the paragraph; a run never closed is
-// text (R3).
-func codeSpanCarry(lines []string) []int {
-	carry := make([]int, len(lines))
-	for start := 0; start < len(lines); {
-		if strings.TrimSpace(lines[start]) == "" {
-			start++
-			continue
-		}
-		end := start
-		for end < len(lines) && strings.TrimSpace(lines[end]) != "" {
-			end++
-		}
-		text := strings.Join(lines[start:end], "\n")
-		offsets := make([]int, end-start)
-		at := 0
-		for k := range offsets {
-			offsets[k] = at
-			at += len(lines[start+k]) + 1
-		}
-		for i := 0; i < len(text); {
-			if strings.HasPrefix(text[i:], "<!--") {
-				close := strings.Index(text[i+4:], "-->")
-				if close < 0 {
-					break
-				}
-				i += 4 + close + 3
-				continue
-			}
-			if text[i] != '`' {
-				i++
-				continue
-			}
-			n := 0
-			for i+n < len(text) && text[i+n] == '`' {
-				n++
-			}
-			closer := closingBacktickRun(text, i+n, n)
-			if closer < 0 {
-				i += n
-				continue
-			}
-			for k, off := range offsets {
-				if off > i && off <= closer {
-					carry[start+k] = n
-				}
-			}
-			i = closer + n
-		}
-		start = end
-	}
-	return carry
 }
