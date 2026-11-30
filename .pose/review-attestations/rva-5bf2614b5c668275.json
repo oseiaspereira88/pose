@@ -1,0 +1,234 @@
+{
+  "run": {
+    "run_id": "rrn-2825cdcfb036de32",
+    "proof_id": "rrp-addcbe1dda29041739bcb2dd6bad1d0e17279ae9e88fd6dd803c81223c7033e4"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-5bf2614b5c668275",
+  "bundle_id": "rvb-4311b5e89c01b336",
+  "bundle_digest": "sha256:4311b5e89c01b33610ba1c62523c443e750dc5200e43f3a9fc7ea505bfc24403",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-2a5555120f887dbb",
+      "rationale": "Focused race tests verified ordinary manifest paths, static escapes, FIFO rejection and slot release. Windows has sealed compile evidence. Root replacement and device swaps rely on the OS and the stated L1–L3 assumptions."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Focused race tests exercised normal outcome, panic, cancellation, abandoned-run admission and Goexit slot cleanup."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "Existing CLI/MCP results and string-only metadata remain compatible within the manifest constraints added by R4."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "workspace-alias-manifest-skipped"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/index-generation-integrity-integration",
+      "rationale": "Traced the metadata loader into the normal index generation path, and the shared manifest reader into both workspace callers."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "workspace-doctor-manifest-skipped"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Compared D2 with the old seed and the decoder with the legacy map oracle. The shared worker preserves the normal CLI outcome contract. R4 intentionally limits Node manifest eligibility."
+    },
+    {
+      "id": "correctness",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Focused tests cover typed and legacy fields, invalid shapes, repeated keys, failed writes, static confinement, FIFO rejection and slot release."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-2a5555120f887dbb",
+      "rationale": "D1 projects values by type to prevent one typed field from erasing all metadata. D2 retains input member order for typed objects and legacy sorting for string-only objects. D3 stops ambiguous rewrites, D4 confines resolution at open time, and R5 orders the slot release before outcome delivery. The design assessment observed all 15 files and emitted no material delta IDs."
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/install-and-upgrade-journeys-integration",
+      "rationale": "Checked the root manual and distributed scaffold for the documented validation fields and template; both agree with metadata decoding and the D2 rewrite test. The spec explains the new package-manifest guard."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "workspace-alias-manifest-skipped"
+    },
+    {
+      "id": "requirements",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Matched the requirement trace to the decoder, discovery, delivery, index, doctor, update and command-lifecycle cases. Checked the workspace alias call site and its existing CLI fixture."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-2a5555120f887dbb",
+      "rationale": "Matched the 15 implementation paths to the spec artifacts and compared the sealed change with checkout HEAD. The later index commit left the spec and implementation unchanged."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Checked all three package.json consumers, descriptor type checks, the bounded read, path-escape tests and L1–L3. The patch adds no dependency or authorization change."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-2a5555120f887dbb",
+      "rationale": "A per-reader typed struct would either drop arbitrary string fields or duplicate the compatibility logic. The shared projection and raw seed retain those fields without adding a full schema. If readers need mixed-type output or doctor requires one filesystem snapshot across checks, this boundary would need revision."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-module-metadata-typed-fields-keep-string-readers --strict",
+      "rationale": "Exited zero under strict mode. Repository-wide provenance warnings were reported."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-2a5555120f887dbb",
+      "rationale": "Exited zero and matched the sealed structural digest. No material delta IDs were emitted."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Discovered the expected Go component without persistence."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "Read-only assessment completed. Three unobserved HTTP consumers are outside the patch, and the sealed operation-results integration covers CLI and MCP parity."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Assessment exited zero and reported two unrelated legacy sources it could not read. Inspected the changed files directly."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "The plan requires a completed review before closeout can be checked."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "This check requires the completed review and recorded attestation."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected the Go backend, security and documentation rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "Exited zero with one delivery target, 236 results and zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "failed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "The required command exited 1 because Go could not create a temporary build directory on the read-only filesystem. The evidence reference is the passing sealed matrix record."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "failed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "The required command exited 1 because Go could not create a temporary build directory on the read-only filesystem. The evidence reference is the passing sealed matrix record."
+    }
+  ],
+  "evidence_refs": [
+    "delegated-run:rrn-2825cdcfb036de32",
+    "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+    "integration:pose-mcp/go/index-generation-integrity-integration",
+    "integration:pose-mcp/go/install-and-upgrade-journeys-integration",
+    "structure:design-2a5555120f887dbb",
+    "unit:pose-mcp/go/test",
+    "workspace-alias-manifest-skipped",
+    "workspace-doctor-manifest-skipped"
+  ],
+  "findings": [
+    {
+      "id": "workspace-alias-manifest-skipped",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/workspace_alias.go:43",
+      "action": "Preserve the read bound, surface the skipped-manifest reason on a miss, and identify --module \u003cpath\u003e as the direct selector.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "An unreadable or oversized Node manifest is treated as an absent name. A previously resolvable workspace can now fail with the no-match error at validate.go:1088 even when the manifest declares the requested name.",
+      "review_by": "2026-12-30"
+    },
+    {
+      "id": "workspace-doctor-manifest-skipped",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/doctor.go:732",
+      "action": "Return an unevaluated diagnostic for the skipped root manifest when the matrix cannot decide the result.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "When the root Node manifest is skipped, eligible child modules exist, and matrix arguments supply no workspace flag, doctor reports the redundancy check as OK even though it could not inspect the root scripts.",
+      "review_by": "2026-12-30"
+    },
+    {
+      "id": "goexit-result-waits-for-timeout",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/common_operation.go:168",
+      "action": "Have the worker signal an abnormal exit after releasing its slot and assert the caller receives an execution failure without waiting for its deadline.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "A command that exits with runtime.Goexit returns its slot but sends no outcome. The caller waits for its deadline, up to 30 seconds, and then says the command is still finishing. This predates the slot ordering change. The current production registrations have no direct Goexit call.",
+      "review_by": "2026-12-30"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:4311b5e89c01b33610ba1c62523c443e750dc5200e43f3a9fc7ea505bfc24403",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-2825cdcfb036de32",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-11-30T11:57:09Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-4311b5e89c01b336",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "DGtxOvK8OLEfRb68+0kLvtAs4qJIcB8DMNuHaeNIolMi8wdFyDLvtpNYsiLNYLrp6EiFVqd0ymcHC8u5fFM6CQ=="
+  },
+  "attested_at": "2026-11-30T11:57:09Z",
+  "path": ".pose/review-attestations/rva-5bf2614b5c668275.json"
+}
