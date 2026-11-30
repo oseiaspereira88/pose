@@ -1,0 +1,227 @@
+{
+  "run": {
+    "run_id": "rrn-25ed10eb6e6338b2",
+    "proof_id": "rrp-4c3185227fc272888e39d4f376d39e24f82abab0a36432acf4454a5726e1f3d4"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-77f18c11e4bd83e2",
+  "bundle_id": "rvb-0d24fcbb2d28e008",
+  "bundle_digest": "sha256:0d24fcbb2d28e008d8d596eed063409f30c9017e94319f187cb15da357230af5",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-48ed23ca1fdc814d",
+      "rationale": "Verified source identity, directed tests and Go's confined-open contract. L1 remains a library guarantee without a concurrent path-swap test. L2 and L3 match the code. The duplicate-null parity assumption failed separately under compatibility."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/writer-coordination-and-atomic-publication-integration",
+      "rationale": "The decision is scoped to the introduced read lifecycle. Both file handles close and the FIFO test passed. The existing stale-writer window remains R5-N19."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "modules-null-retains-declarations"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "duplicate-header-diagnostic-order"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "modules-null-retains-declarations"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "unbounded-module-key-diagnostic"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "modules-null-retains-declarations"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "modules-null-retains-declarations"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-48ed23ca1fdc814d",
+      "rationale": "D1 removes type coupling in four readers, D2 and D3 protect round-trip data, and D4 confines the data open. assess design observed all 12 files and returned zero structural deltas."
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/validation-matrix-run-patterns-integration",
+      "rationale": "The manual's dependsOn and selfContained declarations match validate_scope.go. The installed template passed the legacy rewrite comparison in the focused test run."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "duplicate-header-diagnostic-order"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "modules-null-retains-declarations"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-48ed23ca1fdc814d",
+      "rationale": "The twelve source paths match the spec artifact list and cover reader compatibility, update preservation and doctor manifest confinement."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Reviewed os.Root confinement, pre-open and descriptor checks, bounded reads and flags. Focused path and FIFO tests passed. L1–L3 describe the residual cases in the shipped platform scope."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-48ed23ca1fdc814d",
+      "rationale": "One shared projection replaces four separate string decoders. A map-only filter is smaller but erases occurrence order. Raw values in the writer protect fields without an extensible schema. A single-pass implementation would become warranted if measured metadata size makes the current scans costly."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-module-metadata-typed-fields-keep-string-readers --strict",
+      "rationale": "The strict command exited zero with 12 claims, 18 observations and 1030 findings at the review checkout HEAD. The sealed source diff has 12 paths and matches the artifact declarations."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-48ed23ca1fdc814d",
+      "rationale": "The read-only run observed all 12 subject files and returned no structural deltas."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Discovered the single component without persisting."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "The assessment ran without persisting. Its three unobserved HTTP consumers concern routes outside the change."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "The command exited zero. It reported incomplete coverage for two unrelated specs, and the changed files were inspected directly."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires the recorded review conclusion."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires the recorded review conclusion."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected the review workflow and Go backend, security and documentation rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/spec-surface-integration",
+      "rationale": "The strict check exited zero with one delivery target, 236 results and zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "failed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "The local run returned 1 with read-only work directory and cache errors. The evidence ref is the sealed pose-mcp unit result."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "failed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "The local run returned 1 because the Go work directories and cache are read-only. The evidence ref is from the sealed run."
+    }
+  ],
+  "evidence_refs": [
+    "delegated-run:rrn-25ed10eb6e6338b2",
+    "duplicate-header-diagnostic-order",
+    "integration:pose-mcp/go/validation-matrix-run-patterns-integration",
+    "integration:pose-mcp/go/writer-coordination-and-atomic-publication-integration",
+    "modules-null-retains-declarations",
+    "structure:design-48ed23ca1fdc814d",
+    "unbounded-module-key-diagnostic",
+    "unit:pose-mcp/go/test"
+  ],
+  "findings": [
+    {
+      "id": "modules-null-retains-declarations",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/module_metadata.go:50",
+      "action": "An explicit null header no longer resets decoded maps. With {\"modules\":{\"svc\":{\"owner\":\"team\",\"deliveryRole\":\"product-surface\",\"entrypoints\":\"cmd/tool\"}},\"Modules\":null}, the legacy string decoder and current typed validation decoder clear the module map. The new reader retains svc, so index metadata and delivery roots can disagree with validation. A later Defaults:null likewise retains earlier defaults at line 46. Reset maps on explicit null without dropping modules for other defaults shapes, and test a later object after the reset.",
+      "disposition": "open"
+    },
+    {
+      "id": "duplicate-header-diagnostic-order",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/stack_seed.go:204",
+      "action": "Type validation precedes duplicate-header detection. With {\"modules\":{},\"Modules\":false}, update preserves the file but emits a boolean type error without identifying the colliding header or saying to keep one. Run D3 collision detection on the syntactically valid document before schema validation.",
+      "disposition": "open"
+    },
+    {
+      "id": "unbounded-module-key-diagnostic",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/module_metadata.go:70",
+      "action": "The non-object entry error quotes the entire module key. The update preview and CLI warning forward this error verbatim, so an arbitrarily long key can produce an arbitrarily long diagnostic. Bound the quoted key in this error too.",
+      "disposition": "open"
+    },
+    {
+      "id": "null-document-no-longer-seeds",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/stack_seed.go:208",
+      "action": "A file containing only JSON null previously decoded as an empty seed and gained newly discovered modules. The new object check makes update warn and skip that file. Preserve the empty-seed behavior or explicitly document and test rejection of top-level null.",
+      "disposition": "open"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:0d24fcbb2d28e008d8d596eed063409f30c9017e94319f187cb15da357230af5",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-25ed10eb6e6338b2",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-11-30T07:04:18Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-0d24fcbb2d28e008",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "4XEJ38dZWfIJbKIi19FIHIFxR5O4JNKtfuag4SNSomxEqsDf1d+WgqV1p4C+HYAqbEET98paD+aiM6B1skX+Dg=="
+  },
+  "attested_at": "2026-11-30T07:04:18Z",
+  "path": ".pose/review-attestations/rva-77f18c11e4bd83e2.json"
+}
