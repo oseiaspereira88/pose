@@ -1,0 +1,234 @@
+{
+  "run": {
+    "run_id": "rrn-bab9f456eb87980f",
+    "proof_id": "rrp-d46cfc01bfeb79138076c4f02965448e5aeced3eb606b716f3b3b2cd163053ae"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-46625831afd53974",
+  "bundle_id": "rvb-5a4386c13eb4f537",
+  "bundle_digest": "sha256:5a4386c13eb4f537f5deebd47e077b59525d59a84e6f2304bd89e4bdded28843",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-c7cd085728274cfb",
+      "rationale": "I compared the reviewed Go, matrix and check inputs with the carried validation revision. Focused fixtures establish ordinary and static cases. L1 relies on Go's rooted-open guarantee within the supported platforms and carries no independent race test. L2 explicitly accepts missing advice for absolute in-project links."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/writer-coordination-and-atomic-publication-integration",
+      "rationale": "The manifest open and read share one rooted handle, the FIFO test completed promptly, and the update still publishes under the existing guard. The concurrent path race fixture is outside the accepted L1 test coverage."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "N12"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N13"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "N14"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "N13"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "N12"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N12"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-c7cd085728274cfb",
+      "rationale": "D1 isolates readers from unrelated typed values. D2 keeps raw typed objects and the legacy sort for string-only objects. D3 counts header occurrences in the input token stream. D4 binds confinement to the open. The design assessment observed all twelve files and found no structural deltas."
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "structure:design-c7cd085728274cfb",
+      "rationale": "I compared the shipped template and POSE.md validation/index instructions with the current readers and tested legacy rewrite. The spec documents the advisory manifest limit and the limits on symlink behavior and race evidence."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N13"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N12"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-c7cd085728274cfb",
+      "rationale": "The twelve sealed implementation and test paths match the spec artifacts. The new platform files implement the R4 manifest boundary and the typed validation reader stays outside the diff."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "structure:design-c7cd085728274cfb",
+      "rationale": "I examined the os.Root handle scope and file checks, verified the static path tests and read limits, and compared the installed Go documentation. The implementation uses Go's rooted-open boundary on supported platforms. N15 records the missing relative-link negative fixture and N16 records L2."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-c7cd085728274cfb",
+      "rationale": "A shared projection avoids four readers with repeated parsing logic. Selective rewriting preserves legacy formatting. A rooted open is smaller than adding platform-specific confinement code. A future typed projection consumer or stronger filesystem isolation contract would change those choices."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-module-metadata-typed-fields-keep-string-readers --strict",
+      "rationale": "The strict command exited zero with twelve claims and used the checkout range. The sealed design assessment and Git diff verified all twelve declared paths on the reviewed range."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-c7cd085728274cfb",
+      "rationale": "Observed all twelve subject files and reported no structural deltas."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Discovered the Go component without persistence."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "The assessment evaluated 70 contracts and reported three unrelated HTTP consumer gaps. The sealed delivery integration and focused derived-root test cover the relevant boundary."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "The scan ran without persistence. It reported one uncovered item and two unrelated unreadable specs. The subject diff adds no debt markers."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "This check requires review completion."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "This check requires review completion."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Resolved the review workflow and security, documentation-style and backend Go rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "Strict surface verification found one composed capability and zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "failed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "The command ran. Its child checks were blocked by the read-only sandbox. The cited pass is carried and direct build, vet and focused tests passed independently."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "failed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "The component command ran. Its child checks could not create temporary build files in the read-only sandbox. The cited pass is carried."
+    }
+  ],
+  "evidence_refs": [
+    "N12",
+    "N13",
+    "N14",
+    "delegated-run:rrn-bab9f456eb87980f",
+    "integration:pose-mcp/go/writer-coordination-and-atomic-publication-integration",
+    "structure:design-c7cd085728274cfb"
+  ],
+  "findings": [
+    {
+      "id": "N12",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/stack_seed.go:306",
+      "action": "The seed detects repeated reserved headers, but still rewrites repeated members elsewhere after decoding them into maps. In particular, if an entry has a boolean annotation followed by a string annotation with the same key, the map erases the boolean before the all-strings check. The seed then rewrites the entry and drops that typed value, violating R2 and D2. The same loss occurs for repeated module names or extra top-level keys at lines 193–202. Preserve repeated members or reject the ambiguous document before publication.",
+      "disposition": "open"
+    },
+    {
+      "id": "N13",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/doctor.go:607",
+      "action": "A manifest rejected for size now produces the same result as an inspected manifest without a supported dependency. If there are no other recommendations, doctor reports that no unmatched extensions were found even though it did not check that module. Keep the cap and distinguish an unevaluated manifest from a negative result.",
+      "disposition": "open"
+    },
+    {
+      "id": "N14",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/module_metadata.go:28",
+      "action": "The defaults decoder now merges repeated object members when every occurrence has the right shape. A scalar or array occurrence, however, causes Unmarshal to return a type error and the code discards all successfully decoded defaults. For example, malformed defaults followed by a valid defaults object with an owner loses the owner that round three retained. Ignore the malformed occurrence independently while preserving valid object values.",
+      "disposition": "open"
+    },
+    {
+      "id": "N15",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/module_metadata_typed_fields_test.go:252",
+      "action": "The only outside symlink fixture has an absolute target, which os.Root refuses regardless of confinement. The fixture does not exercise a relative symlink resolving outside the project. Cover the relative escape alongside the existing in-project relative link. L1 accepts the absence of a concurrent race test, not this missing static case.",
+      "disposition": "open"
+    },
+    {
+      "id": "N16",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/rule_extension_resolver.go:199",
+      "action": "Go's os.Root refuses absolute symlink targets even when the referenced manifest is inside the project. This suppresses an advisory recommendation for precisely the absolute in-project link case L2 accepts. The relative in-project link fixture passed.",
+      "disposition": "within-limit",
+      "rationale": "Go's os.Root refuses absolute symlink targets even when the referenced manifest is inside the project. This suppresses an advisory recommendation for precisely the absolute in-project link case L2 accepts. The relative in-project link fixture passed.",
+      "limit": "L2"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:5a4386c13eb4f537f5deebd47e077b59525d59a84e6f2304bd89e4bdded28843",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-bab9f456eb87980f",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-11-30T03:43:14Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-5a4386c13eb4f537",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "I2bpNVNvmVxC96eM/VBq2GFWvLbRJR616E+0yQm+iy0BoCZ+SKp+s+SAEPZGjqGQF//ltBnWQ9vO2FFXwEaxAA=="
+  },
+  "attested_at": "2026-11-30T03:43:14Z",
+  "path": ".pose/review-attestations/rva-46625831afd53974.json"
+}
