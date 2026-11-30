@@ -1,0 +1,225 @@
+{
+  "run": {
+    "run_id": "rrn-faab6ab1acc447b9",
+    "proof_id": "rrp-0c632826109b21ab411315429011ae31950149cdd59d70eb09c15fdf32bedaf5"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-75ee7a8be3c0cc1a",
+  "bundle_id": "rvb-e631c2fa7a93ad5f",
+  "bundle_digest": "sha256:e631c2fa7a93ad5f4f8bdbc062006ab925a8e346db59049c7165960bd68fbb6a",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "approved",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-2a5555120f887dbb",
+      "rationale": "Compared the implementation tree, spec, template and focused tests. Typed fields and legacy reads were exercised. Limits L1-L3 cover the remaining root replacement, absolute-link and device-swap cases. The test evidence is for stable path fixtures and does not prove the race windows or Windows runtime behavior."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "common_operation.go:140-175 returns the semaphore slot before sending the outcome, releases it once on abnormal exit, and discards results after cancellation. The focused race-detector run passed for panic, Goexit, cancellation and slot admission."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "Checked the spawn-compatible in-process result, existing workspace alias tests, and legacy string metadata read and rewrite fixtures. The focused Node and Cargo alias tests passed."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Focused tests cover repeated and case-folded headers, malformed JSON, write failure, path confinement, FIFO and oversized manifests. Prior findings account for the remaining diagnostic gaps."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/common-domain-and-cli-mcp-handoff-integration",
+      "rationale": "Verified all four consumer call sites, the existing typed validate reader, and the shared manifest reader at the doctor and Node workspace entry points."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "The update reports duplicate metadata and publish errors through updatePhaseFailure. Existing findings account for silent skipped reads and raw doctor path text."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Compared the seed with the former map-of-strings implementation and ran the legacy oracle and scaffold rewrite tests. The CLI/MCP result shape is preserved. Manifest selection differences are accounted for in the prior findings."
+    },
+    {
+      "id": "correctness",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Focused unit tests independently exercised the readers, seed, confined probes and slot release. The sealed Go build and broader matrix cover the subject."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-2a5555120f887dbb",
+      "rationale": "D1 projects only the strings needed by the four consumers, resolving the document-wide type error. D2 keeps existing typed data and legacy key ordering. D3 resolves ambiguous rewrites by refusing them with a diagnostic. D4 confers confinement on the actual open. R5 fixes the slot ordering directly. The design assessment reported no structural deltas."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "final-report-overstates-manifest-guarantee",
+      "rationale": "The operational guide and scaffold agree with the runtime behavior. The Final Report overstates both the manifest guarantee and the before-change test failures."
+    },
+    {
+      "id": "operability",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Reviewed the update error paths and doctor/workspace outputs. Duplicate headers name the remediation and write failures are surfaced. The skipped-read and diagnostic-context gaps remain tracked in prior findings."
+    },
+    {
+      "id": "requirements",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Traced R1 to the index, component, delivery and doctor tests, R2 and R3 to seed and legacy tests, R4 to defaults/confinement/FIFO/size and workspace paths, and R5 to panic and Goexit tests."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-2a5555120f887dbb",
+      "rationale": "Compared all fifteen implementation paths with the artifact list. The seed and consumer changes cover R1-R3, the package manifest callers cover R4, and the slot ordering fix is expressly part of R5."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Read the os.Root call and pre/post-open checks, byte limit, platform flags and negative path/FIFO fixtures. L1 and L3 describe the remaining races and L2 describes fail-closed absolute links. The orphan lookup and diagnostic text are tracked separately."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-2a5555120f887dbb",
+      "rationale": "A raw-value map alone would be shorter but would collapse ordered duplicate members and lose the legacy merge behavior. The shared string projection and seed-specific preservation cover those behaviors without a new schema or framework. A confirmed requirement to preserve raw document bytes or pin the whole doctor snapshot would require a broader design."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-module-metadata-typed-fields-keep-string-readers --strict",
+      "rationale": "Strict artifact check exited zero. It reported 15 claims and 21 observed paths in the current attributed history, with repository-wide warnings. The sealed design assessment observed the 15 implementation paths."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-2a5555120f887dbb",
+      "rationale": "Observed all 15 attributed files. The assessment reported no discrete structural deltas."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Discovered the affected Go component without persisting state."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/common-domain-and-cli-mcp-handoff-integration",
+      "rationale": "The assessment completed. The three HTTP consumer gaps are outside the changed subject and MCP result compatibility was checked against sealed integration evidence."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "The assessment completed with an incomplete scan of two unrelated spec files. Compared changed code and the spec follow-ups separately."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires the verified review conclusion first."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires the verified review conclusion first."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected the review workflow and backend Go, security and documentation rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/delivery-reachability",
+      "rationale": "The strict surface check resolved one target and 236 results with zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Passed on the sealed matrix. Ran pose validate --strict in the review checkout, where the engine's Go children hit a read-only build directory before executing tests. The focused Go and race-detector tests passed independently."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Passed on the sealed matrix. Ran pose validate --strict --module pose-mcp in the review checkout, where the engine's Go children hit a read-only build directory before executing tests. The focused Go and race-detector tests passed independently."
+    }
+  ],
+  "evidence_refs": [
+    "delegated-run:rrn-faab6ab1acc447b9",
+    "final-report-overstates-manifest-guarantee",
+    "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+    "integration:pose-mcp/go/common-domain-and-cli-mcp-handoff-integration",
+    "structure:design-2a5555120f887dbb",
+    "unit:pose-mcp/go/test"
+  ],
+  "findings": [
+    {
+      "id": "final-report-overstates-manifest-guarantee",
+      "severity": "low",
+      "evidence": "file:.pose/specs/2026-11-29-pose-module-metadata-typed-fields-keep-string-readers.md:175",
+      "action": "Qualify the manifest guarantee in Delivered scope and reference L1 and L3 there.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The Final Report says manifest reads never block on a special file. L1 expressly allows a whole-root replacement to block os.OpenRoot, and L3 qualifies the device-swap case. The summary overstates the guarantee when read on its own.",
+      "review_by": "2026-12-30"
+    },
+    {
+      "id": "final-report-overstates-regression-reproductions",
+      "severity": "low",
+      "evidence": "file:.pose/specs/2026-11-29-pose-module-metadata-typed-fields-keep-string-readers.md:181",
+      "action": "Identify which tests reproduced regressions and which established unchanged legacy behavior.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The Final Report says each requirement's tests failed before its change. The same spec's execution log at line 156 explicitly records that the R3 legacy rewrite test passed with the production changes reverted. Compatibility checks and regression reproductions are different evidence.",
+      "review_by": "2026-12-30"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:e631c2fa7a93ad5f4f8bdbc062006ab925a8e346db59049c7165960bd68fbb6a",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-faab6ab1acc447b9",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-11-30T13:39:34Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-e631c2fa7a93ad5f",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "2BFtSPDDW2lx9kwGuvpkGuZlpLn0QRJgumF4Q1oaGINIOBo0WfY1DPeJuNkhwGOLQbEepTj1PD6hl67ON0qqCA=="
+  },
+  "attested_at": "2026-11-30T13:39:34Z",
+  "path": ".pose/review-attestations/rva-75ee7a8be3c0cc1a.json"
+}
