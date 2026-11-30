@@ -1,0 +1,187 @@
+{
+  "safety": {
+    "schema_version": 1,
+    "profile": "legacy-trusted",
+    "platform": "linux/amd64",
+    "capabilities": {
+      "automatic-expiry": "unavailable",
+      "bounded-capture": "available",
+      "cpu-limit": "unavailable",
+      "credential-filesystem-isolation": "unavailable",
+      "environment-allowlist": "available",
+      "escaped-descendant-termination": "environment-marked",
+      "filesystem-isolation": "unavailable",
+      "memory-limit": "unavailable",
+      "network-isolation": "unavailable",
+      "origin-isolation": "unavailable",
+      "parent-termination": "available",
+      "process-group-termination": "available",
+      "shared-git-isolation": "unavailable"
+    },
+    "limitations": [
+      "trusted local executable required; worktree is not a sandbox",
+      "outside writes, transient writes, shared Git and credential files are not isolated",
+      "no memory/CPU quota; the review run shim ends every process left in the run's subtree, including one in its own session",
+      "cleanup filesystem calls remain subject to operating-system I/O latency",
+      "legacy compatibility: HOME retained; other ambient credentials excluded"
+    ],
+    "stream_bytes": 8388608,
+    "output_bytes": 65536,
+    "retained_bytes": 16777216,
+    "timeout_ms": 3600000,
+    "max_runs_per_bundle": 3,
+    "retention": "retain-evidence; ttl=0; no automatic deletion",
+    "capture_complete": true,
+    "runtime_id": "pose-review-run-4ce73d0990",
+    "operation": {
+      "schema_version": 1,
+      "operation": "review.dispatch.cleanup",
+      "scope": "spec:pose-module-metadata-typed-fields-keep-string-readers",
+      "outcome": "completed",
+      "steps_run": [
+        {
+          "id": "cleanup",
+          "result": "done"
+        }
+      ],
+      "effects": [],
+      "resumable": false
+    }
+  },
+  "provenance": {
+    "execution_state": "started",
+    "planned_wire_digest": "sha256:a9e932677acf1e1df3c41ea420f963a580bffa20c1f4cc799e7de489ac80e793",
+    "wire_bytes": 31734,
+    "wire_complete": true,
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "audience": "proj.pose-dist",
+    "worktree_digest": "sha256:092ca52378c4c0d0f2b627da8d5031dbb854563bd4b9f2474458710c62a14816",
+    "trust": "executor-attested",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5"
+    },
+    "reviewer": {
+      "principal": "agent:openai/gpt-6-luna",
+      "vendor": "openai",
+      "model": "gpt-6.2-sol"
+    },
+    "config_digest": "sha256:1048f1cff8c6f1a46316348a16f445740ebbde5ae2ca061aa799f6f5b9f8c670",
+    "command_template_digest": "sha256:a8b3a8b1d0a865c41c8b8f4b9df547d110380f68ed2805340cad99431fd4a541",
+    "argv_digest": "sha256:f4453decc18e6deaa55044f383d9f1e9712048737853fa4a3a21513b7f3bbd30",
+    "executable_digest": "sha256:0e0c66f50074965a40cbd12f625b0a35963baf41bbd8c201a93e32fddbe2e073",
+    "template_version": "review-brief/11",
+    "wire_digest": "sha256:a9e932677acf1e1df3c41ea420f963a580bffa20c1f4cc799e7de489ac80e793",
+    "notes_digest": "sha256:907e2726c78540e4227290eada9876be0b6998f9b80d9f8a55bb6d265538c240",
+    "raw_transcript_digest": "sha256:1ed0cbb47c41a29a49f647fe6b907465742018a5a103d636e92318df6de214c3",
+    "raw_output_digest": "sha256:0b1ef7bb00d0dcf1a4ca2c964d2c46680566708027afd09bfc41247328fe3694",
+    "output_source": "file",
+    "output_complete": true
+  },
+  "session_digest": "sha256:b030b8fa263f8fc49f7776fe5e99d7937825472e322a7e0c872bc81ff35eb270",
+  "tree_digest": "sha256:c371c89dde719e1f6454ec04ef1954456de65bf2adda2bdf08a82b890e27a74d",
+  "brief_notes": "IMPORTANT, time budget: do not run `go test ./...` of `pose-mcp` nor the full `pose validate`; both ran on the sealed commit and their results are sealed. Record the validate tools of the plan `passed` with the sealed ref `unit:pose-mcp/go/test` as evidence. Keep test runs focused, and let every command you start finish before you end.\n\nReport every finding you see in this round, not only the first blocking one, and classify each as a blocker or a follow-up.\n\nImplementer notes (Claude Opus 5.5, the lead). Use them as context only; the judgment is yours.\n\nScope: spec `pose-module-metadata-typed-fields-keep-string-readers` (R1–R3, D1). Found while Harne8 adopted `validate --carry`: the documented typed module fields (`dependsOn`, `selfContained`) made five readers that decode each module as a map of strings fail the whole document; four of them then read it as empty without saying so, and `pose update` reported its module metadata step as not evaluated.\n- `internal/pose/module_metadata.go`: `DecodeModuleMetadataStrings` keeps the string (and null, as the empty string) fields of the defaults and of each module; invalid JSON or a module that is not an object stays an error.\n- Readers moved to it: `pose/discovery.go` (`componentMetadata`), `pose/delivery_surface.go` (roots derived from `deliveryRole`), `cli/index.go` (`loadModuleMetadataIn`), `cli/doctor.go` (rule extension recommendations).\n- `cli/stack_seed.go`: the update's seed keeps the defaults and each existing entry as raw JSON and appends discovered entries; an engine-written string-only document is rewritten byte for byte as before (test R3), a hand-written entry keeps its field order.\n- Readers left as they are, because they decode typed structs or `map[string]any`: `discovery.go` targets, `review_plan.go`, `validate_scope.go`, `doctor.go` profile domains.\n- Each reader test fails with the five production files reverted (recorded in the execution log).\n\nSandbox limits: the checkout is sealed and read-only. Never `cd`; keep the checkout root as the working directory. Run every planned `pose` command as `\"$POSE_REVIEW_CLI\"`. A tool you cannot rerun in the sandbox is a limit of the run, not a defect of the subject: cite the sealed evidence that covers it, then decide on the code itself.\n\nRound 2 notes: round 1 (rrn-2bb8da4cfb2bbf27, Claude Sonnet 5.5) approved with three low follow-ups. F1: D2 sorts every module metadata object that holds only strings (`stringObjectSorted`), so the installed template's first rewrite is as before; the R3 test covers it and an unsorted document. F2: `marshalSeededModuleMetadata` keeps the top-level keys the seed does not write, after the header, sorted; test `TestUpdateSeedKeepsTopLevelKeysItDoesNotWrite`. F3 predates the spec and stays a follow-up. This round is your first on this spec: review the whole scope, not only the changes.\n",
+  "ledger_version": 1,
+  "attempt_id": "rat-4ce73d0990f50e511f828573aad248b0e791ac6eff900071bec387b9c5251a71",
+  "schema_version": 1,
+  "run_id": "rrn-f0136181e2b91444",
+  "scope": "spec:pose-module-metadata-typed-fields-keep-string-readers",
+  "bundle_id": "rvb-150d324a3986851d",
+  "bundle_digest": "sha256:150d324a3986851d122f544bbefc6f0847052cd77bd825e8124191c5205041ea",
+  "sealed_commit": "4013e03725dba520e24e77b920d8705526ad8ae5",
+  "kind": "review",
+  "brief_digest": "sha256:9067733b75f7b3124edfdd8b250d1281f7a40f17dbb780c842b4f2e64c296978",
+  "adapter": "sol-medium",
+  "vendor": "openai",
+  "model": "gpt-6.2-sol",
+  "started_at": "2026-11-30T01:23:26.221817962Z",
+  "ended_at": "2026-11-30T01:32:36.335828856Z",
+  "exit_code": 0,
+  "status": "completed",
+  "transcript_digest": "sha256:2736b14e9dbeaba0278df0ff1f87972fe7f60880e89ef0ecf7081c11c4b572e3",
+  "transcript_path": ".pose/review-runs/rrn-f0136181e2b91444.transcript",
+  "output": "decision: changes-requested\n\nTwo update regressions block approval. The seed can change existing JSON values or publish a file whose newly added modules disappear when POSE reads it back.\n\n### Previous findings\n\n- **R1-F1 fixed.** The installed-template and unsorted fixtures matched the old seed byte for byte. [module_metadata_typed_fields_test.go:115](/var/tmp/pose-work-go/pose-review-run-4ce73d0990/worktree/pose-mcp/internal/cli/module_metadata_typed_fields_test.go:115)\n- **R1-F2 fixed.** The extra-key regression test preserved both string and object values. The header-alias case is covered by N2 below. [module_metadata_typed_fields_test.go:145](/var/tmp/pose-work-go/pose-review-run-4ce73d0990/worktree/pose-mcp/internal/cli/module_metadata_typed_fields_test.go:145)\n- **R1-F3 remains open as a low follow-up.** The four readers still fall back silently on malformed metadata. Update still reports the decode error, which preserves the spec’s existing behavior for invalid JSON. [index.go:149](/var/tmp/pose-work-go/pose-review-run-4ce73d0990/worktree/pose-mcp/internal/cli/index.go:149) [discovery.go:556](/var/tmp/pose-work-go/pose-review-run-4ce73d0990/worktree/pose-mcp/internal/pose/discovery.go:556) [delivery_surface.go:130](/var/tmp/pose-work-go/pose-review-run-4ce73d0990/worktree/pose-mcp/internal/pose/delivery_surface.go:130) [doctor.go:574](/var/tmp/pose-work-go/pose-review-run-4ce73d0990/worktree/pose-mcp/internal/cli/doctor.go:574) [stack_seed.go:206](/var/tmp/pose-work-go/pose-review-run-4ce73d0990/worktree/pose-mcp/internal/cli/stack_seed.go:206)\n\n### Findings\n\n- **N1 · Medium · Blocker.** When update adds a module to a mixed document, it rewrites an explicit `null` in an otherwise string-valued entry or in defaults as an empty string. R2 requires preserving existing values in the mixed document. [stack_seed.go:278](/var/tmp/pose-work-go/pose-review-run-4ce73d0990/worktree/pose-mcp/internal/cli/stack_seed.go:278)\n- **N2 · Medium · Blocker.** The reader accepts `\"Modules\": null` as the modules header. Update writes the canonical `modules` field with the new entries and then appends the original `Modules` field as an extra. Go’s case-insensitive struct decoder applies the final null, so the entries update reports adding disappear on reread. [stack_seed.go:322](/var/tmp/pose-work-go/pose-review-run-4ce73d0990/worktree/pose-mcp/internal/cli/stack_seed.go:322) [validate_scope.go:54](/var/tmp/pose-work-go/pose-review-run-4ce73d0990/worktree/pose-mcp/internal/cli/validate_scope.go:54)\n- **N3 · Low · Follow-up.** Doctor, component assessment, and delivery policy formerly ignored the shape of unused defaults. The shared decoder now makes all three silently lose valid module entries when defaults is present with the wrong shape. [module_metadata.go:18](/var/tmp/pose-work-go/pose-review-run-4ce73d0990/worktree/pose-mcp/internal/pose/module_metadata.go:18)\n- **N4 · Low · Follow-up.** The seed discards atomic publication errors, so native update can omit the new modules without a phase warning. The existing failure path now applies to mixed documents too. [stack_seed.go:266](/var/tmp/pose-work-go/pose-review-run-4ce73d0990/worktree/pose-mcp/internal/cli/stack_seed.go:266)\n- **N5 · Low · Follow-up.** Doctor’s Node extension check can inspect a package manifest outside the project because it uses the metadata path before the orphan check applies its relative-path check. This existing path is now reachable with mixed metadata. [rule_extension_resolver.go:79](/var/tmp/pose-work-go/pose-review-run-4ce73d0990/worktree/pose-mcp/internal/cli/rule_extension_resolver.go:79)\n\n### Criteria\n\n| Criterion | Result | Evidence |\n|---|---|---|\n| Assumption integrity | Passed | Compared the sealed validation revision with the reviewed inputs and reran the focused tests. N1–N3 capture fixture gaps. |\n| Backend concurrency | Passed | The shared decoder uses local maps. Install and update retain the write guard and atomic publication. `integration:pose-mcp/go/writer-coordination-and-atomic-publication-integration` |\n| Backend contracts | Failed | N2 changes the effective file contract after update. |\n| Backend input errors | Failed | N3 turns an unused defaults error into silent loss of module data. |\n| Backend integration impact | Failed | N2 affects downstream typed validation and string readers. |\n| Backend observability | Failed | N4 drops the publication error at the seed. |\n| Compatibility | Failed | N2 breaks rereads of previously accepted header spellings. |\n| Correctness | Failed | N1 changes a persisted value. |\n| Design causality | Passed | D1 addresses whole-document rejection with a field projection. D2 addresses legacy ordering. The design assessment observed all eight paths and returned no structural deltas. |\n| Documentation | Passed | The validation reader still uses the documented list and boolean, and the installed-template rewrite test passed. |\n| Operability | Failed | N4 leaves native update without a cause or remediation when publication fails. |\n| Requirements | Failed | R1’s four focused fixtures passed. N1 and N2 leave gaps in R2 and R3. |\n| Scope | Passed | The eight sealed implementation and test paths match the artifact list. |\n| Security | Failed | N5 identifies an unconfined project-metadata read. |\n| Solution proportionality | Passed | A shared projection avoids four filters. Keeping every object raw changes the installed-template rewrite. A typed consumer of this projection would warrant revisiting the split. |\n\nReviewed under the POSE review workflow and the security, documentation-style, and backend Go rules. The 23 focused tests, direct Go build and vet, artifact check, and strict surface check passed. Both strict validation commands exited with failures because their child checks could not write temporary Go files in the read-only sandbox. The sealed full-suite pass is carried from an earlier commit with matching Go files, matrix, and check inputs. Review and closeout checks are deferred until review completion. The worktree is clean.\n\nBundle `rvb-150d324a3986851d`, plan `sha256:6a31eb99a69790dab498688ef8b295915f4cae5c330e65ec7c3b3ba819cc513a`.\n\n```pose-draft\n{\n  \"schema\": \"pose.review.draft/v1\",\n  \"decision\": \"changes-requested\",\n  \"prior_findings\": [\n    {\"id\":\"R1-F1\",\"status\":\"fixed\",\"evidence\":\"TestUpdateSeedRewritesStringOnlyMetadataAsBefore passed with the installed NeutralIndexTemplates fixture and the old-seed byte oracle. stack_seed.go:276–281 and 304–312 sort legacy values.\"},\n    {\"id\":\"R1-F2\",\"status\":\"fixed\",\"evidence\":\"TestUpdateSeedKeepsTopLevelKeysItDoesNotWrite passed for both a string and an object-valued extra key. stack_seed.go:320–329 emits those keys.\"},\n    {\"id\":\"R1-F3\",\"status\":\"not-fixed\",\"evidence\":\"index.go:149–151, discovery.go:556–558, delivery_surface.go:130–133 and doctor.go:574–575 still silence malformed input. stack_seed.go:206–208 still reports it. The spec retains this behavior for invalid JSON.\"}\n  ],\n  \"findings\": [\n    {\"id\":\"N1\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/cli/stack_seed.go\",\"line\":278,\"summary\":\"When any module uses a typed field, adding a module still changes an explicit null in a different otherwise string-valued entry or in defaults into an empty string. R2 requires preserving every existing value in the mixed document. Keep legacy null normalization for the legacy rewrite while preserving null values in mixed documents.\"},\n    {\"id\":\"N2\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/cli/stack_seed.go\",\"line\":322,\"summary\":\"The input struct accepts case-insensitive header aliases, but the writer treats them as extra keys and appends them after the canonical header. An input with Modules set to null is accepted and rewritten with both modules and Modules. Subsequent Go readers apply the final null and discard all newly seeded modules. Align reserved-key matching with the reader and cover the rewrite and reread.\"},\n    {\"id\":\"N3\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/pose/module_metadata.go\",\"line\":18,\"summary\":\"The shared decoder makes doctor, component assessment and delivery roots depend on the shape of defaults, which these three callers previously ignored. A valid modules object beside a non-object defaults value now silently loses all module metadata at those callers. Keep the module projection independent of the unused defaults or diagnose the stricter contract.\"},\n    {\"id\":\"N4\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/cli/stack_seed.go\",\"line\":266,\"summary\":\"The seed ignores errors from atomic publication. This pre-existing behavior now applies to mixed documents. Native update emits no phase warning when it cannot add a module, although preview can record the failed filesystem operation separately. Route publication errors through updatePhaseFailure.\"},\n    {\"id\":\"N5\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/cli/rule_extension_resolver.go\",\"line\":79,\"summary\":\"Doctor passes module metadata paths to the Node manifest reader before its orphan check applies a relative-path check. The existing reader can inspect a package.json outside the project, and mixed metadata now reaches it too. Confine the module path and symlink target before reading.\"}\n  ],\n  \"sweep\": \"Compared all eight sealed paths with the base and read R1–R3 and D1–D2, all module metadata consumers, the neutral template, the update guard and writer, and the typed scope reader. Swept mixed and legacy documents, malformed shapes, nulls, case-folded headers, unknown keys, path confinement, and read and write error behavior. Ran the focused Go suite, build, vet, and the listed active POSE tools.\",\n  \"criteria\": [\n    {\"id\":\"assumption-integrity\",\"disposition\":\"passed\",\"evidence\":\"structure:design-9bd4028036448cf4\",\"rationale\":\"I compared the bundle checkout, subject and recorded validation input revisions. The Go files, matrix and check inputs match the carried evidence revision. Focused tests independently verified the positive fixtures. Findings N1–N3 cover assumptions the fixtures miss, and this review accepts no new risks.\"},\n    {\"id\":\"backend-concurrency\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/writer-coordination-and-atomic-publication-integration\",\"rationale\":\"The decoder owns its local maps. Installation and update continue using the write guard and atomic publication at stack_seed.go:60–65 and 266. No asynchronous work or cancellation boundary was added.\"},\n    {\"id\":\"backend-contracts\",\"disposition\":\"finding\",\"evidence\":\"N2\"},\n    {\"id\":\"backend-input-errors\",\"disposition\":\"finding\",\"evidence\":\"N3\"},\n    {\"id\":\"backend-integration-impact\",\"disposition\":\"finding\",\"evidence\":\"N2\"},\n    {\"id\":\"backend-observability\",\"disposition\":\"finding\",\"evidence\":\"N4\"},\n    {\"id\":\"compatibility\",\"disposition\":\"finding\",\"evidence\":\"N2\"},\n    {\"id\":\"correctness\",\"disposition\":\"finding\",\"evidence\":\"N1\"},\n    {\"id\":\"design-causality\",\"disposition\":\"passed\",\"evidence\":\"structure:design-9bd4028036448cf4\",\"rationale\":\"D1 addresses whole-document rejection by projecting string fields at the four read sites. D2 addresses legacy rewrite ordering through separate treatment of string and typed objects. The structural assessment observed eight files with no detected deltas. Findings N1 and N2 cover implementation gaps in the rewrite.\"},\n    {\"id\":\"documentation\",\"disposition\":\"passed\",\"evidence\":\"structure:design-9bd4028036448cf4\",\"rationale\":\"I compared POSE.md changed-scope and index guidance with validate_scope.go, the reader calls and the installed neutral scaffold. The documented list and boolean remain typed in validation, and the fresh template retains its legacy rewrite.\"},\n    {\"id\":\"operability\",\"disposition\":\"finding\",\"evidence\":\"N4\"},\n    {\"id\":\"requirements\",\"disposition\":\"finding\",\"evidence\":\"N1\"},\n    {\"id\":\"scope\",\"disposition\":\"passed\",\"evidence\":\"structure:design-9bd4028036448cf4\",\"rationale\":\"The eight sealed paths match the spec artifact list and cover the shared decoder, four read sites, update seed and regressions. The typed validation reader stays outside the implementation change.\"},\n    {\"id\":\"security\",\"disposition\":\"finding\",\"evidence\":\"N5\"},\n    {\"id\":\"solution-proportionality\",\"disposition\":\"passed\",\"evidence\":\"structure:design-9bd4028036448cf4\",\"rationale\":\"One shared field projection is the smallest sufficient reader change compared with four repeated filters. Selective legacy sorting costs more than a raw-only merge, which the installed-template test shows changes output. A full schema or a new public API would add scope. A future consumer needing typed values from this same projection would invalidate that boundary.\"}\n  ],\n  \"tools\": [\n    {\"id\":\"artifact-check\",\"disposition\":\"passed\",\"evidence\":\"command:pose artifact-check --spec pose-module-metadata-typed-fields-keep-string-readers --strict\",\"rationale\":\"Exited zero with eight claims and repository-wide warnings. The command resolved the checkout range. The sealed design subject and Git diff verified the eight review paths.\"},\n    {\"id\":\"assess-design\",\"disposition\":\"passed\",\"evidence\":\"structure:design-9bd4028036448cf4\",\"rationale\":\"Matched the sealed digest and observed eight subject files with no detected structural deltas.\"},\n    {\"id\":\"assess-discover\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"command:pose assess discover --no-persist --component pose-mcp\",\"rationale\":\"Discovered the Go component without persistence.\"},\n    {\"id\":\"assess-integrate\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/delivery-integration\",\"rationale\":\"The read-only assessment evaluated 70 contracts and reported three unrelated HTTP consumer gaps. The sealed delivery integration and the focused delivery-root test support the changed boundary.\"},\n    {\"id\":\"assess-tech-debt\",\"disposition\":\"passed\",\"evidence\":\"command:pose assess tech-debt --no-persist\",\"rationale\":\"Ran the scan without persistence. It reported two unreadable unrelated specs and one uncovered debt item. The diff adds no debt markers.\"},\n    {\"id\":\"closeout-check\",\"disposition\":\"deferred\",\"evidence\":\"\",\"rationale\":\"The plan requires a completed review first.\"},\n    {\"id\":\"review-check\",\"disposition\":\"deferred\",\"evidence\":\"\",\"rationale\":\"The plan requires a completed review first.\"},\n    {\"id\":\"suggest-review\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"command:pose suggest review --path pose-mcp\",\"rationale\":\"Resolved the security, documentation-style and backend Go rules.\"},\n    {\"id\":\"surface-check\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/delivery-integration\",\"rationale\":\"The strict surface check returned one composed capability target, 236 recorded results and zero findings.\"},\n    {\"id\":\"validate\",\"disposition\":\"failed\",\"evidence\":\"unit:pose-mcp/go/test\",\"rationale\":\"Ran the required command. The read-only sandbox prevented its child checks from creating Go work directories and using the build cache. The cited bundle result is a carried pass, and direct build, vet and focused tests passed independently.\"},\n    {\"id\":\"validate\",\"component\":\"pose-mcp\",\"disposition\":\"failed\",\"evidence\":\"unit:pose-mcp/go/test\",\"rationale\":\"Ran the required component command. It exited one because its child checks could not write temporary build files in the sandbox. The cited sealed pass is carried evidence.\"}\n  ]\n}\n```",
+  "policy_digest": "sha256:46d28a90c7f3123c5fe48be695ffb2194bea26ee43a9308ff5d07874ac30a3b3",
+  "label": "mm-review-r2",
+  "purpose": "review",
+  "env_removed": [
+    "CLAUDECODE",
+    "CLAUDE_CODE_BRIDGE_SESSION_ID",
+    "CLAUDE_CODE_CHILD_SESSION",
+    "CLAUDE_CODE_ENTRYPOINT",
+    "CLAUDE_CODE_EXECPATH",
+    "CLAUDE_CODE_MESSAGING_SOCKET",
+    "CLAUDE_CODE_MESSAGING_TOKEN",
+    "CLAUDE_CODE_SESSION_ATTENDED",
+    "CLAUDE_CODE_SESSION_ID",
+    "CLAUDE_EFFORT",
+    "CLAUDE_PID"
+  ],
+  "events": "codex-jsonl",
+  "events_digest": "sha256:389aa57ef6241276ccfed572bf0d5e30fffd2263d88657fadb94de5b97ba006d",
+  "routing": {
+    "requested": "sol-medium",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5",
+      "execution_digest": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+      "source": "declared"
+    },
+    "implementation_from": "bundle",
+    "step": "explicit"
+  },
+  "independence_achieved": "different-vendor",
+  "round": 2,
+  "brief_round": {
+    "number": 2,
+    "prior_run_id": "rrn-2bb8da4cfb2bbf27",
+    "prior_bundle_id": "rvb-92442c137252200e",
+    "prior_head": "4d4bce351e3cbc4ed2c6cb751003e46941af9765",
+    "prior_draft_digest": "sha256:4c44ef0006289f1205d8bc1763e5874f58ea915a122367d9344f4e8883f848b0",
+    "open": [
+      {
+        "id": "R1-F1",
+        "round": 1,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/stack_seed.go",
+        "line": 192,
+        "summary": "R3 says an engine-written document is rewritten byte for byte as before. Defaults are now preserved raw, so the shipped neutral template (distpolicy.go:378-383, unsorted keys) is rewritten as owner, criticality, domain, validationProfile where the base sorted them; confirmed by a base/head probe and a fresh install. Content is unchanged. The R3 test uses sorted input only.",
+        "source": "rrn-2bb8da4cfb2bbf27",
+        "origin": "F1"
+      },
+      {
+        "id": "R1-F2",
+        "round": 1,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/stack_seed.go",
+        "line": 190,
+        "summary": "The seed rewrites only schemaVersion, defaults and modules, so any other top-level key is dropped. This predates the change for string-only documents, but documents with typed fields previously survived untouched because the step failed, and are now rewritten without the key.",
+        "source": "rrn-2bb8da4cfb2bbf27",
+        "origin": "F2"
+      },
+      {
+        "id": "R1-F3",
+        "round": 1,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/index.go",
+        "line": 150,
+        "summary": "Pre-existing and kept by the change: a document that still does not decode (for example a non-object module) is read as empty without a message by the index, component metadata (discovery.go:557), delivery roots (delivery_surface.go:131) and doctor (doctor.go:575); pose update does warn.",
+        "source": "rrn-2bb8da4cfb2bbf27",
+        "origin": "F3"
+      }
+    ]
+  },
+  "thread": {
+    "round": 2,
+    "mode": "new",
+    "from": "rrn-2bb8da4cfb2bbf27",
+    "reason": "the agent's vendor changed from anthropic to openai"
+  }
+}

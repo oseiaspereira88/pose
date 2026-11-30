@@ -1,0 +1,233 @@
+{
+  "run": {
+    "run_id": "rrn-f0136181e2b91444",
+    "proof_id": "rrp-3cb0d911b3e434e41aa5676613d07c8715dd93612f488bee45c27b119344b37c"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-abc7bf36f2f55a81",
+  "bundle_id": "rvb-150d324a3986851d",
+  "bundle_digest": "sha256:150d324a3986851d122f544bbefc6f0847052cd77bd825e8124191c5205041ea",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-9bd4028036448cf4",
+      "rationale": "I compared the bundle checkout, subject and recorded validation input revisions. The Go files, matrix and check inputs match the carried evidence revision. Focused tests independently verified the positive fixtures. Findings N1–N3 cover assumptions the fixtures miss, and this review accepts no new risks."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/writer-coordination-and-atomic-publication-integration",
+      "rationale": "The decoder owns its local maps. Installation and update continue using the write guard and atomic publication at stack_seed.go:60–65 and 266. No asynchronous work or cancellation boundary was added."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "N2"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N3"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "N2"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "N4"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "N2"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-9bd4028036448cf4",
+      "rationale": "D1 addresses whole-document rejection by projecting string fields at the four read sites. D2 addresses legacy rewrite ordering through separate treatment of string and typed objects. The structural assessment observed eight files with no detected deltas. Findings N1 and N2 cover implementation gaps in the rewrite."
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "structure:design-9bd4028036448cf4",
+      "rationale": "I compared POSE.md changed-scope and index guidance with validate_scope.go, the reader calls and the installed neutral scaffold. The documented list and boolean remain typed in validation, and the fresh template retains its legacy rewrite."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N4"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-9bd4028036448cf4",
+      "rationale": "The eight sealed paths match the spec artifact list and cover the shared decoder, four read sites, update seed and regressions. The typed validation reader stays outside the implementation change."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "N5"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-9bd4028036448cf4",
+      "rationale": "One shared field projection is the smallest sufficient reader change compared with four repeated filters. Selective legacy sorting costs more than a raw-only merge, which the installed-template test shows changes output. A full schema or a new public API would add scope. A future consumer needing typed values from this same projection would invalidate that boundary."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-module-metadata-typed-fields-keep-string-readers --strict",
+      "rationale": "Exited zero with eight claims and repository-wide warnings. The command resolved the checkout range. The sealed design subject and Git diff verified the eight review paths."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-9bd4028036448cf4",
+      "rationale": "Matched the sealed digest and observed eight subject files with no detected structural deltas."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Discovered the Go component without persistence."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "The read-only assessment evaluated 70 contracts and reported three unrelated HTTP consumer gaps. The sealed delivery integration and the focused delivery-root test support the changed boundary."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Ran the scan without persistence. It reported two unreadable unrelated specs and one uncovered debt item. The diff adds no debt markers."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "The plan requires a completed review first."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "The plan requires a completed review first."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Resolved the security, documentation-style and backend Go rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "The strict surface check returned one composed capability target, 236 recorded results and zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "failed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Ran the required command. The read-only sandbox prevented its child checks from creating Go work directories and using the build cache. The cited bundle result is a carried pass, and direct build, vet and focused tests passed independently."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "failed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Ran the required component command. It exited one because its child checks could not write temporary build files in the sandbox. The cited sealed pass is carried evidence."
+    }
+  ],
+  "evidence_refs": [
+    "N1",
+    "N2",
+    "N3",
+    "N4",
+    "N5",
+    "delegated-run:rrn-f0136181e2b91444",
+    "integration:pose-mcp/go/writer-coordination-and-atomic-publication-integration",
+    "structure:design-9bd4028036448cf4"
+  ],
+  "findings": [
+    {
+      "id": "N1",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/stack_seed.go:278",
+      "action": "When any module uses a typed field, adding a module still changes an explicit null in a different otherwise string-valued entry or in defaults into an empty string. R2 requires preserving every existing value in the mixed document. Keep legacy null normalization for the legacy rewrite while preserving null values in mixed documents.",
+      "disposition": "open"
+    },
+    {
+      "id": "N2",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/stack_seed.go:322",
+      "action": "The input struct accepts case-insensitive header aliases, but the writer treats them as extra keys and appends them after the canonical header. An input with Modules set to null is accepted and rewritten with both modules and Modules. Subsequent Go readers apply the final null and discard all newly seeded modules. Align reserved-key matching with the reader and cover the rewrite and reread.",
+      "disposition": "open"
+    },
+    {
+      "id": "N3",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/module_metadata.go:18",
+      "action": "The shared decoder makes doctor, component assessment and delivery roots depend on the shape of defaults, which these three callers previously ignored. A valid modules object beside a non-object defaults value now silently loses all module metadata at those callers. Keep the module projection independent of the unused defaults or diagnose the stricter contract.",
+      "disposition": "open"
+    },
+    {
+      "id": "N4",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/stack_seed.go:266",
+      "action": "The seed ignores errors from atomic publication. This pre-existing behavior now applies to mixed documents. Native update emits no phase warning when it cannot add a module, although preview can record the failed filesystem operation separately. Route publication errors through updatePhaseFailure.",
+      "disposition": "open"
+    },
+    {
+      "id": "N5",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/rule_extension_resolver.go:79",
+      "action": "Doctor passes module metadata paths to the Node manifest reader before its orphan check applies a relative-path check. The existing reader can inspect a package.json outside the project, and mixed metadata now reaches it too. Confine the module path and symlink target before reading.",
+      "disposition": "open"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:150d324a3986851d122f544bbefc6f0847052cd77bd825e8124191c5205041ea",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-f0136181e2b91444",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-11-30T01:35:01Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-150d324a3986851d",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "553NxtFKg01HgpEzVEOUjuJvsFY/5lkUSRFu0EiblKRPSsImJ1ewFLp9+2eKplxhqYzDPScDRe+yx/CvTH6pAA=="
+  },
+  "attested_at": "2026-11-30T01:35:01Z",
+  "path": ".pose/review-attestations/rva-abc7bf36f2f55a81.json"
+}
