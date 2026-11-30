@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
-  "input_digest": "sha256:7634bf21007541bf8e02ca47da69e03fd23ddc2c9b80ad622c3657c7ced3e425",
-  "provenance_digest": "sha256:8c63f6368f97c417a6066a3ab3105d65c6e371158663027469865731c0dc2629",
+  "input_digest": "sha256:17a33b9b46c7f1a27e24cf48a6caeae9d365adf19c6bfda2633d9fe1deb5f789",
+  "provenance_digest": "sha256:9a1efbfb867e0fdcf84745a54ab09d8f19fbb3d9e9e9677782a3fe3add41f26e",
   "implied_edges": [
     "changes"
   ],
@@ -50188,6 +50188,14 @@
       }
     },
     {
+      "id": "change-set:cs-700cf651a5a1",
+      "type": "change-set",
+      "attributes": {
+        "diff_digest": "sha256:5abac62492f99509f7c8761a8936eb795e5fb6c762cb2d054d08dda4b2e24508",
+        "selector": "trailers:pose-module-metadata-typed-fields-keep-string-readers"
+      }
+    },
+    {
       "id": "change-set:cs-716d945e056b",
       "type": "change-set",
       "attributes": {
@@ -50649,14 +50657,6 @@
       "attributes": {
         "diff_digest": "sha256:127650cf41026c0cd7ae1659b21ea9ec8d4917ebbba6cd4dc5384aaadf795b31",
         "selector": "trailers:pose-governed-capabilities-default-on-new-instances"
-      }
-    },
-    {
-      "id": "change-set:cs-8b34738e064f",
-      "type": "change-set",
-      "attributes": {
-        "diff_digest": "sha256:2ed3a088e311751b69c2b472bbe20f8717052e2af2ae3377f079398dfba16d91",
-        "selector": "trailers:pose-module-metadata-typed-fields-keep-string-readers"
       }
     },
     {
@@ -102547,11 +102547,6 @@
       "type": "composes"
     },
     {
-      "from": "delivery:capability:module-metadata-typed-fields",
-      "to": "validation-set:cf62b73b2f38838b",
-      "type": "validated-by"
-    },
-    {
       "from": "delivery:capability:monorepo-validation-advisory",
       "to": "entrypoint:pose-mcp/cmd/pose/main.go",
       "type": "composes"
@@ -131008,7 +131003,7 @@
     },
     {
       "from": "spec:pose-module-metadata-typed-fields-keep-string-readers",
-      "to": "change-set:cs-8b34738e064f",
+      "to": "change-set:cs-700cf651a5a1",
       "type": "observed-by"
     },
     {
@@ -187514,7 +187509,7 @@
         }
       ],
       "diff_digest": "sha256:53aad92ad458e0d39af87b695b3ac42dba6c00e338703528f34324c600ff5581",
-      "material_digest": "sha256:feb1ea2537a4734746cd34ebc9125b041532e1f092299341645395b1319bafbe",
+      "material_digest": "sha256:8eefb8a20fb9b75d30a6824f683d1b931e09fd5da79e24a0c6a74f752185f8e8",
       "material_inputs": {
         "names": [
           ".pose/adr/2026-10-22-update-preview-records-the-shared-execution-in-an-operation-scoped-view.md",
@@ -191538,7 +191533,7 @@
         }
       ],
       "diff_digest": "sha256:af09884d33dcc006c96bbd21e527bafdea9ba1650b926765ae07921e9e064149",
-      "material_digest": "sha256:454785ca3b994b4d1fa9f9c09771a510924ee7a0045f52faf8da9fff2bff53d5",
+      "material_digest": "sha256:05bf4fd02cbd0b9ef79c27275a0a10420720dc838b6f8521feca4ac200c1b01c",
       "material_inputs": {
         "names": [
           ".github/workflows/ci.yml",
@@ -192150,7 +192145,7 @@
         }
       ],
       "diff_digest": "sha256:725fcdd413a81fa1a30ae3ace8ad9e105e70ab1d1e7e7d0cccc63199d4e9eabb",
-      "material_digest": "sha256:a15807b60b7b61402fd0dedbc2fad7563e40254dd8f023f1d0e5c85bef54926b",
+      "material_digest": "sha256:40d312e2ed74f3672281d04e22d9553aff0a287864e83569f6a29e5e3acc69a7",
       "material_inputs": {
         "names": [
           ".pose/indexes/validation-matrix.json",
@@ -192904,7 +192899,7 @@
         }
       ],
       "diff_digest": "sha256:37b165e4f1c74aae5923b39740b5cfdd9090980f892597190a3b307b506e96ab",
-      "material_digest": "sha256:755663088edb3dd8bb0bcb7f170ea2836723d4caa6e61f0d48d4d0d7194f21e1",
+      "material_digest": "sha256:4513569b68240bbc68f2b4cb3cf977a579e56e644fc99f3c9e57c0ca98749ebd",
       "material_inputs": {
         "names": [
           ".pose/changelogs/unreleased/pose-contract-adoption-registry.md",
@@ -193113,7 +193108,7 @@
         }
       ],
       "diff_digest": "sha256:be3b072427c0132d0417880005f11552fed01d02ca7f1b46fd2c1b368a108eee",
-      "material_digest": "sha256:12fc6a24768c882db609bca21086d48ffebf0685d8c524160a84f5e5fc51351d",
+      "material_digest": "sha256:575dfd6e2276d2ddc4b0e7d1ac144f51299d197f333753cc55550eebb2d64291",
       "material_inputs": {
         "names": [
           ".pose/changelogs/unreleased/pose-stack-detection-consolidation.md",
@@ -204478,7 +204473,7 @@
         }
       ],
       "diff_digest": "sha256:7b49e2cc38d01a11d6eb4c7afb3ac19feecc3156abe6b000e234d146fad654d6",
-      "material_digest": "sha256:4627cfc6e8d6fb8b61288e8fbe79fffde74ab596cef97858f0909365c43e4644",
+      "material_digest": "sha256:8f31000b909d4020fcf869bc94276f4c63486e0d97c93051b9bcb90edd864c5b",
       "material_inputs": {
         "names": [
           ".pose/assessments/README.md",
@@ -205324,7 +205319,7 @@
         }
       ],
       "diff_digest": "sha256:cf691223a47478b99b8495eeedde3dd70bbf96481c361d0bbb32bf01e0a17985",
-      "material_digest": "sha256:601858f8519faf94f9509870378b12332c00d172210c8033fbdb6abc1d7f1b6e",
+      "material_digest": "sha256:19da0b8778599e202da88f85bfd5e6a63d306a641502403a136bffe168d87cda",
       "material_inputs": {
         "names": [
           ".pose/adr/2026-10-01-reviewable-usage-verdict-journal.md",
@@ -208464,7 +208459,7 @@
         }
       ],
       "diff_digest": "sha256:179ce4b5f87613b682986f6da4fc359486f757ebf926a3e46b1332db1a72e813",
-      "material_digest": "sha256:81e00a1e10b5efb6ca0ce651f124a6f72f289e980f03f0cc86371f439b2a1039",
+      "material_digest": "sha256:44268bc758ce99cde46d08d2a3571caefe09f2710ff721869ac74aaa73f4c5c0",
       "material_inputs": {
         "names": [
           ".pose/indexes/validation-matrix.json",
@@ -212743,7 +212738,7 @@
         }
       ],
       "diff_digest": "sha256:a42b76e15350bfca5018642c1b67bc29ba36f194156862f4687b0d97ea5b6067",
-      "material_digest": "sha256:bfd675fffa96b41918818732cce576fcda3e9a4df5e81057f92ab0385eb3059e",
+      "material_digest": "sha256:ace6a698f1011d5b75b0f36fd8b40b4f956901a4d80f204951ed72722ca769cc",
       "material_inputs": {
         "names": [
           ".pose/indexes/validation-matrix.json",
@@ -214210,7 +214205,7 @@
         }
       ],
       "diff_digest": "sha256:0ffd1be40e8deeb6897c44843e5e430d7635593153d02b5ba4f1cbacae59021c",
-      "material_digest": "sha256:29dbb826f3e06a9509344715355bc1e7434134f411805229d0e189bb89b2a618",
+      "material_digest": "sha256:0400d50e023749305b4648fd5f47d5c3b90d116144604cacbfa38e00516718a0",
       "material_inputs": {
         "names": [
           ".pose/changelogs/unreleased/pose-cross-version-guard-is-this-repositorys.md",
@@ -220284,7 +220279,7 @@
         }
       ],
       "diff_digest": "sha256:5bc9023cbbb9dc75828e33b02102ba1de685cffcf01ea4e88b3fb896e9ec5799",
-      "material_digest": "sha256:c4959cb8a85ac40733289361fb83650dbcbcd474a9baf6e9d05fe0dba67e2a05",
+      "material_digest": "sha256:e08639e96a6a9d76e306c4267c22262a13d05e435acb95fd4eb3bcd5df9e7563",
       "material_inputs": {
         "names": [
           ".pose/changelogs/unreleased/pose-delegation-surface.md",
@@ -229678,7 +229673,7 @@
         }
       ],
       "diff_digest": "sha256:9ab4af58c59ac59a9d6852afd658c22b51f76288425e3c04b1bd9b342429e8db",
-      "material_digest": "sha256:9d38a83ee75d5fc1db89181fa264ebab0bc52d1abed78a84417426415fd1a705",
+      "material_digest": "sha256:511515e656f42ca7d878d959d9e420d40213b6f4f4009f6f27eeb8d88e3345f4",
       "material_inputs": {
         "names": [
           ".pose/changelogs/unreleased/pose-changelog-adoption-is-the-instances.md",
@@ -236468,7 +236463,7 @@
         }
       ],
       "diff_digest": "sha256:372db465332b36865cf885098de90af71fea01be044fd6c14d1a8242e13e0c1d",
-      "material_digest": "sha256:50dd9435e7834ff32a2015c462d139a4737cabb328f6ef705adc009c32c81804",
+      "material_digest": "sha256:76fbaa88ff0db6805d81add6251f1a11ca11aea3f07e10183f1c63be5ff70d4a",
       "material_inputs": {
         "names": [
           ".pose/changelogs/unreleased/pose-action-request-presentation.md",
@@ -240569,7 +240564,7 @@
         }
       ],
       "diff_digest": "sha256:1882211e22b4b1f2813561cd4f90b7f3afa69c0091730d050d073067fe002543",
-      "material_digest": "sha256:a67f5e0ac846213166ebf1a70aa7630ec9b7297ea150ad681885ae68838a20e4",
+      "material_digest": "sha256:4e19690d605eddf6c9f20ac904e96c653327695ebb27d132fc3e6b312e1549dc",
       "material_inputs": {
         "names": [
           ".pose/changelogs/unreleased/pose-contract-adoption-registry.md",
@@ -245066,6 +245061,166 @@
       "diff_digest": "sha256:04293d2b5230803a0d0061bdc815709d95db80654315e14b154156911b2c1807"
     },
     {
+      "id": "cs-700cf651a5a1",
+      "spec": "pose-module-metadata-typed-fields-keep-string-readers",
+      "selector": "trailers:pose-module-metadata-typed-fields-keep-string-readers",
+      "base": "bacd12caece7d51ed1ea69a63f02d5d2ba493562^",
+      "head": "006e674ce1e36e1042bf7d225a64c7c3c859160c",
+      "resolved_base": "da4c7840b0bcb3083a4869dcffbfbe55b80983d8",
+      "resolved_head": "006e674ce1e36e1042bf7d225a64c7c3c859160c",
+      "commits": [
+        "bacd12caece7d51ed1ea69a63f02d5d2ba493562",
+        "9d0c5e2cbff65b13a4570acf440507af6fe6db1c",
+        "d2a82b6af4e55b6e8f79dc62cbbf46302b454c81",
+        "35bc50a610a29cc35bd17dab465e6f88bc2082cf",
+        "81490160b11e102b9058a27f7736c46e15b1d2de",
+        "4d4bce351e3cbc4ed2c6cb751003e46941af9765",
+        "52162789b66dbd40c4414d4f9a403af6676c9230",
+        "f54c0819148fc9c6ce7a2696a843340f1263b8ab",
+        "322f5f2ddcc4c62691debe4be7436d0969c926a5",
+        "58bd35c6c841043bbe7d393135fcb250b78d9817",
+        "91f40e0f3686a508f32ec6c501e3f0de8265e6f5",
+        "aec4691569111ae3fac0b94b1288e236b8bec0fd",
+        "4013e03725dba520e24e77b920d8705526ad8ae5",
+        "dfc1e2590e329fc9d320cb0ffd8e7cf9a9db66ed",
+        "47b63588d8d4a329e4b25d8bfd66dc7b845d921b",
+        "661974fbd8bed3df7596aa2318ba7c4bcbf90733",
+        "d710dcc5c1f91852e7d25a3fa01b1ea5c24f932a",
+        "1f64911eb41bb963d61cdc7698ee90fefbcb871f",
+        "6b435d9d02f57223ea4931c04dda5cb242e5c1df",
+        "6167caa36e3aa4d54a70bad46787911feebfb64b",
+        "e2afb16593147151307f307efba99ae22f0c29c8",
+        "32b5480db32f4da040550fad14e7c95aaf24c8df",
+        "ed9550ecc0bfe21cbcafa53fbf7a353cade5ee0b",
+        "cdc2c3ce17b79ce98c5cc67bb3309f0696592e80",
+        "075de5157fd34bc99be80b66d23577cdf899bc03",
+        "5a4f4e695292f2fbdb4bf037d136b9d43c9c9ef8",
+        "18259239c92b3f7696b0c8b4a728d654623a3ca0",
+        "5cfa097eae91e0c22a96805ad1e61bb20a31e386",
+        "85c4be5a624068d6ab12e4e9fe4e1681f8863104",
+        "7da12118388bae46689c9bcbcb6b6e58e55840cb",
+        "e31e138a25a2db6928c28a8f3dfd0d62b54e2228",
+        "e420aa8439d921caca052c47037701578f193bbf",
+        "4f339d9d1cff75aa4c5d3153b945234953337210",
+        "8e2915c0e00bbcc00189b3ac1a6e7f86910cb850",
+        "a9b4dabe20aedede077f6946f898c8f5939ebeb5",
+        "8b4389a3aa4cddd23079f844b64ce8c05d4ff44a",
+        "19276c27be8c3b1f6d45ed0cb5b8009d66c1ed94",
+        "9a1fa9f8d52ab51f02bf8fa97bb4e23132a28afd",
+        "10e2bc4d979f1b763fa0c8641572552506c1c960",
+        "331d93abd37d784673f3b993877a672d73ab3088",
+        "47ee55e072e865a3c0ec0edf9231154505f35741",
+        "c86d936ac00e750bf212aebf5263f15392bf8d4d",
+        "9bf6f281370b6e5590c31646f143708bcdc785ac",
+        "92a606a8ccbe3f189bf1da44a19a3a4b4fa6f589",
+        "84f77c8bffdc6650554f23f4a88bd57f74f34934",
+        "aa9951ff0391b2c4eb3a3e81a64b9cc297bd8339",
+        "93678edf9d3d6546504c838b43b55d150d342b01",
+        "934e7bfb58193707917c4339db7f436ef74c4c70",
+        "9e19d3171a6637cc1304a8363467b98f173c36ae",
+        "006e674ce1e36e1042bf7d225a64c7c3c859160c"
+      ],
+      "paths": [
+        {
+          "action": "created",
+          "path": ".pose/results/mm-binding.md"
+        },
+        {
+          "action": "created",
+          "path": ".pose/specs/2026-11-29-pose-module-metadata-typed-fields-keep-string-readers.md"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/cli/manifest_open_unix.go"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/cli/manifest_open_windows.go"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/cli/module_metadata_fifo_unix_test.go"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/cli/module_metadata_typed_fields_test.go"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/pose/module_metadata.go"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/pose/module_metadata_test.go"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/indexes/delivery-integrity.json"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/indexes/generation.json"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/indexes/spec-graph.json"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/results/delivery-validation.json"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/doctor.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/index.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/rule_extension_resolver.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/stack_seed.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/delivery_surface.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/discovery.go"
+        }
+      ],
+      "diff_digest": "sha256:5abac62492f99509f7c8761a8936eb795e5fb6c762cb2d054d08dda4b2e24508",
+      "material_digest": "sha256:f61c38a6a04e31103d2870dd9fa9cfee646ea35c25879d9bb664232239caa0d3",
+      "material_inputs": {
+        "names": [
+          ".pose/indexes/delivery-integrity.json",
+          ".pose/indexes/generation.json",
+          ".pose/indexes/spec-graph.json",
+          ".pose/indexes/validation-matrix.json",
+          ".pose/results/delivery-validation.json",
+          ".pose/results/mm-binding.md",
+          ".pose/specs/2026-11-29-pose-module-metadata-typed-fields-keep-string-readers.md",
+          "pose-mcp/internal/cli/doctor.go",
+          "pose-mcp/internal/cli/index.go",
+          "pose-mcp/internal/cli/manifest_open_unix.go",
+          "pose-mcp/internal/cli/manifest_open_windows.go",
+          "pose-mcp/internal/cli/module_metadata_fifo_unix_test.go",
+          "pose-mcp/internal/cli/module_metadata_typed_fields_test.go",
+          "pose-mcp/internal/cli/rule_extension_resolver.go",
+          "pose-mcp/internal/cli/stack_seed.go",
+          "pose-mcp/internal/pose/delivery_surface.go",
+          "pose-mcp/internal/pose/discovery.go",
+          "pose-mcp/internal/pose/module_metadata.go",
+          "pose-mcp/internal/pose/module_metadata_test.go"
+        ]
+      }
+    },
+    {
       "id": "cs-716d945e056b",
       "spec": "pose-domain-rule-extension-migration",
       "selector": "range:671d316bdc1c5ba6944886b11830f08974c42140..cb1acb918f517978c4676bcddc86f30740bf17a0",
@@ -248686,7 +248841,7 @@
         }
       ],
       "diff_digest": "sha256:645310f0050235908b4f093d9ddee57d56fe4ab9b3440e999baad097a19effa1",
-      "material_digest": "sha256:ba1b1441d7a425a9be7dde9e00814f3b9fb7128ae36aef000afa79bcf1dcf11b",
+      "material_digest": "sha256:56610408fe1c141d8781aa966d146e8e92b2e3316b106aebb6e332ffce8698fc",
       "material_inputs": {
         "names": [
           ".pose/capabilities/assessment.md",
@@ -258686,164 +258841,6 @@
           ".pose/changelogs/v7.0.0/pose-update-configuration-review.md",
           ".pose/changelogs/v7.0.0/pose-v7-legacy-cleanup-plan.md",
           ".pose/changelogs/v7.0.0/pose-validation-check-additions-are-not-material.md"
-        ]
-      }
-    },
-    {
-      "id": "cs-8b34738e064f",
-      "spec": "pose-module-metadata-typed-fields-keep-string-readers",
-      "selector": "trailers:pose-module-metadata-typed-fields-keep-string-readers",
-      "base": "bacd12caece7d51ed1ea69a63f02d5d2ba493562^",
-      "head": "934e7bfb58193707917c4339db7f436ef74c4c70",
-      "resolved_base": "da4c7840b0bcb3083a4869dcffbfbe55b80983d8",
-      "resolved_head": "934e7bfb58193707917c4339db7f436ef74c4c70",
-      "commits": [
-        "bacd12caece7d51ed1ea69a63f02d5d2ba493562",
-        "9d0c5e2cbff65b13a4570acf440507af6fe6db1c",
-        "d2a82b6af4e55b6e8f79dc62cbbf46302b454c81",
-        "35bc50a610a29cc35bd17dab465e6f88bc2082cf",
-        "81490160b11e102b9058a27f7736c46e15b1d2de",
-        "4d4bce351e3cbc4ed2c6cb751003e46941af9765",
-        "52162789b66dbd40c4414d4f9a403af6676c9230",
-        "f54c0819148fc9c6ce7a2696a843340f1263b8ab",
-        "322f5f2ddcc4c62691debe4be7436d0969c926a5",
-        "58bd35c6c841043bbe7d393135fcb250b78d9817",
-        "91f40e0f3686a508f32ec6c501e3f0de8265e6f5",
-        "aec4691569111ae3fac0b94b1288e236b8bec0fd",
-        "4013e03725dba520e24e77b920d8705526ad8ae5",
-        "dfc1e2590e329fc9d320cb0ffd8e7cf9a9db66ed",
-        "47b63588d8d4a329e4b25d8bfd66dc7b845d921b",
-        "661974fbd8bed3df7596aa2318ba7c4bcbf90733",
-        "d710dcc5c1f91852e7d25a3fa01b1ea5c24f932a",
-        "1f64911eb41bb963d61cdc7698ee90fefbcb871f",
-        "6b435d9d02f57223ea4931c04dda5cb242e5c1df",
-        "6167caa36e3aa4d54a70bad46787911feebfb64b",
-        "e2afb16593147151307f307efba99ae22f0c29c8",
-        "32b5480db32f4da040550fad14e7c95aaf24c8df",
-        "ed9550ecc0bfe21cbcafa53fbf7a353cade5ee0b",
-        "cdc2c3ce17b79ce98c5cc67bb3309f0696592e80",
-        "075de5157fd34bc99be80b66d23577cdf899bc03",
-        "5a4f4e695292f2fbdb4bf037d136b9d43c9c9ef8",
-        "18259239c92b3f7696b0c8b4a728d654623a3ca0",
-        "5cfa097eae91e0c22a96805ad1e61bb20a31e386",
-        "85c4be5a624068d6ab12e4e9fe4e1681f8863104",
-        "7da12118388bae46689c9bcbcb6b6e58e55840cb",
-        "e31e138a25a2db6928c28a8f3dfd0d62b54e2228",
-        "e420aa8439d921caca052c47037701578f193bbf",
-        "4f339d9d1cff75aa4c5d3153b945234953337210",
-        "8e2915c0e00bbcc00189b3ac1a6e7f86910cb850",
-        "a9b4dabe20aedede077f6946f898c8f5939ebeb5",
-        "8b4389a3aa4cddd23079f844b64ce8c05d4ff44a",
-        "19276c27be8c3b1f6d45ed0cb5b8009d66c1ed94",
-        "9a1fa9f8d52ab51f02bf8fa97bb4e23132a28afd",
-        "10e2bc4d979f1b763fa0c8641572552506c1c960",
-        "331d93abd37d784673f3b993877a672d73ab3088",
-        "47ee55e072e865a3c0ec0edf9231154505f35741",
-        "c86d936ac00e750bf212aebf5263f15392bf8d4d",
-        "9bf6f281370b6e5590c31646f143708bcdc785ac",
-        "92a606a8ccbe3f189bf1da44a19a3a4b4fa6f589",
-        "84f77c8bffdc6650554f23f4a88bd57f74f34934",
-        "aa9951ff0391b2c4eb3a3e81a64b9cc297bd8339",
-        "93678edf9d3d6546504c838b43b55d150d342b01",
-        "934e7bfb58193707917c4339db7f436ef74c4c70"
-      ],
-      "paths": [
-        {
-          "action": "created",
-          "path": ".pose/results/mm-binding.md"
-        },
-        {
-          "action": "created",
-          "path": ".pose/specs/2026-11-29-pose-module-metadata-typed-fields-keep-string-readers.md"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/cli/manifest_open_unix.go"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/cli/manifest_open_windows.go"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/cli/module_metadata_fifo_unix_test.go"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/cli/module_metadata_typed_fields_test.go"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/pose/module_metadata.go"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/pose/module_metadata_test.go"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/indexes/delivery-integrity.json"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/indexes/generation.json"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/indexes/spec-graph.json"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/results/delivery-validation.json"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/doctor.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/index.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/rule_extension_resolver.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/stack_seed.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/pose/delivery_surface.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/pose/discovery.go"
-        }
-      ],
-      "diff_digest": "sha256:2ed3a088e311751b69c2b472bbe20f8717052e2af2ae3377f079398dfba16d91",
-      "material_digest": "sha256:2e9dc92517cd26bab71695e2cce042d70c417c94448a80fe6f50460dfa55018f",
-      "material_inputs": {
-        "names": [
-          ".pose/indexes/delivery-integrity.json",
-          ".pose/indexes/generation.json",
-          ".pose/indexes/spec-graph.json",
-          ".pose/indexes/validation-matrix.json",
-          ".pose/results/delivery-validation.json",
-          ".pose/results/mm-binding.md",
-          ".pose/specs/2026-11-29-pose-module-metadata-typed-fields-keep-string-readers.md",
-          "pose-mcp/internal/cli/doctor.go",
-          "pose-mcp/internal/cli/index.go",
-          "pose-mcp/internal/cli/manifest_open_unix.go",
-          "pose-mcp/internal/cli/manifest_open_windows.go",
-          "pose-mcp/internal/cli/module_metadata_fifo_unix_test.go",
-          "pose-mcp/internal/cli/module_metadata_typed_fields_test.go",
-          "pose-mcp/internal/cli/rule_extension_resolver.go",
-          "pose-mcp/internal/cli/stack_seed.go",
-          "pose-mcp/internal/pose/delivery_surface.go",
-          "pose-mcp/internal/pose/discovery.go",
-          "pose-mcp/internal/pose/module_metadata.go",
-          "pose-mcp/internal/pose/module_metadata_test.go"
         ]
       }
     },
@@ -278578,7 +278575,7 @@
         }
       ],
       "diff_digest": "sha256:c9529077b2857ab9744eb156acde3471a1065e69f4f391929b1de74ad48dfd2c",
-      "material_digest": "sha256:ba1b1441d7a425a9be7dde9e00814f3b9fb7128ae36aef000afa79bcf1dcf11b",
+      "material_digest": "sha256:56610408fe1c141d8781aa966d146e8e92b2e3316b106aebb6e332ffce8698fc",
       "material_inputs": {
         "names": [
           ".pose/capabilities/assessment.md",
@@ -287068,7 +287065,7 @@
         }
       ],
       "diff_digest": "sha256:518432157193d0fc661277d9b9b785c9a25523b66b2452aed892ca01d3a8b1d2",
-      "material_digest": "sha256:9d38a83ee75d5fc1db89181fa264ebab0bc52d1abed78a84417426415fd1a705",
+      "material_digest": "sha256:511515e656f42ca7d878d959d9e420d40213b6f4f4009f6f27eeb8d88e3345f4",
       "material_inputs": {
         "names": [
           ".pose/changelogs/unreleased/pose-changelog-adoption-is-the-instances.md",
@@ -288657,7 +288654,7 @@
         }
       ],
       "diff_digest": "sha256:1d510fa2a581ee6dec368abe7811d6c2e4a3879183441348450887eb9fef1d65",
-      "material_digest": "sha256:29dbb826f3e06a9509344715355bc1e7434134f411805229d0e189bb89b2a618",
+      "material_digest": "sha256:0400d50e023749305b4648fd5f47d5c3b90d116144604cacbfa38e00516718a0",
       "material_inputs": {
         "names": [
           ".pose/changelogs/unreleased/pose-cross-version-guard-is-this-repositorys.md",
@@ -290325,7 +290322,7 @@
         }
       ],
       "diff_digest": "sha256:daf12e251f07d7c8c474fd51b370c71efc95222eb474f5c638ff7b7530c89aba",
-      "material_digest": "sha256:a8de01d2f96b0c84e0d1ea0fc05549e5a6e8c21e31c6b5d1e175743a7f9959e2",
+      "material_digest": "sha256:903c8b6095496d0475ba0277ffaf93390df8e7255a94e0a295e99b7735dd2809",
       "material_inputs": {
         "names": [
           ".pose/adr/2026-11-03-governance-reads-use-bounded-operation-scoped-views.md",
@@ -293460,7 +293457,7 @@
         }
       ],
       "diff_digest": "sha256:7357c76a5f3e15b5c858c1dc37b2e67cb7ba8cc4b41d8259e4c6b4c96732ec15",
-      "material_digest": "sha256:b7b3c2793a92a9ebf37546e56977586118a8194eb538731e1a7c71af760673c3",
+      "material_digest": "sha256:605d28cd4e7036242b3a7c0293d162da462bca607c20b3f6377066a5405c8c12",
       "material_inputs": {
         "names": [
           ".pose/indexes/validation-matrix.json",
@@ -302145,7 +302142,7 @@
         }
       ],
       "diff_digest": "sha256:09686e44a9dd4847c5dd94f357d47d0a0458a50dab6326344db9f62af7f51f35",
-      "material_digest": "sha256:ba1b1441d7a425a9be7dde9e00814f3b9fb7128ae36aef000afa79bcf1dcf11b",
+      "material_digest": "sha256:56610408fe1c141d8781aa966d146e8e92b2e3316b106aebb6e332ffce8698fc",
       "material_inputs": {
         "names": [
           ".pose/capabilities/assessment.md",
@@ -325360,6 +325357,16 @@
       "remediation": "no Git change sets are attributed to spec pose-followup-metadata-and-routing-integrity (ensure commits carry 'POSE-Spec: pose-followup-metadata-and-routing-integrity' trailer or generate report with pose report)"
     },
     {
+      "id": "dif-2dfca3b71566",
+      "code": "stale-evidence",
+      "severity": "error",
+      "spec": "pose-module-metadata-typed-fields-keep-string-readers",
+      "path": "capability:module-metadata-typed-fields",
+      "change_set": "pose-mcp/go/abm-atomic-start-integration",
+      "message": "passed integration evidence is bound to a different scoped provenance digest",
+      "remediation": "rerun the registered validation check for this delivery scope"
+    },
+    {
       "id": "dif-2e1ceba45d1f",
       "code": "action-mismatch",
       "severity": "error",
@@ -329402,6 +329409,15 @@
       "change_set": "cs-5ba3b2d3828c",
       "message": "changed delivery root pose-mcp/internal/mcpserver has no delivery declaration",
       "remediation": "declare a typed delivery target or narrow the attributed change set"
+    },
+    {
+      "id": "dif-f3f5701e3431",
+      "code": "unconsumed-capability",
+      "severity": "error",
+      "spec": "pose-module-metadata-typed-fields-keep-string-readers",
+      "path": "capability:module-metadata-typed-fields",
+      "message": "required current evidence is missing: integration",
+      "remediation": "run registered checks with the required evidenceClass against the current provenance digest"
     },
     {
       "id": "dif-f46241e55de6",
@@ -341139,8 +341155,7 @@
       "artifact:pose-mcp/internal/pose/delivery_surface.go",
       "artifact:pose-mcp/internal/pose/discovery.go",
       "delivery:capability:module-metadata-typed-fields",
-      "entrypoint:pose-mcp/internal/cli/index.go",
-      "validation-set:cf62b73b2f38838b"
+      "entrypoint:pose-mcp/internal/cli/index.go"
     ],
     "capability:monorepo-validation-advisory": [
       "spec:pose-monorepo-validation-advisory",
