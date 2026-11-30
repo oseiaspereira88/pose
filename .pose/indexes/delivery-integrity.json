@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
-  "input_digest": "sha256:3b52cf5d64e67a203be998fe8d4a83ab882f7b1888c044ff8d49c02ba00ab9d1",
-  "provenance_digest": "sha256:88da3c45516796fbd72eb722a68174272307bd16511e15304084751a177bab3b",
+  "input_digest": "sha256:774faf54f3e766487446d7ca26898c37072aa46787e16d7b03d187a8720cb935",
+  "provenance_digest": "sha256:10403165a1764779b3b044ec006109fdcd789bebddad06a0130bd25efa44239c",
   "implied_edges": [
     "changes"
   ],
@@ -52444,6 +52444,14 @@
       }
     },
     {
+      "id": "change-set:cs-eaa1b4315d09",
+      "type": "change-set",
+      "attributes": {
+        "diff_digest": "sha256:de9d5eae5977141ae3e68b89c551901a0cb41fdbccf71a40d2ea2fd29aaa4534",
+        "selector": "trailers:pose-module-metadata-typed-fields-keep-string-readers"
+      }
+    },
+    {
       "id": "change-set:cs-ead6e5b3b68e",
       "type": "change-set",
       "attributes": {
@@ -52705,14 +52713,6 @@
       "attributes": {
         "diff_digest": "sha256:a98756135be443c7b14099070e810d0621f7457d03bc6036c2d9fd7b3f65d196",
         "selector": "trailers:pose-common-domain-and-cli-mcp-handoff"
-      }
-    },
-    {
-      "id": "change-set:cs-f7a51116950c",
-      "type": "change-set",
-      "attributes": {
-        "diff_digest": "sha256:180645f514e65f6d3009071e3d8b9886a0776cee86b57a53bce4b732e590f351",
-        "selector": "trailers:pose-module-metadata-typed-fields-keep-string-readers"
       }
     },
     {
@@ -102562,6 +102562,11 @@
       "type": "composes"
     },
     {
+      "from": "delivery:capability:module-metadata-typed-fields",
+      "to": "validation-set:cf62b73b2f38838b",
+      "type": "validated-by"
+    },
+    {
       "from": "delivery:capability:monorepo-validation-advisory",
       "to": "entrypoint:pose-mcp/cmd/pose/main.go",
       "type": "composes"
@@ -131033,7 +131038,7 @@
     },
     {
       "from": "spec:pose-module-metadata-typed-fields-keep-string-readers",
-      "to": "change-set:cs-f7a51116950c",
+      "to": "change-set:cs-eaa1b4315d09",
       "type": "observed-by"
     },
     {
@@ -302685,6 +302690,210 @@
       }
     },
     {
+      "id": "cs-eaa1b4315d09",
+      "spec": "pose-module-metadata-typed-fields-keep-string-readers",
+      "selector": "trailers:pose-module-metadata-typed-fields-keep-string-readers",
+      "base": "bacd12caece7d51ed1ea69a63f02d5d2ba493562^",
+      "head": "c480f0c55e477f2435408cd53803883973cbafbe",
+      "resolved_base": "da4c7840b0bcb3083a4869dcffbfbe55b80983d8",
+      "resolved_head": "c480f0c55e477f2435408cd53803883973cbafbe",
+      "commits": [
+        "bacd12caece7d51ed1ea69a63f02d5d2ba493562",
+        "9d0c5e2cbff65b13a4570acf440507af6fe6db1c",
+        "d2a82b6af4e55b6e8f79dc62cbbf46302b454c81",
+        "35bc50a610a29cc35bd17dab465e6f88bc2082cf",
+        "81490160b11e102b9058a27f7736c46e15b1d2de",
+        "4d4bce351e3cbc4ed2c6cb751003e46941af9765",
+        "52162789b66dbd40c4414d4f9a403af6676c9230",
+        "f54c0819148fc9c6ce7a2696a843340f1263b8ab",
+        "322f5f2ddcc4c62691debe4be7436d0969c926a5",
+        "58bd35c6c841043bbe7d393135fcb250b78d9817",
+        "91f40e0f3686a508f32ec6c501e3f0de8265e6f5",
+        "aec4691569111ae3fac0b94b1288e236b8bec0fd",
+        "4013e03725dba520e24e77b920d8705526ad8ae5",
+        "dfc1e2590e329fc9d320cb0ffd8e7cf9a9db66ed",
+        "47b63588d8d4a329e4b25d8bfd66dc7b845d921b",
+        "661974fbd8bed3df7596aa2318ba7c4bcbf90733",
+        "d710dcc5c1f91852e7d25a3fa01b1ea5c24f932a",
+        "1f64911eb41bb963d61cdc7698ee90fefbcb871f",
+        "6b435d9d02f57223ea4931c04dda5cb242e5c1df",
+        "6167caa36e3aa4d54a70bad46787911feebfb64b",
+        "e2afb16593147151307f307efba99ae22f0c29c8",
+        "32b5480db32f4da040550fad14e7c95aaf24c8df",
+        "ed9550ecc0bfe21cbcafa53fbf7a353cade5ee0b",
+        "cdc2c3ce17b79ce98c5cc67bb3309f0696592e80",
+        "075de5157fd34bc99be80b66d23577cdf899bc03",
+        "5a4f4e695292f2fbdb4bf037d136b9d43c9c9ef8",
+        "18259239c92b3f7696b0c8b4a728d654623a3ca0",
+        "5cfa097eae91e0c22a96805ad1e61bb20a31e386",
+        "85c4be5a624068d6ab12e4e9fe4e1681f8863104",
+        "7da12118388bae46689c9bcbcb6b6e58e55840cb",
+        "e31e138a25a2db6928c28a8f3dfd0d62b54e2228",
+        "e420aa8439d921caca052c47037701578f193bbf",
+        "4f339d9d1cff75aa4c5d3153b945234953337210",
+        "8e2915c0e00bbcc00189b3ac1a6e7f86910cb850",
+        "a9b4dabe20aedede077f6946f898c8f5939ebeb5",
+        "8b4389a3aa4cddd23079f844b64ce8c05d4ff44a",
+        "19276c27be8c3b1f6d45ed0cb5b8009d66c1ed94",
+        "9a1fa9f8d52ab51f02bf8fa97bb4e23132a28afd",
+        "10e2bc4d979f1b763fa0c8641572552506c1c960",
+        "331d93abd37d784673f3b993877a672d73ab3088",
+        "47ee55e072e865a3c0ec0edf9231154505f35741",
+        "c86d936ac00e750bf212aebf5263f15392bf8d4d",
+        "9bf6f281370b6e5590c31646f143708bcdc785ac",
+        "92a606a8ccbe3f189bf1da44a19a3a4b4fa6f589",
+        "84f77c8bffdc6650554f23f4a88bd57f74f34934",
+        "aa9951ff0391b2c4eb3a3e81a64b9cc297bd8339",
+        "93678edf9d3d6546504c838b43b55d150d342b01",
+        "934e7bfb58193707917c4339db7f436ef74c4c70",
+        "9e19d3171a6637cc1304a8363467b98f173c36ae",
+        "006e674ce1e36e1042bf7d225a64c7c3c859160c",
+        "877ad6a04d7c7d7e186b72b74b2bed91b1d6db07",
+        "0025d285802d7eed89e334fd2a90452bcb48682a",
+        "51cfc49ff653bf34451130e23dd80b5980589272",
+        "d81ffd04083759f2166db683793a5a7315cebd03",
+        "2b2b548875626ad8cae441a6f6fb615167ad3918",
+        "b196030a235a2d2072291adacf680b3885f98279",
+        "4cf8d5c7f60b1417ecc19d6ca3280450cd452004",
+        "570a18d431cdfb0b0baf12a38122a7524c4ccf33",
+        "170e702c455a344105b42a9939fd2f2c4597ba0d",
+        "d7e16e8b2af0a691bc7a7d989888af9869a0a05a",
+        "92343de514d548597b91f130c436cf44d1cba3d6",
+        "f76194797e1a7dd8d061fe11266282fedf58414e",
+        "69d18879ef74918afbbaa92406799c5029a00ccc",
+        "b7585119528f811eedfbeb5c20e8b632cbded7b9",
+        "745a78685ae026cd2f89d3bb6176d7e4584231d4",
+        "c4b8b386087e8a91f117b1cb619e5d7273c3bf85",
+        "3dbfc684b726bd32993452b1a0414139c45ed657",
+        "e15bca9316269148a84b7ed39a49289760479b38",
+        "9da34e9f91c02d8708d8c0038f3717ff72ea4679",
+        "07f509ee95ac6d18f1e4e53129b00ff74f6c1aab",
+        "7912038fe558e78c92e5724590d5bce1d4e46fd1",
+        "a791f5e2202b942b73a9303a46d87acccd5be7f4",
+        "a3ed729aae77b737f9ae994ad895f0f9dc9dfec4",
+        "ca939d91fb60aee3e3f556c375f56baa47a201e8",
+        "4c7a60b3c2d3544cdaabb27c59a42efe2d1dbd5c",
+        "aced2b1d56da4716ae5dd2c74fda13b278403bcd",
+        "2bafffdac496afbf26ef4a2e3241570b51424419",
+        "e6d22ee57bb28232267535c2352cb22f15ce95ff",
+        "c480f0c55e477f2435408cd53803883973cbafbe"
+      ],
+      "paths": [
+        {
+          "action": "created",
+          "path": ".pose/results/mm-binding.md"
+        },
+        {
+          "action": "created",
+          "path": ".pose/specs/2026-11-29-pose-module-metadata-typed-fields-keep-string-readers.md"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/cli/manifest_open_unix.go"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/cli/manifest_open_windows.go"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/cli/module_metadata_fifo_unix_test.go"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/cli/module_metadata_typed_fields_test.go"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/pose/module_metadata.go"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/pose/module_metadata_test.go"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/indexes/delivery-integrity.json"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/indexes/generation.json"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/indexes/spec-graph.json"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/results/delivery-validation.json"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/doctor.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/index.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/rule_extension_resolver.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/stack_seed.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/workspace_alias.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/common_operation.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/common_operation_test.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/delivery_surface.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/discovery.go"
+        }
+      ],
+      "diff_digest": "sha256:de9d5eae5977141ae3e68b89c551901a0cb41fdbccf71a40d2ea2fd29aaa4534",
+      "material_digest": "sha256:af0e9d26f1f4581edab2abcf18907d9c088d7eab230cf784b2df17505419842f",
+      "material_inputs": {
+        "names": [
+          ".pose/indexes/delivery-integrity.json",
+          ".pose/indexes/generation.json",
+          ".pose/indexes/spec-graph.json",
+          ".pose/indexes/validation-matrix.json",
+          ".pose/results/delivery-validation.json",
+          ".pose/results/mm-binding.md",
+          ".pose/specs/2026-11-29-pose-module-metadata-typed-fields-keep-string-readers.md",
+          "pose-mcp/internal/cli/doctor.go",
+          "pose-mcp/internal/cli/index.go",
+          "pose-mcp/internal/cli/manifest_open_unix.go",
+          "pose-mcp/internal/cli/manifest_open_windows.go",
+          "pose-mcp/internal/cli/module_metadata_fifo_unix_test.go",
+          "pose-mcp/internal/cli/module_metadata_typed_fields_test.go",
+          "pose-mcp/internal/cli/rule_extension_resolver.go",
+          "pose-mcp/internal/cli/stack_seed.go",
+          "pose-mcp/internal/cli/workspace_alias.go",
+          "pose-mcp/internal/pose/common_operation.go",
+          "pose-mcp/internal/pose/common_operation_test.go",
+          "pose-mcp/internal/pose/delivery_surface.go",
+          "pose-mcp/internal/pose/discovery.go",
+          "pose-mcp/internal/pose/module_metadata.go",
+          "pose-mcp/internal/pose/module_metadata_test.go"
+        ]
+      }
+    },
+    {
       "id": "cs-ead6e5b3b68e",
       "spec": "pose-review-guard-reads-the-integrity-graph-in-place",
       "selector": "trailers:pose-review-guard-reads-the-integrity-graph-in-place",
@@ -309279,208 +309488,6 @@
           "pose-mcp/internal/pose/resident_git_memo_test.go",
           "pose-mcp/internal/scaffold/dist/POSE.md",
           "pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md"
-        ]
-      }
-    },
-    {
-      "id": "cs-f7a51116950c",
-      "spec": "pose-module-metadata-typed-fields-keep-string-readers",
-      "selector": "trailers:pose-module-metadata-typed-fields-keep-string-readers",
-      "base": "bacd12caece7d51ed1ea69a63f02d5d2ba493562^",
-      "head": "2bafffdac496afbf26ef4a2e3241570b51424419",
-      "resolved_base": "da4c7840b0bcb3083a4869dcffbfbe55b80983d8",
-      "resolved_head": "2bafffdac496afbf26ef4a2e3241570b51424419",
-      "commits": [
-        "bacd12caece7d51ed1ea69a63f02d5d2ba493562",
-        "9d0c5e2cbff65b13a4570acf440507af6fe6db1c",
-        "d2a82b6af4e55b6e8f79dc62cbbf46302b454c81",
-        "35bc50a610a29cc35bd17dab465e6f88bc2082cf",
-        "81490160b11e102b9058a27f7736c46e15b1d2de",
-        "4d4bce351e3cbc4ed2c6cb751003e46941af9765",
-        "52162789b66dbd40c4414d4f9a403af6676c9230",
-        "f54c0819148fc9c6ce7a2696a843340f1263b8ab",
-        "322f5f2ddcc4c62691debe4be7436d0969c926a5",
-        "58bd35c6c841043bbe7d393135fcb250b78d9817",
-        "91f40e0f3686a508f32ec6c501e3f0de8265e6f5",
-        "aec4691569111ae3fac0b94b1288e236b8bec0fd",
-        "4013e03725dba520e24e77b920d8705526ad8ae5",
-        "dfc1e2590e329fc9d320cb0ffd8e7cf9a9db66ed",
-        "47b63588d8d4a329e4b25d8bfd66dc7b845d921b",
-        "661974fbd8bed3df7596aa2318ba7c4bcbf90733",
-        "d710dcc5c1f91852e7d25a3fa01b1ea5c24f932a",
-        "1f64911eb41bb963d61cdc7698ee90fefbcb871f",
-        "6b435d9d02f57223ea4931c04dda5cb242e5c1df",
-        "6167caa36e3aa4d54a70bad46787911feebfb64b",
-        "e2afb16593147151307f307efba99ae22f0c29c8",
-        "32b5480db32f4da040550fad14e7c95aaf24c8df",
-        "ed9550ecc0bfe21cbcafa53fbf7a353cade5ee0b",
-        "cdc2c3ce17b79ce98c5cc67bb3309f0696592e80",
-        "075de5157fd34bc99be80b66d23577cdf899bc03",
-        "5a4f4e695292f2fbdb4bf037d136b9d43c9c9ef8",
-        "18259239c92b3f7696b0c8b4a728d654623a3ca0",
-        "5cfa097eae91e0c22a96805ad1e61bb20a31e386",
-        "85c4be5a624068d6ab12e4e9fe4e1681f8863104",
-        "7da12118388bae46689c9bcbcb6b6e58e55840cb",
-        "e31e138a25a2db6928c28a8f3dfd0d62b54e2228",
-        "e420aa8439d921caca052c47037701578f193bbf",
-        "4f339d9d1cff75aa4c5d3153b945234953337210",
-        "8e2915c0e00bbcc00189b3ac1a6e7f86910cb850",
-        "a9b4dabe20aedede077f6946f898c8f5939ebeb5",
-        "8b4389a3aa4cddd23079f844b64ce8c05d4ff44a",
-        "19276c27be8c3b1f6d45ed0cb5b8009d66c1ed94",
-        "9a1fa9f8d52ab51f02bf8fa97bb4e23132a28afd",
-        "10e2bc4d979f1b763fa0c8641572552506c1c960",
-        "331d93abd37d784673f3b993877a672d73ab3088",
-        "47ee55e072e865a3c0ec0edf9231154505f35741",
-        "c86d936ac00e750bf212aebf5263f15392bf8d4d",
-        "9bf6f281370b6e5590c31646f143708bcdc785ac",
-        "92a606a8ccbe3f189bf1da44a19a3a4b4fa6f589",
-        "84f77c8bffdc6650554f23f4a88bd57f74f34934",
-        "aa9951ff0391b2c4eb3a3e81a64b9cc297bd8339",
-        "93678edf9d3d6546504c838b43b55d150d342b01",
-        "934e7bfb58193707917c4339db7f436ef74c4c70",
-        "9e19d3171a6637cc1304a8363467b98f173c36ae",
-        "006e674ce1e36e1042bf7d225a64c7c3c859160c",
-        "877ad6a04d7c7d7e186b72b74b2bed91b1d6db07",
-        "0025d285802d7eed89e334fd2a90452bcb48682a",
-        "51cfc49ff653bf34451130e23dd80b5980589272",
-        "d81ffd04083759f2166db683793a5a7315cebd03",
-        "2b2b548875626ad8cae441a6f6fb615167ad3918",
-        "b196030a235a2d2072291adacf680b3885f98279",
-        "4cf8d5c7f60b1417ecc19d6ca3280450cd452004",
-        "570a18d431cdfb0b0baf12a38122a7524c4ccf33",
-        "170e702c455a344105b42a9939fd2f2c4597ba0d",
-        "d7e16e8b2af0a691bc7a7d989888af9869a0a05a",
-        "92343de514d548597b91f130c436cf44d1cba3d6",
-        "f76194797e1a7dd8d061fe11266282fedf58414e",
-        "69d18879ef74918afbbaa92406799c5029a00ccc",
-        "b7585119528f811eedfbeb5c20e8b632cbded7b9",
-        "745a78685ae026cd2f89d3bb6176d7e4584231d4",
-        "c4b8b386087e8a91f117b1cb619e5d7273c3bf85",
-        "3dbfc684b726bd32993452b1a0414139c45ed657",
-        "e15bca9316269148a84b7ed39a49289760479b38",
-        "9da34e9f91c02d8708d8c0038f3717ff72ea4679",
-        "07f509ee95ac6d18f1e4e53129b00ff74f6c1aab",
-        "7912038fe558e78c92e5724590d5bce1d4e46fd1",
-        "a791f5e2202b942b73a9303a46d87acccd5be7f4",
-        "a3ed729aae77b737f9ae994ad895f0f9dc9dfec4",
-        "ca939d91fb60aee3e3f556c375f56baa47a201e8",
-        "4c7a60b3c2d3544cdaabb27c59a42efe2d1dbd5c",
-        "aced2b1d56da4716ae5dd2c74fda13b278403bcd",
-        "2bafffdac496afbf26ef4a2e3241570b51424419"
-      ],
-      "paths": [
-        {
-          "action": "created",
-          "path": ".pose/results/mm-binding.md"
-        },
-        {
-          "action": "created",
-          "path": ".pose/specs/2026-11-29-pose-module-metadata-typed-fields-keep-string-readers.md"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/cli/manifest_open_unix.go"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/cli/manifest_open_windows.go"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/cli/module_metadata_fifo_unix_test.go"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/cli/module_metadata_typed_fields_test.go"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/pose/module_metadata.go"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/pose/module_metadata_test.go"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/indexes/delivery-integrity.json"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/indexes/generation.json"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/indexes/spec-graph.json"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/results/delivery-validation.json"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/doctor.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/index.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/rule_extension_resolver.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/stack_seed.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/workspace_alias.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/pose/common_operation.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/pose/common_operation_test.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/pose/delivery_surface.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/pose/discovery.go"
-        }
-      ],
-      "diff_digest": "sha256:180645f514e65f6d3009071e3d8b9886a0776cee86b57a53bce4b732e590f351",
-      "material_digest": "sha256:af0e9d26f1f4581edab2abcf18907d9c088d7eab230cf784b2df17505419842f",
-      "material_inputs": {
-        "names": [
-          ".pose/indexes/delivery-integrity.json",
-          ".pose/indexes/generation.json",
-          ".pose/indexes/spec-graph.json",
-          ".pose/indexes/validation-matrix.json",
-          ".pose/results/delivery-validation.json",
-          ".pose/results/mm-binding.md",
-          ".pose/specs/2026-11-29-pose-module-metadata-typed-fields-keep-string-readers.md",
-          "pose-mcp/internal/cli/doctor.go",
-          "pose-mcp/internal/cli/index.go",
-          "pose-mcp/internal/cli/manifest_open_unix.go",
-          "pose-mcp/internal/cli/manifest_open_windows.go",
-          "pose-mcp/internal/cli/module_metadata_fifo_unix_test.go",
-          "pose-mcp/internal/cli/module_metadata_typed_fields_test.go",
-          "pose-mcp/internal/cli/rule_extension_resolver.go",
-          "pose-mcp/internal/cli/stack_seed.go",
-          "pose-mcp/internal/cli/workspace_alias.go",
-          "pose-mcp/internal/pose/common_operation.go",
-          "pose-mcp/internal/pose/common_operation_test.go",
-          "pose-mcp/internal/pose/delivery_surface.go",
-          "pose-mcp/internal/pose/discovery.go",
-          "pose-mcp/internal/pose/module_metadata.go",
-          "pose-mcp/internal/pose/module_metadata_test.go"
         ]
       }
     },
@@ -325447,16 +325454,6 @@
       "remediation": "no Git change sets are attributed to spec pose-followup-metadata-and-routing-integrity (ensure commits carry 'POSE-Spec: pose-followup-metadata-and-routing-integrity' trailer or generate report with pose report)"
     },
     {
-      "id": "dif-2dfca3b71566",
-      "code": "stale-evidence",
-      "severity": "error",
-      "spec": "pose-module-metadata-typed-fields-keep-string-readers",
-      "path": "capability:module-metadata-typed-fields",
-      "change_set": "pose-mcp/go/abm-atomic-start-integration",
-      "message": "passed integration evidence is bound to a different scoped provenance digest",
-      "remediation": "rerun the registered validation check for this delivery scope"
-    },
-    {
       "id": "dif-2e1ceba45d1f",
       "code": "action-mismatch",
       "severity": "error",
@@ -329499,15 +329496,6 @@
       "change_set": "cs-5ba3b2d3828c",
       "message": "changed delivery root pose-mcp/internal/mcpserver has no delivery declaration",
       "remediation": "declare a typed delivery target or narrow the attributed change set"
-    },
-    {
-      "id": "dif-f3f5701e3431",
-      "code": "unconsumed-capability",
-      "severity": "error",
-      "spec": "pose-module-metadata-typed-fields-keep-string-readers",
-      "path": "capability:module-metadata-typed-fields",
-      "message": "required current evidence is missing: integration",
-      "remediation": "run registered checks with the required evidenceClass against the current provenance digest"
     },
     {
       "id": "dif-f46241e55de6",
@@ -334407,10 +334395,10 @@
   ],
   "validation_runs": [
     {
-      "id": "run-bec4f341ea242939",
-      "git_head": "7912038fe558e78c92e5724590d5bce1d4e46fd1",
-      "generated_at": "2026-11-30T10:23:43Z",
-      "provenance_digest": "sha256:58e871998c7d4c8afc707ecb7c0c9e03a2580adbdee003d18f65796d53e6735e",
+      "id": "run-171545a5154dcacc",
+      "git_head": "e6d22ee57bb28232267535c2352cb22f15ce95ff",
+      "generated_at": "2026-11-30T11:20:20Z",
+      "provenance_digest": "sha256:fb1ade988dc3cb2e994c1006f2f90f9b19f03498cd6593cf91e842911fd82673",
       "report": ".pose/results/delivery-validation.json",
       "scope_provenance": {
         "artifact-claims-stop-at-the-section-end": "sha256:c0083ea34012c3ec78814d53d3bdb83918132e90f23fee8ff51903aee8672622",
@@ -334691,7 +334679,7 @@
         "pose-mechanization-adversarial-corpus": "sha256:9b9493bc6ac97f9301597e2c94edbfb5cdc885af3462e0ea9bf0c10f4e6558df",
         "pose-milestone-closes-when-reached": "sha256:3409e297bcc364d94d905b4badd5bdfe734191d6d2dfc59ffb6bd0a28dab38c0",
         "pose-milestone-review-proportional": "sha256:3a5b616869b14dbd4b01cbc929e4665b5356aa467d0ba537d4c8bf9db7fbb273",
-        "pose-module-metadata-typed-fields-keep-string-readers": "sha256:049177732d6cfc6c1e5db69c4b1a9a109984ea2a390789fec3513ecd724ad285",
+        "pose-module-metadata-typed-fields-keep-string-readers": "sha256:150c68e3bcf09bc511fefbc9df3d8b1b40d4de1aa95f145b1df2d742afdfdcfc",
         "pose-monorepo-validation-advisory": "sha256:e498018d574f5192c73ae7eae1c162a4bbd3832f4784c8dc6f9e883681133677",
         "pose-native-attestation-issuer": "sha256:c8987f231c8ab91c27fa030f3164e7e9eb76f94ac9701487d50cd2c95c92d47e",
         "pose-new-spec-default-flat-format": "sha256:6d5eaff15859f15652c45946dfa04b75f979d6b08e68aa1f1462263b6045e461",
@@ -334931,7 +334919,7 @@
         "pose-abm-causality-attestation": "sha256:8cb073d15799e4b18eb3e9cb8b447834bc4e0e3b9176051e043ff6b87c016f71",
         "pose-abm-contract-nodes": "sha256:0514d7be19bceb0c0d33cd16daa8f0b8d79bddc75b9633d3e68a84947a3f20b7",
         "pose-abm-design-basis": "sha256:a31e710edb8a6938fcdbed357bbcfc04e59c9604c51b0e4c5d06452c543cb261",
-        "pose-abm-doctor-state-health": "sha256:770028d33ed53c63c03c51a3b5b3462a26a7422c34339ea9072eb32cb92e91bf",
+        "pose-abm-doctor-state-health": "sha256:7c7b9f76c2e382e105438d22b8f79beff0d523b7d769d5c910a8ea8f03c2e80d",
         "pose-abm-governance-outcomes": "sha256:36ac920db9c42aeeef2bc4d4082a2a4e96cc50c1ea19343a978bcfc679e5bd20",
         "pose-abm-progressive-review": "sha256:51792b691086691e135feffaac4eacc51e26dd742b6e36a2fef97acf452973f0",
         "pose-abm-remediation-lineage": "sha256:2321dbf86ffe00cddabc43cfc22c2348d005b76c266223f9b67317d57e3674bb",
@@ -334993,9 +334981,9 @@
         "pose-ci-keeps-complete-go-coverage-in-bounded-shards": "sha256:4a014e3d428ff03507f70630e46f1557baa3d2792dcf5f4868bf4267fe71003f",
         "pose-ci-release-completeness": "sha256:54ac3c81b291d3b3efaf67d1cc064c8c7c3987ded7cd341933672fb167daf26c",
         "pose-ci-security-refresh": "sha256:2c0761252e277f827705cd9c4465a69cd7208a5c2d44d1ca2437808f33915a4f",
-        "pose-class-producers-reads-the-disjunction": "sha256:a0424318ea18ab6e7b3485f1dcd25efc9e0a2d6ca19ed9b7c0ee0686789ad240",
+        "pose-class-producers-reads-the-disjunction": "sha256:82eb3d23ff3cf270d8b3d93c1eb6a2a14beebd45e70cb3fe83fad773b8c24a87",
         "pose-claude-reviewer-runs-tests-in-sandbox": "sha256:ce81e352dc2e5e7da7c812d9f1e7a941eb1cc9ae050706c0b96748feea4fcfb9",
-        "pose-claude-sandboxed-profile": "sha256:a851741a6032e3a9ca03263a0adb8b3fd392d9a12703f8a36b189674dd07b2d8",
+        "pose-claude-sandboxed-profile": "sha256:f547ebeafecb5b75bb622bed49f2872892946153bfe3f5069c60ec82c75882bd",
         "pose-clean-activation-evidence": "sha256:32051dab7537bb86a9bc68ea1efd63ad413a1b3a5111d48f8e12529e3a7d8433",
         "pose-cli-ergonomics-and-stack-expansion": "sha256:88752626e8033c636e998316a62ea042eb991e6163738a5330c3400eaf8758a6",
         "pose-cli-live-helper-coverage": "sha256:690f8d9f704ed3eef2296630f7e5d17e86b9013d630317466a4de240049d294a",
@@ -335011,13 +334999,13 @@
         "pose-closeout-names-the-missing-trailer": "sha256:5923da29b058409e7fa3dff04d9db077cc358374679c41b77743e4929e16cbc0",
         "pose-closeout-read-view-covers-the-federated-corpus": "sha256:113c26e081438a43412c1853669db5ea5df8f3eccc0dd1fb32f00675a5b2cc20",
         "pose-closeout-regenerates-before-sealing": "sha256:f5cb66c7e1f96ca1095f53574b2a3d2d23da3834909cd11ea408a117c9181648",
-        "pose-closeout-review-policy-by-cost-benefit": "sha256:766526c631783cedcae6cf07aefe30222723d75766483c9b761051fb720089a9",
+        "pose-closeout-review-policy-by-cost-benefit": "sha256:a33553b136279ffa08dba0b028594625aaff806cb921eecaa7152782f785cd94",
         "pose-closeout-terminal-verification": "sha256:c7cacafb6fcb2e0e9a70a3d73ed6b6efdd779edb8f0ec23f91a4b1674ae94c69",
-        "pose-code-cites-the-specs-that-delivered-it": "sha256:8010e92ff90e8d84ddff44d36900e3047d58efd3d0a6b0e666bf2156f5d96fdd",
+        "pose-code-cites-the-specs-that-delivered-it": "sha256:afa4269e733e4cd64c6dd21638d35da4209a8e5f103ca084d96a615e4e062022",
         "pose-command-reference-parity": "unavailable",
         "pose-commit-gate-refuses-index-without-descriptor": "sha256:c81195376cb1c0558d159779c62265c2a0046d54f1142aa5bbffb758af192676",
         "pose-commit-hook-runs-with-explicit-roots": "sha256:b63c81a1aa4ea4c880152b8558d4740be3e1267df53b94bcd230fd5e94f4fa56",
-        "pose-common-domain-and-cli-mcp-handoff": "sha256:054e03c847ebcf1f849fd2bd62d0a2f00b247fe1a0963c520cfe6eee3f0ac862",
+        "pose-common-domain-and-cli-mcp-handoff": "sha256:094e5eaf22185ccaeb6ce6acc02c61ed417af249451bd9d12aaef7574b458397",
         "pose-community-claims-hold": "sha256:a7b812dfffb42b7956f3f0058cac6e9a94bddf2187d543885a5b48ead4d9956c",
         "pose-community-contribution-surfaces": "sha256:2025cd0123cc7c36cc65248f34ff823e7d969452ee5365da7f26626dbcec8403",
         "pose-compat-fixture-delivery-example": "sha256:935636dcd4f81ec005432156c01733e084620637b9639c24332537c734987640",
@@ -335045,8 +335033,8 @@
         "pose-consolidation-batch-9-authoring": "sha256:064fd5c95fc5d4a4acf831ab5fde1e63847cbddaa2c1f523d95994de40f9a794",
         "pose-consolidation-program-bootstrap": "sha256:08f79d2f021a3aeb64b47195042b0377787a6543cd0bce0d51c67f1c7d8597f8",
         "pose-container-build-gate": "unavailable",
-        "pose-contract-adoption-registry": "sha256:4b3fea0fe419cb232143576168f54a7c953150874595b6637bc9d63363ab2f62",
-        "pose-contract-adoption-stamp": "sha256:0c7bcbbce7633a9a5c609f56e06564fc1e3f91b88ec3e67218d9bd4152bfb740",
+        "pose-contract-adoption-registry": "sha256:7813b47dd9e31dcc7fcb4feb6747960d4611744b56d5f137a39ad71c974dbfe8",
+        "pose-contract-adoption-stamp": "sha256:6a8461edc134ed9b204293614a7fe8c7ac986d5ba714211d68c50b0c5eb82bc8",
         "pose-contributor-mode-protocol": "sha256:dd888bf59696a2c242c213470c377ae860475a2036f7331ddb81c9bb34d04989",
         "pose-contributor-mode-workflow-and-cli-hints": "unavailable",
         "pose-covered-followup-anchor-verification": "sha256:cbdaee49f1b780d3b5ba52c8e69bfa217ac87937d5e5fb3d38ff1af925ee22b4",
@@ -335065,7 +335053,7 @@
         "pose-delegated-review-dispatch": "sha256:19d35c8c5c3761eed6cc3306f58673042a5fce1bb5dce9ccd313b8894fbf8ef2",
         "pose-delegated-review-expired-session": "sha256:70dfb4fe094e6a02257bf6c48aa431b980eb3d4a8031cbe5dc7c5eda81de5508",
         "pose-delegated-review-round-protocol": "sha256:7519b18c7f831a76169c816353ff070df59f92a489d4dcaa3d25d086510b79cd",
-        "pose-delegated-review-run-continuity": "sha256:9f1db917695a258198c4597ed67a50bacf25ccb0ebb8acba414685cdbcc7cc26",
+        "pose-delegated-review-run-continuity": "sha256:5526f631b9a9f0f43321705e84277e1af48278d1ca225ce796eaed6ab15f6ff8",
         "pose-delegated-review-run-provenance": "sha256:2a34c9d2a223bdaecfa3598b3a5b55378a9dcc18efd12c826b398aa34c9551a5",
         "pose-delegated-verdict-destinations": "sha256:352fbecf5e4cd80b70b14ba2a6f71eeedec154b1fee90cd1b9919ba8ac96bac7",
         "pose-delegation-handoff": "sha256:6ccf8571977564b78b67d68b1c614becedbd08c39788799d0d50102a402fd896",
@@ -335086,7 +335074,7 @@
         "pose-dependency-pin-refresh": "unavailable",
         "pose-derived-index-self-referential-leak": "unavailable",
         "pose-design-delta-batched-git-reads": "sha256:96e777718e44d89d527c939f659418d6078e9c7ba823d7c077cc7e4f5f8943f5",
-        "pose-diagnose-invisible-governance-failures": "sha256:2dff632cbd4a17b81d1aab6105c42acdce2589bbb65c05240bbd1ef6e022310f",
+        "pose-diagnose-invisible-governance-failures": "sha256:e7c3d9cdcacc448a8d65eeae402783b0f90a447865bc3f4f8f664d8027d77bbe",
         "pose-discovery-gitignore-and-root-alias-fix": "unavailable",
         "pose-discovery-gitignore-inside-submodules": "sha256:b73e8a0eedce8d531da5d3705393e9e6c5d59e80e463719b5787f072d9813272",
         "pose-dist-adopt-published-v6": "sha256:758c46a62e1e3d0f993e24e2b3e6a616b91d602d347823a747810478f4af26ae",
@@ -335100,21 +335088,21 @@
         "pose-docs-asset-parity": "unavailable",
         "pose-docs-canonical-route": "sha256:09f5528a11dd93d79dcea7c44c0afd813f8138a63fe4d043e16ceefd706582d6",
         "pose-doctor-asks-every-closeout-in-one-operation": "sha256:4dd17e258a58e1ee1e2ecc1da7553d1769ab7d52da2bf6c7c215d4922d62ed05",
-        "pose-doctor-fixtures-exercise-production-path": "sha256:7f68fc8fc5403ebc635f4c5e89527e11bbd490944be15c339653abcd1532f94b",
-        "pose-doctor-recommends-the-commit-graph": "sha256:4822d4ec798fb2fb5d8ee40ed616ec63b2f02eb44c4107b62b32255dc5292dd9",
-        "pose-doctor-reports-a-profile-left-behind": "sha256:c96c47e09b0eea13948cb0371b2c1ab9ec390ab377d94220dc029d68c5ed42e9",
-        "pose-doctor-reports-unread-policy-keys": "sha256:7d4e0a916b3ad1ceb6c6afb8e9f77a009cf668fd635b573d065f9dd9dea823d2",
-        "pose-doctor-selected-profiles-only": "sha256:3c7bfd2c16e5c43b4e79d572c2838bdfbaf05c08a24e5fa59eeab0853f4fefe3",
+        "pose-doctor-fixtures-exercise-production-path": "sha256:b81e3be970e4ddb0675070e4a7f93ee25d79fb52e912ff1b9ee9a895d45cffad",
+        "pose-doctor-recommends-the-commit-graph": "sha256:5ea66495ac06b03623721a6c626a1208dc669c4bfade2ac42676d5addf6ab4da",
+        "pose-doctor-reports-a-profile-left-behind": "sha256:c3d6d89896e686863ebb4e420452c2eb930874ffd262d15ef1567c9b6a70143a",
+        "pose-doctor-reports-unread-policy-keys": "sha256:a2031b4b5c98edc095969cc17e9238b096426ebf7cc14b65491285d87db47e9b",
+        "pose-doctor-selected-profiles-only": "sha256:fbce1868993a91bac59e027b6cbefd12b64ea1db6351dbab492fe1a26085d99d",
         "pose-domain-rule-extension-migration": "unavailable",
         "pose-done-spec-keeps-its-sealed-plan": "sha256:2dda71411ed1daea9742a0d4137e2b4f595880f89c54ec381fc706d061907c27",
         "pose-dora-five-metrics-v2": "unavailable",
         "pose-effective-governance-projection": "sha256:77b66c12a868b8a9118908c36a67512713799a19e3def2901d422c208e5c57d5",
-        "pose-effects-reported-for-what-they-did": "sha256:e6099faa771e3dc1abe5df3c58450f306e6d44a8d5f1b2dd26ca261920d7e56b",
+        "pose-effects-reported-for-what-they-did": "sha256:d0eb43bbd1ed18d7f1d84ab990c66f250db1ac0905212bf1a0c23d0c79dba08c",
         "pose-emittable-analysis-evidence-classes": "sha256:2256a8dab4f779f6282d31a895a3da2aa18e6de27aac4a970c59325f841a6702",
         "pose-engine-discovery-consolidation-and-onboarding": "sha256:1000f8d9b67430433871453cd742f77c27f3062b0768e2fb4cbf8d823cf6e453",
         "pose-engine-package-stays-mirrorable": "sha256:0cc802fc59ed0708dd775e6883218d43fffe4868c02003b8f1d65087be4a1031",
         "pose-engine-reads-raw-history": "sha256:ede1ffd90ae59e236cf07be5d6d161c7f70decc86b01e0f579082bf7bafc7ace",
-        "pose-engine-stability-and-diagnostics-convergence": "sha256:48c27e77243a2ff5c4daa994c81f89226765f2e82ac9d1e6f96e981410dfca13",
+        "pose-engine-stability-and-diagnostics-convergence": "sha256:23518c8a17208b48cc7e0467cdbea2a6027817ef20fb426fc0477e269c89b33c",
         "pose-evidence-gate-means-validation": "sha256:a72de4dfb8ebd0b2913907bfd7bbb0fcc662922b2f7da48dbf830ea373ebb487",
         "pose-evidence-scoped-to-component": "sha256:f5f46a94fbe1f48b734351d600ffc01bb8f517d8e01d8aabaed8c852ce82e626",
         "pose-extension-catalog-resolution": "unavailable",
@@ -335135,7 +335123,7 @@
         "pose-followup-dispositions-accept-qualified-refs": "sha256:267eba352bc28d36bcbbce7462b4341f84336b63da5e1ac28a07227ddfaefcff",
         "pose-followup-reconciliation-candidates": "sha256:725c05a3eb2a6d43aa79a5b2325ba768dd426e962fd9d1ba88a64196101c1235",
         "pose-fragment-error-clarity": "unavailable",
-        "pose-fresh-install-doctor-is-clean": "sha256:9c3f644b9d67bc0d30000838c09487452ef82d06417529a993b910c413276372",
+        "pose-fresh-install-doctor-is-clean": "sha256:caa93864f9fbc02beefd72dbdd2247a4055cccb27331bfed6e7df443ccf86bbd",
         "pose-generation-bound-query-cursors": "sha256:8ba9c8fc8d8adbe46f0c35b0008f8f65246219d34d7e2f150a727efdc5455265",
         "pose-git-and-dispatch-snapshot-integrity": "sha256:8f8b71ce11b2a8a5c9754d16d9fb4b6af50da2fe69311fa8b368aa2d4577ba88",
         "pose-git-repository-detection-ignores-locale": "sha256:b94e9acc84ece822ce62f0a69cf9b52f98b96c28b15d7f92d4fb264604b8b7c2",
@@ -335149,10 +335137,10 @@
         "pose-governance-operation-performance": "sha256:58ad6a8b7000b2d750f8f2ef738deb9b85ac96beb023b74a6ed46352bbe49720",
         "pose-governance-outcomes-v2": "sha256:29cb43b9420e0c349962598cc6fa14be9bce243f1ab356223d8cde917519538d",
         "pose-governance-read-view-generation": "sha256:12f6246d51b69ebc6c2c92807772d658366813fc092e1934fa0b2ed9194d5e1c",
-        "pose-governance-residual-diagnostics": "sha256:23e3c0f5fc9c7bf5dbe8f62c589a24ca4e37eb1d9a308e0c921309bf6efb056c",
+        "pose-governance-residual-diagnostics": "sha256:29af9fdcbd6d1df91d540332d028cf03b3149ba8a339622d7dec38a54cd50c0f",
         "pose-governance-stats-local-freshness": "sha256:38255d8e14ba5177a3039c4d89e1a643871b4339948cddb7704eb05e1ece2187",
         "pose-governance-wait-rework-observability": "sha256:0cc1ccd29e5a9850672900a51d1b1e084149f4dcdc24d1be9eeae9ab43d2e7f7",
-        "pose-governed-capabilities-default-on-new-instances": "sha256:3b7e51b66042fca0af512fcc3d309115a55e8e36980516494f4a3984e80117c3",
+        "pose-governed-capabilities-default-on-new-instances": "sha256:c901601767994208adaf00c838b6270b976b2937b081a34165e102f5ad56797c",
         "pose-governed-effect-enforcement": "sha256:6b26ff3293ed64e6bec0f0c7c4ae16e553db57ad605499c7c3258959bb078e87",
         "pose-help-lists-every-command": "sha256:78a3a39a44528c03534d15c692eae829f5beaa808bd63e880e086e6f0ee8492d",
         "pose-help-names-flags-the-parser-accepts": "sha256:c982bcf7155114fcd1d4d1d3e624fc060735ebebd23b3b349f1bde0e85e11ffd",
@@ -335167,7 +335155,7 @@
         "pose-index-recovery-and-close-scope-consistency": "sha256:3b8cda5b5f6dcfc0f779e3663654aeb31bf77d31f30acfbc5e3eb61c8a2c9156",
         "pose-index-streams-each-commit-once": "sha256:3e517c069c777a8fe667db19a60d85641222afc29c9174ecfeee61a080719299",
         "pose-init-is-install": "sha256:8266d9d328fb1894e4bc6cf8686971765aa201eeed8a2fa0a928e51ce157eda2",
-        "pose-install-and-upgrade-journeys": "sha256:4b9851490dd2dcdefb27ada1e9485428e84bdc55e1fa8f7fd0f0f23afe44005b",
+        "pose-install-and-upgrade-journeys": "sha256:46c5378f9816b0a29478c68d6f6f97954b4e25885c7519369b674ce9727d9118",
         "pose-install-gate-failure-recovery-notice": "unavailable",
         "pose-install-locale-autodetect": "unavailable",
         "pose-installer-local-binary-precedence": "unavailable",
@@ -335175,8 +335163,8 @@
         "pose-journal-checkpoint-and-lock-recovery": "sha256:601511288f9cf0de59474bc58fe543dfea073244ef09e7f8d2e7b8753c14d397",
         "pose-knowledge-durable-reference-type": "unavailable",
         "pose-launch-proof-demo": "sha256:98363891f808fcefb1b1327117fbc0f45f96aa9233f52cd4f468ea22abc74e16",
-        "pose-legacy-contract-cutoffs": "sha256:bc54215c5fb7825cd882d864a9a4a455ff1d3deb914f44c7800cc82f32c35025",
-        "pose-lint-spec-all-is-a-gate": "sha256:b5633e5d66c5183898e3fe42fc6feea467f7d635044b4b3f280f843a196388aa",
+        "pose-legacy-contract-cutoffs": "sha256:f1af0ba8c17f156a9ecd44e9d235b9c0e6d91ffc2f9d7d9c3771c51d218b8071",
+        "pose-lint-spec-all-is-a-gate": "sha256:b43c7c2b77ec82db4cc04c6fa4e7f208be505d9724985dee4e123a69a5d7a064",
         "pose-lint-spec-flat-layout-followup-resolution": "sha256:54ab86088be2d6f29926f26632d093202dc9718204f71b27147c71f9f95f6f5d",
         "pose-lint-validates-remediation-references": "sha256:b69a8c671e7b42c10f4ffb64f1baa2a2cf3ba59b6ccda56b5b00ab0ee47e5df8",
         "pose-live-policy-reads-through-aliases": "sha256:06dd4f9cab2b82fb8ab1ed2da7520d14303b4da3bb16dc220a9fa048c1f45508",
@@ -335197,7 +335185,7 @@
         "pose-mechanization-adversarial-corpus": "sha256:e3867a553b22cd365d12d565f56393bee7031e26d2c840e67dd546dcaf251893",
         "pose-milestone-closes-when-reached": "sha256:8182dbf001659e55d3a87df2740fb7827abf66ada63e112280ce66ed7d94678e",
         "pose-milestone-review-proportional": "sha256:597a44cdb2dc815ab10ceee8428385058355bc546cdd5952a1cd8d63b9c0b609",
-        "pose-module-metadata-typed-fields-keep-string-readers": "sha256:d481a7e579897bff0114fb29347742263e73460335526041ea37abc47b3648a3",
+        "pose-module-metadata-typed-fields-keep-string-readers": "sha256:072eed7ae5fe9bad47caabd861a364106dc32e6ba708a497bd3b7acf74b9de9f",
         "pose-monorepo-validation-advisory": "unavailable",
         "pose-native-attestation-issuer": "sha256:2aaf2d1b4a5d18dd26f8f6e5659478a50ae71199e7a0d7952d5f510809d6d29a",
         "pose-new-spec-default-flat-format": "sha256:6eed4dcecf7ab33254c2cc1dfed083c295bc1f55b21314987ed1304008d378d0",
@@ -335216,19 +335204,19 @@
         "pose-package-channels-deferred-native-verification": "sha256:343bd9c6657e0e37d80907e86b9a9bac07844e76024d14372d9de1a516db43b9",
         "pose-parity-reads-the-cli-surface": "sha256:d19ed33a5e19012741fd90cdbeabfa624fa7c14fafb4961c9ff698d1a4e9fed7",
         "pose-phase-scoped-readiness": "sha256:d8fea715df4d455bff2505758a65739abc2aa48501a13d77a60ea2df47ed6f79",
-        "pose-policy-keys-and-release-surface-coverage": "sha256:44159f86732176286d8e887ef9b2592fbcc9ebc8072f7b8194614cb82d0ecbf1",
+        "pose-policy-keys-and-release-surface-coverage": "sha256:c79297be90f3b3337aeaf0c162e71ef4292054a20434d564283a287e6bc4b146",
         "pose-policy-scope-validation": "sha256:7f032c28f9f82bfc5ce14c61d495d73d61426c20924d237550af5e63aec31dca",
         "pose-process-inventory-tolerates-exit": "sha256:f54bed8d7443d41fd086bbb03e91c05be188e4da34bf23746a9f944c03098e6a",
         "pose-progressive-spec-surface": "sha256:9d821d78f3294af58e6a83948b2044211c4a6d9936af1404c370519cb40969cc",
         "pose-project-agnostic-assessment-engines": "sha256:923e305463aa6b0e9c2473f24fba8c4b02c0c81975818c4668223c766c68f7c8",
         "pose-project-binding-consistency": "sha256:736e718e4618ae094088bd8541526bc9a40bba5482aaa764bc7721eb166bbb9c",
-        "pose-project-identity-file": "sha256:0d8e1824b8c6cd97caa2e99dd50151d8ef36447c434a034acae637b322eb6736",
-        "pose-proof-presence-channel-parity": "sha256:616da374f0060dde1cf05cb442cf5b5ad3b7dbfbbf39b0d51ce9aefcdf78a2fc",
+        "pose-project-identity-file": "sha256:c602ed7e81570ce026e6b58cf0de9fba44f11fb05c78a1eeaf7b0d8e13eb35de",
+        "pose-proof-presence-channel-parity": "sha256:dbc3096f670aee20e587f09153f594cc19c201106a04d4b0e581e09a3933155c",
         "pose-public-claims-contract": "sha256:6cc564d9c2d1b91e6b10df9e11b7a71b1d7efc050aa9cf448dfb4398c33f3ec1",
         "pose-public-claims-onboarding": "sha256:83a912eb87c4889399e5c828be619cb7a1edc7d4d0a153f601944b11ffa5f724",
         "pose-public-claims-publication-provenance": "sha256:7092e35d7d53bc85ff08c84af3b261c3270448c82f322b56e903ea418eb096cb",
         "pose-qualified-artifact-resolution": "sha256:a0d66716e77255dc3a5db99f2cf7d34896cf07c3dbc702ed663bd41e3f99f624",
-        "pose-quickstart-real-lifecycle": "sha256:a49e98ee247a2acfb2df14492444123bcc19d05f1c6c3555a01853989064f6b1",
+        "pose-quickstart-real-lifecycle": "sha256:f5670895fed8d0bd66e62e85095b52a573038d3e26960d8a359c431da505fc53",
         "pose-range-names-its-other-work": "sha256:cc36da4e848d63f27bf2dfd608edf2f0ee5a8d3f34584a5452badffb24b3c703",
         "pose-read-view-audit-repeats-a-read-under-its-own-time": "sha256:bfeb81fddd7874bb44f990d07f554ef1c172d87ac2c56a6a829c6c82c5fa5a4c",
         "pose-read-view-streamed-object-digests": "sha256:e95cf2952afc08e6f8cf443d47521869247be53908d52ce18625c3d5a9d82037",
@@ -335257,7 +335245,7 @@
         "pose-release-workflow-hardening": "unavailable",
         "pose-remaining-command-surfaces-coverage": "sha256:90ad92e6ac14e8cfbab9417937596a8183b6bc69f499c5209b183af02828149e",
         "pose-removal-witness-freshness": "sha256:ab5d2273ccb70595063d35bd43ae7e4e4a177f5f17c7f47b18b2a5df4c78cd54",
-        "pose-report-a-demanded-class-nothing-produces": "sha256:a506724605a14edfc82c5ad60e8c51194c6f6774d1c3541d187e4870e9644f9c",
+        "pose-report-a-demanded-class-nothing-produces": "sha256:693b10a75b96343187c6b82ff25d84b90982875ba950261331b9d7dc41569f5d",
         "pose-report-coverage-that-rests-on-inference": "sha256:3fb323e12f1d93dbe3a334040e9de9ef180c8d24ffd08c52c8a937a0dcb05170",
         "pose-report-help-names-every-flag": "sha256:64b940b6f6e9cb5558c90a8be5235fbdf097f93c171c02d7df3ef74c2626e702",
         "pose-reports-name-the-declared-project": "sha256:f0668e6f2b9eb5b841036035e9c4125d27f4427294b67ee57e47cf5f598942bb",
@@ -335326,14 +335314,14 @@
         "pose-scaffold-self-referential-policy-fix": "unavailable",
         "pose-scaffold-ships-a-neutral-dor-policy": "sha256:fc25bf0774f30c40a3dff8224f28232b5c0f478d574e69ca032dca2fe90b6281",
         "pose-sdd-migration-acquisition": "sha256:4d334a9a360d8763ffa49b38851cb1b30c81f1fed4ce0406fe0fb9e995a15f9e",
-        "pose-seal-names-carried-forward-evidence": "sha256:b19ae431c75a963b23a6c39b69107fac9f41c08bed297f455b4cda8461489eea",
+        "pose-seal-names-carried-forward-evidence": "sha256:47e4039d0757fcceabc3cbda6755b1b937baddd24616cabd0c222a9216099115",
         "pose-sealed-checkout-does-not-require-later-child-evidence": "sha256:8080ea6c9ff9a1ed45e6223e8f06a08781d4cf2f587ce3625b8cc077e030a773",
         "pose-security-validation-release-api-auth": "sha256:7799e73b5ff8f84e05f6be5b5546956ffc4152f3d3e6de248a0378c547221522",
         "pose-self-update-handoff-path": "sha256:e7a5a8797a449a299d48187cf4a5c0c8f015c97b34086be9ffdc63c4fc278a1f",
-        "pose-setup-command": "sha256:c90ec1c1f9d37edef0ff2ce259d5035846a75058116bb399f8770eb3d8ae3599",
+        "pose-setup-command": "sha256:88336917ca4a729527da0bcc3147668ec8ecde057bc1628106a7744352d31f1c",
         "pose-shellcheck-ci-gate": "unavailable",
         "pose-shipped-review-profiles-are-schema-v2": "sha256:8b436468b3f151dac6df3c884f5bae896e973dfbf31c5062598893ad1f9801b1",
-        "pose-signed-action-answers": "sha256:060361522de17fae36dd614b66b04caed7e1257d2fdcaf1ee8ecb7285b01ee9b",
+        "pose-signed-action-answers": "sha256:c06b7b91be9975779a1ee51f95cc980d5d0eba36d26ad2459908f80674dcf314",
         "pose-signed-legacy-attestation-ledger": "sha256:5803031309d5c73c533528267ec9557f89f7ca3e56d90805bfdb6d57433a425b",
         "pose-skill-closeout-gate-parity": "unavailable",
         "pose-skill-command-parity": "unavailable",
@@ -335354,13 +335342,13 @@
         "pose-stack-detection-consolidation": "unavailable",
         "pose-stack-rule-extensions-expansion": "sha256:f3935a0647802c1f50dabe22d577e6c2316fe461f8673a41800ae32262ebf934",
         "pose-state-attention": "sha256:51fea316087b0ca7a9bd17d5c537cb3e664bba7e349d43f5c5ac37b119bfeafd",
-        "pose-stdio-server-honours-sigterm": "sha256:f13d813b346f8a426a78b2804a276fe24c8339657f998e9ca0bb9e1b6de695ff",
+        "pose-stdio-server-honours-sigterm": "sha256:fd89e60bfd730f6d0e3aa6d69be7ecc099078953560fd884b6ae87bd3f3b41c7",
         "pose-strict-json-readers-require-the-end": "sha256:f487aa1edc865ad7fb3000565f03a65204ac8b09a5ce9374ce07ccc2b9232743",
         "pose-structural-facts-stay-in-their-commits": "sha256:76ad8a7171d04093f4bacc590e670a06d13ac0294311b14544848ce825609dff",
         "pose-suite-history-promise-per-step": "sha256:aa4cad93b76a7b0fba51e35e282c2bfd1977edb0572543b8f15eb33797e5afa3",
         "pose-test-scripts-remove-their-temp-files": "sha256:1ee89e4cba714c5949e4739e382cd6e839059156035af75e9526aa4088019dcf",
         "pose-test-self-exec-flake-fix": "unavailable",
-        "pose-the-guard-signal-is-declared-not-inherited": "sha256:38e936397710c589f50c97b622ddc4fb7f92f87197833dfe96325d29e8724f97",
+        "pose-the-guard-signal-is-declared-not-inherited": "sha256:e352b7bf1e7c318e23fa96c110aced5e845aaf71cdb6d78d830ed82ebbde190c",
         "pose-tool-dispositions-must-be-supported": "sha256:4dd246569da3ba1d8b0bf37536b5737af5942c81c9ecd6a15eba2b66d116ca9c",
         "pose-trace-test-refs-resolve": "sha256:ac490682d4b79b1a1707db456db99227331f07cef3bfd014b9ace848f55b54e7",
         "pose-transfer-preserves-obligations": "sha256:432f6db0d16ceeacbc6b7eb71e844d5380b7f55ba373d8ff2207c3022446c3b0",
@@ -335369,12 +335357,12 @@
         "pose-update-configuration-review": "sha256:cc2e878124bd15687f43ae902fd20ef0b5ee39ba15385e511b589231eb90e19c",
         "pose-update-dry-run-reports-the-whole-update": "unavailable",
         "pose-update-instance-directory-completeness": "unavailable",
-        "pose-update-reports-what-it-delivered": "sha256:28263daff35ee390a17e790e3bece683b61f473acd12957115dcba93852ec4f2",
+        "pose-update-reports-what-it-delivered": "sha256:51e9b47fbb683f59cec6bdc767c6bef4e822458241713a2bee1cc0608b49d7c9",
         "pose-update-seeds-an-answerable-maintainer": "sha256:3fdb121a0cc35b9dc87c3b804f2d7c4913a03aeb3a0c3a85639fb2063af24e5a",
         "pose-upgrade-journey-starts-below-current": "sha256:fa111c3389fd46fe08b22b09108d77659773b5516e7411514a3d77541c164409",
         "pose-upgrade-journey-starts-below-the-newest-capability": "sha256:8ebe060c360e589a0cee5188617f3be46a4235882cf63bc54d459ca16425f413",
         "pose-upgrade-path-audit-fixes": "unavailable",
-        "pose-usage-findings-adjudication": "sha256:cd67df064e35e1ee8075031e584522d7f9c5341a57cf0fa3730535243b1ddaa1",
+        "pose-usage-findings-adjudication": "sha256:e80b57d6988b643ce396bfa5ae3ec7e61b2baa38abae03b4cff0bc67218d1836",
         "pose-usage-metrics": "unavailable",
         "pose-v1-2-2-changelog-review": "unavailable",
         "pose-v6-0-1-release-readiness": "sha256:73b300555377644025fa60cda559b1324bcacfc997e6d0ebf941a359e68a312c",
@@ -335414,7 +335402,7 @@
         "pose-worktree-runtime-qos-and-measurement": "sha256:37ef27090d244fdc7732703d904c3ee51f6d5a762af056bd2bc073a5726fb7ea",
         "pose-worktree-runtime-resident-cache": "sha256:e0134950267a5f8fdac14ab30e972c58093eab88a42d574311b3740bcfe38362",
         "pose-writer-coordination-and-atomic-publication": "sha256:7dcb6f2d354cee517b1a4d6ee893f02da6cc7f8f8ba286f720f4b2e5fbff673c",
-        "project-id-from-any-directory-name": "sha256:c99924fa9a2f25eeedd8c95dc3b1e1c74296be267fce247becd5cc0bf7477cad",
+        "project-id-from-any-directory-name": "sha256:24b91f845bcd969cbf9cce2950f5900000d81999ebde30f3cc580d4d9aab7c09",
         "public-claims-reads-release-lines": "sha256:f59ce25a54f6558a2aa153072756a14bbe2c89678be9ac986c22e61a1a919664",
         "release-runs-the-ci-gates": "sha256:d4af9de4762ae83ea2058cdccb49b2033c7a5bf87bbfe6ed3dfef4917548ce11",
         "retained-review-survives-an-invalid-newer-approval": "sha256:44e95191333d5ed6b0860a4ab664bf56a513dd4dff7a35b3b26c4da532983dec",
@@ -335434,7 +335422,7 @@
       "evidence_class": "build",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "mcp-enforce/go/test",
@@ -335443,7 +335431,7 @@
       "evidence_class": "unit",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "mcp-enforce/go/vet",
@@ -335452,7 +335440,7 @@
       "evidence_class": "lint",
       "severity": "optional",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/abm-atomic-start-integration",
@@ -335461,7 +335449,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/abm-causality-closeout-integration",
@@ -335470,7 +335458,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/abm-contract-nodes-integration",
@@ -335479,7 +335467,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/abm-progressive-review-integration",
@@ -335488,7 +335476,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/abm-remediation-lineage-integration",
@@ -335497,7 +335485,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/abm-replay-reachability",
@@ -335506,7 +335494,7 @@
       "evidence_class": "reachability",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/abm-retrospective-replay-integration",
@@ -335515,7 +335503,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/action-identity-integration",
@@ -335524,7 +335512,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/action-lifecycle-authority-integration",
@@ -335533,7 +335521,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/action-presentation-integration",
@@ -335542,7 +335530,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/action-recovery-preflight-integration",
@@ -335551,7 +335539,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/action-requests-integration",
@@ -335560,7 +335548,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/action-requests-reachability",
@@ -335569,7 +335557,7 @@
       "evidence_class": "reachability",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/action-resolution-integration",
@@ -335578,7 +335566,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/action-resolution-reachability",
@@ -335587,7 +335575,7 @@
       "evidence_class": "reachability",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/action-target-scoping-integration",
@@ -335596,7 +335584,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/adopt-request-shows-what-it-sets-integration",
@@ -335605,7 +335593,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/adversarial-corpus",
@@ -335614,7 +335602,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/adversarial-corpus-integration",
@@ -335623,7 +335611,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/amendment-history-before-close-integration",
@@ -335632,7 +335620,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/artifact-claim-boundary-integration",
@@ -335641,7 +335629,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/assessment-freshness-integration",
@@ -335650,7 +335638,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/atomic-start-cutoff-integration",
@@ -335659,7 +335647,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/attention-snapshot-integration",
@@ -335668,7 +335656,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/attention-sources-integration",
@@ -335677,7 +335665,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/attest-preflight-integration",
@@ -335686,7 +335674,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/audit-pure-git-integration",
@@ -335695,7 +335683,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/authority-project-integration",
@@ -335704,7 +335692,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/blocked-semantics-integration",
@@ -335713,7 +335701,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/blocked-semantics-reachability",
@@ -335722,7 +335710,7 @@
       "evidence_class": "reachability",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/bounded-isolated-graph-caches-integration",
@@ -335731,7 +335719,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/build",
@@ -335740,7 +335728,7 @@
       "evidence_class": "build",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/calendar-date-skew-integration",
@@ -335749,7 +335737,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/capability-catalog-integration",
@@ -335758,7 +335746,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/causality-cutoff-integration",
@@ -335767,7 +335755,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/check-git-spawns-integration",
@@ -335776,7 +335764,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/check-index-generation-integration",
@@ -335785,7 +335773,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/check-shares-the-federated-material-integration",
@@ -335794,7 +335782,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/check-verdict-mode-integration",
@@ -335803,7 +335791,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/check-workers-integration",
@@ -335812,7 +335800,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/ci-release-obligations-integration",
@@ -335821,7 +335809,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/claude-sandboxed-profile-integration",
@@ -335830,7 +335818,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/claude-sandboxed-review-integration",
@@ -335839,7 +335827,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/clean-activation-recording-integration",
@@ -335848,7 +335836,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/cli-mcp-operation-results-integration",
@@ -335857,7 +335845,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/cli-profile-parity-integration",
@@ -335866,7 +335854,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/cli-test-wall-time-integration",
@@ -335875,7 +335863,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/closed-scope-stands-over-a-moved-federated-pin-integration",
@@ -335884,7 +335872,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/closeout-judges-manifest-integration",
@@ -335893,7 +335881,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/closeout-names-trailer-integration",
@@ -335902,7 +335890,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/closeout-plan-integration",
@@ -335911,7 +335899,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/closeout-plan-reachability",
@@ -335920,7 +335908,7 @@
       "evidence_class": "reachability",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/closeout-review-policy-integration",
@@ -335929,7 +335917,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/closeout-terminal-verification-integration",
@@ -335938,7 +335926,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/common-domain-and-cli-mcp-handoff-integration",
@@ -335947,7 +335935,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/community-claims-hold-integration",
@@ -335956,7 +335944,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/completed-review-retention-integration",
@@ -335965,7 +335953,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/configuration-review-integration",
@@ -335974,7 +335962,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/delegate-picker-integration",
@@ -335983,7 +335971,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/delegated-adapter-containment-integration",
@@ -335992,7 +335980,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/delegated-approval-survives-routine-drift-integration",
@@ -336001,7 +335989,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/delegated-attempt-ledger-integration",
@@ -336010,7 +335998,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/delegated-output-redaction-diagnostics-integration",
@@ -336019,7 +336007,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/delegated-review-capability-integration",
@@ -336028,7 +336016,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/delegated-review-expired-session-integration",
@@ -336037,7 +336025,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/delegated-run-continuity-integration",
@@ -336046,7 +336034,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/delegated-run-provenance-integration",
@@ -336055,7 +336043,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/delegation-marker-stop-joins-heartbeat-integration",
@@ -336064,7 +336052,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/delegation-result-before-marker-integration",
@@ -336073,7 +336061,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/delegation-surface-integration",
@@ -336082,7 +336070,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/delivery-graph-reuse-integration",
@@ -336091,7 +336079,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/delivery-integration",
@@ -336100,7 +336088,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/delivery-integrity-index-compaction-integration",
@@ -336109,7 +336097,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/delivery-later-removal-integration",
@@ -336118,7 +336106,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/delivery-reachability",
@@ -336127,7 +336115,7 @@
       "evidence_class": "reachability",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/demo-closes-a-delivery",
@@ -336136,7 +336124,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/dependabot-runtime-repair-integration",
@@ -336145,7 +336133,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/distributed-instructions-parity-integration",
@@ -336154,7 +336142,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/doctor-federated-spec-capture-integration",
@@ -336163,7 +336151,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/doctor-recommends-the-commit-graph-integration",
@@ -336172,7 +336160,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/done-spec-keeps-its-sealed-plan-integration",
@@ -336181,7 +336169,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/effective-governance-integration",
@@ -336190,7 +336178,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/effective-governance-reachability",
@@ -336199,7 +336187,7 @@
       "evidence_class": "reachability",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/effects-reported-integration",
@@ -336208,7 +336196,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/engine-reads-raw-history-integration",
@@ -336217,7 +336205,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/evidence-gate-validation-integration",
@@ -336226,7 +336214,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/extension-target-integration",
@@ -336235,7 +336223,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/falsifier-integration",
@@ -336244,7 +336232,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/federated-proof-reads-each-input-once-integration",
@@ -336253,7 +336241,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/federated-roadmap-acceptance-integration",
@@ -336262,7 +336250,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/federated-roadmap-negative-gates",
@@ -336271,7 +336259,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/federated-source-proof-is-computed-once-per-operation-integration",
@@ -336280,7 +336268,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/federated-spec-acceptance-integration",
@@ -336289,7 +336277,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/flat-spec-amendments-integration",
@@ -336298,7 +336286,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/flat-spec-amendments-reachability",
@@ -336307,7 +336295,7 @@
       "evidence_class": "reachability",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/followup-candidates-integration",
@@ -336316,7 +336304,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/followup-candidates-reachability",
@@ -336325,7 +336313,7 @@
       "evidence_class": "reachability",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/fresh-install-health-integration",
@@ -336334,7 +336322,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/generation-bound-query-cursors-integration",
@@ -336343,7 +336331,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/git-and-dispatch-snapshot-integrity-integration",
@@ -336352,7 +336340,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/git-dispatch-snapshot-integrity-integration",
@@ -336361,7 +336349,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/git-repository-detection-locale-integration",
@@ -336370,7 +336358,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/git-snapshot-budget-scales-with-the-tree-integration",
@@ -336379,7 +336367,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/git-status-clean-git-integration",
@@ -336388,7 +336376,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/governance-git-reads-untranslated-integration",
@@ -336397,7 +336385,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/governance-operation-performance-integration",
@@ -336406,7 +336394,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/governance-outcomes-v2-contract",
@@ -336415,7 +336403,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/governance-read-view-integration",
@@ -336424,7 +336412,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/governance-waits-integration",
@@ -336433,7 +336421,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/governance-waits-reachability",
@@ -336442,7 +336430,7 @@
       "evidence_class": "reachability",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/governed-capabilities-integration",
@@ -336451,7 +336439,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/governed-effects-integration",
@@ -336460,7 +336448,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/governed-effects-reachability",
@@ -336469,7 +336457,7 @@
       "evidence_class": "reachability",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/help-lists-every-command-integration",
@@ -336478,7 +336466,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/historical-trust-reuse-integration",
@@ -336487,7 +336475,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/history-readers-read-raw-integration",
@@ -336496,7 +336484,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/hooks-delegate-to-the-instance-runner-integration",
@@ -336505,7 +336493,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/index-generation-integrity-integration",
@@ -336514,7 +336502,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/index-input-binding-integration",
@@ -336523,7 +336511,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/index-material-does-not-ask-closeout-integration",
@@ -336532,7 +336520,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/index-material-is-kept-per-repository-state-integration",
@@ -336541,7 +336529,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/index-recovery-integration",
@@ -336550,7 +336538,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/index-streams-each-commit-once-integration",
@@ -336559,7 +336547,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/init-is-install-integration",
@@ -336568,7 +336556,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/install-and-upgrade-journeys-integration",
@@ -336577,7 +336565,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/journal-checkpoint-and-lock-recovery-integration",
@@ -336586,7 +336574,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/launcher-parity",
@@ -336595,7 +336583,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/legacy-contract-cutoffs-integration",
@@ -336604,7 +336592,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/legacy-contract-cutoffs-reachability",
@@ -336613,7 +336601,7 @@
       "evidence_class": "reachability",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/lint-spec-all-gate-contract",
@@ -336622,7 +336610,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/locale-obligation-flags-integration",
@@ -336631,7 +336619,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/machine-channel-integration",
@@ -336640,7 +336628,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/material-reuse-integration",
@@ -336649,7 +336637,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/mcp-action-resolve-integration",
@@ -336658,7 +336646,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/mcp-review-attest-integration",
@@ -336667,7 +336655,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/migrate-dryrun-integration",
@@ -336676,7 +336664,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/migrate-dryrun-reachability",
@@ -336685,7 +336673,7 @@
       "evidence_class": "reachability",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/milestone-closes-when-reached-integration",
@@ -336694,7 +336682,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/milestone-review-proportional-integration",
@@ -336703,7 +336691,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/multi-repo-agent-context-integration",
@@ -336712,7 +336700,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/multi-repo-agent-context-reachability",
@@ -336721,7 +336709,7 @@
       "evidence_class": "reachability",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/multi-repo-agent-installed-journey",
@@ -336730,7 +336718,7 @@
       "evidence_class": "e2e",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/multi-repo-agent-negative-gates",
@@ -336739,7 +336727,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/obligation-contract-integration",
@@ -336748,7 +336736,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/obligation-projection-integration",
@@ -336757,7 +336745,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/onboarding-spec-integration",
@@ -336766,7 +336754,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/optional-worktree-runtime-integration",
@@ -336775,7 +336763,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/parallel-gate-integration",
@@ -336784,7 +336772,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/parse-memo-integration",
@@ -336793,7 +336781,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/phase-readiness-integration",
@@ -336802,7 +336790,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/phase-readiness-reachability",
@@ -336811,7 +336799,7 @@
       "evidence_class": "reachability",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/policy-scope-validation-integration",
@@ -336820,7 +336808,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/premise-validity-integration",
@@ -336829,7 +336817,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/process-inventory-tolerates-exit-integration",
@@ -336838,7 +336826,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/project-id-derivation-integration",
@@ -336847,7 +336835,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/project-identity-integration",
@@ -336856,7 +336844,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/proof-presence-channel-parity-integration",
@@ -336865,7 +336853,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/public-claims-provenance-integration",
@@ -336874,7 +336862,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/public-claims-provenance-reachability",
@@ -336883,7 +336871,7 @@
       "evidence_class": "reachability",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/public-claims-release-line-integration",
@@ -336892,7 +336880,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/qualified-artifact-resolution-integration",
@@ -336901,7 +336889,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/qualified-followup-integration",
@@ -336910,7 +336898,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/quickstart-real-lifecycle-integration",
@@ -336919,7 +336907,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/range-ownership-integration",
@@ -336928,7 +336916,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/read-view-audit-repeats-a-read-under-its-own-time-integration",
@@ -336937,7 +336925,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/read-view-streamed-object-digests-integration",
@@ -336946,7 +336934,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/recurrence-cluster-integration",
@@ -336955,7 +336943,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/recurrence-flapping-integration",
@@ -336964,7 +336952,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/red-signal-contract",
@@ -336973,7 +336961,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/release-cross-build-darwin",
@@ -336982,7 +336970,7 @@
       "evidence_class": "build",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/release-cross-build-windows",
@@ -336991,7 +336979,7 @@
       "evidence_class": "build",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/release-manifest-tag-integrity-integration",
@@ -337000,7 +336988,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/release-needs-ci-contract",
@@ -337009,7 +336997,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/release-review-archive-integration",
@@ -337018,7 +337006,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/release-test-compile-darwin",
@@ -337027,7 +337015,7 @@
       "evidence_class": "build",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/release-test-compile-windows",
@@ -337036,7 +337024,7 @@
       "evidence_class": "build",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/release-version-source-integration",
@@ -337045,7 +337033,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/release-version-source-reachability",
@@ -337054,7 +337042,7 @@
       "evidence_class": "reachability",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/removal-witness-freshness-integration",
@@ -337063,7 +337051,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/reports-name-declared-project-integration",
@@ -337072,7 +337060,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/resident-cache-integration",
@@ -337081,7 +337069,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/review-approval-domain-preflight-integration",
@@ -337090,7 +337078,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/review-approval-follows-children-integration",
@@ -337099,7 +337087,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/review-assurance-disclosure-integration",
@@ -337108,7 +337096,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/review-assurance-disclosure-reachability",
@@ -337117,7 +337105,7 @@
       "evidence_class": "reachability",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/review-attribution-roles-integration",
@@ -337126,7 +337114,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/review-attribution-roles-reachability",
@@ -337135,7 +337123,7 @@
       "evidence_class": "reachability",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/review-brief-conclusion-rules-integration",
@@ -337144,7 +337132,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/review-brief-templates-are-immutable-integration",
@@ -337153,7 +337141,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/review-bundle-convergence",
@@ -337162,7 +337150,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/review-cleanup-removes-go-build-leftovers-integration",
@@ -337171,7 +337159,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/review-evidence-fixture-integration",
@@ -337180,7 +337168,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/review-guard-reads-the-integrity-graph-in-place-integration",
@@ -337189,7 +337177,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/review-ledger-is-read-once-per-operation-integration",
@@ -337198,7 +337186,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/review-policy-adoption-integration",
@@ -337207,7 +337195,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/review-soundness-residuals-integration",
@@ -337216,7 +337204,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/review-subject-capabilities-integration",
@@ -337225,7 +337213,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/review-subject-head-integration",
@@ -337234,7 +337222,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/review-subject-later-removal-integration",
@@ -337243,7 +337231,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/roadmap-close-keeps-approvals-integration",
@@ -337252,7 +337240,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/roadmap-reviews-findings-integration",
@@ -337261,7 +337249,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/runtime-qos-integration",
@@ -337270,7 +337258,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/sealed-checkout-child-evidence-integration",
@@ -337279,7 +337267,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/setup-command-integration",
@@ -337288,7 +337276,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/signed-action-answers-integration",
@@ -337297,7 +337285,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/source-coverage-integrity-integration",
@@ -337306,7 +337294,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/spec-authority-transfer-integration",
@@ -337315,7 +337303,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/spec-authority-transfer-mcp-status",
@@ -337324,7 +337312,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/spec-authority-transfer-negative-gates",
@@ -337333,7 +337321,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/spec-facts-evidence-binding-integration",
@@ -337342,7 +337330,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/spec-surface-integration",
@@ -337351,7 +337339,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/spec-surface-reachability",
@@ -337360,7 +337348,7 @@
       "evidence_class": "reachability",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/state-attention-integration",
@@ -337369,7 +337357,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/state-attention-reachability",
@@ -337378,7 +337366,7 @@
       "evidence_class": "reachability",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/strict-json-readers-require-the-end-integration",
@@ -337387,7 +337375,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/test",
@@ -337396,7 +337384,7 @@
       "evidence_class": "unit",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/test-git-isolation-integration",
@@ -337405,7 +337393,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/test-scripts-remove-their-temp-files-integration",
@@ -337414,7 +337402,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/trace-test-refs-integration",
@@ -337423,7 +337411,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/transfer-actions-integration",
@@ -337432,7 +337420,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/typed-diagnostics-integration",
@@ -337441,7 +337429,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/typed-diagnostics-reachability",
@@ -337450,7 +337438,7 @@
       "evidence_class": "reachability",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/update-preview-integration",
@@ -337459,7 +337447,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/usage-adjudication-integration",
@@ -337468,7 +337456,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/usage-adjudication-reachability",
@@ -337477,7 +337465,7 @@
       "evidence_class": "reachability",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/validate-concurrent-steps-integration",
@@ -337486,7 +337474,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/validate-jobs-reachability",
@@ -337495,7 +337483,7 @@
       "evidence_class": "reachability",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/validate-refuses-empty-go-checks-integration",
@@ -337504,7 +337492,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/validation-check-materiality-integration",
@@ -337513,7 +337501,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/validation-matrix-run-patterns-integration",
@@ -337522,7 +337510,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/verdict-readers-sealed-integration",
@@ -337531,7 +337519,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/vet",
@@ -337540,7 +337528,7 @@
       "evidence_class": "lint",
       "severity": "optional",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     },
     {
       "id": "pose-mcp/go/writer-coordination-and-atomic-publication-integration",
@@ -337549,7 +337537,7 @@
       "evidence_class": "integration",
       "severity": "required",
       "outcome": "pass",
-      "run": "run-bec4f341ea242939"
+      "run": "run-171545a5154dcacc"
     }
   ],
   "roadmap_criteria": [
@@ -341248,7 +341236,8 @@
       "artifact:pose-mcp/internal/pose/delivery_surface.go",
       "artifact:pose-mcp/internal/pose/discovery.go",
       "delivery:capability:module-metadata-typed-fields",
-      "entrypoint:pose-mcp/internal/cli/index.go"
+      "entrypoint:pose-mcp/internal/cli/index.go",
+      "validation-set:cf62b73b2f38838b"
     ],
     "capability:monorepo-validation-advisory": [
       "spec:pose-monorepo-validation-advisory",
