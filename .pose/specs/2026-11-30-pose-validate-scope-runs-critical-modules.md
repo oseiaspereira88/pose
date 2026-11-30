@@ -1,8 +1,8 @@
 ---
 slug: pose-validate-scope-runs-critical-modules
-status: in-progress
+status: done
 created_at: 2026-11-30
-completed_at:
+completed_at: 2026-11-30
 depends_on: pose-validate-carries-unchanged-checks
 components: pose-mcp
 task_type: bugfix
@@ -109,3 +109,4 @@ The recipe test fails before the change and passes after it; the full matrix run
 None beyond the less frequent carry for projects with many critical modules.
 
 ### Follow-ups
+- [open] Say in the manual, in both locales and their embedded copies, that the criticality is matched without regard to case and that a selected module records the first rule that selected it as its reason (review round 2). (owner:@pose-maintainers crit:low review:2026-12-14)
