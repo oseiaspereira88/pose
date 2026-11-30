@@ -75,6 +75,13 @@ func TestDecodeModuleMetadataStringsSkipsTypedFields(t *testing.T) {
 	if d, _, err := DecodeModuleMetadataStrings([]byte(`{"defaults":{"owner":"a"},"defaults":"x","defaults":{"domain":"go"},"modules":{}}`)); err != nil || d["owner"] != "a" || d["domain"] != "go" {
 		t.Fatalf("mixed defaults: %v %v", d, err)
 	}
+	// Review round 7: a later value of another type never replaces an earlier
+	// string, in repeated defaults or inside an entry, as the map-of-strings
+	// decoding read it; a repeated module replaces the earlier one.
+	d, m, err := DecodeModuleMetadataStrings([]byte(`{"defaults":{"criticality":"high"},"defaults":{"criticality":false},"Modules":{"a":{"domain":"go","domain":true},"b":{"owner":"x"},"b":{"domain":"py"}}}`))
+	if err != nil || d["criticality"] != "high" || m["a"]["domain"] != "go" || m["b"]["owner"] != "" || m["b"]["domain"] != "py" {
+		t.Fatalf("later typed values: %v %v %v", d, m, err)
+	}
 	if d, m, err := DecodeModuleMetadataStrings([]byte(`{}`)); err != nil || d == nil || m == nil {
 		t.Fatalf("an empty document: %v %v %v", d, m, err)
 	}

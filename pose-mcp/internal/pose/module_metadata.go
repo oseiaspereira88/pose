@@ -1,6 +1,11 @@
 package pose
 
-import "encoding/json"
+import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"strings"
+)
 
 // DecodeModuleMetadataStrings reads a module-metadata.json document and
 // returns, for the defaults and for each module, the fields whose value is a
@@ -8,45 +13,116 @@ import "encoding/json"
 // `selfContained` boolean that validate's scope selection reads, is skipped
 // rather than making the whole document unreadable for readers that use only
 // string fields (spec pose-module-metadata-typed-fields-keep-string-readers).
-// A document that is not valid JSON, or whose modules are not objects, is an
-// error, as it was; defaults that are not an object are read as none. Both
-// maps are non-nil when err is nil.
+//
+// The document is read as the map-of-strings decoding read it, except that a
+// value of another type is skipped instead of failing the document: keys
+// match `defaults` and `modules` in any case; repeated defaults objects merge
+// and a defaults value that is not an object is skipped (review rounds 2-4,
+// N3, N9, N14); a null field reads as the empty string; and a later value
+// that is not a string never replaces an earlier string under the same key
+// (review round 7). A document that is not valid JSON, or whose modules are
+// not objects, is an error, as it was. Both maps are non-nil when err is nil.
 func DecodeModuleMetadataStrings(raw []byte) (map[string]string, map[string]map[string]string, error) {
-	var doc struct {
-		Modules map[string]map[string]json.RawMessage `json:"modules"`
+	if !json.Valid(raw) {
+		var probe any
+		return nil, nil, json.Unmarshal(raw, &probe)
 	}
-	if err := json.Unmarshal(raw, &doc); err != nil {
+	defaults := map[string]string{}
+	modules := map[string]map[string]string{}
+	top, ok, err := moduleMetadataObjectMembers(raw)
+	if err != nil {
 		return nil, nil, err
 	}
-	// Defaults that are not an object are read as none, so their shape does
-	// not cost the readers the modules (review round 2, N3). They are decoded
-	// into a map, so repeated defaults objects merge as they did for the
-	// index (review round 3, N9).
-	var withDefaults struct {
-		Defaults map[string]json.RawMessage `json:"defaults"`
+	if !ok {
+		return nil, nil, fmt.Errorf("pose: module metadata is not a JSON object")
 	}
-	// A defaults occurrence of another shape is skipped and the objects
-	// decoded around it are kept (review round 4, N14): encoding/json
-	// completes the decoding after a type error, and the document is known
-	// to be valid JSON here.
-	_ = json.Unmarshal(raw, &withDefaults)
-	defaults := moduleMetadataStringFields(withDefaults.Defaults)
-	modules := make(map[string]map[string]string, len(doc.Modules))
-	for path, fields := range doc.Modules {
-		modules[path] = moduleMetadataStringFields(fields)
+	for _, member := range top {
+		switch {
+		case strings.EqualFold(member.key, "defaults"):
+			fields, isObject, err := moduleMetadataObjectMembers(member.value)
+			if err != nil {
+				return nil, nil, err
+			}
+			if isObject {
+				mergeModuleMetadataStrings(defaults, fields)
+			}
+		case strings.EqualFold(member.key, "modules"):
+			if string(member.value) == "null" {
+				continue
+			}
+			entries, isObject, err := moduleMetadataObjectMembers(member.value)
+			if err != nil {
+				return nil, nil, err
+			}
+			if !isObject {
+				return nil, nil, fmt.Errorf("pose: module metadata modules is not an object")
+			}
+			for _, entry := range entries {
+				// A repeated module replaces the earlier one, as decoding
+				// into a map element did.
+				fields := map[string]string{}
+				if string(entry.value) != "null" {
+					members, isObject, err := moduleMetadataObjectMembers(entry.value)
+					if err != nil {
+						return nil, nil, err
+					}
+					if !isObject {
+						return nil, nil, fmt.Errorf("pose: module metadata entry %q is not an object", entry.key)
+					}
+					mergeModuleMetadataStrings(fields, members)
+				}
+				modules[entry.key] = fields
+			}
+		}
 	}
 	return defaults, modules, nil
 }
 
-func moduleMetadataStringFields(fields map[string]json.RawMessage) map[string]string {
-	out := make(map[string]string, len(fields))
-	for key, value := range fields {
-		// A null field reads as the empty string, as decoding into a map of
-		// strings read it.
+type moduleMetadataMember struct {
+	key   string
+	value json.RawMessage
+}
+
+// moduleMetadataObjectMembers lists an object's members in document order,
+// repeated keys included; ok is false when the value is not an object.
+func moduleMetadataObjectMembers(raw json.RawMessage) ([]moduleMetadataMember, bool, error) {
+	trimmed := bytes.TrimLeft(raw, " \t\r\n")
+	if len(trimmed) == 0 || trimmed[0] != '{' {
+		return nil, false, nil
+	}
+	dec := json.NewDecoder(bytes.NewReader(trimmed))
+	dec.UseNumber()
+	if _, err := dec.Token(); err != nil {
+		return nil, false, err
+	}
+	var members []moduleMetadataMember
+	for dec.More() {
+		tok, err := dec.Token()
+		if err != nil {
+			return nil, false, err
+		}
+		key, _ := tok.(string)
+		var value json.RawMessage
+		if err := dec.Decode(&value); err != nil {
+			return nil, false, err
+		}
+		members = append(members, moduleMetadataMember{key: key, value: value})
+	}
+	return members, true, nil
+}
+
+// mergeModuleMetadataStrings sets the string and null members of an object
+// in document order; a member of another type is skipped and leaves an
+// earlier value of its key in place.
+func mergeModuleMetadataStrings(into map[string]string, members []moduleMetadataMember) {
+	for _, member := range members {
+		if string(member.value) == "null" {
+			into[member.key] = ""
+			continue
+		}
 		var s string
-		if json.Unmarshal(value, &s) == nil && (value[0] == '"' || string(value) == "null") {
-			out[key] = s
+		if len(member.value) > 0 && member.value[0] == '"' && json.Unmarshal(member.value, &s) == nil {
+			into[member.key] = s
 		}
 	}
-	return out
 }
