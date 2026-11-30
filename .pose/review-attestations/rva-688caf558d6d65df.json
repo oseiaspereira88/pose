@@ -1,0 +1,236 @@
+{
+  "run": {
+    "run_id": "rrn-39e80248a64d6058",
+    "proof_id": "rrp-b975875ffc06f0848b1deaacfaea5d9aba1ebfe40ea6e857f6267b33ca36e805"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-688caf558d6d65df",
+  "bundle_id": "rvb-a15d59834699918d",
+  "bundle_digest": "sha256:a15d59834699918d58cb83f268247a858fb3c8336cca30513b4d9f72cbafd1cb",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-28060251a3889965",
+      "rationale": "I compared the reviewed code, matrix and check inputs with the commit that supplied carried evidence. Focused tests established the ordinary fixtures. Source review identified unchecked duplicate members and a path-stability assumption. This review accepts no new risks."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "N7"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "N6"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N11"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "N8"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "N6"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "N8"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N6"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-28060251a3889965",
+      "rationale": "D1 isolates string projection from typed validation. D2 preserves legacy sorting and raw typed values. D3 requires inspecting header encounters before committing to a rewrite. The structural assessment observed all nine paths and emitted no structural deltas. N6 identifies the gap between D3 and its implementation."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "N7"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N6"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N6"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-28060251a3889965",
+      "rationale": "I compared the nine changed paths with the artifact declaration and traced the resolver change to R4. The typed validation reader and public CLI and MCP signatures are outside the diff."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "N7"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-28060251a3889965",
+      "rationale": "The shared projection and selective writer avoid four parser copies or a whole-file schema. Counting only reserved header members and using a confined manifest open address the specific failures without adding a generic validation layer. A requirement for typed projection consumers or a canonical document schema would change this trade-off."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-module-metadata-typed-fields-keep-string-readers --strict",
+      "rationale": "The strict command exited zero. The sealed assessment and the Git diff verified the nine implementation paths against the declared artifacts."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-28060251a3889965",
+      "rationale": "Observed nine of nine sealed subject files and no structural deltas."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Discovered the Go component without persistence."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "The read-only assessment evaluated 70 contracts and reported three unrelated HTTP consumer gaps. The sealed integration and focused delivery-root test cover the derived delivery-policy boundary."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "The scan ran without persistence. It reported two unrelated unreadable specs and one uncovered debt item. The implementation diff adds no debt markers."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "The plan requires a completed review first."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "The plan requires a completed review first."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Resolved the security, documentation-style and backend Go rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "The strict surface check verified the composed capability with zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "failed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "The command ran, but its child checks were blocked by the read-only sandbox. The cited pass is carried evidence. Direct build, vet and focused tests passed independently."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "failed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "The command ran, but its child checks could not write temporary build files in the sandbox. The cited pass is carried evidence."
+    }
+  ],
+  "evidence_refs": [
+    "N11",
+    "N6",
+    "N7",
+    "N8",
+    "delegated-run:rrn-39e80248a64d6058",
+    "structure:design-28060251a3889965"
+  ],
+  "findings": [
+    {
+      "id": "N6",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/stack_seed.go:214",
+      "action": "D3 requires two top-level members for the same header to be reported and left untouched. The count iterates a map built at line 193, so duplicate members with identical decoded names have already collapsed. With two modules members, update can rewrite the document without the required warning. Count header occurrences before collapsing the object.",
+      "disposition": "open"
+    },
+    {
+      "id": "N7",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/rule_extension_resolver.go:87",
+      "action": "The project's manifest confinement is only a preflight. A concurrent path change between ValidateArtifactPath and os.ReadFile can make the later read resolve outside the project, violating R4. The path helper explicitly documents this limitation at delivery_integrity.go:183–185. Enforce confinement on the actual open.",
+      "disposition": "open"
+    },
+    {
+      "id": "N8",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/rule_extension_resolver.go:84",
+      "action": "The artifact validator rejects literal bracket and brace characters as claim syntax. They are valid directory names for a Node module, so doctor now skips those manifests and loses previously available framework recommendations even for string-only metadata. Keep filesystem confinement independent of artifact-claim syntax.",
+      "disposition": "open"
+    },
+    {
+      "id": "N9",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/module_metadata.go:16",
+      "action": "Storing defaults in a single RawMessage replaces previous object-valued defaults members, whereas the legacy index's map decoder merged them in input order. Separate string fields in repeated defaults headers can silently disappear from index output even before an update. Preserve legacy reads or explicitly diagnose the unsupported header shape.",
+      "disposition": "open"
+    },
+    {
+      "id": "N10",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/module_metadata_typed_fields_test.go:249",
+      "action": "The confinement regression test fails outright where symlink creation requires additional privileges. Keep the regular and lexical path cases active and skip just the symlink case when the platform cannot create one.",
+      "disposition": "open"
+    },
+    {
+      "id": "N11",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/rule_extension_resolver.go:87",
+      "action": "The manifest read still accepts non-directory special files and reads all bytes. A FIFO or oversized local manifest can hang doctor or exhaust memory. Restrict the read to an ordinary file with a bounded input size.",
+      "disposition": "open"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:a15d59834699918d58cb83f268247a858fb3c8336cca30513b4d9f72cbafd1cb",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-39e80248a64d6058",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-11-30T02:38:45Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-a15d59834699918d",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "kvCU7J7bbndtrnuENqDXx6F9ou4W3ELJszuu3hli1mBozLgfwJvVIH5OGrongHXwINrCKqymBv0lunX6/3oUBQ=="
+  },
+  "attested_at": "2026-11-30T02:38:45Z",
+  "path": ".pose/review-attestations/rva-688caf558d6d65df.json"
+}
