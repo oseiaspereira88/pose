@@ -80,7 +80,6 @@ example) and a schema for the whole file.
 - modified: pose-mcp/internal/cli/rule_extension_resolver.go
 - modified: pose-mcp/internal/pose/common_operation.go
 - modified: pose-mcp/internal/pose/common_operation_test.go
-- modified: pose-mcp/internal/cli/doctor.go
 - modified: pose-mcp/internal/cli/workspace_alias.go
 - created: pose-mcp/internal/cli/manifest_open_unix.go
 - created: pose-mcp/internal/cli/manifest_open_windows.go
