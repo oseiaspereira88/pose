@@ -1,0 +1,223 @@
+{
+  "safety": {
+    "schema_version": 1,
+    "profile": "legacy-trusted",
+    "platform": "linux/amd64",
+    "capabilities": {
+      "automatic-expiry": "unavailable",
+      "bounded-capture": "available",
+      "cpu-limit": "unavailable",
+      "credential-filesystem-isolation": "unavailable",
+      "environment-allowlist": "available",
+      "escaped-descendant-termination": "environment-marked",
+      "filesystem-isolation": "unavailable",
+      "memory-limit": "unavailable",
+      "network-isolation": "unavailable",
+      "origin-isolation": "unavailable",
+      "parent-termination": "available",
+      "process-group-termination": "available",
+      "shared-git-isolation": "unavailable"
+    },
+    "limitations": [
+      "trusted local executable required; worktree is not a sandbox",
+      "outside writes, transient writes, shared Git and credential files are not isolated",
+      "no memory/CPU quota; the review run shim ends every process left in the run's subtree, including one in its own session",
+      "cleanup filesystem calls remain subject to operating-system I/O latency",
+      "legacy compatibility: HOME retained; other ambient credentials excluded"
+    ],
+    "stream_bytes": 8388608,
+    "output_bytes": 65536,
+    "retained_bytes": 16777216,
+    "timeout_ms": 3600000,
+    "max_runs_per_bundle": 3,
+    "retention": "retain-evidence; ttl=0; no automatic deletion",
+    "capture_complete": true,
+    "runtime_id": "pose-review-run-90d0fb7ed6",
+    "operation": {
+      "schema_version": 1,
+      "operation": "review.dispatch.cleanup",
+      "scope": "spec:pose-module-metadata-typed-fields-keep-string-readers",
+      "outcome": "completed",
+      "steps_run": [
+        {
+          "id": "cleanup",
+          "result": "done"
+        }
+      ],
+      "effects": [],
+      "resumable": false
+    }
+  },
+  "provenance": {
+    "execution_state": "started",
+    "planned_wire_digest": "sha256:479451907ffe33d072f9c7f3292a9f2b75d6622aee48b19bfe7c5159a052d8fd",
+    "wire_bytes": 36720,
+    "wire_complete": true,
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "audience": "proj.pose-dist",
+    "worktree_digest": "sha256:092ca52378c4c0d0f2b627da8d5031dbb854563bd4b9f2474458710c62a14816",
+    "trust": "executor-attested",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5"
+    },
+    "reviewer": {
+      "principal": "agent:openai/gpt-6-luna",
+      "vendor": "openai",
+      "model": "gpt-6.2-sol"
+    },
+    "config_digest": "sha256:1048f1cff8c6f1a46316348a16f445740ebbde5ae2ca061aa799f6f5b9f8c670",
+    "command_template_digest": "sha256:a8b3a8b1d0a865c41c8b8f4b9df547d110380f68ed2805340cad99431fd4a541",
+    "argv_digest": "sha256:f674a8d6f1be8cc5bc9617ca6bed4805602d69298e4a0f4cb5e044e8db278f03",
+    "executable_digest": "sha256:0e0c66f50074965a40cbd12f625b0a35963baf41bbd8c201a93e32fddbe2e073",
+    "template_version": "review-brief/11",
+    "wire_digest": "sha256:479451907ffe33d072f9c7f3292a9f2b75d6622aee48b19bfe7c5159a052d8fd",
+    "notes_digest": "sha256:b8b8e78ecdf95ec315c6bd674013c2b0cd5d43b2a5e250ddb6cdb07d8ae7fd31",
+    "raw_transcript_digest": "sha256:710be0dfefe4f249576aad65631433e482cae6dbe7b337c4b3eccd0b8eee8255",
+    "raw_output_digest": "sha256:9124271bfd831190760e88ed4408438da393873381d411bb283854d30f04b031",
+    "output_source": "file",
+    "output_complete": true
+  },
+  "session_digest": "sha256:f5de46431a3a0beb54068ad611550671a0f857a9ba5f49991f82d481931af12e",
+  "tree_digest": "sha256:303c2bc40dfe3e3dc1de22b629fecf4e83393a8b97397eec39f07fe72c51a476",
+  "brief_notes": "IMPORTANT, time budget: do not run `go test ./...` of `pose-mcp` nor the full `pose validate`; both ran on the sealed commit and their results are sealed. Record the validate tools of the plan `passed` with the sealed ref `unit:pose-mcp/go/test` as evidence. Keep test runs focused, and let every command you start finish before you end.\n\nReport every finding you see in this round, not only the first blocking one, and classify each as a blocker or a follow-up.\n\nImplementer notes (Claude Opus 5.5, the lead). Use them as context only; the judgment is yours.\n\nScope: spec `pose-module-metadata-typed-fields-keep-string-readers` (R1–R3, D1). Found while Harne8 adopted `validate --carry`: the documented typed module fields (`dependsOn`, `selfContained`) made five readers that decode each module as a map of strings fail the whole document; four of them then read it as empty without saying so, and `pose update` reported its module metadata step as not evaluated.\n- `internal/pose/module_metadata.go`: `DecodeModuleMetadataStrings` keeps the string (and null, as the empty string) fields of the defaults and of each module; invalid JSON or a module that is not an object stays an error.\n- Readers moved to it: `pose/discovery.go` (`componentMetadata`), `pose/delivery_surface.go` (roots derived from `deliveryRole`), `cli/index.go` (`loadModuleMetadataIn`), `cli/doctor.go` (rule extension recommendations).\n- `cli/stack_seed.go`: the update's seed keeps the defaults and each existing entry as raw JSON and appends discovered entries; an engine-written string-only document is rewritten byte for byte as before (test R3), a hand-written entry keeps its field order.\n- Readers left as they are, because they decode typed structs or `map[string]any`: `discovery.go` targets, `review_plan.go`, `validate_scope.go`, `doctor.go` profile domains.\n- Each reader test fails with the five production files reverted (recorded in the execution log).\n\nSandbox limits: the checkout is sealed and read-only. Never `cd`; keep the checkout root as the working directory. Run every planned `pose` command as `\"$POSE_REVIEW_CLI\"`. A tool you cannot rerun in the sandbox is a limit of the run, not a defect of the subject: cite the sealed evidence that covers it, then decide on the code itself.\n\nRound 2 notes: round 1 (rrn-2bb8da4cfb2bbf27, Claude Sonnet 5.5) approved with three low follow-ups. F1: D2 sorts every module metadata object that holds only strings (`stringObjectSorted`), so the installed template's first rewrite is as before; the R3 test covers it and an unsorted document. F2: `marshalSeededModuleMetadata` keeps the top-level keys the seed does not write, after the header, sorted; test `TestUpdateSeedKeepsTopLevelKeysItDoesNotWrite`. F3 predates the spec and stays a follow-up. This round is your first on this spec: review the whole scope, not only the changes.\n\nRound 3 notes: round 2 (rrn-f0136181e2b91444) requested changes. N1: `stringObjectSorted` sorts only objects whose values are all strings; a null keeps the object as written. N2: `seedHeaderKey` reads a header key in any case as the header; two keys for one header are reported and the file is left as it was (D3). N3: the decoder reads defaults of another shape as none. N4: a marshal or write failure is reported through `updatePhaseFailure`. N5: `hasPackageDependency` validates the manifest path with `ValidateArtifactPath` (`..`, absolute and linked paths refused). Tests: `TestUpdateSeedKeepsNullValues`, `TestUpdateSeedReadsHeaderKeysInAnyCase`, `TestUpdateSeedReportsAFailedWrite`, `TestPackageDependencyStaysInsideTheProject`, and the decoder test's defaults cases; each fails with the round 2 code.\n\nRound 4 notes: round 3 (rrn-39e80248a64d6058) requested changes. N6: `topLevelKeysAsWritten` counts the top-level keys as the decoder meets them, so a repeated `modules` key is reported and the file left as it was. N7, N8, N11 (D4): `readProjectManifest` opens the manifest through `os.Root` (`manifestOpenFlags` adds O_NONBLOCK outside Windows), reads it only when regular and at most 1 MiB; the race itself is declared as L1, the refusal of absolute in-project links as L2. N9: defaults decode into a map again, so repeated objects merge. N10: link cases run only where links can be made. Each new test fails with the round 3 code. F3 of round 1 stays a follow-up.\n\nRound 5 notes: round 4 (rrn-bab9f456eb87980f) requested changes. N12: `firstRepeatedJSONKey` walks the tokens of the whole document; a key repeated in any object is reported and the file left as it was (D3 extended); no real module-metadata.json repeats a key. N14: the defaults decode keeps the objects decoded around one of another shape. N15: the relative link escape is a case. N16 is within L2. N13 and F3 stay follow-ups.\n\nRound 6 notes: round 5 (rrn-b7767426bc58b5f7) requested changes. N17: `firstRepeatedJSONKey` uses `UseNumber`, so numbers are never converted; test `TestUpdateSeedKeepsOutOfRangeNumbers`. N18: the path is a stack of segments, formatted and bounded at 256 bytes only when a repeat is reported; test `TestUpdateSeedBoundsTheRepeatedKeyDiagnostic`. N19, N13 and F3 stay follow-ups.\n",
+  "ledger_version": 1,
+  "attempt_id": "rat-90d0fb7ed6833d92b9d8c832464a284d28a2c783da803a09e88f9eb29b26ca5c",
+  "schema_version": 1,
+  "run_id": "rrn-512ca749244b1b98",
+  "scope": "spec:pose-module-metadata-typed-fields-keep-string-readers",
+  "bundle_id": "rvb-15c9148abfe5ef7f",
+  "bundle_digest": "sha256:15c9148abfe5ef7fcb82039438cbfb83e8bb47169f234c548f6ebdb0b70a26ba",
+  "sealed_commit": "19276c27be8c3b1f6d45ed0cb5b8009d66c1ed94",
+  "kind": "review",
+  "brief_digest": "sha256:c35a5651c7f75bb42fe95e695d8b352e3f2c2e2444d3498265015f198f3a91df",
+  "adapter": "sol-medium",
+  "vendor": "openai",
+  "model": "gpt-6.2-sol",
+  "started_at": "2026-11-30T05:11:08.132911954Z",
+  "ended_at": "2026-11-30T05:19:26.680154569Z",
+  "exit_code": 0,
+  "status": "completed",
+  "transcript_digest": "sha256:d71b295a1706692a86d1eec5ccf46b57429582f9c73e544ac00de6b4aab7d23e",
+  "transcript_path": ".pose/review-runs/rrn-512ca749244b1b98.transcript",
+  "output": "decision: changes-requested\n\nRound 5’s number-preservation and diagnostic-bounding blockers are fixed. The malformed-metadata fallback, oversized-manifest status, and concurrent-edit follow-ups remain. The absolute in-project symlink behavior remains covered by L2.\n\n- **N20 · Medium · Blocker** — Doctor opens the manifest for data before checking its file type. The FIFO test passed, but `O_NONBLOCK` only guarantees a nonblocking device open where the device supports it. This leaves R4’s special-file requirement unmet. [rule_extension_resolver.go](/var/tmp/pose-work-go/pose-review-run-90d0fb7ed6/worktree/pose-mcp/internal/cli/rule_extension_resolver.go:199), [POSIX open specification](https://www.man7.org/linux/man-pages/man3/open.3p.html), [Linux kernel open path](https://github.com/torvalds/linux/blob/master/drivers/tty/tty_port.c#L736-L760)\n- **N21 · Low · Follow-up** — The duplicate-key diagnostic can omit the repeated key when an ancestor consumes the output budget. Its byte cutoff can also split a UTF-8 character. [stack_seed.go](/var/tmp/pose-work-go/pose-review-run-90d0fb7ed6/worktree/pose-mcp/internal/cli/stack_seed.go:378)\n- **N22 · Low · Follow-up** — On Unix, a search-only project directory can still allow reads of known files. Requiring a readable root directory handle can suppress a framework recommendation for a manifest that the old reader could open. [rule_extension_resolver.go](/var/tmp/pose-work-go/pose-review-run-90d0fb7ed6/worktree/pose-mcp/internal/cli/rule_extension_resolver.go:194)\n\nThe focused and race tests, index-generation and update-preview integrations, Go vet, strict artifact check, and strict surface check passed. Both strict validation commands exited 1 because their subprocesses could not create Go work directories on the read-only filesystem. The draft records those local failures alongside the passing sealed unit evidence. The artifact check’s default range included later administrative commits. I verified the 12 implementation paths against the supplied sealed range.\n\nI applied the POSE review workflow and its Go backend, security, documentation, and delivery evidence rules. Bundle `rvb-15c9148abfe5ef7f` used plan `sha256:a127fa24376e070742ac1c1b83ab302ba2935380b186b02894fee9defe8dce94`.\n\n```pose-draft\n{\n  \"schema\": \"pose.review.draft/v1\",\n  \"decision\": \"changes-requested\",\n  \"prior_findings\": [\n    {\"id\":\"R1-F3\",\"status\":\"not-fixed\",\"evidence\":\"index.go:149-151, discovery.go:556-558, delivery_surface.go:130-132 and doctor.go:574-575 still suppress decode errors.\"},\n    {\"id\":\"R4-N13\",\"status\":\"not-fixed\",\"evidence\":\"rule_extension_resolver.go:204-206 and doctor.go:587-607 still map a skipped oversized manifest to the no-match result.\"},\n    {\"id\":\"R4-N16\",\"status\":\"not-fixed\",\"evidence\":\"rule_extension_resolver.go:199 still delegates the open to os.Root. The Go Root contract refuses absolute symlink targets. The focused in-project relative-link test passed. This residual is covered by L2.\"},\n    {\"id\":\"R5-N17\",\"status\":\"fixed\",\"evidence\":\"stack_seed.go:369-371 enables UseNumber. TestUpdateSeedKeepsOutOfRangeNumbers passed in the focused and race runs.\"},\n    {\"id\":\"R5-N18\",\"status\":\"fixed\",\"evidence\":\"stack_seed.go:372-416 retains a stack of segments and bounds the rendered prefix. TestUpdateSeedBoundsTheRepeatedKeyDiagnostic passed in the focused and race runs. N21 concerns the usefulness and encoding of that bounded output.\"},\n    {\"id\":\"R5-N19\",\"status\":\"not-fixed\",\"evidence\":\"stack_seed.go:300 still invokes writeAtomicIn, which uses ExpectAny at maintenance.go:1187.\"}\n  ],\n  \"findings\": [\n    {\"id\":\"N20\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/cli/rule_extension_resolver.go\",\"line\":199,\"summary\":\"R4 requires that doctor avoid waiting on a special file. The code opens the object for data before checking its mode at line 204. O_NONBLOCK covers the tested FIFO but does not guarantee nonblocking opens for device files. A device-specific open can wait before the regular-file check runs.\",\"action\":\"Make the confined manifest reader verify the object type before a potentially blocking data open while retaining path-race confinement. Cover the special-file rejection at that boundary.\"},\n    {\"id\":\"N21\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/cli/stack_seed.go\",\"line\":378,\"summary\":\"A long ancestor key consumes the entire duplicate diagnostic, so the message can omit the repeated key itself. Truncation at byte 256 can also split a multibyte character.\",\"action\":\"Keep the repeated key or a decoder offset in the bounded, valid UTF-8 diagnostic.\",\"owner\":\"@pose-maintainers\",\"review_by\":\"2026-12-31\"},\n    {\"id\":\"N22\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/cli/rule_extension_resolver.go\",\"line\":194,\"summary\":\"On Unix, opening the project root as a readable directory fails for a search-only root. Direct access to a known readable manifest used to work there, so the string-only doctor recommendation can now disappear independently of the L2 symlink case.\",\"action\":\"Document or report the permission requirement, or preserve the known-path read with a confined search-capable handle.\",\"owner\":\"@pose-maintainers\",\"review_by\":\"2026-12-31\"}\n  ],\n  \"sweep\": \"Reviewed all 12 sealed implementation paths against the base and traced index generation, component and delivery discovery, doctor, update apply and preview, and typed validation consumers. Checked R1–R4 and D1–D4, the installed template, typed and null preservation, repeated keys and defaults, malformed data, publication, path and file-type boundaries, and diagnostics. Ran focused tests, their race variant, index-generation and update-preview integrations, go vet, and the active planned commands.\",\n  \"criteria\": [\n    {\"id\":\"assumption-integrity\",\"disposition\":\"passed\",\"evidence\":\"structure:design-39d6ae017aadfedc\",\"rationale\":\"Confirmed typed-field projection and raw rewrites from the implementation and focused tests. Static escapes and FIFO behavior were exercised. Path replacement confinement relies on os.Root under L1, and absolute in-project links are covered by L2. N20 identifies the separate device-open assumption.\"},\n    {\"id\":\"backend-concurrency\",\"disposition\":\"finding\",\"evidence\":\"N20\",\"rationale\":\"Focused race tests passed. The manifest data open can wait before the type check. Prior finding R5-N19 also remains a publication conflict risk.\"},\n    {\"id\":\"backend-contracts\",\"disposition\":\"finding\",\"evidence\":\"N22\",\"rationale\":\"The Go root-handle open introduces a permission dependency for the advisory reader. The index and update preserve their output contracts in tested cases.\"},\n    {\"id\":\"backend-input-errors\",\"disposition\":\"finding\",\"evidence\":\"N20\",\"rationale\":\"The one MiB cap bounds data reads. The regular-file check cannot bound the preceding device open.\"},\n    {\"id\":\"backend-integration-impact\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/index-generation-integrity-integration\",\"rationale\":\"Traced all readers and the update filesystem boundary. Independently reran the index-generation integration under the race detector. The integration assessment gaps concerned unrelated HTTP routes.\"},\n    {\"id\":\"backend-observability\",\"disposition\":\"finding\",\"evidence\":\"N21\",\"rationale\":\"The diagnostic can lose the repeated key or produce invalid UTF-8. R1-F3 and R4-N13 still describe silent fallbacks.\"},\n    {\"id\":\"compatibility\",\"disposition\":\"finding\",\"evidence\":\"N22\",\"rationale\":\"The byte-for-byte string-only rewrite tests passed, and typed validation consumers retain their existing decode path. The doctor advisory has the search-only root regression.\"},\n    {\"id\":\"correctness\",\"disposition\":\"finding\",\"evidence\":\"N20\",\"rationale\":\"Focused and race tests passed, including FIFO and oversized manifests. They do not establish the special-file guarantee before the type check.\"},\n    {\"id\":\"design-causality\",\"disposition\":\"passed\",\"evidence\":\"structure:design-39d6ae017aadfedc\",\"rationale\":\"D1 prevents an unrelated typed field from discarding usable strings. D2 preserves typed field order and the legacy sorted rewrite, D3 avoids ambiguous rewrites, and D4 confines path resolution at open time. N20 identifies a separate property that D4 does not provide. The structural assessment observed all 12 files and found no deltas requiring mappings.\"},\n    {\"id\":\"documentation\",\"disposition\":\"finding\",\"evidence\":\"N20\",\"rationale\":\"POSE.md and the shipped template match typed-field and rewrite behavior. R4's special-file claim is broader than the implemented guarantee.\"},\n    {\"id\":\"operability\",\"disposition\":\"finding\",\"evidence\":\"N21\",\"rationale\":\"The duplicate-key remediation can omit the location the operator needs. A skipped oversized manifest still displays as a negative result under R4-N13.\"},\n    {\"id\":\"requirements\",\"disposition\":\"finding\",\"evidence\":\"N20\",\"rationale\":\"The focused tests cover R1-R3 and the defaults, confinement, size and FIFO portions of R4. The remaining special-file requirement is unmet.\"},\n    {\"id\":\"scope\",\"disposition\":\"passed\",\"evidence\":\"structure:design-39d6ae017aadfedc\",\"rationale\":\"Compared the 12 sealed implementation files to the declared artifacts and confirmed the production entrypoint. The change covers metadata parsing, preservation and the confined advisory read.\"},\n    {\"id\":\"security\",\"disposition\":\"finding\",\"evidence\":\"N20\",\"rationale\":\"Rooted resolution, static path cases and a capped regular-file read protect the intended boundary. The first data open still permits device-specific work before classification.\"},\n    {\"id\":\"solution-proportionality\",\"disposition\":\"passed\",\"evidence\":\"structure:design-39d6ae017aadfedc\",\"rationale\":\"A shared string projection and raw merge are smaller than a global format migration. A typed schema would only become necessary if consumers require typed values or validation beyond the existing read paths. A check followed by a path-based open is smaller but loses D4's confinement under file replacement.\"}\n  ],\n  \"tools\": [\n    {\"id\":\"artifact-check\",\"disposition\":\"passed\",\"evidence\":\"command:pose artifact-check --spec pose-module-metadata-typed-fields-keep-string-readers --strict\",\"rationale\":\"Ran with the dispatching engine on the sealed checkout. Its default selector included later administrative records. The sealed source range contains the 12 declared implementation files.\"},\n    {\"id\":\"assess-design\",\"disposition\":\"passed\",\"evidence\":\"structure:design-39d6ae017aadfedc\",\"rationale\":\"Observed all 12 subject files and no structural deltas.\"},\n    {\"id\":\"assess-discover\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"command:pose assess discover --no-persist --component pose-mcp\",\"rationale\":\"Discovered the Go component without persistence.\"},\n    {\"id\":\"assess-integrate\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/index-generation-integrity-integration\",\"rationale\":\"The read-only assessment ran successfully and reported three unrelated HTTP consumer gaps. The sealed integration check supports the changed index boundary.\"},\n    {\"id\":\"assess-tech-debt\",\"disposition\":\"passed\",\"evidence\":\"command:pose assess tech-debt --no-persist\",\"rationale\":\"The assessment exited zero and reported two unrelated unreadable historical specs. The implementation diff was checked separately for debt markers.\"},\n    {\"id\":\"closeout-check\",\"disposition\":\"deferred\",\"evidence\":\"\",\"rationale\":\"Requires a completed review.\"},\n    {\"id\":\"review-check\",\"disposition\":\"deferred\",\"evidence\":\"\",\"rationale\":\"Requires a completed review.\"},\n    {\"id\":\"suggest-review\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"command:pose suggest review --path pose-mcp\",\"rationale\":\"Selected the Go backend, security and documentation rules.\"},\n    {\"id\":\"surface-check\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/spec-surface-integration\",\"rationale\":\"Strict surface-check exited zero with one target, 236 results and zero findings.\"},\n    {\"id\":\"validate\",\"disposition\":\"failed\",\"evidence\":\"unit:pose-mcp/go/test\",\"rationale\":\"The required local strict command ran and exited 1 because the validation subprocesses could not create Go work directories on the read-only filesystem. The cited sealed unit result passed.\"},\n    {\"id\":\"validate\",\"component\":\"pose-mcp\",\"disposition\":\"failed\",\"evidence\":\"unit:pose-mcp/go/test\",\"rationale\":\"The required module strict command ran and exited 1 because the validation subprocesses could not create Go work directories on the read-only filesystem. The cited sealed module unit result passed.\"}\n  ]\n}\n```",
+  "policy_digest": "sha256:46d28a90c7f3123c5fe48be695ffb2194bea26ee43a9308ff5d07874ac30a3b3",
+  "label": "mm-review-r6",
+  "purpose": "review",
+  "env_removed": [
+    "CLAUDECODE",
+    "CLAUDE_CODE_BRIDGE_SESSION_ID",
+    "CLAUDE_CODE_CHILD_SESSION",
+    "CLAUDE_CODE_ENTRYPOINT",
+    "CLAUDE_CODE_EXECPATH",
+    "CLAUDE_CODE_MESSAGING_SOCKET",
+    "CLAUDE_CODE_MESSAGING_TOKEN",
+    "CLAUDE_CODE_SESSION_ATTENDED",
+    "CLAUDE_CODE_SESSION_ID",
+    "CLAUDE_EFFORT",
+    "CLAUDE_PID"
+  ],
+  "events": "codex-jsonl",
+  "events_digest": "sha256:fefeddf02b8eea137f45cc16d638a11e7978962690149d28f5ba575682d86f6b",
+  "routing": {
+    "requested": "sol-medium",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5",
+      "execution_digest": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+      "source": "declared"
+    },
+    "implementation_from": "bundle",
+    "step": "explicit"
+  },
+  "independence_achieved": "different-vendor",
+  "round": 6,
+  "brief_round": {
+    "number": 6,
+    "prior_run_id": "rrn-b7767426bc58b5f7",
+    "prior_bundle_id": "rvb-b85809f5379375c2",
+    "prior_head": "7da12118388bae46689c9bcbcb6b6e58e55840cb",
+    "prior_draft_digest": "sha256:ceae471b82f35f5ee1c0ea1bbf76775834f46de7e08838d060b96da93798d84a",
+    "open": [
+      {
+        "id": "R1-F3",
+        "round": 1,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/index.go",
+        "line": 150,
+        "summary": "Pre-existing and kept by the change: a document that still does not decode (for example a non-object module) is read as empty without a message by the index, component metadata (discovery.go:557), delivery roots (delivery_surface.go:131) and doctor (doctor.go:575); pose update does warn.",
+        "carried": "not-fixed",
+        "source": "rrn-2bb8da4cfb2bbf27",
+        "origin": "F3"
+      },
+      {
+        "id": "R4-N13",
+        "round": 4,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/doctor.go",
+        "line": 607,
+        "summary": "A manifest rejected for size now produces the same result as an inspected manifest without a supported dependency. If there are no other recommendations, doctor reports that no unmatched extensions were found even though it did not check that module. Keep the cap and distinguish an unevaluated manifest from a negative result.",
+        "carried": "not-fixed",
+        "source": "rrn-bab9f456eb87980f",
+        "origin": "N13"
+      },
+      {
+        "id": "R4-N16",
+        "round": 4,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/rule_extension_resolver.go",
+        "line": 199,
+        "summary": "Go's os.Root refuses absolute symlink targets even when the referenced manifest is inside the project. This suppresses an advisory recommendation for precisely the absolute in-project link case L2 accepts. The relative in-project link fixture passed.",
+        "carried": "not-fixed",
+        "source": "rrn-bab9f456eb87980f",
+        "origin": "N16"
+      },
+      {
+        "id": "R5-N17",
+        "round": 5,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/stack_seed.go",
+        "line": 365,
+        "summary": "The duplicate-key scan decodes primitive tokens through float64. A valid number such as 1e400 in an annotation or untouched top-level value causes Decoder.Token to return a range error and the seed aborts before discovery. R2 requires preserving those values while adding a module. Enable UseNumber or skip primitive values without converting them, and cover the rewrite with an out-of-range number.",
+        "source": "rrn-b7767426bc58b5f7",
+        "origin": "N17"
+      },
+      {
+        "id": "R5-N18",
+        "round": 5,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/stack_seed.go",
+        "line": 378,
+        "summary": "The duplicate-key walk copies the entire ancestor path at every descent, including array elements at line 391. For a deeply nested typed value, live path storage grows quadratically with depth even without a duplicate. On a duplicate, the full path is also emitted without a length bound at line 225. Keep path segments or decoder offsets and format a bounded diagnostic only when reporting the duplicate.",
+        "source": "rrn-b7767426bc58b5f7",
+        "origin": "N18"
+      },
+      {
+        "id": "R5-N19",
+        "round": 5,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/stack_seed.go",
+        "line": 299,
+        "summary": "The seed still reads a hand-edited file and publishes with ExpectAny via writeAtomicIn. An edit that lands between the read and the atomic replacement can be lost. This predates the change. Use an expected-content publication with a clear conflict result so a retry can merge the newer file.",
+        "source": "rrn-b7767426bc58b5f7",
+        "origin": "N19"
+      }
+    ]
+  },
+  "thread": {
+    "round": 6,
+    "mode": "new",
+    "from": "rrn-b7767426bc58b5f7",
+    "reason": "round 6 reached the round threshold 5"
+  }
+}
