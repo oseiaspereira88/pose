@@ -58,6 +58,10 @@ example) and a schema for the whole file.
   package manifest named by a module path only through an open confined to the
   project, only when it is a regular file within a size bound, and without
   waiting on a special file.
+- R5: An in-process command run gives its slot back before its caller
+  receives the outcome. Found in this spec's own matrix: the release was
+  deferred after the delivery, and `TestAPanicInAnInProcessCommandIsAFailedRunNotACrash`
+  failed about once in 600 runs.
 - R3: A document holding only string fields reads and is rewritten as before:
   its defaults and entries sorted, the template the engine installs included.
   An object holding a typed field is kept as written.
@@ -73,6 +77,7 @@ example) and a schema for the whole file.
 - modified: pose-mcp/internal/cli/doctor.go
 - modified: pose-mcp/internal/cli/stack_seed.go
 - modified: pose-mcp/internal/cli/rule_extension_resolver.go
+- modified: pose-mcp/internal/pose/common_operation.go
 - created: pose-mcp/internal/cli/manifest_open_unix.go
 - created: pose-mcp/internal/cli/manifest_open_windows.go
 - created: pose-mcp/internal/cli/module_metadata_fifo_unix_test.go
@@ -153,6 +158,7 @@ A test per reader with a document that declares `selfContained` and
 - R2 [satisfied] test:TestUpdateSeedReportsRepeatedHeaderBeforeItsValue
 - R3 [satisfied] test:TestUpdateSeedKeepsAMalformedNullFile
 - R1 [satisfied] test:TestFindComponentDirectoriesKeepsModulesBesideLargeNumbers
+- R5 [satisfied] test:TestAPanicInAnInProcessCommandIsAFailedRunNotACrash
 - R4 [satisfied] test:TestPackageDependencyStaysInsideTheProject
 - R4 [satisfied] test:TestPackageDependencySkipsAnOversizedManifest
 - R4 [satisfied] test:TestPackageDependencyDoesNotWaitOnAFIFO
@@ -174,6 +180,7 @@ A test per reader with a document that declares `selfContained` and
 - 2026-11-30: review round 9 (rrn-1b90e99282126088, Codex gpt-6.2-sol) requested changes: `bytes.TrimSpace` read a malformed file with a vertical tab before `null` as null and rewrote it. The seed now requires valid JSON and trims JSON whitespace only. Also: a decoding error is bounded in the warning, the doctor test asserts the recommendation's level and extension, and component discovery reads the module keys without converting their values. Each test fails with the round 9 code.
 - 2026-11-30: review round 10 (rrn-9ce8b27dded9b4ff, Codex gpt-6.2-sol) requested changes for one finding: the doctor reopens the project root by name for the manifest read, so a project directory replaced after the metadata read confines it to the replacement. Classified within L1, which now states it; pinning one directory handle for all doctor reads is a follow-up, as is the orphan check's acceptance of a file or an outside link as a module directory (pre-existing).
 - 2026-11-30: review round 11 (rrn-52097ca5d2b5ed95, Codex gpt-6.2-sol) requested changes for one finding: a project path replaced by a FIFO after the metadata read can make `os.OpenRoot` wait. Classified within L1, which now covers a replacement of the project path by any file type; the follow-up to pin one handle for every doctor read removes it.
+- 2026-11-30: the matrix of round 12 failed `TestAPanicInAnInProcessCommandIsAFailedRunNotACrash` (the slot of a panicked run was still held). The in-process run delivered its outcome before its deferred slot release, so a caller could check first. R5: the slot is given back before the outcome is delivered. With `-race -count=3000`, three runs failed 5, 4 and 5 times before the change and 0, 0 and 0 after it.
 
 ## 7. Final Report
 

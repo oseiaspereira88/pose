@@ -139,7 +139,6 @@ func (s Store) runInProcess(ctx context.Context, run InProcessCommand, args []st
 	}
 	done := make(chan outcome, 1)
 	go func() {
-		defer func() { <-inProcessSlots }()
 		var stdout, stderr bytes.Buffer
 		// A panic in the command must not take the server down, as the exit of a spawned
 		// process never did: it becomes a failed run with the panic as its message.
@@ -152,6 +151,11 @@ func (s Store) runInProcess(ctx context.Context, run InProcessCommand, args []st
 			}()
 			return run(s.Root, args[1:], &stdout, &stderr)
 		}()
+		// The slot is given back before the outcome is delivered, so a caller
+		// that has its result never sees the run still holding one (spec
+		// pose-module-metadata-typed-fields-keep-string-readers R5: the
+		// deferred release raced the caller's check about once in 400 runs).
+		<-inProcessSlots
 		done <- outcome{stdout.Bytes(), stderr.Bytes(), code}
 	}()
 	var res outcome
