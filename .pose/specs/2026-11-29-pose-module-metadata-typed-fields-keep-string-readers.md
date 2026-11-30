@@ -146,31 +146,11 @@ A test per reader with a document that declares `selfContained` and
 `go test ./...` of `pose-mcp`; `pose validate --carry`.
 
 ### Requirement trace
-- R1 [satisfied] test:TestIndexModuleMetadataReadsStringsBesideTypedFields
-- R1 [satisfied] test:TestComponentMetadataReadsStringsBesideTypedFields
-- R1 [satisfied] test:TestDeliveryRootsDerivedBesideTypedFields
-- R1 [satisfied] test:TestDoctorRecommendsExtensionBesideTypedFields
-- R2 [satisfied] test:TestUpdateSeedKeepsTypedFieldsWhenItAddsAModule
-- R2 [satisfied] test:TestUpdateSeedKeepsTopLevelKeysItDoesNotWrite
-- R2 [satisfied] test:TestUpdateSeedKeepsNullValues
-- R2 [satisfied] test:TestUpdateSeedReadsHeaderKeysInAnyCase
-- R2 [satisfied] test:TestUpdateSeedReportsAFailedWrite
-- R3 [satisfied] test:TestUpdateSeedRewritesStringOnlyMetadataAsBefore
-- R4 [satisfied] test:TestDecodeModuleMetadataStringsSkipsTypedFields
-- R3 [satisfied] test:TestDecodeModuleMetadataStringsMatchesTheMapOfStringsReading
-- R2 [satisfied] test:TestUpdateSeedReportsRepeatedHeaderBeforeItsValue
-- R3 [satisfied] test:TestUpdateSeedKeepsAMalformedNullFile
-- R1 [satisfied] test:TestFindComponentDirectoriesKeepsModulesBesideLargeNumbers
-- R5 [satisfied] test:TestAPanicInAnInProcessCommandIsAFailedRunNotACrash
-- R5 [satisfied] test:TestAnInProcessCommandThatExitsItsGoroutineGivesItsSlotBack
-- R4 [satisfied] test:TestDoctorWorkspaceCheckDoesNotWaitOnARootFIFO
-- R4 [satisfied] test:TestPackageDependencyStaysInsideTheProject
-- R4 [satisfied] test:TestPackageDependencySkipsAnOversizedManifest
-- R4 [satisfied] test:TestPackageDependencyDoesNotWaitOnAFIFO
-- R2 [satisfied] test:TestUpdateSeedReportsRepeatedHeaderKeys
-- R2 [satisfied] test:TestUpdateSeedReportsRepeatedKeysAtAnyLevel
-- R2 [satisfied] test:TestUpdateSeedKeepsOutOfRangeNumbers
-- R2 [satisfied] test:TestUpdateSeedBoundsTheRepeatedKeyDiagnostic
+- R1 [satisfied] test:TestIndexModuleMetadataReadsStringsBesideTypedFields, test:TestComponentMetadataReadsStringsBesideTypedFields, test:TestDeliveryRootsDerivedBesideTypedFields, test:TestDoctorRecommendsExtensionBesideTypedFields, test:TestFindComponentDirectoriesKeepsModulesBesideLargeNumbers
+- R2 [satisfied] test:TestUpdateSeedKeepsTypedFieldsWhenItAddsAModule, test:TestUpdateSeedKeepsTopLevelKeysItDoesNotWrite, test:TestUpdateSeedKeepsNullValues, test:TestUpdateSeedReadsHeaderKeysInAnyCase, test:TestUpdateSeedReportsAFailedWrite, test:TestUpdateSeedReportsRepeatedHeaderBeforeItsValue, test:TestUpdateSeedReportsRepeatedHeaderKeys, test:TestUpdateSeedReportsRepeatedKeysAtAnyLevel, test:TestUpdateSeedKeepsOutOfRangeNumbers, test:TestUpdateSeedBoundsTheRepeatedKeyDiagnostic
+- R3 [satisfied] test:TestUpdateSeedRewritesStringOnlyMetadataAsBefore, test:TestDecodeModuleMetadataStringsMatchesTheMapOfStringsReading, test:TestUpdateSeedKeepsAMalformedNullFile
+- R4 [satisfied] test:TestDecodeModuleMetadataStringsSkipsTypedFields, test:TestDoctorWorkspaceCheckDoesNotWaitOnARootFIFO, test:TestPackageDependencyStaysInsideTheProject, test:TestPackageDependencySkipsAnOversizedManifest, test:TestPackageDependencyDoesNotWaitOnAFIFO
+- R5 [satisfied] test:TestAPanicInAnInProcessCommandIsAFailedRunNotACrash, test:TestAnInProcessCommandThatExitsItsGoroutineGivesItsSlotBack
 
 ### Execution log
 - 2026-11-29: found in the Harne8 adoption of `--carry`: `pose update --no-self --dry-run` reported "module metadata discovery: json: cannot unmarshal bool", and the index the adoption regenerated had `domain: unknown` and no owner or criticality for every module. With the five production changes reverted, the five reader tests fail and the string-only rewrite test passes; with them, all six pass.
@@ -191,6 +171,18 @@ A test per reader with a document that declares `selfContained` and
 
 ## 7. Final Report
 
+### Delivered scope
+Every reader of module-metadata.json reads a module's string fields when the module also declares the typed fields `dependsOn` and `selfContained`: the index, the component assessment and discovery, the derived delivery roots and the doctor. `pose update` evaluates its module metadata step on such a document, keeps every typed field, null, top-level key and the hand-written order of typed entries, rewrites string-only objects exactly as before, and reports a repeated key or a failed write instead of rewriting. The doctor reads every package manifest through an open confined to the project, bounded and never blocking on a special file. An in-process run gives its slot back before its caller receives the outcome.
+
+### Files and modules changed
+`pose-mcp`: `internal/pose` (module_metadata.go, discovery.go, delivery_surface.go, common_operation.go) and `internal/cli` (index.go, doctor.go, stack_seed.go, rule_extension_resolver.go, workspace_alias.go, manifest_open_unix.go, manifest_open_windows.go), with their tests.
+
+### Validation executed
+Each requirement's tests failed with the code of the round that preceded them and passed after; the decoder matches the map-of-strings decoding on every string-only document its oracle test lists; the full matrix (`pose validate --carry`, 236 checks) passed on every sealed round from round 1; Windows and Darwin builds pass. Fourteen review rounds: round 1 by Claude Sonnet 5.5, rounds 2 to 14 by Codex gpt-6.2-sol.
+
+### Residual risks
+L1 to L3 under Accepted limits: a project path replaced as a whole while the doctor runs, absolute in-project links refused, and the stat-to-open window of a device swapped in by a project writer.
+
 ### Follow-ups
 - [open] Report a malformed module-metadata.json from the string readers (index, component assessment, delivery roots, doctor) instead of reading it as empty (review round 1, F3). (owner:@pose-maintainers crit:low review:2026-12-30)
 - [open] Say in the doctor that a framework recommendation was not evaluated when its manifest was skipped (oversized, special file, unreadable root) (review rounds 4 and 6, N13, N22). (owner:@pose-maintainers crit:low review:2026-12-30)
@@ -199,3 +191,4 @@ A test per reader with a document that declares `selfContained` and
 - [open] Report an existing module-metadata.json the update cannot read instead of treating it as absent (review round 12). (owner:@pose-maintainers crit:low review:2026-12-30)
 - [open] Say in `validate --workspace` and in the doctor's workspace check when a skipped Node manifest (oversized, special file, unreadable) left a name or a delegation unread (review round 13). (owner:@pose-maintainers crit:low review:2026-12-30)
 - [open] End an in-process run that leaves its goroutine without an outcome (runtime.Goexit) at once, instead of waiting for the caller's deadline (review round 13). (owner:@pose-maintainers crit:low review:2026-12-30)
+- [open] Report in `validate --workspace` when a manifest skipped by the size bound leaves a later candidate with the same declared name to be selected (review round 14). (owner:@pose-maintainers crit:low review:2026-12-30)
