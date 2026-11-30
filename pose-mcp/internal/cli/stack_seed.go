@@ -207,6 +207,19 @@ func seedModuleMetadataFromDiscoveryIn(files posemodel.Files, target string, log
 		updatePhaseFailure(files, log, "module metadata discovery", err)
 		return // a module that is not an object is malformed, as it was
 	}
+	// Two keys that decode into the same header field leave which one a
+	// reader takes to the order of the file; the rewrite would keep one of
+	// them, so the document is reported instead (review round 2, N2).
+	headers := map[string]int{}
+	for key := range top {
+		if header := seedHeaderKey(key); header != "" {
+			headers[header]++
+			if headers[header] > 1 {
+				updatePhaseFailure(files, log, "module metadata discovery", fmt.Errorf("two top-level keys name the %q field (keys match it in any case); keep one", header))
+				return
+			}
+		}
+	}
 	if doc.Defaults == nil {
 		doc.Defaults = json.RawMessage("null")
 	}
@@ -260,25 +273,56 @@ func seedModuleMetadataFromDiscoveryIn(files posemodel.Files, target string, log
 	sort.Strings(added)
 	out, err := marshalSeededModuleMetadata(doc.SchemaVersion, doc.Defaults, doc.Modules, top)
 	if err != nil {
+		updatePhaseFailure(files, log, "module metadata discovery", err)
 		return
 	}
 	out = append(out, '\n')
-	if writeAtomicIn(files, path, out, 0o644) == nil && log != nil {
+	// A write that fails is reported, so the discovered modules are never
+	// missing without a cause (review round 2, N4).
+	if err := writeAtomicIn(files, path, out, 0o644); err != nil {
+		updatePhaseFailure(files, log, "module metadata discovery", err)
+		return
+	}
+	if log != nil {
 		for _, rel := range added {
 			log("module-metadata (discovered): %s", "module-metadata (descoberto): %s", rel)
 		}
 	}
 }
 
-// stringObjectSorted rewrites an object holding only string (or null)
-// values sorted, as decoding into a map of strings and encoding it did; any
-// other value is returned as it was read.
+// stringObjectSorted rewrites an object holding only string values sorted,
+// as decoding into a map of strings and encoding it did; any other value,
+// an object with a null, list, boolean or number among its values included,
+// is returned as it was read (review round 2, N1).
 func stringObjectSorted(raw json.RawMessage) (json.RawMessage, error) {
-	var fields map[string]string
+	var fields map[string]json.RawMessage
 	if string(raw) == "null" || json.Unmarshal(raw, &fields) != nil {
 		return raw, nil
 	}
-	return json.Marshal(fields)
+	sorted := make(map[string]string, len(fields))
+	for key, value := range fields {
+		if len(value) == 0 || value[0] != '"' {
+			return raw, nil
+		}
+		var s string
+		if err := json.Unmarshal(value, &s); err != nil {
+			return raw, nil
+		}
+		sorted[key] = s
+	}
+	return json.Marshal(sorted)
+}
+
+// seedHeaderKey names the header field a top-level key decodes into. Go
+// matches field names without regard to case, so `Modules` is the modules
+// field too (review round 2, N2).
+func seedHeaderKey(key string) string {
+	for _, header := range []string{"schemaVersion", "defaults", "modules"} {
+		if strings.EqualFold(key, header) {
+			return header
+		}
+	}
+	return ""
 }
 
 // marshalSeededModuleMetadata writes the header, the defaults and the
@@ -319,7 +363,7 @@ func marshalSeededModuleMetadata(schemaVersion int, defaults json.RawMessage, mo
 	field("modules", encodedModules)
 	extra := make([]string, 0, len(top))
 	for key := range top {
-		if key != "schemaVersion" && key != "defaults" && key != "modules" {
+		if seedHeaderKey(key) == "" {
 			extra = append(extra, key)
 		}
 	}

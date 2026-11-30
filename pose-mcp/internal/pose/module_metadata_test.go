@@ -58,6 +58,13 @@ func TestDecodeModuleMetadataStringsSkipsTypedFields(t *testing.T) {
 			t.Fatalf("%s decoded", bad)
 		}
 	}
+	// Review round 2, N3: defaults of another shape cost no module.
+	for _, defaults := range []string{`"x"`, `[1]`, `null`, `7`} {
+		d, m, err := DecodeModuleMetadataStrings([]byte(`{"defaults":` + defaults + `,"modules":{"a":{"domain":"go"}}}`))
+		if err != nil || m["a"]["domain"] != "go" || len(d) != 0 {
+			t.Fatalf("defaults %s: %v %v %v", defaults, d, m, err)
+		}
+	}
 	if d, m, err := DecodeModuleMetadataStrings([]byte(`{}`)); err != nil || d == nil || m == nil {
 		t.Fatalf("an empty document: %v %v %v", d, m, err)
 	}

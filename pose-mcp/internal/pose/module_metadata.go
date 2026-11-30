@@ -9,16 +9,21 @@ import "encoding/json"
 // rather than making the whole document unreadable for readers that use only
 // string fields (spec pose-module-metadata-typed-fields-keep-string-readers).
 // A document that is not valid JSON, or whose modules are not objects, is an
-// error, as it was. Both maps are non-nil when err is nil.
+// error, as it was; defaults that are not an object are read as none. Both
+// maps are non-nil when err is nil.
 func DecodeModuleMetadataStrings(raw []byte) (map[string]string, map[string]map[string]string, error) {
 	var doc struct {
-		Defaults map[string]json.RawMessage            `json:"defaults"`
+		Defaults json.RawMessage                       `json:"defaults"`
 		Modules  map[string]map[string]json.RawMessage `json:"modules"`
 	}
 	if err := json.Unmarshal(raw, &doc); err != nil {
 		return nil, nil, err
 	}
-	defaults := moduleMetadataStringFields(doc.Defaults)
+	// Defaults that are not an object are read as none, so their shape does
+	// not cost the readers the modules (review round 2, N3).
+	var defaultFields map[string]json.RawMessage
+	_ = json.Unmarshal(doc.Defaults, &defaultFields)
+	defaults := moduleMetadataStringFields(defaultFields)
 	modules := make(map[string]map[string]string, len(doc.Modules))
 	for path, fields := range doc.Modules {
 		modules[path] = moduleMetadataStringFields(fields)

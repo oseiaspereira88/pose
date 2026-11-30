@@ -117,7 +117,7 @@ func TestUpdateSeedRewritesStringOnlyMetadataAsBefore(t *testing.T) {
 	for name, input := range map[string]string{
 		"engine-sorted": `{"schemaVersion":1,"defaults":{"domain":"go","owner":"core"},"modules":{"backend":{"criticality":"high","domain":"go","validationProfile":"baseline"}}}`,
 		"template":      string(distpolicy.NeutralIndexTemplates()[".pose/indexes/module-metadata.json"]),
-		"unsorted":      `{"modules":{"backend":{"validationProfile":"baseline","domain":"go","note":null}},"schemaVersion":1}`,
+		"unsorted":      `{"modules":{"backend":{"validationProfile":"baseline","domain":"go"}},"schemaVersion":1}`,
 	} {
 		root := t.TempDir()
 		path := filepath.Join(root, ".pose", "indexes", "module-metadata.json")
@@ -163,5 +163,97 @@ func TestUpdateSeedKeepsTopLevelKeysItDoesNotWrite(t *testing.T) {
 	}
 	if !strings.HasPrefix(string(raw), "{\n  \"schemaVersion\": 1,\n  \"defaults\": {},\n  \"modules\": {") {
 		t.Fatalf("the header order changed: %s", raw)
+	}
+}
+
+func seedOnce(t *testing.T, input string) (string, []string) {
+	t.Helper()
+	root := t.TempDir()
+	path := filepath.Join(root, ".pose", "indexes", "module-metadata.json")
+	mustWrite(t, path, input)
+	mustWrite(t, filepath.Join(root, "svc", "go.mod"), "module example.com/svc\n\ngo 1.22\n")
+	var lines []string
+	seedModuleMetadataFromDiscoveryIn(posemodel.NativeFiles(), root, seedLog(&lines))
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(raw), lines
+}
+
+// Review round 2, N1: an explicit null is a value the rewrite keeps.
+func TestUpdateSeedKeepsNullValues(t *testing.T) {
+	raw, _ := seedOnce(t, `{"schemaVersion":1,"defaults":{"owner":null},"modules":{"backend":{"domain":"go","note":null},"lib":{"domain":"go","selfContained":true}}}`)
+	var doc struct {
+		Defaults map[string]any            `json:"defaults"`
+		Modules  map[string]map[string]any `json:"modules"`
+	}
+	if err := json.Unmarshal([]byte(raw), &doc); err != nil {
+		t.Fatal(err)
+	}
+	if v, ok := doc.Defaults["owner"]; !ok || v != nil {
+		t.Fatalf("a null default was rewritten: %s", raw)
+	}
+	if v, ok := doc.Modules["backend"]["note"]; !ok || v != nil {
+		t.Fatalf("a null field was rewritten: %s", raw)
+	}
+	if doc.Modules["svc"] == nil {
+		t.Fatalf("the discovered module was not added: %s", raw)
+	}
+}
+
+// Review round 2, N2: a header key spelled in another case is the header,
+// never an extra key appended after it; two spellings are reported.
+func TestUpdateSeedReadsHeaderKeysInAnyCase(t *testing.T) {
+	raw, lines := seedOnce(t, `{"schemaVersion":1,"Modules":null}`)
+	_, modules, err := posemodel.DecodeModuleMetadataStrings([]byte(raw))
+	if err != nil || modules["svc"] == nil || strings.Contains(raw, `"Modules"`) {
+		t.Fatalf("the added module did not survive a reread (%v, %q): %s", err, lines, raw)
+	}
+	input := `{"schemaVersion":1,"modules":{"backend":{"domain":"go"}},"Modules":null}`
+	raw, lines = seedOnce(t, input)
+	if raw != input || !strings.Contains(strings.Join(lines, "\n"), "module metadata discovery") {
+		t.Fatalf("two spellings of the modules key were not reported (%q): %s", lines, raw)
+	}
+}
+
+// Review round 2, N4: a write that fails is reported.
+func TestUpdateSeedReportsAFailedWrite(t *testing.T) {
+	root := t.TempDir()
+	dir := filepath.Join(root, ".pose", "indexes")
+	mustWrite(t, filepath.Join(dir, "module-metadata.json"), typedFieldsMetadata)
+	mustWrite(t, filepath.Join(root, "svc", "go.mod"), "module example.com/svc\n\ngo 1.22\n")
+	if err := os.Chmod(dir, 0o555); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(dir, 0o755) })
+	if f, err := os.CreateTemp(dir, "probe"); err == nil {
+		f.Close()
+		t.Skip("the directory stays writable (running as root)")
+	}
+	var lines []string
+	seedModuleMetadataFromDiscoveryIn(posemodel.NativeFiles(), root, seedLog(&lines))
+	if !strings.Contains(strings.Join(lines, "\n"), "module metadata discovery") {
+		t.Fatalf("a failed write was not reported: %q", lines)
+	}
+}
+
+// Review round 2, N5: a module path outside the project never reads a
+// manifest there.
+func TestPackageDependencyStaysInsideTheProject(t *testing.T) {
+	parent := t.TempDir()
+	root := filepath.Join(parent, "project")
+	mustWrite(t, filepath.Join(parent, "outside", "package.json"), `{"dependencies":{"react":"1"}}`)
+	mustWrite(t, filepath.Join(root, "web", "package.json"), `{"dependencies":{"react":"1"}}`)
+	if err := os.Symlink(filepath.Join(parent, "outside"), filepath.Join(root, "linked")); err != nil {
+		t.Fatal(err)
+	}
+	if !hasReactDependency(root, "web") {
+		t.Fatal("a module inside the project was not read")
+	}
+	for _, escape := range []string{"../outside", filepath.Join(parent, "outside"), "linked"} {
+		if hasReactDependency(root, escape) {
+			t.Fatalf("%s read a manifest outside the project", escape)
+		}
 	}
 }

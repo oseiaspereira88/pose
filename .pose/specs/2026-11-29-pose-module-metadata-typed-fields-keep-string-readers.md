@@ -50,8 +50,12 @@ example) and a schema for the whole file.
   holds a list or boolean field.
 - R2: `pose update` evaluates its module metadata step on such a document and,
   when it adds a discovered module, keeps every existing field of every
-  existing entry, typed fields included, and every top-level key it does not
-  write.
+  existing entry, typed fields and null values included, and every top-level
+  key it does not write; a header key spelled in another case is the header,
+  two spellings of one are reported, and a write that fails is reported.
+- R4: Defaults of another shape cost the string readers no module, and the
+  doctor never reads a package manifest outside the project through a module
+  path.
 - R3: A document holding only string fields reads and is rewritten as before:
   its defaults and entries sorted, the template the engine installs included.
   An object holding a typed field is kept as written.
@@ -66,6 +70,7 @@ example) and a schema for the whole file.
 - modified: pose-mcp/internal/cli/index.go
 - modified: pose-mcp/internal/cli/doctor.go
 - modified: pose-mcp/internal/cli/stack_seed.go
+- modified: pose-mcp/internal/cli/rule_extension_resolver.go
 - created: pose-mcp/internal/cli/module_metadata_typed_fields_test.go
 
 One decoder in `internal/pose` reads the defaults and the modules field by
@@ -107,6 +112,10 @@ reader, which already decodes them.
   the first rewrite of the installed template; sorting only what the old seed
   could read keeps R3 exact and loses nothing it could not.
 
+- D3: A document with two top-level keys that decode into one header field
+  is reported, not rewritten. Rationale: which one a reader takes depends on
+  the order of the file, and a rewrite would keep one silently (round 2, N2).
+
 ## 6. Validation
 
 ### Strategy
@@ -122,10 +131,16 @@ A test per reader with a document that declares `selfContained` and
 - R1 [satisfied] test:TestDoctorRecommendsExtensionBesideTypedFields
 - R2 [satisfied] test:TestUpdateSeedKeepsTypedFieldsWhenItAddsAModule
 - R2 [satisfied] test:TestUpdateSeedKeepsTopLevelKeysItDoesNotWrite
+- R2 [satisfied] test:TestUpdateSeedKeepsNullValues
+- R2 [satisfied] test:TestUpdateSeedReadsHeaderKeysInAnyCase
+- R2 [satisfied] test:TestUpdateSeedReportsAFailedWrite
 - R3 [satisfied] test:TestUpdateSeedRewritesStringOnlyMetadataAsBefore
+- R4 [satisfied] test:TestDecodeModuleMetadataStringsSkipsTypedFields
+- R4 [satisfied] test:TestPackageDependencyStaysInsideTheProject
 
 ### Execution log
 - 2026-11-29: found in the Harne8 adoption of `--carry`: `pose update --no-self --dry-run` reported "module metadata discovery: json: cannot unmarshal bool", and the index the adoption regenerated had `domain: unknown` and no owner or criticality for every module. With the five production changes reverted, the five reader tests fail and the string-only rewrite test passes; with them, all six pass.
 - 2026-11-29: review round 1 (rrn-2bb8da4cfb2bbf27, Claude Sonnet 5.5) approved with three low follow-ups. F1: the installed template's defaults were no longer sorted on the first rewrite; D2 sorts every object that holds only strings, and the R3 test now covers the template and an unsorted document. F2: a top-level key the seed does not write is kept, after the header in sorted order. Both tests fail with the round 1 seed. F3 (the string readers still read a malformed document as empty without saying so) predates this spec and stays a follow-up. Round 2 goes to Codex gpt-6.2-sol (the maintainer's choice of secondary agent from 2026-11-29).
+- 2026-11-29: review round 2 (rrn-f0136181e2b91444, Codex gpt-6.2-sol) requested changes. N1: an object with a null value is kept as written (only all-string objects are sorted). N2: a header key in another case is read as the header; two spellings of one are reported (D3). N3: defaults of another shape are read as none. N4: a failed marshal or write is reported. N5: the doctor's package manifest read is confined to the project (`ValidateArtifactPath`, links included). Each test fails with the round 2 code and passes with the change. F3 of round 1 stays a follow-up.
 
 ## 7. Final Report

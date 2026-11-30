@@ -76,7 +76,15 @@ func hasSvelteDependency(root, modulePath string) bool {
 }
 
 func hasPackageDependency(root, modulePath string, names ...string) bool {
-	raw, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(modulePath), "package.json"))
+	// The module path comes from module-metadata.json: a manifest outside
+	// the project, by `..`, an absolute path or a link, is never read
+	// (spec pose-module-metadata-typed-fields-keep-string-readers, review
+	// round 2, N5).
+	manifest := filepath.ToSlash(filepath.Join(filepath.FromSlash(modulePath), "package.json"))
+	if posepkg.ValidateArtifactPath(root, manifest, false) != nil {
+		return false
+	}
+	raw, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(manifest)))
 	if err != nil {
 		return false
 	}
