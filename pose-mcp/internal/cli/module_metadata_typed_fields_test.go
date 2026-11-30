@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"unicode/utf8"
 
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
 	"github.com/harne8/pose-mcp/internal/scaffold/distpolicy"
@@ -327,6 +328,12 @@ func TestUpdateSeedBoundsTheRepeatedKeyDiagnostic(t *testing.T) {
 	joined := strings.Join(lines, "\n")
 	if !strings.Contains(joined, "appears twice") || len(joined) > 2*maxRepeatedKeyPathBytes+512 {
 		t.Fatalf("the diagnostic is unbounded (%d bytes)", len(joined))
+	}
+	// Review round 6, N21: the repeated key is named after a long ancestor,
+	// and no character is cut.
+	where, err := firstRepeatedJSONKey([]byte(`{"` + strings.Repeat("é", 400) + `":{"dup":1,"dup":2}}`))
+	if err != nil || !strings.HasSuffix(where, `/"dup"`) || !utf8.ValidString(where) || len(where) > maxRepeatedKeyPathBytes+8 {
+		t.Fatalf("the diagnostic lost the key or split a character: %q %v", where, err)
 	}
 	if where, err := firstRepeatedJSONKey([]byte(strings.Repeat(`{"a":`, 5000) + "1" + strings.Repeat("}", 5000))); err != nil || where != "" {
 		t.Fatalf("deep unique keys: %q %v", where, err)

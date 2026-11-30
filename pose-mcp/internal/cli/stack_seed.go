@@ -27,6 +27,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
 )
@@ -370,15 +371,20 @@ func firstRepeatedJSONKey(raw []byte) (string, error) {
 	dec := json.NewDecoder(bytes.NewReader(raw))
 	dec.UseNumber()
 	var path []string
-	format := func() string {
-		var b strings.Builder
-		for _, segment := range path {
-			b.WriteString(segment)
-			if b.Len() > maxRepeatedKeyPathBytes {
-				return b.String()[:maxRepeatedKeyPathBytes] + "..."
-			}
+	// The repeated key is always named; its ancestors are shortened first,
+	// and nothing is cut inside a UTF-8 character (review round 6, N21).
+	clip := func(s string, n int) string {
+		if len(s) <= n {
+			return s
 		}
-		return b.String()
+		for n > 0 && !utf8.RuneStart(s[n]) {
+			n--
+		}
+		return s[:n] + "..."
+	}
+	format := func() string {
+		last := clip(path[len(path)-1], maxRepeatedKeyPathBytes/2)
+		return clip(strings.Join(path[:len(path)-1], ""), maxRepeatedKeyPathBytes-len(last)) + last
 	}
 	var walk func() (string, error)
 	walk = func() (string, error) {

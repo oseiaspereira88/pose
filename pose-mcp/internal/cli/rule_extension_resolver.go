@@ -196,6 +196,13 @@ func readProjectManifest(root, rel string) ([]byte, bool) {
 		return nil, false
 	}
 	defer dir.Close()
+	// The type is checked before the file is opened for data, so a device or
+	// a FIFO named as a manifest is never opened; the open does not block and
+	// the type is checked again on the open file (review round 6, N20; the
+	// window between the two is L3).
+	if info, err := dir.Stat(rel); err != nil || !info.Mode().IsRegular() || info.Size() > maxProjectManifestBytes {
+		return nil, false
+	}
 	f, err := dir.OpenFile(rel, os.O_RDONLY|manifestOpenFlags, 0)
 	if err != nil {
 		return nil, false
