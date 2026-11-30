@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
-  "input_digest": "sha256:ac28ea026c5ccaa4e6e76a610d9fae74525e304b35dd587bfcc73fdca62d1d4e",
-  "provenance_digest": "sha256:9b862e1c41821d3c97173e2dcb8b677b7024c6586347383a4d313c96951b2699",
+  "input_digest": "sha256:126b0488117b71039394abff320e88db91f73efc1abc7e152c2e1fdd959c04a6",
+  "provenance_digest": "sha256:c9a0ab9fe264efc03924305ec68fa2bc8a2a462667b07c5f2c74b647fbb0dc33",
   "implied_edges": [
     "changes"
   ],
@@ -52116,14 +52116,6 @@
       }
     },
     {
-      "id": "change-set:cs-dca239e81b60",
-      "type": "change-set",
-      "attributes": {
-        "diff_digest": "sha256:7524f9165a9ffb84a97ed5e8b3cdced3d33057ed74febb0b4ea1d438c2573d81",
-        "selector": "trailers:pose-module-metadata-typed-fields-keep-string-readers"
-      }
-    },
-    {
       "id": "change-set:cs-dccd9f6dd0d3",
       "type": "change-set",
       "attributes": {
@@ -52225,6 +52217,14 @@
       "attributes": {
         "diff_digest": "sha256:4e7aeea87a2d719322b0ca2b431dc94be3a7e01e74c9df486b7b9de9b72eb032",
         "selector": "trailers:pose-doctor-selected-profiles-only"
+      }
+    },
+    {
+      "id": "change-set:cs-e144676df0f6",
+      "type": "change-set",
+      "attributes": {
+        "diff_digest": "sha256:aadc40b5150ee9d0b7d6e5d2efe24c1ed170457d168ef2940450c6f226a29ba2",
+        "selector": "trailers:pose-module-metadata-typed-fields-keep-string-readers"
       }
     },
     {
@@ -102562,11 +102562,6 @@
       "type": "composes"
     },
     {
-      "from": "delivery:capability:module-metadata-typed-fields",
-      "to": "validation-set:cf62b73b2f38838b",
-      "type": "validated-by"
-    },
-    {
       "from": "delivery:capability:monorepo-validation-advisory",
       "to": "entrypoint:pose-mcp/cmd/pose/main.go",
       "type": "composes"
@@ -131038,7 +131033,7 @@
     },
     {
       "from": "spec:pose-module-metadata-typed-fields-keep-string-readers",
-      "to": "change-set:cs-dca239e81b60",
+      "to": "change-set:cs-e144676df0f6",
       "type": "observed-by"
     },
     {
@@ -293696,218 +293691,6 @@
       }
     },
     {
-      "id": "cs-dca239e81b60",
-      "spec": "pose-module-metadata-typed-fields-keep-string-readers",
-      "selector": "trailers:pose-module-metadata-typed-fields-keep-string-readers",
-      "base": "bacd12caece7d51ed1ea69a63f02d5d2ba493562^",
-      "head": "c14b878f27ee460870eb37d14ffca07515800438",
-      "resolved_base": "da4c7840b0bcb3083a4869dcffbfbe55b80983d8",
-      "resolved_head": "c14b878f27ee460870eb37d14ffca07515800438",
-      "commits": [
-        "bacd12caece7d51ed1ea69a63f02d5d2ba493562",
-        "9d0c5e2cbff65b13a4570acf440507af6fe6db1c",
-        "d2a82b6af4e55b6e8f79dc62cbbf46302b454c81",
-        "35bc50a610a29cc35bd17dab465e6f88bc2082cf",
-        "81490160b11e102b9058a27f7736c46e15b1d2de",
-        "4d4bce351e3cbc4ed2c6cb751003e46941af9765",
-        "52162789b66dbd40c4414d4f9a403af6676c9230",
-        "f54c0819148fc9c6ce7a2696a843340f1263b8ab",
-        "322f5f2ddcc4c62691debe4be7436d0969c926a5",
-        "58bd35c6c841043bbe7d393135fcb250b78d9817",
-        "91f40e0f3686a508f32ec6c501e3f0de8265e6f5",
-        "aec4691569111ae3fac0b94b1288e236b8bec0fd",
-        "4013e03725dba520e24e77b920d8705526ad8ae5",
-        "dfc1e2590e329fc9d320cb0ffd8e7cf9a9db66ed",
-        "47b63588d8d4a329e4b25d8bfd66dc7b845d921b",
-        "661974fbd8bed3df7596aa2318ba7c4bcbf90733",
-        "d710dcc5c1f91852e7d25a3fa01b1ea5c24f932a",
-        "1f64911eb41bb963d61cdc7698ee90fefbcb871f",
-        "6b435d9d02f57223ea4931c04dda5cb242e5c1df",
-        "6167caa36e3aa4d54a70bad46787911feebfb64b",
-        "e2afb16593147151307f307efba99ae22f0c29c8",
-        "32b5480db32f4da040550fad14e7c95aaf24c8df",
-        "ed9550ecc0bfe21cbcafa53fbf7a353cade5ee0b",
-        "cdc2c3ce17b79ce98c5cc67bb3309f0696592e80",
-        "075de5157fd34bc99be80b66d23577cdf899bc03",
-        "5a4f4e695292f2fbdb4bf037d136b9d43c9c9ef8",
-        "18259239c92b3f7696b0c8b4a728d654623a3ca0",
-        "5cfa097eae91e0c22a96805ad1e61bb20a31e386",
-        "85c4be5a624068d6ab12e4e9fe4e1681f8863104",
-        "7da12118388bae46689c9bcbcb6b6e58e55840cb",
-        "e31e138a25a2db6928c28a8f3dfd0d62b54e2228",
-        "e420aa8439d921caca052c47037701578f193bbf",
-        "4f339d9d1cff75aa4c5d3153b945234953337210",
-        "8e2915c0e00bbcc00189b3ac1a6e7f86910cb850",
-        "a9b4dabe20aedede077f6946f898c8f5939ebeb5",
-        "8b4389a3aa4cddd23079f844b64ce8c05d4ff44a",
-        "19276c27be8c3b1f6d45ed0cb5b8009d66c1ed94",
-        "9a1fa9f8d52ab51f02bf8fa97bb4e23132a28afd",
-        "10e2bc4d979f1b763fa0c8641572552506c1c960",
-        "331d93abd37d784673f3b993877a672d73ab3088",
-        "47ee55e072e865a3c0ec0edf9231154505f35741",
-        "c86d936ac00e750bf212aebf5263f15392bf8d4d",
-        "9bf6f281370b6e5590c31646f143708bcdc785ac",
-        "92a606a8ccbe3f189bf1da44a19a3a4b4fa6f589",
-        "84f77c8bffdc6650554f23f4a88bd57f74f34934",
-        "aa9951ff0391b2c4eb3a3e81a64b9cc297bd8339",
-        "93678edf9d3d6546504c838b43b55d150d342b01",
-        "934e7bfb58193707917c4339db7f436ef74c4c70",
-        "9e19d3171a6637cc1304a8363467b98f173c36ae",
-        "006e674ce1e36e1042bf7d225a64c7c3c859160c",
-        "877ad6a04d7c7d7e186b72b74b2bed91b1d6db07",
-        "0025d285802d7eed89e334fd2a90452bcb48682a",
-        "51cfc49ff653bf34451130e23dd80b5980589272",
-        "d81ffd04083759f2166db683793a5a7315cebd03",
-        "2b2b548875626ad8cae441a6f6fb615167ad3918",
-        "b196030a235a2d2072291adacf680b3885f98279",
-        "4cf8d5c7f60b1417ecc19d6ca3280450cd452004",
-        "570a18d431cdfb0b0baf12a38122a7524c4ccf33",
-        "170e702c455a344105b42a9939fd2f2c4597ba0d",
-        "d7e16e8b2af0a691bc7a7d989888af9869a0a05a",
-        "92343de514d548597b91f130c436cf44d1cba3d6",
-        "f76194797e1a7dd8d061fe11266282fedf58414e",
-        "69d18879ef74918afbbaa92406799c5029a00ccc",
-        "b7585119528f811eedfbeb5c20e8b632cbded7b9",
-        "745a78685ae026cd2f89d3bb6176d7e4584231d4",
-        "c4b8b386087e8a91f117b1cb619e5d7273c3bf85",
-        "3dbfc684b726bd32993452b1a0414139c45ed657",
-        "e15bca9316269148a84b7ed39a49289760479b38",
-        "9da34e9f91c02d8708d8c0038f3717ff72ea4679",
-        "07f509ee95ac6d18f1e4e53129b00ff74f6c1aab",
-        "7912038fe558e78c92e5724590d5bce1d4e46fd1",
-        "a791f5e2202b942b73a9303a46d87acccd5be7f4",
-        "a3ed729aae77b737f9ae994ad895f0f9dc9dfec4",
-        "ca939d91fb60aee3e3f556c375f56baa47a201e8",
-        "4c7a60b3c2d3544cdaabb27c59a42efe2d1dbd5c",
-        "aced2b1d56da4716ae5dd2c74fda13b278403bcd",
-        "2bafffdac496afbf26ef4a2e3241570b51424419",
-        "e6d22ee57bb28232267535c2352cb22f15ce95ff",
-        "c480f0c55e477f2435408cd53803883973cbafbe",
-        "544dc089972c99c0e0c7fecac4475c8164aabf23",
-        "3cdfc282d84e632600b22f989eb77f3873b3ac4e",
-        "6d84835764e22b168e2008ff67343bad228626bc",
-        "e48567f5b038a8849bead4a49c36c07d0938be3e",
-        "4ace50a24fd0176f938b6b945823faef92a9ac54",
-        "8adbe9ff04a6d8ba2c6a691354681c16cf06407b",
-        "7c60fe080c7ded5041c2a79374dd232e11af1125",
-        "c14b878f27ee460870eb37d14ffca07515800438"
-      ],
-      "paths": [
-        {
-          "action": "created",
-          "path": ".pose/results/mm-binding.md"
-        },
-        {
-          "action": "created",
-          "path": ".pose/specs/2026-11-29-pose-module-metadata-typed-fields-keep-string-readers.md"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/cli/manifest_open_unix.go"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/cli/manifest_open_windows.go"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/cli/module_metadata_fifo_unix_test.go"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/cli/module_metadata_typed_fields_test.go"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/pose/module_metadata.go"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/pose/module_metadata_test.go"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/indexes/delivery-integrity.json"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/indexes/generation.json"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/indexes/spec-graph.json"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/results/delivery-validation.json"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/doctor.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/index.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/rule_extension_resolver.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/stack_seed.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/workspace_alias.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/pose/common_operation.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/pose/common_operation_test.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/pose/delivery_surface.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/pose/discovery.go"
-        }
-      ],
-      "diff_digest": "sha256:7524f9165a9ffb84a97ed5e8b3cdced3d33057ed74febb0b4ea1d438c2573d81",
-      "material_digest": "sha256:d12645ac88ce1b6afdd856605d30d2ce27fb00658b2246aa2d8858b7de14d4f0",
-      "material_inputs": {
-        "names": [
-          ".pose/indexes/delivery-integrity.json",
-          ".pose/indexes/generation.json",
-          ".pose/indexes/spec-graph.json",
-          ".pose/indexes/validation-matrix.json",
-          ".pose/results/delivery-validation.json",
-          ".pose/results/mm-binding.md",
-          ".pose/specs/2026-11-29-pose-module-metadata-typed-fields-keep-string-readers.md",
-          "pose-mcp/internal/cli/doctor.go",
-          "pose-mcp/internal/cli/index.go",
-          "pose-mcp/internal/cli/manifest_open_unix.go",
-          "pose-mcp/internal/cli/manifest_open_windows.go",
-          "pose-mcp/internal/cli/module_metadata_fifo_unix_test.go",
-          "pose-mcp/internal/cli/module_metadata_typed_fields_test.go",
-          "pose-mcp/internal/cli/rule_extension_resolver.go",
-          "pose-mcp/internal/cli/stack_seed.go",
-          "pose-mcp/internal/cli/workspace_alias.go",
-          "pose-mcp/internal/pose/common_operation.go",
-          "pose-mcp/internal/pose/common_operation_test.go",
-          "pose-mcp/internal/pose/delivery_surface.go",
-          "pose-mcp/internal/pose/discovery.go",
-          "pose-mcp/internal/pose/module_metadata.go",
-          "pose-mcp/internal/pose/module_metadata_test.go"
-        ]
-      }
-    },
-    {
       "id": "cs-dccd9f6dd0d3",
       "spec": "pose-governance-gate-activation",
       "selector": "range:adc74a0..3347ca4",
@@ -296008,6 +295791,220 @@
           ".pose/specs/2026-09-08-pose-doctor-selected-profiles-only.md",
           "pose-mcp/internal/cli/doctor.go",
           "pose-mcp/internal/cli/doctor_invisible_failures_test.go"
+        ]
+      }
+    },
+    {
+      "id": "cs-e144676df0f6",
+      "spec": "pose-module-metadata-typed-fields-keep-string-readers",
+      "selector": "trailers:pose-module-metadata-typed-fields-keep-string-readers",
+      "base": "bacd12caece7d51ed1ea69a63f02d5d2ba493562^",
+      "head": "13fd2608eaa8827cfe6a8beb0484306b4ac6500b",
+      "resolved_base": "da4c7840b0bcb3083a4869dcffbfbe55b80983d8",
+      "resolved_head": "13fd2608eaa8827cfe6a8beb0484306b4ac6500b",
+      "commits": [
+        "bacd12caece7d51ed1ea69a63f02d5d2ba493562",
+        "9d0c5e2cbff65b13a4570acf440507af6fe6db1c",
+        "d2a82b6af4e55b6e8f79dc62cbbf46302b454c81",
+        "35bc50a610a29cc35bd17dab465e6f88bc2082cf",
+        "81490160b11e102b9058a27f7736c46e15b1d2de",
+        "4d4bce351e3cbc4ed2c6cb751003e46941af9765",
+        "52162789b66dbd40c4414d4f9a403af6676c9230",
+        "f54c0819148fc9c6ce7a2696a843340f1263b8ab",
+        "322f5f2ddcc4c62691debe4be7436d0969c926a5",
+        "58bd35c6c841043bbe7d393135fcb250b78d9817",
+        "91f40e0f3686a508f32ec6c501e3f0de8265e6f5",
+        "aec4691569111ae3fac0b94b1288e236b8bec0fd",
+        "4013e03725dba520e24e77b920d8705526ad8ae5",
+        "dfc1e2590e329fc9d320cb0ffd8e7cf9a9db66ed",
+        "47b63588d8d4a329e4b25d8bfd66dc7b845d921b",
+        "661974fbd8bed3df7596aa2318ba7c4bcbf90733",
+        "d710dcc5c1f91852e7d25a3fa01b1ea5c24f932a",
+        "1f64911eb41bb963d61cdc7698ee90fefbcb871f",
+        "6b435d9d02f57223ea4931c04dda5cb242e5c1df",
+        "6167caa36e3aa4d54a70bad46787911feebfb64b",
+        "e2afb16593147151307f307efba99ae22f0c29c8",
+        "32b5480db32f4da040550fad14e7c95aaf24c8df",
+        "ed9550ecc0bfe21cbcafa53fbf7a353cade5ee0b",
+        "cdc2c3ce17b79ce98c5cc67bb3309f0696592e80",
+        "075de5157fd34bc99be80b66d23577cdf899bc03",
+        "5a4f4e695292f2fbdb4bf037d136b9d43c9c9ef8",
+        "18259239c92b3f7696b0c8b4a728d654623a3ca0",
+        "5cfa097eae91e0c22a96805ad1e61bb20a31e386",
+        "85c4be5a624068d6ab12e4e9fe4e1681f8863104",
+        "7da12118388bae46689c9bcbcb6b6e58e55840cb",
+        "e31e138a25a2db6928c28a8f3dfd0d62b54e2228",
+        "e420aa8439d921caca052c47037701578f193bbf",
+        "4f339d9d1cff75aa4c5d3153b945234953337210",
+        "8e2915c0e00bbcc00189b3ac1a6e7f86910cb850",
+        "a9b4dabe20aedede077f6946f898c8f5939ebeb5",
+        "8b4389a3aa4cddd23079f844b64ce8c05d4ff44a",
+        "19276c27be8c3b1f6d45ed0cb5b8009d66c1ed94",
+        "9a1fa9f8d52ab51f02bf8fa97bb4e23132a28afd",
+        "10e2bc4d979f1b763fa0c8641572552506c1c960",
+        "331d93abd37d784673f3b993877a672d73ab3088",
+        "47ee55e072e865a3c0ec0edf9231154505f35741",
+        "c86d936ac00e750bf212aebf5263f15392bf8d4d",
+        "9bf6f281370b6e5590c31646f143708bcdc785ac",
+        "92a606a8ccbe3f189bf1da44a19a3a4b4fa6f589",
+        "84f77c8bffdc6650554f23f4a88bd57f74f34934",
+        "aa9951ff0391b2c4eb3a3e81a64b9cc297bd8339",
+        "93678edf9d3d6546504c838b43b55d150d342b01",
+        "934e7bfb58193707917c4339db7f436ef74c4c70",
+        "9e19d3171a6637cc1304a8363467b98f173c36ae",
+        "006e674ce1e36e1042bf7d225a64c7c3c859160c",
+        "877ad6a04d7c7d7e186b72b74b2bed91b1d6db07",
+        "0025d285802d7eed89e334fd2a90452bcb48682a",
+        "51cfc49ff653bf34451130e23dd80b5980589272",
+        "d81ffd04083759f2166db683793a5a7315cebd03",
+        "2b2b548875626ad8cae441a6f6fb615167ad3918",
+        "b196030a235a2d2072291adacf680b3885f98279",
+        "4cf8d5c7f60b1417ecc19d6ca3280450cd452004",
+        "570a18d431cdfb0b0baf12a38122a7524c4ccf33",
+        "170e702c455a344105b42a9939fd2f2c4597ba0d",
+        "d7e16e8b2af0a691bc7a7d989888af9869a0a05a",
+        "92343de514d548597b91f130c436cf44d1cba3d6",
+        "f76194797e1a7dd8d061fe11266282fedf58414e",
+        "69d18879ef74918afbbaa92406799c5029a00ccc",
+        "b7585119528f811eedfbeb5c20e8b632cbded7b9",
+        "745a78685ae026cd2f89d3bb6176d7e4584231d4",
+        "c4b8b386087e8a91f117b1cb619e5d7273c3bf85",
+        "3dbfc684b726bd32993452b1a0414139c45ed657",
+        "e15bca9316269148a84b7ed39a49289760479b38",
+        "9da34e9f91c02d8708d8c0038f3717ff72ea4679",
+        "07f509ee95ac6d18f1e4e53129b00ff74f6c1aab",
+        "7912038fe558e78c92e5724590d5bce1d4e46fd1",
+        "a791f5e2202b942b73a9303a46d87acccd5be7f4",
+        "a3ed729aae77b737f9ae994ad895f0f9dc9dfec4",
+        "ca939d91fb60aee3e3f556c375f56baa47a201e8",
+        "4c7a60b3c2d3544cdaabb27c59a42efe2d1dbd5c",
+        "aced2b1d56da4716ae5dd2c74fda13b278403bcd",
+        "2bafffdac496afbf26ef4a2e3241570b51424419",
+        "e6d22ee57bb28232267535c2352cb22f15ce95ff",
+        "c480f0c55e477f2435408cd53803883973cbafbe",
+        "544dc089972c99c0e0c7fecac4475c8164aabf23",
+        "3cdfc282d84e632600b22f989eb77f3873b3ac4e",
+        "6d84835764e22b168e2008ff67343bad228626bc",
+        "e48567f5b038a8849bead4a49c36c07d0938be3e",
+        "4ace50a24fd0176f938b6b945823faef92a9ac54",
+        "8adbe9ff04a6d8ba2c6a691354681c16cf06407b",
+        "7c60fe080c7ded5041c2a79374dd232e11af1125",
+        "c14b878f27ee460870eb37d14ffca07515800438",
+        "54dc3bbb11c84175aa4334298704c5cd7153af95",
+        "13fd2608eaa8827cfe6a8beb0484306b4ac6500b"
+      ],
+      "paths": [
+        {
+          "action": "created",
+          "path": ".pose/results/mm-binding.md"
+        },
+        {
+          "action": "created",
+          "path": ".pose/specs/2026-11-29-pose-module-metadata-typed-fields-keep-string-readers.md"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/cli/manifest_open_unix.go"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/cli/manifest_open_windows.go"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/cli/module_metadata_fifo_unix_test.go"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/cli/module_metadata_typed_fields_test.go"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/pose/module_metadata.go"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/pose/module_metadata_test.go"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/indexes/delivery-integrity.json"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/indexes/generation.json"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/indexes/spec-graph.json"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/results/delivery-validation.json"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/doctor.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/index.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/rule_extension_resolver.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/stack_seed.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/workspace_alias.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/common_operation.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/common_operation_test.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/delivery_surface.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/discovery.go"
+        }
+      ],
+      "diff_digest": "sha256:aadc40b5150ee9d0b7d6e5d2efe24c1ed170457d168ef2940450c6f226a29ba2",
+      "material_digest": "sha256:fb2830e61a7e070b1cfc46dd945ae86873575ae31ddefcefc2a384aa6c65b87e",
+      "material_inputs": {
+        "names": [
+          ".pose/indexes/delivery-integrity.json",
+          ".pose/indexes/generation.json",
+          ".pose/indexes/spec-graph.json",
+          ".pose/indexes/validation-matrix.json",
+          ".pose/results/delivery-validation.json",
+          ".pose/results/mm-binding.md",
+          ".pose/specs/2026-11-29-pose-module-metadata-typed-fields-keep-string-readers.md",
+          "pose-mcp/internal/cli/doctor.go",
+          "pose-mcp/internal/cli/index.go",
+          "pose-mcp/internal/cli/manifest_open_unix.go",
+          "pose-mcp/internal/cli/manifest_open_windows.go",
+          "pose-mcp/internal/cli/module_metadata_fifo_unix_test.go",
+          "pose-mcp/internal/cli/module_metadata_typed_fields_test.go",
+          "pose-mcp/internal/cli/rule_extension_resolver.go",
+          "pose-mcp/internal/cli/stack_seed.go",
+          "pose-mcp/internal/cli/workspace_alias.go",
+          "pose-mcp/internal/pose/common_operation.go",
+          "pose-mcp/internal/pose/common_operation_test.go",
+          "pose-mcp/internal/pose/delivery_surface.go",
+          "pose-mcp/internal/pose/discovery.go",
+          "pose-mcp/internal/pose/module_metadata.go",
+          "pose-mcp/internal/pose/module_metadata_test.go"
         ]
       }
     },
@@ -325462,6 +325459,16 @@
       "remediation": "no Git change sets are attributed to spec pose-followup-metadata-and-routing-integrity (ensure commits carry 'POSE-Spec: pose-followup-metadata-and-routing-integrity' trailer or generate report with pose report)"
     },
     {
+      "id": "dif-2dfca3b71566",
+      "code": "stale-evidence",
+      "severity": "error",
+      "spec": "pose-module-metadata-typed-fields-keep-string-readers",
+      "path": "capability:module-metadata-typed-fields",
+      "change_set": "pose-mcp/go/abm-atomic-start-integration",
+      "message": "passed integration evidence is bound to a different scoped provenance digest",
+      "remediation": "rerun the registered validation check for this delivery scope"
+    },
+    {
       "id": "dif-2e1ceba45d1f",
       "code": "action-mismatch",
       "severity": "error",
@@ -329504,6 +329511,15 @@
       "change_set": "cs-5ba3b2d3828c",
       "message": "changed delivery root pose-mcp/internal/mcpserver has no delivery declaration",
       "remediation": "declare a typed delivery target or narrow the attributed change set"
+    },
+    {
+      "id": "dif-f3f5701e3431",
+      "code": "unconsumed-capability",
+      "severity": "error",
+      "spec": "pose-module-metadata-typed-fields-keep-string-readers",
+      "path": "capability:module-metadata-typed-fields",
+      "message": "required current evidence is missing: integration",
+      "remediation": "run registered checks with the required evidenceClass against the current provenance digest"
     },
     {
       "id": "dif-f46241e55de6",
@@ -341244,8 +341260,7 @@
       "artifact:pose-mcp/internal/pose/delivery_surface.go",
       "artifact:pose-mcp/internal/pose/discovery.go",
       "delivery:capability:module-metadata-typed-fields",
-      "entrypoint:pose-mcp/internal/cli/index.go",
-      "validation-set:cf62b73b2f38838b"
+      "entrypoint:pose-mcp/internal/cli/index.go"
     ],
     "capability:monorepo-validation-advisory": [
       "spec:pose-monorepo-validation-advisory",
