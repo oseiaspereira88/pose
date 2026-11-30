@@ -211,9 +211,19 @@ func seedModuleMetadataFromDiscoveryIn(files posemodel.Files, target string, log
 	// reader takes to the order of the file; the rewrite would keep one of
 	// them, so the document is reported instead (review round 2, N2).
 	// The keys are counted as written, before a map folds repeated ones
-	// (review round 3, N6).
+	// (review round 3, N6). A key repeated in any object leaves which value a
+	// reader takes to the order of the file, and a rewrite would keep one of
+	// them, so the document is reported and left as it was (D3; review
+	// round 4, N12).
 	keys, err := topLevelKeysAsWritten(raw)
 	if err != nil {
+		updatePhaseFailure(files, log, "module metadata discovery", err)
+		return
+	}
+	if where, err := firstRepeatedJSONKey(raw); err != nil || where != "" {
+		if err == nil {
+			err = fmt.Errorf("the key %s appears twice in its object; keep one", where)
+		}
 		updatePhaseFailure(files, log, "module metadata discovery", err)
 		return
 	}
@@ -344,6 +354,50 @@ func topLevelKeysAsWritten(raw []byte) ([]string, error) {
 		}
 	}
 	return keys, nil
+}
+
+// firstRepeatedJSONKey names, as a path of keys, the first key that appears
+// twice in one object anywhere in the document, or returns "" when none does.
+func firstRepeatedJSONKey(raw []byte) (string, error) {
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	var walk func(path string) (string, error)
+	walk = func(path string) (string, error) {
+		tok, err := dec.Token()
+		if err != nil {
+			return "", err
+		}
+		switch tok {
+		case json.Delim('{'):
+			seen := map[string]bool{}
+			for dec.More() {
+				keyTok, err := dec.Token()
+				if err != nil {
+					return "", err
+				}
+				key, _ := keyTok.(string)
+				name := fmt.Sprintf("%s/%q", path, key)
+				if seen[key] {
+					return name, nil
+				}
+				seen[key] = true
+				if where, err := walk(name); err != nil || where != "" {
+					return where, err
+				}
+			}
+			_, err := dec.Token()
+			return "", err
+		case json.Delim('['):
+			for i := 0; dec.More(); i++ {
+				if where, err := walk(fmt.Sprintf("%s[%d]", path, i)); err != nil || where != "" {
+					return where, err
+				}
+			}
+			_, err := dec.Token()
+			return "", err
+		}
+		return "", nil
+	}
+	return walk("")
 }
 
 // seedHeaderKey names the header field a top-level key decodes into. Go

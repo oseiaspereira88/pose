@@ -70,6 +70,11 @@ func TestDecodeModuleMetadataStringsSkipsTypedFields(t *testing.T) {
 	if d, _, err := DecodeModuleMetadataStrings([]byte(`{"defaults":{"owner":"a"},"defaults":{"domain":"go"},"modules":{}}`)); err != nil || d["owner"] != "a" || d["domain"] != "go" {
 		t.Fatalf("repeated defaults: %v %v", d, err)
 	}
+	// Review round 4, N14: a defaults occurrence of another shape costs the
+	// other occurrences nothing.
+	if d, _, err := DecodeModuleMetadataStrings([]byte(`{"defaults":{"owner":"a"},"defaults":"x","defaults":{"domain":"go"},"modules":{}}`)); err != nil || d["owner"] != "a" || d["domain"] != "go" {
+		t.Fatalf("mixed defaults: %v %v", d, err)
+	}
 	if d, m, err := DecodeModuleMetadataStrings([]byte(`{}`)); err != nil || d == nil || m == nil {
 		t.Fatalf("an empty document: %v %v %v", d, m, err)
 	}

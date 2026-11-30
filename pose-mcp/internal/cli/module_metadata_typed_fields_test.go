@@ -251,6 +251,10 @@ func TestPackageDependencyStaysInsideTheProject(t *testing.T) {
 	// Review round 3, N10: the link cases need a system that allows links.
 	if err := os.Symlink(filepath.Join(parent, "outside"), filepath.Join(root, "linked")); err == nil {
 		escapes = append(escapes, "linked")
+		// Review round 4, N15: a relative link out of the project too.
+		if err := os.Symlink(filepath.Join("..", "outside"), filepath.Join(root, "relout")); err == nil {
+			escapes = append(escapes, "relout")
+		}
 		// A relative link that stays inside is read; os.Root refuses a link
 		// with an absolute target, inside or not (fail-closed).
 		if err := os.Symlink("web", filepath.Join(root, "inner")); err == nil && !hasReactDependency(root, "inner") {
@@ -288,5 +292,21 @@ func TestPackageDependencySkipsAnOversizedManifest(t *testing.T) {
 	mustWrite(t, filepath.Join(root, "web", "package.json"), big)
 	if hasReactDependency(root, "web") {
 		t.Fatal("an oversized manifest was read")
+	}
+}
+
+// Review round 4, N12: a key repeated inside a module entry, a repeated
+// module or a repeated extra key is reported and the file left as it was.
+func TestUpdateSeedReportsRepeatedKeysAtAnyLevel(t *testing.T) {
+	for name, input := range map[string]string{
+		"entry":  `{"schemaVersion":1,"modules":{"a":{"domain":"go","selfContained":true,"selfContained":"yes"}}}`,
+		"module": `{"schemaVersion":1,"modules":{"a":{"domain":"go","dependsOn":["b"]},"a":{"domain":"go"}}}`,
+		"extra":  `{"schemaVersion":1,"modules":{},"x":{"keep":true},"x":"later"}`,
+		"nested": `{"schemaVersion":1,"modules":{"a":{"domain":"go","x":[{"k":1,"k":2}]}}}`,
+	} {
+		raw, lines := seedOnce(t, input)
+		if raw != input || !strings.Contains(strings.Join(lines, "\n"), "appears twice") {
+			t.Fatalf("%s: a repeated key was not reported (%q): %s", name, lines, raw)
+		}
 	}
 }

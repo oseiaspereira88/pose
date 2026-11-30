@@ -121,9 +121,10 @@ reader, which already decodes them.
   the first rewrite of the installed template; sorting only what the old seed
   could read keeps R3 exact and loses nothing it could not.
 
-- D3: A document with two top-level keys that decode into one header field
-  is reported, not rewritten. Rationale: which one a reader takes depends on
-  the order of the file, and a rewrite would keep one silently (round 2, N2).
+- D3: A document with two top-level keys that decode into one header field,
+  or with a key repeated in any object, is reported, not rewritten.
+  Rationale: which value a reader takes depends on the order of the file, and
+  a rewrite would keep one silently (round 2, N2; round 4, N12).
 
 - D4: The doctor opens the manifest through `os.Root` instead of validating the path and then opening it. Rationale: round 3 (N7) showed the check and the open are separate steps; `os.Root` makes the open itself confined, and it accepts every ordinary file name (N8), unlike the artifact path syntax.
 
@@ -151,11 +152,13 @@ A test per reader with a document that declares `selfContained` and
 - R4 [satisfied] test:TestPackageDependencySkipsAnOversizedManifest
 - R4 [satisfied] test:TestPackageDependencyDoesNotWaitOnAFIFO
 - R2 [satisfied] test:TestUpdateSeedReportsRepeatedHeaderKeys
+- R2 [satisfied] test:TestUpdateSeedReportsRepeatedKeysAtAnyLevel
 
 ### Execution log
 - 2026-11-29: found in the Harne8 adoption of `--carry`: `pose update --no-self --dry-run` reported "module metadata discovery: json: cannot unmarshal bool", and the index the adoption regenerated had `domain: unknown` and no owner or criticality for every module. With the five production changes reverted, the five reader tests fail and the string-only rewrite test passes; with them, all six pass.
 - 2026-11-29: review round 1 (rrn-2bb8da4cfb2bbf27, Claude Sonnet 5.5) approved with three low follow-ups. F1: the installed template's defaults were no longer sorted on the first rewrite; D2 sorts every object that holds only strings, and the R3 test now covers the template and an unsorted document. F2: a top-level key the seed does not write is kept, after the header in sorted order. Both tests fail with the round 1 seed. F3 (the string readers still read a malformed document as empty without saying so) predates this spec and stays a follow-up. Round 2 goes to Codex gpt-6.2-sol (the maintainer's choice of secondary agent from 2026-11-29).
 - 2026-11-29: review round 2 (rrn-f0136181e2b91444, Codex gpt-6.2-sol) requested changes. N1: an object with a null value is kept as written (only all-string objects are sorted). N2: a header key in another case is read as the header; two spellings of one are reported (D3). N3: defaults of another shape are read as none. N4: a failed marshal or write is reported. N5: the doctor's package manifest read is confined to the project (`ValidateArtifactPath`, links included). Each test fails with the round 2 code and passes with the change. F3 of round 1 stays a follow-up.
 - 2026-11-29: review round 3 (rrn-39e80248a64d6058, Codex gpt-6.2-sol) requested changes. N6: header keys are counted as written (`topLevelKeysAsWritten`), so a repeated `modules` key is reported. N7, N8, N11: the manifest is opened through `os.Root` without blocking, read only when regular and within 1 MiB (D4, L1, L2). N9: repeated defaults objects merge again. N10: the link cases run only where links can be made. Each new test fails with the round 3 code; Windows and Darwin builds pass. F3 of round 1 stays a follow-up.
+- 2026-11-30: review round 4 (rrn-bab9f456eb87980f, Codex gpt-6.2-sol) requested changes. N12: a key repeated in any object (an entry, a module, an extra key, nested values) is reported and the file left as it was (`firstRepeatedJSONKey`, D3); no module-metadata.json of this repository, of Harne8 or of the adoption clone repeats a key. N14: a defaults occurrence of another shape no longer clears the others. N15: a relative link out of the project is tested where links can be made. N16 falls within L2. N13 (the doctor does not say a skipped manifest left its recommendation unevaluated) and F3 of round 1 stay follow-ups. Each new test fails with the round 4 code.
 
 ## 7. Final Report

@@ -25,9 +25,11 @@ func DecodeModuleMetadataStrings(raw []byte) (map[string]string, map[string]map[
 	var withDefaults struct {
 		Defaults map[string]json.RawMessage `json:"defaults"`
 	}
-	if json.Unmarshal(raw, &withDefaults) != nil {
-		withDefaults.Defaults = nil
-	}
+	// A defaults occurrence of another shape is skipped and the objects
+	// decoded around it are kept (review round 4, N14): encoding/json
+	// completes the decoding after a type error, and the document is known
+	// to be valid JSON here.
+	_ = json.Unmarshal(raw, &withDefaults)
 	defaults := moduleMetadataStringFields(withDefaults.Defaults)
 	modules := make(map[string]map[string]string, len(doc.Modules))
 	for path, fields := range doc.Modules {
