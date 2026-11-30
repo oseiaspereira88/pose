@@ -182,11 +182,18 @@ func seedModuleMetadataFromDiscoveryIn(files posemodel.Files, target string, log
 	if err != nil {
 		return // no module-metadata.json to merge into (e.g. --skip-mcp-only fixtures)
 	}
-	// Each existing entry and the defaults are kept as the JSON they were
-	// read as, so the typed fields the engine documents (`dependsOn`,
-	// `selfContained`) and the hand-written order survive the rewrite; a
-	// map of strings refused the document and the step was never evaluated
-	// (spec pose-module-metadata-typed-fields-keep-string-readers, R2).
+	// The defaults and each existing entry that hold only strings are
+	// rewritten sorted, as the map-of-strings seed rewrote them; one that
+	// holds a typed field the engine documents (`dependsOn`, `selfContained`)
+	// is kept as the JSON it was read as, and so is every top-level key the
+	// seed does not write. A map of strings refused such a document and the
+	// step was never evaluated (spec
+	// pose-module-metadata-typed-fields-keep-string-readers, R2, R3).
+	var top map[string]json.RawMessage
+	if err := json.Unmarshal(raw, &top); err != nil {
+		updatePhaseFailure(files, log, "module metadata discovery", err)
+		return // preserve a malformed instance file, but do not claim it was evaluated
+	}
 	var doc struct {
 		SchemaVersion int                        `json:"schemaVersion"`
 		Defaults      json.RawMessage            `json:"defaults"`
@@ -251,7 +258,7 @@ func seedModuleMetadataFromDiscoveryIn(files posemodel.Files, target string, log
 		return
 	}
 	sort.Strings(added)
-	out, err := json.MarshalIndent(doc, "", "  ")
+	out, err := marshalSeededModuleMetadata(doc.SchemaVersion, doc.Defaults, doc.Modules, top)
 	if err != nil {
 		return
 	}
@@ -261,6 +268,67 @@ func seedModuleMetadataFromDiscoveryIn(files posemodel.Files, target string, log
 			log("module-metadata (discovered): %s", "module-metadata (descoberto): %s", rel)
 		}
 	}
+}
+
+// stringObjectSorted rewrites an object holding only string (or null)
+// values sorted, as decoding into a map of strings and encoding it did; any
+// other value is returned as it was read.
+func stringObjectSorted(raw json.RawMessage) (json.RawMessage, error) {
+	var fields map[string]string
+	if string(raw) == "null" || json.Unmarshal(raw, &fields) != nil {
+		return raw, nil
+	}
+	return json.Marshal(fields)
+}
+
+// marshalSeededModuleMetadata writes the header, the defaults and the
+// modules in the order the seed always wrote them, then every other
+// top-level key of the document it read, sorted.
+func marshalSeededModuleMetadata(schemaVersion int, defaults json.RawMessage, modules map[string]json.RawMessage, top map[string]json.RawMessage) ([]byte, error) {
+	var buf bytes.Buffer
+	field := func(key string, value []byte) {
+		if buf.Len() > 1 {
+			buf.WriteByte(',')
+		}
+		name, _ := json.Marshal(key)
+		buf.Write(name)
+		buf.WriteByte(':')
+		buf.Write(value)
+	}
+	buf.WriteByte('{')
+	version, err := json.Marshal(schemaVersion)
+	if err != nil {
+		return nil, err
+	}
+	field("schemaVersion", version)
+	sortedDefaults, err := stringObjectSorted(defaults)
+	if err != nil {
+		return nil, err
+	}
+	field("defaults", sortedDefaults)
+	entries := make(map[string]json.RawMessage, len(modules))
+	for path, entry := range modules {
+		if entries[path], err = stringObjectSorted(entry); err != nil {
+			return nil, err
+		}
+	}
+	encodedModules, err := json.Marshal(entries)
+	if err != nil {
+		return nil, err
+	}
+	field("modules", encodedModules)
+	extra := make([]string, 0, len(top))
+	for key := range top {
+		if key != "schemaVersion" && key != "defaults" && key != "modules" {
+			extra = append(extra, key)
+		}
+	}
+	sort.Strings(extra)
+	for _, key := range extra {
+		field(key, top[key])
+	}
+	buf.WriteByte('}')
+	return json.MarshalIndent(json.RawMessage(buf.Bytes()), "", "  ")
 }
 
 // seedModuleMetadataFromDiscovery reads and writes the filesystem directly; seedModuleMetadataFromDiscoveryIn takes the

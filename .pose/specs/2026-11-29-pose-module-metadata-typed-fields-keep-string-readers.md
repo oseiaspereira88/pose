@@ -50,10 +50,11 @@ example) and a schema for the whole file.
   holds a list or boolean field.
 - R2: `pose update` evaluates its module metadata step on such a document and,
   when it adds a discovered module, keeps every existing field of every
-  existing entry, typed fields included.
-- R3: A document holding only string fields reads as before, and one the
-  engine wrote is rewritten byte for byte as before; a hand-written entry keeps
-  its field order instead of being sorted.
+  existing entry, typed fields included, and every top-level key it does not
+  write.
+- R3: A document holding only string fields reads and is rewritten as before:
+  its defaults and entries sorted, the template the engine installs included.
+  An object holding a typed field is kept as written.
 
 ## 3. Technical Plan
 
@@ -100,6 +101,12 @@ reader, which already decodes them.
   and the readers that need them decode them; refusing would turn a valid
   document into an error for readers that do not use those fields.
 
+- D2: The seed rewrites an object holding only strings sorted, as the
+  map-of-strings seed did, and keeps an object holding a typed field as it was
+  read. Rationale: round 1 (F1) showed that keeping every object raw changed
+  the first rewrite of the installed template; sorting only what the old seed
+  could read keeps R3 exact and loses nothing it could not.
+
 ## 6. Validation
 
 ### Strategy
@@ -114,9 +121,11 @@ A test per reader with a document that declares `selfContained` and
 - R1 [satisfied] test:TestDeliveryRootsDerivedBesideTypedFields
 - R1 [satisfied] test:TestDoctorRecommendsExtensionBesideTypedFields
 - R2 [satisfied] test:TestUpdateSeedKeepsTypedFieldsWhenItAddsAModule
+- R2 [satisfied] test:TestUpdateSeedKeepsTopLevelKeysItDoesNotWrite
 - R3 [satisfied] test:TestUpdateSeedRewritesStringOnlyMetadataAsBefore
 
 ### Execution log
 - 2026-11-29: found in the Harne8 adoption of `--carry`: `pose update --no-self --dry-run` reported "module metadata discovery: json: cannot unmarshal bool", and the index the adoption regenerated had `domain: unknown` and no owner or criticality for every module. With the five production changes reverted, the five reader tests fail and the string-only rewrite test passes; with them, all six pass.
+- 2026-11-29: review round 1 (rrn-2bb8da4cfb2bbf27, Claude Sonnet 5.5) approved with three low follow-ups. F1: the installed template's defaults were no longer sorted on the first rewrite; D2 sorts every object that holds only strings, and the R3 test now covers the template and an unsorted document. F2: a top-level key the seed does not write is kept, after the header in sorted order. Both tests fail with the round 1 seed. F3 (the string readers still read a malformed document as empty without saying so) predates this spec and stays a follow-up. Round 2 goes to Codex gpt-6.2-sol (the maintainer's choice of secondary agent from 2026-11-29).
 
 ## 7. Final Report

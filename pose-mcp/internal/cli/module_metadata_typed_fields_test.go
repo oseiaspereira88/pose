@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
+	"github.com/harne8/pose-mcp/internal/scaffold/distpolicy"
 )
 
 // Spec pose-module-metadata-typed-fields-keep-string-readers: the typed
@@ -85,13 +86,67 @@ func TestUpdateSeedKeepsTypedFieldsWhenItAddsAModule(t *testing.T) {
 	}
 }
 
-// R3: a document the engine wrote with string fields only is rewritten as
-// the map-of-strings seed rewrote it.
+// oldSeedRewrite is the rewrite of the map-of-strings seed this spec
+// replaced: the header, the defaults and the modules, each object sorted.
+func oldSeedRewrite(t *testing.T, raw []byte, added map[string]map[string]string) string {
+	t.Helper()
+	var before struct {
+		SchemaVersion int                          `json:"schemaVersion"`
+		Defaults      map[string]string            `json:"defaults"`
+		Modules       map[string]map[string]string `json:"modules"`
+	}
+	if err := json.Unmarshal(raw, &before); err != nil {
+		t.Fatal(err)
+	}
+	if before.Modules == nil {
+		before.Modules = map[string]map[string]string{}
+	}
+	for path, entry := range added {
+		before.Modules[path] = entry
+	}
+	want, err := json.MarshalIndent(before, "", "  ")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(want) + "\n"
+}
+
+// R3: a string-only document, the template the engine installs included
+// (review round 1, F1), is rewritten as the map-of-strings seed rewrote it.
 func TestUpdateSeedRewritesStringOnlyMetadataAsBefore(t *testing.T) {
+	for name, input := range map[string]string{
+		"engine-sorted": `{"schemaVersion":1,"defaults":{"domain":"go","owner":"core"},"modules":{"backend":{"criticality":"high","domain":"go","validationProfile":"baseline"}}}`,
+		"template":      string(distpolicy.NeutralIndexTemplates()[".pose/indexes/module-metadata.json"]),
+		"unsorted":      `{"modules":{"backend":{"validationProfile":"baseline","domain":"go","note":null}},"schemaVersion":1}`,
+	} {
+		root := t.TempDir()
+		path := filepath.Join(root, ".pose", "indexes", "module-metadata.json")
+		mustWrite(t, path, input)
+		mustWrite(t, filepath.Join(root, "svc", "go.mod"), "module example.com/svc\n\ngo 1.22\n")
+		var lines []string
+		seedModuleMetadataFromDiscoveryIn(posemodel.NativeFiles(), root, seedLog(&lines))
+		raw, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var after struct {
+			Modules map[string]map[string]string `json:"modules"`
+		}
+		if err := json.Unmarshal(raw, &after); err != nil || after.Modules["svc"] == nil {
+			t.Fatalf("%s: the discovered module was not added: %s", name, raw)
+		}
+		if want := oldSeedRewrite(t, []byte(input), map[string]map[string]string{"svc": after.Modules["svc"]}); string(raw) != want {
+			t.Fatalf("%s: a string-only document was rewritten differently:\n%s\nwant:\n%s", name, raw, want)
+		}
+	}
+}
+
+// Review round 1, F2: a top-level key the seed does not write survives the
+// rewrite.
+func TestUpdateSeedKeepsTopLevelKeysItDoesNotWrite(t *testing.T) {
 	root := t.TempDir()
 	path := filepath.Join(root, ".pose", "indexes", "module-metadata.json")
-	const stringOnly = `{"schemaVersion":1,"defaults":{"domain":"go","owner":"core"},"modules":{"backend":{"criticality":"high","domain":"go","validationProfile":"baseline"}}}`
-	mustWrite(t, path, stringOnly)
+	mustWrite(t, path, `{"$comment":"hand-curated","schemaVersion":1,"defaults":{},"modules":{"backend":{"domain":"go","selfContained":true}},"x-owner":{"team":"core"}}`)
 	mustWrite(t, filepath.Join(root, "svc", "go.mod"), "module example.com/svc\n\ngo 1.22\n")
 	var lines []string
 	seedModuleMetadataFromDiscoveryIn(posemodel.NativeFiles(), root, seedLog(&lines))
@@ -99,25 +154,14 @@ func TestUpdateSeedRewritesStringOnlyMetadataAsBefore(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var before struct {
-		SchemaVersion int                          `json:"schemaVersion"`
-		Defaults      map[string]string            `json:"defaults"`
-		Modules       map[string]map[string]string `json:"modules"`
-	}
-	if err := json.Unmarshal([]byte(stringOnly), &before); err != nil {
+	var doc map[string]any
+	if err := json.Unmarshal(raw, &doc); err != nil {
 		t.Fatal(err)
 	}
-	var added map[string]map[string]string
-	var after struct {
-		Modules map[string]map[string]string `json:"modules"`
+	if doc["$comment"] != "hand-curated" || fmt.Sprint(doc["x-owner"]) != "map[team:core]" {
+		t.Fatalf("a top-level key was dropped: %s", raw)
 	}
-	if err := json.Unmarshal(raw, &after); err != nil {
-		t.Fatal(err)
-	}
-	added = after.Modules
-	before.Modules["svc"] = added["svc"]
-	want, _ := json.MarshalIndent(before, "", "  ")
-	if string(raw) != string(want)+"\n" {
-		t.Fatalf("a string-only document was rewritten differently:\n%s\nwant:\n%s", raw, want)
+	if !strings.HasPrefix(string(raw), "{\n  \"schemaVersion\": 1,\n  \"defaults\": {},\n  \"modules\": {") {
+		t.Fatalf("the header order changed: %s", raw)
 	}
 }
