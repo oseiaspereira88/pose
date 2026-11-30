@@ -339,3 +339,17 @@ func TestUpdateSeedBoundsTheRepeatedKeyDiagnostic(t *testing.T) {
 		t.Fatalf("deep unique keys: %q %v", where, err)
 	}
 }
+
+// Review round 8: a repeated header is reported before the type error of a
+// value, and a file holding only null gains the discovered modules.
+func TestUpdateSeedReportsRepeatedHeaderBeforeItsValue(t *testing.T) {
+	input := `{"modules":{},"Modules":false}`
+	raw, lines := seedOnce(t, input)
+	if raw != input || !strings.Contains(strings.Join(lines, "\n"), "keep one") {
+		t.Fatalf("the repeated header was not named (%q): %s", lines, raw)
+	}
+	raw, lines = seedOnce(t, "null\n")
+	if !strings.Contains(raw, `"svc"`) || strings.Contains(strings.Join(lines, "\n"), "module metadata discovery") {
+		t.Fatalf("a null file was not seeded (%q): %s", lines, raw)
+	}
+}

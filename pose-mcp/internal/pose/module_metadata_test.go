@@ -1,8 +1,11 @@
 package pose
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
+	"reflect"
+	"strings"
 	"testing"
 )
 
@@ -106,5 +109,46 @@ func TestDeliveryRootsDerivedBesideTypedFields(t *testing.T) {
 	}
 	if len(policy.Roots) != 1 || policy.Roots[0].Path != "cli" || policy.Roots[0].Kind != "surface" || policy.Roots[0].Entrypoint != "cmd/tool" {
 		t.Fatalf("the derived delivery root is missing: %+v", policy.Roots)
+	}
+}
+
+// The map-of-strings decoding the readers used is the oracle for every
+// document holding only string or null fields (review rounds 7 and 8).
+func TestDecodeModuleMetadataStringsMatchesTheMapOfStringsReading(t *testing.T) {
+	inputs := []string{
+		`null`, `{}`, `{"modules":null}`, `{"defaults":null,"modules":{}}`,
+		`{"Defaults":{"a":"1"},"defaults":{"b":"2"},"modules":{"x":{"k":"v","k":"w"},"x":{"j":null}},"MODULES":{"y":{}}}`,
+		`{"modules":{"x":null}}`, `{"defaults":{"a":null,"a":"z"}}`,
+		`{"modules":{"a":{"domain":"go"}},"Modules":null}`,
+		`{"defaults":{"owner":"x"},"Defaults":null,"defaults":{"domain":"go"}}`,
+		`{"modules":{"a":{"domain":"go"}},"modules":null,"modules":{"b":{"owner":"y"}}}`,
+	}
+	for _, in := range inputs {
+		var old struct {
+			Defaults map[string]string            `json:"defaults"`
+			Modules  map[string]map[string]string `json:"modules"`
+		}
+		if err := json.Unmarshal([]byte(in), &old); err != nil {
+			t.Fatalf("the oracle refused %s: %v", in, err)
+		}
+		if old.Defaults == nil {
+			old.Defaults = map[string]string{}
+		}
+		if old.Modules == nil {
+			old.Modules = map[string]map[string]string{}
+		}
+		for k, v := range old.Modules {
+			if v == nil {
+				old.Modules[k] = map[string]string{}
+			}
+		}
+		d, m, err := DecodeModuleMetadataStrings([]byte(in))
+		if err != nil || !reflect.DeepEqual(old.Defaults, d) || !reflect.DeepEqual(old.Modules, m) {
+			t.Fatalf("%s:\nmap of strings %v %v\ndecoder %v %v %v", in, old.Defaults, old.Modules, d, m, err)
+		}
+	}
+	// The entry named in an error is bounded (review round 8).
+	if _, _, err := DecodeModuleMetadataStrings([]byte(`{"modules":{"` + strings.Repeat("k", 4096) + `":"x"}}`)); err == nil || len(err.Error()) > 200 {
+		t.Fatalf("an unbounded entry error: %d", len(err.Error()))
 	}
 }

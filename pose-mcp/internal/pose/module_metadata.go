@@ -20,7 +20,8 @@ import (
 // and a defaults value that is not an object is skipped (review rounds 2-4,
 // N3, N9, N14); a null field reads as the empty string; and a later value
 // that is not a string never replaces an earlier string under the same key
-// (review round 7). A document that is not valid JSON, or whose modules are
+// (review round 7); a null header resets what earlier ones of its name
+// declared, and a document holding only null is empty (round 8). A document that is not valid JSON, or whose modules are
 // not objects, is an error, as it was. Both maps are non-nil when err is nil.
 func DecodeModuleMetadataStrings(raw []byte) (map[string]string, map[string]map[string]string, error) {
 	if !json.Valid(raw) {
@@ -29,6 +30,9 @@ func DecodeModuleMetadataStrings(raw []byte) (map[string]string, map[string]map[
 	}
 	defaults := map[string]string{}
 	modules := map[string]map[string]string{}
+	if string(bytes.TrimSpace(raw)) == "null" {
+		return defaults, modules, nil
+	}
 	top, ok, err := moduleMetadataObjectMembers(raw)
 	if err != nil {
 		return nil, nil, err
@@ -39,6 +43,12 @@ func DecodeModuleMetadataStrings(raw []byte) (map[string]string, map[string]map[
 	for _, member := range top {
 		switch {
 		case strings.EqualFold(member.key, "defaults"):
+			// A null header resets what earlier ones declared, as decoding
+			// null into a map did (review round 8).
+			if string(member.value) == "null" {
+				defaults = map[string]string{}
+				continue
+			}
 			fields, isObject, err := moduleMetadataObjectMembers(member.value)
 			if err != nil {
 				return nil, nil, err
@@ -48,6 +58,7 @@ func DecodeModuleMetadataStrings(raw []byte) (map[string]string, map[string]map[
 			}
 		case strings.EqualFold(member.key, "modules"):
 			if string(member.value) == "null" {
+				modules = map[string]map[string]string{}
 				continue
 			}
 			entries, isObject, err := moduleMetadataObjectMembers(member.value)
@@ -67,7 +78,7 @@ func DecodeModuleMetadataStrings(raw []byte) (map[string]string, map[string]map[
 						return nil, nil, err
 					}
 					if !isObject {
-						return nil, nil, fmt.Errorf("pose: module metadata entry %q is not an object", entry.key)
+						return nil, nil, fmt.Errorf("pose: module metadata entry %.64q is not an object", entry.key)
 					}
 					mergeModuleMetadataStrings(fields, members)
 				}

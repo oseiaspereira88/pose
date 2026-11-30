@@ -191,10 +191,44 @@ func seedModuleMetadataFromDiscoveryIn(files posemodel.Files, target string, log
 	// seed does not write. A map of strings refused such a document and the
 	// step was never evaluated (spec
 	// pose-module-metadata-typed-fields-keep-string-readers, R2, R3).
+	// A file holding only `null` is an empty document, as the map-of-strings
+	// seed read it (review round 8).
+	if string(bytes.TrimSpace(raw)) == "null" {
+		raw = []byte("{}")
+	}
 	var top map[string]json.RawMessage
 	if err := json.Unmarshal(raw, &top); err != nil {
 		updatePhaseFailure(files, log, "module metadata discovery", err)
 		return // preserve a malformed instance file, but do not claim it was evaluated
+	}
+	// The keys are counted as written, before a map folds repeated ones, and
+	// before any value is decoded, so a repeated header is reported with its
+	// remedy rather than as the type error of one of its values (review
+	// rounds 2-4 and 8, N2, N6, N12). A key repeated in any object leaves
+	// which value a reader takes to the order of the file, and a rewrite
+	// would keep one of them, so the document is reported and left as it was
+	// (D3).
+	keys, err := topLevelKeysAsWritten(raw)
+	if err != nil {
+		updatePhaseFailure(files, log, "module metadata discovery", err)
+		return
+	}
+	headers := map[string]int{}
+	for _, key := range keys {
+		if header := seedHeaderKey(key); header != "" {
+			headers[header]++
+			if headers[header] > 1 {
+				updatePhaseFailure(files, log, "module metadata discovery", fmt.Errorf("two top-level keys name the %q field (keys match it in any case); keep one", header))
+				return
+			}
+		}
+	}
+	if where, err := firstRepeatedJSONKey(raw); err != nil || where != "" {
+		if err == nil {
+			err = fmt.Errorf("the key %s appears twice in its object; keep one", where)
+		}
+		updatePhaseFailure(files, log, "module metadata discovery", err)
+		return
 	}
 	var doc struct {
 		SchemaVersion int                        `json:"schemaVersion"`
@@ -208,36 +242,6 @@ func seedModuleMetadataFromDiscoveryIn(files posemodel.Files, target string, log
 	if _, _, err := posemodel.DecodeModuleMetadataStrings(raw); err != nil {
 		updatePhaseFailure(files, log, "module metadata discovery", err)
 		return // a module that is not an object is malformed, as it was
-	}
-	// Two keys that decode into the same header field leave which one a
-	// reader takes to the order of the file; the rewrite would keep one of
-	// them, so the document is reported instead (review round 2, N2).
-	// The keys are counted as written, before a map folds repeated ones
-	// (review round 3, N6). A key repeated in any object leaves which value a
-	// reader takes to the order of the file, and a rewrite would keep one of
-	// them, so the document is reported and left as it was (D3; review
-	// round 4, N12).
-	keys, err := topLevelKeysAsWritten(raw)
-	if err != nil {
-		updatePhaseFailure(files, log, "module metadata discovery", err)
-		return
-	}
-	if where, err := firstRepeatedJSONKey(raw); err != nil || where != "" {
-		if err == nil {
-			err = fmt.Errorf("the key %s appears twice in its object; keep one", where)
-		}
-		updatePhaseFailure(files, log, "module metadata discovery", err)
-		return
-	}
-	headers := map[string]int{}
-	for _, key := range keys {
-		if header := seedHeaderKey(key); header != "" {
-			headers[header]++
-			if headers[header] > 1 {
-				updatePhaseFailure(files, log, "module metadata discovery", fmt.Errorf("two top-level keys name the %q field (keys match it in any case); keep one", header))
-				return
-			}
-		}
 	}
 	if doc.Defaults == nil {
 		doc.Defaults = json.RawMessage("null")
