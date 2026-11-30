@@ -24,6 +24,7 @@ import (
 	"io/fs"
 	"path/filepath"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 
@@ -356,12 +357,31 @@ func topLevelKeysAsWritten(raw []byte) ([]string, error) {
 	return keys, nil
 }
 
+// maxRepeatedKeyPathBytes bounds the path a repeated-key diagnostic names.
+const maxRepeatedKeyPathBytes = 256
+
 // firstRepeatedJSONKey names, as a path of keys, the first key that appears
 // twice in one object anywhere in the document, or returns "" when none does.
+// Numbers are read as written, never converted, so a valid number outside
+// the range of a float64 is no error (review round 5, N17); the path is kept
+// as a stack of segments and formatted, bounded, only for the diagnostic
+// (N18).
 func firstRepeatedJSONKey(raw []byte) (string, error) {
 	dec := json.NewDecoder(bytes.NewReader(raw))
-	var walk func(path string) (string, error)
-	walk = func(path string) (string, error) {
+	dec.UseNumber()
+	var path []string
+	format := func() string {
+		var b strings.Builder
+		for _, segment := range path {
+			b.WriteString(segment)
+			if b.Len() > maxRepeatedKeyPathBytes {
+				return b.String()[:maxRepeatedKeyPathBytes] + "..."
+			}
+		}
+		return b.String()
+	}
+	var walk func() (string, error)
+	walk = func() (string, error) {
 		tok, err := dec.Token()
 		if err != nil {
 			return "", err
@@ -375,29 +395,32 @@ func firstRepeatedJSONKey(raw []byte) (string, error) {
 					return "", err
 				}
 				key, _ := keyTok.(string)
-				name := fmt.Sprintf("%s/%q", path, key)
+				path = append(path, "/"+strconv.Quote(key))
 				if seen[key] {
-					return name, nil
+					return format(), nil
 				}
 				seen[key] = true
-				if where, err := walk(name); err != nil || where != "" {
+				if where, err := walk(); err != nil || where != "" {
 					return where, err
 				}
+				path = path[:len(path)-1]
 			}
 			_, err := dec.Token()
 			return "", err
 		case json.Delim('['):
 			for i := 0; dec.More(); i++ {
-				if where, err := walk(fmt.Sprintf("%s[%d]", path, i)); err != nil || where != "" {
+				path = append(path, "["+strconv.Itoa(i)+"]")
+				if where, err := walk(); err != nil || where != "" {
 					return where, err
 				}
+				path = path[:len(path)-1]
 			}
 			_, err := dec.Token()
 			return "", err
 		}
 		return "", nil
 	}
-	return walk("")
+	return walk()
 }
 
 // seedHeaderKey names the header field a top-level key decodes into. Go

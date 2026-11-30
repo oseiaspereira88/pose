@@ -310,3 +310,25 @@ func TestUpdateSeedReportsRepeatedKeysAtAnyLevel(t *testing.T) {
 		}
 	}
 }
+
+// Review round 5, N17: a valid number outside the range of a float64 is
+// kept, and the discovered module is added.
+func TestUpdateSeedKeepsOutOfRangeNumbers(t *testing.T) {
+	raw, lines := seedOnce(t, `{"schemaVersion":1,"modules":{"a":{"domain":"go","weight":1e400}},"x-big":-1e400}`)
+	if strings.Contains(strings.Join(lines, "\n"), "module metadata discovery") || !strings.Contains(raw, "1e400") || !strings.Contains(raw, "-1e400") || !strings.Contains(raw, `"svc"`) {
+		t.Fatalf("an out-of-range number stopped the seed (%q): %s", lines, raw)
+	}
+}
+
+// Review round 5, N18: the repeated-key diagnostic is bounded.
+func TestUpdateSeedBoundsTheRepeatedKeyDiagnostic(t *testing.T) {
+	long := strings.Repeat("k", 4096)
+	_, lines := seedOnce(t, `{"schemaVersion":1,"modules":{"a":{"`+long+`":"x","`+long+`":"y"}}}`)
+	joined := strings.Join(lines, "\n")
+	if !strings.Contains(joined, "appears twice") || len(joined) > 2*maxRepeatedKeyPathBytes+512 {
+		t.Fatalf("the diagnostic is unbounded (%d bytes)", len(joined))
+	}
+	if where, err := firstRepeatedJSONKey([]byte(strings.Repeat(`{"a":`, 5000) + "1" + strings.Repeat("}", 5000))); err != nil || where != "" {
+		t.Fatalf("deep unique keys: %q %v", where, err)
+	}
+}
