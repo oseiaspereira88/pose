@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
-  "input_digest": "sha256:1a00050474cc329385aaca362e5580940a7333706a913c1bd88555b4e7f4d401",
-  "provenance_digest": "sha256:0b36da5c653a98452520aabe1c2bfd2dd5b69d8c8557caaa010d0e3e4506f50a",
+  "input_digest": "sha256:894bb5d6640c0a19d4c6d8a02719dc39280cd4cbbfe434d289c45f6bd072706c",
+  "provenance_digest": "sha256:474731e17ca6dbad665248be311f9136ef39710a7cdc30a35e2255d3b0379289",
   "implied_edges": [
     "changes"
   ],
@@ -48353,14 +48353,6 @@
       }
     },
     {
-      "id": "change-set:cs-12a00d4d8441",
-      "type": "change-set",
-      "attributes": {
-        "diff_digest": "sha256:37eac861c6488fb510cf05faf8311431ec7786a90621886989412f0a068901ff",
-        "selector": "trailers:pose-validate-scope-runs-critical-modules"
-      }
-    },
-    {
       "id": "change-set:cs-131b7e889d37",
       "type": "change-set",
       "attributes": {
@@ -52534,6 +52526,14 @@
       "attributes": {
         "diff_digest": "sha256:6e60eafdc326bab92626aebd586fb22ef7f37ec3a514f1627065b46b71562e7c",
         "selector": "trailers:pose-review-evidence-and-fixture-lifetimes"
+      }
+    },
+    {
+      "id": "change-set:cs-ec5d60465072",
+      "type": "change-set",
+      "attributes": {
+        "diff_digest": "sha256:c085aa51ee427eb79391d8abfcc8ae85a4cd94c713f54c2207666a2be7983481",
+        "selector": "trailers:pose-validate-scope-runs-critical-modules"
       }
     },
     {
@@ -146662,7 +146662,7 @@
     },
     {
       "from": "spec:pose-validate-scope-runs-critical-modules",
-      "to": "change-set:cs-12a00d4d8441",
+      "to": "change-set:cs-ec5d60465072",
       "type": "observed-by"
     },
     {
@@ -197263,95 +197263,6 @@
           ".pose/state/components/pose-mcp.json",
           ".pose/state/machinery-manifest.json",
           ".pose/state/project-state.md"
-        ]
-      }
-    },
-    {
-      "id": "cs-12a00d4d8441",
-      "spec": "pose-validate-scope-runs-critical-modules",
-      "selector": "trailers:pose-validate-scope-runs-critical-modules",
-      "base": "aa097ad95fe0921ce07c8901ea40a06bc9ee8a95^",
-      "head": "caef9db855c47574e49d6cfb1ed4c1e637cc2256",
-      "resolved_base": "b0facb71552c0610a10499e0e5185fb5dea01e8e",
-      "resolved_head": "caef9db855c47574e49d6cfb1ed4c1e637cc2256",
-      "commits": [
-        "aa097ad95fe0921ce07c8901ea40a06bc9ee8a95",
-        "00bd057d43ee56014b729187f6df349e44dbdae1",
-        "5dbd3dea4fd17323a5a7b53b72c1470e8b4f5f15",
-        "93ed0af5ac95e7e1577cf9749db32856e68ea30f",
-        "2c03f3702277b6ab1e6473a8138d51f20a03fc6e",
-        "a325d31728f0340cd36381bd05825050349c5196",
-        "85fdc90499bbb2255d18d2134d567d861ec4f152",
-        "bf7deba4c7ee6bff521b6512ef8a399b02658033",
-        "caef9db855c47574e49d6cfb1ed4c1e637cc2256"
-      ],
-      "paths": [
-        {
-          "action": "created",
-          "path": ".pose/results/crit-binding.md"
-        },
-        {
-          "action": "created",
-          "path": ".pose/specs/2026-11-30-pose-validate-scope-runs-critical-modules.md"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/indexes/delivery-integrity.json"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/indexes/generation.json"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/indexes/spec-graph.json"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/results/delivery-validation.json"
-        },
-        {
-          "action": "modified",
-          "path": "POSE.md"
-        },
-        {
-          "action": "modified",
-          "path": "locales/pt-BR/POSE.md"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/monorepo_recipes_test.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/validate_scope.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/scaffold/dist/POSE.md"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md"
-        }
-      ],
-      "diff_digest": "sha256:37eac861c6488fb510cf05faf8311431ec7786a90621886989412f0a068901ff",
-      "material_digest": "sha256:77de3263137486611706ff5f39cd61c12797ce6478aab0c54b176bce74ad64e7",
-      "material_inputs": {
-        "names": [
-          ".pose/indexes/delivery-integrity.json",
-          ".pose/indexes/generation.json",
-          ".pose/indexes/spec-graph.json",
-          ".pose/indexes/validation-matrix.json",
-          ".pose/results/crit-binding.md",
-          ".pose/results/delivery-validation.json",
-          ".pose/specs/2026-11-30-pose-validate-scope-runs-critical-modules.md",
-          "POSE.md",
-          "locales/pt-BR/POSE.md",
-          "pose-mcp/internal/cli/monorepo_recipes_test.go",
-          "pose-mcp/internal/cli/validate_scope.go",
-          "pose-mcp/internal/scaffold/dist/POSE.md",
-          "pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md"
         ]
       }
     },
@@ -304358,6 +304269,97 @@
           "pose-mcp/internal/pose/testdata/cleanup-corpora/harne8-summary.json",
           "pose-mcp/internal/pose/testdata/cleanup-corpora/pose-dist.json",
           "pose-mcp/internal/pose/testdata/cleanup-corpora/provenance.json"
+        ]
+      }
+    },
+    {
+      "id": "cs-ec5d60465072",
+      "spec": "pose-validate-scope-runs-critical-modules",
+      "selector": "trailers:pose-validate-scope-runs-critical-modules",
+      "base": "aa097ad95fe0921ce07c8901ea40a06bc9ee8a95^",
+      "head": "d32a6933536ecbe891fb966e63f18021a645d683",
+      "resolved_base": "b0facb71552c0610a10499e0e5185fb5dea01e8e",
+      "resolved_head": "d32a6933536ecbe891fb966e63f18021a645d683",
+      "commits": [
+        "aa097ad95fe0921ce07c8901ea40a06bc9ee8a95",
+        "00bd057d43ee56014b729187f6df349e44dbdae1",
+        "5dbd3dea4fd17323a5a7b53b72c1470e8b4f5f15",
+        "93ed0af5ac95e7e1577cf9749db32856e68ea30f",
+        "2c03f3702277b6ab1e6473a8138d51f20a03fc6e",
+        "a325d31728f0340cd36381bd05825050349c5196",
+        "85fdc90499bbb2255d18d2134d567d861ec4f152",
+        "bf7deba4c7ee6bff521b6512ef8a399b02658033",
+        "caef9db855c47574e49d6cfb1ed4c1e637cc2256",
+        "740fbe800e9de021bd5b19e3273772b9621d5551",
+        "d32a6933536ecbe891fb966e63f18021a645d683"
+      ],
+      "paths": [
+        {
+          "action": "created",
+          "path": ".pose/results/crit-binding.md"
+        },
+        {
+          "action": "created",
+          "path": ".pose/specs/2026-11-30-pose-validate-scope-runs-critical-modules.md"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/indexes/delivery-integrity.json"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/indexes/generation.json"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/indexes/spec-graph.json"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/results/delivery-validation.json"
+        },
+        {
+          "action": "modified",
+          "path": "POSE.md"
+        },
+        {
+          "action": "modified",
+          "path": "locales/pt-BR/POSE.md"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/monorepo_recipes_test.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/validate_scope.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/scaffold/dist/POSE.md"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md"
+        }
+      ],
+      "diff_digest": "sha256:c085aa51ee427eb79391d8abfcc8ae85a4cd94c713f54c2207666a2be7983481",
+      "material_digest": "sha256:77de3263137486611706ff5f39cd61c12797ce6478aab0c54b176bce74ad64e7",
+      "material_inputs": {
+        "names": [
+          ".pose/indexes/delivery-integrity.json",
+          ".pose/indexes/generation.json",
+          ".pose/indexes/spec-graph.json",
+          ".pose/indexes/validation-matrix.json",
+          ".pose/results/crit-binding.md",
+          ".pose/results/delivery-validation.json",
+          ".pose/specs/2026-11-30-pose-validate-scope-runs-critical-modules.md",
+          "POSE.md",
+          "locales/pt-BR/POSE.md",
+          "pose-mcp/internal/cli/monorepo_recipes_test.go",
+          "pose-mcp/internal/cli/validate_scope.go",
+          "pose-mcp/internal/scaffold/dist/POSE.md",
+          "pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md"
         ]
       }
     },
