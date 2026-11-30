@@ -1,0 +1,229 @@
+{
+  "run": {
+    "run_id": "rrn-2bb8da4cfb2bbf27",
+    "proof_id": "rrp-f48dad6e109297f0ddae0e86ee00e0c9217d7eb3b56202fe7cb1abbc52d6cc00"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-0ed09847b7b13a95",
+  "bundle_id": "rvb-92442c137252200e",
+  "bundle_digest": "sha256:92442c137252200e84dc7a8ac68e250fd636690696745e147ff4d1fe448eb935",
+  "reviewer": "agent:anthropic/claude-sonnet-5-5",
+  "decision": "approved",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Verified: the readers failed on typed fields at the base (overlay run of the new tests against the five base files), and a search of non-test readers shows the remaining ones decode typed structs or any-valued maps that tolerate dependsOn and selfContained, with validate scope the consumer of those fields. The spec's claim that no reader relies on the decode failure holds for the readers examined, apart from the update step now rewriting typed documents (F2). No unresolved material assumption; the pre-existing silent fallback is recorded as F3."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/writer-coordination-and-atomic-publication-integration"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/install-and-upgrade-journeys-integration"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/update-preview-integration",
+      "rationale": "A non-object module still makes the update dry run report INCOMPLETE with the decode error (run end to end). Silence in the other readers is pre-existing (F3)."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/install-and-upgrade-journeys-integration",
+      "rationale": "Examined the decoder, its consumers and a base/head probe of the seed. String-only documents read as before; a null module becomes an empty map where it was nil, which the length and lookup consumers treat alike. No CLI or MCP surface changes. The output difference found for string-only input is key order in defaults (F1), semantically identical JSON."
+    },
+    {
+      "id": "correctness",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-0077cd0c86d7a5b9",
+      "rationale": "The cause is decoding modules into map[string]string, which fails the whole document on one list or boolean. D1's field-by-field decoder removes that cause for the string readers, and raw JSON preservation in the seed removes it for the update step without losing entry fields. The design assessment observed all 8 files and reported no structural deltas, so there is no fact to map."
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Examined the dependsOn and selfContained text in POSE.md (changed scope and carried checks) and docs-site/docs/monorepo-recipes.md. Runtime now matches the documented practice of declaring these fields; no CLI, flag or file format is added that needs new documentation."
+    },
+    {
+      "id": "operability",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/update-preview-integration",
+      "rationale": "Ran update on typed and malformed documents: the typed one is evaluated and names the discovered module; the malformed one is left unevaluated with the decode error and an INCOMPLETE result. The error does not name the offending module, as before."
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "F1"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "The eight source files in the diff match the spec's artifact list exactly; the other changes in the range are .pose records and indexes. The non-goals (typed fields for string readers, a file schema) are not implemented."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "Delivery roots now derived from typed documents pass the same ValidateArtifactPathIn checks on path and entrypoint; component metadata still resolves module keys through resolveDeclaredModulePath. The decoder runs no commands and adds no input source or authority; the seed still writes atomically to the fixed path and re-encodes the preserved raw JSON."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "The smallest alternative, a separate typed or any-valued decode in each reader, would repeat the filtering in several places. One 40-line shared decoder plus raw preservation in the seed adds no speculative extension point. The choice would need revisiting if a string reader had to consume a list or boolean field, such as list-valued entrypoints."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-module-metadata-typed-fields-keep-string-readers --strict",
+      "rationale": "Exit 0; the output read showed orphan-path warnings."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-0077cd0c86d7a5b9",
+      "rationale": "Observed 8 of 8 files, no deltas."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "Ran with --no-persist; it listed three HTTP endpoints without an observed consumer, none touched by this change."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Ran; the scan reports itself incomplete because two older specs are invalid."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Run; exits 1 because the lifecycle is not done and no review is recorded yet."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Run; exits 1 because no attestation exists yet."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "Exit 0 with 0 findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Not rerun in this review. The sealed strict run executed 236 checks with 236 passing at d2a82b6a, whose files outside .pose equal the subject head's."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Not rerun in this review; covered by the same sealed run."
+    }
+  ],
+  "evidence_refs": [
+    "F1",
+    "delegated-run:rrn-2bb8da4cfb2bbf27",
+    "integration:pose-mcp/go/delivery-integration",
+    "integration:pose-mcp/go/install-and-upgrade-journeys-integration",
+    "integration:pose-mcp/go/update-preview-integration",
+    "integration:pose-mcp/go/writer-coordination-and-atomic-publication-integration",
+    "structure:design-0077cd0c86d7a5b9",
+    "unit:pose-mcp/go/test"
+  ],
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/stack_seed.go:192",
+      "action": "Either sort the defaults keys when the seed rewrites an engine-written document, or narrow R3 to say defaults keep their order; add a test that seeds from the shipped neutral template.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp-maintainers",
+      "rationale": "R3 says an engine-written document is rewritten byte for byte as before. Defaults are now preserved raw, so the shipped neutral template (distpolicy.go:378-383, unsorted keys) is rewritten as owner, criticality, domain, validationProfile where the base sorted them; confirmed by a base/head probe and a fresh install. Content is unchanged. The R3 test uses sorted input only.",
+      "review_by": "2026-12-31"
+    },
+    {
+      "id": "F2",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/stack_seed.go:190",
+      "action": "Preserve unknown top-level keys on rewrite, or document that module-metadata.json accepts only the three keys.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp-maintainers",
+      "rationale": "The seed rewrites only schemaVersion, defaults and modules, so any other top-level key is dropped. This predates the change for string-only documents, but documents with typed fields previously survived untouched because the step failed, and are now rewritten without the key.",
+      "review_by": "2026-12-31"
+    },
+    {
+      "id": "F3",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/index.go:150",
+      "action": "Report the decode failure from pose doctor or pose index.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp-maintainers",
+      "rationale": "Pre-existing and kept by the change: a document that still does not decode (for example a non-object module) is read as empty without a message by the index, component metadata (discovery.go:557), delivery roots (delivery_surface.go:131) and doctor (doctor.go:575); pose update does warn.",
+      "review_by": "2026-12-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:92442c137252200e84dc7a8ac68e250fd636690696745e147ff4d1fe448eb935",
+    "principal": "agent:anthropic/claude-sonnet-5-5",
+    "role": "agent",
+    "review_execution": "rrn-2bb8da4cfb2bbf27",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:8109541e14b11678c083ba0d62d4754873f37c37766874246957334acfc2f8a0",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-11-30T00:28:33Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-92442c137252200e",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "/wdhG0RBYickyOm23nO7vCfsKCTtrgIyKkOC6Oc67aDs+AsP5Nnm+uQyXIwjOSERAwoKA2rPsS8DIsMiiOvjDg=="
+  },
+  "attested_at": "2026-11-30T00:28:33Z",
+  "path": ".pose/review-attestations/rva-0ed09847b7b13a95.json"
+}
