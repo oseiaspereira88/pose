@@ -221,11 +221,14 @@ func computeChangedScopeWith(root, base, head string, modules []validationModule
 			}
 		}
 	}
-	// Policy widening: high-criticality modules always run.
+	// Policy widening: high- and critical-criticality modules always run. A
+	// critical module ranks above a high one, as the review bands read it
+	// (spec pose-validate-scope-runs-critical-modules).
 	for _, m := range modules {
-		if meta.Modules[m.Rel].Criticality == "high" {
+		level := strings.ToLower(strings.TrimSpace(meta.Modules[m.Rel].Criticality))
+		if level == "high" || level == "critical" {
 			if _, ok := sel.Selected[m.Rel]; !ok {
-				sel.Selected[m.Rel] = "policy: criticality high always runs"
+				sel.Selected[m.Rel] = "policy: criticality " + level + " always runs"
 			}
 		}
 	}

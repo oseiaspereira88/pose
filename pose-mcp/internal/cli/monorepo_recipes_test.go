@@ -218,3 +218,30 @@ func runStacksCmd(t *testing.T, root, path string) (int, string) {
 	code := cmdStacks(root, []string{"--path", path}, &out, &errB)
 	return code, out.String() + errB.String()
 }
+
+// Spec pose-validate-scope-runs-critical-modules: a critical module ranks
+// above a high one and always runs too, whatever case its metadata uses.
+func TestRecipeCriticalModuleAlwaysIncluded(t *testing.T) {
+	for _, level := range []string{"critical", "Critical"} {
+		root := recipe3Fixture(t)
+		recipeWrite(t, root, ".pose/indexes/module-metadata.json", `{"schemaVersion":1,"modules":{
+    "shared": {"criticality": "medium"},
+    "services/worker": {"criticality": "`+level+`"}
+  }}`)
+		recipeGit(t, root, "add", "-A")
+		recipeGit(t, root, "commit", "-qm", "critical worker")
+		if err := os.WriteFile(filepath.Join(root, "services/web/index.js"), []byte("console.log(1)\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		code, out := runValidate(t, root, "--changed-from", "HEAD", "--explain", "--json", "result.json")
+		if code != 0 {
+			t.Fatalf("%s: exit=%d out=%s", level, code, out)
+		}
+		if !strings.Contains(out, "+ services/worker: policy: criticality critical always runs") {
+			t.Errorf("%s: a critical module must always run by policy: %s", level, out)
+		}
+		if !strings.Contains(out, "- shared: not affected") {
+			t.Errorf("%s: a medium module with no edge must be skipped: %s", level, out)
+		}
+	}
+}
