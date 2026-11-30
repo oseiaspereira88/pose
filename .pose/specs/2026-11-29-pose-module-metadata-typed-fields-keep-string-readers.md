@@ -151,6 +151,8 @@ A test per reader with a document that declares `selfContained` and
 - R4 [satisfied] test:TestDecodeModuleMetadataStringsSkipsTypedFields
 - R3 [satisfied] test:TestDecodeModuleMetadataStringsMatchesTheMapOfStringsReading
 - R2 [satisfied] test:TestUpdateSeedReportsRepeatedHeaderBeforeItsValue
+- R3 [satisfied] test:TestUpdateSeedKeepsAMalformedNullFile
+- R1 [satisfied] test:TestFindComponentDirectoriesKeepsModulesBesideLargeNumbers
 - R4 [satisfied] test:TestPackageDependencyStaysInsideTheProject
 - R4 [satisfied] test:TestPackageDependencySkipsAnOversizedManifest
 - R4 [satisfied] test:TestPackageDependencyDoesNotWaitOnAFIFO
@@ -169,5 +171,6 @@ A test per reader with a document that declares `selfContained` and
 - 2026-11-30: review round 6 (rrn-512ca749244b1b98, Codex gpt-6.2-sol) requested changes. N20: the manifest's type is checked through `os.Root` before the data open (L3 names the remaining window); with `O_NONBLOCK` disabled the FIFO test still passes, and with both guards removed it hangs. N21: the repeated-key diagnostic always names the key, shortens its ancestors first and cuts at a character boundary; the test fails with the round 6 code. N22 (a search-only project directory cannot be opened as a root, so its framework recommendation is skipped) stays a follow-up, with N19, N13 and F3.
 - 2026-11-30: review round 7 (rrn-d8e422ccf57273d2, Codex gpt-6.2-sol) requested changes: a later typed value under a repeated key replaced an earlier string, in repeated defaults and inside an entry. The decoder now walks each object's members in document order and reads them as the map-of-strings decoding did, skipping only the values of another type; the test fails with the round 7 code. A differential run against the map-of-strings decoding gave the same result for every string-only document tried (edge cases of case, repetition and null, and this repository's and Harne8's metadata).
 - 2026-11-30: review round 8 (rrn-25ed10eb6e6338b2, Codex gpt-6.2-sol) requested changes: a later null header (`Modules: null`) no longer reset what earlier ones declared. The decoder resets on a null header and reads a file holding only null as empty; a test now takes the map-of-strings decoding as its oracle for every string-only document it lists (case, repetition, null resets). The seed counts repeated headers before decoding any value, so the remedy is named; the entry named in a decoder error is bounded; a file holding only null gains the discovered modules again. Each test fails with the round 8 code.
+- 2026-11-30: review round 9 (rrn-1b90e99282126088, Codex gpt-6.2-sol) requested changes: `bytes.TrimSpace` read a malformed file with a vertical tab before `null` as null and rewrote it. The seed now requires valid JSON and trims JSON whitespace only. Also: a decoding error is bounded in the warning, the doctor test asserts the recommendation's level and extension, and component discovery reads the module keys without converting their values. Each test fails with the round 9 code.
 
 ## 7. Final Report

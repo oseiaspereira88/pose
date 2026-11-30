@@ -19,6 +19,7 @@ package cli
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"io/fs"
@@ -192,8 +193,10 @@ func seedModuleMetadataFromDiscoveryIn(files posemodel.Files, target string, log
 	// step was never evaluated (spec
 	// pose-module-metadata-typed-fields-keep-string-readers, R2, R3).
 	// A file holding only `null` is an empty document, as the map-of-strings
-	// seed read it (review round 8).
-	if string(bytes.TrimSpace(raw)) == "null" {
+	// seed read it (review round 8). The file must be valid JSON first, and
+	// only JSON whitespace is trimmed, so a malformed file is never read as
+	// null (round 9).
+	if json.Valid(raw) && string(bytes.Trim(raw, " \t\r\n")) == "null" {
 		raw = []byte("{}")
 	}
 	var top map[string]json.RawMessage
@@ -236,7 +239,9 @@ func seedModuleMetadataFromDiscoveryIn(files posemodel.Files, target string, log
 		Modules       map[string]json.RawMessage `json:"modules"`
 	}
 	if err := json.Unmarshal(raw, &doc); err != nil {
-		updatePhaseFailure(files, log, "module metadata discovery", err)
+		// A type error can quote a whole literal; the warning is bounded
+		// (round 9).
+		updatePhaseFailure(files, log, "module metadata discovery", errors.New(boundedSeedDiagnostic(err.Error())))
 		return // preserve a malformed instance file, but do not claim it was evaluated
 	}
 	if _, _, err := posemodel.DecodeModuleMetadataStrings(raw); err != nil {
@@ -360,6 +365,19 @@ func topLevelKeysAsWritten(raw []byte) ([]string, error) {
 		}
 	}
 	return keys, nil
+}
+
+// boundedSeedDiagnostic keeps a decoding error to maxRepeatedKeyPathBytes,
+// cut on a character boundary.
+func boundedSeedDiagnostic(s string) string {
+	if len(s) <= maxRepeatedKeyPathBytes {
+		return s
+	}
+	n := maxRepeatedKeyPathBytes
+	for n > 0 && !utf8.RuneStart(s[n]) {
+		n--
+	}
+	return s[:n] + "..."
 }
 
 // maxRepeatedKeyPathBytes bounds the path a repeated-key diagnostic names.

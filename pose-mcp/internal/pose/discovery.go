@@ -253,7 +253,11 @@ func (s Store) FindComponentDirectories() []string {
 	metaPath := filepath.Join(s.Root, ".pose", "indexes", "module-metadata.json")
 	if data, err := os.ReadFile(metaPath); err == nil {
 		var meta struct {
-			Modules map[string]any `json:"modules"`
+			// Only the keys are read; raw values keep a number outside
+			// the range of a float64 from discarding the targets (spec
+			// pose-module-metadata-typed-fields-keep-string-readers,
+			// review round 9).
+			Modules map[string]json.RawMessage `json:"modules"`
 		}
 		if err := json.Unmarshal(data, &meta); err == nil && len(meta.Modules) > 0 {
 			for modPath := range meta.Modules {

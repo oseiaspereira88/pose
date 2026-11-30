@@ -152,3 +152,16 @@ func TestDecodeModuleMetadataStringsMatchesTheMapOfStringsReading(t *testing.T) 
 		t.Fatalf("an unbounded entry error: %d", len(err.Error()))
 	}
 }
+
+// Review round 9: a valid number outside the range of a float64 costs the
+// component discovery none of the declared modules.
+func TestFindComponentDirectoriesKeepsModulesBesideLargeNumbers(t *testing.T) {
+	root := writeTypedModuleMetadata(t)
+	if err := os.WriteFile(filepath.Join(root, ".pose/indexes/module-metadata.json"), []byte(`{"modules":{"backend":{"domain":"go","weight":1e400},"cli":{"domain":"go"}}}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	got := Store{Root: root}.FindComponentDirectories()
+	if strings.Join(got, ",") != "backend,cli" {
+		t.Fatalf("declared modules lost: %v", got)
+	}
+}

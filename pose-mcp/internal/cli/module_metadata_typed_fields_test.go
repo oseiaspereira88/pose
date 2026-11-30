@@ -40,8 +40,9 @@ func TestIndexModuleMetadataReadsStringsBesideTypedFields(t *testing.T) {
 func TestDoctorRecommendsExtensionBesideTypedFields(t *testing.T) {
 	root := doctorTrailerFixture(t)
 	mustWrite(t, filepath.Join(root, ".pose", "indexes", "module-metadata.json"), typedFieldsMetadata)
-	if _, ok := findDoctorFinding(runDoctorJSON(t, root), "rules.stack-extension-available"); !ok {
-		t.Fatal("typed fields hid the rule extension recommendation")
+	f, ok := findDoctorFinding(runDoctorJSON(t, root), "rules.stack-extension-available")
+	if !ok || f.Level != "next" || !strings.Contains(f.Message, "pose extension install pose-rule-backend-go") {
+		t.Fatalf("typed fields hid the rule extension recommendation: %+v %v", f, ok)
 	}
 }
 
@@ -351,5 +352,19 @@ func TestUpdateSeedReportsRepeatedHeaderBeforeItsValue(t *testing.T) {
 	raw, lines = seedOnce(t, "null\n")
 	if !strings.Contains(raw, `"svc"`) || strings.Contains(strings.Join(lines, "\n"), "module metadata discovery") {
 		t.Fatalf("a null file was not seeded (%q): %s", lines, raw)
+	}
+}
+
+// Review round 9: a malformed file is never read as null, and the
+// diagnostic of an overflowing schemaVersion is bounded.
+func TestUpdateSeedKeepsAMalformedNullFile(t *testing.T) {
+	input := "\vnull\n"
+	raw, lines := seedOnce(t, input)
+	if raw != input || !strings.Contains(strings.Join(lines, "\n"), "module metadata discovery") {
+		t.Fatalf("a malformed file was rewritten or not reported (%q): %q", lines, raw)
+	}
+	_, lines = seedOnce(t, `{"schemaVersion":`+strings.Repeat("9", 4096)+`,"modules":{}}`)
+	if joined := strings.Join(lines, "\n"); !strings.Contains(joined, "module metadata discovery") || len(joined) > maxRepeatedKeyPathBytes+256 {
+		t.Fatalf("an unbounded schemaVersion diagnostic (%d bytes)", len(joined))
 	}
 }
