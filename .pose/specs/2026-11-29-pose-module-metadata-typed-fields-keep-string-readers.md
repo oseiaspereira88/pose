@@ -1,8 +1,8 @@
 ---
 slug: pose-module-metadata-typed-fields-keep-string-readers
-status: in-progress
+status: done
 created_at: 2026-11-29
-completed_at:
+completed_at: 2026-11-30
 depends_on: pose-validate-carries-unchanged-checks
 components: pose-mcp
 task_type: bugfix
@@ -192,3 +192,4 @@ L1 to L3 under Accepted limits: a project path replaced as a whole while the doc
 - [open] Say in `validate --workspace` and in the doctor's workspace check when a skipped Node manifest (oversized, special file, unreadable) left a name or a delegation unread (review round 13). (owner:@pose-maintainers crit:low review:2026-12-30)
 - [open] End an in-process run that leaves its goroutine without an outcome (runtime.Goexit) at once, instead of waiting for the caller's deadline (review round 13). (owner:@pose-maintainers crit:low review:2026-12-30)
 - [open] Report in `validate --workspace` when a manifest skipped by the size bound leaves a later candidate with the same declared name to be selected (review round 14). (owner:@pose-maintainers crit:low review:2026-12-30)
+- [open] Qualify in the Final Report that the manifest reads never block only outside L1 and L3, and that the R3 rewrite test passed before the change by design (review round 15). (owner:@pose-maintainers crit:low review:2026-12-30)
