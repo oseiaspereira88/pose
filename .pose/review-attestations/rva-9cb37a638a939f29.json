@@ -1,0 +1,221 @@
+{
+  "run": {
+    "run_id": "rrn-9ce8b27dded9b4ff",
+    "proof_id": "rrp-1a706a5fb92be42666ac85b2a39fa97477cbae1b500841f06db23712c302f3cb"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-9cb37a638a939f29",
+  "bundle_id": "rvb-3900cf89db7987bb",
+  "bundle_digest": "sha256:3900cf89db7987bba9a823c4ae981154f2f437935eed89ae07f8ea1ca2f7413f",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-66a4ed1fe7d3440a",
+      "rationale": "Focused tests confirmed ordinary paths, static escapes, relative in-project links, size and FIFO guards. L2 and L3 match the code. L1 covers resolution from an acquired handle. Project root identity before each open remains unverified at runtime and is contradicted by the pathname reopen in source."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "project-root-reopened-by-name",
+      "rationale": "The manifest handle can bind to a different directory under concurrent replacement. Atomic update publication also retains the separately tracked ExpectAny risk."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/index-generation-integrity-integration",
+      "rationale": "The command's guarded index projection calls the shared loader and uses its strings in both packages and repo-map. The typed validate scope and MCP interfaces retain their shapes."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Focused tests exercised malformed JSON, duplicate headers and members, out-of-range numbers, failed publication, oversize files and FIFOs. The remaining diagnostic and confinement findings are tracked separately."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/spec-surface-integration",
+      "rationale": "Traced index generation, assessment target selection, delivery root derivation, doctor and update to the metadata reader or raw merge. The typed validate consumer remains on its existing struct."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "orphan-check-follows-unconfined-path",
+      "rationale": "Doctor can give a false successful orphan result. The focused update tests confirmed that duplicate keys and publication failure produce a warning."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/install-and-upgrade-journeys-integration",
+      "rationale": "Compared the legacy decoder oracle with the new projection, the string-only seed fixtures with the old serializer, and the CLI/MCP consumers with their existing contracts. D3 governs duplicate keys. The size and path restrictions are required by R4 and the advisory losses are accounted for above."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "project-root-reopened-by-name",
+      "rationale": "The focused positive and negative cases passed. A bound relative open does not establish the identity of the root itself."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-66a4ed1fe7d3440a",
+      "rationale": "D1 selects string fields for existing readers while update preserves typed values. D2 keeps legacy ordering for string-only objects. D3 preserves ambiguous files and names the repair. D4 closes the relative check-to-open gap. The design report observed all 12 files and emitted zero structural delta facts."
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/install-and-upgrade-journeys-integration",
+      "rationale": "Checked POSE.md and its distributed scaffold counterpart for the existing dependsOn and selfContained contract, and matched the installed template against the seed's string-only oracle."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "orphan-check-follows-unconfined-path",
+      "rationale": "The misleading orphan result prevents an operator from correcting an entry that does not resolve to a project directory."
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "project-root-reopened-by-name",
+      "rationale": "The focused tests and call-site inspection support R1, R2 and R3. R4 still needs a manifest read anchored to the identity of the project whose metadata was read."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-66a4ed1fe7d3440a",
+      "rationale": "The sealed design observation covers the 12 declared artifacts. Compared the sealed head with the review checkout and confirmed there is no later pose-mcp diff. The change keeps the reader, seed and manifest work within the declared scope."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "project-root-reopened-by-name",
+      "rationale": "Relative-path confinement starts at the handle acquired by OpenRoot. The project pathname is looked up again between metadata and manifest operations."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-66a4ed1fe7d3440a",
+      "rationale": "Per-reader structs would be smaller at one call site but repeat the projection and discard arbitrary string fields. Raw entry preservation plus legacy sorting meets both rewrite constraints without a new schema or migration. Revisit this choice if the consumers need shared typed validation."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:$POSE_REVIEW_CLI artifact-check --spec pose-module-metadata-typed-fields-keep-string-readers --strict",
+      "rationale": "Exit 0. The live command reported 12 claims and 18 observed paths through the later administrative HEAD. The sealed design report identified all 12 implementation files at the specified subject head."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-66a4ed1fe7d3440a",
+      "rationale": "The rerun matched the sealed design input digest, observed all 12 subject files and reported no structural deltas."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:$POSE_REVIEW_CLI assess discover --no-persist --component pose-mcp",
+      "rationale": "Discovered the pose-mcp component without persisting."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "The read-only assessment evaluated 70 contracts and reported three unobserved HTTP consumers on routes outside the diff. The listed sealed reference covers CLI/MCP integration."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "failed",
+      "evidence": "command:$POSE_REVIEW_CLI assess tech-debt --no-persist",
+      "rationale": "The command exited zero and reported an incomplete scan because two older specs were invalid. No new debt marker was seen in the subject diff."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires a completed and attested review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires a completed and attested review."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:$POSE_REVIEW_CLI suggest review --path pose-mcp",
+      "rationale": "Selected the review workflow and the Go, security and documentation rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/spec-surface-integration",
+      "rationale": "The strict check reported one delivery target and zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "failed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Exit 1. The independent global run could not create Go work and cache files on read-only mounts. The cited reference is the sealed pose-mcp pass."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "failed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Exit 1. The independent module run could not create Go work and cache files on read-only mounts. The cited reference is the sealed module pass."
+    }
+  ],
+  "evidence_refs": [
+    "delegated-run:rrn-9ce8b27dded9b4ff",
+    "integration:pose-mcp/go/index-generation-integrity-integration",
+    "integration:pose-mcp/go/install-and-upgrade-journeys-integration",
+    "integration:pose-mcp/go/spec-surface-integration",
+    "orphan-check-follows-unconfined-path",
+    "project-root-reopened-by-name",
+    "structure:design-66a4ed1fe7d3440a",
+    "unit:pose-mcp/go/test"
+  ],
+  "findings": [
+    {
+      "id": "project-root-reopened-by-name",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/rule_extension_resolver.go:194",
+      "action": "Doctor reads metadata at doctor.go:569 and then opens the project pathname anew for each framework probe. Go os.OpenRoot follows symlinks in that pathname. A concurrent replacement of the project directory can therefore make the doctor read a manifest beneath a different root. L1's handle-relative guarantee applies after the handle is opened and cannot bind that handle to the project whose metadata was read. Pin one project handle before reading the metadata and use it for the manifest probes.",
+      "disposition": "open"
+    },
+    {
+      "id": "orphan-check-follows-unconfined-path",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/doctor.go:631",
+      "action": "The orphan check now runs for typed metadata and accepts any successful os.Stat. A regular file or a symlink to a directory outside the project therefore counts toward the claim that every entry resolves to a project directory. Check existence and directory type through the confined project handle.",
+      "disposition": "open"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:3900cf89db7987bba9a823c4ae981154f2f437935eed89ae07f8ea1ca2f7413f",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-9ce8b27dded9b4ff",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-11-30T08:49:19Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-3900cf89db7987bb",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "flGZHZFGXAPiSF0/gycPLn0tgVqC2/bDaRH28ME5PWTtZ+VqaYhun/vatcs2wxkHxtOuFWFs71Ct0dPC5327BA=="
+  },
+  "attested_at": "2026-11-30T08:49:19Z",
+  "path": ".pose/review-attestations/rva-9cb37a638a939f29.json"
+}
