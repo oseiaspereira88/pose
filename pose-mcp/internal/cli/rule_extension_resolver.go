@@ -14,6 +14,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 
@@ -76,16 +77,8 @@ func hasSvelteDependency(root, modulePath string) bool {
 }
 
 func hasPackageDependency(root, modulePath string, names ...string) bool {
-	// The module path comes from module-metadata.json: a manifest outside
-	// the project, by `..`, an absolute path or a link, is never read
-	// (spec pose-module-metadata-typed-fields-keep-string-readers, review
-	// round 2, N5).
-	manifest := filepath.ToSlash(filepath.Join(filepath.FromSlash(modulePath), "package.json"))
-	if posepkg.ValidateArtifactPath(root, manifest, false) != nil {
-		return false
-	}
-	raw, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(manifest)))
-	if err != nil {
+	raw, ok := readProjectManifest(root, filepath.Join(filepath.FromSlash(modulePath), "package.json"))
+	if !ok {
 		return false
 	}
 	var pkg struct {
@@ -185,4 +178,36 @@ func ruleFileState(root, ruleFile string, operationFiles ...posepkg.Files) (stri
 	}
 	file.Close()
 	return ruleFileReadable, nil
+}
+
+// maxProjectManifestBytes bounds the manifest the doctor reads.
+const maxProjectManifestBytes = 1 << 20
+
+// readProjectManifest reads a regular file named by a path that comes from
+// module-metadata.json. The open itself is confined to the project by
+// os.Root, so `..`, an absolute path or a link that leaves the project is
+// refused even when the path changes after any earlier check; a special
+// file or one over the bound is not read (spec
+// pose-module-metadata-typed-fields-keep-string-readers, review rounds 2
+// and 3, N5, N7, N11).
+func readProjectManifest(root, rel string) ([]byte, bool) {
+	dir, err := os.OpenRoot(root)
+	if err != nil {
+		return nil, false
+	}
+	defer dir.Close()
+	f, err := dir.OpenFile(rel, os.O_RDONLY|manifestOpenFlags, 0)
+	if err != nil {
+		return nil, false
+	}
+	defer f.Close()
+	info, err := f.Stat()
+	if err != nil || !info.Mode().IsRegular() || info.Size() > maxProjectManifestBytes {
+		return nil, false
+	}
+	raw, err := io.ReadAll(io.LimitReader(f, maxProjectManifestBytes+1))
+	if err != nil || len(raw) > maxProjectManifestBytes {
+		return nil, false
+	}
+	return raw, true
 }

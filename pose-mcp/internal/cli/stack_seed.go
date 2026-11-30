@@ -210,8 +210,15 @@ func seedModuleMetadataFromDiscoveryIn(files posemodel.Files, target string, log
 	// Two keys that decode into the same header field leave which one a
 	// reader takes to the order of the file; the rewrite would keep one of
 	// them, so the document is reported instead (review round 2, N2).
+	// The keys are counted as written, before a map folds repeated ones
+	// (review round 3, N6).
+	keys, err := topLevelKeysAsWritten(raw)
+	if err != nil {
+		updatePhaseFailure(files, log, "module metadata discovery", err)
+		return
+	}
 	headers := map[string]int{}
-	for key := range top {
+	for _, key := range keys {
 		if header := seedHeaderKey(key); header != "" {
 			headers[header]++
 			if headers[header] > 1 {
@@ -311,6 +318,32 @@ func stringObjectSorted(raw json.RawMessage) (json.RawMessage, error) {
 		sorted[key] = s
 	}
 	return json.Marshal(sorted)
+}
+
+// topLevelKeysAsWritten lists the keys of a JSON object in document order,
+// repeated ones included.
+func topLevelKeysAsWritten(raw []byte) ([]string, error) {
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	if tok, err := dec.Token(); err != nil || tok != json.Delim('{') {
+		return nil, fmt.Errorf("module metadata is not a JSON object")
+	}
+	var keys []string
+	for dec.More() {
+		tok, err := dec.Token()
+		if err != nil {
+			return nil, err
+		}
+		key, ok := tok.(string)
+		if !ok {
+			return nil, fmt.Errorf("module metadata has a key that is not a string")
+		}
+		keys = append(keys, key)
+		var skip json.RawMessage
+		if err := dec.Decode(&skip); err != nil {
+			return nil, err
+		}
+	}
+	return keys, nil
 }
 
 // seedHeaderKey names the header field a top-level key decodes into. Go

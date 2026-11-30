@@ -53,9 +53,11 @@ example) and a schema for the whole file.
   existing entry, typed fields and null values included, and every top-level
   key it does not write; a header key spelled in another case is the header,
   two spellings of one are reported, and a write that fails is reported.
-- R4: Defaults of another shape cost the string readers no module, and the
-  doctor never reads a package manifest outside the project through a module
-  path.
+- R4: Defaults of another shape cost the string readers no module, and
+  repeated defaults objects merge as the index read them. The doctor reads a
+  package manifest named by a module path only through an open confined to the
+  project, only when it is a regular file within a size bound, and without
+  waiting on a special file.
 - R3: A document holding only string fields reads and is rewritten as before:
   its defaults and entries sorted, the template the engine installs included.
   An object holding a typed field is kept as written.
@@ -71,6 +73,9 @@ example) and a schema for the whole file.
 - modified: pose-mcp/internal/cli/doctor.go
 - modified: pose-mcp/internal/cli/stack_seed.go
 - modified: pose-mcp/internal/cli/rule_extension_resolver.go
+- created: pose-mcp/internal/cli/manifest_open_unix.go
+- created: pose-mcp/internal/cli/manifest_open_windows.go
+- created: pose-mcp/internal/cli/module_metadata_fifo_unix_test.go
 - created: pose-mcp/internal/cli/module_metadata_typed_fields_test.go
 
 One decoder in `internal/pose` reads the defaults and the modules field by
@@ -81,6 +86,10 @@ the discovered entries, so nothing it does not write is lost.
 
 ### Delivery targets
 - capability:module-metadata-typed-fields module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/index.go
+
+### Accepted limits
+- L1: The confinement of the manifest open against a path changed while the doctor reads it is the guarantee of `os.Root`, which resolves every component from an open directory handle; no test of this spec races a path change. Accepted because a deterministic race needs hooks inside the standard library, and the static escapes it would also refuse (`..`, absolute paths, links out) are tested.
+- L2: A link with an absolute target is refused even when the target is inside the project, so a module reached only through one gets no framework recommendation. Accepted because refusing is the fail-closed answer, the recommendation is advisory, and a relative link inside the project is read.
 
 ### API/contract changes
 None. The readers return what they returned for string-only documents.
@@ -116,6 +125,8 @@ reader, which already decodes them.
   is reported, not rewritten. Rationale: which one a reader takes depends on
   the order of the file, and a rewrite would keep one silently (round 2, N2).
 
+- D4: The doctor opens the manifest through `os.Root` instead of validating the path and then opening it. Rationale: round 3 (N7) showed the check and the open are separate steps; `os.Root` makes the open itself confined, and it accepts every ordinary file name (N8), unlike the artifact path syntax.
+
 ## 6. Validation
 
 ### Strategy
@@ -137,10 +148,14 @@ A test per reader with a document that declares `selfContained` and
 - R3 [satisfied] test:TestUpdateSeedRewritesStringOnlyMetadataAsBefore
 - R4 [satisfied] test:TestDecodeModuleMetadataStringsSkipsTypedFields
 - R4 [satisfied] test:TestPackageDependencyStaysInsideTheProject
+- R4 [satisfied] test:TestPackageDependencySkipsAnOversizedManifest
+- R4 [satisfied] test:TestPackageDependencyDoesNotWaitOnAFIFO
+- R2 [satisfied] test:TestUpdateSeedReportsRepeatedHeaderKeys
 
 ### Execution log
 - 2026-11-29: found in the Harne8 adoption of `--carry`: `pose update --no-self --dry-run` reported "module metadata discovery: json: cannot unmarshal bool", and the index the adoption regenerated had `domain: unknown` and no owner or criticality for every module. With the five production changes reverted, the five reader tests fail and the string-only rewrite test passes; with them, all six pass.
 - 2026-11-29: review round 1 (rrn-2bb8da4cfb2bbf27, Claude Sonnet 5.5) approved with three low follow-ups. F1: the installed template's defaults were no longer sorted on the first rewrite; D2 sorts every object that holds only strings, and the R3 test now covers the template and an unsorted document. F2: a top-level key the seed does not write is kept, after the header in sorted order. Both tests fail with the round 1 seed. F3 (the string readers still read a malformed document as empty without saying so) predates this spec and stays a follow-up. Round 2 goes to Codex gpt-6.2-sol (the maintainer's choice of secondary agent from 2026-11-29).
 - 2026-11-29: review round 2 (rrn-f0136181e2b91444, Codex gpt-6.2-sol) requested changes. N1: an object with a null value is kept as written (only all-string objects are sorted). N2: a header key in another case is read as the header; two spellings of one are reported (D3). N3: defaults of another shape are read as none. N4: a failed marshal or write is reported. N5: the doctor's package manifest read is confined to the project (`ValidateArtifactPath`, links included). Each test fails with the round 2 code and passes with the change. F3 of round 1 stays a follow-up.
+- 2026-11-29: review round 3 (rrn-39e80248a64d6058, Codex gpt-6.2-sol) requested changes. N6: header keys are counted as written (`topLevelKeysAsWritten`), so a repeated `modules` key is reported. N7, N8, N11: the manifest is opened through `os.Root` without blocking, read only when regular and within 1 MiB (D4, L1, L2). N9: repeated defaults objects merge again. N10: the link cases run only where links can be made. Each new test fails with the round 3 code; Windows and Darwin builds pass. F3 of round 1 stays a follow-up.
 
 ## 7. Final Report

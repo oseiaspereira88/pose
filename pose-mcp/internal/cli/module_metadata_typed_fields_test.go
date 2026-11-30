@@ -245,15 +245,48 @@ func TestPackageDependencyStaysInsideTheProject(t *testing.T) {
 	root := filepath.Join(parent, "project")
 	mustWrite(t, filepath.Join(parent, "outside", "package.json"), `{"dependencies":{"react":"1"}}`)
 	mustWrite(t, filepath.Join(root, "web", "package.json"), `{"dependencies":{"react":"1"}}`)
-	if err := os.Symlink(filepath.Join(parent, "outside"), filepath.Join(root, "linked")); err != nil {
-		t.Fatal(err)
+	// Review round 3, N8: a directory name with brackets is an ordinary path.
+	mustWrite(t, filepath.Join(root, "web[1]", "package.json"), `{"dependencies":{"react":"1"}}`)
+	escapes := []string{"../outside", filepath.Join(parent, "outside")}
+	// Review round 3, N10: the link cases need a system that allows links.
+	if err := os.Symlink(filepath.Join(parent, "outside"), filepath.Join(root, "linked")); err == nil {
+		escapes = append(escapes, "linked")
+		// A relative link that stays inside is read; os.Root refuses a link
+		// with an absolute target, inside or not (fail-closed).
+		if err := os.Symlink("web", filepath.Join(root, "inner")); err == nil && !hasReactDependency(root, "inner") {
+			t.Fatal("a link that stays inside the project was refused")
+		}
+	} else {
+		t.Logf("links unavailable, link cases skipped: %v", err)
 	}
-	if !hasReactDependency(root, "web") {
-		t.Fatal("a module inside the project was not read")
+	for _, module := range []string{"web", "web[1]"} {
+		if !hasReactDependency(root, module) {
+			t.Fatalf("the module %s inside the project was not read", module)
+		}
 	}
-	for _, escape := range []string{"../outside", filepath.Join(parent, "outside"), "linked"} {
+	for _, escape := range escapes {
 		if hasReactDependency(root, escape) {
 			t.Fatalf("%s read a manifest outside the project", escape)
 		}
+	}
+}
+
+// Review round 3, N6: repeated header keys are counted as written, before a
+// map folds them.
+func TestUpdateSeedReportsRepeatedHeaderKeys(t *testing.T) {
+	input := `{"schemaVersion":1,"modules":{"a":{"domain":"go"}},"modules":{"b":{"domain":"go","selfContained":true}}}`
+	raw, lines := seedOnce(t, input)
+	if raw != input || !strings.Contains(strings.Join(lines, "\n"), "module metadata discovery") {
+		t.Fatalf("a repeated modules key was not reported (%q): %s", lines, raw)
+	}
+}
+
+// Review round 3, N11: an oversized manifest is not read.
+func TestPackageDependencySkipsAnOversizedManifest(t *testing.T) {
+	root := t.TempDir()
+	big := `{"dependencies":{"react":"1"},"pad":"` + strings.Repeat("x", maxProjectManifestBytes) + `"}`
+	mustWrite(t, filepath.Join(root, "web", "package.json"), big)
+	if hasReactDependency(root, "web") {
+		t.Fatal("an oversized manifest was read")
 	}
 }

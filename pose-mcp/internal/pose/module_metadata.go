@@ -13,17 +13,22 @@ import "encoding/json"
 // maps are non-nil when err is nil.
 func DecodeModuleMetadataStrings(raw []byte) (map[string]string, map[string]map[string]string, error) {
 	var doc struct {
-		Defaults json.RawMessage                       `json:"defaults"`
-		Modules  map[string]map[string]json.RawMessage `json:"modules"`
+		Modules map[string]map[string]json.RawMessage `json:"modules"`
 	}
 	if err := json.Unmarshal(raw, &doc); err != nil {
 		return nil, nil, err
 	}
 	// Defaults that are not an object are read as none, so their shape does
-	// not cost the readers the modules (review round 2, N3).
-	var defaultFields map[string]json.RawMessage
-	_ = json.Unmarshal(doc.Defaults, &defaultFields)
-	defaults := moduleMetadataStringFields(defaultFields)
+	// not cost the readers the modules (review round 2, N3). They are decoded
+	// into a map, so repeated defaults objects merge as they did for the
+	// index (review round 3, N9).
+	var withDefaults struct {
+		Defaults map[string]json.RawMessage `json:"defaults"`
+	}
+	if json.Unmarshal(raw, &withDefaults) != nil {
+		withDefaults.Defaults = nil
+	}
+	defaults := moduleMetadataStringFields(withDefaults.Defaults)
 	modules := make(map[string]map[string]string, len(doc.Modules))
 	for path, fields := range doc.Modules {
 		modules[path] = moduleMetadataStringFields(fields)
