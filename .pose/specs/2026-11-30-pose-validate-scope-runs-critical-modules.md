@@ -38,7 +38,9 @@ Comparing inputs that live outside the repository's history.
 ## 2. Requirements
 
 - R1: A module whose criticality is `high` or `critical`, in any letter case,
-  is selected by policy whatever changed, with the reason
+  is selected whatever changed. Each selected module records one reason, the
+  first rule that selected it, as before: a module a change already selects
+  keeps that reason, and one nothing else selects records
   `policy: criticality <level> always runs`.
 - R2: The manual says so in both locales.
 
@@ -70,6 +72,10 @@ answer the criticality declares.
 - [x] Widen the policy to `critical`, case-insensitively, with a test.
 
 ## 5. Decisions
+- D2: The policy reason does not replace a reason a change already gave
+  (review round 1). Rationale: a selection records the rule that selected the
+  module first, for `high` as before this spec, and a changed file is the more
+  specific explanation; R1 states it.
 - D1: The level is compared case-insensitively, after trimming. Rationale: the
   metadata is hand-written and the review bands already fold case.
 
@@ -80,11 +86,13 @@ A recipe test where only a medium module's sibling changes and a critical
 module has no edge to it; it fails with the earlier comparison.
 
 ### Requirement trace
-- R1 [satisfied] test:TestRecipeCriticalModuleAlwaysIncluded, test:TestRecipeMixedLanguageSharedDependencyAlwaysIncluded
+- R1 [satisfied] test:TestRecipeCriticalModuleAlwaysIncluded, test:TestRecipeMixedLanguageSharedDependencyAlwaysIncluded, test:TestRecipeChangedCriticalModuleKeepsItsChangeReason
 - R2 [satisfied] check:test
 
 ### Execution log
 - 2026-11-30: `TestRecipeCriticalModuleAlwaysIncluded` fails with the `high`-only comparison and passes with the change, for `critical` and `Critical`; no other criticality comparison in the engine reads `high` alone.
+
+- 2026-11-30: review round 1 (Codex gpt-6.2-sol) requested changes: R1 promised the policy reason whatever changed, while a selection records its first reason. R1 now states the first-reason rule (D2), a test covers a changed critical module, and the selector's comment names both levels.
 
 ## 7. Final Report
 

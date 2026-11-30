@@ -73,7 +73,7 @@ func (s scopeSelection) rangeLabel() string {
 
 // computeChangedScope resolves the selection. Modules are selected when they
 // contain changed files, depend (transitively) on a changed module, or policy
-// widens them (criticality high). A change outside every module selects
+// widens them (criticality high or critical). A change outside every module selects
 // every module that does not declare itself self-contained — uncertainty
 // prefers safe execution. Excluded paths (the run's own canonical result) are
 // not changes.

@@ -245,3 +245,25 @@ func TestRecipeCriticalModuleAlwaysIncluded(t *testing.T) {
 		}
 	}
 }
+
+// A critical module that a change selects keeps the change as its reason;
+// the policy reason is the one recorded when nothing else selects it (spec
+// pose-validate-scope-runs-critical-modules R1, D2).
+func TestRecipeChangedCriticalModuleKeepsItsChangeReason(t *testing.T) {
+	root := recipe3Fixture(t)
+	recipeWrite(t, root, ".pose/indexes/module-metadata.json", `{"schemaVersion":1,"modules":{
+    "services/worker": {"criticality": "critical"}
+  }}`)
+	recipeGit(t, root, "add", "-A")
+	recipeGit(t, root, "commit", "-qm", "critical worker")
+	if err := os.WriteFile(filepath.Join(root, "services/worker/app.py"), []byte("print(1)\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	code, out := runValidate(t, root, "--changed-from", "HEAD", "--explain", "--json", "result.json")
+	if code != 0 {
+		t.Fatalf("exit=%d out=%s", code, out)
+	}
+	if !strings.Contains(out, "+ services/worker: contains changed file") {
+		t.Errorf("a changed critical module must keep its change reason: %s", out)
+	}
+}
