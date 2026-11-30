@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
-  "input_digest": "sha256:407c4ad80dd2119eeb523b6d42a4d92889f2137933bd1a31af9f772fbfcf0724",
-  "provenance_digest": "sha256:a3a42da70e39f5e3f7e75afbfe7b0945ef1e84d8ea6584fdecc16cbe99bff156",
+  "input_digest": "sha256:c00f7363fa09cdd5c75e5ad7461a60d76b0fc5fef23b63f37e13a3d538ccc80d",
+  "provenance_digest": "sha256:a9c38a776e24e65f7d2271e7beecb4e4bcb4208dcf4cf85d0f1f6e4796ac48a9",
   "implied_edges": [
     "changes"
   ],
@@ -9216,6 +9216,13 @@
       "type": "artifact",
       "attributes": {
         "path": ".pose/results/concl-binding.md"
+      }
+    },
+    {
+      "id": "artifact:.pose/results/crit-binding.md",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/results/crit-binding.md"
       }
     },
     {
@@ -49930,14 +49937,6 @@
       }
     },
     {
-      "id": "change-set:cs-60fc54d00e7e",
-      "type": "change-set",
-      "attributes": {
-        "diff_digest": "sha256:c1846670e6b4fd4c58c69d5f2a37c9f1a697fbdf387a799626dfcdd3579fbd69",
-        "selector": "trailers:pose-validate-scope-runs-critical-modules"
-      }
-    },
-    {
       "id": "change-set:cs-61401e5e6f66",
       "type": "change-set",
       "attributes": {
@@ -52703,6 +52702,14 @@
       "attributes": {
         "diff_digest": "sha256:4b2919682a2a7634226ffedf48785a3fbc2bcc215c1d41ab1f2eecd12376b2c8",
         "selector": "trailers:pose-federated-roadmap-acceptance"
+      }
+    },
+    {
+      "id": "change-set:cs-f665e022b200",
+      "type": "change-set",
+      "attributes": {
+        "diff_digest": "sha256:d426b7192711d80ee40c05558032ee4efc05ddce4c4b66540e0b07cd77d1361b",
+        "selector": "trailers:pose-validate-scope-runs-critical-modules"
       }
     },
     {
@@ -146655,7 +146662,7 @@
     },
     {
       "from": "spec:pose-validate-scope-runs-critical-modules",
-      "to": "change-set:cs-60fc54d00e7e",
+      "to": "change-set:cs-f665e022b200",
       "type": "observed-by"
     },
     {
@@ -239703,84 +239710,6 @@
       }
     },
     {
-      "id": "cs-60fc54d00e7e",
-      "spec": "pose-validate-scope-runs-critical-modules",
-      "selector": "trailers:pose-validate-scope-runs-critical-modules",
-      "base": "aa097ad95fe0921ce07c8901ea40a06bc9ee8a95^",
-      "head": "5dbd3dea4fd17323a5a7b53b72c1470e8b4f5f15",
-      "resolved_base": "b0facb71552c0610a10499e0e5185fb5dea01e8e",
-      "resolved_head": "5dbd3dea4fd17323a5a7b53b72c1470e8b4f5f15",
-      "commits": [
-        "aa097ad95fe0921ce07c8901ea40a06bc9ee8a95",
-        "00bd057d43ee56014b729187f6df349e44dbdae1",
-        "5dbd3dea4fd17323a5a7b53b72c1470e8b4f5f15"
-      ],
-      "paths": [
-        {
-          "action": "created",
-          "path": ".pose/specs/2026-11-30-pose-validate-scope-runs-critical-modules.md"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/indexes/delivery-integrity.json"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/indexes/generation.json"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/indexes/spec-graph.json"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/results/delivery-validation.json"
-        },
-        {
-          "action": "modified",
-          "path": "POSE.md"
-        },
-        {
-          "action": "modified",
-          "path": "locales/pt-BR/POSE.md"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/monorepo_recipes_test.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/validate_scope.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/scaffold/dist/POSE.md"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md"
-        }
-      ],
-      "diff_digest": "sha256:c1846670e6b4fd4c58c69d5f2a37c9f1a697fbdf387a799626dfcdd3579fbd69",
-      "material_digest": "sha256:356acd87d0aba06673587b4085a7a00f6cc375ce42890fc4ce11aa655bc9bf2a",
-      "material_inputs": {
-        "names": [
-          ".pose/indexes/delivery-integrity.json",
-          ".pose/indexes/generation.json",
-          ".pose/indexes/spec-graph.json",
-          ".pose/indexes/validation-matrix.json",
-          ".pose/results/delivery-validation.json",
-          ".pose/specs/2026-11-30-pose-validate-scope-runs-critical-modules.md",
-          "POSE.md",
-          "locales/pt-BR/POSE.md",
-          "pose-mcp/internal/cli/monorepo_recipes_test.go",
-          "pose-mcp/internal/cli/validate_scope.go",
-          "pose-mcp/internal/scaffold/dist/POSE.md",
-          "pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md"
-        ]
-      }
-    },
-    {
       "id": "cs-61401e5e6f66",
       "spec": "pose-reuse-is-sealed-signing-stays-live",
       "selector": "trailers:pose-reuse-is-sealed-signing-stays-live",
@@ -308746,6 +308675,91 @@
           "pose-mcp/internal/pose/review_closeout.go",
           "pose-mcp/internal/pose/roadmaps.go",
           "pose-mcp/internal/pose/spec.go"
+        ]
+      }
+    },
+    {
+      "id": "cs-f665e022b200",
+      "spec": "pose-validate-scope-runs-critical-modules",
+      "selector": "trailers:pose-validate-scope-runs-critical-modules",
+      "base": "aa097ad95fe0921ce07c8901ea40a06bc9ee8a95^",
+      "head": "2c03f3702277b6ab1e6473a8138d51f20a03fc6e",
+      "resolved_base": "b0facb71552c0610a10499e0e5185fb5dea01e8e",
+      "resolved_head": "2c03f3702277b6ab1e6473a8138d51f20a03fc6e",
+      "commits": [
+        "aa097ad95fe0921ce07c8901ea40a06bc9ee8a95",
+        "00bd057d43ee56014b729187f6df349e44dbdae1",
+        "5dbd3dea4fd17323a5a7b53b72c1470e8b4f5f15",
+        "93ed0af5ac95e7e1577cf9749db32856e68ea30f",
+        "2c03f3702277b6ab1e6473a8138d51f20a03fc6e"
+      ],
+      "paths": [
+        {
+          "action": "created",
+          "path": ".pose/results/crit-binding.md"
+        },
+        {
+          "action": "created",
+          "path": ".pose/specs/2026-11-30-pose-validate-scope-runs-critical-modules.md"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/indexes/delivery-integrity.json"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/indexes/generation.json"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/indexes/spec-graph.json"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/results/delivery-validation.json"
+        },
+        {
+          "action": "modified",
+          "path": "POSE.md"
+        },
+        {
+          "action": "modified",
+          "path": "locales/pt-BR/POSE.md"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/monorepo_recipes_test.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/validate_scope.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/scaffold/dist/POSE.md"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md"
+        }
+      ],
+      "diff_digest": "sha256:d426b7192711d80ee40c05558032ee4efc05ddce4c4b66540e0b07cd77d1361b",
+      "material_digest": "sha256:356acd87d0aba06673587b4085a7a00f6cc375ce42890fc4ce11aa655bc9bf2a",
+      "material_inputs": {
+        "names": [
+          ".pose/indexes/delivery-integrity.json",
+          ".pose/indexes/generation.json",
+          ".pose/indexes/spec-graph.json",
+          ".pose/indexes/validation-matrix.json",
+          ".pose/results/crit-binding.md",
+          ".pose/results/delivery-validation.json",
+          ".pose/specs/2026-11-30-pose-validate-scope-runs-critical-modules.md",
+          "POSE.md",
+          "locales/pt-BR/POSE.md",
+          "pose-mcp/internal/cli/monorepo_recipes_test.go",
+          "pose-mcp/internal/cli/validate_scope.go",
+          "pose-mcp/internal/scaffold/dist/POSE.md",
+          "pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md"
         ]
       }
     },
