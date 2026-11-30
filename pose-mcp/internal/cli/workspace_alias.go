@@ -36,8 +36,11 @@ func resolveWorkspaceModulePath(root string, modules []validationModule, name st
 }
 
 func packageJSONName(root, modRel string) string {
-	raw, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(modRel), "package.json"))
-	if err != nil {
+	// Through the confined, bounded manifest reader (spec
+	// pose-module-metadata-typed-fields-keep-string-readers R4, review
+	// round 12).
+	raw, ok := readProjectManifest(root, filepath.Join(filepath.FromSlash(modRel), "package.json"))
+	if !ok {
 		return ""
 	}
 	var pkg struct {

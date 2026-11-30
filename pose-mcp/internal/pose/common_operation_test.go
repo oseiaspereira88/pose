@@ -7,6 +7,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -301,5 +302,27 @@ func TestAHandoffForAPendingMechanicalStepNamesTheReviewerItDoesNotCarry(t *test
 	}
 	if without := CloseoutHandoff(handoffPlan(), HandoffTarget{}); without == nil || len(without.RequiredInputs) != 0 {
 		t.Fatalf("a plan without that step owes no reviewer: %+v", without)
+	}
+}
+
+// Review round 12 of spec pose-module-metadata-typed-fields-keep-string-readers:
+// a command that leaves its goroutine through runtime.Goexit gives its slot
+// back too.
+func TestAnInProcessCommandThatExitsItsGoroutineGivesItsSlotBack(t *testing.T) {
+	RegisterInProcessCommand("t-goexit", func(root string, args []string, stdout, stderr io.Writer) int {
+		runtime.Goexit()
+		return 0
+	})
+	ctx, cancel := context.WithTimeout(context.Background(), 200*time.Millisecond)
+	defer cancel()
+	if _, err := (Store{Root: "/r"}).runCLI(ctx, []string{"t-goexit"}); err == nil {
+		t.Fatal("a command that never delivered an outcome succeeded")
+	}
+	deadline := time.Now().Add(2 * time.Second)
+	for len(inProcessSlots) != 0 && time.Now().Before(deadline) {
+		time.Sleep(10 * time.Millisecond)
+	}
+	if len(inProcessSlots) != 0 {
+		t.Fatalf("the slot of a run that left its goroutine was kept: %d held", len(inProcessSlots))
 	}
 }

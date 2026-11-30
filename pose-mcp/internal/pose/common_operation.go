@@ -139,6 +139,12 @@ func (s Store) runInProcess(ctx context.Context, run InProcessCommand, args []st
 	}
 	done := make(chan outcome, 1)
 	go func() {
+		// The slot is given back once: before the outcome is delivered, or by
+		// the deferred call when the command leaves its goroutine some other
+		// way, such as runtime.Goexit (review round 12).
+		var release sync.Once
+		giveBack := func() { release.Do(func() { <-inProcessSlots }) }
+		defer giveBack()
 		var stdout, stderr bytes.Buffer
 		// A panic in the command must not take the server down, as the exit of a spawned
 		// process never did: it becomes a failed run with the panic as its message.
@@ -155,7 +161,7 @@ func (s Store) runInProcess(ctx context.Context, run InProcessCommand, args []st
 		// that has its result never sees the run still holding one (spec
 		// pose-module-metadata-typed-fields-keep-string-readers R5: the
 		// deferred release raced the caller's check about once in 400 runs).
-		<-inProcessSlots
+		giveBack()
 		done <- outcome{stdout.Bytes(), stderr.Bytes(), code}
 	}()
 	var res outcome

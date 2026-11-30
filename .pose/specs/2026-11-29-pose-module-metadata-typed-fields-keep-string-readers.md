@@ -57,7 +57,8 @@ example) and a schema for the whole file.
   repeated defaults objects merge as the index read them. The doctor reads a
   package manifest named by a module path only through an open confined to the
   project, only when it is a regular file within a size bound, and without
-  waiting on a special file.
+  waiting on a special file; so do its workspace check of the root
+  `package.json` and the workspace alias lookup of a module's.
 - R5: An in-process command run gives its slot back before its caller
   receives the outcome. Found in this spec's own matrix: the release was
   deferred after the delivery, and `TestAPanicInAnInProcessCommandIsAFailedRunNotACrash`
@@ -78,6 +79,9 @@ example) and a schema for the whole file.
 - modified: pose-mcp/internal/cli/stack_seed.go
 - modified: pose-mcp/internal/cli/rule_extension_resolver.go
 - modified: pose-mcp/internal/pose/common_operation.go
+- modified: pose-mcp/internal/pose/common_operation_test.go
+- modified: pose-mcp/internal/cli/doctor.go
+- modified: pose-mcp/internal/cli/workspace_alias.go
 - created: pose-mcp/internal/cli/manifest_open_unix.go
 - created: pose-mcp/internal/cli/manifest_open_windows.go
 - created: pose-mcp/internal/cli/module_metadata_fifo_unix_test.go
@@ -159,6 +163,8 @@ A test per reader with a document that declares `selfContained` and
 - R3 [satisfied] test:TestUpdateSeedKeepsAMalformedNullFile
 - R1 [satisfied] test:TestFindComponentDirectoriesKeepsModulesBesideLargeNumbers
 - R5 [satisfied] test:TestAPanicInAnInProcessCommandIsAFailedRunNotACrash
+- R5 [satisfied] test:TestAnInProcessCommandThatExitsItsGoroutineGivesItsSlotBack
+- R4 [satisfied] test:TestDoctorWorkspaceCheckDoesNotWaitOnARootFIFO
 - R4 [satisfied] test:TestPackageDependencyStaysInsideTheProject
 - R4 [satisfied] test:TestPackageDependencySkipsAnOversizedManifest
 - R4 [satisfied] test:TestPackageDependencyDoesNotWaitOnAFIFO
@@ -181,6 +187,7 @@ A test per reader with a document that declares `selfContained` and
 - 2026-11-30: review round 10 (rrn-9ce8b27dded9b4ff, Codex gpt-6.2-sol) requested changes for one finding: the doctor reopens the project root by name for the manifest read, so a project directory replaced after the metadata read confines it to the replacement. Classified within L1, which now states it; pinning one directory handle for all doctor reads is a follow-up, as is the orphan check's acceptance of a file or an outside link as a module directory (pre-existing).
 - 2026-11-30: review round 11 (rrn-52097ca5d2b5ed95, Codex gpt-6.2-sol) requested changes for one finding: a project path replaced by a FIFO after the metadata read can make `os.OpenRoot` wait. Classified within L1, which now covers a replacement of the project path by any file type; the follow-up to pin one handle for every doctor read removes it.
 - 2026-11-30: the matrix of round 12 failed `TestAPanicInAnInProcessCommandIsAFailedRunNotACrash` (the slot of a panicked run was still held). The in-process run delivered its outcome before its deferred slot release, so a caller could check first. R5: the slot is given back before the outcome is delivered. With `-race -count=3000`, three runs failed 5, 4 and 5 times before the change and 0, 0 and 0 after it.
+- 2026-11-30: review round 12 (rrn-72646c28fab0d2c2, Codex gpt-6.2-sol) requested changes. The doctor's workspace check read the root `package.json` with `os.ReadFile`; it and the workspace alias lookup now use the confined, bounded reader (a FIFO at the root hung the doctor before). The in-process slot is given back once, before the outcome or by a deferred call when a command leaves its goroutine through `runtime.Goexit` (the slot leaked before). The project path replaced as a whole stays within L1; the seed's handling of an unreadable existing file predates this spec and is a follow-up.
 
 ## 7. Final Report
 
@@ -189,3 +196,4 @@ A test per reader with a document that declares `selfContained` and
 - [open] Say in the doctor that a framework recommendation was not evaluated when its manifest was skipped (oversized, special file, unreadable root) (review rounds 4 and 6, N13, N22). (owner:@pose-maintainers crit:low review:2026-12-30)
 - [open] Publish the update's module metadata against the bytes it read and report a conflict when they changed (review round 5, N19). (owner:@pose-maintainers crit:low review:2026-12-30)
 - [open] Pin one project directory handle for every doctor read, and check the orphan module paths' type through it (review round 10). (owner:@pose-maintainers crit:low review:2026-12-30)
+- [open] Report an existing module-metadata.json the update cannot read instead of treating it as absent (review round 12). (owner:@pose-maintainers crit:low review:2026-12-30)

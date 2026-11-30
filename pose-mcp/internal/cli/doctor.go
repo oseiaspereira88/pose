@@ -675,7 +675,10 @@ func runDoctorDiagnostics(locale cliLocale) (root string, findings []doctorFindi
 				// finds it, since those are stack-generic and never
 				// contain the flag themselves.
 				if rootStack == "node" {
-					if raw, err := os.ReadFile(filepath.Join(root, "package.json")); err == nil {
+					// Through the confined, bounded manifest reader (spec
+					// pose-module-metadata-typed-fields-keep-string-readers
+					// R4, review round 12).
+					if raw, ok := readProjectManifest(root, "package.json"); ok {
 						var pkg struct {
 							Scripts map[string]string `json:"scripts"`
 						}
