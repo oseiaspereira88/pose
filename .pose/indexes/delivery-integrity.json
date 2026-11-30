@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
-  "input_digest": "sha256:2cfe081606ba070689419355616a42f250abba7b151cb93a333ca5f921487c6e",
-  "provenance_digest": "sha256:4795b9a7e32cca762b68469f0435189fea44e21edae74b177de27fa95211765d",
+  "input_digest": "sha256:03f96ede1829f7a22ecb4c049972f4cdb124737f05282617e3ac052d15170bf8",
+  "provenance_digest": "sha256:e7b527aae2349369dd5a868219c34460c23063e1dfaa7d423440f25745125ab1",
   "implied_edges": [
     "changes"
   ],
@@ -9538,6 +9538,13 @@
       "type": "artifact",
       "attributes": {
         "path": ".pose/results/lres-binding.md"
+      }
+    },
+    {
+      "id": "artifact:.pose/results/mm-binding.md",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/results/mm-binding.md"
       }
     },
     {
@@ -48704,6 +48711,14 @@
       }
     },
     {
+      "id": "change-set:cs-256b30525271",
+      "type": "change-set",
+      "attributes": {
+        "diff_digest": "sha256:c7eace3fcb6e5d5c0d65b75e5da7382ff899aade69cf5918b583f3e2e5013a0f",
+        "selector": "trailers:pose-module-metadata-typed-fields-keep-string-readers"
+      }
+    },
+    {
       "id": "change-set:cs-262180ce23d8",
       "type": "change-set",
       "attributes": {
@@ -51781,14 +51796,6 @@
       "attributes": {
         "diff_digest": "sha256:753d0fde7dd0f569c3a2001e873302e4069db2ec3142a1b30fb0eb96dc10ea0b",
         "selector": "trailers:pose-delegation-routing"
-      }
-    },
-    {
-      "id": "change-set:cs-c84c3c711d66",
-      "type": "change-set",
-      "attributes": {
-        "diff_digest": "sha256:06996cda1446e471bdd433b7772961672b93c3405597e07b2e92fc1f9a0ad2de",
-        "selector": "trailers:pose-module-metadata-typed-fields-keep-string-readers"
       }
     },
     {
@@ -130940,7 +130947,7 @@
     },
     {
       "from": "spec:pose-module-metadata-typed-fields-keep-string-readers",
-      "to": "change-set:cs-c84c3c711d66",
+      "to": "change-set:cs-256b30525271",
       "type": "observed-by"
     },
     {
@@ -206942,6 +206949,102 @@
           ".pose/state/history.jsonl",
           ".pose/state/project-state.md",
           ".pose/state/refresh-log.jsonl"
+        ]
+      }
+    },
+    {
+      "id": "cs-256b30525271",
+      "spec": "pose-module-metadata-typed-fields-keep-string-readers",
+      "selector": "trailers:pose-module-metadata-typed-fields-keep-string-readers",
+      "base": "bacd12caece7d51ed1ea69a63f02d5d2ba493562^",
+      "head": "4d4bce351e3cbc4ed2c6cb751003e46941af9765",
+      "resolved_base": "da4c7840b0bcb3083a4869dcffbfbe55b80983d8",
+      "resolved_head": "4d4bce351e3cbc4ed2c6cb751003e46941af9765",
+      "commits": [
+        "bacd12caece7d51ed1ea69a63f02d5d2ba493562",
+        "9d0c5e2cbff65b13a4570acf440507af6fe6db1c",
+        "d2a82b6af4e55b6e8f79dc62cbbf46302b454c81",
+        "35bc50a610a29cc35bd17dab465e6f88bc2082cf",
+        "81490160b11e102b9058a27f7736c46e15b1d2de",
+        "4d4bce351e3cbc4ed2c6cb751003e46941af9765"
+      ],
+      "paths": [
+        {
+          "action": "created",
+          "path": ".pose/results/mm-binding.md"
+        },
+        {
+          "action": "created",
+          "path": ".pose/specs/2026-11-29-pose-module-metadata-typed-fields-keep-string-readers.md"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/cli/module_metadata_typed_fields_test.go"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/pose/module_metadata.go"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/pose/module_metadata_test.go"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/indexes/delivery-integrity.json"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/indexes/generation.json"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/indexes/spec-graph.json"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/results/delivery-validation.json"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/doctor.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/index.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/stack_seed.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/delivery_surface.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/discovery.go"
+        }
+      ],
+      "diff_digest": "sha256:c7eace3fcb6e5d5c0d65b75e5da7382ff899aade69cf5918b583f3e2e5013a0f",
+      "material_digest": "sha256:316cb3569e0a4768e75df1af320ca5dc850cbbfbc7c108fc145ae2751fe02e15",
+      "material_inputs": {
+        "names": [
+          ".pose/indexes/delivery-integrity.json",
+          ".pose/indexes/generation.json",
+          ".pose/indexes/spec-graph.json",
+          ".pose/indexes/validation-matrix.json",
+          ".pose/results/delivery-validation.json",
+          ".pose/results/mm-binding.md",
+          ".pose/specs/2026-11-29-pose-module-metadata-typed-fields-keep-string-readers.md",
+          "pose-mcp/internal/cli/doctor.go",
+          "pose-mcp/internal/cli/index.go",
+          "pose-mcp/internal/cli/module_metadata_typed_fields_test.go",
+          "pose-mcp/internal/cli/stack_seed.go",
+          "pose-mcp/internal/pose/delivery_surface.go",
+          "pose-mcp/internal/pose/discovery.go",
+          "pose-mcp/internal/pose/module_metadata.go",
+          "pose-mcp/internal/pose/module_metadata_test.go"
         ]
       }
     },
@@ -285101,95 +285204,6 @@
           "pose-mcp/internal/pose/review_run_provenance_test.go",
           "pose-mcp/internal/scaffold/dist/POSE.md",
           "pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md"
-        ]
-      }
-    },
-    {
-      "id": "cs-c84c3c711d66",
-      "spec": "pose-module-metadata-typed-fields-keep-string-readers",
-      "selector": "trailers:pose-module-metadata-typed-fields-keep-string-readers",
-      "base": "bacd12caece7d51ed1ea69a63f02d5d2ba493562^",
-      "head": "35bc50a610a29cc35bd17dab465e6f88bc2082cf",
-      "resolved_base": "da4c7840b0bcb3083a4869dcffbfbe55b80983d8",
-      "resolved_head": "35bc50a610a29cc35bd17dab465e6f88bc2082cf",
-      "commits": [
-        "bacd12caece7d51ed1ea69a63f02d5d2ba493562",
-        "9d0c5e2cbff65b13a4570acf440507af6fe6db1c",
-        "d2a82b6af4e55b6e8f79dc62cbbf46302b454c81",
-        "35bc50a610a29cc35bd17dab465e6f88bc2082cf"
-      ],
-      "paths": [
-        {
-          "action": "created",
-          "path": ".pose/specs/2026-11-29-pose-module-metadata-typed-fields-keep-string-readers.md"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/cli/module_metadata_typed_fields_test.go"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/pose/module_metadata.go"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/pose/module_metadata_test.go"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/indexes/delivery-integrity.json"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/indexes/generation.json"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/indexes/spec-graph.json"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/results/delivery-validation.json"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/doctor.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/index.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/stack_seed.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/pose/delivery_surface.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/pose/discovery.go"
-        }
-      ],
-      "diff_digest": "sha256:06996cda1446e471bdd433b7772961672b93c3405597e07b2e92fc1f9a0ad2de",
-      "material_digest": "sha256:316cb3569e0a4768e75df1af320ca5dc850cbbfbc7c108fc145ae2751fe02e15",
-      "material_inputs": {
-        "names": [
-          ".pose/indexes/delivery-integrity.json",
-          ".pose/indexes/generation.json",
-          ".pose/indexes/spec-graph.json",
-          ".pose/indexes/validation-matrix.json",
-          ".pose/results/delivery-validation.json",
-          ".pose/specs/2026-11-29-pose-module-metadata-typed-fields-keep-string-readers.md",
-          "pose-mcp/internal/cli/doctor.go",
-          "pose-mcp/internal/cli/index.go",
-          "pose-mcp/internal/cli/module_metadata_typed_fields_test.go",
-          "pose-mcp/internal/cli/stack_seed.go",
-          "pose-mcp/internal/pose/delivery_surface.go",
-          "pose-mcp/internal/pose/discovery.go",
-          "pose-mcp/internal/pose/module_metadata.go",
-          "pose-mcp/internal/pose/module_metadata_test.go"
         ]
       }
     },
