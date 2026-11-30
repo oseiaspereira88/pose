@@ -1,0 +1,242 @@
+{
+  "run": {
+    "run_id": "rrn-52097ca5d2b5ed95",
+    "proof_id": "rrp-6339ea93916eb170817c2b1395a737e4664e9bcd8af7cde2c86eb1b8b3497ebe"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-797a00b6a9e497b6",
+  "bundle_id": "rvb-3ecfadf6a2078e1d",
+  "bundle_digest": "sha256:3ecfadf6a2078e1d316f361638d5d64520d1419f17905d687e250c6bb54ba9a6",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-66a4ed1fe7d3440a",
+      "rationale": "Focused Linux tests verify static escapes, the FIFO at the manifest path and oversize rejection. Windows and Darwin have sealed builds and test compilation. A concurrent root or device swap was assessed from source. L1 covers a replacement directory, L2 absolute link targets, and L3 the manifest device swap. A special-file replacement of the root remains outside those limits."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "root-open-can-block",
+      "rationale": "Unix root acquisition precedes the nonblocking manifest open. The focused FIFO fixture only covers the manifest itself."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/update-preview-integration",
+      "rationale": "The existing CLI output and file schemas remain usable. The focused decoder oracle and seed template tests cover string-only reads and rewrites. D3 intentionally refuses ambiguous duplicate-key rewrites."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "root-open-can-block",
+      "rationale": "The manifest size, shape and normal path checks are bounded. Root acquisition can wait before any of them run."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "Traced metadata through index generation, component discovery, delivery policy roots and doctor. The typed fixtures passed at each boundary."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "unbounded-doctor-path-text",
+      "rationale": "Doctor passes unbounded metadata paths to the text renderer. A skipped manifest can also produce an OK framework check. Seed duplicate-header and failed-write diagnostics passed locally."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/update-preview-integration",
+      "rationale": "Compared old and new reader behavior, the string-only oracle and template rewrite, and CLI and MCP call sites. The only affected public behavior is the metadata and advisory handling reviewed here. The listed root and link follow-ups describe advisory limitations."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "root-open-can-block",
+      "rationale": "The focused R1–R3 cases and R4 manifest checks pass. The Unix root acquisition defeats the no-wait behavior for a special root replacement."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-66a4ed1fe7d3440a",
+      "rationale": "D1 filters at field level because whole-document string decoding rejected supported types. D2 preserves old sorting while retaining mixed entries. D3 catches lossy duplicate rewrites. D4 confines the actual manifest open. The design assessment observed all 12 subject files and returned no structural deltas."
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Root and scaffold POSE.md document the same typed fields and selection behavior. The installed-template rewrite test passed. Spec decisions explain raw retention and intentional duplicate rejection."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "unbounded-doctor-path-text",
+      "rationale": "Doctor text can be disrupted by a metadata path containing control characters. Skipped and inspected manifests also share an OK result."
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "root-open-can-block",
+      "rationale": "The focused named regression tests exercise all four readers, update preservation and manifest negatives. R4 still has a blocking special-file path at project-root acquisition."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-66a4ed1fe7d3440a",
+      "rationale": "Compared all 12 attributed paths with the spec artifacts. The reader projection, seeding and doctor manifest changes implement R1–R4 and D1–D4. The later checkout commit changes generated indexes only."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "root-open-can-block",
+      "rationale": "The manifest data open is handle-relative and bounded. The initial Unix root open still admits a local availability failure during pathname replacement."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-66a4ed1fe7d3440a",
+      "rationale": "Compared the shared projection against separate per-reader field filtering and examined the raw-preserving writer against wholesale typed decoding. Sharing the compatibility logic and retaining opaque fields address the observed defect without adding a general schema or typed entrypoints. Relying on the current root acquisition is insufficient if that path can become a special file."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-module-metadata-typed-fields-keep-string-readers --strict",
+      "rationale": "Exited 0. The checkout-derived range reported 12 claims and 18 observed paths with orphan warnings. Separately checked the 12 implementation paths in the sealed range."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-66a4ed1fe7d3440a",
+      "rationale": "Observed 12 of 12 subject files and no structural deltas."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Found the scoped Go component without persisting."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "The command assessed 70 contracts. Three existing HTTP endpoints had no observed in-repository consumer. The sealed integration ref covers delivery composition."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "The command finished and reported two unrelated specs it could not read. The changed source adds no debt-marker lines."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires the completed review and recorded attestation."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires the recorded attestation for this round."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected the Go backend, security and documentation rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/delivery-reachability",
+      "rationale": "The strict check exited 0 with one composed target, 236 results and zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "failed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "The strict repository-wide command exited 1 because Go children could not write scratch or cache files in this read-only run. The cited pass belongs to the sealed bundle."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "failed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "The strict pose-mcp command exited 1 because Go children could not write scratch or cache files in this read-only run. The cited pass belongs to the sealed bundle."
+    }
+  ],
+  "evidence_refs": [
+    "delegated-run:rrn-52097ca5d2b5ed95",
+    "integration:pose-mcp/go/delivery-integration",
+    "integration:pose-mcp/go/update-preview-integration",
+    "root-open-can-block",
+    "structure:design-66a4ed1fe7d3440a",
+    "unbounded-doctor-path-text",
+    "unit:pose-mcp/go/test"
+  ],
+  "findings": [
+    {
+      "id": "root-open-can-block",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/rule_extension_resolver.go:194",
+      "action": "On Unix, project-root acquisition can wait indefinitely if the project path has become a FIFO or resolves to one. Go 1.26.11 os/root_unix.go:23–33 and file_open_unix.go:14–16 use a blocking open before checking directory type. The manifest O_NONBLOCK flag is applied later. L1 covers a replacement directory. L3 covers a device swapped in at the manifest path. Acquire a directory-only handle without blocking and cover rejection of a special root.",
+      "disposition": "open"
+    },
+    {
+      "id": "root-replacement-directory",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/rule_extension_resolver.go:194",
+      "action": "Doctor reads metadata and opens the project path separately. A replacement directory can supply the manifest. L1 explicitly accepts confinement to that replacement directory.",
+      "disposition": "within-limit",
+      "rationale": "Doctor reads metadata and opens the project path separately. A replacement directory can supply the manifest. L1 explicitly accepts confinement to that replacement directory.",
+      "limit": "L1"
+    },
+    {
+      "id": "framework-probe-rereads",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/rule_extension_resolver.go:48",
+      "action": "Read once and evaluate the existing framework precedence against one snapshot.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The React, Vue and Svelte checks open and decode the same manifest separately. A concurrent atomic edit between probes can yield no match even when each version declares a supported dependency.",
+      "review_by": "2026-12-30"
+    },
+    {
+      "id": "unbounded-doctor-path-text",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/doctor.go:595",
+      "action": "Quote and bound metadata paths in text diagnostics.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Doctor interpolates unquoted metadata paths into recommendations and orphan messages. Decoded control characters or long paths can reach the text report at line 1410. This predates the change and also applies to the newly supported typed documents.",
+      "review_by": "2026-12-30"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:3ecfadf6a2078e1d316f361638d5d64520d1419f17905d687e250c6bb54ba9a6",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-52097ca5d2b5ed95",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-11-30T09:41:03Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-3ecfadf6a2078e1d",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "1pZTw31+0eOAo+KGCOd4A4D8Mx0ogTRWwwcYv6crI2Wuk//Rw8/0oDXr9aDi4pcJn4QOBd3uHgPyKd57EisPCA=="
+  },
+  "attested_at": "2026-11-30T09:41:03Z",
+  "path": ".pose/review-attestations/rva-797a00b6a9e497b6.json"
+}
