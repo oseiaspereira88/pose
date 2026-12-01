@@ -1,0 +1,199 @@
+{
+  "safety": {
+    "schema_version": 1,
+    "profile": "legacy-trusted",
+    "platform": "linux/amd64",
+    "capabilities": {
+      "automatic-expiry": "unavailable",
+      "bounded-capture": "available",
+      "cpu-limit": "unavailable",
+      "credential-filesystem-isolation": "unavailable",
+      "environment-allowlist": "available",
+      "escaped-descendant-termination": "environment-marked",
+      "filesystem-isolation": "unavailable",
+      "memory-limit": "unavailable",
+      "network-isolation": "unavailable",
+      "origin-isolation": "unavailable",
+      "parent-termination": "available",
+      "process-group-termination": "available",
+      "shared-git-isolation": "unavailable"
+    },
+    "limitations": [
+      "trusted local executable required; worktree is not a sandbox",
+      "outside writes, transient writes, shared Git and credential files are not isolated",
+      "no memory/CPU quota; the review run shim ends every process left in the run's subtree, including one in its own session",
+      "cleanup filesystem calls remain subject to operating-system I/O latency",
+      "legacy compatibility: HOME retained; other ambient credentials excluded"
+    ],
+    "stream_bytes": 8388608,
+    "output_bytes": 65536,
+    "retained_bytes": 16777216,
+    "timeout_ms": 3600000,
+    "max_runs_per_bundle": 3,
+    "retention": "retain-evidence; ttl=0; no automatic deletion",
+    "capture_complete": true,
+    "runtime_id": "pose-review-run-2e910e9c72",
+    "operation": {
+      "schema_version": 1,
+      "operation": "review.dispatch.cleanup",
+      "scope": "spec:pose-review-validate-answered-by-sealed-results",
+      "outcome": "completed",
+      "steps_run": [
+        {
+          "id": "cleanup",
+          "result": "done"
+        }
+      ],
+      "effects": [],
+      "resumable": false
+    }
+  },
+  "provenance": {
+    "execution_state": "started",
+    "planned_wire_digest": "sha256:75a9f04156912c9a4aaa8e397d4c40d1902cb5ddd587547ff1479cc69f0a06d4",
+    "wire_bytes": 34432,
+    "wire_complete": true,
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "audience": "proj.pose-dist",
+    "worktree_digest": "sha256:092ca52378c4c0d0f2b627da8d5031dbb854563bd4b9f2474458710c62a14816",
+    "trust": "executor-attested",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5"
+    },
+    "reviewer": {
+      "principal": "agent:openai/gpt-6-luna",
+      "vendor": "openai",
+      "model": "gpt-6.2-sol"
+    },
+    "config_digest": "sha256:1048f1cff8c6f1a46316348a16f445740ebbde5ae2ca061aa799f6f5b9f8c670",
+    "command_template_digest": "sha256:a8b3a8b1d0a865c41c8b8f4b9df547d110380f68ed2805340cad99431fd4a541",
+    "argv_digest": "sha256:9bba05b085dcb07cdcd2178055d92e282a144278ffbf9721076c1e2d2d9a06de",
+    "executable_digest": "sha256:0e0c66f50074965a40cbd12f625b0a35963baf41bbd8c201a93e32fddbe2e073",
+    "template_version": "review-brief/12",
+    "wire_digest": "sha256:75a9f04156912c9a4aaa8e397d4c40d1902cb5ddd587547ff1479cc69f0a06d4",
+    "notes_digest": "sha256:9fa5b34f4e90b577272d0e22ba9d0e1a738375f8eae81ac9c025d7b1d0e4bed2",
+    "raw_transcript_digest": "sha256:6f7fb36467622ce943ee30ff752d02b63dea78377c854dc9444eaa888a0f6a6b",
+    "raw_output_digest": "sha256:be7e2ad4f2689e13638050cd5c7848aafc463231579003aaa91a2feae87a4db7",
+    "output_source": "file",
+    "output_complete": true
+  },
+  "session_digest": "sha256:f4c509a84278639aa7fd3bcff4c89e2194ab2e7dbe19f4e8dc843c6675f7b7b3",
+  "tree_digest": "sha256:59f7f24bcc396986685c7550305f6aa5856e797033a9f5b8084fdd83c4988623",
+  "brief_notes": "This review's brief is `review-brief/12`, the template this spec introduces: answer every `validate` tool with the sealed validation result of its component, as rule (n) says; do not run `pose validate` or a `go test` that builds packages (the read-only sandbox cannot). Keep test runs focused and let every command you start finish before you end.\n\nReport every finding you see in this round, not only the first blocking one, and classify each as a blocker or a follow-up. A low finding classified as a follow-up does not block an approval.\n\nImplementer notes (Claude Opus 5.5, the lead). Use them as context only; the judgment is yours.\n\nScope: spec `pose-review-validate-answered-by-sealed-results` (R1-R3, D1-D2). The review sandbox cannot run the matrix (read-only, no writable Go cache, no loopback or Unix listeners, no network), and reviewers requested changes after their rerun failed although the sealed matrix passed. `review-brief/12` (`review_brief.go`) marks each `validate` tool \"answered by the sealed validation result of its component, not run here\" and adds rule (n); `/11` is kept as an earlier template and renders byte for byte (golden digests). `reviewValidateOutcomeBlocker` (`review_closeout.go`) refuses a `validate` disposition that contradicts the outcome of the sealed evidence it cites (`passed` citing a non-passing result, `failed` citing a passing one); other tools keep their rules. The rule keys on the tool id, so no plan digest moves (D1). Tests: `TestValidateDispositionFollowsTheSealedResultItCites` (fails with the call removed), `TestTheBriefAnswersValidateWithTheSealedResult`. Manual in both locales.\n\nRound 2 notes: round 1 (rrn-211ed9962b0c8786) requested changes. D2: the bundle seals `validation_failures` (required results of the scope's modules that did not pass) apart from `evidence`; they support no criterion. D3: `sealedValidationBlockers` runs at admission, preflight and draft-check for every decision (passed needs a passing sealed result of its component and no sealed failure of it; failed needs a sealed failure of it; commands, design evidence, other components and missing refs answer neither); verification of recorded attestations is unchanged. `prepareReviewAttestation` answers a class-less validate with a sealed validation result. The /12 brief lists the sealed failures and exempts validate from rule (g) and from the run-each-command line, keeping their original text. The `internal/pose` suite passes.\nRound 2 (second attempt): the matrix failed the install journey because the engine's own suggestions answered validate as passed beside a sealed failure; `prepareReviewAttestation` and the closeout plan's printed attest command now answer it `failed` citing the failure, or `deferred` when the scope has no delivery target. Seven CLI fixtures that cited the never-sealed `validation:module` cite the sealed `unit:bundle-test`. The whole `pose-mcp` suite passes.\n",
+  "ledger_version": 1,
+  "attempt_id": "rat-2e910e9c72579d4bd85dbffedfdd60d27b1282a72432ff7fa8860130b271e951",
+  "reason": "the previous run was stopped by the provider's safety filter before it reviewed anything",
+  "schema_version": 1,
+  "run_id": "rrn-0c4e5aafc297eeba",
+  "scope": "spec:pose-review-validate-answered-by-sealed-results",
+  "bundle_id": "rvb-f84079e770897859",
+  "bundle_digest": "sha256:f84079e770897859a1d0310db9918361f1cecda0e5ab0a828edf66f3c081d6e1",
+  "sealed_commit": "ace3e484948459cb04e382564449569041a76832",
+  "kind": "review",
+  "brief_digest": "sha256:87bd543c1bbe59e49ed9fda7e29a9be834de8e135b303115e0ad775c0aefbf1c",
+  "adapter": "sol-medium",
+  "vendor": "openai",
+  "model": "gpt-6.2-sol",
+  "started_at": "2026-12-01T23:14:38.172883494Z",
+  "ended_at": "2026-12-01T23:22:08.303677324Z",
+  "exit_code": 0,
+  "status": "completed",
+  "transcript_digest": "sha256:2ecc0825780c238f47b2f8dd47797de764d64b84be67439a8fe6a261db270998",
+  "transcript_path": ".pose/review-runs/rrn-0c4e5aafc297eeba.transcript",
+  "output": "decision: changes-requested\n\nThe sealed matrix for bundle `rvb-f84079e770897859` passed. The blockers are in how POSE collects and interprets those results. In a read-only mixed-results fixture, `review draft-check` accepted an approving draft that cited a pass beside a required failure. With the actual sealed context, it accepted changes-requested drafts that omitted or improperly deferred `validate`. [review_draft_check.go](/var/tmp/pose-work-go/pose-review-run-2e910e9c72/worktree/pose-mcp/internal/pose/review_draft_check.go:144) · [review_closeout.go](/var/tmp/pose-work-go/pose-review-run-2e910e9c72/worktree/pose-mcp/internal/pose/review_closeout.go:2073)\n\nStrict artifact-check and surface-check exited zero. Artifact-check reported 21 claims, 27 observed paths and provenance warnings. Surface-check found one target and zero findings. The completion checks were deferred because the checkout has no current local seal or approval. The dispatcher supplied the exact seal for this review. The validation head and subject head have identical code and manuals across the reviewed paths. I used the sealed results under rule (n) for both `validate` entries.\n\nI applied the POSE review workflow and the Go, security and documentation rules. The recurrence check found no flagged keys. The draft gives the disposition and evidence for every criterion and tool, as well as the prior-round accounting and each finding's severity and location.\n\n```pose-draft\n{\n  \"schema\": \"pose.review.draft/v1\",\n  \"decision\": \"changes-requested\",\n  \"prior_findings\": [\n    {\"id\":\"R1-validate-rejection-bypasses-outcome-check\",\"status\":\"fixed\",\"evidence\":\"The dispatcher draft-check refused changes-requested with failed citing unit:pose-mcp/go/test. review_draft_check.go:128–135 and review_bundle.go:3258 and :3293 apply the guard to that contradiction.\"},\n    {\"id\":\"R1-failed-validation-results-excluded\",\"status\":\"partial\",\"evidence\":\"review_bundle.go:554 and :1680–1704 separate indexed required failures from criterion evidence. delivery_validation_run.go:42 still discards unclassified required failures before indexing, and review_bundle.go:2218 rejects a failure-only seal.\"},\n    {\"id\":\"R1-validate-without-classes-accepts-command\",\"status\":\"fixed\",\"evidence\":\"review_closeout.go:2085–2102 resolves the reference against the sealed result sets independently of EvidenceClasses. review_validate_sealed_test.go:79 covers a command reference.\"},\n    {\"id\":\"R1-brief-commands-conflict\",\"status\":\"partial\",\"evidence\":\"review_brief.go:169 and :481 exempt validate from the run instructions. Rule (n) at :170 still omits the no-producer and unmet-delivery-precondition cases and leaves rule (h) in conflict.\"}\n  ],\n  \"sweep\": \"Read the full 21-path subject diff, spec and decisions, Go/security/documentation rules, and the dispatcher's sealed context. Traced matrix parsing and delegated smoke through the delivery index, bundle selection and sealing, brief versions and scaffold parity, draft-check, CLI/MCP admission, historical verification, auto-attest and closeout command generation. Compared the validation head and subject files and ran read-only positive and negative draft checks, including an in-memory mixed-results fixture. The closest adversarial corpus case covers an empty Go check; the reviewed tests do not exercise the approving mixed-results draft-check branch.\",\n  \"findings\": [\n    {\"id\":\"approval-draft-skips-sealed-results\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/pose/review_draft_check.go\",\"line\":144,\"summary\":\"The approving draft path skips the sealed validation guard. With an in-memory context containing a passing result and a required failure for the same component, draft-check accepted passed citing the pass; the changes-requested control was refused. Run the admission-only guard for approving drafts too.\"},\n    {\"id\":\"negative-draft-skips-validate-answer\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/pose/review_closeout.go\",\"line\":2073,\"summary\":\"The guard ignores absent validate entries and any disposition other than passed or failed. Against the actual sealed passing context, draft-check accepted both omission and an invalid deferral on changes-requested; admission uses the same incomplete guard. Check each planned validate tool and allow exceptions only for their actual preconditions.\"},\n    {\"id\":\"brief-validate-evidence-conflict\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/pose/review_brief.go\",\"line\":170,\"summary\":\"Rule (n) promises to refuse every answer except passed or failed, conflicting with no-producer and no-delivery exceptions. Rule (h) still demands a command for a class-less tool and confines classed tools to passing evidence. Passing rows also omit the explicit module, so custom IDs cannot reliably identify the right result. State the exceptions and citation rules and display the module in the next immutable template.\"},\n    {\"id\":\"closeout-suggests-unsealed-validate-pass\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/cli/closeout_plan.go\",\"line\":700,\"summary\":\"A passing class-less validate tool still prints check:validate, which admission refuses when real results are sealed. A classed per-component tool selects from a global class map at line 716 and can cite a sibling module. Select a passing matrix result for the tool's own component and reuse the selection in preparation.\"},\n    {\"id\":\"unclassified-required-failures-lost\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/pose/delivery_validation_run.go\",\"line\":42,\"summary\":\"The production reader drops checks without an evidence class, though the matrix permits them and counts their required failures toward its failing exit. One such failure beside a classified pass gives the bundle an empty failure list and permits a false validate pass. Preserve required matrix outcomes independently of criterion eligibility.\"},\n    {\"id\":\"delegated-smoke-counts-as-matrix\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/pose/review_bundle.go\",\"line\":1699,\"summary\":\"The graph includes verified delegated smoke results, including required failures. The bundle and validate gate treat these as matrix results, so a failed smoke observation can report validate failed even when the matrix passed. Keep smoke as delivery evidence and derive validate outcomes from the matrix producer.\"},\n    {\"id\":\"failure-only-results-cannot-be-sealed\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/pose/review_bundle.go\",\"line\":2218,\"summary\":\"The seal still requires a passing result for a governed scope. When every required result fails, preparation projects the failures but the bundle cannot be sealed and dispatched to record the failed validation. Distinguish missing results from a failure-only run while keeping its failures ineligible for approval.\"},\n    {\"id\":\"auto-attest-uses-wrong-delivery-condition\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/pose/review_bundle.go\",\"line\":2985,\"summary\":\"Auto-attest uses the broader evidence requirement to choose failed versus deferred. A spec with a mapped component and no delivery target can still require evidence under line 1794, so preparation emits failed for an unmet delivery-target precondition. Use the sealed delivery condition that the tool gate checks.\"},\n    {\"id\":\"old-mixed-bundle-loses-freshness\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/pose/review_bundle.go\",\"line\":2287,\"summary\":\"An in-progress scope approved before the upgrade with a current classified pass and failure had its failure omitted from the sealed digest. Repreparation now hashes the failure and exact-match verification loses the old approval at line 3824 even on unchanged material. Preserve old verification explicitly while binding failures into new seals.\"},\n    {\"id\":\"failure-diagnostic-ref-varies\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/pose/review_closeout.go\",\"line\":2092,\"summary\":\"With multiple failures of one component, refusal cites the first iterated map entry, so independent preflight and recording can name different checks for identical inputs. Pick a stable reference or report the sorted failures.\"},\n    {\"id\":\"closeout-failure-ref-not-shell-quoted\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/cli/closeout_plan.go\",\"line\":710,\"summary\":\"The new failed and deferred branches interpolate failure refs into single-quoted shell arguments. A legal check name containing an apostrophe can make the emitted command malformed. Quote the complete argument with a shell-safe encoder.\"}\n  ],\n  \"criteria\": [\n    {\"id\":\"assumption-integrity\",\"disposition\":\"finding\",\"evidence\":\"delegated-smoke-counts-as-matrix\"},\n    {\"id\":\"backend-concurrency\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/writer-coordination-and-atomic-publication-integration\",\"rationale\":\"The sealed-results checks allocate operation-local state and use the existing writer guard. The change adds no worker or cancellation path.\"},\n    {\"id\":\"backend-contracts\",\"disposition\":\"finding\",\"evidence\":\"closeout-suggests-unsealed-validate-pass\"},\n    {\"id\":\"backend-input-errors\",\"disposition\":\"finding\",\"evidence\":\"negative-draft-skips-validate-answer\"},\n    {\"id\":\"backend-integration-impact\",\"disposition\":\"finding\",\"evidence\":\"delegated-smoke-counts-as-matrix\"},\n    {\"id\":\"backend-observability\",\"disposition\":\"passed\",\"evidence\":\"unit:pose-mcp/go/test\",\"rationale\":\"The refusal identifies the tool, component and reference and returns the diagnostic through the existing error channel. The separate stability finding concerns which failure is shown when several exist.\"},\n    {\"id\":\"compatibility\",\"disposition\":\"finding\",\"evidence\":\"old-mixed-bundle-loses-freshness\"},\n    {\"id\":\"correctness\",\"disposition\":\"finding\",\"evidence\":\"approval-draft-skips-sealed-results\"},\n    {\"id\":\"design-causality\",\"disposition\":\"passed\",\"evidence\":\"structure:design-614b5449dbd59949\",\"rationale\":\"The design assessment observed all 21 subject files and reported no material fact requiring a mapping. R1 and D1 address the unrepeatable sandbox matrix with an immutable brief and the existing tool key. R2 and D2 separate failure data from criterion evidence. D3 places the rule at new admission, with gaps identified in the draft and historical paths.\"},\n    {\"id\":\"documentation\",\"disposition\":\"finding\",\"evidence\":\"brief-validate-evidence-conflict\"},\n    {\"id\":\"operability\",\"disposition\":\"finding\",\"evidence\":\"closeout-suggests-unsealed-validate-pass\"},\n    {\"id\":\"requirements\",\"disposition\":\"finding\",\"evidence\":\"unclassified-required-failures-lost\"},\n    {\"id\":\"scope\",\"disposition\":\"passed\",\"evidence\":\"structure:design-614b5449dbd59949\",\"rationale\":\"I compared the attributed implementation, tests, manuals and scaffold with the spec artifacts and the dispatcher's subject. The change is confined to sealed validation review and its immediate callers.\"},\n    {\"id\":\"security\",\"disposition\":\"finding\",\"evidence\":\"delegated-smoke-counts-as-matrix\"},\n    {\"id\":\"solution-proportionality\",\"disposition\":\"passed\",\"evidence\":\"structure:design-614b5449dbd59949\",\"rationale\":\"Changing only the brief would remove the sandbox rerun instruction while leaving outcomes unchecked. The existing tool ID and an optional failure list add enough structure without a new plan field or runner. This shape is sufficient only if the producer identity and required outcomes survive projection and each new decision uses the same rule.\"}\n  ],\n  \"tools\": [\n    {\"id\":\"artifact-check\",\"disposition\":\"passed\",\"evidence\":\"command:\\\"$POSE_REVIEW_CLI\\\" artifact-check --spec pose-review-validate-answered-by-sealed-results --strict\",\"rationale\":\"Strict artifact-check exited zero. It reported 21 claims, 27 observed paths and repository provenance warnings for the checkout's reindexed range.\"},\n    {\"id\":\"assess-design\",\"disposition\":\"passed\",\"evidence\":\"structure:design-614b5449dbd59949\",\"rationale\":\"Observed all 21 subject files. The input digest matched the seal and no material delta needed mapping.\"},\n    {\"id\":\"assess-discover\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"command:\\\"$POSE_REVIEW_CLI\\\" assess discover --no-persist --component pose-mcp\",\"rationale\":\"Mapped the Go component without persistence.\"},\n    {\"id\":\"assess-integrate\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/cli-mcp-operation-results-integration\",\"rationale\":\"The assessment completed and reported three unobserved HTTP consumers outside the changed review flow.\"},\n    {\"id\":\"assess-tech-debt\",\"disposition\":\"passed\",\"evidence\":\"command:\\\"$POSE_REVIEW_CLI\\\" assess tech-debt --no-persist\",\"rationale\":\"The command completed with incomplete coverage for two unrelated spec files. I checked the changed source separately.\"},\n    {\"id\":\"closeout-check\",\"disposition\":\"deferred\",\"rationale\":\"Ran for status. The post-review gate has no current approval and the lifecycle is open.\"},\n    {\"id\":\"review-check\",\"disposition\":\"deferred\",\"rationale\":\"Ran for status. The checkout has no locally stored current seal or approval; this run uses the exact seal supplied by the dispatcher.\"},\n    {\"id\":\"suggest-review\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"command:\\\"$POSE_REVIEW_CLI\\\" suggest review --path pose-mcp\",\"rationale\":\"Resolved the applicable Go, security and documentation rules.\"},\n    {\"id\":\"surface-check\",\"disposition\":\"passed\",\"evidence\":\"reachability:pose-mcp/go/spec-surface-reachability\",\"rationale\":\"Strict surface-check exited zero with one target and zero findings.\"},\n    {\"id\":\"validate\",\"disposition\":\"passed\",\"evidence\":\"unit:pose-mcp/go/test\",\"rationale\":\"The exact bundle seals this pass and lists no required failures.\"},\n    {\"id\":\"validate\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"unit:pose-mcp/go/test\",\"rationale\":\"The exact bundle seals this component pass and lists no required failures.\"}\n  ]\n}\n```",
+  "policy_digest": "sha256:46d28a90c7f3123c5fe48be695ffb2194bea26ee43a9308ff5d07874ac30a3b3",
+  "label": "sval-review-r2d",
+  "purpose": "review",
+  "env_removed": [
+    "CLAUDECODE",
+    "CLAUDE_CODE_BRIDGE_SESSION_ID",
+    "CLAUDE_CODE_CHILD_SESSION",
+    "CLAUDE_CODE_ENTRYPOINT",
+    "CLAUDE_CODE_EXECPATH",
+    "CLAUDE_CODE_MESSAGING_SOCKET",
+    "CLAUDE_CODE_MESSAGING_TOKEN",
+    "CLAUDE_CODE_SESSION_ATTENDED",
+    "CLAUDE_CODE_SESSION_ID",
+    "CLAUDE_EFFORT",
+    "CLAUDE_PID"
+  ],
+  "events": "codex-jsonl",
+  "events_digest": "sha256:871095a688d6bdb5d24943d4ffc8e2bc4e7d6e3a425f66c321cc7d914b892e69",
+  "routing": {
+    "requested": "sol-medium",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5",
+      "execution_digest": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+      "source": "declared"
+    },
+    "implementation_from": "bundle",
+    "step": "explicit"
+  },
+  "independence_achieved": "different-vendor",
+  "round": 2,
+  "brief_round": {
+    "number": 2,
+    "prior_run_id": "rrn-211ed9962b0c8786",
+    "prior_bundle_id": "rvb-e3027bc66e0f08d6",
+    "prior_head": "c9922d759ed5f8e4878b45d24c3c5caa26795a6c",
+    "prior_draft_digest": "sha256:c3e78a8b718d5d50748248d1a606c94b8899d5905ccd5427abf405010701ae43",
+    "open": [
+      {
+        "id": "R1-validate-rejection-bypasses-outcome-check",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_bundle.go",
+        "line": 3178,
+        "summary": "A changes-requested conclusion bypasses the validate outcome guard and can be recorded with failed citing a passing sealed result. Draft-check also skips the guard at review_draft_check.go:128 and accepted this contradiction. Apply the outcome guard to both decisions in draft-check and attestation admission.",
+        "source": "rrn-211ed9962b0c8786",
+        "origin": "validate-rejection-bypasses-outcome-check"
+      },
+      {
+        "id": "R1-failed-validation-results-excluded",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_bundle.go",
+        "line": 1663,
+        "summary": "Bundle construction discards every failed matrix result. A mixed matrix can therefore expose a passing check while omitting a current required failure, and a reviewer cannot cite that failure as rule (n) instructs. Cover the production evidence path and preserve failing outcomes without letting them qualify as passing evidence.",
+        "source": "rrn-211ed9962b0c8786",
+        "origin": "failed-validation-results-excluded"
+      },
+      {
+        "id": "R1-validate-without-classes-accepts-command",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_closeout.go",
+        "line": 2025,
+        "summary": "When a custom review plan supplies no evidence classes for validate, generic evidence validation accepts a command reference and the new guard returns success for the missing sealed entry. The tool can be marked passed without sealed component evidence. Require sealed validation evidence for validate independently of optional class restrictions.",
+        "source": "rrn-211ed9962b0c8786",
+        "origin": "validate-without-classes-accepts-command"
+      },
+      {
+        "id": "R1-brief-commands-conflict",
+        "round": 1,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_brief.go",
+        "line": 477,
+        "summary": "The /12 brief still orders reviewers to run each displayed command, displays pose validate, and repeats in rule (g) that required tools must be run. That leaves the instruction that caused unnecessary matrix reruns alongside rule (n). Qualify both generic instructions for /12 and explain how to answer validate when its plan declares no producer or its delivery precondition is unmet.",
+        "source": "rrn-211ed9962b0c8786",
+        "origin": "brief-commands-conflict"
+      }
+    ]
+  },
+  "thread": {
+    "round": 2,
+    "mode": "new",
+    "from": "rrn-211ed9962b0c8786",
+    "reason": "the session could not be continued: run rrn-112e8751661b5be1 failed: the reviewer command failed: exit status 1"
+  }
+}

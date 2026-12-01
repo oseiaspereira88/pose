@@ -1,0 +1,198 @@
+{
+  "safety": {
+    "schema_version": 1,
+    "profile": "legacy-trusted",
+    "platform": "linux/amd64",
+    "capabilities": {
+      "automatic-expiry": "unavailable",
+      "bounded-capture": "available",
+      "cpu-limit": "unavailable",
+      "credential-filesystem-isolation": "unavailable",
+      "environment-allowlist": "available",
+      "escaped-descendant-termination": "environment-marked",
+      "filesystem-isolation": "unavailable",
+      "memory-limit": "unavailable",
+      "network-isolation": "unavailable",
+      "origin-isolation": "unavailable",
+      "parent-termination": "available",
+      "process-group-termination": "available",
+      "shared-git-isolation": "unavailable"
+    },
+    "limitations": [
+      "trusted local executable required; worktree is not a sandbox",
+      "outside writes, transient writes, shared Git and credential files are not isolated",
+      "no memory/CPU quota; the review run shim ends every process left in the run's subtree, including one in its own session",
+      "cleanup filesystem calls remain subject to operating-system I/O latency",
+      "legacy compatibility: HOME retained; other ambient credentials excluded"
+    ],
+    "stream_bytes": 8388608,
+    "output_bytes": 65536,
+    "retained_bytes": 16777216,
+    "timeout_ms": 3600000,
+    "max_runs_per_bundle": 3,
+    "retention": "retain-evidence; ttl=0; no automatic deletion",
+    "capture_complete": true,
+    "runtime_id": "pose-review-run-6de3582168",
+    "operation": {
+      "schema_version": 1,
+      "operation": "review.dispatch.cleanup",
+      "scope": "spec:pose-review-validate-answered-by-sealed-results",
+      "outcome": "completed",
+      "steps_run": [
+        {
+          "id": "cleanup",
+          "result": "done"
+        }
+      ],
+      "effects": [],
+      "resumable": false
+    }
+  },
+  "provenance": {
+    "execution_state": "started",
+    "planned_wire_digest": "sha256:75a9f04156912c9a4aaa8e397d4c40d1902cb5ddd587547ff1479cc69f0a06d4",
+    "wire_bytes": 34432,
+    "wire_complete": true,
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "audience": "proj.pose-dist",
+    "worktree_digest": "sha256:092ca52378c4c0d0f2b627da8d5031dbb854563bd4b9f2474458710c62a14816",
+    "trust": "executor-attested",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5"
+    },
+    "reviewer": {
+      "principal": "agent:openai/gpt-6-luna",
+      "vendor": "openai",
+      "model": "gpt-6.2-sol"
+    },
+    "config_digest": "sha256:1048f1cff8c6f1a46316348a16f445740ebbde5ae2ca061aa799f6f5b9f8c670",
+    "command_template_digest": "sha256:109ebe7855c7254b644ddaac441aee9ef12c3a5b25bf17e65ec6a230379fe98c",
+    "argv_digest": "sha256:d29c749acd7de6ee75487d549659b27b140a1a54d2763e0aaa5603f6bf21c280",
+    "executable_digest": "sha256:0e0c66f50074965a40cbd12f625b0a35963baf41bbd8c201a93e32fddbe2e073",
+    "template_version": "review-brief/12",
+    "wire_digest": "sha256:75a9f04156912c9a4aaa8e397d4c40d1902cb5ddd587547ff1479cc69f0a06d4",
+    "notes_digest": "sha256:9fa5b34f4e90b577272d0e22ba9d0e1a738375f8eae81ac9c025d7b1d0e4bed2",
+    "raw_transcript_digest": "sha256:553c0ab72f8f7ea5c4e9c81ebff68e0289b4d73ddf5736dc7af1427537068dc0",
+    "raw_output_digest": "sha256:9bae5afe25f10b18a354ff77018fcda67598a0943823e2a7b2f55c984a749cc7",
+    "output_source": "stream-final",
+    "output_complete": true
+  },
+  "session_digest": "sha256:b3cc02b58ee52c8a948b5fff84f30c810a6511be5aff45ea73623a11cab6a479",
+  "tree_digest": "sha256:59f7f24bcc396986685c7550305f6aa5856e797033a9f5b8084fdd83c4988623",
+  "brief_notes": "This review's brief is `review-brief/12`, the template this spec introduces: answer every `validate` tool with the sealed validation result of its component, as rule (n) says; do not run `pose validate` or a `go test` that builds packages (the read-only sandbox cannot). Keep test runs focused and let every command you start finish before you end.\n\nReport every finding you see in this round, not only the first blocking one, and classify each as a blocker or a follow-up. A low finding classified as a follow-up does not block an approval.\n\nImplementer notes (Claude Opus 5.5, the lead). Use them as context only; the judgment is yours.\n\nScope: spec `pose-review-validate-answered-by-sealed-results` (R1-R3, D1-D2). The review sandbox cannot run the matrix (read-only, no writable Go cache, no loopback or Unix listeners, no network), and reviewers requested changes after their rerun failed although the sealed matrix passed. `review-brief/12` (`review_brief.go`) marks each `validate` tool \"answered by the sealed validation result of its component, not run here\" and adds rule (n); `/11` is kept as an earlier template and renders byte for byte (golden digests). `reviewValidateOutcomeBlocker` (`review_closeout.go`) refuses a `validate` disposition that contradicts the outcome of the sealed evidence it cites (`passed` citing a non-passing result, `failed` citing a passing one); other tools keep their rules. The rule keys on the tool id, so no plan digest moves (D1). Tests: `TestValidateDispositionFollowsTheSealedResultItCites` (fails with the call removed), `TestTheBriefAnswersValidateWithTheSealedResult`. Manual in both locales.\n\nRound 2 notes: round 1 (rrn-211ed9962b0c8786) requested changes. D2: the bundle seals `validation_failures` (required results of the scope's modules that did not pass) apart from `evidence`; they support no criterion. D3: `sealedValidationBlockers` runs at admission, preflight and draft-check for every decision (passed needs a passing sealed result of its component and no sealed failure of it; failed needs a sealed failure of it; commands, design evidence, other components and missing refs answer neither); verification of recorded attestations is unchanged. `prepareReviewAttestation` answers a class-less validate with a sealed validation result. The /12 brief lists the sealed failures and exempts validate from rule (g) and from the run-each-command line, keeping their original text. The `internal/pose` suite passes.\nRound 2 (second attempt): the matrix failed the install journey because the engine's own suggestions answered validate as passed beside a sealed failure; `prepareReviewAttestation` and the closeout plan's printed attest command now answer it `failed` citing the failure, or `deferred` when the scope has no delivery target. Seven CLI fixtures that cited the never-sealed `validation:module` cite the sealed `unit:bundle-test`. The whole `pose-mcp` suite passes.\n",
+  "ledger_version": 1,
+  "attempt_id": "rat-8ae8f30fe1d13e93e30e8dba06bca415a54475c93e93706c58e9de9aab4e5baa",
+  "schema_version": 1,
+  "run_id": "rrn-112e8751661b5be1",
+  "scope": "spec:pose-review-validate-answered-by-sealed-results",
+  "bundle_id": "rvb-f84079e770897859",
+  "bundle_digest": "sha256:f84079e770897859a1d0310db9918361f1cecda0e5ab0a828edf66f3c081d6e1",
+  "sealed_commit": "ace3e484948459cb04e382564449569041a76832",
+  "kind": "review",
+  "brief_digest": "sha256:87bd543c1bbe59e49ed9fda7e29a9be834de8e135b303115e0ad775c0aefbf1c",
+  "adapter": "sol-medium",
+  "vendor": "openai",
+  "model": "gpt-6.2-sol",
+  "started_at": "2026-12-01T23:12:08.298657309Z",
+  "ended_at": "2026-12-01T23:14:11.491690421Z",
+  "exit_code": 1,
+  "status": "failed",
+  "failure": "the reviewer command failed: exit status 1",
+  "transcript_digest": "sha256:3b0f1e7fdc1d4abb48d3d5ee116b2fc159c95325ab45c91ab5f9f59bf5a1a84f",
+  "transcript_path": ".pose/review-runs/rrn-112e8751661b5be1.transcript",
+  "output": "I’m using the `pose-review` skill again to verify the four prior findings, trace the updated evidence and admission paths, and check the round-two draft with the dispatching engine.",
+  "policy_digest": "sha256:46d28a90c7f3123c5fe48be695ffb2194bea26ee43a9308ff5d07874ac30a3b3",
+  "label": "sval-review-r2c",
+  "purpose": "review",
+  "env_removed": [
+    "CLAUDECODE",
+    "CLAUDE_CODE_BRIDGE_SESSION_ID",
+    "CLAUDE_CODE_CHILD_SESSION",
+    "CLAUDE_CODE_ENTRYPOINT",
+    "CLAUDE_CODE_EXECPATH",
+    "CLAUDE_CODE_MESSAGING_SOCKET",
+    "CLAUDE_CODE_MESSAGING_TOKEN",
+    "CLAUDE_CODE_SESSION_ATTENDED",
+    "CLAUDE_CODE_SESSION_ID",
+    "CLAUDE_EFFORT",
+    "CLAUDE_PID"
+  ],
+  "events": "codex-jsonl",
+  "events_digest": "sha256:b538e5eb4cdd8ad44dcbac2b0441c9d791765cec7b740c86ce5c73b7cba5df72",
+  "routing": {
+    "requested": "sol-medium",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5",
+      "execution_digest": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+      "source": "declared"
+    },
+    "implementation_from": "bundle",
+    "step": "explicit"
+  },
+  "independence_achieved": "different-vendor",
+  "round": 2,
+  "brief_round": {
+    "number": 2,
+    "prior_run_id": "rrn-211ed9962b0c8786",
+    "prior_bundle_id": "rvb-e3027bc66e0f08d6",
+    "prior_head": "c9922d759ed5f8e4878b45d24c3c5caa26795a6c",
+    "prior_draft_digest": "sha256:c3e78a8b718d5d50748248d1a606c94b8899d5905ccd5427abf405010701ae43",
+    "open": [
+      {
+        "id": "R1-validate-rejection-bypasses-outcome-check",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_bundle.go",
+        "line": 3178,
+        "summary": "A changes-requested conclusion bypasses the validate outcome guard and can be recorded with failed citing a passing sealed result. Draft-check also skips the guard at review_draft_check.go:128 and accepted this contradiction. Apply the outcome guard to both decisions in draft-check and attestation admission.",
+        "source": "rrn-211ed9962b0c8786",
+        "origin": "validate-rejection-bypasses-outcome-check"
+      },
+      {
+        "id": "R1-failed-validation-results-excluded",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_bundle.go",
+        "line": 1663,
+        "summary": "Bundle construction discards every failed matrix result. A mixed matrix can therefore expose a passing check while omitting a current required failure, and a reviewer cannot cite that failure as rule (n) instructs. Cover the production evidence path and preserve failing outcomes without letting them qualify as passing evidence.",
+        "source": "rrn-211ed9962b0c8786",
+        "origin": "failed-validation-results-excluded"
+      },
+      {
+        "id": "R1-validate-without-classes-accepts-command",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_closeout.go",
+        "line": 2025,
+        "summary": "When a custom review plan supplies no evidence classes for validate, generic evidence validation accepts a command reference and the new guard returns success for the missing sealed entry. The tool can be marked passed without sealed component evidence. Require sealed validation evidence for validate independently of optional class restrictions.",
+        "source": "rrn-211ed9962b0c8786",
+        "origin": "validate-without-classes-accepts-command"
+      },
+      {
+        "id": "R1-brief-commands-conflict",
+        "round": 1,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_brief.go",
+        "line": 477,
+        "summary": "The /12 brief still orders reviewers to run each displayed command, displays pose validate, and repeats in rule (g) that required tools must be run. That leaves the instruction that caused unnecessary matrix reruns alongside rule (n). Qualify both generic instructions for /12 and explain how to answer validate when its plan declares no producer or its delivery precondition is unmet.",
+        "source": "rrn-211ed9962b0c8786",
+        "origin": "brief-commands-conflict"
+      }
+    ]
+  },
+  "thread": {
+    "round": 2,
+    "mode": "continued",
+    "from": "rrn-211ed9962b0c8786"
+  }
+}
