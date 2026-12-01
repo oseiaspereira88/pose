@@ -1718,6 +1718,22 @@ func (s Store) reviewBundleEvidenceAndFailures(scope ScopeRef, graph DeliveryInt
 	return result, failures
 }
 
+// SealedValidationFailureRef names the first sealed validation failure of a
+// component (any module when component is empty), or "".
+func SealedValidationFailureRef(bundle ReviewBundle, component string) string {
+	refs := []string{}
+	for _, ev := range bundle.Payload.ValidationFailures {
+		if component == "" || moduleMatchesTarget(ev.Module, component) {
+			refs = append(refs, ev.EvidenceClass+":"+ev.ID)
+		}
+	}
+	sort.Strings(refs)
+	if len(refs) == 0 {
+		return ""
+	}
+	return refs[0]
+}
+
 // sealedValidationRef names the first passing sealed validation result of a
 // component (any module when component is empty), or "".
 func sealedValidationRef(bundle ReviewBundle, component string) string {
@@ -2961,6 +2977,17 @@ func (s Store) prepareReviewAttestation(bundleID, reviewer string, now time.Time
 		} else if tool.Requiredness == "recommended" {
 			disposition.Disposition = "not-used"
 			disposition.Rationale = "not used during automated attestation"
+		} else if failure := SealedValidationFailureRef(bundle, tool.Component); tool.ID == "validate" && failure != "" {
+			// The sealed validation of the component failed: validate is
+			// failed citing it, or deferred when the scope has no delivery
+			// target and so does not depend on it (spec
+			// pose-review-validate-answered-by-sealed-results, review round 2).
+			if requiresEvidence {
+				disposition.Disposition, disposition.Evidence = "failed", failure
+			} else {
+				disposition.Disposition = "deferred"
+				disposition.Rationale = "the scope carries no delivery target; the sealed validation of the component failed: " + failure
+			}
 		} else {
 			toolEv := ""
 			toolComponents := []string{}

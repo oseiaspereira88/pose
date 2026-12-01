@@ -698,6 +698,18 @@ func closeoutAttestTemplate(store posemodel.Store, plan posemodel.CloseoutPlan) 
 			component = "-"
 		}
 		disposition := "passed|check:" + tool.ID + "|"
+		if failure := posemodel.SealedValidationFailureRef(bundle, tool.Component); tool.ID == "validate" && failure != "" {
+			// The sealed validation of the component failed: answer it as the
+			// sealed result says (spec
+			// pose-review-validate-answered-by-sealed-results, review round 2).
+			if len(bundle.Payload.Scope.Deliveries) == 0 && cliReviewToolHasPrecondition(tool, "delivery-target-declared") {
+				disposition = "deferred||no delivery target in this scope; the sealed validation of the component failed: " + failure
+			} else {
+				disposition = "failed|" + failure + "|"
+			}
+			parts = append(parts, "--tool '"+tool.ID+"|"+component+"|"+disposition+"'")
+			continue
+		}
 		if len(tool.EvidenceClasses) > 0 {
 			matched := ""
 			for _, class := range tool.EvidenceClasses {
