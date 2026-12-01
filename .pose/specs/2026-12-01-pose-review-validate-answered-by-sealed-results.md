@@ -59,6 +59,20 @@ sandbox that can run the matrix.
 - modified: locales/pt-BR/POSE.md
 - modified: pose-mcp/internal/scaffold/dist/POSE.md
 - modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md
+- modified: pose-mcp/internal/pose/review_closeout.go
+- modified: pose-mcp/internal/pose/review_bundle.go
+- modified: pose-mcp/internal/pose/review_draft_check.go
+- modified: pose-mcp/internal/cli/closeout_plan.go
+- modified: pose-mcp/internal/pose/review_bundle_test.go
+- modified: pose-mcp/internal/cli/accepted_limits_lint_test.go
+- modified: pose-mcp/internal/cli/review_attest_preflight_test.go
+- modified: pose-mcp/internal/cli/review_attribution_cli_test.go
+- modified: pose-mcp/internal/cli/milestone_closes_when_reached_test.go
+- modified: pose-mcp/internal/cli/review_closeout_test.go
+- modified: pose-mcp/internal/cli/review_assurance_cli_test.go
+- modified: pose-mcp/internal/cli/review_domain_preflight_test.go
+
+The last twelve paths were changed by rounds 1 and 2 and restored to the code before this spec when it was reduced to the brief (D2): commits of this spec touch them, and their content at the end of the spec equals the base.
 
 ### Delivery targets
 - capability:review-validate-answered-by-sealed-results module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/pose/review_brief.go
