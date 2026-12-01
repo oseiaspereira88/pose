@@ -376,11 +376,11 @@ func (s Store) verifyActionClaimWithin(r ActionRequest, res ActionResolution, ro
 	if !reviewIssuerHoldsGrant(review.TrustedAttestationIssuers, envelope.Issuer, envelope.PublicKey) {
 		return fail("issuer " + envelope.Issuer + " is not a trusted attestation issuer")
 	}
-	public, err := base64.StdEncoding.Strict().DecodeString(envelope.PublicKey)
+	public, err := DecodeCanonicalBase64(base64.StdEncoding, envelope.PublicKey)
 	if err != nil || len(public) != ed25519.PublicKeySize {
 		return fail("invalid issuer public key")
 	}
-	signature, err := base64.StdEncoding.Strict().DecodeString(envelope.Signature)
+	signature, err := DecodeCanonicalBase64(base64.StdEncoding, envelope.Signature)
 	if err != nil {
 		return fail("invalid signature encoding")
 	}

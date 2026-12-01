@@ -422,11 +422,11 @@ func (s Store) verifyRunProofCore(proof ReviewRunProof, run ReviewRun) (ReviewPo
 	if !reviewIssuerHoldsGrant(policy.TrustedAttestationIssuers, proof.Issuer, proof.PublicKey) {
 		return fail("issuer is not trusted under current pins")
 	}
-	public, e := base64.StdEncoding.Strict().DecodeString(proof.PublicKey)
+	public, e := DecodeCanonicalBase64(base64.StdEncoding, proof.PublicKey)
 	if e != nil || len(public) != ed25519.PublicKeySize {
 		return fail("invalid issuer key")
 	}
-	signature, e := base64.StdEncoding.Strict().DecodeString(proof.Signature)
+	signature, e := DecodeCanonicalBase64(base64.StdEncoding, proof.Signature)
 	if e != nil || !ed25519.Verify(public, runProofSigningBytes(proof), signature) {
 		return fail("signature verification failed")
 	}

@@ -145,7 +145,11 @@ func TestHostileCursorsAreRefusedNotCoerced(t *testing.T) {
 		// A second spelling of the same signature, through nonzero padding
 		// bits, is refused (spec pose-signed-encodings-decode-strictly).
 		"respelled signature": {body + "." + respellLastBase64URLChar(mac), CursorMalformed},
-		"legacy ordinal":      {"eyJ2IjoxLCJhZnRlciI6NX0", CursorUnsupportedVersion},
+		// Go's decoders skip CR and LF; a broken spelling of the same bytes is
+		// refused too (review round 1).
+		"signature with a line break": {body + "." + mac[:10] + "\n" + mac[10:], CursorMalformed},
+		"payload with a line break":   {body[:10] + "\r\n" + body[10:] + "." + mac, CursorMalformed},
+		"legacy ordinal":              {"eyJ2IjoxLCJhZnRlciI6NX0", CursorUnsupportedVersion},
 	}
 	for name, c := range cases {
 		_, _, _, err := PageByGeneration(key, cursorQuery, "gen-1", items, keys, c.token, 5, now)

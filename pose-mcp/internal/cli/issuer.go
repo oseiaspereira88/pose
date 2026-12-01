@@ -63,9 +63,10 @@ func resolveIssuerPin(root, value string) (string, error) {
 		if err := posemodel.ValidIssuerName(name); err != nil {
 			return "", err
 		}
-		raw, err := base64.StdEncoding.Strict().DecodeString(public)
+		raw, err := posemodel.DecodeCanonicalBase64(base64.StdEncoding, public)
 		if err != nil || len(raw) != ed25519.PublicKeySize {
-			return "", fmt.Errorf("%q is not a base64 Ed25519 public key", public)
+			// The submitted value is not echoed (review round 1).
+			return "", fmt.Errorf("the public key of issuer %q is not the canonical base64 of an Ed25519 public key", name)
 		}
 		return posemodel.IssuerPin(name, raw), nil
 	}

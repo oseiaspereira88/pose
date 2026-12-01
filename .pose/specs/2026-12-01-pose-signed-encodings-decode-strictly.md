@@ -18,8 +18,9 @@ delivers: capability:signed-encodings-decode-strictly
 
 Every base64 value the engine decodes (generation cursors, review and action
 envelopes, run proofs, the legacy ledger, SSH signatures and keys, issuer
-seeds and pins) has one spelling: the strict decoding refuses nonzero padding
-bits.
+seeds and pins) has one spelling: `DecodeCanonicalBase64` decodes strictly and
+accepts only the text the encoding writes for the decoded bytes, refusing
+nonzero padding bits and the CR and LF Go's decoders skip.
 
 ### Business value
 
@@ -40,8 +41,8 @@ Changing any encoding the engine writes.
 
 ## 2. Requirements
 
-- R1: Every base64 decoding in the engine's non-test code is strict, and a test fails when a non-strict one is added.
-- R2: A cursor whose signature is respelled through padding bits is refused as malformed, and the hostile-cursor test alters a signature in a way that always changes its bytes.
+- R1: Every base64 decoding in the engine's production code goes through `DecodeCanonicalBase64`, and a test fails when the module's production code uses the base64 package any other way than naming an encoding for it or for encoding, whatever the import name or the line breaks.
+- R2: A cursor whose payload or signature is respelled (padding bits, line breaks) is refused as malformed, and the hostile-cursor test alters a signature in a way that always changes its bytes. An SSH signature's armor folding stays accepted: its body is joined before the canonical decoding.
 
 ## 3. Technical Plan
 
@@ -56,6 +57,7 @@ Changing any encoding the engine writes.
 - modified: pose-mcp/internal/pose/review_run_provenance.go
 - modified: pose-mcp/internal/cli/issuer.go
 - created: pose-mcp/internal/pose/strict_base64_test.go
+- created: pose-mcp/internal/pose/canonical_base64.go
 
 ### Delivery targets
 - capability:signed-encodings-decode-strictly module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/pose/generation_query.go
@@ -73,7 +75,8 @@ A value written by another tool with nonzero padding bits is refused; ssh-keygen
 - [x] Decode strictly at every site; guard; deterministic cursor alteration and a respelled-signature case.
 
 ## 5. Decisions
-- D1: The guard scans the source of `internal/pose`, `internal/cli` and `internal/mcpserver` for a base64 `DecodeString` without `Strict()`. Rationale: the defect is a call shape; a scan catches a new site that no fixture would.
+- D1: The guard parses every production Go file of the module and allows the base64 package only as an encoding passed to `DecodeCanonicalBase64` or used to encode. Rationale: a line scan missed import aliases, line breaks and indirection through a variable (review round 1); the syntax tree sees them, and the guard is tested against each form.
+- D2: Canonical means the encoding's own output for the decoded bytes. Rationale: `Strict()` refuses nonzero padding bits but still skips CR and LF (review round 1).
 
 ## 6. Validation
 
@@ -81,16 +84,18 @@ A value written by another tool with nonzero padding bits is refused; ssh-keygen
 The guard and the respelled-signature case fail with the non-strict decoding and pass with it strict; the hostile-cursor test runs 200 times without a failure.
 
 ### Requirement trace
-- R1 [satisfied] test:TestEngineDecodesBase64Strictly
+- R1 [satisfied] test:TestEngineDecodesBase64Canonically, test:TestCanonicalBase64GuardFindsEveryForm
 - R2 [satisfied] test:TestHostileCursorsAreRefusedNotCoerced
 
 ### Execution log
 - 2026-12-01: with `generation_query.go` restored, the respelled signature is accepted and the guard names its three decodes; with the change both pass, and the hostile-cursor test passed 200 runs. 936 stored base64 values (signatures, public keys, seeds) in pose-dist and Harne8 are canonical.
 
+- 2026-12-01: review round 1 (Codex gpt-6.2-sol) requested changes: the line-based guard missed aliases, line breaks and indirection, and `Strict()` still skipped CR and LF. `DecodeCanonicalBase64` re-encodes and compares; every site uses it; the guard parses the module's production files and is tested against eight non-canonical forms and four allowed ones. With the helper reduced to `Strict()`, the two line-break cursor cases are accepted and the guard reports the reduced decode. The issuer pin error no longer echoes the submitted key. Reporting a malformed issuer key before the trust check is a follow-up.
+
 ## 7. Final Report
 
 ### Delivered scope
-Every base64 decoding in the engine is strict, guarded by a source test; the hostile-cursor test no longer passes or fails by chance.
+Every base64 decoding in the engine accepts only the canonical spelling, through one helper guarded by a syntax-tree test; the hostile-cursor test no longer passes or fails by chance.
 
 ### Files and modules changed
 `pose-mcp/internal/pose` (cursor, SSH signature, issuer key, review bundle, legacy ledger, action resolution, run provenance) and `pose-mcp/internal/cli/issuer.go`, with the guard and the cursor test.
@@ -102,3 +107,4 @@ Focused tests before and after the change, 200 runs of the cursor test, the stor
 None known.
 
 ### Follow-ups
+- [open] Decode and validate an issuer's public key once, before the trust check, so action claims and run proofs report a malformed key as malformed rather than untrusted (review round 1). (owner:@pose-maintainers crit:low review:2026-12-31)

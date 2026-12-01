@@ -3233,11 +3233,11 @@ func (s Store) VerifyReviewAttestationEnvelope(envelope ReviewAttestationEnvelop
 	if envelope.Subject != envelope.Attestation.BundleID || envelope.Issuer == "" || strings.ContainsAny(envelope.Issuer, "\r\n") {
 		return ReviewAttestation{}, fmt.Errorf("pose: review attestation envelope subject or issuer mismatch")
 	}
-	publicKey, err := base64.StdEncoding.Strict().DecodeString(envelope.PublicKey)
+	publicKey, err := DecodeCanonicalBase64(base64.StdEncoding, envelope.PublicKey)
 	if err != nil || len(publicKey) != ed25519.PublicKeySize {
 		return ReviewAttestation{}, fmt.Errorf("pose: invalid Ed25519 public key")
 	}
-	signature, err := base64.StdEncoding.Strict().DecodeString(envelope.Signature)
+	signature, err := DecodeCanonicalBase64(base64.StdEncoding, envelope.Signature)
 	if err != nil || len(signature) != ed25519.SignatureSize {
 		return ReviewAttestation{}, fmt.Errorf("pose: invalid Ed25519 signature")
 	}
@@ -4583,7 +4583,7 @@ func (s Store) verifiedAuthorityBlockers(bundle ReviewBundle, att ReviewAttestat
 // pin form the attestation trust list uses, so a grant follows the key rather
 // than the name: rotating a key revokes the grant until the new pin is added.
 func reviewIssuerHoldsGrant(grants []string, issuer, publicKey string) bool {
-	raw, err := base64.StdEncoding.Strict().DecodeString(publicKey)
+	raw, err := DecodeCanonicalBase64(base64.StdEncoding, publicKey)
 	if err != nil {
 		return false
 	}
