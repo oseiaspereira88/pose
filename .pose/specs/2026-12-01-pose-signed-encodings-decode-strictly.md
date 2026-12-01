@@ -108,6 +108,8 @@ The guard and the respelled-signature case fail with the non-strict decoding and
 
 - 2026-12-01: review round 7 (Codex gpt-6.2-sol) requested changes: the pin compared the function only, so an import-only change to the helper file passed. The whole file is now compared, imports included; a blank import and a renamed import are fixtures. The shadowing fixture is valid Go; `TestDecodeCanonicalBase64RefusesRespellings` covers padding-bit, CR/LF and padding respellings for both encodings the engine reads, which is the payload's path too (the cursor payload of the fixture leaves no padding bits); the guard comments describe the current boundary.
 
+- 2026-12-01: review round 8 (Codex gpt-6.2-sol) found no code defect; it requested changes because the validate tools cannot run in the read-only review sandbox (the sealed matrix of the subject passed) and listed low follow-ups. The Final Report's residual risks now name L1 and external non-canonical values; the other low findings are follow-ups.
+
 ## 7. Final Report
 
 ### Delivered scope
@@ -120,8 +122,9 @@ Every base64 decoding in the engine accepts only the canonical spelling, through
 Focused tests before and after the change, 200 runs of the cursor test, the stored-value scan; the full matrix runs in the review round.
 
 ### Residual risks
-None known.
+L1: the source guard is syntactic and recognizes a closed list of forms; the runtime guarantee is the helper's re-encoding comparison. A base64 value another tool writes with nonzero padding bits, or wrapped over lines outside an SSH armor, is now refused; ssh-keygen and the engine write canonical values, and the 936 stored values scanned are canonical.
 
 ### Follow-ups
 - [open] Decode and validate an issuer's public key once, before the trust check, so action claims and run proofs report a malformed key as malformed rather than untrusted (review round 1). (owner:@pose-maintainers crit:low review:2026-12-31)
 - [open] Bound and escape the issuer name the action claim trust diagnostic prints (review round 2). (owner:@pose-maintainers crit:low review:2026-12-31)
+- [open] Add a cursor test whose payload length leaves padding bits, and give the renamed-import pin fixture only the import change (review round 8). (owner:@pose-maintainers crit:low review:2026-12-31)
