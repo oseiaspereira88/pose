@@ -1941,6 +1941,9 @@ func evaluateReviewToolCoverageIn(files Files, root string, planTools []ReviewPl
 		switch disposition.Disposition {
 		case "passed", "failed":
 			message := reviewToolEvidenceBlocker(tool, disposition, sealed)
+			if message == "" {
+				message = reviewValidateOutcomeBlocker(tool, disposition, sealed)
+			}
 			if message != "" {
 				if tool.Requiredness == "required" {
 					blockers = append(blockers, message)
@@ -2038,6 +2041,29 @@ func reviewToolEvidenceBlocker(tool ReviewPlanTool, disposition ReviewToolDispos
 	// tool was planned to check.
 	if tool.Component != "" && !moduleMatchesTarget(evidence.Module, tool.Component) {
 		return "review tool " + label + " cites evidence from " + evidenceModuleLabel(evidence) + ": " + disposition.Evidence
+	}
+	return ""
+}
+
+// reviewValidateOutcomeBlocker reports a `validate` disposition that
+// contradicts the sealed result it cites: the matrix ran on the sealed
+// subject, and a review that cannot run it does not overturn it (spec
+// pose-review-validate-answered-by-sealed-results R2).
+func reviewValidateOutcomeBlocker(tool ReviewPlanTool, disposition ReviewToolDisposition, sealed map[string]ReviewBundleEvidence) string {
+	if tool.ID != "validate" || sealed == nil {
+		return ""
+	}
+	evidence, present := sealed[disposition.Evidence]
+	if !present {
+		return ""
+	}
+	passing := evidence.Outcome == "pass" || evidence.Outcome == "passed"
+	label := reviewToolLabel(tool.ID, tool.Component)
+	if disposition.Disposition == "passed" && !passing {
+		return "review tool " + label + " is passed citing a sealed result whose outcome is " + evidence.Outcome
+	}
+	if disposition.Disposition == "failed" && passing {
+		return "review tool " + label + " is failed citing a sealed result that passed; the validation result is the sealed one"
 	}
 	return ""
 }

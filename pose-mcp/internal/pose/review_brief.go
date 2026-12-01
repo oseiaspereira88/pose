@@ -27,7 +27,7 @@ const (
 )
 
 var reviewBriefTemplates = map[string]string{
-	ReviewBriefKindReview:       reviewBriefTemplateAcceptedLimits,
+	ReviewBriefKindReview:       reviewBriefTemplateSealedValidation,
 	ReviewBriefKindAdjudication: adjudicationBriefTemplateTyped,
 	ReviewBriefKindSmoke:        smokeBriefTemplateTyped,
 }
@@ -83,10 +83,15 @@ const (
 	// boundary that every command the reviewer starts ends before it does
 	// (spec pose-review-run-reaps-lingering-reviewer-processes R3).
 	reviewBriefTemplateFinishCommands = "review-brief/10"
-	// reviewBriefTemplateAcceptedLimits is the current template: /10 plus the
+	// reviewBriefTemplateAcceptedLimits was the current template: /10 plus the
 	// accepted limits the bundle sealed and how a finding inside one is
 	// classified (spec pose-review-declared-threat-model R2).
 	reviewBriefTemplateAcceptedLimits = "review-brief/11"
+	// reviewBriefTemplateSealedValidation is the current template: /11 plus
+	// that a `validate` tool is answered by the sealed validation result of
+	// its component and is not run in the review, whose sandbox cannot run the
+	// matrix (spec pose-review-validate-answered-by-sealed-results).
+	reviewBriefTemplateSealedValidation = "review-brief/12"
 	// reviewBriefTemplateConclusions asked for the typed conclusion and stated its rules,
 	// without the identifiers of the findings of earlier rounds.
 	// reviewBriefTemplateConclusions (/4) asked for the typed conclusion and stated the rules
@@ -117,7 +122,12 @@ func reviewBriefFromEngineTools(template string) bool {
 
 // reviewBriefFromFinishCommands reports /10 and the templates that keep its text.
 func reviewBriefFromFinishCommands(template string) bool {
-	return template == reviewBriefTemplateFinishCommands || template == reviewBriefTemplateAcceptedLimits
+	return template == reviewBriefTemplateFinishCommands || reviewBriefFromAcceptedLimits(template)
+}
+
+// reviewBriefFromAcceptedLimits reports /11 and the templates that keep its text.
+func reviewBriefFromAcceptedLimits(template string) bool {
+	return template == reviewBriefTemplateAcceptedLimits || template == reviewBriefTemplateSealedValidation
 }
 
 // reviewBriefAsksConclusion reports a template that asks for the typed conclusion.
@@ -147,10 +157,16 @@ func briefRulesText(template string, bundle ReviewBundle) string {
 	if reviewBriefFromAllNotApplicable(template) {
 		text += " (l) a draft that dispenses with every required criterion as `not-applicable` is refused: a scope whose whole plan is inapplicable is not reviewed by it;"
 	}
-	if template == reviewBriefTemplateAcceptedLimits {
+	if reviewBriefFromAcceptedLimits(template) {
 		// The exception to (i) for a finding inside a declared limit, which
 		// the engine applies (review round 8, N3).
 		text += " (m) the one exception to (i): a follow-up whose `limit` names an accepted limit listed above is recorded within that limit, needs no `action`, `owner` or `review_by` and does not block an approval whatever its severity; its limit must be listed and its `summary` says why it falls inside;"
+	}
+	if template == reviewBriefTemplateSealedValidation {
+		// The sandbox of a review cannot run the matrix (no writable build
+		// cache, no loopback listener, no network); the matrix ran on the
+		// sealed subject (spec pose-review-validate-answered-by-sealed-results).
+		text += " (n) a `validate` tool is answered by the sealed validation result of its component, listed under Sealed evidence: do not run `pose validate` in this review; dispose the tool `passed` citing a passing sealed result, or `failed` citing a failing one, and POSE refuses a disposition that contradicts the result it cites; that this review cannot run the matrix is not a finding;"
 	}
 	return text + " (j) the `evidence` of a `passed` criterion is of a class the criterion asks for and, when the criterion or tool belongs to a component, of that component (the Sealed evidence list names the module of each ref); (k) the `basis` of a mapping is a requirement or decision id of the scope's spec, such as R1 or D1."
 }
@@ -165,7 +181,7 @@ func reviewBriefStatesRules(template string) bool {
 // briefed with before the current one, newest first; a run briefed with one
 // is re-rendered with it to verify and to continue (the brief a run was sent
 // never changes under it).
-var reviewBriefEarlierTemplates = []string{reviewBriefTemplateFinishCommands, reviewBriefTemplateEngineTools, reviewBriefTemplateDraftCheck, reviewBriefTemplateAllNotApplicable, reviewBriefTemplateRiskRules, reviewBriefTemplateRoundIDs, reviewBriefTemplateConclusions, reviewBriefTemplateTypedConclusion, reviewBriefTemplateRounds, reviewBriefTemplateFirst}
+var reviewBriefEarlierTemplates = []string{reviewBriefTemplateAcceptedLimits, reviewBriefTemplateFinishCommands, reviewBriefTemplateEngineTools, reviewBriefTemplateDraftCheck, reviewBriefTemplateAllNotApplicable, reviewBriefTemplateRiskRules, reviewBriefTemplateRoundIDs, reviewBriefTemplateConclusions, reviewBriefTemplateTypedConclusion, reviewBriefTemplateRounds, reviewBriefTemplateFirst}
 
 // briefEarlierTemplates are, per kind, the templates a run may have been
 // briefed with before the current one, newest first.
@@ -472,7 +488,11 @@ func renderReviewBriefBody(bundle ReviewBundle, kind, template, notes string, sm
 			if reviewBriefStatesRules(template) && len(t.EvidenceClasses) > 0 {
 				classes = "; evidence classes: " + strings.Join(t.EvidenceClasses, ", ")
 			}
-			line("- %s%s (%s%s): `%s`", t.ID, component, t.Requiredness, classes, strings.Join(t.Args, " "))
+			answered := ""
+			if template == reviewBriefTemplateSealedValidation && t.ID == "validate" {
+				answered = "; answered by the sealed validation result of its component, not run here"
+			}
+			line("- %s%s (%s%s%s): `%s`", t.ID, component, t.Requiredness, classes, answered, strings.Join(t.Args, " "))
 		}
 		line("")
 	}
@@ -494,7 +514,7 @@ func renderReviewBriefBody(bundle ReviewBundle, kind, template, notes string, sm
 		line("")
 	}
 
-	if template == reviewBriefTemplateAcceptedLimits {
+	if reviewBriefFromAcceptedLimits(template) {
 		line("## Accepted limits")
 		line("")
 		if len(plan.AcceptedLimits) == 0 {
@@ -581,13 +601,13 @@ func renderReviewBriefBody(bundle ReviewBundle, kind, template, notes string, sm
 	}
 	if round != nil {
 		limitField := ""
-		if template == reviewBriefTemplateAcceptedLimits {
+		if reviewBriefFromAcceptedLimits(template) {
 			limitField = ", and `limit` when it falls inside an accepted limit"
 		}
 		line("%d. At the end, the draft POSE reads: one fenced block opened with ```pose-draft holding a JSON object with `schema` %q, `decision` (the decision above), `findings` (each with `id`, `severity` high|medium|low, `disposition` blocker|follow-up, `file`, `line` and `summary`%s)%s. Everything outside the block is yours and is not read.", next, ReviewDraftSchema, limitField, roundFields(*round, template))
 		if conclusion {
 			text := fmt.Sprintf("%d. In the same block, the conclusion POSE records as the attestation: `criteria` (one entry per criterion above, each with `id`, `disposition` passed|finding|not-applicable, `evidence` as `<class>:<ref>` — a class the criterion asks for when it names one — and `rationale` for not-applicable), and `tools` (one entry per tool above, each with `id`, `component` when it has one, `disposition`, `evidence` and `rationale`). A follow-up finding that should be accepted as a risk carries `action`, `owner` and `review_by`; any other finding stays open. A criterion or tool you do not answer is not answered for you.", next+1)
-			if template == reviewBriefTemplateAcceptedLimits {
+			if reviewBriefFromAcceptedLimits(template) {
 				// A follow-up within a sealed limit is not open (review round 9, N6).
 				text = strings.Replace(text, "; any other finding stays open.", "; a follow-up whose `limit` names an accepted limit above is recorded within that limit; any other finding stays open.", 1)
 			}
