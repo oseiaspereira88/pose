@@ -1,0 +1,142 @@
+{
+  "safety": {
+    "schema_version": 1,
+    "profile": "legacy-trusted",
+    "platform": "linux/amd64",
+    "capabilities": {
+      "automatic-expiry": "unavailable",
+      "bounded-capture": "available",
+      "cpu-limit": "unavailable",
+      "credential-filesystem-isolation": "unavailable",
+      "environment-allowlist": "available",
+      "escaped-descendant-termination": "environment-marked",
+      "filesystem-isolation": "unavailable",
+      "memory-limit": "unavailable",
+      "network-isolation": "unavailable",
+      "origin-isolation": "unavailable",
+      "parent-termination": "available",
+      "process-group-termination": "available",
+      "shared-git-isolation": "unavailable"
+    },
+    "limitations": [
+      "trusted local executable required; worktree is not a sandbox",
+      "outside writes, transient writes, shared Git and credential files are not isolated",
+      "no memory/CPU quota; the review run shim ends every process left in the run's subtree, including one in its own session",
+      "cleanup filesystem calls remain subject to operating-system I/O latency",
+      "legacy compatibility: HOME retained; other ambient credentials excluded"
+    ],
+    "stream_bytes": 8388608,
+    "output_bytes": 65536,
+    "retained_bytes": 16777216,
+    "timeout_ms": 3600000,
+    "max_runs_per_bundle": 3,
+    "retention": "retain-evidence; ttl=0; no automatic deletion",
+    "capture_complete": true,
+    "runtime_id": "pose-review-run-6de3582168",
+    "operation": {
+      "schema_version": 1,
+      "operation": "review.dispatch.cleanup",
+      "scope": "spec:pose-review-validate-answered-by-sealed-results",
+      "outcome": "completed",
+      "steps_run": [
+        {
+          "id": "cleanup",
+          "result": "done"
+        }
+      ],
+      "effects": [],
+      "resumable": false
+    }
+  },
+  "provenance": {
+    "execution_state": "started",
+    "planned_wire_digest": "sha256:93cc0e9c662d21130f3fe3a00433fa9d6fb8d012b68c41896732753fb6f06dac",
+    "wire_bytes": 28645,
+    "wire_complete": true,
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "audience": "proj.pose-dist",
+    "worktree_digest": "sha256:092ca52378c4c0d0f2b627da8d5031dbb854563bd4b9f2474458710c62a14816",
+    "trust": "executor-attested",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5"
+    },
+    "reviewer": {
+      "principal": "agent:openai/gpt-6-luna",
+      "vendor": "openai",
+      "model": "gpt-6.2-sol"
+    },
+    "config_digest": "sha256:1048f1cff8c6f1a46316348a16f445740ebbde5ae2ca061aa799f6f5b9f8c670",
+    "command_template_digest": "sha256:a8b3a8b1d0a865c41c8b8f4b9df547d110380f68ed2805340cad99431fd4a541",
+    "argv_digest": "sha256:fd4090e9c3ca177040ce9249c666ccde2d120596b08c09772446e45997e96804",
+    "executable_digest": "sha256:0e0c66f50074965a40cbd12f625b0a35963baf41bbd8c201a93e32fddbe2e073",
+    "template_version": "review-brief/12",
+    "wire_digest": "sha256:93cc0e9c662d21130f3fe3a00433fa9d6fb8d012b68c41896732753fb6f06dac",
+    "notes_digest": "sha256:669eb9ead8e1a426055980f38c3b52acd58de36d2290d6d063c9a097251b6ca5",
+    "raw_transcript_digest": "sha256:c4b41455904964ed0e240066921da3eb57186b8ebf61c32351a17785588e2913",
+    "raw_output_digest": "sha256:c3e78a8b718d5d50748248d1a606c94b8899d5905ccd5427abf405010701ae43",
+    "output_source": "file",
+    "output_complete": true
+  },
+  "session_digest": "sha256:b3cc02b58ee52c8a948b5fff84f30c810a6511be5aff45ea73623a11cab6a479",
+  "tree_digest": "sha256:d0834f1995f42e9ee72a154fdef142419c773e97299804c0f7f98c6ce9f94505",
+  "brief_notes": "This review's brief is `review-brief/12`, the template this spec introduces: answer every `validate` tool with the sealed validation result of its component, as rule (n) says; do not run `pose validate` or a `go test` that builds packages (the read-only sandbox cannot). Keep test runs focused and let every command you start finish before you end.\n\nReport every finding you see in this round, not only the first blocking one, and classify each as a blocker or a follow-up. A low finding classified as a follow-up does not block an approval.\n\nImplementer notes (Claude Opus 5.5, the lead). Use them as context only; the judgment is yours.\n\nScope: spec `pose-review-validate-answered-by-sealed-results` (R1-R3, D1-D2). The review sandbox cannot run the matrix (read-only, no writable Go cache, no loopback or Unix listeners, no network), and reviewers requested changes after their rerun failed although the sealed matrix passed. `review-brief/12` (`review_brief.go`) marks each `validate` tool \"answered by the sealed validation result of its component, not run here\" and adds rule (n); `/11` is kept as an earlier template and renders byte for byte (golden digests). `reviewValidateOutcomeBlocker` (`review_closeout.go`) refuses a `validate` disposition that contradicts the outcome of the sealed evidence it cites (`passed` citing a non-passing result, `failed` citing a passing one); other tools keep their rules. The rule keys on the tool id, so no plan digest moves (D1). Tests: `TestValidateDispositionFollowsTheSealedResultItCites` (fails with the call removed), `TestTheBriefAnswersValidateWithTheSealedResult`. Manual in both locales.\n",
+  "ledger_version": 1,
+  "attempt_id": "rat-6de3582168baa4eff25f3599b1fc840ac9e40baeab0b959c4773574032704123",
+  "schema_version": 1,
+  "run_id": "rrn-211ed9962b0c8786",
+  "scope": "spec:pose-review-validate-answered-by-sealed-results",
+  "bundle_id": "rvb-e3027bc66e0f08d6",
+  "bundle_digest": "sha256:e3027bc66e0f08d6eeb127700e590b9c41d0e7c6d3c714c38a501225bcfe141f",
+  "sealed_commit": "30a48802d2f87659fe6c41a596d3023afa22cda8",
+  "kind": "review",
+  "brief_digest": "sha256:3c8d27357b7b299d78055241826a8fb5563244b1896eaa854beb5420a89bd490",
+  "adapter": "sol-medium",
+  "vendor": "openai",
+  "model": "gpt-6.2-sol",
+  "started_at": "2026-12-01T20:51:57.956562005Z",
+  "ended_at": "2026-12-01T20:58:16.692622437Z",
+  "exit_code": 0,
+  "status": "completed",
+  "transcript_digest": "sha256:3265b96817cec09a5c20dd8a73f445f3b58ceed51a6439c48ba17972628edc25",
+  "transcript_path": ".pose/review-runs/rrn-211ed9962b0c8786.transcript",
+  "output": "decision: changes-requested\n\nA changes-requested draft can still record the contradiction R2 was meant to prevent. The bundle also drops the failing results that reviewers are instructed to cite.\n\n### Findings\n\n1. **Medium · blocker** — A changes-requested conclusion skips the new outcome check. The read-only `review draft-check` accepted `validate [pose-mcp]` marked `failed` while citing the passing `unit:pose-mcp/go/test` result. Enforce outcome consistency for both decisions in the checker and the writer. [review_bundle.go](/var/tmp/pose-work-go/pose-review-run-6de3582168/worktree/pose-mcp/internal/pose/review_bundle.go:3178) · [review_draft_check.go](/var/tmp/pose-work-go/pose-review-run-6de3582168/worktree/pose-mcp/internal/pose/review_draft_check.go:128)\n2. **Medium · blocker** — Bundle construction discards every failed matrix result. A mixed matrix can expose passing checks while omitting a required failure, so the reviewer cannot cite that failure as rule (n) instructs. Preserve failing outcomes for review and keep them ineligible as passing evidence. [review_bundle.go](/var/tmp/pose-work-go/pose-review-run-6de3582168/worktree/pose-mcp/internal/pose/review_bundle.go:1663)\n3. **Medium · blocker** — A custom plan can have a `validate` tool with no evidence classes. That path accepts a `command:` reference, and the outcome guard returns success when the reference is absent from the seal. Require sealed validation evidence even when the plan leaves the class list empty. [review_closeout.go](/var/tmp/pose-work-go/pose-review-run-6de3582168/worktree/pose-mcp/internal/pose/review_closeout.go:2025)\n4. **Low · follow-up** — The brief still says to run each displayed command, including `pose validate`, and rule (g) still says required tools must be run. Rule (n) gives the opposite instruction. Qualify both generic instructions and identify the existing exceptions for an absent producer or unmet delivery precondition. [review_brief.go](/var/tmp/pose-work-go/pose-review-run-6de3582168/worktree/pose-mcp/internal/pose/review_brief.go:477)\n\n### Criteria\n\n| Criterion | Result | Evidence |\n|---|---|---|\n| assumption-integrity | Failed | Finding 2. The producer filters failing outcomes. The recorded unit run predates the sealed head, but I verified the intervening commits leave the code and manuals identical. |\n| backend-concurrency | Passed | The operation-local evidence lookup adds no shared state or processes. Sealed `unit:pose-mcp/go/test` includes concurrent conclusion coverage. |\n| backend-contracts | Passed | The CLI and MCP shapes are preserved. The spec declares the new disposition semantics. Sealed `integration:pose-mcp/go/mcp-review-attest-integration`. |\n| backend-input-errors | Failed | Findings 1 and 3. The writer skips outcome validation for a negative decision, and a plan without evidence classes can accept an unsealed reference. |\n| backend-integration-impact | Failed | Finding 2. The bundle producer removes outcomes the conclusion consumer expects. |\n| backend-observability | Passed | The guard reports the tool, component and outcome where it runs. Sealed `unit:pose-mcp/go/test`. |\n| compatibility | Passed | The prior brief bytes are covered by the retained goldens and no plan fields were added. Sealed `integration:pose-mcp/go/review-brief-templates-are-immutable-integration`. |\n| correctness | Failed | Finding 1. The contradiction passed the draft checker. |\n| design-causality | Passed | D1 and D2 reuse the tool ID and existing outcome field, preserving the plan digest. `assess design` found no structural deltas. |\n| documentation | Failed | Findings 2 and 4. Both locales and scaffold copies describe a failing result the producer never seals, and the brief gives conflicting commands. |\n| operability | Failed | Findings 1 and 4. The draft checker accepts the contradiction and the brief still directs a matrix rerun. |\n| requirements | Failed | Findings 1 and 2. R2 is incomplete in the production conclusion and evidence paths. |\n| scope | Passed | I matched the ten sealed source paths to the spec and the `assess design` subject. |\n| security | Failed | Finding 3. The path without evidence classes lets a reviewer-supplied command reference stand in for sealed evidence. |\n| solution-proportionality | Passed | Wording alone cannot enforce R2. Reusing the shared guard and evidence records is sufficient as long as `validate` has one producer and consistent semantics across plans. |\n\nThe strict artifact and surface checks passed for bundle `rvb-e3027bc66e0f08d6` against plan `sha256:4ad7213fe74b06319da187e8a659a7a4c7bddf7ded3536ba3e8df9e799133785`. I applied the POSE review workflow and the Go backend, security, documentation and delivery-evidence rules. The sealed matrix answered both validation tools. The integration assessment reported three HTTP consumer gaps outside the diff, and the debt scan returned incomplete coverage for two unrelated specs. Recurrence check flagged no keys.\n\n```pose-draft\n{\n  \"schema\": \"pose.review.draft/v1\",\n  \"decision\": \"changes-requested\",\n  \"findings\": [\n    {\"id\":\"validate-rejection-bypasses-outcome-check\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/pose/review_bundle.go\",\"line\":3178,\"summary\":\"A changes-requested conclusion bypasses the validate outcome guard and can be recorded with failed citing a passing sealed result. Draft-check also skips the guard at review_draft_check.go:128 and accepted this contradiction. Apply the outcome guard to both decisions in draft-check and attestation admission.\"},\n    {\"id\":\"failed-validation-results-excluded\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/pose/review_bundle.go\",\"line\":1663,\"summary\":\"Bundle construction discards every failed matrix result. A mixed matrix can therefore expose a passing check while omitting a current required failure, and a reviewer cannot cite that failure as rule (n) instructs. Cover the production evidence path and preserve failing outcomes without letting them qualify as passing evidence.\"},\n    {\"id\":\"validate-without-classes-accepts-command\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/pose/review_closeout.go\",\"line\":2025,\"summary\":\"When a custom review plan supplies no evidence classes for validate, generic evidence validation accepts a command reference and the new guard returns success for the missing sealed entry. The tool can be marked passed without sealed component evidence. Require sealed validation evidence for validate independently of optional class restrictions.\"},\n    {\"id\":\"brief-commands-conflict\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/pose/review_brief.go\",\"line\":477,\"summary\":\"The /12 brief still orders reviewers to run each displayed command, displays pose validate, and repeats in rule (g) that required tools must be run. That leaves the instruction that caused unnecessary matrix reruns alongside rule (n). Qualify both generic instructions for /12 and explain how to answer validate when its plan declares no producer or its delivery precondition is unmet.\"}\n  ],\n  \"criteria\": [\n    {\"id\":\"assumption-integrity\",\"disposition\":\"finding\",\"evidence\":\"failed-validation-results-excluded\"},\n    {\"id\":\"backend-concurrency\",\"disposition\":\"passed\",\"evidence\":\"unit:pose-mcp/go/test\",\"rationale\":\"The outcome lookup is synchronous over the operation-local map built at review_bundle.go:4054. It adds no concurrent work or lifecycle state. The sealed unit suite includes TestConcludeReviewRunConcurrently.\"},\n    {\"id\":\"backend-contracts\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/mcp-review-attest-integration\",\"rationale\":\"No CLI arguments, MCP schema or persisted fields change. The spec explicitly changes validate disposition semantics.\"},\n    {\"id\":\"backend-input-errors\",\"disposition\":\"finding\",\"evidence\":\"validate-rejection-bypasses-outcome-check\"},\n    {\"id\":\"backend-integration-impact\",\"disposition\":\"finding\",\"evidence\":\"failed-validation-results-excluded\"},\n    {\"id\":\"backend-observability\",\"disposition\":\"passed\",\"evidence\":\"unit:pose-mcp/go/test\",\"rationale\":\"The outcome rejection names the tool, component and outcome in returned context at review_closeout.go:2061–2066 and adds no logs. This checks diagnostic content where the guard is invoked.\"},\n    {\"id\":\"compatibility\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/review-brief-templates-are-immutable-integration\",\"rationale\":\"I examined template dispatch, the earlier-template list and the golden digest for /11. Earlier briefs keep their bytes and the plan schema and digest inputs are unchanged.\"},\n    {\"id\":\"correctness\",\"disposition\":\"finding\",\"evidence\":\"validate-rejection-bypasses-outcome-check\"},\n    {\"id\":\"design-causality\",\"disposition\":\"passed\",\"evidence\":\"structure:design-05de72e2982e25fb\",\"rationale\":\"D1 and D2 reuse the existing validate identity and the outcome already present in an evidence entry. This addresses the spec's reported sandbox-rerun problem without perturbing plan digests. Design assessment found no structural deltas. The producer and admission gaps are reported separately.\"},\n    {\"id\":\"documentation\",\"disposition\":\"finding\",\"evidence\":\"brief-commands-conflict\"},\n    {\"id\":\"operability\",\"disposition\":\"finding\",\"evidence\":\"brief-commands-conflict\"},\n    {\"id\":\"requirements\",\"disposition\":\"finding\",\"evidence\":\"validate-rejection-bypasses-outcome-check\"},\n    {\"id\":\"scope\",\"disposition\":\"passed\",\"evidence\":\"structure:design-05de72e2982e25fb\",\"rationale\":\"I compared all ten sealed paths with the artifact declarations and the design subject. The source and manuals are within the approved scope.\"},\n    {\"id\":\"security\",\"disposition\":\"finding\",\"evidence\":\"validate-without-classes-accepts-command\"},\n    {\"id\":\"solution-proportionality\",\"disposition\":\"passed\",\"evidence\":\"structure:design-05de72e2982e25fb\",\"rationale\":\"I compared the tool-ID and outcome guard with a wording-only change. Wording alone cannot enforce the result. Extending the shared guard and making the existing producer results available is sufficient. A new plan field or a writable reviewer sandbox would add scope. The tool-ID approach would cease to fit if validate acquired another producer or different semantics per plan.\"}\n  ],\n  \"tools\": [\n    {\"id\":\"artifact-check\",\"disposition\":\"passed\",\"evidence\":\"command:\\\"$POSE_REVIEW_CLI\\\" artifact-check --spec pose-review-validate-answered-by-sealed-results --strict\",\"rationale\":\"Reconciled the ten declared paths. The command also reported repository-wide orphan warnings.\"},\n    {\"id\":\"assess-design\",\"disposition\":\"passed\",\"evidence\":\"structure:design-05de72e2982e25fb\",\"rationale\":\"The observed design assessment matched the sealed input digest and reported no structural deltas.\"},\n    {\"id\":\"assess-discover\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"command:\\\"$POSE_REVIEW_CLI\\\" assess discover --no-persist --component pose-mcp\",\"rationale\":\"Discovered the single Go component without persisting an assessment.\"},\n    {\"id\":\"assess-integrate\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/review-approval-domain-preflight-integration\",\"rationale\":\"The read-only assessment evaluated 70 contracts and reported three HTTP consumer gaps outside the change. The sealed integration ref separately covers review admission.\"},\n    {\"id\":\"assess-tech-debt\",\"disposition\":\"failed\",\"evidence\":\"command:\\\"$POSE_REVIEW_CLI\\\" assess tech-debt --no-persist\",\"rationale\":\"The command exited zero but reported incomplete coverage because it could not read two unrelated spec files.\"},\n    {\"id\":\"closeout-check\",\"disposition\":\"deferred\",\"rationale\":\"Requires the recorded review conclusion.\"},\n    {\"id\":\"review-check\",\"disposition\":\"deferred\",\"rationale\":\"Requires the recorded review conclusion.\"},\n    {\"id\":\"suggest-review\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"command:\\\"$POSE_REVIEW_CLI\\\" suggest review --path pose-mcp\",\"rationale\":\"Resolved the Go backend review workflow and applicable rules.\"},\n    {\"id\":\"surface-check\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/spec-surface-integration\",\"rationale\":\"The strict command exited zero with one target and zero findings. The sealed integration ref covers the surface gate.\"},\n    {\"id\":\"validate\",\"disposition\":\"passed\",\"evidence\":\"unit:pose-mcp/go/test\",\"rationale\":\"The only in-scope component is pose-mcp. Its sealed unit check passed.\"},\n    {\"id\":\"validate\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"unit:pose-mcp/go/test\",\"rationale\":\"The sealed unit check for pose-mcp passed.\"}\n  ]\n}\n```",
+  "policy_digest": "sha256:46d28a90c7f3123c5fe48be695ffb2194bea26ee43a9308ff5d07874ac30a3b3",
+  "label": "sval-review-r1",
+  "purpose": "review",
+  "env_removed": [
+    "CLAUDECODE",
+    "CLAUDE_CODE_BRIDGE_SESSION_ID",
+    "CLAUDE_CODE_CHILD_SESSION",
+    "CLAUDE_CODE_ENTRYPOINT",
+    "CLAUDE_CODE_EXECPATH",
+    "CLAUDE_CODE_MESSAGING_SOCKET",
+    "CLAUDE_CODE_MESSAGING_TOKEN",
+    "CLAUDE_CODE_SESSION_ATTENDED",
+    "CLAUDE_CODE_SESSION_ID",
+    "CLAUDE_EFFORT",
+    "CLAUDE_PID"
+  ],
+  "events": "codex-jsonl",
+  "events_digest": "sha256:cf032e051b045ad42a4179be0f58e62211ae8437e3ae52e66a67271374d560d2",
+  "routing": {
+    "requested": "sol-medium",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5",
+      "execution_digest": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+      "source": "declared"
+    },
+    "implementation_from": "bundle",
+    "step": "explicit"
+  },
+  "independence_achieved": "different-vendor",
+  "round": 1,
+  "brief_round": {
+    "number": 1
+  }
+}
