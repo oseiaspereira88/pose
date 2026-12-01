@@ -79,7 +79,7 @@ A value written by another tool with nonzero padding bits, or wrapped over lines
 
 ## 5. Decisions
 - D1: The guard parses every production Go file of the module and allows the base64 package only as an encoding passed to `DecodeCanonicalBase64` or used to encode. Rationale: a line scan missed import aliases, line breaks and indirection through a variable (review round 1); the syntax tree sees them, and the guard is tested against each form.
-- D3: The helper file is pinned: it must hold its imports and exactly the reviewed `DecodeCanonicalBase64`, compared as printed source, and any change fails the guard until reviewed with it. Everywhere else the guard refuses a dot import of `encoding/base64`; accepts as the helper only package pose's `DecodeCanonicalBase64` (bare name only in `internal/pose`, an import of the pose package elsewhere); refuses any `DecodeString` or `AppendDecode` on a receiver that is not another imported package, and a `Decode` on a receiver that names the base64 package or is a variable or parameter declared with it (bound by object, not by name); allows the `Encoding` type only in a type position; and allows an encoding passed to `base64.NewEncoder`, parentheses included (review rounds 2 to 6). Rationale: pinning ends the search for decode variants inside the helper, where a pattern-based exemption kept admitting one more.
+- D3: The helper file is pinned: the whole file printed without comments (package clause, import paths and names, and `DecodeCanonicalBase64`) must equal the reviewed text, and any change fails the guard until reviewed with it. Everywhere else the guard refuses a dot import of `encoding/base64`; accepts as the helper only package pose's `DecodeCanonicalBase64` (bare name only in `internal/pose`, an import of the pose package elsewhere); refuses any `DecodeString` or `AppendDecode` on a receiver that is not another imported package, and a `Decode` on a receiver that names the base64 package or is a variable or parameter declared with it (bound by object, not by name); allows the `Encoding` type only in a type position; and allows an encoding passed to `base64.NewEncoder`, parentheses included (review rounds 2 to 6). Rationale: pinning ends the search for decode variants inside the helper, where a pattern-based exemption kept admitting one more.
 - D2: Canonical means the encoding's own output for the decoded bytes. Rationale: `Strict()` refuses nonzero padding bits but still skips CR and LF (review round 1).
 
 ## 6. Validation
@@ -89,7 +89,7 @@ The guard and the respelled-signature case fail with the non-strict decoding and
 
 ### Requirement trace
 - R1 [satisfied] test:TestEngineDecodesBase64Canonically, test:TestCanonicalBase64GuardFindsEveryForm, test:TestCanonicalHelperFileIsPinned
-- R2 [satisfied] test:TestHostileCursorsAreRefusedNotCoerced
+- R2 [satisfied] test:TestHostileCursorsAreRefusedNotCoerced, test:TestDecodeCanonicalBase64RefusesRespellings
 
 ### Execution log
 - 2026-12-01: with `generation_query.go` restored, the respelled signature is accepted and the guard names its three decodes; with the change both pass, and the hostile-cursor test passed 200 runs. 936 stored base64 values (signatures, public keys, seeds) in pose-dist and Harne8 are canonical.
@@ -105,6 +105,8 @@ The guard and the respelled-signature case fail with the non-strict decoding and
 - 2026-12-01: review round 5 (Codex gpt-6.2-sol) requested changes: the helper exemption did not check its receiver or that the helper is the top-level function, and a `Decode` through a conversion to the base64 type was not seen. Both are now checked; the method-expression fixtures no longer pass for an unrelated reason; the helper comment separates what strict decoding refuses from what it skips. Run against the round 5 guard, a method named like the helper, a conversion and another receiver in the helper are not reported; with this change they are. L1 now lists the recognized forms.
 
 - 2026-12-01: review round 6 (Codex gpt-6.2-sol) requested changes: inside the helper, a shadowing local of the parameter's name and a direct `Decode` on the parameter passed the exemption. The exemption is replaced by pinning the helper's text (D3, `TestCanonicalHelperFileIsPinned`: a shadowed receiver, a direct decode, a second function and an extra variable fail; the file as written passes). Outside the helper a `Decode` on a variable or parameter declared with the base64 type is refused, bound by object; run against the round 6 guard, the parameter and variable cases are not reported. The helper comment states the guard's boundary.
+
+- 2026-12-01: review round 7 (Codex gpt-6.2-sol) requested changes: the pin compared the function only, so an import-only change to the helper file passed. The whole file is now compared, imports included; a blank import and a renamed import are fixtures. The shadowing fixture is valid Go; `TestDecodeCanonicalBase64RefusesRespellings` covers padding-bit, CR/LF and padding respellings for both encodings the engine reads, which is the payload's path too (the cursor payload of the fixture leaves no padding bits); the guard comments describe the current boundary.
 
 ## 7. Final Report
 

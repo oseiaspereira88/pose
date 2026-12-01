@@ -1,6 +1,7 @@
 package pose
 
 import (
+	"encoding/base64"
 	"fmt"
 	"go/ast"
 	"go/parser"
@@ -21,10 +22,12 @@ import (
 //     encoding passed to DecodeCanonicalBase64 or to base64.NewEncoder, an
 //     encoding used to encode, or a type; a dot import is refused;
 //   - a DecodeString or AppendDecode call whose receiver is not another
-//     imported package is refused, except the helper's own decode inside the
-//     DecodeCanonicalBase64 function of internal/pose/canonical_base64.go;
+//     imported package is refused, and so is a Decode whose receiver names
+//     the base64 package or is a variable or parameter declared with it;
 //   - the helper is package pose's: by its bare name only in internal/pose,
-//     through an import of that package elsewhere.
+//     through an import of that package elsewhere;
+//   - the helper's own file is not scanned: it is pinned, imports included,
+//     to the reviewed source (checkCanonicalHelperFile).
 var base64Encodings = map[string]bool{"StdEncoding": true, "URLEncoding": true, "RawStdEncoding": true, "RawURLEncoding": true}
 var base64EncodeMethods = map[string]bool{"EncodeToString": true, "Encode": true, "EncodedLen": true, "AppendEncode": true}
 var base64AllowedNames = map[string]bool{"NewEncoder": true, "CorruptInputError": true, "StdPadding": true, "NoPadding": true}
@@ -117,8 +120,6 @@ func nonCanonicalBase64Uses(fset *token.FileSet, file *ast.File, rel string) []s
 		return ok && id.Obj != nil && typed[id.Obj]
 	}
 	var stack []ast.Node
-	// helperParam names the first parameter of the top-level, receiverless
-	// DecodeCanonicalBase64 function that encloses the current node, or "".
 	parentOf := func(depth int) ast.Node {
 		for i := len(stack) - 1; i >= 0; i-- {
 			if _, ok := stack[i].(*ast.ParenExpr); ok {
@@ -203,11 +204,19 @@ func nonCanonicalBase64Uses(fset *token.FileSet, file *ast.File, rel string) []s
 	return found
 }
 
-// canonicalHelperSource is DecodeCanonicalBase64 as reviewed. The guard does
-// not reason about the helper's own decode: the helper file must hold exactly
-// its imports and this function, and any change to it fails here until the
-// guard is reviewed with it (review round 6).
-const canonicalHelperSource = `func DecodeCanonicalBase64(enc *base64.Encoding, s string) ([]byte, error) {
+// canonicalHelperSource is the helper file as reviewed, printed without its
+// comments: package clause, imports (paths and names) and DecodeCanonicalBase64.
+// The guard does not reason about the helper's own decode; any change to the
+// file, an import included, fails here until the guard is reviewed with it
+// (review rounds 6 and 7).
+const canonicalHelperSource = `package pose
+
+import (
+	"encoding/base64"
+	"errors"
+)
+
+func DecodeCanonicalBase64(enc *base64.Encoding, s string) ([]byte, error) {
 	b, err := enc.Strict().DecodeString(s)
 	if err != nil {
 		return nil, err
@@ -216,28 +225,28 @@ const canonicalHelperSource = `func DecodeCanonicalBase64(enc *base64.Encoding, 
 		return nil, errors.New("base64: not the canonical spelling of its bytes")
 	}
 	return b, nil
-}`
+}
+`
 
-// checkCanonicalHelperFile reports a helper file that is not the reviewed one.
+// checkCanonicalHelperFile reports a helper file that is not the reviewed one,
+// compared as the whole file printed without comments.
 func checkCanonicalHelperFile(fset *token.FileSet, file *ast.File) error {
-	var funcs []string
+	file.Comments = nil
+	file.Doc = nil
 	for _, decl := range file.Decls {
 		switch d := decl.(type) {
-		case *ast.GenDecl:
-			if d.Tok != token.IMPORT {
-				return fmt.Errorf("the helper file declares more than its function")
-			}
 		case *ast.FuncDecl:
 			d.Doc = nil
-			var b strings.Builder
-			if err := printer.Fprint(&b, fset, d); err != nil {
-				return err
-			}
-			funcs = append(funcs, b.String())
+		case *ast.GenDecl:
+			d.Doc = nil
 		}
 	}
-	if len(funcs) != 1 || funcs[0] != canonicalHelperSource {
-		return fmt.Errorf("the helper file is not the reviewed DecodeCanonicalBase64; review the guard with it")
+	var b strings.Builder
+	if err := printer.Fprint(&b, fset, file); err != nil {
+		return err
+	}
+	if b.String() != canonicalHelperSource {
+		return fmt.Errorf("the helper file is not the reviewed one; review the guard with it")
 	}
 	return nil
 }
@@ -358,15 +367,60 @@ func TestCanonicalHelperFileIsPinned(t *testing.T) {
 	if err := check(string(raw)); err != nil {
 		t.Fatalf("the reviewed helper file was refused: %v", err)
 	}
-	header := "package pose\nimport (\"encoding/base64\"; \"errors\")\n"
+	header := "package pose\n\nimport (\n\t\"encoding/base64\"\n\t\"errors\"\n)\n\n"
+	reviewed := canonicalHelperSource[strings.Index(canonicalHelperSource, "func "):]
 	for name, body := range map[string]string{
-		"shadowed receiver": "func DecodeCanonicalBase64(enc *base64.Encoding, s string) ([]byte, error) {\n\tenc := base64.StdEncoding\n\tb, err := enc.Strict().DecodeString(s)\n\t_ = errors.New\n\treturn b, err\n}",
+		"shadowed receiver": "func DecodeCanonicalBase64(enc *base64.Encoding, s string) ([]byte, error) {\n\t{\n\t\tenc := base64.StdEncoding\n\t\t_, _ = enc.Strict().DecodeString(s)\n\t}\n\tb, err := enc.Strict().DecodeString(s)\n\t_ = errors.New\n\treturn b, err\n}",
 		"direct decode":     "func DecodeCanonicalBase64(enc *base64.Encoding, s string) ([]byte, error) {\n\tb := make([]byte, 64)\n\tn, err := enc.Decode(b, []byte(s))\n\t_ = errors.New\n\treturn b[:n], err\n}",
-		"second function":   canonicalHelperSource + "\nfunc other(enc *base64.Encoding, s string) ([]byte, error) { return enc.DecodeString(s) }",
-		"extra variable":    canonicalHelperSource + "\nvar loose = base64.StdEncoding",
+		"second function":   reviewed + "\nfunc other(enc *base64.Encoding, s string) ([]byte, error) { return enc.DecodeString(s) }",
+		"extra variable":    reviewed + "\nvar loose = base64.StdEncoding",
 	} {
 		if check(header+body) == nil {
 			t.Errorf("%s: a changed helper file was accepted", name)
+		}
+	}
+	// An import-only change (review round 7).
+	for name, imports := range map[string]string{
+		"blank import":   "import (\n\t\"encoding/base64\"\n\t\"errors\"\n\t_ \"unsafe\"\n)\n\n",
+		"renamed import": "import (\n\tb64 \"encoding/base64\"\n\t\"errors\"\n)\n\nvar _ = b64.StdEncoding\n\n",
+	} {
+		if check("package pose\n\n"+imports+reviewed) == nil {
+			t.Errorf("%s: a changed helper file was accepted", name)
+		}
+	}
+}
+
+// The helper refuses every respelling of the same bytes, for the encodings
+// the engine reads: nonzero padding bits (payloads and signatures whose
+// length leaves them), a CR or LF anywhere, and changed padding (review round
+// 7, N16).
+func TestDecodeCanonicalBase64RefusesRespellings(t *testing.T) {
+	for _, enc := range []*base64.Encoding{base64.RawURLEncoding, base64.StdEncoding} {
+		for n := 1; n <= 5; n++ {
+			raw := []byte("payload!"[:n])
+			canonical := enc.EncodeToString(raw)
+			if got, err := DecodeCanonicalBase64(enc, canonical); err != nil || string(got) != string(raw) {
+				t.Fatalf("%q: the canonical spelling was refused: %v", canonical, err)
+			}
+			respellings := []string{canonical[:1] + "\n" + canonical[1:], canonical + "\r\n"}
+			if n%3 != 0 {
+				// The last data character carries padding bits: set one.
+				data := strings.TrimRight(canonical, "=")
+				alphabet := "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+				if enc == base64.RawURLEncoding {
+					alphabet = base64URLAlphabet
+				}
+				last := strings.IndexByte(alphabet, data[len(data)-1])
+				respellings = append(respellings, data[:len(data)-1]+string(alphabet[last|1])+canonical[len(data):])
+				if enc == base64.StdEncoding {
+					respellings = append(respellings, data)
+				}
+			}
+			for _, s := range respellings {
+				if _, err := DecodeCanonicalBase64(enc, s); err == nil {
+					t.Errorf("%q (canonical %q): a respelling was accepted", s, canonical)
+				}
+			}
 		}
 	}
 }
