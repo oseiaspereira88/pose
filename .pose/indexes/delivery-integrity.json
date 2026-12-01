@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
-  "input_digest": "sha256:9e4c30cabc1cb5d6d99101b9a2662c981cb1084db42fd0aae9ed0fd0f012635f",
-  "provenance_digest": "sha256:754f00d3df8e2816c176c8fa472efd964e8f04962d781e81c9e52fcaf3de5613",
+  "input_digest": "sha256:ef1457fc858d49ee9f68a7e4a5c6bb9b878c5a1d8b9f2c89e0139bab3566b1a4",
+  "provenance_digest": "sha256:237a946b8071f60c8d70d1a57142eb999bff3b574c02f876ecfa61a75196913d",
   "implied_edges": [
     "changes"
   ],
@@ -9699,6 +9699,13 @@
       "type": "artifact",
       "attributes": {
         "path": ".pose/results/sidx-binding.md"
+      }
+    },
+    {
+      "id": "artifact:.pose/results/strict-binding.md",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/results/strict-binding.md"
       }
     },
     {
@@ -49007,6 +49014,14 @@
       }
     },
     {
+      "id": "change-set:cs-30afd5c7181d",
+      "type": "change-set",
+      "attributes": {
+        "diff_digest": "sha256:13f5e33e36e417c73c4f213a1765dd204db70f6eef812a39d11bedd1ad6f7b29",
+        "selector": "trailers:pose-signed-encodings-decode-strictly"
+      }
+    },
+    {
       "id": "change-set:cs-30c757141dc5",
       "type": "change-set",
       "attributes": {
@@ -50604,14 +50619,6 @@
       "attributes": {
         "diff_digest": "sha256:56623ecf5513acf8e25d81a4705fd561c36f30f330c0cb563b697b09c956f169",
         "selector": "trailers:pose-release-doc-discovery-and-sbom-parser"
-      }
-    },
-    {
-      "id": "change-set:cs-888cf263c698",
-      "type": "change-set",
-      "attributes": {
-        "diff_digest": "sha256:90f3f457f535f4a28e33d62233601d6c603a47ab7df6e035956682d8b9cee4cb",
-        "selector": "trailers:pose-signed-encodings-decode-strictly"
       }
     },
     {
@@ -140981,7 +140988,7 @@
     },
     {
       "from": "spec:pose-signed-encodings-decode-strictly",
-      "to": "change-set:cs-888cf263c698",
+      "to": "change-set:cs-30afd5c7181d",
       "type": "observed-by"
     },
     {
@@ -214830,6 +214837,111 @@
       }
     },
     {
+      "id": "cs-30afd5c7181d",
+      "spec": "pose-signed-encodings-decode-strictly",
+      "selector": "trailers:pose-signed-encodings-decode-strictly",
+      "base": "64cb04c42e1732469efe06c0b50d0096ed91e7d2^",
+      "head": "abd66122e62182d9c9d04043b98ff928c43d2fce",
+      "resolved_base": "c89faa5b53f0e41945d52b991a490f56399d4958",
+      "resolved_head": "abd66122e62182d9c9d04043b98ff928c43d2fce",
+      "commits": [
+        "64cb04c42e1732469efe06c0b50d0096ed91e7d2",
+        "f0ed252d6e5173efededf48ed0aeee73514a866f",
+        "eff0d12292023d4801ab36589d30b41b4fa5bc62",
+        "f6395641975131604e13c97bce20ba6fadd72fc0",
+        "abd66122e62182d9c9d04043b98ff928c43d2fce"
+      ],
+      "paths": [
+        {
+          "action": "created",
+          "path": ".pose/results/strict-binding.md"
+        },
+        {
+          "action": "created",
+          "path": ".pose/specs/2026-12-01-pose-signed-encodings-decode-strictly.md"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/pose/strict_base64_test.go"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/indexes/delivery-integrity.json"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/indexes/generation.json"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/indexes/spec-graph.json"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/results/delivery-validation.json"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/issuer.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/action_resolution.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/generation_query.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/generation_query_test.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/issuer_key.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/legacy_ledger.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/review_bundle.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/review_run_provenance.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/sshsig.go"
+        }
+      ],
+      "diff_digest": "sha256:13f5e33e36e417c73c4f213a1765dd204db70f6eef812a39d11bedd1ad6f7b29",
+      "material_digest": "sha256:4befcac8c62db8b29922b8fa5a486bc921a77cb6da5d2baaffbefe024eef4c3f",
+      "material_inputs": {
+        "names": [
+          ".pose/indexes/delivery-integrity.json",
+          ".pose/indexes/generation.json",
+          ".pose/indexes/spec-graph.json",
+          ".pose/indexes/validation-matrix.json",
+          ".pose/results/delivery-validation.json",
+          ".pose/results/strict-binding.md",
+          ".pose/specs/2026-12-01-pose-signed-encodings-decode-strictly.md",
+          "pose-mcp/internal/cli/issuer.go",
+          "pose-mcp/internal/pose/action_resolution.go",
+          "pose-mcp/internal/pose/generation_query.go",
+          "pose-mcp/internal/pose/generation_query_test.go",
+          "pose-mcp/internal/pose/issuer_key.go",
+          "pose-mcp/internal/pose/legacy_ledger.go",
+          "pose-mcp/internal/pose/review_bundle.go",
+          "pose-mcp/internal/pose/review_run_provenance.go",
+          "pose-mcp/internal/pose/sshsig.go",
+          "pose-mcp/internal/pose/strict_base64_test.go"
+        ]
+      }
+    },
+    {
       "id": "cs-30c757141dc5",
       "spec": "pose-review-bundle-doc-only-specs",
       "selector": "trailers:pose-review-bundle-doc-only-specs",
@@ -256768,104 +256880,6 @@
           "tests/release/docs-asset-parity.sh",
           "tests/release/verify-negative.sh",
           "tests/release/verify-sbom.sh"
-        ]
-      }
-    },
-    {
-      "id": "cs-888cf263c698",
-      "spec": "pose-signed-encodings-decode-strictly",
-      "selector": "trailers:pose-signed-encodings-decode-strictly",
-      "base": "64cb04c42e1732469efe06c0b50d0096ed91e7d2^",
-      "head": "eff0d12292023d4801ab36589d30b41b4fa5bc62",
-      "resolved_base": "c89faa5b53f0e41945d52b991a490f56399d4958",
-      "resolved_head": "eff0d12292023d4801ab36589d30b41b4fa5bc62",
-      "commits": [
-        "64cb04c42e1732469efe06c0b50d0096ed91e7d2",
-        "f0ed252d6e5173efededf48ed0aeee73514a866f",
-        "eff0d12292023d4801ab36589d30b41b4fa5bc62"
-      ],
-      "paths": [
-        {
-          "action": "created",
-          "path": ".pose/specs/2026-12-01-pose-signed-encodings-decode-strictly.md"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/pose/strict_base64_test.go"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/indexes/delivery-integrity.json"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/indexes/generation.json"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/indexes/spec-graph.json"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/results/delivery-validation.json"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/issuer.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/pose/action_resolution.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/pose/generation_query.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/pose/generation_query_test.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/pose/issuer_key.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/pose/legacy_ledger.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/pose/review_bundle.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/pose/review_run_provenance.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/pose/sshsig.go"
-        }
-      ],
-      "diff_digest": "sha256:90f3f457f535f4a28e33d62233601d6c603a47ab7df6e035956682d8b9cee4cb",
-      "material_digest": "sha256:4befcac8c62db8b29922b8fa5a486bc921a77cb6da5d2baaffbefe024eef4c3f",
-      "material_inputs": {
-        "names": [
-          ".pose/indexes/delivery-integrity.json",
-          ".pose/indexes/generation.json",
-          ".pose/indexes/spec-graph.json",
-          ".pose/indexes/validation-matrix.json",
-          ".pose/results/delivery-validation.json",
-          ".pose/specs/2026-12-01-pose-signed-encodings-decode-strictly.md",
-          "pose-mcp/internal/cli/issuer.go",
-          "pose-mcp/internal/pose/action_resolution.go",
-          "pose-mcp/internal/pose/generation_query.go",
-          "pose-mcp/internal/pose/generation_query_test.go",
-          "pose-mcp/internal/pose/issuer_key.go",
-          "pose-mcp/internal/pose/legacy_ledger.go",
-          "pose-mcp/internal/pose/review_bundle.go",
-          "pose-mcp/internal/pose/review_run_provenance.go",
-          "pose-mcp/internal/pose/sshsig.go",
-          "pose-mcp/internal/pose/strict_base64_test.go"
         ]
       }
     },
