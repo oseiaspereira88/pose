@@ -2,206 +2,66 @@ package pose
 
 import (
 	"encoding/base64"
+	"encoding/json"
 	"fmt"
 	"go/ast"
+	"go/importer"
 	"go/parser"
 	"go/printer"
 	"go/token"
-	"io/fs"
+	"go/types"
 	"os"
+	"os/exec"
 	"path/filepath"
-	"strconv"
+	"sort"
 	"strings"
 	"testing"
 )
 
 // Spec pose-signed-encodings-decode-strictly: DecodeCanonicalBase64 is the
-// engine's only base64 decoder. The guard reads each production file's syntax
-// tree (it does not type-check; L1):
-//   - the encoding/base64 package, under any import name, may only name an
-//     encoding passed to DecodeCanonicalBase64 or to base64.NewEncoder, an
-//     encoding used to encode, or a type; a dot import is refused;
-//   - a DecodeString or AppendDecode call whose receiver is not another
-//     imported package is refused, and so is a Decode whose receiver names
-//     the base64 package or is a variable or parameter declared with it;
-//   - the helper is package pose's: by its bare name only in internal/pose,
-//     through an import of that package elsewhere;
-//   - the helper's own file is not scanned: it is pinned, imports included,
-//     to the reviewed source (checkCanonicalHelperFile).
-var base64Encodings = map[string]bool{"StdEncoding": true, "URLEncoding": true, "RawStdEncoding": true, "RawURLEncoding": true}
-var base64EncodeMethods = map[string]bool{"EncodeToString": true, "Encode": true, "EncodedLen": true, "AppendEncode": true}
-var base64AllowedNames = map[string]bool{"NewEncoder": true, "CorruptInputError": true, "StdPadding": true, "NoPadding": true}
-var decodeMethods = map[string]bool{"DecodeString": true, "AppendDecode": true}
-
-// mentionsIdent reports whether name appears as an identifier in x.
-func mentionsIdent(x ast.Node, name string) bool {
-	found := false
-	ast.Inspect(x, func(n ast.Node) bool {
-		if id, ok := n.(*ast.Ident); ok && id.Name == name && id.Obj == nil {
-			found = true
-		}
-		return !found
-	})
-	return found
-}
-
-const poseImportPath = "github.com/harne8/pose-mcp/internal/pose"
+// engine's only base64 decoder. The guard type-checks every production
+// package of the module and refuses, outside the pinned helper file, any
+// selection of a decoding method of encoding/base64's Encoding (Decode,
+// DecodeString, AppendDecode), whether called, stored as a method value or
+// named as a method expression, and any use of base64.NewDecoder. Types make
+// the spelling irrelevant: import names, line breaks, variables, parameters,
+// other files, conversions (review rounds 1 to 9). The helper file itself is
+// pinned to its reviewed text (checkCanonicalHelperFile).
 const canonicalHelperFile = "internal/pose/canonical_base64.go"
 
-func unparen(e ast.Expr) ast.Expr {
-	for {
-		p, ok := e.(*ast.ParenExpr)
-		if !ok {
-			return e
-		}
-		e = p.X
-	}
-}
+var base64DecodeMethods = map[string]bool{"Decode": true, "DecodeString": true, "AppendDecode": true}
 
-// nonCanonicalBase64Uses reports the base64 uses of one file; rel is its path
-// from the module root, with forward slashes.
-func nonCanonicalBase64Uses(fset *token.FileSet, file *ast.File, rel string) []string {
-	imports := map[string]string{}
-	alias := ""
+// typedBase64Decodes type-checks one package and returns the positions of
+// base64 decoding outside the helper file. A type error fails, so a package
+// the guard cannot fully type is never passed unread.
+func typedBase64Decodes(fset *token.FileSet, imp types.Importer, path string, files []*ast.File, helperFile string) ([]string, error) {
+	info := &types.Info{Selections: map[*ast.SelectorExpr]*types.Selection{}, Uses: map[*ast.Ident]types.Object{}}
+	var typeErrs []string
+	conf := types.Config{Importer: imp, Error: func(err error) { typeErrs = append(typeErrs, err.Error()) }}
+	conf.Check(path, fset, files, info)
+	if len(typeErrs) != 0 {
+		return nil, fmt.Errorf("%s does not type-check: %v", path, typeErrs[0])
+	}
 	var found []string
-	for _, imp := range file.Imports {
-		path, _ := strconv.Unquote(imp.Path.Value)
-		name := path[strings.LastIndex(path, "/")+1:]
-		if imp.Name != nil {
-			name = imp.Name.Name
+	report := func(pos token.Pos, what string) {
+		p := fset.Position(pos)
+		if helperFile != "" && p.Filename == helperFile {
+			return
 		}
-		if path == "encoding/base64" {
-			if name == "." {
-				return append(found, fset.Position(imp.Pos()).String()+": dot import of encoding/base64")
-			}
-			alias = name
-		}
-		imports[name] = path
+		found = append(found, p.String()+": "+what)
 	}
-	dir := rel[:strings.LastIndex(rel, "/")+1]
-	isHelperCall := func(call *ast.CallExpr) bool {
-		switch fun := unparen(call.Fun).(type) {
-		case *ast.Ident:
-			return dir == "internal/pose/" && fun.Name == "DecodeCanonicalBase64" && fun.Obj == nil
-		case *ast.SelectorExpr:
-			id, ok := fun.X.(*ast.Ident)
-			return ok && id.Obj == nil && imports[id.Name] == poseImportPath && fun.Sel.Name == "DecodeCanonicalBase64"
+	for sel, s := range info.Selections {
+		if fn, ok := s.Obj().(*types.Func); ok && fn.Pkg() != nil && fn.Pkg().Path() == "encoding/base64" && base64DecodeMethods[fn.Name()] {
+			report(sel.Pos(), "base64 "+fn.Name())
 		}
-		return false
 	}
-	// Objects declared with a type that names the base64 package: a
-	// parameter, a result or a variable. Bound by object, not by name.
-	typed := map[*ast.Object]bool{}
-	if alias != "" && alias != "_" {
-		ast.Inspect(file, func(n ast.Node) bool {
-			switch d := n.(type) {
-			case *ast.Field:
-				if d.Type != nil && mentionsIdent(d.Type, alias) {
-					for _, name := range d.Names {
-						if name.Obj != nil {
-							typed[name.Obj] = true
-						}
-					}
-				}
-			case *ast.ValueSpec:
-				if d.Type != nil && mentionsIdent(d.Type, alias) {
-					for _, name := range d.Names {
-						if name.Obj != nil {
-							typed[name.Obj] = true
-						}
-					}
-				}
-			}
-			return true
-		})
+	for id, obj := range info.Uses {
+		if fn, ok := obj.(*types.Func); ok && fn.Pkg() != nil && fn.Pkg().Path() == "encoding/base64" && fn.Name() == "NewDecoder" {
+			report(id.Pos(), "base64.NewDecoder")
+		}
 	}
-	encodingTyped := func(x ast.Expr) bool {
-		id, ok := unparen(x).(*ast.Ident)
-		return ok && id.Obj != nil && typed[id.Obj]
-	}
-	var stack []ast.Node
-	parentOf := func(depth int) ast.Node {
-		for i := len(stack) - 1; i >= 0; i-- {
-			if _, ok := stack[i].(*ast.ParenExpr); ok {
-				continue
-			}
-			if depth == 0 {
-				return stack[i]
-			}
-			depth--
-		}
-		return nil
-	}
-	ast.Inspect(file, func(n ast.Node) bool {
-		if n == nil {
-			stack = stack[:len(stack)-1]
-			return true
-		}
-		defer func() { stack = append(stack, n) }()
-		if call, ok := n.(*ast.CallExpr); ok {
-			// Decode on a receiver that names the base64 package (a
-			// conversion to its Encoding type, review round 5, N11) or that is a
-			// variable or parameter declared with it (review round 6).
-			if sel, ok := unparen(call.Fun).(*ast.SelectorExpr); ok && sel.Sel.Name == "Decode" && alias != "" && alias != "_" && (mentionsIdent(sel.X, alias) || encodingTyped(sel.X)) {
-				found = append(found, fset.Position(call.Pos()).String()+": Decode outside DecodeCanonicalBase64")
-			}
-			if sel, ok := unparen(call.Fun).(*ast.SelectorExpr); ok && decodeMethods[sel.Sel.Name] {
-				id, isIdent := sel.X.(*ast.Ident)
-				otherPackage := isIdent && id.Obj == nil && imports[id.Name] != "" && imports[id.Name] != "encoding/base64"
-				if !otherPackage {
-					found = append(found, fset.Position(call.Pos()).String()+": "+sel.Sel.Name+" outside DecodeCanonicalBase64")
-				}
-			}
-			return true
-		}
-		sel, ok := n.(*ast.SelectorExpr)
-		if !ok || alias == "" || alias == "_" {
-			return true
-		}
-		if id, ok := sel.X.(*ast.Ident); !ok || id.Name != alias || id.Obj != nil {
-			return true
-		}
-		bad := func() { found = append(found, fset.Position(sel.Pos()).String()+": "+alias+"."+sel.Sel.Name) }
-		switch {
-		case sel.Sel.Name == "Encoding":
-			// The type, in a type position only: a method expression on it
-			// ((*base64.Encoding).DecodeString) is a decoder (review round 4,
-			// N8).
-			for i := len(stack) - 1; i >= 0; i-- {
-				switch stack[i].(type) {
-				case *ast.ParenExpr, *ast.StarExpr:
-					continue
-				case *ast.SelectorExpr:
-					bad()
-				}
-				break
-			}
-		case base64AllowedNames[sel.Sel.Name]:
-		case base64Encodings[sel.Sel.Name]:
-			switch p := parentOf(0).(type) {
-			case *ast.CallExpr:
-				newEncoder := false
-				if fun, ok := unparen(p.Fun).(*ast.SelectorExpr); ok {
-					if id, ok := fun.X.(*ast.Ident); ok && id.Name == alias && id.Obj == nil && fun.Sel.Name == "NewEncoder" {
-						newEncoder = true
-					}
-				}
-				if len(p.Args) == 0 || unparen(p.Args[0]) != sel || !(newEncoder || isHelperCall(p)) {
-					bad()
-				}
-			case *ast.SelectorExpr:
-				if !base64EncodeMethods[p.Sel.Name] {
-					bad()
-				}
-			default:
-				bad()
-			}
-		default:
-			bad()
-		}
-		return true
-	})
-	return found
+	sort.Strings(found)
+	return found, nil
 }
 
 // canonicalHelperSource is the helper file as reviewed, printed without its
@@ -256,94 +116,112 @@ func TestEngineDecodesBase64Canonically(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var found []string
-	err = filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
-		if err != nil {
-			return err
-		}
-		if d.IsDir() {
-			if name := d.Name(); name == "testdata" || name == "vendor" || name == "node_modules" || (strings.HasPrefix(name, ".") && path != root) {
-				return filepath.SkipDir
-			}
-			return nil
-		}
-		if !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
-			return nil
-		}
-		rel, err := filepath.Rel(root, path)
-		if err != nil {
-			return err
-		}
-		fset := token.NewFileSet()
-		file, err := parser.ParseFile(fset, path, nil, 0)
-		if err != nil {
-			return err
-		}
-		if filepath.ToSlash(rel) == canonicalHelperFile {
-			if err := checkCanonicalHelperFile(fset, file); err != nil {
-				found = append(found, rel+": "+err.Error())
-			}
-			return nil
-		}
-		found = append(found, nonCanonicalBase64Uses(fset, file, filepath.ToSlash(rel))...)
-		return nil
-	})
+	out, err := exec.Command("go", "list", "-e", "-json=ImportPath,Dir,GoFiles,Error", root+"/...").Output()
 	if err != nil {
 		t.Fatal(err)
+	}
+	fset := token.NewFileSet()
+	imp := importer.ForCompiler(fset, "source", nil)
+	helper := filepath.Join(root, filepath.FromSlash(canonicalHelperFile))
+	var found []string
+	packages := 0
+	dec := json.NewDecoder(strings.NewReader(string(out)))
+	for dec.More() {
+		var p struct {
+			ImportPath, Dir string
+			GoFiles         []string
+			Error           *struct{ Err string }
+		}
+		if err := dec.Decode(&p); err != nil {
+			t.Fatal(err)
+		}
+		if p.Error != nil {
+			t.Fatalf("%s: %s", p.ImportPath, p.Error.Err)
+		}
+		var files []*ast.File
+		for _, name := range p.GoFiles {
+			path := filepath.Join(p.Dir, name)
+			file, err := parser.ParseFile(fset, path, nil, parser.ParseComments)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if path == helper {
+				if err := checkCanonicalHelperFile(fset, file); err != nil {
+					found = append(found, canonicalHelperFile+": "+err.Error())
+				}
+				// The pin compared a copy of the comment-free tree; parse
+				// again for type checking.
+				if file, err = parser.ParseFile(fset, path, nil, 0); err != nil {
+					t.Fatal(err)
+				}
+			}
+			files = append(files, file)
+		}
+		got, err := typedBase64Decodes(fset, imp, p.ImportPath, files, helper)
+		if err != nil {
+			t.Fatal(err)
+		}
+		found = append(found, got...)
+		packages++
+	}
+	if packages == 0 {
+		t.Fatal("no production package was read")
 	}
 	if len(found) != 0 {
 		t.Fatalf("base64 decoded outside DecodeCanonicalBase64: %v", found)
 	}
 }
 
-func checkBase64Source(t *testing.T, rel, src string) []string {
-	t.Helper()
-	fset := token.NewFileSet()
-	file, err := parser.ParseFile(fset, rel, src, 0)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return nonCanonicalBase64Uses(fset, file, rel)
-}
-
-// The guard itself: every non-canonical form is reported, the allowed ones
-// are not (review rounds 1-3).
+// The guard itself, on packages built for it: every decoding form is
+// reported whatever its spelling, and encoding is not (review rounds 1-9).
 func TestCanonicalBase64GuardFindsEveryForm(t *testing.T) {
-	const poseImport = `posemodel "github.com/harne8/pose-mcp/internal/pose"`
-	for name, c := range map[string]struct{ rel, src string }{
-		"plain":                    {"internal/x/a.go", `package x; import "encoding/base64"; func f(s string) { base64.StdEncoding.DecodeString(s) }`},
-		"strict":                   {"internal/x/a.go", `package x; import "encoding/base64"; func f(s string) { base64.StdEncoding.Strict().DecodeString(s) }`},
-		"alias":                    {"internal/x/a.go", `package x; import b64 "encoding/base64"; func f(s string) { b64.RawURLEncoding.DecodeString(s) }`},
-		"multiline":                {"internal/x/a.go", "package x\nimport \"encoding/base64\"\nfunc f(s string) {\n\tbase64.StdEncoding.\n\t\tDecodeString(s)\n}"},
-		"decoder":                  {"internal/x/a.go", `package x; import ("encoding/base64"; "strings"); func f(s string) { base64.NewDecoder(base64.StdEncoding, strings.NewReader(s)) }`},
-		"variable":                 {"internal/x/a.go", `package x; import "encoding/base64"; func f(s string) { enc := base64.StdEncoding; enc.DecodeString(s) }`},
-		"parameter":                {"internal/x/a.go", `package x; import "encoding/base64"; func f(enc *base64.Encoding, s string) { enc.DecodeString(s) }`},
-		"decode":                   {"internal/x/a.go", `package x; import "encoding/base64"; func f(d, s []byte) { base64.URLEncoding.Decode(d, s) }`},
-		"newencoding":              {"internal/x/a.go", `package x; import "encoding/base64"; var e = base64.NewEncoding("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/")`},
-		"dot import":               {"internal/x/a.go", `package x; import . "encoding/base64"; func f(s string) { StdEncoding.DecodeString(s) }`},
-		"impostor":                 {"internal/x/a.go", `package x; import ("encoding/base64"; other "example.com/other"); func f(s string) { other.DecodeCanonicalBase64(base64.StdEncoding, s) }`},
-		"other package pose":       {"internal/y/a.go", `package pose; import "encoding/base64"; func f(s string) { DecodeCanonicalBase64(base64.StdEncoding, s) }`},
-		"parameter decode":         {"internal/x/a.go", `package x; import "encoding/base64"; func f(enc *base64.Encoding, d, s []byte) { enc.Decode(d, s) }`},
-		"variable decode":          {"internal/x/a.go", `package x; import "encoding/base64"; var enc *base64.Encoding; func f(d, s []byte) { enc.Decode(d, s) }`},
-		"parameter append decode":  {"internal/x/a.go", `package x; import "encoding/base64"; func f(enc *base64.Encoding, s []byte) { enc.AppendDecode(nil, s) }`},
-		"method expression":        {"internal/x/a.go", `package x; import "encoding/base64"; var g = (*base64.Encoding).DecodeString`},
-		"decode method expression": {"internal/x/a.go", `package x; import "encoding/base64"; var g = (*base64.Encoding).Decode`},
-		"conversion":               {"internal/x/a.go", `package x; import "encoding/base64"; func f(e any, d, s []byte) { (*base64.Encoding)(e.(*base64.Encoding)).Decode(d, s) }`},
+	fset := token.NewFileSet()
+	imp := importer.ForCompiler(fset, "source", nil)
+	check := func(srcs ...string) []string {
+		t.Helper()
+		var files []*ast.File
+		for i, src := range srcs {
+			file, err := parser.ParseFile(fset, fmt.Sprintf("f%d.go", i), src, 0)
+			if err != nil {
+				t.Fatal(err)
+			}
+			files = append(files, file)
+		}
+		found, err := typedBase64Decodes(fset, imp, "example.com/x", files, "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		return found
+	}
+	for name, srcs := range map[string][]string{
+		"plain":             {`package x; import "encoding/base64"; func f(s string) { base64.StdEncoding.DecodeString(s) }`},
+		"strict":            {`package x; import "encoding/base64"; func f(s string) { base64.StdEncoding.Strict().DecodeString(s) }`},
+		"two aliases":       {`package x; import (a "encoding/base64"; b "encoding/base64"); var _ = a.StdEncoding; func f(s string) { b.StdEncoding.DecodeString(s) }`},
+		"dot import":        {`package x; import . "encoding/base64"; func f(s string) { StdEncoding.DecodeString(s) }`},
+		"multiline":         {"package x\nimport \"encoding/base64\"\nfunc f(s string) {\n\tbase64.StdEncoding.\n\t\tDecodeString(s)\n}"},
+		"variable":          {`package x; import "encoding/base64"; func f(s string) { enc := base64.StdEncoding; enc.DecodeString(s) }`},
+		"parameter":         {`package x; import "encoding/base64"; func f(enc *base64.Encoding, d, s []byte) { enc.Decode(d, s) }`},
+		"append decode":     {`package x; import "encoding/base64"; func f(enc *base64.Encoding, s []byte) { enc.AppendDecode(nil, s) }`},
+		"other file":        {`package x; import "encoding/base64"; var enc *base64.Encoding = base64.StdEncoding`, `package x; func f(d, s []byte) { enc.Decode(d, s) }`},
+		"conversion":        {`package x; import "encoding/base64"; func f(e any, d, s []byte) { (*base64.Encoding)(e.(*base64.Encoding)).Decode(d, s) }`},
+		"method expression": {`package x; import "encoding/base64"; var g = (*base64.Encoding).DecodeString`},
+		"method value":      {`package x; import "encoding/base64"; func f(s string) { g := base64.StdEncoding.DecodeString; g(s) }`},
+		"decoder":           {`package x; import ("encoding/base64"; "strings"); func f(s string) { base64.NewDecoder(base64.StdEncoding, strings.NewReader(s)) }`},
+		"embedded":          {`package x; import "encoding/base64"; type w struct{ *base64.Encoding }; func f(v w, s string) { v.DecodeString(s) }`},
 	} {
-		if len(checkBase64Source(t, c.rel, c.src)) == 0 {
-			t.Errorf("%s: a non-canonical use was not reported", name)
+		if len(check(srcs...)) == 0 {
+			t.Errorf("%s: a decode was not reported", name)
 		}
 	}
-	for name, c := range map[string]struct{ rel, src string }{
-		"qualified":      {"internal/cli/a.go", `package cli; import ("encoding/base64"; ` + poseImport + `); func f(s string) { posemodel.DecodeCanonicalBase64(base64.RawURLEncoding, s) }`},
-		"parenthesized":  {"internal/cli/a.go", `package cli; import ("encoding/base64"; ` + poseImport + `); func f(s string) { posemodel.DecodeCanonicalBase64((base64.StdEncoding), s) }`},
-		"bare in pose":   {"internal/pose/a.go", `package pose; import "encoding/base64"; func f(s string) { DecodeCanonicalBase64(base64.StdEncoding, s) }`},
-		"encode":         {"internal/x/a.go", `package x; import "encoding/base64"; func f(b []byte) string { return base64.StdEncoding.EncodeToString(b) }`},
-		"stream encoder": {"internal/x/a.go", `package x; import ("encoding/base64"; "io"); func f(w io.Writer) { base64.NewEncoder(base64.StdEncoding, w) }`},
-		"hex":            {"internal/x/a.go", `package x; import "encoding/hex"; func f(s string) { hex.DecodeString(s) }`},
+	for name, srcs := range map[string][]string{
+		"encode":         {`package x; import "encoding/base64"; func f(b []byte) string { return base64.StdEncoding.EncodeToString(b) }`},
+		"stream encoder": {`package x; import ("encoding/base64"; "io"); func f(w io.Writer) { base64.NewEncoder(base64.StdEncoding, w) }`},
+		"hex":            {`package x; import "encoding/hex"; func f(s string) { hex.DecodeString(s) }`},
+		"json decoder":   {`package x; import ("encoding/json"; "strings"); func f(v any) { json.NewDecoder(strings.NewReader("1")).Decode(v) }`},
+		"own method":     {`package x; type t struct{}; func (t) DecodeString(string) {}; func f() { t{}.DecodeString("") }`},
 	} {
-		if found := checkBase64Source(t, c.rel, c.src); len(found) != 0 {
-			t.Errorf("%s: an allowed use was reported: %v", name, found)
+		if found := check(srcs...); len(found) != 0 {
+			t.Errorf("%s: a non-decoding use was reported: %v", name, found)
 		}
 	}
 }

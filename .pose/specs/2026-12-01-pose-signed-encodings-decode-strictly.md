@@ -41,7 +41,7 @@ Changing any encoding the engine writes.
 
 ## 2. Requirements
 
-- R1: Every base64 decoding in the engine's production code goes through `DecodeCanonicalBase64`, and a test fails when the module's production code uses the base64 package any other way than naming an encoding for it or for encoding, whatever the import name or the line breaks.
+- R1: Every base64 decoding in the engine's production code goes through `DecodeCanonicalBase64`, and a test fails when any production package of the module selects a decoding method of `base64.Encoding` (called, stored or named) or uses `base64.NewDecoder` outside the helper's pinned file.
 - R2: A cursor whose payload or signature is respelled (padding bits, line breaks) is refused as malformed, and the hostile-cursor test alters a signature in a way that always changes its bytes. An SSH signature's armor folding stays accepted: its body is joined before the canonical decoding.
 
 ## 3. Technical Plan
@@ -63,7 +63,7 @@ Changing any encoding the engine writes.
 - capability:signed-encodings-decode-strictly module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/pose/generation_query.go
 
 ### Accepted limits
-- L1: The guard is syntactic. The helper file is pinned to the reviewed text; elsewhere it recognizes a closed list of forms, each a fixture of `TestCanonicalBase64GuardFindsEveryForm`: a decode method (`DecodeString`, `AppendDecode`) on any receiver that is not another imported package, a `Decode` on a receiver that names the base64 package or is declared with its type, `NewDecoder` and `NewEncoding`, a standard encoding used other than as the helper's or `NewEncoder`'s argument or to encode, the `Encoding` type outside a type position, a dot import, and an impostor or misplaced helper. A decoder reached otherwise (a method value through a function variable, reflection, a `Decode` on a value whose type only a type checker knows) is not seen. Accepted because the production code has one decode, in the pinned helper; the runtime guarantee is the helper's re-encoding comparison, which no form bypasses; and a type-aware guard needs a package loader the module does not have.
+- L1: The guard sees what the type checker sees: a decoder reached through reflection or `unsafe`, or in code outside the module's production packages (tests, other modules), is not reported. Accepted because the engine's production code uses neither for decoding, and the runtime guarantee is the helper's re-encoding comparison, which no form bypasses.
 
 ### API/contract changes
 A base64 value that is not its encoding's own spelling of its bytes (nonzero padding bits, a CR or LF inside an unarmored field) is refused where it was read as its canonical twin. An armored SSH signature keeps its line folding: its body is joined before the canonical decoding.
@@ -78,8 +78,8 @@ A value written by another tool with nonzero padding bits, or wrapped over lines
 - [x] Decode strictly at every site; guard; deterministic cursor alteration and a respelled-signature case.
 
 ## 5. Decisions
-- D1: The guard parses every production Go file of the module and allows the base64 package only as an encoding passed to `DecodeCanonicalBase64` or used to encode. Rationale: a line scan missed import aliases, line breaks and indirection through a variable (review round 1); the syntax tree sees them, and the guard is tested against each form.
-- D3: The helper file is pinned: the whole file printed without comments (package clause, import paths and names, and `DecodeCanonicalBase64`) must equal the reviewed text, and any change fails the guard until reviewed with it. Everywhere else the guard refuses a dot import of `encoding/base64`; accepts as the helper only package pose's `DecodeCanonicalBase64` (bare name only in `internal/pose`, an import of the pose package elsewhere); refuses any `DecodeString` or `AppendDecode` on a receiver that is not another imported package, and a `Decode` on a receiver that names the base64 package or is a variable or parameter declared with it (bound by object, not by name); allows the `Encoding` type only in a type position; and allows an encoding passed to `base64.NewEncoder`, parentheses included (review rounds 2 to 6). Rationale: pinning ends the search for decode variants inside the helper, where a pattern-based exemption kept admitting one more.
+- D1: The guard type-checks every production package of the module (listed by `go list`, imported through the source importer; a type error fails the guard) and reports any selection of `Decode`, `DecodeString` or `AppendDecode` of encoding/base64's `Encoding`, and any use of `base64.NewDecoder`, outside the helper's file. Rationale: nine review rounds found spellings a syntactic scan missed (aliases, several aliases, line breaks, variables, parameters, other files, conversions, method expressions and values); types make the spelling irrelevant. The check takes about 11 s.
+- D3: The helper file is pinned: the whole file printed without comments (package clause, import paths and names, and `DecodeCanonicalBase64`) must equal the reviewed text, and any change fails the guard until reviewed with it. Rationale: the type check exempts the helper's file; pinning makes that exemption cover exactly the reviewed decode.
 - D2: Canonical means the encoding's own output for the decoded bytes. Rationale: `Strict()` refuses nonzero padding bits but still skips CR and LF (review round 1).
 
 ## 6. Validation
@@ -110,10 +110,12 @@ The guard and the respelled-signature case fail with the non-strict decoding and
 
 - 2026-12-01: review round 8 (Codex gpt-6.2-sol) found no code defect; it requested changes because the validate tools cannot run in the read-only review sandbox (the sealed matrix of the subject passed) and listed low follow-ups. The Final Report's residual risks now name L1 and external non-canonical values; the other low findings are follow-ups.
 
+- 2026-12-01: review round 9 (Codex gpt-6.2-sol) requested changes: two aliases of the base64 package in one file and a package variable of its type declared in another file escaped the syntactic guard. The guard now type-checks every production package (D1) and reports any decoding method selection of `base64.Encoding` and any `base64.NewDecoder` outside the pinned helper file; its fixture test covers fourteen forms (two aliases, a dot import, another file, a conversion, a method expression, a method value, an embedded encoding among them) and five non-decoding uses. A method value of `DecodeString` stored under an alias in a new file is reported; with it removed the guard passes. L1 narrows to reflection, `unsafe` and code outside the production packages.
+
 ## 7. Final Report
 
 ### Delivered scope
-Every base64 decoding in the engine accepts only the canonical spelling, through one helper guarded by a syntax-tree test; the hostile-cursor test no longer passes or fails by chance.
+Every base64 decoding in the engine accepts only the canonical spelling, through one pinned helper guarded by a type-checked test; the hostile-cursor test no longer passes or fails by chance.
 
 ### Files and modules changed
 `pose-mcp/internal/pose` (cursor, SSH signature, issuer key, review bundle, legacy ledger, action resolution, run provenance) and `pose-mcp/internal/cli/issuer.go`, with the guard and the cursor test.
@@ -122,7 +124,7 @@ Every base64 decoding in the engine accepts only the canonical spelling, through
 Focused tests before and after the change, 200 runs of the cursor test, the stored-value scan; the full matrix runs in the review round.
 
 ### Residual risks
-L1: the source guard is syntactic and recognizes a closed list of forms; the runtime guarantee is the helper's re-encoding comparison. A base64 value another tool writes with nonzero padding bits, or wrapped over lines outside an SSH armor, is now refused; ssh-keygen and the engine write canonical values, and the 936 stored values scanned are canonical.
+L1: the source guard type-checks the production packages and does not see reflection or `unsafe`; the runtime guarantee is the helper's re-encoding comparison. A base64 value another tool writes with nonzero padding bits, or wrapped over lines outside an SSH armor, is now refused; ssh-keygen and the engine write canonical values, and the 936 stored values scanned are canonical.
 
 ### Follow-ups
 - [open] Decode and validate an issuer's public key once, before the trust check, so action claims and run proofs report a malformed key as malformed rather than untrusted (review round 1). (owner:@pose-maintainers crit:low review:2026-12-31)
