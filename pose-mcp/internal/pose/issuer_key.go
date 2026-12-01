@@ -255,7 +255,7 @@ func loadIssuerKeyFile(name, path string) (IssuerKey, error) {
 	if doc.Issuer != name {
 		return IssuerKey{}, fmt.Errorf("pose: %s belongs to issuer %s, not %s", path, doc.Issuer, name)
 	}
-	seed, err := base64.StdEncoding.DecodeString(doc.Seed)
+	seed, err := base64.StdEncoding.Strict().DecodeString(doc.Seed)
 	if err != nil || len(seed) != ed25519.SeedSize {
 		return IssuerKey{}, fmt.Errorf("pose: %s holds a malformed key", path)
 	}

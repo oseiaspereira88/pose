@@ -250,12 +250,12 @@ func (s Store) trustedLegacyEntriesRead() (map[string]string, SourceCoverage, er
 			coverage.addExclusion("legacy-ledger", "other-project", "ledgers bound to another project do not apply here", rel)
 			continue
 		}
-		public, err := base64.StdEncoding.DecodeString(ledger.PublicKey)
+		public, err := base64.StdEncoding.Strict().DecodeString(ledger.PublicKey)
 		if err != nil || len(public) != ed25519.PublicKeySize {
 			lose(LossInvalid, "the ledger's public key is not a valid key")
 			continue
 		}
-		signature, err := base64.StdEncoding.DecodeString(ledger.Signature)
+		signature, err := base64.StdEncoding.Strict().DecodeString(ledger.Signature)
 		if err != nil || !ed25519.Verify(ed25519.PublicKey(public), ledger.signable(), signature) {
 			lose(LossInvalid, "the ledger's signature does not verify")
 			continue

@@ -140,7 +140,7 @@ func openCursor(key []byte, token string, now time.Time) (cursorPayload, error) 
 	if !ok {
 		// A version 1 token is an ordinal over a collection nobody identified: it is
 		// not promoted to a generation.
-		if raw, err := base64.RawURLEncoding.DecodeString(token); err == nil {
+		if raw, err := base64.RawURLEncoding.Strict().DecodeString(token); err == nil {
 			var legacy struct {
 				V int `json:"v"`
 			}
@@ -150,8 +150,8 @@ func openCursor(key []byte, token string, now time.Time) (cursorPayload, error) 
 		}
 		return p, &CursorError{CursorMalformed, "the cursor is not a cursor of this server"}
 	}
-	raw, err1 := base64.RawURLEncoding.DecodeString(body)
-	sig, err2 := base64.RawURLEncoding.DecodeString(mac)
+	raw, err1 := base64.RawURLEncoding.Strict().DecodeString(body)
+	sig, err2 := base64.RawURLEncoding.Strict().DecodeString(mac)
 	if err1 != nil || err2 != nil {
 		return p, &CursorError{CursorMalformed, "the cursor is not a cursor of this server"}
 	}

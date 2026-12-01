@@ -134,12 +134,18 @@ func TestHostileCursorsAreRefusedNotCoerced(t *testing.T) {
 	body, mac, _ := strings.Cut(cursor, ".")
 
 	cases := map[string]struct{ token, code string }{
-		"garbage":           {"not-a-cursor!!", CursorMalformed},
-		"truncated":         {cursor[:len(cursor)/2], CursorMalformed},
-		"oversized":         {strings.Repeat("a", GenerationCursorMaxBytes+1), CursorMalformed},
-		"altered payload":   {body[:len(body)-2] + "AA." + mac, CursorSignature},
-		"altered signature": {body + "." + mac[:len(mac)-2] + "AA", CursorSignature},
-		"legacy ordinal":    {"eyJ2IjoxLCJhZnRlciI6NX0", CursorUnsupportedVersion},
+		"garbage":         {"not-a-cursor!!", CursorMalformed},
+		"truncated":       {cursor[:len(cursor)/2], CursorMalformed},
+		"oversized":       {strings.Repeat("a", GenerationCursorMaxBytes+1), CursorMalformed},
+		"altered payload": {body[:len(body)-2] + "AA." + mac, CursorSignature},
+		// The alteration always changes the signature's bytes: a middle
+		// character is flipped (the last ones carry padding bits, and "AA"
+		// could equal what was there).
+		"altered signature": {body + "." + flipBase64URLChar(mac, len(mac)/2), CursorSignature},
+		// A second spelling of the same signature, through nonzero padding
+		// bits, is refused (spec pose-signed-encodings-decode-strictly).
+		"respelled signature": {body + "." + respellLastBase64URLChar(mac), CursorMalformed},
+		"legacy ordinal":      {"eyJ2IjoxLCJhZnRlciI6NX0", CursorUnsupportedVersion},
 	}
 	for name, c := range cases {
 		_, _, _, err := PageByGeneration(key, cursorQuery, "gen-1", items, keys, c.token, 5, now)
@@ -217,4 +223,24 @@ func TestEveryPageStatesItsCost(t *testing.T) {
 	if err != nil || !strings.Contains(meta.Cost, "full-scan") {
 		t.Fatalf("a page must state its cost: %+v %v", meta, err)
 	}
+}
+
+const base64URLAlphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
+
+// flipBase64URLChar replaces the character at i with another one.
+func flipBase64URLChar(s string, i int) string {
+	c := s[i]
+	repl := byte('A')
+	if c == 'A' {
+		repl = 'B'
+	}
+	return s[:i] + string(repl) + s[i+1:]
+}
+
+// respellLastBase64URLChar sets a padding bit of the last character of an
+// unpadded encoding whose length leaves padding bits (32 bytes: 43 characters,
+// the last one holding 4 data bits and 2 padding bits).
+func respellLastBase64URLChar(s string) string {
+	last := strings.IndexByte(base64URLAlphabet, s[len(s)-1])
+	return s[:len(s)-1] + string(base64URLAlphabet[last|1])
 }

@@ -142,7 +142,7 @@ func ParseAuthorizedKey(line string) (SSHPublicKey, error) {
 	if len(fields) < 2 {
 		return SSHPublicKey{}, errors.New("a public key is `<type> <base64> [comment]`")
 	}
-	blob, err := base64.StdEncoding.DecodeString(fields[1])
+	blob, err := base64.StdEncoding.Strict().DecodeString(fields[1])
 	if err != nil {
 		return SSHPublicKey{}, errors.New("public key: invalid base64")
 	}
@@ -165,7 +165,7 @@ func decodeSSHSigArmor(armored string) ([]byte, error) {
 	}
 	body := strings.TrimSuffix(strings.TrimPrefix(text, sshsigArmorBegin), sshsigArmorEnd)
 	body = strings.Join(strings.Fields(body), "")
-	blob, err := base64.StdEncoding.DecodeString(body)
+	blob, err := base64.StdEncoding.Strict().DecodeString(body)
 	if err != nil {
 		return nil, errors.New("signature: invalid base64")
 	}
