@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"sort"
 	"strings"
 	"testing"
 	"time"
@@ -98,10 +99,34 @@ Pending.
 func approvedBundleAttestation(bundle ReviewBundle, reviewer string) ReviewAttestation {
 	sealed := []string{}
 	byClass := map[string][]string{}
+	// A validate tool cites a validation result, never the derived design
+	// evidence (spec pose-review-validate-answered-by-sealed-results).
+	validationByClass := map[string][]string{}
 	for _, ev := range bundle.Payload.Evidence {
 		ref := ev.EvidenceClass + ":" + ev.ID
 		sealed = append(sealed, ref)
 		byClass[ev.EvidenceClass] = append(byClass[ev.EvidenceClass], ref)
+		if !derivedDesignEvidence(ev) {
+			validationByClass[ev.EvidenceClass] = append(validationByClass[ev.EvidenceClass], ref)
+		}
+	}
+	var anyValidation []string
+	for _, refs := range validationByClass {
+		anyValidation = append(anyValidation, refs...)
+	}
+	sort.Strings(anyValidation)
+	pickValidation := func(classes []string) string {
+		for _, class := range classes {
+			if refs := validationByClass[class]; len(refs) > 0 {
+				return refs[0]
+			}
+		}
+		// A plan whose validate tool names no class still answers it with a
+		// sealed validation result, never with a check name.
+		if len(classes) == 0 && len(anyValidation) > 0 {
+			return anyValidation[0]
+		}
+		return ""
 	}
 	pick := func(classes []string) string {
 		for _, class := range classes {
@@ -140,7 +165,9 @@ func approvedBundleAttestation(bundle ReviewBundle, reviewer string) ReviewAttes
 			disposition.Disposition, disposition.Rationale = "deferred", "post-review gate"
 		} else if tool.Requiredness == "recommended" {
 			disposition.Disposition, disposition.Rationale = "not-used", "not needed for fixture"
-		} else if ev := pick(tool.EvidenceClasses); ev != "" {
+		} else if ev := pickValidation(tool.EvidenceClasses); tool.ID == "validate" && ev != "" {
+			disposition.Disposition, disposition.Evidence = "passed", ev
+		} else if ev := pick(tool.EvidenceClasses); tool.ID != "validate" && ev != "" {
 			disposition.Disposition, disposition.Evidence = "passed", ev
 		} else if len(tool.EvidenceClasses) == 0 {
 			// A tool that declares no class is supported by having run, which

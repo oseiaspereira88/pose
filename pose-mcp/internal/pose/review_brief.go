@@ -166,7 +166,8 @@ func briefRulesText(template string, bundle ReviewBundle) string {
 		// The sandbox of a review cannot run the matrix (no writable build
 		// cache, no loopback listener, no network); the matrix ran on the
 		// sealed subject (spec pose-review-validate-answered-by-sealed-results).
-		text += " (n) a `validate` tool is answered by the sealed validation result of its component, listed under Sealed evidence: do not run `pose validate` in this review; dispose the tool `passed` citing a passing sealed result, or `failed` citing a failing one, and POSE refuses a disposition that contradicts the result it cites; that this review cannot run the matrix is not a finding;"
+		text = strings.Replace(text, "a tool listed as required must be run and `passed`", "a tool listed as required must be run and `passed`, except a `validate` tool, which rule (n) answers,", 1)
+		text += " (n) a `validate` tool is answered by the sealed validation results of its component and is not run in this review: dispose it `passed` citing a passing result of its component listed under Sealed evidence when Sealed validation failures lists none of that component, or `failed` citing a failure of its component listed under Sealed validation failures; POSE refuses any other answer, whatever the decision; that this review cannot run the matrix is not a finding;"
 	}
 	return text + " (j) the `evidence` of a `passed` criterion is of a class the criterion asks for and, when the criterion or tool belongs to a component, of that component (the Sealed evidence list names the module of each ref); (k) the `basis` of a mapping is a requirement or decision id of the scope's spec, such as R1 or D1."
 }
@@ -477,6 +478,10 @@ func renderReviewBriefBody(bundle ReviewBundle, kind, template, notes string, sm
 			line("Run each `pose` command below as `\"$POSE_REVIEW_CLI\"` followed by the same arguments: it is the engine that sealed and dispatched this run. The `pose` your shell resolves may be an older installed engine that ignores flags such as `--no-persist` and writes into this sealed checkout, which fails the run.")
 			line("")
 		}
+		if template == reviewBriefTemplateSealedValidation {
+			line("`pose validate` is the exception: this review answers it with the sealed validation results listed below and does not run it (rule (n)).")
+			line("")
+		}
 		tools := append([]ReviewPlanTool(nil), plan.Tools...)
 		sort.SliceStable(tools, func(i, j int) bool { return tools[i].ID+tools[i].Component < tools[j].ID+tools[j].Component })
 		for _, t := range tools {
@@ -537,6 +542,21 @@ func renderReviewBriefBody(bundle ReviewBundle, kind, template, notes string, sm
 		line("- %s:%s %s", e.EvidenceClass, e.ID, orNone(e.Outcome))
 	}
 	line("")
+	if template == reviewBriefTemplateSealedValidation {
+		line("## Sealed validation failures")
+		line("")
+		line("Required validation results of the scope's modules that did not pass. They answer a `validate` tool that failed and support no criterion.")
+		line("")
+		failures := append([]ReviewBundleEvidence(nil), bundle.Payload.ValidationFailures...)
+		sort.Slice(failures, func(i, j int) bool { return failures[i].ID < failures[j].ID })
+		if len(failures) == 0 {
+			line("- none")
+		}
+		for _, e := range failures {
+			line("- %s:%s %s (module %s)", e.EvidenceClass, e.ID, orNone(e.Outcome), orNone(e.Module))
+		}
+		line("")
+	}
 
 	if strings.TrimSpace(notes) != "" {
 		line("## Implementer's notes")

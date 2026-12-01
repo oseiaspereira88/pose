@@ -125,6 +125,15 @@ func (s Store) CheckReviewDraftIn(ctx ReviewDraftContext, output string, now tim
 			reasons = append(reasons, "the draft does not account for its round: "+strings.Join(problems, "; "))
 		}
 	}
+	if draft != nil && !reviewDecisionApproves(draft.Decision) {
+		// Whatever the decision, validate follows the sealed results (spec
+		// pose-review-validate-answered-by-sealed-results, review round 1).
+		run := ReviewRun{RunID: "draft-check", BundleID: ctx.Bundle.BundleID, Kind: ReviewBriefKindReview}
+		att := reviewAttestationFromDraft(run, ctx.Bundle, *draft, "agent:draft-check/unknown")
+		if blockers := sealedValidationBlockers(ctx.Bundle, att.Tools); len(blockers) > 0 {
+			reasons = append(reasons, "the attestation preflight refuses it: "+strings.Join(uniqueSorted(blockers), "; "))
+		}
+	}
 	if draft != nil && reviewDecisionApproves(draft.Decision) {
 		bundle := ctx.Bundle
 		run := ReviewRun{RunID: "draft-check", BundleID: bundle.BundleID, Kind: ReviewBriefKindReview}

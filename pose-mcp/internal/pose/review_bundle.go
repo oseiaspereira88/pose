@@ -223,6 +223,11 @@ type ReviewBundlePayload struct {
 	Subject  ReviewBundleSubject    `json:"subject"`
 	Plan     ReviewBundlePlan       `json:"plan"`
 	Evidence []ReviewBundleEvidence `json:"evidence"`
+	// ValidationFailures are the required validation results of the scope's
+	// modules that did not pass, current for the subject as the evidence is.
+	// They answer a `validate` tool that failed and never support a criterion
+	// (spec pose-review-validate-answered-by-sealed-results, review round 1).
+	ValidationFailures []ReviewBundleEvidence `json:"validation_failures,omitempty"`
 	// GoverningContracts are the governance contracts in force when this bundle
 	// was sealed, so verification judges it by the rules that existed then
 	// rather than by an editable date in today's policy
@@ -545,7 +550,11 @@ func (s Store) prepareReviewBundle(ref string, legacyMilestoneManifest bool) (Re
 			return ReviewBundle{}, err
 		}
 		bundle.ExcludedInputs = append(bundle.ExcludedInputs, subjectExcluded...)
-		bundle.Payload.Evidence = s.reviewBundleEvidence(scope, graph, bundle.Payload.Subject, bundle.Payload.Plan)
+		var failures []ReviewBundleEvidence
+		bundle.Payload.Evidence, failures = s.reviewBundleEvidenceAndFailures(scope, graph, bundle.Payload.Subject, bundle.Payload.Plan)
+		if len(failures) > 0 {
+			bundle.Payload.ValidationFailures = failures
+		}
 		for i := range bundle.Payload.Evidence {
 			bundle.Payload.Evidence[i].SubjectObservation = ReviewEvidenceObservationForSubject(bundle.Payload.Subject, bundle.Payload.Evidence[i])
 		}
@@ -1623,6 +1632,14 @@ func shortCommit(commit string) string {
 }
 
 func (s Store) reviewBundleEvidence(scope ScopeRef, graph DeliveryIntegrityGraph, subject ReviewBundleSubject, plan ReviewBundlePlan) []ReviewBundleEvidence {
+	evidence, _ := s.reviewBundleEvidenceAndFailures(scope, graph, subject, plan)
+	return evidence
+}
+
+// reviewBundleEvidenceAndFailures returns the passing required results the
+// bundle seals as evidence and, apart, the required results of the same
+// modules and currency that did not pass.
+func (s Store) reviewBundleEvidenceAndFailures(scope ScopeRef, graph DeliveryIntegrityGraph, subject ReviewBundleSubject, plan ReviewBundlePlan) ([]ReviewBundleEvidence, []ReviewBundleEvidence) {
 	modules := map[string]bool{}
 	for _, target := range graph.Deliveries {
 		if scope.Kind == "spec" && target.Spec == scope.Slug {
@@ -1659,8 +1676,9 @@ func (s Store) reviewBundleEvidence(scope ScopeRef, graph DeliveryIntegrityGraph
 		sets = withCurrentMaterial(s.Root, sets)
 	}
 	result := []ReviewBundleEvidence{}
+	failures := []ReviewBundleEvidence{}
 	for _, evidence := range graph.ValidationResults {
-		if evidence.Outcome != "pass" || evidence.Severity != "required" {
+		if evidence.Severity != "required" {
 			continue
 		}
 		if len(modules) > 0 {
@@ -1678,7 +1696,12 @@ func (s Store) reviewBundleEvidence(scope ScopeRef, graph DeliveryIntegrityGraph
 		if scope.Kind == "spec" && !deliveryEvidenceCurrent(evidence, scope.Slug, status, graph, sets) {
 			continue
 		}
-		result = append(result, ReviewBundleEvidence{ID: evidence.ID, Module: evidence.Module, Check: evidence.Check, EvidenceClass: evidence.EvidenceClass, Outcome: evidence.Outcome, GitHead: evidence.GitHead, ProvenanceDigest: evidence.ProvenanceDigest, Report: evidence.Report})
+		sealedResult := ReviewBundleEvidence{ID: evidence.ID, Module: evidence.Module, Check: evidence.Check, EvidenceClass: evidence.EvidenceClass, Outcome: evidence.Outcome, GitHead: evidence.GitHead, ProvenanceDigest: evidence.ProvenanceDigest, Report: evidence.Report}
+		if evidence.Outcome != "pass" {
+			failures = append(failures, sealedResult)
+			continue
+		}
+		result = append(result, sealedResult)
 	}
 	if scope.Kind == "spec" && subject.ImplementationDigest != "" {
 		if design, err := AssessDesignDeltaIn(s.fsys(), s.Root, subject, scope.String(), DesignDeltaOptions{}); err == nil && len(design.InputDigest) > len("sha256:")+16 {
@@ -1691,7 +1714,25 @@ func (s Store) reviewBundleEvidence(scope ScopeRef, graph DeliveryIntegrityGraph
 		}
 	}
 	sort.Slice(result, func(i, j int) bool { return result[i].ID < result[j].ID })
-	return result
+	sort.Slice(failures, func(i, j int) bool { return failures[i].ID < failures[j].ID })
+	return result, failures
+}
+
+// sealedValidationRef names the first passing sealed validation result of a
+// component (any module when component is empty), or "".
+func sealedValidationRef(bundle ReviewBundle, component string) string {
+	refs := []string{}
+	for _, ev := range bundle.Payload.Evidence {
+		if derivedDesignEvidence(ev) || (component != "" && !moduleMatchesTarget(ev.Module, component)) {
+			continue
+		}
+		refs = append(refs, ev.EvidenceClass+":"+ev.ID)
+	}
+	sort.Strings(refs)
+	if len(refs) == 0 {
+		return ""
+	}
+	return refs[0]
 }
 
 // holdsValidationResult reports evidence of a run. What the engine derives from the
@@ -2927,7 +2968,14 @@ func (s Store) prepareReviewAttestation(bundleID, reviewer string, now time.Time
 				toolComponents = append(toolComponents, tool.Component)
 			}
 			toolEv = pickScoped(tool.EvidenceClasses, toolComponents)
-			if toolEv == "" && len(tool.EvidenceClasses) == 0 {
+			if toolEv == "" && tool.ID == "validate" && len(tool.EvidenceClasses) == 0 {
+				// A validate tool is answered by a sealed validation result of
+				// its component, whatever classes it names, never by a check
+				// name (spec pose-review-validate-answered-by-sealed-results,
+				// review round 1).
+				toolEv = sealedValidationRef(bundle, tool.Component)
+			}
+			if toolEv == "" && len(tool.EvidenceClasses) == 0 && (tool.ID != "validate" || !holdsValidationResult(bundle.Payload.Evidence)) {
 				// A tool that declares no evidence class does not report a
 				// validation result at all — `artifact-check` and `review-check`
 				// are POSE commands, and what supports their disposition is that
@@ -3177,11 +3225,17 @@ func reviewDecisionApproves(decision string) bool {
 func (s Store) reviewApprovalAdmissionBlockers(bundle ReviewBundle, att ReviewAttestation, now time.Time) []string {
 	if !reviewDecisionApproves(att.Decision) {
 		// Whatever the decision, no attestation names a limit the bundle
-		// did not seal (spec pose-review-declared-limits-residuals R6).
-		return unsealedLimitBlockers(bundle, att)
+		// did not seal (spec pose-review-declared-limits-residuals R6), nor
+		// answers validate against its sealed results (spec
+		// pose-review-validate-answered-by-sealed-results, round 1).
+		return append(unsealedLimitBlockers(bundle, att), sealedValidationBlockers(bundle, att.Tools)...)
 	}
 	blockers := s.atReviewTime(now).validateBundleAttestation(bundle, att)
 	blockers = append(blockers, reviewNewOperationTimeBlockers(att, now)...)
+	// A new conclusion answers validate with the sealed results; the rule is
+	// one of admission, so attestations recorded before it still verify (spec
+	// pose-review-validate-answered-by-sealed-results, review round 1).
+	blockers = append(blockers, sealedValidationBlockers(bundle, att.Tools)...)
 	current, err := s.CurrentReviewBundle(bundle.Payload.Scope.Ref)
 	switch {
 	case err != nil:
@@ -3209,7 +3263,7 @@ func (s Store) PreflightReviewAttestation(att ReviewAttestation, now time.Time) 
 		if err != nil {
 			return nil
 		}
-		return unsealedLimitBlockers(bundle, att)
+		return append(unsealedLimitBlockers(bundle, att), sealedValidationBlockers(bundle, att.Tools)...)
 	}
 	bundle, err := s.LoadReviewBundle(att.BundleID)
 	if err != nil {

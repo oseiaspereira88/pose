@@ -1941,9 +1941,6 @@ func evaluateReviewToolCoverageIn(files Files, root string, planTools []ReviewPl
 		switch disposition.Disposition {
 		case "passed", "failed":
 			message := reviewToolEvidenceBlocker(tool, disposition, sealed)
-			if message == "" {
-				message = reviewValidateOutcomeBlocker(tool, disposition, sealed)
-			}
 			if message != "" {
 				if tool.Requiredness == "required" {
 					blockers = append(blockers, message)
@@ -2045,27 +2042,67 @@ func reviewToolEvidenceBlocker(tool ReviewPlanTool, disposition ReviewToolDispos
 	return ""
 }
 
-// reviewValidateOutcomeBlocker reports a `validate` disposition that
-// contradicts the sealed result it cites: the matrix ran on the sealed
-// subject, and a review that cannot run it does not overturn it (spec
-// pose-review-validate-answered-by-sealed-results R2).
-func reviewValidateOutcomeBlocker(tool ReviewPlanTool, disposition ReviewToolDisposition, sealed map[string]ReviewBundleEvidence) string {
-	if tool.ID != "validate" || sealed == nil {
-		return ""
+// sealedValidationBlockers reports a `validate` disposition, under any
+// decision, that the bundle's sealed results do not support: `passed` cites
+// a passing sealed result of its component and the bundle seals no failure of
+// that component; `failed` cites a sealed failure of its component. A
+// command, a missing ref or another component's result answers neither (spec
+// pose-review-validate-answered-by-sealed-results R2, review round 1).
+func sealedValidationBlockers(bundle ReviewBundle, dispositions []ReviewToolDisposition) []string {
+	// A bundle that seals no validation result, as a closed scope prepared
+	// over derived evidence, has nothing to answer validate with; the seal
+	// gates already judge that absence.
+	if !holdsValidationResult(bundle.Payload.Evidence) && len(bundle.Payload.ValidationFailures) == 0 {
+		return nil
 	}
-	evidence, present := sealed[disposition.Evidence]
-	if !present {
-		return ""
+	passing := map[string]ReviewBundleEvidence{}
+	for _, ev := range bundle.Payload.Evidence {
+		if !derivedDesignEvidence(ev) {
+			passing[ev.EvidenceClass+":"+ev.ID] = ev
+		}
 	}
-	passing := evidence.Outcome == "pass" || evidence.Outcome == "passed"
-	label := reviewToolLabel(tool.ID, tool.Component)
-	if disposition.Disposition == "passed" && !passing {
-		return "review tool " + label + " is passed citing a sealed result whose outcome is " + evidence.Outcome
+	failing := map[string]ReviewBundleEvidence{}
+	for _, ev := range bundle.Payload.ValidationFailures {
+		failing[ev.EvidenceClass+":"+ev.ID] = ev
 	}
-	if disposition.Disposition == "failed" && passing {
-		return "review tool " + label + " is failed citing a sealed result that passed; the validation result is the sealed one"
+	planned := map[string]ReviewPlanTool{}
+	for _, tool := range bundle.Payload.Plan.Tools {
+		planned[reviewToolKey(tool.ID, tool.Component)] = tool
 	}
-	return ""
+	var blockers []string
+	for _, d := range dispositions {
+		if d.ID != "validate" || (d.Disposition != "passed" && d.Disposition != "failed") {
+			continue
+		}
+		tool, ok := planned[reviewToolKey(d.ID, d.Component)]
+		if !ok {
+			continue
+		}
+		label := reviewToolLabel(tool.ID, tool.Component)
+		ofComponent := func(ev ReviewBundleEvidence) bool {
+			return tool.Component == "" || moduleMatchesTarget(ev.Module, tool.Component)
+		}
+		switch d.Disposition {
+		case "passed":
+			ev, ok := passing[d.Evidence]
+			if !ok || !ofComponent(ev) {
+				blockers = append(blockers, "review tool "+label+" is passed without citing a passing sealed validation result of its component: "+d.Evidence)
+				continue
+			}
+			for ref, failure := range failing {
+				if ofComponent(failure) {
+					blockers = append(blockers, "review tool "+label+" is passed while the bundle seals a failing result of its component: "+ref)
+					break
+				}
+			}
+		case "failed":
+			ev, ok := failing[d.Evidence]
+			if !ok || !ofComponent(ev) {
+				blockers = append(blockers, "review tool "+label+" is failed without citing a sealed validation failure of its component: "+d.Evidence+"; the validation result is the sealed one")
+			}
+		}
+	}
+	return blockers
 }
 
 func reviewToolKey(id, component string) string {
