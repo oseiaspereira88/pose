@@ -167,7 +167,7 @@ func briefRulesText(template string, bundle ReviewBundle) string {
 		// cache, no loopback listener, no network); the matrix ran on the
 		// sealed subject (spec pose-review-validate-answered-by-sealed-results).
 		text = strings.Replace(text, "a tool listed as required must be run and `passed`", "a tool listed as required must be run and `passed`, except a `validate` tool, which rule (n) answers,", 1)
-		text += " (n) a `validate` tool is answered by the sealed validation results of its component and is not run in this review: dispose it `passed` citing a passing result of its component listed under Sealed evidence when Sealed validation failures lists none of that component, or `failed` citing a failure of its component listed under Sealed validation failures; POSE refuses any other answer, whatever the decision; that this review cannot run the matrix is not a finding;"
+		text += " (n) a `validate` tool is answered by the sealed evidence and is not run in this review, whose sandbox cannot run the matrix: dispose it `passed` citing a passing result of its component listed under Sealed evidence (a `validate` tool that names no evidence class may cite `check:validate`, as rule (h) allows); when no such result is sealed, dispose it as the rest of these rules say for a tool without evidence; that this review cannot run the matrix is not a finding;"
 	}
 	return text + " (j) the `evidence` of a `passed` criterion is of a class the criterion asks for and, when the criterion or tool belongs to a component, of that component (the Sealed evidence list names the module of each ref); (k) the `basis` of a mapping is a requirement or decision id of the scope's spec, such as R1 or D1."
 }
@@ -479,7 +479,7 @@ func renderReviewBriefBody(bundle ReviewBundle, kind, template, notes string, sm
 			line("")
 		}
 		if template == reviewBriefTemplateSealedValidation {
-			line("`pose validate` is the exception: this review answers it with the sealed validation results listed below and does not run it (rule (n)).")
+			line("`pose validate` is the exception: this review answers it with the sealed evidence listed below and does not run it (rule (n)).")
 			line("")
 		}
 		tools := append([]ReviewPlanTool(nil), plan.Tools...)
@@ -495,7 +495,7 @@ func renderReviewBriefBody(bundle ReviewBundle, kind, template, notes string, sm
 			}
 			answered := ""
 			if template == reviewBriefTemplateSealedValidation && t.ID == "validate" {
-				answered = "; answered by the sealed validation result of its component, not run here"
+				answered = "; answered by the sealed evidence of its component, not run here"
 			}
 			line("- %s%s (%s%s%s): `%s`", t.ID, component, t.Requiredness, classes, answered, strings.Join(t.Args, " "))
 		}
@@ -542,21 +542,6 @@ func renderReviewBriefBody(bundle ReviewBundle, kind, template, notes string, sm
 		line("- %s:%s %s", e.EvidenceClass, e.ID, orNone(e.Outcome))
 	}
 	line("")
-	if template == reviewBriefTemplateSealedValidation {
-		line("## Sealed validation failures")
-		line("")
-		line("Required validation results of the scope's modules that did not pass. They answer a `validate` tool that failed and support no criterion.")
-		line("")
-		failures := append([]ReviewBundleEvidence(nil), bundle.Payload.ValidationFailures...)
-		sort.Slice(failures, func(i, j int) bool { return failures[i].ID < failures[j].ID })
-		if len(failures) == 0 {
-			line("- none")
-		}
-		for _, e := range failures {
-			line("- %s:%s %s (module %s)", e.EvidenceClass, e.ID, orNone(e.Outcome), orNone(e.Module))
-		}
-		line("")
-	}
 
 	if strings.TrimSpace(notes) != "" {
 		line("## Implementer's notes")

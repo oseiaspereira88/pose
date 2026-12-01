@@ -82,7 +82,7 @@ func TestCloseOfTheLastMilestoneNamesTheRoadmap(t *testing.T) {
 	if code, out := runPoseJSON(t, root, &sealed, "review", "bundle", "milestone:program/first", "--seal", "--json"); code != 0 {
 		t.Fatalf("seal %d %s", code, out)
 	}
-	attest := []string{"review", "attest", sealed.BundleID, "--reviewer", "agent:bundle-review", "--decision", "approved", "--tool", "validate|pose-mcp|passed|unit:bundle-test|", "--apply"}
+	attest := []string{"review", "attest", sealed.BundleID, "--reviewer", "agent:bundle-review", "--decision", "approved", "--tool", "validate|pose-mcp|passed|validation:module|", "--apply"}
 	for _, ev := range sealed.Payload.Evidence {
 		attest = append(attest, "--evidence", ev.EvidenceClass+":"+ev.ID)
 	}

@@ -145,7 +145,7 @@ func TestTheChecksPrintWithinLimitFindings(t *testing.T) {
 	evidence := sealed.Payload.Evidence[0].EvidenceClass + ":" + sealed.Payload.Evidence[0].ID
 	out.Reset()
 	errOut.Reset()
-	attest := []string{"attest", sealed.BundleID, "--reviewer", "agent:reviewer", "--decision", "approved", "--evidence", evidence, "--tool", "artifact-check|-|passed|check:artifact|", "--tool", "validate|pose-mcp|passed|unit:bundle-test|", "--finding", "n1|low|within-limit|note it|" + evidence + "||it is inside L1||L1", "--apply"}
+	attest := []string{"attest", sealed.BundleID, "--reviewer", "agent:reviewer", "--decision", "approved", "--evidence", evidence, "--tool", "artifact-check|-|passed|check:artifact|", "--tool", "validate|pose-mcp|passed|validation:module|", "--finding", "n1|low|within-limit|note it|" + evidence + "||it is inside L1||L1", "--apply"}
 	if code := cmdReview(root, attest, &out, &errOut); code != 0 {
 		t.Fatalf("attest code=%d out=%s err=%s", code, out.String(), errOut.String())
 	}

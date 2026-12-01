@@ -346,7 +346,7 @@ func TestReviewBundleCLISealsAttestsAndVerifies(t *testing.T) {
 		t.Fatalf("the fixture seals no evidence, so this test cannot show an attestation is supported: %+v", sealed.Payload)
 	}
 	sealedEvidence := sealed.Payload.Evidence[0].EvidenceClass + ":" + sealed.Payload.Evidence[0].ID
-	attest := []string{"attest", sealed.BundleID, "--reviewer", "agent:bundle-review", "--decision", "approved", "--evidence", sealedEvidence, "--tool", "artifact-check|-|passed|check:artifact|", "--tool", "validate|pose-mcp|passed|unit:bundle-test|", "--apply"}
+	attest := []string{"attest", sealed.BundleID, "--reviewer", "agent:bundle-review", "--decision", "approved", "--evidence", sealedEvidence, "--tool", "artifact-check|-|passed|check:artifact|", "--tool", "validate|pose-mcp|passed|validation:module|", "--apply"}
 	if code := cmdReview(root, attest, &out, &errOut); code != 0 {
 		t.Fatalf("attest code=%d out=%s err=%s", code, out.String(), errOut.String())
 	}
@@ -379,7 +379,7 @@ func TestReviewRecordDelegatesToBundleAttestationWhenAdopted(t *testing.T) {
 	// Cite evidence the bundle seals: an approval citing anything else is
 	// refused before it is written (spec pose-attest-refuses-what-verify-rejects).
 	sealedEvidence := sealed.Payload.Evidence[0].EvidenceClass + ":" + sealed.Payload.Evidence[0].ID
-	args := []string{"record", "spec:bundle", "--reviewer", "agent:bundle-review", "--decision", "approved", "--evidence", sealedEvidence, "--tool", "artifact-check|-|passed|check:artifact|", "--tool", "validate|pose-mcp|passed|unit:bundle-test|", "--apply"}
+	args := []string{"record", "spec:bundle", "--reviewer", "agent:bundle-review", "--decision", "approved", "--evidence", sealedEvidence, "--tool", "artifact-check|-|passed|check:artifact|", "--tool", "validate|pose-mcp|passed|validation:module|", "--apply"}
 	if code := cmdReview(root, args, &out, &errOut); code != 0 {
 		t.Fatalf("record adapter code=%d out=%s err=%s", code, out.String(), errOut.String())
 	}
@@ -402,7 +402,7 @@ func TestReviewAttestationWontFixCannotApproveThroughCLI(t *testing.T) {
 	ref := bundle.Payload.Evidence[0].EvidenceClass + ":" + bundle.Payload.Evidence[0].ID
 	out.Reset()
 	errOut.Reset()
-	args := []string{"attest", bundle.BundleID, "--reviewer", "agent:risk-cli", "--decision", "approved", "--evidence", ref, "--tool", "artifact-check|-|passed|check:artifact|", "--tool", "validate|pose-mcp|passed|unit:bundle-test|", "--finding", "f1|critical|wont-fix|leave unresolved|" + ref, "--apply"}
+	args := []string{"attest", bundle.BundleID, "--reviewer", "agent:risk-cli", "--decision", "approved", "--evidence", ref, "--tool", "artifact-check|-|passed|check:artifact|", "--tool", "validate|pose-mcp|passed|validation:module|", "--finding", "f1|critical|wont-fix|leave unresolved|" + ref, "--apply"}
 	// The verifier's refusal now comes from attest itself, and nothing is
 	// written (spec pose-attest-refuses-what-verify-rejects).
 	if code := cmdReview(root, args, &out, &errOut); code != 1 || !strings.Contains(errOut.String(), "unapproved or incomplete accepted risk") {

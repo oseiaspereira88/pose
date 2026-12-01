@@ -27,7 +27,7 @@ func sealCLIBundle(t *testing.T, root string) (posemodel.ReviewBundle, string) {
 }
 
 func attestArgs(bundle, evidence, reviewer string, extra ...string) []string {
-	args := []string{"attest", bundle, "--reviewer", reviewer, "--decision", "approved", "--evidence", evidence, "--tool", "artifact-check|-|passed|check:artifact|", "--tool", "validate|pose-mcp|passed|unit:bundle-test|"}
+	args := []string{"attest", bundle, "--reviewer", reviewer, "--decision", "approved", "--evidence", evidence, "--tool", "artifact-check|-|passed|check:artifact|", "--tool", "validate|pose-mcp|passed|validation:module|"}
 	return append(append(args, extra...), "--apply")
 }
 
