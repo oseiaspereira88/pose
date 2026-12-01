@@ -1,0 +1,197 @@
+{
+  "safety": {
+    "schema_version": 1,
+    "profile": "legacy-trusted",
+    "platform": "linux/amd64",
+    "capabilities": {
+      "automatic-expiry": "unavailable",
+      "bounded-capture": "available",
+      "cpu-limit": "unavailable",
+      "credential-filesystem-isolation": "unavailable",
+      "environment-allowlist": "available",
+      "escaped-descendant-termination": "environment-marked",
+      "filesystem-isolation": "unavailable",
+      "memory-limit": "unavailable",
+      "network-isolation": "unavailable",
+      "origin-isolation": "unavailable",
+      "parent-termination": "available",
+      "process-group-termination": "available",
+      "shared-git-isolation": "unavailable"
+    },
+    "limitations": [
+      "trusted local executable required; worktree is not a sandbox",
+      "outside writes, transient writes, shared Git and credential files are not isolated",
+      "no memory/CPU quota; the review run shim ends every process left in the run's subtree, including one in its own session",
+      "cleanup filesystem calls remain subject to operating-system I/O latency",
+      "legacy compatibility: HOME retained; other ambient credentials excluded"
+    ],
+    "stream_bytes": 8388608,
+    "output_bytes": 65536,
+    "retained_bytes": 16777216,
+    "timeout_ms": 3600000,
+    "max_runs_per_bundle": 3,
+    "retention": "retain-evidence; ttl=0; no automatic deletion",
+    "capture_complete": true,
+    "runtime_id": "pose-review-run-b90e67ab5d",
+    "operation": {
+      "schema_version": 1,
+      "operation": "review.dispatch.cleanup",
+      "scope": "spec:pose-signed-encodings-decode-strictly",
+      "outcome": "completed",
+      "steps_run": [
+        {
+          "id": "cleanup",
+          "result": "done"
+        }
+      ],
+      "effects": [],
+      "resumable": false
+    }
+  },
+  "provenance": {
+    "execution_state": "started",
+    "planned_wire_digest": "sha256:2a33ab5a9631cefc6435f799769e86b31bcaf4a193931141226ebd6e68813872",
+    "wire_bytes": 31668,
+    "wire_complete": true,
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "audience": "proj.pose-dist",
+    "worktree_digest": "sha256:092ca52378c4c0d0f2b627da8d5031dbb854563bd4b9f2474458710c62a14816",
+    "trust": "executor-attested",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5"
+    },
+    "reviewer": {
+      "principal": "agent:openai/gpt-6-luna",
+      "vendor": "openai",
+      "model": "gpt-6.2-sol"
+    },
+    "config_digest": "sha256:1048f1cff8c6f1a46316348a16f445740ebbde5ae2ca061aa799f6f5b9f8c670",
+    "command_template_digest": "sha256:109ebe7855c7254b644ddaac441aee9ef12c3a5b25bf17e65ec6a230379fe98c",
+    "argv_digest": "sha256:6a4202bd02cfcf2e196e01889c4ba45b82a628f30861108c8e51102ed9c0b3c0",
+    "executable_digest": "sha256:0e0c66f50074965a40cbd12f625b0a35963baf41bbd8c201a93e32fddbe2e073",
+    "template_version": "review-brief/11",
+    "wire_digest": "sha256:2a33ab5a9631cefc6435f799769e86b31bcaf4a193931141226ebd6e68813872",
+    "notes_digest": "sha256:76c2f4d2443656699838e6ebb5efb078b1284fbf9e0610be38cabd6dd68b0a77",
+    "raw_transcript_digest": "sha256:4b07a02326a5080b44fa757bb96a1fe7ab57e987b90f47da6e90a950dfd25c94",
+    "raw_output_digest": "sha256:0f4e6a1ba481e4e8843a642c43d27e53ab5f42e86e1d7ce1a368ca6721a1d593",
+    "output_source": "file",
+    "output_complete": true
+  },
+  "session_digest": "sha256:922b24a0d54220b49e24f40baa543bddd078ff629f954227c83842d9dbe78464",
+  "tree_digest": "sha256:0fe7697b36fee28237f1390ed5af0225e463dac0728e5daea12d01e5bbb77fce",
+  "brief_notes": "IMPORTANT, time budget: do not run `go test ./...` of `pose-mcp` nor the full `pose validate`; both ran on the sealed commit and their results are sealed. Go cannot create its build directory in the read-only sandbox: record the validate tools `passed` with the sealed ref `unit:pose-mcp/go/test` and say so in the rationale. Keep test runs focused, and let every command you start finish before you end.\n\nReport every finding you see in this round, not only the first blocking one, and classify each as a blocker or a follow-up. A low finding classified as a follow-up does not block an approval; behaviour that predates this spec is a follow-up.\n\nImplementer notes (Claude Opus 5.5, the lead). Use them as context only; the judgment is yours.\n\nScope: spec `pose-signed-encodings-decode-strictly` (R1, R2, D1). Every `base64.*Encoding.DecodeString` in the engine's non-test code now calls `Strict()`: generation cursors, review bundle and action resolution envelopes, run provenance proofs, the legacy ledger, SSH signatures and authorized keys, issuer seeds and pins. `TestEngineDecodesBase64Strictly` scans `internal/pose`, `internal/cli` and `internal/mcpserver` for a non-strict decode. `TestHostileCursorsAreRefusedNotCoerced` flips a middle character instead of writing \"AA\" over the last two (which left the bytes unchanged about once in a thousand runs and failed Harne8's matrix) and adds a signature respelled through a padding bit, refused as malformed. A scan of 936 stored values in pose-dist and Harne8 found all canonical.\n\nRound 2 notes: round 1 (rrn-04ddc8cfb834b2d3) requested changes. `DecodeCanonicalBase64` (`canonical_base64.go`) decodes strictly and requires the encoding's own output for the bytes, so CR/LF and padding-bit respellings are refused (D2); every site uses it, and the SSH armor body is joined before it. `TestEngineDecodesBase64Canonically` parses every production file of the module (recursive, any import name, any line breaks, indirection through a variable); `TestCanonicalBase64GuardFindsEveryForm` checks it against eight forms. The cursor test adds line-break respellings. The issuer pin error no longer echoes the key; the malformed-key-before-trust diagnostic is a follow-up.\n",
+  "ledger_version": 1,
+  "attempt_id": "rat-8ade8fd5e78574b15ebcbecee3ff26beeb3b35928c10dba29771603cf37c8226",
+  "schema_version": 1,
+  "run_id": "rrn-c340a2218f12703f",
+  "scope": "spec:pose-signed-encodings-decode-strictly",
+  "bundle_id": "rvb-98be40d00489916f",
+  "bundle_digest": "sha256:98be40d00489916f46a7bde322f3d6c93e1976d463f21f65ef3ddd35429ef3a9",
+  "sealed_commit": "ad1ac6020ed2b45789205d339c44e9719945ed04",
+  "kind": "review",
+  "brief_digest": "sha256:7959b1270d980ae85250e8696f17f59d16aca884d0af8664b100d7b1ac690dff",
+  "adapter": "sol-medium",
+  "vendor": "openai",
+  "model": "gpt-6.2-sol",
+  "started_at": "2026-12-01T05:36:12.36643674Z",
+  "ended_at": "2026-12-01T05:44:26.491060333Z",
+  "exit_code": 0,
+  "status": "completed",
+  "transcript_digest": "sha256:39aafde8bc1c0d4dafc6f4cdb566225821f7c7d4c306f4ff049f96929e6d7c08",
+  "transcript_path": ".pose/review-runs/rrn-c340a2218f12703f.transcript",
+  "output": "decision: changes-requested\n\nThe current readers enforce canonical base64, including CR and LF rejection for unarmored fields. The remaining blocker is R1's regression guard. It still misses valid Go source forms that can introduce a decoder outside the shared helper.\n\n### Previous findings\n\n| Finding | Status | Evidence |\n| --- | --- | --- |\n| R1-strict-base64-guard-incomplete | Partial | The recursive AST scan catches the original examples. N1 identifies gaps in the new guard. |\n| R1-signed-base64-linebreaks | Fixed | The helper compares the input with its re-encoding. The hostile-cursor tests passed 200 runs, and the OpenSSH interoperability test passed. |\n| R1-malformed-issuer-key-diagnostic | Not fixed | The grant check still turns malformed keys into trust failures before the action and run-proof verifiers reach the key diagnostic. |\n| R1-issuer-pin-echoes-malformed-input | Fixed | The error reports the validated issuer name and expected encoding. It omits the submitted key. |\n\n### Findings from this sweep\n\n- **N1 · Medium · Blocker.** The selector-only scan misses dot imports. The allowlist also accepts any callee named `DecodeCanonicalBase64` and skips every production file with the helper's basename. Resolve or reject dot imports, check the identity of the actual helper, and confine the exception to the one decoder operation. [strict_base64_test.go:49](/var/tmp/pose-work-go/pose-review-run-b90e67ab5d/worktree/pose-mcp/internal/pose/strict_base64_test.go:49), [callee check](/var/tmp/pose-work-go/pose-review-run-b90e67ab5d/worktree/pose-mcp/internal/pose/strict_base64_test.go:69), [file exemption](/var/tmp/pose-work-go/pose-review-run-b90e67ab5d/worktree/pose-mcp/internal/pose/strict_base64_test.go:103)\n- **N2 · Low · Follow-up.** The guard allows the name `NewEncoder` but rejects its standard encoding argument. That flags an encoding-only use permitted by D1. [strict_base64_test.go](/var/tmp/pose-work-go/pose-review-run-b90e67ab5d/worktree/pose-mcp/internal/pose/strict_base64_test.go:69)\n- **N3 · Low · Follow-up.** The spec's API contract and risk sections describe padding-bit rejection but omit the CR and LF restriction and retained SSH armor folding described by R2. [Spec](/var/tmp/pose-work-go/pose-review-run-b90e67ab5d/worktree/.pose/specs/2026-12-01-pose-signed-encodings-decode-strictly.md:66)\n- **N4 · Low · Follow-up.** The action trust error still prints the issuer field verbatim before authenticating it. The claim and envelope equality check does not bound it or prevent control characters from reaching CLI output. [action_resolution.go](/var/tmp/pose-work-go/pose-review-run-b90e67ab5d/worktree/pose-mcp/internal/pose/action_resolution.go:377), [CLI renderer](/var/tmp/pose-work-go/pose-review-run-b90e67ab5d/worktree/pose-mcp/internal/cli/cliout/render.go:219)\n\n### Criteria\n\n| Criterion | Result | Evidence |\n| --- | --- | --- |\n| assumption-integrity | Passed | Audited the decoder inventory and canonical writers. The 936-value sample is spec-reported and does not establish coverage of other producers. |\n| backend-concurrency | Passed | `unit:pose-mcp/go/test`. The helper uses local values and adds no shared state. |\n| backend-contracts | Passed | `integration:pose-mcp/go/generation-bound-query-cursors-integration`. R2 and D2 declare the tighter acceptance rule, and writer formats are preserved. |\n| backend-input-errors | Failed | N4 and the carried malformed-key diagnostic. Cursor failures still use typed codes. |\n| backend-integration-impact | Passed | `integration:pose-mcp/go/signed-action-answers-integration` and focused CLI, MCP, SSH, ledger, and verification tests. |\n| backend-observability | Failed | N4. The trust error includes unchecked issuer text. |\n| compatibility | Passed | `integration:pose-mcp/go/delegated-run-provenance-integration` and the independent OpenSSH interoperability test. |\n| correctness | Failed | N1. The runtime cursor tests passed, and the guard still misses valid Go forms. |\n| design-causality | Passed | `structure:design-3f5fcdec872dde9c`. Re-encoding implements D2, and the AST scan addresses D1's formatting problem. The assessment found no structural deltas. |\n| documentation | Failed | N3. The API and risk subsections omit part of the accepted-input change. |\n| operability | Failed | N4 and the carried malformed-key diagnostic, which still directs operators toward trust configuration. |\n| requirements | Failed | N1. R2 is covered by the cursor and SSH tests. R1's guard has incomplete coverage. |\n| scope | Passed | The sealed diff matches all 11 declared implementation artifacts. |\n| security | Failed | N4. The action trust error can carry control characters into CLI output. Canonical decoding continues to enforce the signature and trust checks. |\n| solution-proportionality | Passed | Re-encoding directly enforces D2. Strict decoding plus a line-break check would use less work if those are the only accepted-input differences. |\n\nI applied the POSE review workflow and the Go, security, and documentation rules. I swept all 11 implementation files, every production base64 import, and the affected readers, writers, and tests. The sealed bundle is `rvb-98be40d00489916f` and the plan digest is `sha256:012f5dab72eda4353a6da6bbae379037f76f509de96acef15a37374ecc8801ad`. Strict artifact and surface checks passed, as did `go vet ./...` in `pose-mcp`. Both required validation reruns exited 1 because Go could not create a work directory in the read-only sandbox. The sealed matrix passed all 236 checks on `bcdc6737`, and its module source and validation matrix match the reviewed subject. The technical-debt scan could not read two unrelated specs. The completion checks are deferred.\n\n```pose-draft\n{\n  \"schema\": \"pose.review.draft/v1\",\n  \"decision\": \"changes-requested\",\n  \"prior_findings\": [\n    {\"id\":\"R1-strict-base64-guard-incomplete\",\"status\":\"partial\",\"evidence\":\"pose-mcp/internal/pose/strict_base64_test.go:24,93,133-145. AST walking and the tests cover the original examples. The gaps at lines 49, 63-69 and 103 still violate R1 (N1).\"},\n    {\"id\":\"R1-signed-base64-linebreaks\",\"status\":\"fixed\",\"evidence\":\"pose-mcp/internal/pose/canonical_base64.go:14-22 and sshsig.go:166-168. TestHostileCursorsAreRefusedNotCoerced passed 200 runs; TestSSHSigInteroperatesWithSSHKeygen passed.\"},\n    {\"id\":\"R1-malformed-issuer-key-diagnostic\",\"status\":\"not-fixed\",\"evidence\":\"pose-mcp/internal/pose/review_bundle.go:4585-4589 converts decoding errors to false; action_resolution.go:376 and review_run_provenance.go:422 still run that grant check before the key diagnostic.\"},\n    {\"id\":\"R1-issuer-pin-echoes-malformed-input\",\"status\":\"fixed\",\"evidence\":\"pose-mcp/internal/cli/issuer.go:63-69 validates the name and reports only that bounded name and the expected encoding.\"}\n  ],\n  \"sweep\": \"I audited all 11 implementation files and every production encoding/base64 import, followed readers and writers for cursors, SSH, issuer keys and pins, ledgers, review and action envelopes and run proofs, inspected the AST guard and its fixtures, and compared runtime, spec and sealed test provenance.\",\n  \"findings\": [\n    {\"id\":\"N1\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/pose/strict_base64_test.go\",\"line\":49,\"summary\":\"R1 remains unenforced for dot imports, which yield bare identifiers that the selector-only scan ignores. The guard also trusts any callee named DecodeCanonicalBase64 at lines 63-69 and skips every file with the helper's basename at line 103. Reject dot imports or resolve their uses, check the real helper's identity, and narrow the exemption to the actual decoder operation.\"},\n    {\"id\":\"N2\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/pose/strict_base64_test.go\",\"line\":69,\"summary\":\"The guard allows NewEncoder by name, but flags the standard encoding argument to that writer. This rejects a streaming encoding-only use permitted by D1. Add a positive fixture and allow that standard-library writer's encoding argument.\"},\n    {\"id\":\"N3\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\".pose/specs/2026-12-01-pose-signed-encodings-decode-strictly.md\",\"line\":66,\"summary\":\"The API contract and compatibility-risk subsections mention only nonzero padding bits. They omit rejection of CR and LF in unarmored fields and the retained SSH folding exception, which are described in R2 and enforced at runtime.\"},\n    {\"id\":\"N4\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/pose/action_resolution.go\",\"line\":377,\"summary\":\"The action claim trust diagnostic concatenates the unvalidated issuer field. Equality with the claim's issuer does not bound or escape the submitted text. The CLI emits the error verbatim. Validate the issuer name or report a bounded, escaped diagnostic. This output issue predates the change.\"}\n  ],\n  \"criteria\": [\n    {\"id\":\"assumption-integrity\",\"disposition\":\"passed\",\"evidence\":\"structure:design-3f5fcdec872dde9c\",\"rationale\":\"I verified current decoder routing, canonical writers and folding in the SSH reader. The spec reports the 936-value sample. External producers are outside that sample, and I accepted no risk.\"},\n    {\"id\":\"backend-concurrency\",\"disposition\":\"passed\",\"evidence\":\"unit:pose-mcp/go/test\",\"rationale\":\"I inspected the shared helper and its callers. The helper computes only local values; lifecycle and cancellation handling are unaffected.\"},\n    {\"id\":\"backend-contracts\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/generation-bound-query-cursors-integration\",\"rationale\":\"Canonical wire and file shapes are preserved. R2 and D2 explicitly cover the tighter acceptance rule for unarmored inputs.\"},\n    {\"id\":\"backend-input-errors\",\"disposition\":\"finding\",\"evidence\":\"N4\",\"rationale\":\"The cursor still returns typed errors. The action diagnostic is unbounded, and the round-one malformed-key diagnostic remains open.\"},\n    {\"id\":\"backend-integration-impact\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/signed-action-answers-integration\",\"rationale\":\"Focused SSH, ledger, review, action, issuer, CLI and MCP tests passed. Writer and verification call boundaries are preserved.\"},\n    {\"id\":\"backend-observability\",\"disposition\":\"finding\",\"evidence\":\"N4\"},\n    {\"id\":\"compatibility\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/delegated-run-provenance-integration\",\"rationale\":\"I compared writer formats and verification inputs. Canonical files and clients use the same encoding, while D2 deliberately tightens acceptance. OpenSSH interoperability passed.\"},\n    {\"id\":\"correctness\",\"disposition\":\"finding\",\"evidence\":\"N1\",\"rationale\":\"The runtime canonical checks passed, including the cursor negative cases. The guard still misses valid Go source forms.\"},\n    {\"id\":\"design-causality\",\"disposition\":\"passed\",\"evidence\":\"structure:design-3f5fcdec872dde9c\",\"rationale\":\"I inspected the helper, guard and cursor tests. Re-encoding implements D2 directly and preserves armor processing under R2. AST traversal addresses the call formatting cause in D1, with coverage gaps tracked in N1. The design assessment reported zero structural deltas.\"},\n    {\"id\":\"documentation\",\"disposition\":\"finding\",\"evidence\":\"N3\"},\n    {\"id\":\"operability\",\"disposition\":\"finding\",\"evidence\":\"N4\",\"rationale\":\"Action trust output can include arbitrary issuer text. The carried malformed-key follow-up also still points to trust rather than encoding.\"},\n    {\"id\":\"requirements\",\"disposition\":\"finding\",\"evidence\":\"N1\",\"rationale\":\"The R2 tests passed. R1 requires the guard to fail for noncanonical uses that the current fixtures omit.\"},\n    {\"id\":\"scope\",\"disposition\":\"passed\",\"evidence\":\"structure:design-3f5fcdec872dde9c\",\"rationale\":\"I matched the 11 implementation artifacts to the approved spec. Changes are limited to readers, the shared helper, diagnostics and regression tests.\"},\n    {\"id\":\"security\",\"disposition\":\"finding\",\"evidence\":\"N4\",\"rationale\":\"Canonical checks preserve signature verification and authorization. Unvalidated issuer text can still reach CLI diagnostics.\"},\n    {\"id\":\"solution-proportionality\",\"disposition\":\"passed\",\"evidence\":\"structure:design-3f5fcdec872dde9c\",\"rationale\":\"I compared literal re-encoding with Strict plus a CR/LF check. The latter is smaller at runtime if those are the only preconditions. Re-encoding states D2 directly across both alphabets without a signing or schema redesign. Measured overhead on materially larger inputs would justify revisiting the extra pass.\"}\n  ],\n  \"tools\": [\n    {\"id\":\"artifact-check\",\"disposition\":\"passed\",\"evidence\":\"command:\\\"$POSE_REVIEW_CLI\\\" artifact-check --spec pose-signed-encodings-decode-strictly --strict\",\"rationale\":\"Strict artifact checking exited 0 and emitted repository-wide orphan warnings.\"},\n    {\"id\":\"assess-design\",\"disposition\":\"passed\",\"evidence\":\"structure:design-3f5fcdec872dde9c\",\"rationale\":\"Observed 11 implementation artifacts and no structural deltas.\"},\n    {\"id\":\"assess-discover\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"command:\\\"$POSE_REVIEW_CLI\\\" assess discover --no-persist --component pose-mcp\",\"rationale\":\"Discovered the module without persistence.\"},\n    {\"id\":\"assess-integrate\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/signed-action-answers-integration\",\"rationale\":\"The assessment reported three unobserved HTTP consumers outside this diff. The sealed integration evidence exercises the changed verification boundary.\"},\n    {\"id\":\"assess-tech-debt\",\"disposition\":\"passed\",\"evidence\":\"command:\\\"$POSE_REVIEW_CLI\\\" assess tech-debt --no-persist\",\"rationale\":\"The assessment exited 0 but could not read two unrelated existing specs. The reviewed diff adds no debt markers.\"},\n    {\"id\":\"closeout-check\",\"disposition\":\"deferred\",\"rationale\":\"Requires a recorded independent review.\"},\n    {\"id\":\"review-check\",\"disposition\":\"deferred\",\"rationale\":\"Requires a recorded independent review.\"},\n    {\"id\":\"suggest-review\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"command:\\\"$POSE_REVIEW_CLI\\\" suggest review --path pose-mcp\",\"rationale\":\"Selected the review workflow and Go, documentation and security rules.\"},\n    {\"id\":\"surface-check\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/generation-bound-query-cursors-integration\",\"rationale\":\"Strict surface checking found one target and zero findings across 236 results.\"},\n    {\"id\":\"validate\",\"disposition\":\"failed\",\"evidence\":\"unit:pose-mcp/go/test\",\"rationale\":\"The dispatching engine exited 1 when Go could not create its work directory in the read-only sandbox. The sealed matrix passed all 236 checks on bcdc6737, whose module source and validation matrix match the reviewed subject.\"},\n    {\"id\":\"validate\",\"component\":\"pose-mcp\",\"disposition\":\"failed\",\"evidence\":\"unit:pose-mcp/go/test\",\"rationale\":\"The module rerun exited 1 with the same read-only work-directory failure. The sealed unit evidence passed against matching source.\"}\n  ]\n}\n```",
+  "policy_digest": "sha256:46d28a90c7f3123c5fe48be695ffb2194bea26ee43a9308ff5d07874ac30a3b3",
+  "label": "strict-review-r2",
+  "purpose": "review",
+  "env_removed": [
+    "CLAUDECODE",
+    "CLAUDE_CODE_BRIDGE_SESSION_ID",
+    "CLAUDE_CODE_CHILD_SESSION",
+    "CLAUDE_CODE_ENTRYPOINT",
+    "CLAUDE_CODE_EXECPATH",
+    "CLAUDE_CODE_MESSAGING_SOCKET",
+    "CLAUDE_CODE_MESSAGING_TOKEN",
+    "CLAUDE_CODE_SESSION_ATTENDED",
+    "CLAUDE_CODE_SESSION_ID",
+    "CLAUDE_EFFORT",
+    "CLAUDE_PID"
+  ],
+  "events": "codex-jsonl",
+  "events_digest": "sha256:9ec44b75f28d1834219b33aba88234e4aa58a7a6a2eabad8afc1396569ee8707",
+  "routing": {
+    "requested": "sol-medium",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5",
+      "execution_digest": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+      "source": "declared"
+    },
+    "implementation_from": "bundle",
+    "step": "explicit"
+  },
+  "independence_achieved": "different-vendor",
+  "round": 2,
+  "brief_round": {
+    "number": 2,
+    "prior_run_id": "rrn-04ddc8cfb834b2d3",
+    "prior_bundle_id": "rvb-f03aa1697c34b3f2",
+    "prior_head": "abd66122e62182d9c9d04043b98ff928c43d2fce",
+    "prior_draft_digest": "sha256:f733d4cdd508ade7c74c828fa90960c369b7fffd6c468e10ddccda31bfbc38d1",
+    "open": [
+      {
+        "id": "R1-strict-base64-guard-incomplete",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/strict_base64_test.go",
+        "line": 16,
+        "summary": "The guard only matches the literal single-line base64.\u003cname\u003eEncoding.DecodeString( form in three nonrecursive directories. It misses other decoder APIs, import aliases and ordinary Go line breaks in that same call. R1 requires the test to fail when a non-strict decoder is added. Enforce strict decoding across production packages and exercise the guard against alternative call forms.",
+        "source": "rrn-04ddc8cfb834b2d3",
+        "origin": "strict-base64-guard-incomplete"
+      },
+      {
+        "id": "R1-signed-base64-linebreaks",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/generation_query.go",
+        "line": 153,
+        "summary": "Go Strict enforces zero padding bits but still ignores CR and LF. Cursor components and unarmored review envelope fields therefore still admit multiple spellings of the same signed bytes, contrary to the spec goal. Enforce canonical spelling for unarmored fields while preserving SSH armor folding.",
+        "source": "rrn-04ddc8cfb834b2d3",
+        "origin": "signed-base64-linebreaks"
+      },
+      {
+        "id": "R1-malformed-issuer-key-diagnostic",
+        "round": 1,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_bundle.go",
+        "line": 4586,
+        "summary": "The shared trust check collapses strict public-key decode failures into an untrusted issuer. Action claims and run proofs report a pin problem for malformed keys before their dedicated input errors can run. Validate and decode the key once before checking its grant.",
+        "source": "rrn-04ddc8cfb834b2d3",
+        "origin": "malformed-issuer-key-diagnostic"
+      },
+      {
+        "id": "R1-issuer-pin-echoes-malformed-input",
+        "round": 1,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/issuer.go",
+        "line": 68,
+        "summary": "The malformed-key error echoes the entire supplied value. The stricter decoder routes more inputs to this existing error. Return a bounded diagnostic that identifies the field and expected encoding without echoing submitted key material.",
+        "source": "rrn-04ddc8cfb834b2d3",
+        "origin": "issuer-pin-echoes-malformed-input"
+      }
+    ]
+  },
+  "thread": {
+    "round": 2,
+    "mode": "continued",
+    "from": "rrn-04ddc8cfb834b2d3"
+  }
+}
