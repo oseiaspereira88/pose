@@ -1,0 +1,220 @@
+{
+  "run": {
+    "run_id": "rrn-9fcf0466b7538a75",
+    "proof_id": "rrp-40e6b30ebd3ef13d7ee0af488af13b6a22dc1567f425ecf70b15826509064ebb"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-ceee6bfae6a6d0d6",
+  "bundle_id": "rvb-b6fc9859428e21f2",
+  "bundle_digest": "sha256:b6fc9859428e21f2dde0c9081e45fe8488fc203608583e946c0ccee07ac331b2",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-53cea9b53a665609",
+      "rationale": "I verified production decoder routing and compared the sealed validation source. The spec reports the 936-value sample. Compatibility with other producers remains unverified."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "The helper computes local values without changing shared mutation, cancellation or lifecycle behavior."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/generation-bound-query-cursors-integration",
+      "rationale": "R2 and D2 cover the tightened inputs, and the revised contract specifies the SSH folding exception. Existing writers and response shapes are preserved."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/generation-bound-query-cursors-integration",
+      "rationale": "Changed cursor paths keep size checks and the typed malformed error. The two prior action and proof diagnostic findings remain open."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/signed-action-answers-integration",
+      "rationale": "Focused CLI, MCP, SSH, ledger, issuer and proof tests passed. Signing and verification boundaries are preserved."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "The changed issuer-pin diagnostic omits key data and cursor errors retain their category. R2-N4 remains open."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-provenance-integration",
+      "rationale": "I compared writer formats and verification inputs against the revised contract. Canonical stored values remain readable and OpenSSH interoperability passed."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N5",
+      "rationale": "Current runtime checks pass. The guard can still permit a new noncanonical decoder."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-53cea9b53a665609",
+      "rationale": "I inspected the canonical decoder, guard and fixtures. D2 compares the encoding's own output to enforce one spelling. D1 and D3 address the bypasses caused by call syntax and import aliases, with remaining gaps in N5. The assessment found no structural deltas."
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "structure:design-53cea9b53a665609",
+      "rationale": "I checked the revised API and risk subsections against the decoder and SSH armor reader. The operational contract now matches the readers. N5 records the remaining R1 validation gap."
+    },
+    {
+      "id": "operability",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/generation-bound-query-cursors-integration",
+      "rationale": "I inspected the changed cursor and issuer-pin messages. They identify malformed input without echoing submitted keys. The existing action and proof diagnostic follow-ups remain open."
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N5",
+      "rationale": "R2 is supported by the cursor and SSH tests. The guard still misses prohibited decoder forms under R1."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-53cea9b53a665609",
+      "rationale": "I matched all 11 files in the sealed subject to the declared implementation. The change stays within decoding, diagnostics and regression tests."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "N5",
+      "rationale": "The current authority checks remain in force, but the R1 guard can permit a future decoder outside the canonical boundary."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-53cea9b53a665609",
+      "rationale": "I compared a strict decoder plus explicit CR/LF rejection with re-encoding. The shared comparison directly implements D2 without a new signing format. The guard can use the actual package directory and an exact exception. Broader name resolution would be justified if allowed call forms grow."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" artifact-check --spec pose-signed-encodings-decode-strictly --strict",
+      "rationale": "Strict artifact checking exited 0 with repository-wide orphan warnings."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-53cea9b53a665609",
+      "rationale": "Observed 11 files and no structural deltas."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess discover --no-persist --component pose-mcp",
+      "rationale": "Discovered the module without persistence."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/signed-action-answers-integration",
+      "rationale": "Reported three unobserved HTTP consumers outside the reviewed diff. The sealed integration ref exercises a changed verifier."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess tech-debt --no-persist",
+      "rationale": "The assessment exited 0 but reported two unreadable unrelated specs. I found no new debt markers in the diff."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires the recorded review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires the recorded review."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" suggest review --path pose-mcp",
+      "rationale": "Selected the Go, security and documentation rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/generation-bound-query-cursors-integration",
+      "rationale": "One target and 236 results, with zero surface findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "failed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Exited 1 because Go could not create its work directory in the read-only sandbox. The sealed matrix on 2fa63c39 passed all 236 checks on matching source."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "failed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "The module rerun exited 1 on the same read-only work-directory error. The sealed unit result is from matching source."
+    }
+  ],
+  "evidence_refs": [
+    "N5",
+    "delegated-run:rrn-9fcf0466b7538a75",
+    "integration:pose-mcp/go/delegated-run-provenance-integration",
+    "integration:pose-mcp/go/generation-bound-query-cursors-integration",
+    "integration:pose-mcp/go/signed-action-answers-integration",
+    "structure:design-53cea9b53a665609",
+    "unit:pose-mcp/go/test"
+  ],
+  "findings": [
+    {
+      "id": "N5",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/strict_base64_test.go:33",
+      "action": "The bare-call exception checks the package clause and a file-local unresolved identifier. Another directory declaring package pose can resolve that name to its own function defined in a separate file. The whole-file exception at line 136 also hides any additional decoder added beside the real helper. Scope bare calls to the actual helper package and confine the exemption to the intended decode operation.",
+      "disposition": "open"
+    },
+    {
+      "id": "N6",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/strict_base64_test.go:92",
+      "action": "Parentheses around an allowed standard encoding argument add a ParenExpr between the selector and its call. The guard falls through to rejection even though Go treats the argument identically. Normalize parentheses and cover the allowed form with a fixture.",
+      "disposition": "open"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:b6fc9859428e21f2dde0c9081e45fe8488fc203608583e946c0ccee07ac331b2",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-9fcf0466b7538a75",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-01T06:36:09Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-b6fc9859428e21f2",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "x12hk9+7lY3tz3nFG6LnlRxhBZKmAUB72tw5Yj51lySbRLlyCXZ8WsHAuTHCYzr4biOcwLSN6lOHlQqoFv0TDQ=="
+  },
+  "attested_at": "2026-12-01T06:36:09Z",
+  "path": ".pose/review-attestations/rva-ceee6bfae6a6d0d6.json"
+}
