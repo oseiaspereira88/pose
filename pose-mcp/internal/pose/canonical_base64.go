@@ -6,9 +6,9 @@ import (
 )
 
 // DecodeCanonicalBase64 decodes s with enc and accepts only the spelling enc
-// writes for the same bytes. Go's decoders, strict ones included, read other
-// spellings as the same bytes (nonzero padding bits; CR and LF anywhere), so a
-// signature, a key or a cursor would have several (spec
+// writes for the same bytes. Go's decoders read other spellings as the same
+// bytes: a non-strict one accepts nonzero padding bits, and a strict one still
+// skips CR and LF, so a signature, a key or a cursor would have several (spec
 // pose-signed-encodings-decode-strictly). This is the engine's only base64
 // decoder; a source test refuses any other.
 func DecodeCanonicalBase64(enc *base64.Encoding, s string) ([]byte, error) {

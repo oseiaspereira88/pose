@@ -27,6 +27,18 @@ var base64EncodeMethods = map[string]bool{"EncodeToString": true, "Encode": true
 var base64AllowedNames = map[string]bool{"NewEncoder": true, "CorruptInputError": true, "StdPadding": true, "NoPadding": true}
 var decodeMethods = map[string]bool{"DecodeString": true, "AppendDecode": true}
 
+// mentionsIdent reports whether name appears as an identifier in x.
+func mentionsIdent(x ast.Node, name string) bool {
+	found := false
+	ast.Inspect(x, func(n ast.Node) bool {
+		if id, ok := n.(*ast.Ident); ok && id.Name == name && id.Obj == nil {
+			found = true
+		}
+		return !found
+	})
+	return found
+}
+
 const poseImportPath = "github.com/harne8/pose-mcp/internal/pose"
 const canonicalHelperFile = "internal/pose/canonical_base64.go"
 
@@ -72,23 +84,33 @@ func nonCanonicalBase64Uses(fset *token.FileSet, file *ast.File, rel string) []s
 		return false
 	}
 	var stack []ast.Node
-	enclosingFunc := func() string {
+	// helperParam names the first parameter of the top-level, receiverless
+	// DecodeCanonicalBase64 function that encloses the current node, or "".
+	helperParam := func() string {
 		for i := len(stack) - 1; i >= 0; i-- {
 			if fn, ok := stack[i].(*ast.FuncDecl); ok {
-				return fn.Name.Name
+				if fn.Name.Name != "DecodeCanonicalBase64" || fn.Recv != nil || len(fn.Type.Params.List) == 0 || len(fn.Type.Params.List[0].Names) == 0 {
+					return ""
+				}
+				return fn.Type.Params.List[0].Names[0].Name
 			}
 		}
 		return ""
 	}
 	helperDecodes := 0
-	// isStrictReceiver reports the helper's one decode form: enc.Strict().
-	isStrictReceiver := func(x ast.Expr) bool {
+	// isStrictReceiver reports the helper's one decode form: param.Strict(),
+	// on the helper's own first parameter (review round 5, N10).
+	isStrictReceiver := func(x ast.Expr, param string) bool {
 		call, ok := unparen(x).(*ast.CallExpr)
-		if !ok || len(call.Args) != 0 {
+		if !ok || len(call.Args) != 0 || param == "" {
 			return false
 		}
 		sel, ok := unparen(call.Fun).(*ast.SelectorExpr)
-		return ok && sel.Sel.Name == "Strict"
+		if !ok || sel.Sel.Name != "Strict" {
+			return false
+		}
+		id, ok := unparen(sel.X).(*ast.Ident)
+		return ok && id.Name == param
 	}
 	parentOf := func(depth int) ast.Node {
 		for i := len(stack) - 1; i >= 0; i-- {
@@ -109,12 +131,17 @@ func nonCanonicalBase64Uses(fset *token.FileSet, file *ast.File, rel string) []s
 		}
 		defer func() { stack = append(stack, n) }()
 		if call, ok := n.(*ast.CallExpr); ok {
+			// Decode on a receiver that names the base64 package (a
+			// conversion to its Encoding type, review round 5, N11).
+			if sel, ok := unparen(call.Fun).(*ast.SelectorExpr); ok && sel.Sel.Name == "Decode" && alias != "" && alias != "_" && mentionsIdent(sel.X, alias) {
+				found = append(found, fset.Position(call.Pos()).String()+": Decode outside DecodeCanonicalBase64")
+			}
 			if sel, ok := unparen(call.Fun).(*ast.SelectorExpr); ok && decodeMethods[sel.Sel.Name] {
 				id, isIdent := sel.X.(*ast.Ident)
 				otherPackage := isIdent && id.Obj == nil && imports[id.Name] != "" && imports[id.Name] != "encoding/base64"
 				// Only one decode, enc.Strict().DecodeString, inside the helper
 				// (review round 4, N7).
-				ownDecode := !otherPackage && rel == canonicalHelperFile && enclosingFunc() == "DecodeCanonicalBase64" && sel.Sel.Name == "DecodeString" && isStrictReceiver(sel.X) && helperDecodes == 0
+				ownDecode := !otherPackage && rel == canonicalHelperFile && sel.Sel.Name == "DecodeString" && isStrictReceiver(sel.X, helperParam()) && helperDecodes == 0
 				if ownDecode {
 					helperDecodes++
 				}
@@ -243,8 +270,12 @@ func TestCanonicalBase64GuardFindsEveryForm(t *testing.T) {
 		"second decoder in the helper file": {canonicalHelperFile, `package pose; import "encoding/base64"; func other(enc *base64.Encoding, s string) { enc.Strict().DecodeString(s) }`},
 		"second decode in the helper":       {canonicalHelperFile, `package pose; import "encoding/base64"; func DecodeCanonicalBase64(enc *base64.Encoding, s string) ([]byte, error) { enc.DecodeString(s); return enc.Strict().DecodeString(s) }`},
 		"loose decode in the helper":        {canonicalHelperFile, `package pose; import "encoding/base64"; func DecodeCanonicalBase64(enc *base64.Encoding, s string) ([]byte, error) { return enc.DecodeString(s) }`},
-		"method expression":                 {"internal/x/a.go", `package x; import "encoding/base64"; func f(s string) { g := (*base64.Encoding).DecodeString; g(base64.StdEncoding, s) }`},
-		"value method expression":           {"internal/x/a.go", `package x; import "encoding/base64"; var g = base64.Encoding.EncodedLen`},
+		"method expression":                 {"internal/x/a.go", `package x; import "encoding/base64"; var g = (*base64.Encoding).DecodeString`},
+		"decode method expression":          {"internal/x/a.go", `package x; import "encoding/base64"; var g = (*base64.Encoding).Decode`},
+		"conversion":                        {"internal/x/a.go", `package x; import "encoding/base64"; func f(e any, d, s []byte) { (*base64.Encoding)(e.(*base64.Encoding)).Decode(d, s) }`},
+		"other receiver in the helper":      {canonicalHelperFile, `package pose; import "encoding/base64"; func DecodeCanonicalBase64(enc *base64.Encoding, s string) ([]byte, error) { other := enc; return other.Strict().DecodeString(s) }`},
+		"two strict decodes in the helper":  {canonicalHelperFile, `package pose; import "encoding/base64"; func DecodeCanonicalBase64(enc *base64.Encoding, s string) ([]byte, error) { enc.Strict().DecodeString(s); return enc.Strict().DecodeString(s) }`},
+		"method helper":                     {canonicalHelperFile, `package pose; import "encoding/base64"; type t struct{}; func (t) DecodeCanonicalBase64(enc *base64.Encoding, s string) ([]byte, error) { return enc.Strict().DecodeString(s) }`},
 	} {
 		if len(checkBase64Source(t, c.rel, c.src)) == 0 {
 			t.Errorf("%s: a non-canonical use was not reported", name)
