@@ -43,7 +43,7 @@ func TestAttestPreflightRefusesWhatVerifyWouldReject(t *testing.T) {
 	root, bundle := sealPreflightBundle(t)
 	absent := "unit:not-in-this-bundle"
 	for _, apply := range []bool{false, true} {
-		args := []string{"attest", bundle.BundleID, "--reviewer", "agent:preflight", "--decision", "approved", "--evidence", absent, "--tool", "artifact-check|-|passed|check:artifact|", "--tool", "validate|pose-mcp|passed|validation:module|"}
+		args := []string{"attest", bundle.BundleID, "--reviewer", "agent:preflight", "--decision", "approved", "--evidence", absent, "--tool", "artifact-check|-|passed|check:artifact|", "--tool", "validate|pose-mcp|passed|unit:bundle-test|"}
 		if apply {
 			args = append(args, "--apply")
 		}
@@ -64,7 +64,7 @@ func TestAttestPreflightRefusesWhatVerifyWouldReject(t *testing.T) {
 func TestAttestPreflightStillRecordsNegativeDecisions(t *testing.T) {
 	root, bundle := sealPreflightBundle(t)
 	ref := bundle.Payload.Evidence[0].EvidenceClass + ":" + bundle.Payload.Evidence[0].ID
-	args := []string{"attest", bundle.BundleID, "--reviewer", "agent:preflight", "--decision", "changes-requested", "--evidence", ref, "--tool", "artifact-check|-|passed|check:artifact|", "--tool", "validate|pose-mcp|passed|validation:module|", "--finding", "f1|high|open|fix the contract|" + ref, "--apply"}
+	args := []string{"attest", bundle.BundleID, "--reviewer", "agent:preflight", "--decision", "changes-requested", "--evidence", ref, "--tool", "artifact-check|-|passed|check:artifact|", "--tool", "validate|pose-mcp|passed|unit:bundle-test|", "--finding", "f1|high|open|fix the contract|" + ref, "--apply"}
 	var out, errOut bytes.Buffer
 	if code := cmdReview(root, args, &out, &errOut); code != 0 {
 		t.Fatalf("a negative decision was refused: code=%d err=%s", code, errOut.String())
@@ -77,7 +77,7 @@ func TestAttestPreflightStillRecordsNegativeDecisions(t *testing.T) {
 func TestAttestPreflightLetsAValidApprovalThrough(t *testing.T) {
 	root, bundle := sealPreflightBundle(t)
 	ref := bundle.Payload.Evidence[0].EvidenceClass + ":" + bundle.Payload.Evidence[0].ID
-	base := []string{"attest", bundle.BundleID, "--reviewer", "agent:preflight", "--decision", "approved", "--evidence", ref, "--tool", "artifact-check|-|passed|check:artifact|", "--tool", "validate|pose-mcp|passed|validation:module|"}
+	base := []string{"attest", bundle.BundleID, "--reviewer", "agent:preflight", "--decision", "approved", "--evidence", ref, "--tool", "artifact-check|-|passed|check:artifact|", "--tool", "validate|pose-mcp|passed|unit:bundle-test|"}
 	var out, errOut bytes.Buffer
 	if code := cmdReview(root, base, &out, &errOut); code != 0 || !strings.Contains(out.String(), "review_attestation.plan=record") {
 		t.Fatalf("a valid preview was refused: code=%d out=%s err=%s", code, out.String(), errOut.String())

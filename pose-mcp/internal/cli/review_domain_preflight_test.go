@@ -82,7 +82,7 @@ func TestReviewDomainPreflightCLIImportAndMCPAgreeWithTheDomain(t *testing.T) {
 		case "artifact-check":
 			att.Tools = append(att.Tools, posemodel.ReviewToolDisposition{ID: tool.ID, Component: tool.Component, Disposition: "passed", Evidence: "check:artifact"})
 		case "validate":
-			att.Tools = append(att.Tools, posemodel.ReviewToolDisposition{ID: tool.ID, Component: tool.Component, Disposition: "passed", Evidence: "validation:module"})
+			att.Tools = append(att.Tools, posemodel.ReviewToolDisposition{ID: tool.ID, Component: tool.Component, Disposition: "passed", Evidence: "unit:bundle-test"})
 		default:
 			// What the CLI derives for the post-review gates it is not given.
 			for _, precondition := range tool.Preconditions {
@@ -288,7 +288,7 @@ func refusalBlockers(output string) []string {
 // the domain's typed refusal: the same blockers the Store returns for the
 // attestation the command builds, all of them at once, nothing written.
 func TestReviewDomainPreflightCLISemanticRefusalsComeFromTheDomain(t *testing.T) {
-	validTools := []string{"artifact-check|-|passed|check:artifact|", "validate|pose-mcp|passed|validation:module|"}
+	validTools := []string{"artifact-check|-|passed|check:artifact|", "validate|pose-mcp|passed|unit:bundle-test|"}
 	for _, tc := range []struct {
 		name            string
 		criteria, tools []string

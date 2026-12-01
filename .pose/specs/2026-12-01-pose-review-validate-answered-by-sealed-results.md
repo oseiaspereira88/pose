@@ -56,6 +56,13 @@ Giving the reviewer a sandbox that can run the matrix.
 - modified: pose-mcp/internal/pose/review_bundle.go
 - modified: pose-mcp/internal/pose/review_draft_check.go
 - modified: pose-mcp/internal/pose/review_bundle_test.go
+- modified: pose-mcp/internal/cli/accepted_limits_lint_test.go
+- modified: pose-mcp/internal/cli/review_attest_preflight_test.go
+- modified: pose-mcp/internal/cli/review_attribution_cli_test.go
+- modified: pose-mcp/internal/cli/milestone_closes_when_reached_test.go
+- modified: pose-mcp/internal/cli/review_closeout_test.go
+- modified: pose-mcp/internal/cli/review_assurance_cli_test.go
+- modified: pose-mcp/internal/cli/review_domain_preflight_test.go
 - modified: pose-mcp/internal/pose/review_brief_test.go
 - modified: pose-mcp/internal/pose/review_brief_conclusion_rules_test.go
 - modified: pose-mcp/internal/pose/testdata/review_brief_template_digests.json
@@ -99,6 +106,7 @@ Each new test fails with its change removed; the brief golden of `/12` is record
 ### Execution log
 - 2026-12-01: with the preflight call removed, the contradicting dispositions (failed citing a pass, passed citing a fail) are accepted and the test fails; with it, they are refused and the consistent ones pass. `review-brief/11` renders without rule (n) or the tool annotation, and its golden digest is unchanged; `/12`'s digest is recorded.
 - 2026-12-01: review round 1 (Codex gpt-6.2-sol) requested changes: a changes-requested conclusion and draft-check skipped the rule, the bundle dropped failing results, a class-less validate passed on a command, and the /12 brief still told the reviewer to run every command. Failures are sealed apart (D2); the rule runs at admission for every decision (D3); the prepared attestation answers a class-less validate with a sealed result; the brief lists the failures and exempts validate from rule (g) and the run-each-command line while keeping their text. With the admission and draft-check calls removed, the two request-for-changes tests fail. The whole `internal/pose` suite passes.
+- 2026-12-01: the round 2 matrix failed in `internal/cli`: seven tests attested `validate` citing `validation:module`, a ref their bundles never sealed, which the class-less rule used to let pass. They now cite the sealed `unit:bundle-test` of their module; the domain-agreement test cites it on both sides.
 
 ## 7. Final Report
 

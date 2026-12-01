@@ -24,7 +24,7 @@ func sealAndAttestCLIBundle(t *testing.T, root, reviewer string) {
 	evidence := sealed.Payload.Evidence[0].EvidenceClass + ":" + sealed.Payload.Evidence[0].ID
 	out.Reset()
 	errOut.Reset()
-	attest := []string{"attest", sealed.BundleID, "--reviewer", reviewer, "--decision", "approved", "--evidence", evidence, "--tool", "artifact-check|-|passed|check:artifact|", "--tool", "validate|pose-mcp|passed|validation:module|", "--apply"}
+	attest := []string{"attest", sealed.BundleID, "--reviewer", reviewer, "--decision", "approved", "--evidence", evidence, "--tool", "artifact-check|-|passed|check:artifact|", "--tool", "validate|pose-mcp|passed|unit:bundle-test|", "--apply"}
 	if code := cmdReview(root, attest, &out, &errOut); code != 0 {
 		t.Fatalf("attest code=%d out=%s err=%s", code, out.String(), errOut.String())
 	}
