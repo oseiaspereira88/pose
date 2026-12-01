@@ -9,9 +9,8 @@ import (
 // writes for the same bytes. Go's decoders read other spellings as the same
 // bytes: a non-strict one accepts nonzero padding bits, and a strict one still
 // skips CR and LF, so a signature, a key or a cursor would have several (spec
-// pose-signed-encodings-decode-strictly). This is the engine's only base64
-// decoder: a source test refuses the other decode forms it lists (L1) and pins
-// this function's text, so a change here is reviewed with that test.
+// pose-signed-encodings-decode-strictly). Every base64 decoding in the
+// engine's production code calls it.
 func DecodeCanonicalBase64(enc *base64.Encoding, s string) ([]byte, error) {
 	b, err := enc.Strict().DecodeString(s)
 	if err != nil {
