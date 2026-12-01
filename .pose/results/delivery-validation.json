@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-01T07:39:14Z",
+  "generated_at": "2026-12-01T08:32:59Z",
   "mode": "strict",
-  "git_head": "4b36628064ea8b662040b433e596ba8cbfc1ebe6",
+  "git_head": "08704c048caaaa74b7be66eccdc2d124f45f66fe",
   "matrix_sha256": "sha256:4b831e49cac6b8e2a2858cb9decc6cb46f857c21e89a0ad64740329e1c8f66fa",
-  "provenance_digest": "sha256:6437149c8b5a9a693f4e8db2656ed3ea9b4ac19cb1bc8ea6512e850b261dabab",
+  "provenance_digest": "sha256:a22dcb68a2866eda3adc4473cd1dc18a444c962947945770ac47a904a38ae060",
   "scope_provenance": {
     "artifact-claims-stop-at-the-section-end": "sha256:c0083ea34012c3ec78814d53d3bdb83918132e90f23fee8ff51903aee8672622",
     "calendar-dates-tolerate-utc-stamping": "sha256:36f9125ec27177733affb1bfac1d5dddc2a61a6e2bddbabca5207aad9946e5d6",
@@ -421,7 +421,7 @@
     "pose-shellcheck-ci-gate": "sha256:a42b99ae7bf641f9fef3ed6e94d0017ffa5bff2f5c24348397ea8edac1652094",
     "pose-shipped-review-profiles-are-schema-v2": "sha256:e868b17c18942dbbec82774895f5af4819c91da910299c7ed31464317b04ff63",
     "pose-signed-action-answers": "sha256:036323f5c99995c7335d123d0c46925b9e91ec79598fe74c685edba85778aa3d",
-    "pose-signed-encodings-decode-strictly": "sha256:e118081207e0ddb9e532482a90cf80668f87e8b73dac3c593abb06706438abbb",
+    "pose-signed-encodings-decode-strictly": "sha256:6a5df0f86dd920649b1169e58e6f3d66001503362d654de0bf43414b90db27a8",
     "pose-signed-legacy-attestation-ledger": "sha256:d77b3d464b13ccaf86217040c4239b1c06c530d91921deb542e207aedf9cc3f0",
     "pose-skill-closeout-gate-parity": "sha256:aae8b92b5d5a03c423fd103a37716a23ace946b81dd1aea837acb7d0f2947f1b",
     "pose-skill-command-parity": "sha256:92a6a14ac93e11abaf2b9c6b3336b9de06e96b335303cd0762e68c202bdf6fa4",
@@ -929,7 +929,7 @@
     "pose-shellcheck-ci-gate": "unavailable",
     "pose-shipped-review-profiles-are-schema-v2": "sha256:8b436468b3f151dac6df3c884f5bae896e973dfbf31c5062598893ad1f9801b1",
     "pose-signed-action-answers": "sha256:bc4e5fd30b1e7ceed63dba1f3ee9adbaf298df339bdd74e53bad0587d13d1b00",
-    "pose-signed-encodings-decode-strictly": "sha256:e774e1fdde6250e9a70a69189468c43e45786afceb4ce04d82b43093c83350b6",
+    "pose-signed-encodings-decode-strictly": "sha256:219d3d7dc7491e5062588fbfa7fa0019e7ca526d7aa806226de2f59df36b9fc0",
     "pose-signed-legacy-attestation-ledger": "sha256:6330df734ec5efd2f4ae710af687a4709cad64de873d311f2aaa60e6b4b03a7a",
     "pose-skill-closeout-gate-parity": "unavailable",
     "pose-skill-command-parity": "unavailable",
@@ -1021,7 +1021,7 @@
     "review-verify-retains-completed-scopes": "sha256:c0f82bcd5a0b60c0e2111cb2a02d4a738047ed9d788c8768d00ec9686d9815c4",
     "test-git-repos-run-no-background-maintenance": "sha256:66bdaecff0ebcbe4da6ac835f1fd0a05496e57e53c11cb80dba178f07313f9c1"
   },
-  "engine_version": "7.4.1-dev+32b38183d9954eb3005547005e06339caaf2c6cf",
+  "engine_version": "7.4.1-dev+4cc30a63684c9965abfc011c70398d851b7f09fe",
   "carry": {
     "used": false,
     "reason": "the engine version differs from the canonical result's or was not recorded",
@@ -1029,7 +1029,7 @@
   },
   "material_clean": true,
   "jobs": 8,
-  "wall_seconds": 699.776207754,
+  "wall_seconds": 702.812180327,
   "outcome": "pass",
   "counts": {
     "executed": 236,
@@ -1053,7 +1053,7 @@
       "severity": "required",
       "evidence_class": "build",
       "outcome": "pass",
-      "duration_seconds": 0.943911587
+      "duration_seconds": 0.922461163
     },
     {
       "id": "mcp-enforce/go/test",
@@ -1068,7 +1068,7 @@
       "severity": "required",
       "evidence_class": "unit",
       "outcome": "pass",
-      "duration_seconds": 0.238673526,
+      "duration_seconds": 0.244046462,
       "output": "ok  \tgithub.com/harne8/mcp-enforce\t(cached)\n?   \tgithub.com/harne8/mcp-enforce/cmd/sidecar\t[no test files]\nok  \tgithub.com/harne8/mcp-enforce/sidecar\t(cached)\n"
     },
     {
@@ -1084,7 +1084,7 @@
       "severity": "optional",
       "evidence_class": "lint",
       "outcome": "pass",
-      "duration_seconds": 0.223569682
+      "duration_seconds": 0.232232248
     },
     {
       "id": "pose-mcp/go/doctor-federated-spec-capture-integration",
@@ -1103,8 +1103,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 70.682820615,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t44.797s\n"
+      "duration_seconds": 69.304594946,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t44.225s\n"
     },
     {
       "id": "pose-mcp/go/claude-sandboxed-review-integration",
@@ -1122,8 +1122,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 1.148432879,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.317s\n"
+      "duration_seconds": 1.148558049,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.329s\n"
     },
     {
       "id": "pose-mcp/go/delegated-output-redaction-diagnostics-integration",
@@ -1142,8 +1142,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 2.242796263,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.040s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.280s\n"
+      "duration_seconds": 2.155408896,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.036s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.263s\n"
     },
     {
       "id": "pose-mcp/go/build",
@@ -1158,7 +1158,7 @@
       "severity": "required",
       "evidence_class": "build",
       "outcome": "pass",
-      "duration_seconds": 2.330939443
+      "duration_seconds": 2.230218805
     },
     {
       "id": "pose-mcp/go/test",
@@ -1172,8 +1172,8 @@
       "severity": "required",
       "evidence_class": "unit",
       "outcome": "pass",
-      "duration_seconds": 699.774931975,
-      "output": "internal/pose inventory: 887 + 887 = 1774 tests, fuzz targets and examples\n?   \tgithub.com/harne8/pose-mcp/cmd/pose\t[no test files]\n?   \tgithub.com/harne8/pose-mcp/internal/bootstrap\t[no test files]\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t255.336s\nok  \tgithub.com/harne8/pose-mcp/internal/cli/cliout\t0.016s\nok  \tgithub.com/harne8/pose-mcp/internal/mcpserver\t8.637s\nok  \tgithub.com/harne8/pose-mcp/internal/observability\t0.038s\nok  \tgithub.com/harne8/pose-mcp/internal/scaffold\t0.860s\nok  \tgithub.com/harne8/pose-mcp/internal/scaffold/distpolicy\t0.020s\n?   \tgithub.com/harne8/pose-mcp/internal/scaffold/gen\t[no test files]\nok  \tgithub.com/harne8/pose-mcp/internal/testgit\t0.060s\nok  \tgithub.com/harne8/pose-mcp/internal/usage\t0.042s\nok  \tgithub.com/harne8/pose-mcp/internal/version\t0.614s\nok  \tgithub.com/harne8/pose-mcp/internal/worktreeruntime\t2.781s\nok  \tgithub.com/harne8/pose-mcp/internal/pose\t240.868s\nok  \tgithub.com/harne8/pose-mcp/internal/pose\t198.606s\n"
+      "duration_seconds": 702.81078317,
+      "output": "internal/pose inventory: 887 + 887 = 1774 tests, fuzz targets and examples\n?   \tgithub.com/harne8/pose-mcp/cmd/pose\t[no test files]\n?   \tgithub.com/harne8/pose-mcp/internal/bootstrap\t[no test files]\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t258.726s\nok  \tgithub.com/harne8/pose-mcp/internal/cli/cliout\t0.005s\nok  \tgithub.com/harne8/pose-mcp/internal/mcpserver\t8.725s\nok  \tgithub.com/harne8/pose-mcp/internal/observability\t0.021s\nok  \tgithub.com/harne8/pose-mcp/internal/scaffold\t0.845s\nok  \tgithub.com/harne8/pose-mcp/internal/scaffold/distpolicy\t0.021s\n?   \tgithub.com/harne8/pose-mcp/internal/scaffold/gen\t[no test files]\nok  \tgithub.com/harne8/pose-mcp/internal/testgit\t0.037s\nok  \tgithub.com/harne8/pose-mcp/internal/usage\t0.031s\nok  \tgithub.com/harne8/pose-mcp/internal/version\t0.553s\nok  \tgithub.com/harne8/pose-mcp/internal/worktreeruntime\t2.748s\nok  \tgithub.com/harne8/pose-mcp/internal/pose\t240.904s\nok  \tgithub.com/harne8/pose-mcp/internal/pose\t198.441s\n"
     },
     {
       "id": "pose-mcp/go/vet",
@@ -1188,7 +1188,7 @@
       "severity": "optional",
       "evidence_class": "lint",
       "outcome": "pass",
-      "duration_seconds": 0.592204613
+      "duration_seconds": 0.560072851
     },
     {
       "id": "pose-mcp/go/governance-read-view-integration",
@@ -1209,8 +1209,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 101.90134402300001,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t76.258s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t14.561s\nok  \tgithub.com/harne8/pose-mcp/internal/mcpserver\t1.689s\n"
+      "duration_seconds": 108.448048354,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t73.391s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t14.582s\nok  \tgithub.com/harne8/pose-mcp/internal/mcpserver\t1.552s\n"
     },
     {
       "id": "pose-mcp/go/release-review-archive-integration",
@@ -1228,8 +1228,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 1.35779534,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.744s\n"
+      "duration_seconds": 1.3782078709999999,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.775s\n"
     },
     {
       "id": "pose-mcp/go/abm-retrospective-replay-integration",
@@ -1247,8 +1247,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 4.201613281,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t3.578s\n"
+      "duration_seconds": 3.930352931,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t3.348s\n"
     },
     {
       "id": "pose-mcp/go/abm-replay-reachability",
@@ -1266,8 +1266,8 @@
       "severity": "required",
       "evidence_class": "reachability",
       "outcome": "pass",
-      "duration_seconds": 1.681714615,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.111s\n"
+      "duration_seconds": 1.6866639079999999,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.086s\n"
     },
     {
       "id": "pose-mcp/go/review-soundness-residuals-integration",
@@ -1287,8 +1287,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 2.8018632180000003,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.578s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.258s\nok  \tgithub.com/harne8/pose-mcp/internal/scaffold\t0.012s\n"
+      "duration_seconds": 2.379532144,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.520s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.269s\nok  \tgithub.com/harne8/pose-mcp/internal/scaffold\t0.012s\n"
     },
     {
       "id": "pose-mcp/go/governance-outcomes-v2-contract",
@@ -1308,8 +1308,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 3.46406902,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t2.243s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.093s\nok  \tgithub.com/harne8/pose-mcp/internal/mcpserver\t0.047s\n"
+      "duration_seconds": 3.413807744,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t2.105s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.081s\nok  \tgithub.com/harne8/pose-mcp/internal/mcpserver\t0.028s\n"
     },
     {
       "id": "pose-mcp/go/abm-remediation-lineage-integration",
@@ -1328,8 +1328,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 3.54618953,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t2.120s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.234s\n"
+      "duration_seconds": 3.448844948,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t2.244s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.201s\n"
     },
     {
       "id": "pose-mcp/go/abm-contract-nodes-integration",
@@ -1349,8 +1349,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 3.025051118,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.277s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.582s\nok  \tgithub.com/harne8/pose-mcp/internal/mcpserver\t0.020s\n"
+      "duration_seconds": 3.172429859,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.338s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.773s\nok  \tgithub.com/harne8/pose-mcp/internal/mcpserver\t0.017s\n"
     },
     {
       "id": "pose-mcp/go/abm-atomic-start-integration",
@@ -1370,8 +1370,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 1.8701356709999999,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.254s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.074s\nok  \tgithub.com/harne8/pose-mcp/internal/mcpserver\t0.017s\n"
+      "duration_seconds": 2.091274677,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.325s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.105s\nok  \tgithub.com/harne8/pose-mcp/internal/mcpserver\t0.019s\n"
     },
     {
       "id": "pose-mcp/go/abm-causality-closeout-integration",
@@ -1390,8 +1390,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 1.715333081,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.045s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.012s\n"
+      "duration_seconds": 2.009552048,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.048s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.020s\n"
     },
     {
       "id": "pose-mcp/go/abm-progressive-review-integration",
@@ -1410,8 +1410,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 2.1387577540000002,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t1.066s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.291s\n"
+      "duration_seconds": 2.22590568,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.847s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.324s\n"
     },
     {
       "id": "pose-mcp/go/artifact-claim-boundary-integration",
@@ -1429,8 +1429,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 8.235406397,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t7.651s\n"
+      "duration_seconds": 8.448543292,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t7.747s\n"
     },
     {
       "id": "pose-mcp/go/check-verdict-mode-integration",
@@ -1448,8 +1448,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 2.40971733,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.647s\n"
+      "duration_seconds": 2.431026435,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.708s\n"
     },
     {
       "id": "pose-mcp/go/project-id-derivation-integration",
@@ -1467,8 +1467,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 2.91478359,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t1.230s\n"
+      "duration_seconds": 2.866766142,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t1.276s\n"
     },
     {
       "id": "pose-mcp/go/calendar-date-skew-integration",
@@ -1486,8 +1486,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 1.848690516,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.116s\n"
+      "duration_seconds": 1.640064323,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.110s\n"
     },
     {
       "id": "pose-mcp/go/test-git-isolation-integration",
@@ -1503,8 +1503,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 0.187312876,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/testgit\t0.013s\n"
+      "duration_seconds": 0.198425817,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/testgit\t0.014s\n"
     },
     {
       "id": "pose-mcp/go/release-needs-ci-contract",
@@ -1522,8 +1522,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 1.34811315,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/version\t0.013s\n"
+      "duration_seconds": 1.2291173,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/version\t0.010s\n"
     },
     {
       "id": "pose-mcp/go/attention-snapshot-integration",
@@ -1541,8 +1541,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 0.784088567,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.106s\n"
+      "duration_seconds": 0.644596767,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.096s\n"
     },
     {
       "id": "pose-mcp/go/recurrence-flapping-integration",
@@ -1560,8 +1560,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 1.374138241,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.013s\n"
+      "duration_seconds": 1.442639105,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.018s\n"
     },
     {
       "id": "pose-mcp/go/attention-sources-integration",
@@ -1580,8 +1580,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 2.508205639,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.110s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.994s\n"
+      "duration_seconds": 2.5137648,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.173s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.848s\n"
     },
     {
       "id": "pose-mcp/go/check-git-spawns-integration",
@@ -1599,8 +1599,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 0.57178861,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.080s\n"
+      "duration_seconds": 0.637801267,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.113s\n"
     },
     {
       "id": "pose-mcp/go/range-ownership-integration",
@@ -1618,8 +1618,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 0.6473722,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.117s\n"
+      "duration_seconds": 0.642512782,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.090s\n"
     },
     {
       "id": "pose-mcp/go/locale-obligation-flags-integration",
@@ -1637,8 +1637,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 0.563634406,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/scaffold\t0.250s\n"
+      "duration_seconds": 0.625545662,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/scaffold\t0.292s\n"
     },
     {
       "id": "pose-mcp/go/trace-test-refs-integration",
@@ -1657,8 +1657,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 1.854941886,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.077s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.121s\n"
+      "duration_seconds": 1.724236084,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.084s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.114s\n"
     },
     {
       "id": "pose-mcp/go/red-signal-contract",
@@ -1676,8 +1676,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 1.405473045,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/version\t0.066s\n"
+      "duration_seconds": 1.287508482,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/version\t0.036s\n"
     },
     {
       "id": "pose-mcp/go/completed-review-retention-integration",
@@ -1695,8 +1695,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 11.738803319,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t11.106s\n"
+      "duration_seconds": 11.956995567,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t11.408s\n"
     },
     {
       "id": "pose-mcp/go/review-subject-capabilities-integration",
@@ -1714,8 +1714,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 0.712172611,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.015s\n"
+      "duration_seconds": 0.661286895,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.014s\n"
     },
     {
       "id": "pose-mcp/go/public-claims-release-line-integration",
@@ -1733,8 +1733,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 1.5652943110000002,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.031s\n"
+      "duration_seconds": 1.851140689,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.044s\n"
     },
     {
       "id": "pose-mcp/go/lint-spec-all-gate-contract",
@@ -1753,8 +1753,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 1.508089237,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/version\t0.017s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.025s\n"
+      "duration_seconds": 1.805895354,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/version\t0.015s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.024s\n"
     },
     {
       "id": "pose-mcp/go/machine-channel-integration",
@@ -1772,8 +1772,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 5.200417988,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t3.713s\n"
+      "duration_seconds": 5.780223972,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t4.014s\n"
     },
     {
       "id": "pose-mcp/go/usage-adjudication-integration",
@@ -1793,8 +1793,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 3.3916901360000002,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/usage\t0.004s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t1.857s\nok  \tgithub.com/harne8/pose-mcp/internal/mcpserver\t0.040s\n"
+      "duration_seconds": 3.638335397,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/usage\t0.005s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t1.974s\nok  \tgithub.com/harne8/pose-mcp/internal/mcpserver\t0.038s\n"
     },
     {
       "id": "pose-mcp/go/usage-adjudication-reachability",
@@ -1813,8 +1813,8 @@
       "severity": "required",
       "evidence_class": "reachability",
       "outcome": "pass",
-      "duration_seconds": 1.6279977140000002,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.029s\nok  \tgithub.com/harne8/pose-mcp/internal/mcpserver\t0.012s\n"
+      "duration_seconds": 1.756671716,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.030s\nok  \tgithub.com/harne8/pose-mcp/internal/mcpserver\t0.014s\n"
     },
     {
       "id": "pose-mcp/go/delivery-graph-reuse-integration",
@@ -1832,8 +1832,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 1.43903793,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.026s\n"
+      "duration_seconds": 1.662933733,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.043s\n"
     },
     {
       "id": "pose-mcp/go/parse-memo-integration",
@@ -1851,8 +1851,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 0.510069435,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.045s\n"
+      "duration_seconds": 0.547808044,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.048s\n"
     },
     {
       "id": "pose-mcp/go/parallel-gate-integration",
@@ -1871,8 +1871,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 2.7639300110000002,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t1.077s\n"
+      "duration_seconds": 2.907971455,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t1.092s\n"
     },
     {
       "id": "pose-mcp/go/check-workers-integration",
@@ -1892,8 +1892,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 1.333300576,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.033s\nok  \tgithub.com/harne8/pose-mcp/internal/version\t0.030s\nok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.030s\n"
+      "duration_seconds": 1.420810003,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.042s\nok  \tgithub.com/harne8/pose-mcp/internal/version\t0.037s\nok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.045s\n"
     },
     {
       "id": "pose-mcp/go/review-policy-adoption-integration",
@@ -1911,8 +1911,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 2.036027955,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.458s\n"
+      "duration_seconds": 1.988064868,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.389s\n"
     },
     {
       "id": "pose-mcp/go/delivery-integration",
@@ -1932,8 +1932,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 5.794747127,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.712s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t4.137s\nok  \tgithub.com/harne8/pose-mcp/internal/mcpserver\t0.062s\n"
+      "duration_seconds": 5.646672071,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.740s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t3.900s\nok  \tgithub.com/harne8/pose-mcp/internal/mcpserver\t0.060s\n"
     },
     {
       "id": "pose-mcp/go/delivery-reachability",
@@ -1952,8 +1952,8 @@
       "severity": "required",
       "evidence_class": "reachability",
       "outcome": "pass",
-      "duration_seconds": 2.767391324,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t1.192s\nok  \tgithub.com/harne8/pose-mcp/internal/mcpserver\t0.073s\n"
+      "duration_seconds": 2.612822019,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t1.007s\nok  \tgithub.com/harne8/pose-mcp/internal/mcpserver\t0.087s\n"
     },
     {
       "id": "pose-mcp/go/review-bundle-convergence",
@@ -1973,8 +1973,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 3.620916845,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t1.124s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t1.842s\nok  \tgithub.com/harne8/pose-mcp/internal/mcpserver\t0.033s\n"
+      "duration_seconds": 3.354338342,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.915s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t1.651s\nok  \tgithub.com/harne8/pose-mcp/internal/mcpserver\t0.026s\n"
     },
     {
       "id": "pose-mcp/go/qualified-artifact-resolution-integration",
@@ -1994,8 +1994,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 1.803574732,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.326s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.115s\nok  \tgithub.com/harne8/pose-mcp/internal/mcpserver\t0.017s\n"
+      "duration_seconds": 1.759790281,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.218s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.106s\nok  \tgithub.com/harne8/pose-mcp/internal/mcpserver\t0.026s\n"
     },
     {
       "id": "pose-mcp/go/federated-roadmap-acceptance-integration",
@@ -2014,8 +2014,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 36.757074065,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t36.068s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.102s\n"
+      "duration_seconds": 36.325466859,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t35.700s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.109s\n"
     },
     {
       "id": "pose-mcp/go/federated-spec-acceptance-integration",
@@ -2033,8 +2033,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 4.95551622,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t4.423s\n"
+      "duration_seconds": 4.559314681,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t4.086s\n"
     },
     {
       "id": "pose-mcp/go/federated-roadmap-negative-gates",
@@ -2053,8 +2053,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 1.434999444,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.103s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.039s\n"
+      "duration_seconds": 1.496887483,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.089s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.061s\n"
     },
     {
       "id": "pose-mcp/go/spec-authority-transfer-integration",
@@ -2073,8 +2073,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 2.6471707159999998,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t2.018s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.185s\n"
+      "duration_seconds": 2.533815955,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t1.913s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.136s\n"
     },
     {
       "id": "pose-mcp/go/spec-authority-transfer-negative-gates",
@@ -2093,8 +2093,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 1.620397273,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.525s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.044s\n"
+      "duration_seconds": 1.518931778,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.580s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.045s\n"
     },
     {
       "id": "pose-mcp/go/spec-authority-transfer-mcp-status",
@@ -2112,8 +2112,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 1.557957317,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/mcpserver\t0.210s\n"
+      "duration_seconds": 1.385790128,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/mcpserver\t0.132s\n"
     },
     {
       "id": "pose-mcp/go/multi-repo-agent-context-reachability",
@@ -2132,8 +2132,8 @@
       "severity": "required",
       "evidence_class": "reachability",
       "outcome": "pass",
-      "duration_seconds": 1.874172197,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.047s\nok  \tgithub.com/harne8/pose-mcp/internal/mcpserver\t0.044s\n"
+      "duration_seconds": 1.541677198,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.032s\nok  \tgithub.com/harne8/pose-mcp/internal/mcpserver\t0.034s\n"
     },
     {
       "id": "pose-mcp/go/multi-repo-agent-context-integration",
@@ -2152,8 +2152,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 4.006328213,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t2.198s\nok  \tgithub.com/harne8/pose-mcp/internal/mcpserver\t0.105s\n"
+      "duration_seconds": 3.623851314,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t2.059s\nok  \tgithub.com/harne8/pose-mcp/internal/mcpserver\t0.094s\n"
     },
     {
       "id": "pose-mcp/go/multi-repo-agent-negative-gates",
@@ -2172,8 +2172,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 1.908398831,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.138s\nok  \tgithub.com/harne8/pose-mcp/internal/mcpserver\t0.084s\n"
+      "duration_seconds": 1.6387122939999998,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.120s\nok  \tgithub.com/harne8/pose-mcp/internal/mcpserver\t0.074s\n"
     },
     {
       "id": "pose-mcp/go/multi-repo-agent-installed-journey",
@@ -2191,8 +2191,8 @@
       "severity": "required",
       "evidence_class": "e2e",
       "outcome": "pass",
-      "duration_seconds": 3.457228947,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t1.833s\n"
+      "duration_seconds": 3.112380589,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t1.684s\n"
     },
     {
       "id": "pose-mcp/go/dependabot-runtime-repair-integration",
@@ -2210,8 +2210,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 1.429518536,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/version\t0.104s\n"
+      "duration_seconds": 1.260415861,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/version\t0.089s\n"
     },
     {
       "id": "pose-mcp/go/ci-release-obligations-integration",
@@ -2229,8 +2229,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 1.305819684,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/version\t0.089s\n"
+      "duration_seconds": 1.185238147,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/version\t0.093s\n"
     },
     {
       "id": "pose-mcp/go/cli-profile-parity-integration",
@@ -2248,8 +2248,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 0.178916994,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli/cliout\t0.005s\n"
+      "duration_seconds": 0.140297269,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli/cliout\t0.003s\n"
     },
     {
       "id": "pose-mcp/go/extension-target-integration",
@@ -2267,8 +2267,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 1.4538189510000001,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.065s\n"
+      "duration_seconds": 1.527326835,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.082s\n"
     },
     {
       "id": "pose-mcp/go/release-version-source-integration",
@@ -2287,8 +2287,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 1.907739656,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.053s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.278s\n"
+      "duration_seconds": 1.95345747,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.075s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.273s\n"
     },
     {
       "id": "pose-mcp/go/delivery-integrity-index-compaction-integration",
@@ -2307,8 +2307,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 1.707592903,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.052s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.168s\n"
+      "duration_seconds": 1.674298163,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.052s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.188s\n"
     },
     {
       "id": "pose-mcp/go/release-version-source-reachability",
@@ -2326,8 +2326,8 @@
       "severity": "required",
       "evidence_class": "reachability",
       "outcome": "pass",
-      "duration_seconds": 1.462818451,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.047s\n"
+      "duration_seconds": 1.466382792,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.046s\n"
     },
     {
       "id": "pose-mcp/go/clean-activation-recording-integration",
@@ -2345,8 +2345,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 1.21975588,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/version\t0.081s\n"
+      "duration_seconds": 1.164551874,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/version\t0.064s\n"
     },
     {
       "id": "pose-mcp/go/legacy-contract-cutoffs-integration",
@@ -2365,8 +2365,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 1.731369608,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.051s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.070s\n"
+      "duration_seconds": 1.49016029,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.038s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.055s\n"
     },
     {
       "id": "pose-mcp/go/legacy-contract-cutoffs-reachability",
@@ -2384,8 +2384,8 @@
       "severity": "required",
       "evidence_class": "reachability",
       "outcome": "pass",
-      "duration_seconds": 1.573249636,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.037s\n"
+      "duration_seconds": 1.297239887,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.031s\n"
     },
     {
       "id": "pose-mcp/go/public-claims-provenance-integration",
@@ -2403,8 +2403,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 1.788083355,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.212s\n"
+      "duration_seconds": 1.408247582,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.138s\n"
     },
     {
       "id": "pose-mcp/go/public-claims-provenance-reachability",
@@ -2422,8 +2422,8 @@
       "severity": "required",
       "evidence_class": "reachability",
       "outcome": "pass",
-      "duration_seconds": 1.639204076,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.138s\n"
+      "duration_seconds": 1.400795714,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.140s\n"
     },
     {
       "id": "pose-mcp/go/review-assurance-disclosure-integration",
@@ -2442,8 +2442,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 3.509144331,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t2.275s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t1.702s\n"
+      "duration_seconds": 3.050686047,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t2.011s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t1.517s\n"
     },
     {
       "id": "pose-mcp/go/review-assurance-disclosure-reachability",
@@ -2461,8 +2461,8 @@
       "severity": "required",
       "evidence_class": "reachability",
       "outcome": "pass",
-      "duration_seconds": 1.999600652,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.319s\n"
+      "duration_seconds": 1.708547849,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.329s\n"
     },
     {
       "id": "pose-mcp/go/review-attribution-roles-integration",
@@ -2481,8 +2481,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 3.292495556,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.554s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t1.489s\n"
+      "duration_seconds": 2.896695237,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.504s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t1.345s\n"
     },
     {
       "id": "pose-mcp/go/review-attribution-roles-reachability",
@@ -2500,8 +2500,8 @@
       "severity": "required",
       "evidence_class": "reachability",
       "outcome": "pass",
-      "duration_seconds": 1.9108679,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.242s\n"
+      "duration_seconds": 1.6478804089999999,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.202s\n"
     },
     {
       "id": "pose-mcp/go/blocked-semantics-integration",
@@ -2520,8 +2520,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 5.314811258,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t4.621s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.646s\n"
+      "duration_seconds": 5.135137788,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t4.480s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.726s\n"
     },
     {
       "id": "pose-mcp/go/blocked-semantics-reachability",
@@ -2539,8 +2539,8 @@
       "severity": "required",
       "evidence_class": "reachability",
       "outcome": "pass",
-      "duration_seconds": 1.39526435,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.062s\n"
+      "duration_seconds": 1.437461983,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.073s\n"
     },
     {
       "id": "pose-mcp/go/flat-spec-amendments-integration",
@@ -2559,8 +2559,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 1.964106796,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.107s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.453s\n"
+      "duration_seconds": 2.140362924,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.116s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.464s\n"
     },
     {
       "id": "pose-mcp/go/flat-spec-amendments-reachability",
@@ -2578,8 +2578,8 @@
       "severity": "required",
       "evidence_class": "reachability",
       "outcome": "pass",
-      "duration_seconds": 1.5152450819999999,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.089s\n"
+      "duration_seconds": 1.656370686,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.137s\n"
     },
     {
       "id": "pose-mcp/go/obligation-contract-integration",
@@ -2597,8 +2597,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 0.79804962,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.235s\n"
+      "duration_seconds": 0.823585464,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.260s\n"
     },
     {
       "id": "pose-mcp/go/effective-governance-integration",
@@ -2618,8 +2618,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 18.696603355,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t17.992s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t9.641s\nok  \tgithub.com/harne8/pose-mcp/internal/mcpserver\t0.261s\n"
+      "duration_seconds": 19.552801039,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t18.735s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t9.665s\nok  \tgithub.com/harne8/pose-mcp/internal/mcpserver\t0.270s\n"
     },
     {
       "id": "pose-mcp/go/effective-governance-reachability",
@@ -2638,8 +2638,8 @@
       "severity": "required",
       "evidence_class": "reachability",
       "outcome": "pass",
-      "duration_seconds": 1.641969365,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.040s\nok  \tgithub.com/harne8/pose-mcp/internal/mcpserver\t0.022s\n"
+      "duration_seconds": 1.562329492,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.038s\nok  \tgithub.com/harne8/pose-mcp/internal/mcpserver\t0.020s\n"
     },
     {
       "id": "pose-mcp/go/adversarial-corpus",
@@ -2657,8 +2657,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 2.450413438,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.793s\n"
+      "duration_seconds": 2.248388467,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.768s\n"
     },
     {
       "id": "pose-mcp/go/typed-diagnostics-integration",
@@ -2677,8 +2677,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 1.7924444959999999,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.716s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.133s\n"
+      "duration_seconds": 1.804086398,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.696s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.170s\n"
     },
     {
       "id": "pose-mcp/go/typed-diagnostics-reachability",
@@ -2696,8 +2696,8 @@
       "severity": "required",
       "evidence_class": "reachability",
       "outcome": "pass",
-      "duration_seconds": 1.518627236,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.059s\n"
+      "duration_seconds": 1.6031417669999999,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.060s\n"
     },
     {
       "id": "pose-mcp/go/obligation-projection-integration",
@@ -2716,8 +2716,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 2.517363647,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t1.140s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.998s\n"
+      "duration_seconds": 2.988223953,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t1.316s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t1.343s\n"
     },
     {
       "id": "pose-mcp/go/state-attention-reachability",
@@ -2736,8 +2736,8 @@
       "severity": "required",
       "evidence_class": "reachability",
       "outcome": "pass",
-      "duration_seconds": 1.42464815,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.068s\nok  \tgithub.com/harne8/pose-mcp/internal/mcpserver\t0.042s\n"
+      "duration_seconds": 1.671794342,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.092s\nok  \tgithub.com/harne8/pose-mcp/internal/mcpserver\t0.052s\n"
     },
     {
       "id": "pose-mcp/go/action-requests-reachability",
@@ -2755,8 +2755,8 @@
       "severity": "required",
       "evidence_class": "reachability",
       "outcome": "pass",
-      "duration_seconds": 1.343202434,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.053s\n"
+      "duration_seconds": 1.622344378,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.063s\n"
     },
     {
       "id": "pose-mcp/go/action-resolution-integration",
@@ -2775,8 +2775,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 2.261886289,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.356s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.802s\n"
+      "duration_seconds": 2.68211552,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.433s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.963s\n"
     },
     {
       "id": "pose-mcp/go/action-resolution-reachability",
@@ -2794,8 +2794,8 @@
       "severity": "required",
       "evidence_class": "reachability",
       "outcome": "pass",
-      "duration_seconds": 1.445164912,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.056s\n"
+      "duration_seconds": 1.6026410709999999,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.031s\n"
     },
     {
       "id": "pose-mcp/go/phase-readiness-integration",
@@ -2815,8 +2815,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 2.206591923,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.141s\nok  \tgithub.com/harne8/pose-mcp/internal/mcpserver\t0.042s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.721s\n"
+      "duration_seconds": 2.549090571,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.165s\nok  \tgithub.com/harne8/pose-mcp/internal/mcpserver\t0.075s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.841s\n"
     },
     {
       "id": "pose-mcp/go/phase-readiness-reachability",
@@ -2834,8 +2834,8 @@
       "severity": "required",
       "evidence_class": "reachability",
       "outcome": "pass",
-      "duration_seconds": 1.339154101,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/mcpserver\t0.045s\n"
+      "duration_seconds": 1.539166872,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/mcpserver\t0.050s\n"
     },
     {
       "id": "pose-mcp/go/governed-effects-integration",
@@ -2855,8 +2855,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 18.816565606,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t18.038s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t9.466s\nok  \tgithub.com/harne8/pose-mcp/internal/mcpserver\t0.288s\n"
+      "duration_seconds": 18.140140221,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t17.296s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t9.616s\nok  \tgithub.com/harne8/pose-mcp/internal/mcpserver\t0.316s\n"
     },
     {
       "id": "pose-mcp/go/governed-effects-reachability",
@@ -2875,8 +2875,8 @@
       "severity": "required",
       "evidence_class": "reachability",
       "outcome": "pass",
-      "duration_seconds": 1.829108119,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.112s\nok  \tgithub.com/harne8/pose-mcp/internal/mcpserver\t0.037s\n"
+      "duration_seconds": 1.689473205,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.096s\nok  \tgithub.com/harne8/pose-mcp/internal/mcpserver\t0.031s\n"
     },
     {
       "id": "pose-mcp/go/transfer-actions-integration",
@@ -2894,8 +2894,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 2.789742951,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t2.171s\n"
+      "duration_seconds": 2.713901205,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t2.146s\n"
     },
     {
       "id": "pose-mcp/go/closeout-plan-integration",
@@ -2913,8 +2913,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 3.197446253,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t1.813s\n"
+      "duration_seconds": 3.430274527,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t2.077s\n"
     },
     {
       "id": "pose-mcp/go/closeout-plan-reachability",
@@ -2932,8 +2932,8 @@
       "severity": "required",
       "evidence_class": "reachability",
       "outcome": "pass",
-      "duration_seconds": 1.9258240720000002,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.789s\n"
+      "duration_seconds": 2.262406206,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.800s\n"
     },
     {
       "id": "pose-mcp/go/material-reuse-integration",
@@ -2952,8 +2952,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 1.874689578,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.974s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.382s\n"
+      "duration_seconds": 1.793139598,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.927s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.360s\n"
     },
     {
       "id": "pose-mcp/go/assessment-freshness-integration",
@@ -2972,8 +2972,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 2.55843996,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.900s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t1.071s\n"
+      "duration_seconds": 2.377047478,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.882s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.913s\n"
     },
     {
       "id": "pose-mcp/go/followup-candidates-integration",
@@ -2992,8 +2992,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 1.612746424,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.147s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.121s\n"
+      "duration_seconds": 1.450691964,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.124s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.118s\n"
     },
     {
       "id": "pose-mcp/go/followup-candidates-reachability",
@@ -3011,8 +3011,8 @@
       "severity": "required",
       "evidence_class": "reachability",
       "outcome": "pass",
-      "duration_seconds": 1.364307986,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.012s\n"
+      "duration_seconds": 1.298744572,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.013s\n"
     },
     {
       "id": "pose-mcp/go/action-presentation-integration",
@@ -3031,8 +3031,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 1.326559563,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.475s\nok  \tgithub.com/harne8/pose-mcp/internal/mcpserver\t0.034s\n"
+      "duration_seconds": 1.380822501,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.454s\nok  \tgithub.com/harne8/pose-mcp/internal/mcpserver\t0.031s\n"
     },
     {
       "id": "pose-mcp/go/spec-surface-integration",
@@ -3051,8 +3051,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 1.556728842,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.077s\nok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.032s\n"
+      "duration_seconds": 1.735065002,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.089s\nok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.047s\n"
     },
     {
       "id": "pose-mcp/go/spec-surface-reachability",
@@ -3070,8 +3070,8 @@
       "severity": "required",
       "evidence_class": "reachability",
       "outcome": "pass",
-      "duration_seconds": 1.39456701,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.050s\n"
+      "duration_seconds": 1.643948699,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.048s\n"
     },
     {
       "id": "pose-mcp/go/premise-validity-integration",
@@ -3089,8 +3089,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 0.597997145,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.070s\n"
+      "duration_seconds": 0.66195515,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.068s\n"
     },
     {
       "id": "pose-mcp/go/falsifier-integration",
@@ -3108,8 +3108,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 0.82872065,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.278s\n"
+      "duration_seconds": 0.813206427,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.283s\n"
     },
     {
       "id": "pose-mcp/go/migrate-dryrun-integration",
@@ -3127,8 +3127,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 1.394634547,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.025s\n"
+      "duration_seconds": 1.242490904,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.021s\n"
     },
     {
       "id": "pose-mcp/go/action-identity-integration",
@@ -3146,8 +3146,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 1.463242095,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.085s\n"
+      "duration_seconds": 1.24951295,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.062s\n"
     },
     {
       "id": "pose-mcp/go/adversarial-corpus-integration",
@@ -3165,8 +3165,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 2.50889194,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t1.122s\n"
+      "duration_seconds": 2.054188491,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.875s\n"
     },
     {
       "id": "pose-mcp/go/governance-waits-integration",
@@ -3185,8 +3185,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 2.27446925,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.273s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.155s\n"
+      "duration_seconds": 1.712995627,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.181s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.065s\n"
     },
     {
       "id": "pose-mcp/go/action-requests-integration",
@@ -3206,8 +3206,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 2.248099859,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.665s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.193s\nok  \tgithub.com/harne8/pose-mcp/internal/mcpserver\t0.066s\n"
+      "duration_seconds": 1.730595893,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.532s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.073s\nok  \tgithub.com/harne8/pose-mcp/internal/mcpserver\t0.038s\n"
     },
     {
       "id": "pose-mcp/go/governance-waits-reachability",
@@ -3225,8 +3225,8 @@
       "severity": "required",
       "evidence_class": "reachability",
       "outcome": "pass",
-      "duration_seconds": 1.979722079,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.032s\n"
+      "duration_seconds": 1.537318638,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.013s\n"
     },
     {
       "id": "pose-mcp/go/migrate-dryrun-reachability",
@@ -3244,8 +3244,8 @@
       "severity": "required",
       "evidence_class": "reachability",
       "outcome": "pass",
-      "duration_seconds": 1.881976342,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.014s\n"
+      "duration_seconds": 1.360256835,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.017s\n"
     },
     {
       "id": "pose-mcp/go/state-attention-integration",
@@ -3265,8 +3265,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 15.182283791,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.289s\nok  \tgithub.com/harne8/pose-mcp/internal/mcpserver\t1.763s\nok  \tgithub.com/harne8/pose-mcp/internal/pose\t13.502s\n"
+      "duration_seconds": 14.235188079,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.244s\nok  \tgithub.com/harne8/pose-mcp/internal/mcpserver\t1.652s\nok  \tgithub.com/harne8/pose-mcp/internal/pose\t12.891s\n"
     },
     {
       "id": "pose-mcp/go/atomic-start-cutoff-integration",
@@ -3284,8 +3284,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 5.027697662,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t4.443s\n"
+      "duration_seconds": 4.704721307,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t4.223s\n"
     },
     {
       "id": "pose-mcp/go/validation-check-materiality-integration",
@@ -3303,8 +3303,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 0.760876301,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.190s\n"
+      "duration_seconds": 0.68025189,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.166s\n"
     },
     {
       "id": "pose-mcp/go/causality-cutoff-integration",
@@ -3322,8 +3322,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 0.685099668,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.090s\n"
+      "duration_seconds": 0.582647129,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.075s\n"
     },
     {
       "id": "pose-mcp/go/attest-preflight-integration",
@@ -3341,8 +3341,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 1.945611654,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.546s\n"
+      "duration_seconds": 1.809233136,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.481s\n"
     },
     {
       "id": "pose-mcp/go/governed-capabilities-integration",
@@ -3361,8 +3361,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 4.284154342,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.854s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t2.775s\n"
+      "duration_seconds": 4.04672442,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.881s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t2.660s\n"
     },
     {
       "id": "pose-mcp/go/authority-project-integration",
@@ -3380,8 +3380,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 1.203401771,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.697s\n"
+      "duration_seconds": 1.158895638,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.642s\n"
     },
     {
       "id": "pose-mcp/go/qualified-followup-integration",
@@ -3399,8 +3399,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 1.3960994709999999,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.047s\n"
+      "duration_seconds": 1.297234439,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.048s\n"
     },
     {
       "id": "pose-mcp/go/recurrence-cluster-integration",
@@ -3418,8 +3418,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 1.407314022,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.017s\n"
+      "duration_seconds": 1.193913465,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.023s\n"
     },
     {
       "id": "pose-mcp/go/project-identity-integration",
@@ -3438,8 +3438,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 1.8536742510000002,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.043s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.263s\n"
+      "duration_seconds": 1.7086152650000002,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.029s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.248s\n"
     },
     {
       "id": "pose-mcp/go/capability-catalog-integration",
@@ -3458,8 +3458,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 2.200488015,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.103s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.557s\n"
+      "duration_seconds": 1.978371569,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.061s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.507s\n"
     },
     {
       "id": "pose-mcp/go/init-is-install-integration",
@@ -3477,8 +3477,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 2.027297712,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.562s\n"
+      "duration_seconds": 1.856604463,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.507s\n"
     },
     {
       "id": "pose-mcp/go/fresh-install-health-integration",
@@ -3497,8 +3497,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 2.369637108,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.084s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.795s\n"
+      "duration_seconds": 2.1917685159999998,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.068s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.853s\n"
     },
     {
       "id": "pose-mcp/go/signed-action-answers-integration",
@@ -3517,8 +3517,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 2.721922049,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t2.038s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t1.193s\n"
+      "duration_seconds": 2.960511992,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t2.204s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t1.350s\n"
     },
     {
       "id": "pose-mcp/go/mcp-review-attest-integration",
@@ -3537,8 +3537,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 1.881140112,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/mcpserver\t0.019s\nok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.591s\n"
+      "duration_seconds": 2.016207416,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/mcpserver\t0.020s\nok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.637s\n"
     },
     {
       "id": "pose-mcp/go/mcp-action-resolve-integration",
@@ -3556,8 +3556,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 1.175944947,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/mcpserver\t0.049s\n"
+      "duration_seconds": 1.354866647,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/mcpserver\t0.055s\n"
     },
     {
       "id": "pose-mcp/go/setup-command-integration",
@@ -3575,8 +3575,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 3.023394557,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t1.667s\n"
+      "duration_seconds": 3.149845951,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t1.627s\n"
     },
     {
       "id": "pose-mcp/go/onboarding-spec-integration",
@@ -3594,8 +3594,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 1.884338059,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.644s\n"
+      "duration_seconds": 2.0278053,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.592s\n"
     },
     {
       "id": "pose-mcp/go/configuration-review-integration",
@@ -3613,8 +3613,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 1.753423534,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.548s\n"
+      "duration_seconds": 1.82470415,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.514s\n"
     },
     {
       "id": "pose-mcp/go/quickstart-real-lifecycle-integration",
@@ -3632,8 +3632,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 6.810284966,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t5.711s\n"
+      "duration_seconds": 6.870902816,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t5.702s\n"
     },
     {
       "id": "pose-mcp/go/install-and-upgrade-journeys-integration",
@@ -3654,8 +3654,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 11.023630164,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t9.333s\n"
+      "duration_seconds": 11.013941014,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t9.575s\n"
     },
     {
       "id": "pose-mcp/go/historical-trust-reuse-integration",
@@ -3675,8 +3675,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 3.71740847,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t2.820s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t1.853s\nok  \tgithub.com/harne8/pose-mcp/internal/mcpserver\t0.062s\n"
+      "duration_seconds": 3.399581897,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t2.402s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t1.689s\nok  \tgithub.com/harne8/pose-mcp/internal/mcpserver\t0.077s\n"
     },
     {
       "id": "pose-mcp/go/review-approval-domain-preflight-integration",
@@ -3695,8 +3695,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 5.00466341,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t2.828s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t3.158s\n"
+      "duration_seconds": 4.742316078,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t2.454s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t3.038s\n"
     },
     {
       "id": "pose-mcp/go/cli-mcp-operation-results-integration",
@@ -3717,8 +3717,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 7.79731929,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t6.967s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t4.633s\nok  \tgithub.com/harne8/pose-mcp/internal/mcpserver\t2.352s\nok  \tgithub.com/harne8/pose-mcp/internal/usage\t0.005s\n"
+      "duration_seconds": 7.707679574,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t6.909s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t4.865s\nok  \tgithub.com/harne8/pose-mcp/internal/mcpserver\t2.351s\nok  \tgithub.com/harne8/pose-mcp/internal/usage\t0.006s\n"
     },
     {
       "id": "pose-mcp/go/journal-checkpoint-and-lock-recovery-integration",
@@ -3739,8 +3739,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 7.302938605,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t2.165s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t5.425s\nok  \tgithub.com/harne8/pose-mcp/internal/mcpserver\t1.151s\n"
+      "duration_seconds": 8.13805381,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t2.234s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t6.004s\nok  \tgithub.com/harne8/pose-mcp/internal/mcpserver\t1.134s\n"
     },
     {
       "id": "pose-mcp/go/git-and-dispatch-snapshot-integrity-integration",
@@ -3759,8 +3759,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 3.162476756,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.306s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t1.634s\n"
+      "duration_seconds": 3.503800381,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.322s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t1.837s\n"
     },
     {
       "id": "pose-mcp/go/writer-coordination-and-atomic-publication-integration",
@@ -3780,8 +3780,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 10.902891383,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t2.067s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t8.918s\n"
+      "duration_seconds": 11.253102017,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t2.230s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t8.997s\n"
     },
     {
       "id": "pose-mcp/go/source-coverage-integrity-integration",
@@ -3801,8 +3801,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 3.064354899,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t1.703s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t1.590s\nok  \tgithub.com/harne8/pose-mcp/internal/mcpserver\t1.555s\n"
+      "duration_seconds": 3.512537985,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t1.995s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t1.745s\nok  \tgithub.com/harne8/pose-mcp/internal/mcpserver\t1.826s\n"
     },
     {
       "id": "pose-mcp/go/index-generation-integrity-integration",
@@ -3824,8 +3824,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 5.164397686,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t3.275s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t3.402s\nok  \tgithub.com/harne8/pose-mcp/internal/mcpserver\t1.115s\nok  \tgithub.com/harne8/pose-mcp/internal/scaffold/distpolicy\t1.033s\n"
+      "duration_seconds": 5.864616089,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t3.410s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t3.828s\nok  \tgithub.com/harne8/pose-mcp/internal/mcpserver\t1.124s\nok  \tgithub.com/harne8/pose-mcp/internal/scaffold/distpolicy\t1.043s\n"
     },
     {
       "id": "pose-mcp/go/test-scripts-remove-their-temp-files-integration",
@@ -3839,7 +3839,7 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 5.665876158,
+      "duration_seconds": 5.687833684,
       "output": "\u001b[32m  ok\u001b[0m static: 13 scripts that call mktemp use the helper or are pinned\n\u001b[32m  ok\u001b[0m static: the helper form rejects 7 shapes and a changed pinned script no longer matches its pin\n\u001b[32m  ok\u001b[0m helper: removes its directory on success, assertion, error, unset variable, TERM and INT\n\u001b[32m  ok\u001b[0m control: a script without the helper does leave its directory\n\u001b[32m  ok\u001b[0m quickstart script: leaves its TMPDIR empty\n\n\u001b[32mThe test scripts remove their temporary files.\u001b[0m\n"
     },
     {
@@ -3860,8 +3860,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 6.708279109,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.218s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t5.268s\nok  \tgithub.com/harne8/pose-mcp/internal/mcpserver\t0.080s\n"
+      "duration_seconds": 6.494333443,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.317s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t4.786s\nok  \tgithub.com/harne8/pose-mcp/internal/mcpserver\t0.067s\n"
     },
     {
       "id": "pose-mcp/go/delegated-adapter-containment-integration",
@@ -3881,8 +3881,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 5.300803293,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t4.592s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t1.284s\nok  \tgithub.com/harne8/pose-mcp/internal/mcpserver\t0.040s\n"
+      "duration_seconds": 4.774087958,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t4.092s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t1.007s\nok  \tgithub.com/harne8/pose-mcp/internal/mcpserver\t0.035s\n"
     },
     {
       "id": "pose-mcp/go/delegation-surface-integration",
@@ -3901,8 +3901,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 54.200339074,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t10.370s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t52.566s\n"
+      "duration_seconds": 54.305181543,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t9.362s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t52.832s\n"
     },
     {
       "id": "pose-mcp/go/delivery-later-removal-integration",
@@ -3921,8 +3921,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 3.606134571,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t2.024s\nok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.184s\n"
+      "duration_seconds": 3.012870685,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t1.758s\nok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.146s\n"
     },
     {
       "id": "pose-mcp/go/review-subject-later-removal-integration",
@@ -3940,8 +3940,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 4.933548741,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t4.414s\n"
+      "duration_seconds": 4.480362192,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t4.040s\n"
     },
     {
       "id": "pose-mcp/go/review-approval-follows-children-integration",
@@ -3959,8 +3959,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 31.609332456,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t31.112s\n"
+      "duration_seconds": 31.373343567,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t30.953s\n"
     },
     {
       "id": "pose-mcp/go/removal-witness-freshness-integration",
@@ -3978,8 +3978,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 0.964145885,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.412s\n"
+      "duration_seconds": 0.849398185,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.431s\n"
     },
     {
       "id": "pose-mcp/go/history-readers-read-raw-integration",
@@ -3998,8 +3998,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 1.933274999,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.156s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.395s\n"
+      "duration_seconds": 1.72972561,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.161s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.358s\n"
     },
     {
       "id": "pose-mcp/go/delegated-review-expired-session-integration",
@@ -4017,8 +4017,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 2.644356423,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t1.176s\n"
+      "duration_seconds": 2.523382195,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t1.257s\n"
     },
     {
       "id": "pose-mcp/go/process-inventory-tolerates-exit-integration",
@@ -4036,8 +4036,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 2.553609319,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t2.067s\n"
+      "duration_seconds": 2.5063047149999997,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t2.021s\n"
     },
     {
       "id": "pose-mcp/go/roadmap-close-keeps-approvals-integration",
@@ -4055,8 +4055,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 35.067341388,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t34.596s\n"
+      "duration_seconds": 34.691093295,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t34.162s\n"
     },
     {
       "id": "pose-mcp/go/governance-operation-performance-integration",
@@ -4076,8 +4076,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 9.639048138,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.179s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t7.983s\nok  \tgithub.com/harne8/pose-mcp/internal/mcpserver\t0.072s\n"
+      "duration_seconds": 9.513126951,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.173s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t7.904s\nok  \tgithub.com/harne8/pose-mcp/internal/mcpserver\t0.077s\n"
     },
     {
       "id": "pose-mcp/go/review-evidence-fixture-integration",
@@ -4096,8 +4096,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 4.067455579,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.074s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t2.441s\n"
+      "duration_seconds": 4.106596404,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.062s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t2.563s\n"
     },
     {
       "id": "pose-mcp/go/effects-reported-integration",
@@ -4116,8 +4116,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 2.153209555,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.609s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.619s\n"
+      "duration_seconds": 2.126487065,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.547s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.607s\n"
     },
     {
       "id": "pose-mcp/go/roadmap-reviews-findings-integration",
@@ -4136,8 +4136,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 1.6151479800000001,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.302s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.484s\n"
+      "duration_seconds": 1.727559178,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.348s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.447s\n"
     },
     {
       "id": "pose-mcp/go/milestone-review-proportional-integration",
@@ -4156,8 +4156,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 79.219791489,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t78.695s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.966s\n"
+      "duration_seconds": 82.227050647,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t81.670s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.949s\n"
     },
     {
       "id": "pose-mcp/go/community-claims-hold-integration",
@@ -4175,8 +4175,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 1.125538144,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.087s\n"
+      "duration_seconds": 1.137385043,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.085s\n"
     },
     {
       "id": "pose-mcp/go/demo-closes-a-delivery",
@@ -4191,7 +4191,7 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 3.51148257,
+      "duration_seconds": 3.515564556,
       "output": "ok  \texample.com/exporter\t0.002s\n\u001b[32mScenario verified: checks green, delivery blocked, then reviewed and closed through the gate.\u001b[0m\n"
     },
     {
@@ -4211,8 +4211,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 1.47247052,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.296s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.103s\n"
+      "duration_seconds": 1.372122264,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.205s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.133s\n"
     },
     {
       "id": "pose-mcp/go/evidence-gate-validation-integration",
@@ -4231,8 +4231,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 1.40604987,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.327s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.137s\n"
+      "duration_seconds": 1.417974495,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.297s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.153s\n"
     },
     {
       "id": "pose-mcp/go/reports-name-declared-project-integration",
@@ -4251,8 +4251,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 1.250658118,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.045s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.039s\n"
+      "duration_seconds": 1.206265816,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.040s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.046s\n"
     },
     {
       "id": "pose-mcp/go/closeout-names-trailer-integration",
@@ -4271,8 +4271,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 1.788171797,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t1.226s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.131s\n"
+      "duration_seconds": 1.756150611,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t1.174s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.132s\n"
     },
     {
       "id": "pose-mcp/go/closeout-review-policy-integration",
@@ -4292,8 +4292,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 101.551645599,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t100.907s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t14.147s\nok  \tgithub.com/harne8/pose-mcp/internal/mcpserver\t0.157s\n"
+      "duration_seconds": 106.483804075,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t105.862s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t14.377s\nok  \tgithub.com/harne8/pose-mcp/internal/mcpserver\t0.105s\n"
     },
     {
       "id": "pose-mcp/go/read-view-streamed-object-digests-integration",
@@ -4312,8 +4312,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 1.615725479,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.090s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.195s\n"
+      "duration_seconds": 1.6499089059999998,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.115s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.179s\n"
     },
     {
       "id": "pose-mcp/go/index-streams-each-commit-once-integration",
@@ -4331,8 +4331,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 1.351560363,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.076s\n"
+      "duration_seconds": 1.298764597,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.100s\n"
     },
     {
       "id": "pose-mcp/go/hooks-delegate-to-the-instance-runner-integration",
@@ -4350,8 +4350,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 1.329154795,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.099s\n"
+      "duration_seconds": 1.376359713,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.058s\n"
     },
     {
       "id": "pose-mcp/go/strict-json-readers-require-the-end-integration",
@@ -4370,8 +4370,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 2.95245356,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.179s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t1.609s\n"
+      "duration_seconds": 3.527540677,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.198s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t2.182s\n"
     },
     {
       "id": "pose-mcp/go/check-shares-the-federated-material-integration",
@@ -4389,8 +4389,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 0.792293608,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.282s\n"
+      "duration_seconds": 0.744319803,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.249s\n"
     },
     {
       "id": "pose-mcp/go/governance-git-reads-untranslated-integration",
@@ -4408,8 +4408,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 0.527615233,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.072s\n"
+      "duration_seconds": 0.567928888,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.076s\n"
     },
     {
       "id": "pose-mcp/go/closed-scope-stands-over-a-moved-federated-pin-integration",
@@ -4427,8 +4427,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 0.67546129,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.143s\n"
+      "duration_seconds": 0.665405747,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.145s\n"
     },
     {
       "id": "pose-mcp/go/review-guard-reads-the-integrity-graph-in-place-integration",
@@ -4446,8 +4446,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 0.754522052,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.246s\n"
+      "duration_seconds": 0.750705097,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.234s\n"
     },
     {
       "id": "pose-mcp/go/federated-source-proof-is-computed-once-per-operation-integration",
@@ -4465,8 +4465,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 1.785003154,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t1.281s\n"
+      "duration_seconds": 1.631007199,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t1.186s\n"
     },
     {
       "id": "pose-mcp/go/read-view-audit-repeats-a-read-under-its-own-time-integration",
@@ -4484,7 +4484,7 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 8.110265504,
+      "duration_seconds": 8.035472145,
       "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t7.572s\n"
     },
     {
@@ -4503,8 +4503,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 0.589891389,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.141s\n"
+      "duration_seconds": 0.546244722,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.136s\n"
     },
     {
       "id": "pose-mcp/go/doctor-recommends-the-commit-graph-integration",
@@ -4522,8 +4522,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 3.180223526,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t2.064s\n"
+      "duration_seconds": 3.101933392,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t2.051s\n"
     },
     {
       "id": "pose-mcp/go/review-ledger-is-read-once-per-operation-integration",
@@ -4541,8 +4541,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 5.251859499,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t4.834s\n"
+      "duration_seconds": 5.208056821,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t4.748s\n"
     },
     {
       "id": "pose-mcp/go/index-material-is-kept-per-repository-state-integration",
@@ -4560,8 +4560,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 0.764436868,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.321s\n"
+      "duration_seconds": 0.649404198,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.288s\n"
     },
     {
       "id": "pose-mcp/go/federated-proof-reads-each-input-once-integration",
@@ -4579,8 +4579,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 0.750658507,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.315s\n"
+      "duration_seconds": 0.659583494,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.278s\n"
     },
     {
       "id": "pose-mcp/go/adopt-request-shows-what-it-sets-integration",
@@ -4598,8 +4598,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 1.8057508100000002,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.637s\n"
+      "duration_seconds": 1.609861448,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.570s\n"
     },
     {
       "id": "pose-mcp/go/index-material-does-not-ask-closeout-integration",
@@ -4617,8 +4617,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 6.715304995,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t6.297s\n"
+      "duration_seconds": 7.896454653,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t7.452s\n"
     },
     {
       "id": "pose-mcp/go/review-cleanup-removes-go-build-leftovers-integration",
@@ -4636,8 +4636,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 0.665647872,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.233s\n"
+      "duration_seconds": 0.68190906,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.237s\n"
     },
     {
       "id": "pose-mcp/go/release-cross-build-windows",
@@ -4658,7 +4658,7 @@
       "severity": "required",
       "evidence_class": "build",
       "outcome": "pass",
-      "duration_seconds": 1.762359274
+      "duration_seconds": 5.901847787
     },
     {
       "id": "pose-mcp/go/release-cross-build-darwin",
@@ -4679,7 +4679,7 @@
       "severity": "required",
       "evidence_class": "build",
       "outcome": "pass",
-      "duration_seconds": 1.919696579
+      "duration_seconds": 6.193194716
     },
     {
       "id": "pose-mcp/go/release-test-compile-windows",
@@ -4698,7 +4698,7 @@
       "severity": "required",
       "evidence_class": "build",
       "outcome": "pass",
-      "duration_seconds": 9.69815602
+      "duration_seconds": 10.328813715999999
     },
     {
       "id": "pose-mcp/go/release-test-compile-darwin",
@@ -4717,7 +4717,7 @@
       "severity": "required",
       "evidence_class": "build",
       "outcome": "pass",
-      "duration_seconds": 10.238110735
+      "duration_seconds": 11.224432933
     },
     {
       "id": "pose-mcp/go/milestone-closes-when-reached-integration",
@@ -4736,8 +4736,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 71.592711338,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t70.973s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t5.908s\n"
+      "duration_seconds": 74.932961903,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t74.000s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t4.806s\n"
     },
     {
       "id": "pose-mcp/go/closeout-judges-manifest-integration",
@@ -4755,8 +4755,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 29.841142253,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t29.282s\n"
+      "duration_seconds": 30.966247213,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t30.238s\n"
     },
     {
       "id": "pose-mcp/go/validation-matrix-run-patterns-integration",
@@ -4774,8 +4774,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 1.980154419,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.465s\n"
+      "duration_seconds": 2.666232287,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.553s\n"
     },
     {
       "id": "pose-mcp/go/cli-test-wall-time-integration",
@@ -4793,8 +4793,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 10.308225929,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t8.916s\n"
+      "duration_seconds": 10.655024437,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t9.168s\n"
     },
     {
       "id": "pose-mcp/go/delegation-result-before-marker-integration",
@@ -4812,8 +4812,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 3.045081386,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t2.563s\n"
+      "duration_seconds": 3.621054173,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t3.023s\n"
     },
     {
       "id": "pose-mcp/go/delegation-marker-stop-joins-heartbeat-integration",
@@ -4831,8 +4831,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 0.81345831,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.453s\n"
+      "duration_seconds": 0.969557657,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.473s\n"
     },
     {
       "id": "pose-mcp/go/validate-concurrent-steps-integration",
@@ -4850,8 +4850,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 9.808748333,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t8.626s\n"
+      "duration_seconds": 9.889640349,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t8.562s\n"
     },
     {
       "id": "pose-mcp/go/validate-jobs-reachability",
@@ -4869,8 +4869,8 @@
       "severity": "required",
       "evidence_class": "reachability",
       "outcome": "pass",
-      "duration_seconds": 2.515179507,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t1.322s\n"
+      "duration_seconds": 2.415186236,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t1.239s\n"
     },
     {
       "id": "pose-mcp/go/validate-refuses-empty-go-checks-integration",
@@ -4888,8 +4888,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 4.20002794,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t3.225s\n"
+      "duration_seconds": 4.077108875,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t3.169s\n"
     },
     {
       "id": "pose-mcp/go/launcher-parity",
@@ -4907,8 +4907,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 10.811945167,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t9.694s\n"
+      "duration_seconds": 11.525932108,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t10.225s\n"
     },
     {
       "id": "pose-mcp/go/delegated-review-capability-integration",
@@ -4929,8 +4929,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 39.984284878,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t39.055s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t31.714s\nok  \tgithub.com/harne8/pose-mcp/internal/mcpserver\t3.864s\n"
+      "duration_seconds": 40.419955517,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t39.572s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t32.617s\nok  \tgithub.com/harne8/pose-mcp/internal/mcpserver\t4.165s\n"
     },
     {
       "id": "pose-mcp/go/delegated-run-provenance-integration",
@@ -4950,8 +4950,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 7.075026352,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t6.374s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t1.702s\nok  \tgithub.com/harne8/pose-mcp/internal/mcpserver\t0.627s\n"
+      "duration_seconds": 7.502008721,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t6.691s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t2.737s\nok  \tgithub.com/harne8/pose-mcp/internal/mcpserver\t0.678s\n"
     },
     {
       "id": "pose-mcp/go/delegated-run-continuity-integration",
@@ -4971,8 +4971,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 13.895316075,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t2.880s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t12.361s\nok  \tgithub.com/harne8/pose-mcp/internal/mcpserver\t0.024s\n"
+      "duration_seconds": 13.860278351,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t2.864s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t12.230s\nok  \tgithub.com/harne8/pose-mcp/internal/mcpserver\t0.018s\n"
     },
     {
       "id": "pose-mcp/go/delegated-attempt-ledger-integration",
@@ -4992,8 +4992,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 2.667092907,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.095s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t1.042s\nok  \tgithub.com/harne8/pose-mcp/internal/mcpserver\t0.021s\n"
+      "duration_seconds": 2.563584676,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.113s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.852s\nok  \tgithub.com/harne8/pose-mcp/internal/mcpserver\t0.021s\n"
     },
     {
       "id": "pose-mcp/go/closeout-terminal-verification-integration",
@@ -5013,8 +5013,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 2.925882393,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.149s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t1.194s\nok  \tgithub.com/harne8/pose-mcp/internal/mcpserver\t0.080s\n"
+      "duration_seconds": 2.895999722,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.185s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t1.193s\nok  \tgithub.com/harne8/pose-mcp/internal/mcpserver\t0.051s\n"
     },
     {
       "id": "pose-mcp/go/amendment-history-before-close-integration",
@@ -5033,8 +5033,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 1.696715745,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.013s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.203s\n"
+      "duration_seconds": 1.852161512,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.015s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.252s\n"
     },
     {
       "id": "pose-mcp/go/action-recovery-preflight-integration",
@@ -5054,8 +5054,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 1.795942586,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.397s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.088s\nok  \tgithub.com/harne8/pose-mcp/internal/mcpserver\t0.060s\n"
+      "duration_seconds": 1.9193194930000002,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.407s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.117s\nok  \tgithub.com/harne8/pose-mcp/internal/mcpserver\t0.067s\n"
     },
     {
       "id": "pose-mcp/go/action-lifecycle-authority-integration",
@@ -5075,8 +5075,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 1.73384658,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.219s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.057s\nok  \tgithub.com/harne8/pose-mcp/internal/mcpserver\t0.031s\n"
+      "duration_seconds": 1.9170946629999999,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.233s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.089s\nok  \tgithub.com/harne8/pose-mcp/internal/mcpserver\t0.049s\n"
     },
     {
       "id": "pose-mcp/go/action-target-scoping-integration",
@@ -5096,8 +5096,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 1.7048612109999999,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.521s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.032s\nok  \tgithub.com/harne8/pose-mcp/internal/mcpserver\t0.079s\n"
+      "duration_seconds": 1.879139199,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.524s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.041s\nok  \tgithub.com/harne8/pose-mcp/internal/mcpserver\t0.102s\n"
     },
     {
       "id": "pose-mcp/go/update-preview-integration",
@@ -5116,8 +5116,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 15.497448072,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t13.839s\nok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.085s\n"
+      "duration_seconds": 16.22455857,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t14.678s\nok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.091s\n"
     },
     {
       "id": "pose-mcp/go/spec-facts-evidence-binding-integration",
@@ -5136,8 +5136,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 1.266806405,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.417s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.033s\n"
+      "duration_seconds": 1.3483471040000001,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.445s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.050s\n"
     },
     {
       "id": "pose-mcp/go/release-manifest-tag-integrity-integration",
@@ -5156,8 +5156,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 1.57458331,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.405s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.236s\n"
+      "duration_seconds": 1.82906558,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.467s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.257s\n"
     },
     {
       "id": "pose-mcp/go/git-repository-detection-locale-integration",
@@ -5175,8 +5175,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 0.573352242,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.096s\n"
+      "duration_seconds": 0.600523815,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.071s\n"
     },
     {
       "id": "pose-mcp/go/distributed-instructions-parity-integration",
@@ -5194,8 +5194,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 1.45100657,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.236s\n"
+      "duration_seconds": 1.4066038619999999,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.254s\n"
     },
     {
       "id": "pose-mcp/go/proof-presence-channel-parity-integration",
@@ -5215,8 +5215,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 1.823860969,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.866s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.379s\nok  \tgithub.com/harne8/pose-mcp/internal/mcpserver\t0.040s\n"
+      "duration_seconds": 2.097628685,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.880s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.311s\nok  \tgithub.com/harne8/pose-mcp/internal/mcpserver\t0.045s\n"
     },
     {
       "id": "pose-mcp/go/policy-scope-validation-integration",
@@ -5236,8 +5236,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 1.798162024,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.082s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.024s\nok  \tgithub.com/harne8/pose-mcp/internal/mcpserver\t0.024s\n"
+      "duration_seconds": 1.8054707460000001,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.089s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.017s\nok  \tgithub.com/harne8/pose-mcp/internal/mcpserver\t0.014s\n"
     },
     {
       "id": "pose-mcp/go/bounded-isolated-graph-caches-integration",
@@ -5256,8 +5256,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 34.913660089,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t34.084s\n"
+      "duration_seconds": 36.071524461,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t35.358s\n"
     },
     {
       "id": "pose-mcp/go/review-subject-head-integration",
@@ -5275,8 +5275,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 0.569763398,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.021s\n"
+      "duration_seconds": 0.497950005,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.023s\n"
     },
     {
       "id": "pose-mcp/go/verdict-readers-sealed-integration",
@@ -5294,8 +5294,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 1.581702318,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t1.172s\n"
+      "duration_seconds": 1.586321503,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t1.162s\n"
     },
     {
       "id": "pose-mcp/go/check-index-generation-integration",
@@ -5313,8 +5313,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 1.56362372,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.198s\n"
+      "duration_seconds": 1.670298765,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.239s\n"
     },
     {
       "id": "pose-mcp/go/sealed-checkout-child-evidence-integration",
@@ -5332,7 +5332,7 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 0.426897543,
+      "duration_seconds": 0.555456716,
       "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.005s\n"
     },
     {
@@ -5351,8 +5351,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 0.41366931,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.013s\n"
+      "duration_seconds": 0.581369355,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.014s\n"
     },
     {
       "id": "pose-mcp/go/index-recovery-integration",
@@ -5371,8 +5371,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 2.228661575,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.139s\nok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.828s\n"
+      "duration_seconds": 2.231873892,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t0.128s\nok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.715s\n"
     },
     {
       "id": "pose-mcp/go/runtime-qos-integration",
@@ -5391,8 +5391,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 6.911057311,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t5.163s\n"
+      "duration_seconds": 6.778281197,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t5.155s\n"
     },
     {
       "id": "pose-mcp/go/resident-cache-integration",
@@ -5413,8 +5413,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 8.424557543,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t1.482s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t6.346s\nok  \tgithub.com/harne8/pose-mcp/internal/worktreeruntime\t1.816s\n"
+      "duration_seconds": 8.305433665,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t1.495s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t6.367s\nok  \tgithub.com/harne8/pose-mcp/internal/worktreeruntime\t1.748s\n"
     },
     {
       "id": "pose-mcp/go/audit-pure-git-integration",
@@ -5432,8 +5432,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 0.708354311,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.104s\n"
+      "duration_seconds": 0.716035999,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.135s\n"
     },
     {
       "id": "pose-mcp/go/index-input-binding-integration",
@@ -5451,8 +5451,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 0.513014065,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.009s\n"
+      "duration_seconds": 0.518703232,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t0.006s\n"
     },
     {
       "id": "pose-mcp/go/optional-worktree-runtime-integration",
@@ -5472,8 +5472,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 4.16605001,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/worktreeruntime\t3.483s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t1.367s\n"
+      "duration_seconds": 3.923687047,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/worktreeruntime\t3.454s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t1.368s\n"
     },
     {
       "id": "pose-mcp/go/claude-sandboxed-profile-integration",
@@ -5493,8 +5493,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 2.955485541,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t1.253s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t1.176s\n"
+      "duration_seconds": 2.677269761,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t1.207s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t1.161s\n"
     },
     {
       "id": "pose-mcp/go/delegate-picker-integration",
@@ -5513,8 +5513,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 5.488824238,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t3.824s\n"
+      "duration_seconds": 5.7005354520000004,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t4.026s\n"
     },
     {
       "id": "pose-mcp/go/review-brief-templates-are-immutable-integration",
@@ -5533,8 +5533,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 2.044428757,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t1.186s\n"
+      "duration_seconds": 1.787924777,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t1.161s\n"
     },
     {
       "id": "pose-mcp/go/delegated-approval-survives-routine-drift-integration",
@@ -5553,8 +5553,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 24.414637948,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t23.523s\n"
+      "duration_seconds": 24.964525626,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t24.272s\n"
     },
     {
       "id": "pose-mcp/go/help-lists-every-command-integration",
@@ -5573,8 +5573,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 2.875578892,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t1.187s\n"
+      "duration_seconds": 3.166277792,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/cli\t1.234s\n"
     },
     {
       "id": "pose-mcp/go/review-brief-conclusion-rules-integration",
@@ -5593,8 +5593,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 4.416781541,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t3.834s\n"
+      "duration_seconds": 3.842092078,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t3.046s\n"
     },
     {
       "id": "pose-mcp/go/done-spec-keeps-its-sealed-plan-integration",
@@ -5614,8 +5614,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 13.123472657,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t12.132s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t1.513s\n"
+      "duration_seconds": 14.437881004,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t13.383s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t1.974s\n"
     },
     {
       "id": "pose-mcp/go/common-domain-and-cli-mcp-handoff-integration",
@@ -5636,8 +5636,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 7.745805679,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t4.335s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t5.233s\nok  \tgithub.com/harne8/pose-mcp/internal/mcpserver\t1.648s\n"
+      "duration_seconds": 7.990805079,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t4.938s\nok  \tgithub.com/harne8/pose-mcp/internal/cli\t4.878s\nok  \tgithub.com/harne8/pose-mcp/internal/mcpserver\t1.885s\n"
     },
     {
       "id": "pose-mcp/go/generation-bound-query-cursors-integration",
@@ -5656,8 +5656,8 @@
       "severity": "required",
       "evidence_class": "integration",
       "outcome": "pass",
-      "duration_seconds": 2.57901316,
-      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t1.607s\nok  \tgithub.com/harne8/pose-mcp/internal/mcpserver\t0.235s\n"
+      "duration_seconds": 3.802509832,
+      "output": "ok  \tgithub.com/harne8/pose-mcp/internal/pose\t2.858s\nok  \tgithub.com/harne8/pose-mcp/internal/mcpserver\t0.499s\n"
     }
   ]
 }
