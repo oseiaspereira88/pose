@@ -1,0 +1,236 @@
+{
+  "run": {
+    "run_id": "rrn-4347e2754eed6f30",
+    "proof_id": "rrp-edae298d30ce8bee6224b7a05b889e80d516a7b6bdf653f5029fb0b47027938e"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-2d4f760447d67fe5",
+  "bundle_id": "rvb-022b64c638021f73",
+  "bundle_digest": "sha256:022b64c638021f73c9d15d4e99581a65dc706ce9ab9fa3daff2b91d8b64ea4e3",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-b121bce44ae83cdd",
+      "rationale": "Source inspection verified the single current production decode and unchanged writers. The sealed strict report predates only evidence and index commits. The 936-value historical inventory remains an implementer observation. Indirect syntax is the accepted L1 limit."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "The decoder uses local buffers, Strict copies the encoding value, and no lifecycle, cancellation or shared state changed."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/generation-bound-query-cursors-integration",
+      "rationale": "Cursor transport and error codes are preserved. The spec explicitly changes acceptance of noncanonical field spellings and preserves SSH armor folding."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/generation-bound-query-cursors-integration",
+      "rationale": "Cursor length is checked before decoding, malformed encodings get CursorMalformed, and verifier and key-loading paths use their existing error channels. The previously reported issuer-key diagnostic remains a follow-up."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/signed-action-answers-integration",
+      "rationale": "Traced CLI and MCP paths through existing domain readers and verifiers. Integration assessment gaps were HTTP endpoints outside the changed paths."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/typed-diagnostics-integration",
+      "rationale": "The new decoder has bounded errors and the CLI pin path removes the submitted key from its output. The existing action issuer diagnostic remains an open follow-up."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/generation-bound-query-cursors-integration",
+      "rationale": "Compared CLI pin parsing, cursor producers and readers, signed files and SSH parsing. Canonical bytes, formats and command and tool shapes are preserved. The deliberate input tightening is specified and SSH folding still works."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "guard-parameter-binding",
+      "rationale": "The production helper enforces strict decoding and re-encoding. The regression guard admits a shadowed receiver in its single exemption."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-b121bce44ae83cdd",
+      "rationale": "D2 addresses both nonzero padding bits and CR/LF aliases by strict decode and equality with the encoder output. D1 and D3 use AST inspection to see line breaks and import aliases. Design assessment covered all 11 files and emitted no structural deltas to map."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "helper-guard-comment-scope",
+      "rationale": "CLI docs and the spec describe compatible inputs and the intended tightening. The helper comment overstates the guard's coverage."
+    },
+    {
+      "id": "operability",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/typed-diagnostics-integration",
+      "rationale": "Checked cursor, pin and verifier errors. Rejected inputs identify a failure category without printing encoded key material. Existing trust diagnostic follow-ups are tracked by the spec."
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "guard-helper-direct-decode",
+      "rationale": "R2 is covered by the hostile cursor cases and folded SSH tests. R1 and D3 still lack the promised helper-local guard coverage."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-b121bce44ae83cdd",
+      "rationale": "Matched the 11 sealed paths to the spec artifacts. The implementation centralizes base64 reads and changes the pin diagnostic and validation tests within that scope."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/signed-action-answers-integration",
+      "rationale": "Reviewed decoder inventory, grant order, signature verification and seed handling. Canonical spelling is now checked before decoded values are used, and authority checks and signed bytes are preserved. The guard defects concern regression coverage."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-b121bce44ae83cdd",
+      "rationale": "Strict alone leaves newline aliases and re-encoding at each caller duplicates the invariant. One helper and a syntax guard avoid changing formats or adding a loader. If production adds indirect decoding or the scope requires proving such paths absent, the syntactic design must be revisited."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-signed-encodings-decode-strictly --strict",
+      "rationale": "Exited zero. The live attribution check reported 11 claims, 17 observed paths and 1,033 findings with no blocking severity. Its attribution range extends through the checkout's index-only commit."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-b121bce44ae83cdd",
+      "rationale": "Observed 11 of 11 sealed files and zero structural deltas."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Discovered pose-mcp without persistence."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/generation-bound-query-cursors-integration",
+      "rationale": "The live scan evaluated 70 contracts and identified three HTTP consumer gaps outside the change. The evidence reference is the sealed cursor integration test."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "failed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Assessment reported incomplete coverage because two older specs could not be classified. A direct scan found no debt markers in the changed implementation paths."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires review completion."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires review completion."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected the review workflow and the Go, security and documentation rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/generation-bound-query-cursors-integration",
+      "rationale": "Exited zero with one target, 236 validation results and zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "failed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Live strict validation failed on read-only build and cache paths. The cited passing unit evidence is from the sealed strict report."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "failed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Live module validation failed on read-only build and cache paths. The cited passing unit evidence is from the sealed strict report."
+    }
+  ],
+  "evidence_refs": [
+    "delegated-run:rrn-4347e2754eed6f30",
+    "guard-helper-direct-decode",
+    "guard-parameter-binding",
+    "helper-guard-comment-scope",
+    "integration:pose-mcp/go/generation-bound-query-cursors-integration",
+    "integration:pose-mcp/go/signed-action-answers-integration",
+    "integration:pose-mcp/go/typed-diagnostics-integration",
+    "structure:design-b121bce44ae83cdd",
+    "unit:pose-mcp/go/test"
+  ],
+  "findings": [
+    {
+      "id": "guard-parameter-binding",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/strict_base64_test.go:113",
+      "action": "The helper exemption compares the receiver's identifier text with the first parameter's name. A shadowing local with that name can qualify for the sole exemption even though the call has a different receiver. D3 and L1 require the helper's own parameter. Compare the binding and add a shadowing fixture.",
+      "disposition": "open"
+    },
+    {
+      "id": "guard-helper-direct-decode",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/strict_base64_test.go:136",
+      "action": "The guard misses a direct Decode call on the helper's first parameter because the receiver contains no base64 package identifier and Decode is absent from decodeMethods. The parameter's type is declared in the helper and D3 explicitly requires catching every other decode there. Add this form to the helper-local check and fixture suite. The receiver type is visible in the same declaration.",
+      "disposition": "open"
+    },
+    {
+      "id": "guard-append-decode-fixture",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/strict_base64_test.go:257",
+      "action": "L1 says every listed form has a fixture, but the suite never exercises AppendDecode. A direct call on an encoding parameter would isolate the decoder-method rule from standard-encoding checks.",
+      "disposition": "open"
+    },
+    {
+      "id": "helper-guard-comment-scope",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/canonical_base64.go:13",
+      "action": "The comment says the source test refuses any other base64 decoder. L1 explicitly limits the test to listed syntactic forms. Document that boundary in the helper comment.",
+      "disposition": "open"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:022b64c638021f73c9d15d4e99581a65dc706ce9ab9fa3daff2b91d8b64ea4e3",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-4347e2754eed6f30",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-01T09:12:24Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-022b64c638021f73",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "u0Gf550OLRZfiJZ1lT/9A/+cN4XreVhx4XVZp9l8nb0Z8TvMeVxO2j5C+oR5PkY7IkEk9318JwoEgPvvAymIAw=="
+  },
+  "attested_at": "2026-12-01T09:12:24Z",
+  "path": ".pose/review-attestations/rva-2d4f760447d67fe5.json"
+}
