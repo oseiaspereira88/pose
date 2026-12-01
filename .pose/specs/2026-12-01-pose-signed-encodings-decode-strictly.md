@@ -62,6 +62,9 @@ Changing any encoding the engine writes.
 ### Delivery targets
 - capability:signed-encodings-decode-strictly module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/pose/generation_query.go
 
+### Accepted limits
+- L1: The guard reads syntax trees and does not type-check: a decoder reached without a `DecodeString` or `AppendDecode` call on a non-package receiver, nor a use of the base64 package, such as a method value stored in a func variable or a reflection call, is not seen. Accepted because the engine has none, the runtime check is the helper's re-encoding comparison and not the guard, and a type-checked guard would need a loader dependency the module does not have.
+
 ### API/contract changes
 A base64 value that is not its encoding's own spelling of its bytes (nonzero padding bits, a CR or LF inside an unarmored field) is refused where it was read as its canonical twin. An armored SSH signature keeps its line folding: its body is joined before the canonical decoding.
 
@@ -76,7 +79,7 @@ A value written by another tool with nonzero padding bits, or wrapped over lines
 
 ## 5. Decisions
 - D1: The guard parses every production Go file of the module and allows the base64 package only as an encoding passed to `DecodeCanonicalBase64` or used to encode. Rationale: a line scan missed import aliases, line breaks and indirection through a variable (review round 1); the syntax tree sees them, and the guard is tested against each form.
-- D3: The guard refuses a dot import of `encoding/base64`, accepts as the helper only `DecodeCanonicalBase64` of package pose (by its bare name inside the package, through an import of the pose package elsewhere), exempts only the helper's own file, and allows an encoding passed to `base64.NewEncoder` (review round 2).
+- D3: The guard refuses a dot import of `encoding/base64`; accepts as the helper only package pose's `DecodeCanonicalBase64` (by its bare name only in `internal/pose`, through an import of the pose package elsewhere); refuses any `DecodeString` or `AppendDecode` call whose receiver is not another imported package, except the helper's own decode inside the `DecodeCanonicalBase64` function of `internal/pose/canonical_base64.go`, which is the only exemption; and allows an encoding passed to `base64.NewEncoder`, parentheses included (review rounds 2 and 3).
 - D2: Canonical means the encoding's own output for the decoded bytes. Rationale: `Strict()` refuses nonzero padding bits but still skips CR and LF (review round 1).
 
 ## 6. Validation
@@ -85,7 +88,7 @@ A value written by another tool with nonzero padding bits, or wrapped over lines
 The guard and the respelled-signature case fail with the non-strict decoding and pass with it strict; the hostile-cursor test runs 200 times without a failure.
 
 ### Requirement trace
-- R1 [satisfied] test:TestEngineDecodesBase64Canonically, test:TestCanonicalBase64GuardFindsEveryForm, test:TestCanonicalBase64GuardAllowsTheHelperInsidePose
+- R1 [satisfied] test:TestEngineDecodesBase64Canonically, test:TestCanonicalBase64GuardFindsEveryForm
 - R2 [satisfied] test:TestHostileCursorsAreRefusedNotCoerced
 
 ### Execution log
@@ -94,6 +97,8 @@ The guard and the respelled-signature case fail with the non-strict decoding and
 - 2026-12-01: review round 1 (Codex gpt-6.2-sol) requested changes: the line-based guard missed aliases, line breaks and indirection, and `Strict()` still skipped CR and LF. `DecodeCanonicalBase64` re-encodes and compares; every site uses it; the guard parses the module's production files and is tested against eight non-canonical forms and four allowed ones. With the helper reduced to `Strict()`, the two line-break cursor cases are accepted and the guard reports the reduced decode. The issuer pin error no longer echoes the submitted key. Reporting a malformed issuer key before the trust check is a follow-up.
 
 - 2026-12-01: review round 2 (Codex gpt-6.2-sol) requested changes: the guard missed a dot import, trusted any function named like the helper and exempted every file of its name. D3 closes each; with the round 2 rules the dot-import and impostor cases are not reported, with D3 they are. The contract and risk subsections name the CR/LF refusal and the SSH folding. An unbounded issuer name in the action claim trust diagnostic predates this spec and is a follow-up.
+
+- 2026-12-01: review round 3 (Codex gpt-6.2-sol) requested changes: another directory declaring package pose could satisfy the bare-call rule, and the whole helper file was exempt. D3 now scopes the bare call to `internal/pose`, exempts only the helper's own decode, and refuses a decode call on any receiver that is not another imported package (a decoder passed as a parameter included); parentheses are normalized. Run against the round 3 guard, the other-package-pose case is not reported; with D3 every listed form is. L1 states what a syntactic guard cannot see.
 
 ## 7. Final Report
 
