@@ -1,0 +1,257 @@
+{
+  "run": {
+    "run_id": "rrn-a96204a881508a1c",
+    "proof_id": "rrp-262f8fc72c6fdf40cddb43f6f1e3468696ccb4b6d0caf59509072178c73b0f5d"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-2a6c84657e9f46d2",
+  "bundle_id": "rvb-c256380042d0113a",
+  "bundle_digest": "sha256:c256380042d0113ac8157996abc85d9bdec17635d2bd56c03d27827fe739e4fa",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-ff623e4aa5adc663",
+      "rationale": "Verified that the existing writers select the same encodings as the readers and that SSH whitespace normalization precedes strict decoding. The reported historical scan of 936 values was not independently rerun. External noncanonical spellings and the expressly stated L1 exclusions are documented risks. Shipped arm64 sources and ordinary typed dispatch fall outside L1."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "The runtime helper keeps data local and introduces no goroutine, cancellation or shared mutable state. The source scan changes Go's build context during a serial test and restores it."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/generation-bound-query-cursors-integration",
+      "rationale": "The cursor still uses the same wire format, bounds and MAC checks. The spec explicitly tightens how incoming base64 is parsed."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "issuer-key-decoded-after-grant",
+      "rationale": "The cursor reader returns its typed malformed error and enforces its input cap. The trust check still misclassifies malformed keys in two readers."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/signed-action-answers-integration",
+      "rationale": "The signed action producer and verifier still agree on the envelope format and signing bytes. Focused tests also covered existing OpenSSH interoperability."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "issuer-name-error-bound",
+      "rationale": "The CLI pin error avoids echoing key material. The action trust diagnostic still renders raw issuer data."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/generation-bound-query-cursors-integration",
+      "rationale": "Compared the cursor, envelope, ledger, issuer and SSH entry points and their encoders. Canonical historical representations are accepted, folded SSH armor still works and the behavior change for noncanonical input is documented."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "arm64-production-selection",
+      "rationale": "Focused cursor, helper and SSH tests passed. The guard does not cover all shipped build contexts."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-ff623e4aa5adc663",
+      "rationale": "D2 rejects both nonzero unused bits and skipped newline spellings by requiring canonical re-encoding. D1 uses semantic identities for direct decoder references and D3 pins the physical helper exemption. The design check found no structural deltas to map. The reported coverage gaps concern D1's implementation."
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "structure:design-ff623e4aa5adc663",
+      "rationale": "Checked the spec's API and risk sections against the readers. They describe the new rejection rules and preserve SSH armor folding. The code changes do not require scaffold changes."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "issuer-key-decoded-after-grant",
+      "rationale": "Malformed action-claim and run-proof keys still produce trust guidance before their input diagnostics can run."
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "promoted-interface-method-origin",
+      "rationale": "R2 has cursor and helper tests and the SSH interoperability test passed. R1's guard does not cover all eligible source and ordinary dispatch."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-ff623e4aa5adc663",
+      "rationale": "Matched the 11 attributed Go paths against the spec's artifact list. The runtime change stays within signed encoding readers and their tests."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "promoted-interface-method-origin",
+      "rationale": "The current signed readers use the canonical helper and retain their authority checks. The source guard can miss an ordinary base64 dispatch that falls outside L1."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-ff623e4aa5adc663",
+      "rationale": "A shared strict decode and re-encode comparison is sufficient for runtime canonicalization. A D1 guard based on names alone would miss semantic selections. The implementation adds no signing protocol, writer migration or new dependency. The choice would need reconsideration if requirements expand beyond Go production sources or the guard's validated type coverage."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-signed-encodings-decode-strictly --strict",
+      "rationale": "The strict command completed successfully with provenance warnings. The sealed design report and diff identify the 11 implementation paths."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-ff623e4aa5adc663",
+      "rationale": "The live design assessment matched the sealed subject and observed all 11 files with zero structural deltas."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Discovered pose-mcp."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/signed-action-answers-integration",
+      "rationale": "The live assessment evaluated 70 contracts and reported three unobserved HTTP consumers on routes outside this change."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "The command exited 0 and reported incomplete coverage of two unrelated specs. The changed hunks contain no new debt markers."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected backend Go, security and documentation rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/generation-bound-query-cursors-integration",
+      "rationale": "Strict surface check evaluated one target against 236 results and reported zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "failed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "The dispatched validate --strict command exited 1 with read-only cache errors. This ref is the passing sealed matrix and is separate from the live result."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "failed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "The dispatched validate --strict --module pose-mcp command exited 1 with read-only cache errors. Focused unit tests passed with external writable scratch, and the ref is the passing sealed matrix."
+    }
+  ],
+  "evidence_refs": [
+    "arm64-production-selection",
+    "delegated-run:rrn-a96204a881508a1c",
+    "integration:pose-mcp/go/generation-bound-query-cursors-integration",
+    "integration:pose-mcp/go/signed-action-answers-integration",
+    "issuer-key-decoded-after-grant",
+    "issuer-name-error-bound",
+    "promoted-interface-method-origin",
+    "structure:design-ff623e4aa5adc663",
+    "unit:pose-mcp/go/test"
+  ],
+  "findings": [
+    {
+      "id": "arm64-production-selection",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/strict_base64_test.go:153",
+      "action": "The guard lists and type-checks only amd64 sources. .goreleaser.yaml:24 ships arm64 too, and the Darwin arm64 build and vet checks do not run this guard. Architecture-specific production files are within R1 and outside L1. Inspect the production files selected by every shipped OS and architecture pair.",
+      "disposition": "open"
+    },
+    {
+      "id": "promoted-interface-method-origin",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/strict_base64_test.go:81",
+      "action": "The interface check requires *base64.Encoding to implement the entire interface. A concrete type embedding that encoding can satisfy extra interface methods while retaining its promoted decoder. Selection through that interface has the interface declaration as its static origin and is missed by both reporting branches. This is ordinary typed dispatch outside L1.",
+      "disposition": "open"
+    },
+    {
+      "id": "dispatched-matrix-cache-failure",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/validate.go:108",
+      "action": "Both mandatory dispatched validation commands exited 1 because Go could not write its default build cache. The sealed matrix passed and focused tests passed with writable external scratch. Full independent matrix execution remains unverified.",
+      "disposition": "open"
+    },
+    {
+      "id": "issuer-key-decoded-after-grant",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_bundle.go:4586",
+      "action": "Malformed public keys in action claims and run proofs return an issuer-trust error before their dedicated malformed-key checks. Decode and validate the key once before looking up trust.",
+      "disposition": "open"
+    },
+    {
+      "id": "issuer-name-error-bound",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/action_resolution.go:377",
+      "action": "The pre-existing trust diagnostic prints the unvalidated issuer name. Bound and escape it before returning it to callers.",
+      "disposition": "open"
+    },
+    {
+      "id": "cursor-body-pad-bit-regression-case",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/generation_query_test.go:147",
+      "action": "Padding-bit rejection is tested on the signature through the cursor API and on both encodings through the helper. Add a cursor body whose length leaves unused bits to assert the payload path returns CursorMalformed.",
+      "disposition": "open"
+    },
+    {
+      "id": "helper-pin-import-fixture-isolation",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/strict_base64_test.go:305",
+      "action": "The renamed-import fixture adds a declaration and leaves the old package qualifier unbound. The added declaration can make the pin fail independently. The blank-import fixture already isolates an import-only change.",
+      "disposition": "open"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:c256380042d0113ac8157996abc85d9bdec17635d2bd56c03d27827fe739e4fa",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-a96204a881508a1c",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-01T16:49:29Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-c256380042d0113a",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "u73jzh/LNCIz2kzkpGRZlD220McIJZiLgTeif9B7AmLJOQwPivX6U7xhz6YpNvJYNzAIyWwELGhK/MT/fT9dAg=="
+  },
+  "attested_at": "2026-12-01T16:49:29Z",
+  "path": ".pose/review-attestations/rva-2a6c84657e9f46d2.json"
+}
