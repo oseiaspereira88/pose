@@ -78,7 +78,7 @@ A value written by another tool with nonzero padding bits, or wrapped over lines
 - [x] Decode strictly at every site; guard; deterministic cursor alteration and a respelled-signature case.
 
 ## 5. Decisions
-- D1: The guard type-checks every production package of the module (listed by `go list`, imported through the source importer; a type error fails the guard) and reports any selection of `Decode`, `DecodeString` or `AppendDecode` of encoding/base64's `Encoding`, and any use of `base64.NewDecoder`, outside the helper's file. Rationale: nine review rounds found spellings a syntactic scan missed (aliases, several aliases, line breaks, variables, parameters, other files, conversions, method expressions and values); types make the spelling irrelevant. The check takes about 11 s.
+- D1: The guard type-checks every production package of the module for each operating system the engine ships for (linux, darwin, windows; listed by `go list`, imported through the source importer; a type error fails the guard) and reports any selection of `Decode`, `DecodeString` or `AppendDecode` of encoding/base64's `Encoding`, any such method of an interface that `*base64.Encoding` implements, and any use of `base64.NewDecoder`, outside the helper's physical file (a `//line` directive does not move a position into it). Rationale: nine review rounds found spellings a syntactic scan missed (aliases, several aliases, line breaks, variables, parameters, other files, conversions, method expressions and values); types make the spelling irrelevant. The check takes about 32 s.
 - D3: The helper file is pinned: the whole file printed without comments (package clause, import paths and names, and `DecodeCanonicalBase64`) must equal the reviewed text, and any change fails the guard until reviewed with it. Rationale: the type check exempts the helper's file; pinning makes that exemption cover exactly the reviewed decode.
 - D2: Canonical means the encoding's own output for the decoded bytes. Rationale: `Strict()` refuses nonzero padding bits but still skips CR and LF (review round 1).
 
@@ -88,7 +88,7 @@ A value written by another tool with nonzero padding bits, or wrapped over lines
 The guard and the respelled-signature case fail with the non-strict decoding and pass with it strict; the hostile-cursor test runs 200 times without a failure.
 
 ### Requirement trace
-- R1 [satisfied] test:TestEngineDecodesBase64Canonically, test:TestCanonicalBase64GuardFindsEveryForm, test:TestCanonicalHelperFileIsPinned
+- R1 [satisfied] test:TestEngineDecodesBase64Canonically, test:TestCanonicalBase64GuardFindsEveryForm, test:TestCanonicalHelperFileIsPinned, test:TestCanonicalBase64GuardIgnoresLineDirectives
 - R2 [satisfied] test:TestHostileCursorsAreRefusedNotCoerced, test:TestDecodeCanonicalBase64RefusesRespellings
 
 ### Execution log
@@ -111,6 +111,8 @@ The guard and the respelled-signature case fail with the non-strict decoding and
 - 2026-12-01: review round 8 (Codex gpt-6.2-sol) found no code defect; it requested changes because the validate tools cannot run in the read-only review sandbox (the sealed matrix of the subject passed) and listed low follow-ups. The Final Report's residual risks now name L1 and external non-canonical values; the other low findings are follow-ups.
 
 - 2026-12-01: review round 9 (Codex gpt-6.2-sol) requested changes: two aliases of the base64 package in one file and a package variable of its type declared in another file escaped the syntactic guard. The guard now type-checks every production package (D1) and reports any decoding method selection of `base64.Encoding` and any `base64.NewDecoder` outside the pinned helper file; its fixture test covers fourteen forms (two aliases, a dot import, another file, a conversion, a method expression, a method value, an embedded encoding among them) and five non-decoding uses. A method value of `DecodeString` stored under an alias in a new file is reported; with it removed the guard passes. L1 narrows to reflection, `unsafe` and code outside the production packages.
+
+- 2026-12-01: review round 10 (Codex gpt-6.2-sol) requested changes: the helper exemption compared the line-adjusted file name, the guard read only the files of the current build context, and a decoder reached through an interface was not reported. The exemption compares the physical file (`TestCanonicalBase64GuardIgnoresLineDirectives`), the guard runs for linux, darwin and windows, and an interface decoding method that `*base64.Encoding` implements is reported (an interface fixture, and one whose method it does not implement). The validate tools cannot run in the read-only review sandbox; the sealed matrix passed.
 
 ## 7. Final Report
 
