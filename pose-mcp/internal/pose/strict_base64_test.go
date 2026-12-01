@@ -21,20 +21,52 @@ var base64Encodings = map[string]bool{"StdEncoding": true, "URLEncoding": true, 
 var base64EncodeMethods = map[string]bool{"EncodeToString": true, "Encode": true, "EncodedLen": true, "AppendEncode": true}
 var base64AllowedNames = map[string]bool{"NewEncoder": true, "CorruptInputError": true, "StdPadding": true, "NoPadding": true}
 
+const poseImportPath = "github.com/harne8/pose-mcp/internal/pose"
+
+// isCanonicalDecoderCall reports a call of the engine's own helper: the
+// package's DecodeCanonicalBase64 inside package pose, or the one an import
+// of the pose package names elsewhere (review round 2: a function of that
+// name in another package is not the helper).
+func isCanonicalDecoderCall(file *ast.File, poseNames map[string]bool, call *ast.CallExpr) bool {
+	switch fun := call.Fun.(type) {
+	case *ast.Ident:
+		return file.Name.Name == "pose" && fun.Name == "DecodeCanonicalBase64" && fun.Obj == nil
+	case *ast.SelectorExpr:
+		id, ok := fun.X.(*ast.Ident)
+		return ok && id.Obj == nil && poseNames[id.Name] && fun.Sel.Name == "DecodeCanonicalBase64"
+	}
+	return false
+}
+
 func nonCanonicalBase64Uses(fset *token.FileSet, file *ast.File) []string {
 	alias := ""
+	poseNames := map[string]bool{}
+	var found []string
 	for _, imp := range file.Imports {
-		if path, _ := strconv.Unquote(imp.Path.Value); path == "encoding/base64" {
+		path, _ := strconv.Unquote(imp.Path.Value)
+		switch path {
+		case "encoding/base64":
 			alias = "base64"
 			if imp.Name != nil {
 				alias = imp.Name.Name
 			}
+			// A dot import yields bare identifiers no selector names
+			// (review round 2): it is refused.
+			if alias == "." {
+				found = append(found, fset.Position(imp.Pos()).String()+": dot import of encoding/base64")
+				return found
+			}
+		case poseImportPath:
+			name := "pose"
+			if imp.Name != nil {
+				name = imp.Name.Name
+			}
+			poseNames[name] = true
 		}
 	}
 	if alias == "" || alias == "_" {
 		return nil
 	}
-	var found []string
 	var stack []ast.Node
 	ast.Inspect(file, func(n ast.Node) bool {
 		if n == nil {
@@ -59,14 +91,13 @@ func nonCanonicalBase64Uses(fset *token.FileSet, file *ast.File) []string {
 			}
 			switch p := parent.(type) {
 			case *ast.CallExpr:
-				name := ""
-				switch fun := p.Fun.(type) {
-				case *ast.Ident:
-					name = fun.Name
-				case *ast.SelectorExpr:
-					name = fun.Sel.Name
+				newEncoder := false
+				if fun, ok := p.Fun.(*ast.SelectorExpr); ok {
+					if id, ok := fun.X.(*ast.Ident); ok && id.Name == alias && id.Obj == nil && fun.Sel.Name == "NewEncoder" {
+						newEncoder = true
+					}
 				}
-				if name != "DecodeCanonicalBase64" || len(p.Args) == 0 || p.Args[0] != sel {
+				if len(p.Args) == 0 || p.Args[0] != sel || !(newEncoder || isCanonicalDecoderCall(file, poseNames, p)) {
 					bad()
 				}
 			case *ast.SelectorExpr:
@@ -100,7 +131,9 @@ func TestEngineDecodesBase64Canonically(t *testing.T) {
 			}
 			return nil
 		}
-		if !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") || filepath.Base(path) == "canonical_base64.go" {
+		// Only the helper's own file decodes, and only that file is exempt
+		// (review round 2: not every file of its name).
+		if !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") || path == filepath.Join(root, "internal", "pose", "canonical_base64.go") {
 			return nil
 		}
 		fset := token.NewFileSet()
@@ -139,19 +172,33 @@ func TestCanonicalBase64GuardFindsEveryForm(t *testing.T) {
 		"variable":    `import "encoding/base64"; func f(s string) { enc := base64.StdEncoding; enc.DecodeString(s) }`,
 		"decode":      `import "encoding/base64"; func f(d, s []byte) { base64.URLEncoding.Decode(d, s) }`,
 		"newencoding": `import "encoding/base64"; var e = base64.NewEncoding("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/")`,
+		"dot import":  `import . "encoding/base64"; func f(s string) { StdEncoding.DecodeString(s) }`,
+		"impostor":    `import "encoding/base64"; func DecodeCanonicalBase64(e interface{}, s string) {}; func f(s string) { other.DecodeCanonicalBase64(base64.StdEncoding, s) }`,
 	} {
 		if len(check("package x\n"+body)) == 0 {
 			t.Errorf("%s: a non-canonical use was not reported", name)
 		}
 	}
 	for name, body := range map[string]string{
-		"canonical":      `import "encoding/base64"; func f(s string) { DecodeCanonicalBase64(base64.StdEncoding, s) }`,
-		"qualified":      `import "encoding/base64"; func f(s string) { posemodel.DecodeCanonicalBase64(base64.RawURLEncoding, s) }`,
+		"qualified":      `import ("encoding/base64"; posemodel "github.com/harne8/pose-mcp/internal/pose"); func f(s string) { posemodel.DecodeCanonicalBase64(base64.RawURLEncoding, s) }`,
+		"stream encoder": `import ("encoding/base64"; "io"); func f(w io.Writer) { base64.NewEncoder(base64.StdEncoding, w) }`,
 		"encode":         `import "encoding/base64"; func f(b []byte) string { return base64.StdEncoding.EncodeToString(b) }`,
 		"shadowed local": `import "encoding/base64"; func f(base64 interface{ DecodeString(string) }) { base64.DecodeString("") }`,
 	} {
 		if found := check("package x\n" + body); len(found) != 0 {
 			t.Errorf("%s: an allowed use was reported: %v", name, found)
 		}
+	}
+}
+
+// Inside package pose the helper is called by its bare name.
+func TestCanonicalBase64GuardAllowsTheHelperInsidePose(t *testing.T) {
+	fset := token.NewFileSet()
+	file, err := parser.ParseFile(fset, "x.go", "package pose\nimport \"encoding/base64\"\nfunc f(s string) { DecodeCanonicalBase64(base64.StdEncoding, s) }", 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if found := nonCanonicalBase64Uses(fset, file); len(found) != 0 {
+		t.Fatalf("the helper inside pose was reported: %v", found)
 	}
 }

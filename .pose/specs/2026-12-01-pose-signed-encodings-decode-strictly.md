@@ -63,19 +63,20 @@ Changing any encoding the engine writes.
 - capability:signed-encodings-decode-strictly module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/pose/generation_query.go
 
 ### API/contract changes
-A base64 value with nonzero padding bits is refused where it was read as its canonical twin.
+A base64 value that is not its encoding's own spelling of its bytes (nonzero padding bits, a CR or LF inside an unarmored field) is refused where it was read as its canonical twin. An armored SSH signature keeps its line folding: its body is joined before the canonical decoding.
 
 ### Data/storage changes
 None. A scan of 936 stored signatures, public keys and seeds in this repository and in Harne8 found every one canonical.
 
 ### Technical risks
-A value written by another tool with nonzero padding bits is refused; ssh-keygen and the engine write canonical values.
+A value written by another tool with nonzero padding bits, or wrapped over lines outside an SSH armor, is refused; ssh-keygen and the engine write canonical values.
 
 ## 4. Tasks
 - [x] Decode strictly at every site; guard; deterministic cursor alteration and a respelled-signature case.
 
 ## 5. Decisions
 - D1: The guard parses every production Go file of the module and allows the base64 package only as an encoding passed to `DecodeCanonicalBase64` or used to encode. Rationale: a line scan missed import aliases, line breaks and indirection through a variable (review round 1); the syntax tree sees them, and the guard is tested against each form.
+- D3: The guard refuses a dot import of `encoding/base64`, accepts as the helper only `DecodeCanonicalBase64` of package pose (by its bare name inside the package, through an import of the pose package elsewhere), exempts only the helper's own file, and allows an encoding passed to `base64.NewEncoder` (review round 2).
 - D2: Canonical means the encoding's own output for the decoded bytes. Rationale: `Strict()` refuses nonzero padding bits but still skips CR and LF (review round 1).
 
 ## 6. Validation
@@ -84,13 +85,15 @@ A value written by another tool with nonzero padding bits is refused; ssh-keygen
 The guard and the respelled-signature case fail with the non-strict decoding and pass with it strict; the hostile-cursor test runs 200 times without a failure.
 
 ### Requirement trace
-- R1 [satisfied] test:TestEngineDecodesBase64Canonically, test:TestCanonicalBase64GuardFindsEveryForm
+- R1 [satisfied] test:TestEngineDecodesBase64Canonically, test:TestCanonicalBase64GuardFindsEveryForm, test:TestCanonicalBase64GuardAllowsTheHelperInsidePose
 - R2 [satisfied] test:TestHostileCursorsAreRefusedNotCoerced
 
 ### Execution log
 - 2026-12-01: with `generation_query.go` restored, the respelled signature is accepted and the guard names its three decodes; with the change both pass, and the hostile-cursor test passed 200 runs. 936 stored base64 values (signatures, public keys, seeds) in pose-dist and Harne8 are canonical.
 
 - 2026-12-01: review round 1 (Codex gpt-6.2-sol) requested changes: the line-based guard missed aliases, line breaks and indirection, and `Strict()` still skipped CR and LF. `DecodeCanonicalBase64` re-encodes and compares; every site uses it; the guard parses the module's production files and is tested against eight non-canonical forms and four allowed ones. With the helper reduced to `Strict()`, the two line-break cursor cases are accepted and the guard reports the reduced decode. The issuer pin error no longer echoes the submitted key. Reporting a malformed issuer key before the trust check is a follow-up.
+
+- 2026-12-01: review round 2 (Codex gpt-6.2-sol) requested changes: the guard missed a dot import, trusted any function named like the helper and exempted every file of its name. D3 closes each; with the round 2 rules the dot-import and impostor cases are not reported, with D3 they are. The contract and risk subsections name the CR/LF refusal and the SSH folding. An unbounded issuer name in the action claim trust diagnostic predates this spec and is a follow-up.
 
 ## 7. Final Report
 
@@ -108,3 +111,4 @@ None known.
 
 ### Follow-ups
 - [open] Decode and validate an issuer's public key once, before the trust check, so action claims and run proofs report a malformed key as malformed rather than untrusted (review round 1). (owner:@pose-maintainers crit:low review:2026-12-31)
+- [open] Bound and escape the issuer name the action claim trust diagnostic prints (review round 2). (owner:@pose-maintainers crit:low review:2026-12-31)
