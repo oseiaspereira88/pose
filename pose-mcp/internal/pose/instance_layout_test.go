@@ -148,3 +148,42 @@ func TestLayoutV1PathMapsBack(t *testing.T) {
 		}
 	}
 }
+
+// The native I/O boundary lands either spelling on the canonical layout-2
+// path, including a file appended to a resolved directory that the map sends
+// to another family.
+func TestLayoutPathLandsEitherSpellingOnTheCanonicalPath(t *testing.T) {
+	root := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(root, ".pose"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, ".pose", "project.json"), []byte(`{"schema_version":1,"project_id":"p","layout_version":2}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	ForgetInstanceLayoutVersion(root)
+	defer ForgetInstanceLayoutVersion(root)
+	for in, want := range map[string]string{
+		".pose/indexes/validation-matrix.json":               ".pose/governance/validation-matrix.json",
+		".pose/index/validation-matrix.json":                 ".pose/governance/validation-matrix.json",
+		".pose/index/module-metadata.json":                   ".pose/governance/module-metadata.json",
+		".pose/index/spec-graph.json":                        ".pose/index/spec-graph.json",
+		".pose/indexes/spec-graph.json":                      ".pose/index/spec-graph.json",
+		".pose/policy/review.json":                           ".pose/governance/policy/review.json",
+		".pose/governance/policy/review.json":                ".pose/governance/policy/review.json",
+		".pose/knowledge/reports/r.md":                       ".pose/knowledge/reports/r.md",
+		".pose/knowledge/handoff.md":                         ".pose/knowledge/handoff.md",
+		".pose/project.json":                                 ".pose/project.json",
+		".pose/cache/closeout-verdicts.json":                 ".pose/cache/closeout-verdicts.json",
+		".pose/execution/transfers/.authority-transfer.lock": ".pose/execution/transfers/.authority-transfer.lock",
+	} {
+		got := layoutPath(filepath.Join(root, filepath.FromSlash(in)))
+		if got != filepath.Join(root, filepath.FromSlash(want)) {
+			t.Errorf("%s -> %s, want %s", in, got, want)
+		}
+	}
+	// A layout-1 instance is left as it is.
+	v1 := t.TempDir()
+	if got := layoutPath(filepath.Join(v1, ".pose", "index", "validation-matrix.json")); got != filepath.Join(v1, ".pose", "index", "validation-matrix.json") {
+		t.Errorf("a layout-1 path moved: %s", got)
+	}
+}

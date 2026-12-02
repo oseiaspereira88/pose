@@ -226,7 +226,11 @@ func layoutPath(name string) string {
 	if InstanceLayoutVersion(filepath.FromSlash(root)) < LayoutVersion2 {
 		return name
 	}
-	mapped := mapLayoutV2(rest)
+	// Either spelling lands on the canonical layout-2 path: a caller that
+	// resolved a directory ("indexes" -> "index") and appended a file the map
+	// sends elsewhere ("validation-matrix.json" -> governance/) is corrected
+	// here too.
+	mapped := mapLayoutV2(strings.TrimPrefix(LayoutV1Path(".pose/"+rest), ".pose/"))
 	if mapped == rest {
 		return name
 	}

@@ -407,7 +407,7 @@ func runDoctorDiagnostics(locale cliLocale) (root string, findings []doctorFindi
 	if ap, err := posemodel.LoadArtifactPolicy(root); err == nil && ap.Enabled && len(ap.GovernedRoots) > 0 {
 		var missing []string
 		for _, p := range ap.GovernedRoots {
-			if _, err := os.Stat(filepath.Join(root, filepath.FromSlash(p))); err != nil {
+			if _, err := os.Stat(instanceRefPath(root, p)); err != nil {
 				missing = append(missing, p)
 			}
 		}
@@ -439,7 +439,7 @@ func runDoctorDiagnostics(locale cliLocale) (root string, findings []doctorFindi
 			filepath.Join(".pose", "indexes", "spec-graph.json"),
 			filepath.Join(".pose", "indexes", "extensions.lock.json"),
 		} {
-			if _, err := os.Stat(filepath.Join(root, rel)); err != nil {
+			if _, err := os.Stat(instanceRefPath(root, rel)); err != nil {
 				missing = append(missing, filepath.ToSlash(rel))
 			}
 		}

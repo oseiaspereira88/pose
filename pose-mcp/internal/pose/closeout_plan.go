@@ -328,7 +328,9 @@ func (s Store) ungeneratedChanges(slug, head string) ([]string, error) {
 		if IsPublisherStaging(path) {
 			continue
 		}
-		generated := closeoutProducedPath(path, slug, policy.ResultsPath, trackedChanges[path])
+		// The producers' outputs are named in the layout-1 vocabulary (spec
+		// pose-instance-layout-docs-and-scaffold).
+		generated := closeoutProducedPath(LayoutV1Path(path), slug, LayoutV1Path(policy.ResultsPath), trackedChanges[path])
 		if generated {
 			_, err := dispatchRegularInputPath(s.Root, path)
 			generated = err == nil

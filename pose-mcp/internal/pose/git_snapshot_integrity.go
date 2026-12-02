@@ -205,7 +205,7 @@ func gitChangedPaths(root string) ([]string, error) {
 }
 
 func untrackedAuthorityTransferLock(entry GitStatusEntry) bool {
-	return entry.XY == "??" && entry.Path == ".pose/transfers/.authority-transfer.lock"
+	return entry.XY == "??" && LayoutV1Path(entry.Path) == ".pose/transfers/.authority-transfer.lock"
 }
 
 func parseGitChangedPaths(out []byte) ([]string, error) {
@@ -565,7 +565,7 @@ func IsDerivedRegeneration(path string, tracked bool) bool {
 		return false
 	}
 	path = LayoutV1Path(path)
-	if !tracked && path == ".pose/transfers/.authority-transfer.lock" {
+	if !tracked && LayoutV1Path(path) == ".pose/transfers/.authority-transfer.lock" {
 		return true
 	}
 	if path == ".pose/state/project-state.md" || path == ".pose/state/project-state.json" || path == ".pose/assessments/technical-debt.md" || path == ".pose/state/technical-debt.json" {

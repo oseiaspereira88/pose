@@ -79,7 +79,8 @@ commit "$REPO" "Start onboarding" && git commit -q --amend -m "Start onboarding"
 "$BIN" identity add --key "$KEYS/id_ed25519.pub" --role maintainer --apply >/dev/null 2>&1 || fail "identity add failed"
 "$BIN" hooks install >/dev/null 2>&1 || fail "hooks install failed"
 git add -A && git commit -qm "Register the maintainer" -m "POSE-Spec: pose-onboarding" --no-verify
-ONBOARDING="$(find .pose/specs -name '*-pose-onboarding.md' | head -1)"
+# Specs live in .pose/specs (layout 1) or .pose/project/specs (layout 2).
+ONBOARDING="$( (find .pose/specs .pose/project/specs -name '*-pose-onboarding.md' 2>/dev/null || true) | head -1)"
 python3 - "$ONBOARDING" <<'PY'
 import sys
 p = sys.argv[1]

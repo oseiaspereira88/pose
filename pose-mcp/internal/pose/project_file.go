@@ -22,6 +22,9 @@ type ProjectFile struct {
 	SchemaVersion int    `json:"schema_version"`
 	ProjectID     string `json:"project_id"`
 	Name          string `json:"name,omitempty"`
+	// LayoutVersion is the instance layout (ADR instance-layout-by-purpose);
+	// absent is layout 1.
+	LayoutVersion int `json:"layout_version,omitempty"`
 }
 
 func projectFilePath(root string) string {
@@ -88,6 +91,47 @@ func WriteProjectFileIn(files Files, root, id, name string) (bool, error) {
 		return err
 	})
 	return written, err
+}
+
+// NewInstanceLayoutVersion is the layout a fresh install declares: layout 2
+// once the engine's readers are ready for it, layout 1 until then.
+func NewInstanceLayoutVersion() int {
+	if layoutV2ReadersReady {
+		return LayoutVersion2
+	}
+	return LayoutVersion1
+}
+
+// DeclareNewInstanceLayoutIn writes the project file of a fresh install,
+// before anything else under .pose/, with its identity and the layout every
+// later write resolves through (spec pose-instance-layout-docs-and-scaffold).
+// An existing project file is left as it is.
+func DeclareNewInstanceLayoutIn(files Files, root, id, name string, layout int) (bool, error) {
+	if ValidateSlug(id) != nil {
+		return false, fmt.Errorf("pose: %q is not a valid project id", id)
+	}
+	path := filepath.Join(root, ".pose", "project.json")
+	if _, err := files.Stat(path); err == nil {
+		return false, nil
+	} else if !errors.Is(err, os.ErrNotExist) {
+		return false, err
+	}
+	doc := ProjectFile{SchemaVersion: ProjectFileSchemaVersion, ProjectID: id, Name: name}
+	if layout > LayoutVersion1 {
+		doc.LayoutVersion = layout
+	}
+	raw, err := json.MarshalIndent(doc, "", "  ")
+	if err != nil {
+		return false, err
+	}
+	if err := files.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		return false, err
+	}
+	if err := files.WriteFile(path, append(raw, '\n'), 0o644); err != nil {
+		return false, err
+	}
+	ForgetInstanceLayoutVersion(root)
+	return true, nil
 }
 
 func writeProjectFileIn(files Files, root, id, name string) (bool, error) {

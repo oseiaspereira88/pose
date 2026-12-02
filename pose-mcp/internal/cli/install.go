@@ -7,6 +7,7 @@ package cli
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"io/fs"
@@ -154,7 +155,9 @@ func cmdInstallIn(files posemodel.Files, args []string, stdout, stderr io.Writer
 	// any) say so plainly instead of reading as something this install
 	// broke.
 	preExistingFailure := false
-	if _, err := files.Stat(filepath.Join(target, ".pose")); err == nil {
+	_, poseDirErr := files.Stat(filepath.Join(target, ".pose"))
+	freshInstance := errors.Is(poseDirErr, os.ErrNotExist)
+	if poseDirErr == nil {
 		if cmdCheckWithLocaleIn(files, target, []string{"--strict"}, io.Discard, io.Discard, cliLocaleValue()) != 0 {
 			preExistingFailure = true
 			log("warning: target already fails `pose check --strict` before this run touches anything — pre-existing governance debt, not something this command is about to cause", "aviso: o alvo já falha em `pose check --strict` antes desta execução tocar em qualquer coisa — dívida de governança pré-existente, não algo que este comando está prestes a causar")
@@ -177,6 +180,16 @@ func cmdInstallIn(files posemodel.Files, args []string, stdout, stderr io.Writer
 	// project's machinery to English — github.com/oseiaspereira88/pose#18.
 	if !localeExplicit {
 		locale = machineryLocaleIn(files, dist, target, locale, false)
+	}
+
+	// A fresh instance declares its layout before the first write under
+	// .pose/, so every later write lands where that layout keeps it (spec
+	// pose-instance-layout-docs-and-scaffold).
+	if freshInstance && posemodel.NewInstanceLayoutVersion() > posemodel.LayoutVersion1 {
+		if _, err := posemodel.DeclareNewInstanceLayoutIn(files, target, projectID, projectName, posemodel.NewInstanceLayoutVersion()); err != nil {
+			fmt.Fprintf(stderr, text("pose install: declaring the instance layout: %v\n", "pose install: declarando o layout da instância: %v\n"), err)
+			return 1
+		}
 	}
 
 	// 1. Native machinery: this binary is the runtime. Delivery is shared with

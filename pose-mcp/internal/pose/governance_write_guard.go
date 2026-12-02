@@ -450,7 +450,19 @@ func validateGovernanceLockPaths(root governanceGuardRoot) error {
 		}
 		return errors.New(".pose directory is linked, not a directory, or escapes the authorized root")
 	}
-	transfersDir := filepath.Join(poseDir, "transfers")
+	// The transfer lock lives where the instance's layout keeps transfers;
+	// in layout 2 its family directory is checked like the lock directory
+	// (spec pose-instance-layout-docs-and-scaffold).
+	transfersDir := InstancePath(root.path, "transfers")
+	if family := filepath.Dir(transfersDir); family != poseDir {
+		if info, err := os.Lstat(family); err == nil {
+			if !info.IsDir() || info.Mode()&os.ModeSymlink != 0 || !artifactPathWithin(NativeFiles(), root.path, family) {
+				return errors.New("transfer lock family directory is linked, not a directory, or escapes the authorized root")
+			}
+		} else if !errors.Is(err, os.ErrNotExist) {
+			return fmt.Errorf("transfer lock family directory cannot be inspected: %w", err)
+		}
+	}
 	if info, err := os.Lstat(transfersDir); err == nil {
 		if !info.IsDir() || info.Mode()&os.ModeSymlink != 0 || !artifactPathWithin(NativeFiles(), root.path, transfersDir) {
 			return errors.New("transfer lock directory is linked, not a directory, or escapes the authorized root")
@@ -487,6 +499,12 @@ func acquireGovernanceRootLocks(roots []governanceGuardRoot, operation string) (
 			return nil, governanceGuardError(ErrGovernanceWriteGuardUnavailable, operation, root.label, err)
 		}
 		transfersDir := InstancePath(root.path, "transfers")
+		if family := filepath.Dir(transfersDir); family != poseDir {
+			if err := ensureGovernanceLockDirectory(root, family); err != nil {
+				cleanup()
+				return nil, governanceGuardError(ErrGovernanceWriteGuardUnavailable, operation, root.label, err)
+			}
+		}
 		if err := ensureGovernanceLockDirectory(root, transfersDir); err != nil {
 			cleanup()
 			return nil, governanceGuardError(ErrGovernanceWriteGuardUnavailable, operation, root.label, err)
