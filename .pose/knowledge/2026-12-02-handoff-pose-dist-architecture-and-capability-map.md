@@ -11,9 +11,8 @@ source_refs:
   workflow: .pose/workflows/refactor.md
   commands:
     - "pose knowledge-check --strict"
-    - "pose knowledge-housekeeping list-expired"
+    - "pose check --strict --timings"
     - "pose knowledge-suggest modularizar arquitetura capacidades"
-    - "pose check --strict"
   external_sources:
     - {url: "https://blog.cleancoder.com/uncle-bob/2012/08/13/the-clean-architecture.html", accessed_at: "2026-12-02"}
     - {url: "https://go.dev/doc/modules/layout", accessed_at: "2026-12-02"}
@@ -23,93 +22,152 @@ source_refs:
 
 ## Contexto
 
-O briefing é **incompleto**. A direção discutida é modularizar o motor do POSE
-por capacidade, explicitar as fronteiras entre regras de governança e
-infraestrutura e tornar a arquitetura navegável para pessoas e agentes.
-Outro agente está implementando em lote specs que afetam módulos e componentes
-existentes. Retome o levantamento sobre a `main` do `pose-dist` após confirmar
-o merge do lote e identificar as specs e os commits que entraram.
+A proposta é modularizar o motor por capacidade, explicitar as fronteiras
+entre regras de governança e infraestrutura, e tornar a arquitetura
+navegável para pessoas e agentes. Este briefing é a proposta consolidada,
+escrita depois de integrado o lote de 2026-12-02. Ele substitui o rascunho
+inicial, que levantava a direção sem medição.
 
-## Estado atual
+Coordene com o briefing de layout da instância
+(`knowledge:pose-instance-layout-and-migration`): as famílias de artefatos
+persistidos e os pacotes por capacidade compartilham o mesmo inventário.
 
-Última revisão do briefing em 2026-12-02. A leitura estática usou o checkout
-local `da0c5db6` e comparou a concentração de código com o gitlink
-`dec2e64c` fixado pelo Harne8. Use os números como referência histórica.
+## Diagnóstico (medido em 2026-12-02, `main` do pose-dist com o lote integrado)
 
-- `pose-mcp` é o módulo Go principal. O mesmo binário expõe a CLI e o servidor
-  MCP via `pose serve`. `mcp-enforce` é o segundo módulo Go e oferece
-  identidade, autorização e auditoria como biblioteca ou sidecar.
-- Em `pose-mcp`, `internal/pose` concentra o motor compartilhado,
-  `internal/cli` concentra comandos e parte da orquestração, e
-  `internal/mcpserver` atende o protocolo e despacha ferramentas. Bootstrap,
-  runtime opcional de worktree, scaffold, uso e observabilidade têm pacotes
-  próprios. A distribuição também inclui Action, extensões e site de docs.
-- Na revisão local, os dois módulos somavam 128.716 linhas físicas de Go de
-  produção, excluídos testes, `testdata` e arquivos marcados como gerados.
-  `internal/pose` tinha 74.134 linhas e `internal/cli`, 43.922. Juntos,
-  representavam 91,7% do total. Havia 22 arquivos com pelo menos mil linhas.
-- `review_bundle.go` combina coleta, digests, selagem, atestação e verificação.
-  `mcpserver/server.go` combina transporte, autenticação e despacho.
-  `Store` acumula acesso a arquivos e estado de várias operações. A spec de
-  tempo da CLI registra que os testes compartilham o diretório corrente.
-- A direção proposta usa a regra de dependências da Clean Architecture.
-  Organize pacotes internos por capacidade, use contratos de dependência
-  pequenos onde houver efeitos externos e compartilhe casos de uso tipados
-  entre CLI e MCP. Avalie novos módulos Go ou processos quando houver consumo,
-  versionamento ou isolamento operacional independente.
-- O ADR de domínio compartilhado já oferece bases para essa direção. A
-  arquitetura-alvo, o inventário completo e a ordem de migração dependem da
-  releitura pós-merge. A análise inicial não executou a suíte nem mediu
-  sessões de agentes.
+- **Concentração.** `pose-mcp` tem ~135 mil linhas de Go de produção.
+  - `internal/pose`: 78.666 linhas, 202 arquivos.
+  - `internal/cli`: 48.042 linhas, 120 arquivos.
+  - Juntos, são 94% do módulo.
+  - `internal/mcpserver`: 5.309 linhas. Os demais pacotes têm menos de mil
+    linhas cada.
+- **Um tipo-deus.** `Store` tem 664 métodos e é o ponto de entrada de quase
+  todas as capacidades: specs, revisão, delegação, entregas, releases,
+  índices, federação e obrigações.
+- **Revisão domina o motor.** 36 arquivos `review_*` somam 22.737 linhas,
+  quase um terço de `internal/pose`. Os maiores arquivos de produção:
+  - `review_bundle.go`: 5.056 linhas; coleta, digests, selagem, atestação e
+    verificação.
+  - `mcpserver/server.go`: 3.829; transporte, autenticação e despacho.
+  - `governance_read_view.go`: 3.035.
+  - `review_closeout.go` (pose): 3.018; `cli/review_closeout.go`: 2.619.
+  - `review_dispatch.go`: 2.455.
+- **Lógica de domínio na CLI.** A coleta de change sets, o grafo de
+  entregas (`buildCurrentDeliveryGraphIn`) e a geração do índice ficam em
+  `internal/cli/artifact_integrity.go` e `index.go`. O MCP não importa a
+  CLI: alcança essas operações por um registro de comandos em processo
+  (`RegisterInProcessCommand`), por nome e argumentos de texto. Isso deixa
+  a fronteira CLI/MCP implícita e impede testar essas capacidades sem a
+  CLI.
+- **O custo aparece no tempo.** O perfil do `check --strict` mostra a
+  verificação de fechamento refazendo leituras globais de cada ledger por
+  escopo. Leitura, verificação e auditoria estão entrelaçadas no mesmo
+  `Store`, e é difícil isolar uma delas para reaproveitar ou otimizar.
+- **Testes.** Os testes de `internal/cli` usam 203 `t.Setenv` e estado
+  global, por isso não rodam em paralelo (o diretório corrente não é o
+  obstáculo: são 9 trocas). O lote contornou isso fatiando a suíte por nome
+  na matriz, em 143 s.
 
-## Próximos checks
+## Proposta
 
-1. Fixe o SHA da `main` pós-merge. Reconcilie as specs recém-integradas com
-   os componentes, os pontos de entrada e o grafo de imports. Refaça a
-   medição de concentração com a mesma metodologia.
-2. Inventarie **todas as capacidades** a partir dos catálogos CLI e MCP, do
-   código, de `.pose/capabilities/`, das specs e dos ADRs. Para cada capacidade,
-   identifique finalidade, pacote responsável, entradas, contratos,
-   dependências, efeitos, testes e evidências. Diferencie capacidade de
-   produto, módulo Go, pacote e componente distribuído.
-3. Dê a cada capacidade seu próprio `README.md`, no caminho canônico que o
-   inventário indicar. Use o `README.md` principal como índice de capacidades
-   e módulos. Crie um `architecture.md` geral e um `architecture.md` por
-   módulo, com referências nos respectivos READMEs. Relacione a arquitetura
-   geral às visões de módulo e documente responsabilidades, fluxos, direção
-   dos imports e pontos de extensão. Distinga o desenho observado das
-   propostas futuras e use links relativos para as fontes canônicas.
-4. Após reavaliar as fronteiras, proponha a spec e o ADR da mudança
-   estrutural. Considere `followups` como piloto de baixo risco, com consulta
-   tipada, paridade CLI/MCP e coerência com a projeção de obrigações.
-   Reavalie também a passagem explícita do diretório de execução da CLI.
-5. Use o POSE para governar o piloto. Compare binários do commit-base e do
-   candidato sobre as mesmas fixtures. Registre paridade, direção dos
-   imports e tempo de validação. Em tarefas equivalentes de agente, meça
-   tempo até localizar a regra e rodar o primeiro teste relevante, arquivos
-   lidos e alterados e achados de revisão. Use os resultados para decidir
-   a próxima extração.
+### 1. Capacidades como pacotes, com um núcleo pequeno
+
+Dividir `internal/pose` em pacotes por capacidade, cada um com tipos,
+casos de uso e testes próprios, dependendo de um núcleo comum:
+
+| Pacote | Capacidade | Hoje em |
+|---|---|---|
+| `core/` | identidade de artefatos, `Files`, leitura governada, digests, journal de operação | `operation_files`, `governance_read_view*`, `source_*` |
+| `specs/`, `roadmaps/` | catálogo, parse, ciclo de vida, follow-ups, trace | `spec*`, `roadmap*`, `trace`, `followups` |
+| `review/` | plano, bundle, brief, atestação, conclusão, fechamento | 36 arquivos `review_*` |
+| `delegation/` | execução delegada, runs, provas, roteamento | `delegation*`, `delegated*`, `review_dispatch`, `review_run_*` |
+| `delivery/` | change sets, artefatos, grafo de entregas, surface | `delivery*`, `artifact*` + `cli/artifact_integrity.go` |
+| `index/` | geração, insumos, verificação | `index*` + `cli/index.go` |
+| `release/` | release, changelog, pacotes | `release*`, `changelog*` |
+| `federation/` | projetos, xref, aceitação federada, transferência | `federated*`, `spec_transfer`, `project_*` |
+| `validate/` | matriz, seleção (carry), execução, resultados | `cli/validate*` |
+| `settings/` | configuração do projeto e modos | `settings.go` |
+
+A CLI e o MCP passam a ser adaptadores finos que chamam casos de uso
+tipados. O registro de comandos em processo some à medida que cada
+capacidade expõe sua função. `Store` vira um agregado de fachada temporário
+que delega aos pacotes e encolhe a cada extração. Novos módulos Go só
+quando houver consumo, versionamento ou isolamento independente; nada
+indica isso hoje.
+
+### 2. Regra de dependências
+
+`core` não importa ninguém. Capacidades importam `core` e, quando
+necessário, outras capacidades em direção única:
+`specs → review → delegation`, `delivery → index`. A regra é verificada por
+um teste de imports na suíte, como o motor já faz com o leitor de Git e
+com os prints diretos. Efeitos externos (Git, processos, rede, relógio)
+entram por interfaces pequenas em `core`, o que permite testar casos de
+uso sem repositório real.
+
+### 3. Leitura, verificação e reaproveitamento separados
+
+A verificação de fechamento hoje lê, decide e audita no mesmo fluxo. Ao
+extrair `review/`, separar:
+- a seleção de insumos (quais registros cada veredito lê);
+- a decisão (função pura sobre os insumos);
+- a auditoria de frescor.
+
+Isso é o que viabiliza o reaproveitamento por digest
+(`pose-closeout-verdict-reused-by-input-digest`) e a leitura por escopo, e
+casa com o layout `evidence/<kind>/<slug>/<bundle>/`.
+
+### 4. Documentação navegável
+
+- Um `README.md` por pacote de capacidade: finalidade, casos de uso
+  públicos, entradas, efeitos, testes e specs de origem.
+- Um `ARCHITECTURE.md` na raiz do `pose-mcp` com o mapa da tabela acima, a
+  regra de dependências e os fluxos principais (fechamento, revisão
+  delegada, índice).
+- O README principal vira índice de capacidades.
+- O que é desenho observado e o que é proposta fica em seções separadas.
+
+## Sequência
+
+1. **Piloto `settings/`** (pequeno, novo, sem legado): extrair para pacote
+   próprio, com teste de imports e README. Mede o custo de uma extração.
+2. **`delivery/` e `index/`:** tirar da CLI a coleta de change sets e o
+   grafo, e eliminar os comandos em processo que o MCP usa para isso. É a
+   fronteira mais errada hoje, e o `index` acabou de ser otimizado e
+   está coberto por comparação byte a byte.
+3. **`review/` em três partes** (seleção, decisão, auditoria), junto com
+   `pose-closeout-verdict-reused-by-input-digest`.
+4. As demais capacidades, uma spec por extração, sempre com o binário do
+   commit-base e o candidato comparados sobre as mesmas fixtures e índices
+   idênticos byte a byte.
+
+A migração de layout da instância vem depois do passo 3: com a leitura
+concentrada num ponto por família, a mudança de caminhos fica localizada.
+
+## Decisões em aberto
+
+- Se `followups` (sugerido no rascunho como piloto) entra antes ou depois
+  de `settings/`. Ele toca a projeção de obrigações e tem mais legado.
+- Se o teste de imports bloqueia a suíte desde o piloto ou começa como
+  aviso.
+- Onde ficam as interfaces de efeito: em `core/` ou num pacote `ports/`
+  próprio.
 
 ## Riscos
 
-- O lote em implementação pode alterar fronteiras e invalidar a ordem
-  sugerida. Atualize o inventário a partir do SHA pós-merge.
-- Em revisão e fechamento, proteja digests históricos, cobertura de
-  fontes, autoridade por projeto, autorização de escrita e recibos.
-  Preserve a fronteira de execução externa de checks. Use fixtures legadas
-  e testes de paridade antes de mover esses fluxos.
-- Meça redução de acoplamento e de custo de validação. Use o tamanho dos
-  arquivos como sinal de dificuldade de navegação. Mantenha a documentação
-  próxima dos responsáveis e evite descrições duplicadas.
+- **Digests e selos:** mover código não pode mudar bytes selados nem a
+  ordem de serialização. Cada extração compara índices e bundles
+  re-selados byte a byte com o motor anterior.
+- **Escopo:** extrair `review/` toca o caminho mais crítico do motor, então
+  vai por último entre as três primeiras, com a suíte completa e as
+  fixtures legadas.
+- **Tamanho de arquivo** é sinal de dificuldade de navegação, não métrica de
+  sucesso. A métrica é a direção dos imports e o tempo de um agente
+  localizar a regra e rodar o primeiro teste relevante.
 
 ## Próximo owner
 
-`@pose-maintainers`. Retome após o merge do lote na `main` do `pose-dist`.
-Se o merge ainda estiver pendente na revisão do handoff, atualize o
-checkpoint e reavalie a vigência do registro.
-
-Localize o registro com `pose knowledge-suggest modularizar arquitetura capacidades`
-no checkout do `pose-dist` ou pelo identificador
+`@pose-maintainers`. Retome pelo piloto `settings/`. Localize com
+`pose knowledge-suggest modularizar arquitetura capacidades` ou por
 `knowledge:pose-dist-architecture-and-capability-map`.
 
 ## Referências
@@ -117,6 +175,6 @@ no checkout do `pose-dist` ou pelo identificador
 - [ADR de domínio compartilhado e runtime opcional](../adr/2026-10-14-shared-domain-and-optional-worktree-runtime.md)
 - [Spec de operações comuns e handoff CLI/MCP](../specs/2026-10-14-pose-common-domain-and-cli-mcp-handoff.md)
 - [Spec de tempo de testes da CLI](../specs/2026-10-30-pose-cli-test-wall-time.md)
-- [Spec de dogfood do produto standalone](../specs/2026-07-18-pose-standalone-dogfood.md)
-- [Workflow de refactor](../workflows/refactor.md) e [workflow de documentação](../workflows/documentation-update.md)
-- [CI do produto](../../.github/workflows/ci.yml) e [mapa de módulos](../indexes/repo-map.json)
+- [Spec das fatias de teste](../specs/2026-12-02-pose-cli-main-takes-working-directory.md)
+- [Briefing de layout da instância](2026-12-02-handoff-pose-instance-layout-and-migration.md)
+- [Workflow de refactor](../workflows/refactor.md)
