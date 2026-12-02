@@ -321,11 +321,17 @@ func resolveGitChangeSetPrefetched(files posemodel.Files, root, spec, base, head
 	if err != nil {
 		return posemodel.ChangeSet{}, err
 	}
-	commitsRaw, err := gitOutput(4*1024*1024, "rev-list", "--reverse", posemodel.ChangeSetRange(resolvedBase, resolvedHead), "--")
-	if err != nil {
-		return posemodel.ChangeSet{}, err
+	// A trailer set names its own commits; only an explicit range lists the
+	// range (spec pose-delivery-contracts-wait-localized: the listing of a
+	// trailer set was read and discarded, one Git process per spec).
+	var commits []string
+	if len(trailerCommits) == 0 {
+		commitsRaw, err := gitOutput(4*1024*1024, "rev-list", "--reverse", posemodel.ChangeSetRange(resolvedBase, resolvedHead), "--")
+		if err != nil {
+			return posemodel.ChangeSet{}, err
+		}
+		commits = splitNonEmpty(string(commitsRaw), "\n")
 	}
-	commits := splitNonEmpty(string(commitsRaw), "\n")
 
 	var paths []posemodel.ObservedPath
 	// observed keeps every commit's own path records, unmerged: folding a create

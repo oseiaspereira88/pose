@@ -70,6 +70,7 @@ Teste com repositório temporário e um `git` de fachada que conta as leituras d
 
 ### Execution log
 - 2026-12-02: medição com tempos parciais no pose-dist: dos 67 s de `checkDeliveryContracts`, 58 s são a coleta de entradas do grafo, e 47 s dela são `trailerPatchDigests`, que relê os patches de todos os commits com trailer a cada execução; a resolução dos change sets custa 8,8 s e a extensão do grafo 7,8 s. Com o cache, a fase cai de 67,4 s para 19,8 s na segunda execução, com os mesmos 77 avisos e nenhum erro. O `pose artifact-check` também coleta essas entradas (duas vezes por execução) e ganha o mesmo.
+- 2026-12-02 (segunda etapa): a resolução de um change set de trailers listava o intervalo com `rev-list` e descartava o resultado (um processo de Git por spec); agora só um intervalo explícito lista. A fase foi de 19,8 s para 17,8 s, com os mesmos achados. Restam ~8 s de resolução (duas resoluções de revisão e o digest material por spec) e ~8 s de extensão do grafo de superfícies; ficam para uma próxima medição.
 
 ## 7. Final Report
 
