@@ -34,7 +34,7 @@ O que não está nos requisitos abaixo.
 ## 2. Requirements
 
 - R1: `flow.policy` é registrada em `pose settings`; `sequential` equivale a `gates.mode full` e `batched` a `deferred`.
-- R2: No modo em lote, `flow.batch_max_age_days` faz o `pose check` avisar quando a spec mais antiga do lote passa da idade.
+- R2: No modo em lote, `flow.batch_max_age_days` faz o `pose check` avisar, sem bloquear starts, quando a spec mais antiga do lote passa da idade; um eventual `flow.enforce: warn|block` fica para depois, com `warn` como padrão (decisão do mantenedor, 2026-12-02).
 - R3: No modo contínuo, `flow.review_wip` limita quantas specs esperam revisão, e o `pose check` avisa quando o limite é passado.
 - R4: `pose settings` mostra a fila de revisão, a idade da mais antiga e o motivo de espera de um novo start.
 

@@ -129,14 +129,16 @@ medidas, ela não tem como ser avaliada pela evidência de resultado.
 As três primeiras entram depois das specs de desempenho e de arquitetura
 em curso: elas reduzem o próprio custo que a previsão vai medir.
 
-## Decisões em aberto
+## Decisões (mantenedor, 2026-12-02)
 
-- Roadmap piloto para validar a previsão. Sugestão: o próprio lote de
-  desempenho de 2026-12-02, que tem início, implementação e, em breve,
-  revisão em lote.
-- Se "implementação pronta" é marcada por comando explícito ou inferida
-  das tasks e do último commit com trailer.
-- Se o teto por idade do modo em lote bloqueia novos starts ou só avisa.
+- **Piloto:** o lote de desempenho de 2026-12-02. Suas datas são
+  reconstruídas dos commits e dos runs da revisão em lote, enquanto os
+  eventos de fase não existem.
+- **"Implementação pronta":** inferida das tasks marcadas e do último
+  commit com trailer, o que vale também retroativamente. Um comando
+  opcional sobrescreve quando a inferência erra.
+- **Teto por idade:** só avisa, como o teto por quantidade. Um
+  `flow.enforce: warn|block` pode vir depois, com `warn` como padrão.
 
 ## Reuso
 

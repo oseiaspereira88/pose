@@ -25,6 +25,9 @@ Só 170 de 527 specs `done` têm arquivo de início e nada registra "implementa�
 
 ### Constraints
 
+Piloto (decisão do mantenedor, 2026-12-02): o lote de desempenho de 2026-12-02, reconstruído a partir dos commits e dos runs da revisão em lote.
+
+
 Os eventos são gravados pelos comandos que já mudam a fase (start, close, delegate review, conclude); nenhum comando novo é exigido do usuário além de, se decidido, marcar implementação pronta. Sem conteúdo de prompts ou transcrições.
 
 ### Non-goals
@@ -34,7 +37,7 @@ O que não está nos requisitos abaixo.
 ## 2. Requirements
 
 - R1: start, conclusão de rodada, aceite e close gravam um evento com spec, fase, data e hora e referência ao run quando houver.
-- R2: "Implementação pronta" tem uma fonte definida (comando explícito ou inferência pelas tasks e pelo último commit com trailer), escolhida na spec.
+- R2: "Implementação pronta" é inferida das tasks marcadas e do último commit com trailer da spec, o que vale também para as specs já fechadas; um comando opcional sobrescreve a inferência quando ela erra (decisão do mantenedor, 2026-12-02).
 - R3: `pose stats` (ou equivalente) mostra, por spec e por escopo, a duração de cada fase e o número de rodadas.
 - R4: Specs antigas sem eventos aparecem como cobertura parcial, nunca como duração zero.
 
