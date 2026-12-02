@@ -1276,10 +1276,13 @@ func reviewBundlePathClass(path string, scope ScopeRef, components []ReviewPlanC
 	// pose-delegation-surface D7).
 	// .pose/parity/ holds the authored parity matrices a retirement is gated
 	// by (spec pose-delegation-parity-gate R1).
+	// .pose/relocations/ is the relocation journal: where each moved
+	// artifact is now, which every reader of a sealed path relies on (spec
+	// pose-instance-relocation-journal).
 	if path == ".pose/schema-version" {
 		return "governance", true
 	}
-	for _, prefix := range []string{".pose/policy/", ".pose/public/", ".pose/releases/", ".pose/review-profiles/", ".pose/rules/", ".pose/workflows/", ".pose/roadmaps/", ".agents/skills/", "extensions/", ".pose/changelogs/", ".pose/adr/", ".pose/knowledge/", ".pose/templates/", ".pose/transfers/", ".pose/capabilities/", ".pose/actions/", ".pose/starts/", ".pose/review-ledgers/", ".pose/usage/", ".pose/policy-migrations/", ".pose/parity/"} {
+	for _, prefix := range []string{".pose/policy/", ".pose/public/", ".pose/releases/", ".pose/review-profiles/", ".pose/rules/", ".pose/workflows/", ".pose/roadmaps/", ".agents/skills/", "extensions/", ".pose/changelogs/", ".pose/adr/", ".pose/knowledge/", ".pose/templates/", ".pose/transfers/", ".pose/capabilities/", ".pose/actions/", ".pose/starts/", ".pose/review-ledgers/", ".pose/usage/", ".pose/policy-migrations/", ".pose/parity/", ".pose/relocations/"} {
 		if strings.HasPrefix(path, prefix) {
 			return "governance", true
 		}

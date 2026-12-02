@@ -2018,6 +2018,14 @@ func (s Store) reviewRunTranscriptIntact(run ReviewRun) string {
 func (s Store) checkReviewRunTranscript(run ReviewRun) string {
 	full := filepath.Join(s.Root, filepath.FromSlash(run.TranscriptPath))
 	files := s.fsys()
+	// A transcript moved by the engine is found through the relocation
+	// journal; the run keeps the path it was sealed with (spec
+	// pose-instance-relocation-journal).
+	if _, err := files.Lstat(full); errors.Is(err, os.ErrNotExist) {
+		if moved, rerr := s.ResolveRelocatedPath(run.TranscriptPath); rerr == nil && moved != filepath.ToSlash(run.TranscriptPath) {
+			full = filepath.Join(s.Root, filepath.FromSlash(moved))
+		}
+	}
 	info, err := files.Lstat(full)
 	if err != nil {
 		return "the transcript of the run cannot be inspected: " + err.Error()

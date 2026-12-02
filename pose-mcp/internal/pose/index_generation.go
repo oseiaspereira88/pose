@@ -946,7 +946,7 @@ func ReadArtifactAttributionFileIn(files Files, root string, signature bool) ([]
 var IndexInputNames = []string{
 	"specs", "roadmaps", "policy", "module-metadata", "validation-matrix",
 	"recorded-change-sets", "module-discovery", "validation-results",
-	"smoke-results", "release-status", "federated-material",
+	"smoke-results", "release-status", "federated-material", "relocations",
 }
 
 // IndexInputBinding returns the current digest of one binding. A directory is
@@ -958,6 +958,8 @@ func IndexInputBindingIn(files Files, root, name string) (string, bool) {
 		return treeDigest(files, root, ".pose/specs")
 	case "roadmaps":
 		return treeDigest(files, root, ".pose/roadmaps")
+	case "relocations":
+		return treeDigest(files, root, RelocationsDir)
 	case "policy":
 		return treeDigest(files, root, ".pose/policy")
 	case "module-metadata":
