@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"os/exec"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -114,7 +113,7 @@ func cmdSpecsWorktree(root string, args []string, stdout, stderr io.Writer) int 
 		}
 	}
 	if list {
-		raw, err := exec.Command("git", "-C", root, "worktree", "list", "--porcelain").Output()
+		raw, err := posemodel.RawGit("-C", root, "worktree", "list", "--porcelain").Output()
 		if err != nil {
 			out.Failure("pose specs worktree: git worktree list: " + err.Error())
 			return 1
@@ -140,13 +139,13 @@ func cmdSpecsWorktree(root string, args []string, stdout, stderr io.Writer) int 
 	}
 	dir := specWorktreeDir(root, slug)
 	branch := "spec/" + slug
-	command := []string{"git", "-C", root, "worktree", "add", "-b", branch, dir, base}
+	command := []string{"-C", root, "worktree", "add", "-b", branch, dir, base}
 	out.ContractLine(fmt.Sprintf("%s -> %s (branch %s from %s)", slug, dir, branch, base))
 	if !apply {
-		out.ContractLine("preview only; rerun with --apply to run: " + strings.Join(command, " "))
+		out.ContractLine("preview only; rerun with --apply to run: git " + strings.Join(command, " "))
 		return 0
 	}
-	if raw, err := exec.Command(command[0], command[1:]...).CombinedOutput(); err != nil {
+	if raw, err := posemodel.RawGit(command...).CombinedOutput(); err != nil {
 		out.Failure("pose specs worktree: " + strings.TrimSpace(string(raw)))
 		return 1
 	}
