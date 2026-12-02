@@ -14,12 +14,13 @@ func TestTheBriefAnswersValidateWithTheSealedEvidence(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if brief.TemplateVersion != reviewBriefTemplateSealedEvidence {
+	if brief.TemplateVersion != reviewBriefTemplateSealedFallback {
 		t.Fatalf("template %s", brief.TemplateVersion)
 	}
 	for _, want := range []string{
 		"(n) a `validate` tool is answered by the sealed evidence and is not run in this review",
-		"`not-used` with a `rationale` when no registered check produces its classes in its component, `deferred` with a `rationale` when its precondition `delivery-target-declared` is unmet",
+		"`not-used` with a `rationale` when it is recommended or its line says the validation matrix declares no check for its component, `deferred` with a `rationale` when its line lists the precondition `review-complete`, or lists `delivery-target-declared` and the scope reaches no delivery target",
+		"whose module is its component and, when it lists evidence classes, whose class is one of them",
 		"otherwise (a `validate` tool excepted, which rule (n) answers) `command:` followed by the command you ran;",
 		"that this review cannot run the matrix is not a finding",
 		"a tool listed as required must be run and `passed`, except a `validate` tool, which rule (n) answers,",
@@ -63,5 +64,18 @@ func TestTheBriefAnswersValidateWithTheSealedEvidence(t *testing.T) {
 		if strings.Contains(earlier.Text, absent) {
 			t.Fatalf("review-brief/11 changed its text: %q", absent)
 		}
+	}
+}
+
+// Review round 4: the /12 text round 1 was sent renders as a variant that
+// reports itself, in the record and in the text, as review-brief/12.
+func TestTheFirstRoundVariantReportsReviewBrief12(t *testing.T) {
+	store, bundle := briefFixture(t)
+	brief, err := store.renderReviewBriefAs(bundle.BundleID, ReviewBriefKindReview, "", reviewBriefTemplateSealedValidationFirstRound)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if brief.TemplateVersion != reviewBriefTemplateSealedValidation || !strings.Contains(brief.Text, "- template: review-brief/12\n") || strings.Contains(brief.Text, "round-1") {
+		t.Fatalf("the variant reports %s:\n%s", brief.TemplateVersion, brief.Text)
 	}
 }

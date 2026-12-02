@@ -27,7 +27,7 @@ const (
 )
 
 var reviewBriefTemplates = map[string]string{
-	ReviewBriefKindReview:       reviewBriefTemplateSealedEvidence,
+	ReviewBriefKindReview:       reviewBriefTemplateSealedFallback,
 	ReviewBriefKindAdjudication: adjudicationBriefTemplateTyped,
 	ReviewBriefKindSmoke:        smokeBriefTemplateTyped,
 }
@@ -99,6 +99,15 @@ const (
 	// preconditions and producer coverage of each tool and the module of each
 	// sealed result (same spec, D2 and review round 3).
 	reviewBriefTemplateSealedEvidence = "review-brief/13"
+	// reviewBriefTemplateSealedValidationFirstRound renders the /12 text round
+	// 1 of the same spec was sent, before rule (g)'s exception and the failures
+	// section were added under the same version; it reports itself as /12 and
+	// is only tried by digest, so that run verifies (review round 4).
+	reviewBriefTemplateSealedValidationFirstRound = "review-brief/12+round-1"
+	// reviewBriefTemplateSealedFallback is the current template: /13 with
+	// rule (n) naming the answers a validate tool without a matching sealed
+	// pass may take as the plan seals them (review round 4).
+	reviewBriefTemplateSealedFallback = "review-brief/14"
 	// reviewBriefTemplateConclusions asked for the typed conclusion and stated its rules,
 	// without the identifiers of the findings of earlier rounds.
 	// reviewBriefTemplateConclusions (/4) asked for the typed conclusion and stated the rules
@@ -134,7 +143,7 @@ func reviewBriefFromFinishCommands(template string) bool {
 
 // reviewBriefFromAcceptedLimits reports /11 and the templates that keep its text.
 func reviewBriefFromAcceptedLimits(template string) bool {
-	return template == reviewBriefTemplateAcceptedLimits || template == reviewBriefTemplateSealedValidation || template == reviewBriefTemplateSealedEvidence
+	return template == reviewBriefTemplateAcceptedLimits || template == reviewBriefTemplateSealedValidation || template == reviewBriefTemplateSealedValidationFirstRound || template == reviewBriefTemplateSealedEvidence || template == reviewBriefTemplateSealedFallback
 }
 
 // reviewBriefAsksConclusion reports a template that asks for the typed conclusion.
@@ -176,6 +185,14 @@ func briefRulesText(template string, bundle ReviewBundle) string {
 		text = strings.Replace(text, "a tool listed as required must be run and `passed`", "a tool listed as required must be run and `passed`, except a `validate` tool, which rule (n) answers,", 1)
 		text += " (n) a `validate` tool is answered by the sealed validation results of its component and is not run in this review: dispose it `passed` citing a passing result of its component listed under Sealed evidence when Sealed validation failures lists none of that component, or `failed` citing a failure of its component listed under Sealed validation failures; POSE refuses any other answer, whatever the decision; that this review cannot run the matrix is not a finding;"
 	}
+	if template == reviewBriefTemplateSealedValidationFirstRound {
+		text += " (n) a `validate` tool is answered by the sealed validation result of its component, listed under Sealed evidence: do not run `pose validate` in this review; dispose the tool `passed` citing a passing sealed result, or `failed` citing a failing one, and POSE refuses a disposition that contradicts the result it cites; that this review cannot run the matrix is not a finding;"
+	}
+	if template == reviewBriefTemplateSealedFallback {
+		text = strings.Replace(text, "a tool listed as required must be run and `passed`", "a tool listed as required must be run and `passed`, except a `validate` tool, which rule (n) answers,", 1)
+		text = strings.Replace(text, "otherwise `command:` followed by the command you ran;", "otherwise (a `validate` tool excepted, which rule (n) answers) `command:` followed by the command you ran;", 1)
+		text += " (n) a `validate` tool is answered by the sealed evidence and is not run in this review, whose sandbox cannot run the matrix: dispose it `passed` citing a passing result listed under Sealed evidence whose module is its component and, when it lists evidence classes, whose class is one of them; one that lists no evidence class may instead cite `check:validate`, which records no command run; when no such result is sealed, it takes one of the answers these rules already allow, as its line under Tools shows: `not-used` with a `rationale` when it is recommended or its line says the validation matrix declares no check for its component, `deferred` with a `rationale` when its line lists the precondition `review-complete`, or lists `delivery-target-declared` and the scope reaches no delivery target, which `pose review draft-check` confirms; otherwise the draft requests changes; that this review cannot run the matrix is not a finding;"
+	}
 	if template == reviewBriefTemplateSealedEvidence {
 		// The sandbox of a review cannot run the matrix (no writable build
 		// cache, no loopback listener, no network); the matrix ran on the
@@ -197,7 +214,7 @@ func reviewBriefStatesRules(template string) bool {
 // briefed with before the current one, newest first; a run briefed with one
 // is re-rendered with it to verify and to continue (the brief a run was sent
 // never changes under it).
-var reviewBriefEarlierTemplates = []string{reviewBriefTemplateSealedValidation, reviewBriefTemplateAcceptedLimits, reviewBriefTemplateFinishCommands, reviewBriefTemplateEngineTools, reviewBriefTemplateDraftCheck, reviewBriefTemplateAllNotApplicable, reviewBriefTemplateRiskRules, reviewBriefTemplateRoundIDs, reviewBriefTemplateConclusions, reviewBriefTemplateTypedConclusion, reviewBriefTemplateRounds, reviewBriefTemplateFirst}
+var reviewBriefEarlierTemplates = []string{reviewBriefTemplateSealedEvidence, reviewBriefTemplateSealedValidation, reviewBriefTemplateSealedValidationFirstRound, reviewBriefTemplateAcceptedLimits, reviewBriefTemplateFinishCommands, reviewBriefTemplateEngineTools, reviewBriefTemplateDraftCheck, reviewBriefTemplateAllNotApplicable, reviewBriefTemplateRiskRules, reviewBriefTemplateRoundIDs, reviewBriefTemplateConclusions, reviewBriefTemplateTypedConclusion, reviewBriefTemplateRounds, reviewBriefTemplateFirst}
 
 // briefEarlierTemplates are, per kind, the templates a run may have been
 // briefed with before the current one, newest first.
@@ -342,7 +359,7 @@ func (s Store) renderReviewBriefPinned(target, kind, notes, version string, requ
 		r := round.Brief()
 		said = &r
 	}
-	return ReviewBrief{Kind: kind, TemplateVersion: template, Scope: bundle.Payload.Scope.Ref, BundleID: bundle.BundleID,
+	return ReviewBrief{Kind: kind, TemplateVersion: reviewBriefTemplateLabel(template), Scope: bundle.Payload.Scope.Ref, BundleID: bundle.BundleID,
 		BundleDigest: bundle.BundleDigest, Digest: digest, Text: body + "\n<!-- brief-digest: " + digest + " -->\n", round: said}, nil
 }
 
@@ -398,7 +415,7 @@ func renderReviewBriefBody(bundle ReviewBundle, kind, template, notes string, sm
 	}[kind]
 	line("# %s of %s", title, scope.Ref)
 	line("")
-	line("- template: %s", template)
+	line("- template: %s", reviewBriefTemplateLabel(template))
 	line("- bundle: %s (%s)", bundle.BundleID, bundle.BundleDigest)
 	line("- independence required: %s", orNone(plan.Independence))
 	if len(scope.Components) > 0 {
@@ -497,7 +514,7 @@ func renderReviewBriefBody(bundle ReviewBundle, kind, template, notes string, sm
 			line("`pose validate` is the exception: this review answers it with the sealed validation results listed below and does not run it (rule (n)).")
 			line("")
 		}
-		if template == reviewBriefTemplateSealedEvidence {
+		if template == reviewBriefTemplateSealedEvidence || template == reviewBriefTemplateSealedFallback {
 			line("`pose validate` is the exception: this review answers it with the sealed evidence listed below and does not run it (rule (n)).")
 			line("")
 		}
@@ -513,15 +530,18 @@ func renderReviewBriefBody(bundle ReviewBundle, kind, template, notes string, sm
 				classes = "; evidence classes: " + strings.Join(t.EvidenceClasses, ", ")
 			}
 			answered := ""
-			if template == reviewBriefTemplateSealedValidation && t.ID == "validate" {
+			if (template == reviewBriefTemplateSealedValidation || template == reviewBriefTemplateSealedValidationFirstRound) && t.ID == "validate" {
 				answered = "; answered by the sealed validation result of its component, not run here"
 			}
-			if template == reviewBriefTemplateSealedEvidence {
+			if template == reviewBriefTemplateSealedEvidence || template == reviewBriefTemplateSealedFallback {
 				if len(t.Preconditions) > 0 {
 					answered += "; preconditions: " + strings.Join(t.Preconditions, ", ")
 				}
-				if t.ProducerCoverage == "none" {
+				if t.ProducerCoverage == "none" && template == reviewBriefTemplateSealedEvidence {
 					answered += "; no registered check produces its classes in its component"
+				}
+				if t.ProducerCoverage == "none" && template == reviewBriefTemplateSealedFallback {
+					answered += "; the validation matrix declares no check for its component"
 				}
 				if t.ID == "validate" {
 					answered += "; answered by the sealed evidence of its component, not run here"
@@ -569,7 +589,7 @@ func renderReviewBriefBody(bundle ReviewBundle, kind, template, notes string, sm
 	evidence := append([]ReviewBundleEvidence(nil), bundle.Payload.Evidence...)
 	sort.Slice(evidence, func(i, j int) bool { return evidence[i].ID < evidence[j].ID })
 	for _, e := range evidence {
-		if template == reviewBriefTemplateSealedEvidence {
+		if template == reviewBriefTemplateSealedEvidence || template == reviewBriefTemplateSealedFallback {
 			line("- %s:%s %s (module %s)", e.EvidenceClass, e.ID, orNone(e.Outcome), orNone(e.Module))
 			continue
 		}
@@ -708,4 +728,13 @@ func orNone(s string) string {
 		return "none"
 	}
 	return s
+}
+
+// reviewBriefTemplateLabel is the version a rendering reports: a variant
+// kept to verify a run reports the version that run recorded.
+func reviewBriefTemplateLabel(template string) string {
+	if template == reviewBriefTemplateSealedValidationFirstRound {
+		return reviewBriefTemplateSealedValidation
+	}
+	return template
 }

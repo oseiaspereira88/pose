@@ -43,8 +43,8 @@ sandbox that can run the matrix.
 
 ## 2. Requirements
 
-- R1: The current review brief (`review-brief/13`) marks every `validate` tool as answered by the sealed evidence of its component and not run in the review, exempts it from the instruction to run each planned `pose` command and from rules (g) and (h), states as rule (n) how it is disposed from the sealed evidence, which answer applies when no passing result of its component is sealed and that a review unable to run the matrix is not a finding, shows each tool's preconditions and missing producer coverage, and names the module of each sealed result.
-- R2: `review-brief/11` and `review-brief/12` keep rendering byte for byte what runs were briefed with, and `/13` has a recorded golden digest.
+- R1: The current review brief (`review-brief/14`) marks every `validate` tool as answered by the sealed evidence of its component and not run in the review, exempts it from the instruction to run each planned `pose` command and from rules (g) and (h), states as rule (n) how it is disposed from the sealed evidence of its component and class, which answer the existing rules allow when no such result is sealed and that a review unable to run the matrix is not a finding, shows each tool's preconditions and missing producer coverage, and names the module of each sealed result.
+- R2: `review-brief/11`, `/12` (in both texts rounds 1 and 2 were sent) and `/13` keep rendering byte for byte what runs were briefed with, and `/14` has a recorded golden digest.
 - R3: The manual says so in both locales.
 
 ## 3. Technical Plan
@@ -78,7 +78,7 @@ The last twelve paths were changed by rounds 1 and 2 and restored to the code be
 - capability:review-validate-answered-by-sealed-results module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/pose/review_brief.go
 
 ### API/contract changes
-New review brief template `review-brief/13`; `review-brief/11` and `/12` (briefed to rounds 1 and 2 of this spec) become earlier templates that still render byte for byte. No conclusion rule, bundle field or plan field changes.
+New review brief template `review-brief/14`; `review-brief/11`, `/12` and `/13` (briefed to rounds 1, 2 and 4 of this spec) become earlier templates that still render byte for byte. No conclusion rule, bundle field or plan field changes.
 
 ### Data/storage changes
 None.
@@ -87,13 +87,14 @@ None.
 A reviewer can still request changes over the matrix in prose; the brief now says it is not a finding, and the sealed evidence is what the existing rules check.
 
 ## 4. Tasks
-- [x] Template `review-brief/13`: the validate tool annotation, the exception to the run-each-command line and to rule (g), rule (n); tests; golden digest; manual.
+- [x] Template `review-brief/14`: the validate tool annotation, the exception to the run-each-command line and to rule (g), rule (n); tests; golden digest; manual.
 
 ## 5. Decisions
 - D1: The instruction keys on the tool id `validate`. Rationale: it is the one tool whose producer is the matrix the bundle seals, and no plan digest moves.
 - D2: The spec is reduced to the brief (maintainer, 2026-12-01). Rationale: rounds 1 and 2 showed that sealing failing results and adding a validate conclusion rule reach the evidence collection (smoke results, unclassified checks, failure-only runs) and the sealed digest of existing bundles, which would void approvals of open scopes on unchanged material; that is a design of its own, listed as a follow-up.
 
 - D3: The reduced brief is `review-brief/13`, and `/12` keeps the text rounds 1 and 2 were briefed with. Rationale: a brief version is immutable once a run was sent it (review round 3, which found the reduced text published under `/12` broke the round 2 proof); `/12` still renders its section of sealed validation failures, always empty since no bundle seals them.
+- D4: `/12` was sent in two texts (round 1 before rule (g)'s exception and the failures section, round 2 after); the first renders as an internal variant `review-brief/12+round-1` that reports itself as `/12` and is tried only by digest, and each correction after a dispatched round takes a new version (`/14`). Rationale: verification re-renders by the recorded digest (review round 4); a version is immutable from the first run that received it, published or not.
 
 ## 6. Validation
 
@@ -112,11 +113,12 @@ Each new test fails with its change removed; the brief golden of `/12` is record
 - 2026-12-01: the next round 2 matrix failed the install journey: on a fresh install the sample service's `go test` fails, the onboarding spec's closeout printed `validate` as `passed`, and the rule refused it. The printed command and the prepared attestation now answer a component with a sealed failure as `failed` citing it, or `deferred` when the scope has no delivery target (the onboarding spec); the journey passes and so does the whole `pose-mcp` suite.
 - 2026-12-01: the re-dispatched round 2 (the first was stopped by the provider's safety filter) found nine medium blockers in sealing failures and the admission rule. On the maintainer's decision (D2) the spec returns to the brief: the bundle field, the admission rule, the suggestion changes and the fixture edits they needed are reverted to the code before this spec; `/12` keeps the validate annotation, the two exceptions and rule (n), without the failures section and without promising refusals no rule makes.
 - 2026-12-01: round 3 (Codex, changes-requested) found the reduced text published under `/12` broke the round 2 proof, and that rule (n) left the reviewer without the preconditions and producer coverage it sends to; lows on rule (h), the module of sealed results and the per-row assertion. The reduced brief moved to `/13` with all five addressed (D3); `/12` renders its published digest again, and rounds 1 and 2 conclude. Round 3 itself was briefed with text no version renders now, so its conclusion cannot be signed; its run files were moved out of the repository unrecorded, and its findings are this entry.
+- 2026-12-01: round 4 (Codex, changes-requested, on `/13`) found round 1's proof still failing (it was sent an earlier `/12` text), and that rule (n) entered its fallback on a pass of any class, offered `not-used` on any missing producer and inferred a deferral from the scope's deliveries, which milestones never fill; lows on a recommended or review-complete `validate` and the golden fixture. Rounds 1 and 2 proofs verify again (D4); `/14` ties the pass to component and class, names the matrix's no-check declaration, defers on `review-complete` or on an unmet delivery target confirmed by draft-check, and keeps `not-used` for a recommended tool. The golden fixture without validate rows stays a follow-up.
 
 ## 7. Final Report
 
 ### Delivered scope
-Delegated reviews are told, by `review-brief/13`, to answer `validate` from the sealed evidence and not to run the matrix, and that a review unable to run it has no finding in that.
+Delegated reviews are told, by `review-brief/14`, to answer `validate` from the sealed evidence and not to run the matrix, and that a review unable to run it has no finding in that.
 
 ### Files and modules changed
 `pose-mcp/internal/pose/review_brief.go` with its tests and golden digests, and the manual in both locales with its embedded copies.
@@ -129,3 +131,4 @@ The brief instructs; no rule refuses a reviewer who ignores it. The follow-up se
 
 ### Follow-ups
 - [open] Seal the required validation failures of a scope's modules apart from its evidence and hold new conclusions' `validate` answers to them, keeping smoke results out, preserving checks without an evidence class, sealing failure-only runs and keeping existing bundles' digests (review rounds 1 and 2; D2). (owner:@pose-maintainers crit:medium review:2026-12-31)
+- [open] Add a `validate` tool with preconditions and a no-check producer marker to the versioned brief golden fixture, so an edit to their annotations changes a recorded digest (review round 4). (owner:@pose-maintainers crit:low review:2026-12-31)
