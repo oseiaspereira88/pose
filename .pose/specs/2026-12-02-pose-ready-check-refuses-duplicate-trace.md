@@ -1,6 +1,6 @@
 ---
 slug: pose-ready-check-refuses-duplicate-trace
-status: draft
+status: in-progress
 created_at: 2026-12-02
 completed_at:
 supersedes:
@@ -9,6 +9,8 @@ remediates:
 priority: 9
 components: pose-mcp
 task_type: feature
+surface: standard
+delivers: capability:ready-check-refuses-trace-errors
 ---
 
 # Spec: O ready-check recusa trace duplicado
@@ -25,7 +27,7 @@ Hoje o trace duplicado passa no ready-check e só falha no `pose close`, depois 
 
 ### Constraints
 
-Rascunho escrito em 2026-12-02 a partir de `pose-review-validate-answered-by-sealed-results`, na sequência do modo de gates adiados; a spec é completada (artefatos, alvos de entrega, tarefas, validação) antes do start.
+O ready-check já reunia as regras do DoR e retornava antes das checagens do trace, que o lint comum e o `close` aplicam. Implementada no modo de gates adiados.
 
 ### Non-goals
 
@@ -33,26 +35,51 @@ O que não está nos requisitos abaixo.
 
 ## 2. Requirements
 
-- R1: O ready-check recusa duas linhas de trace para o mesmo requisito, com a mesma mensagem do close.
+- R1: O ready-check recusa os erros de trace que o close recusa (entrada duplicada, disposição inválida, entrada malformada) e as entradas de requisitos não declarados, com as mensagens do parser do close.
 - R2: Um teste prova que ready-check e close concordam para o mesmo documento.
 
 ## 3. Technical Plan
 
-Os artefatos e os alvos de entrega são fixados antes do start.
+### Artifacts
+- modified: pose-mcp/internal/cli/lintspec.go
+- created: pose-mcp/internal/cli/ready_check_trace_test.go
+
+### Delivery targets
+- capability:ready-check-refuses-trace-errors module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/lintspec.go
+
+## 5. Decisions
+- D1: O ready-check usa o mesmo `ParseRequirementTrace` do close, sem exigir cobertura completa (que só vale no fechamento).
 
 ## 4. Tasks
 
-- [ ] Completar a spec (artefatos, alvos de entrega, estratégia de validação) e iniciar
-- [ ] Implementar e testar
+- [x] Completar a spec e iniciar
+- [x] Implementar e testar
 - [ ] Revisão e fechamento em lote
 
 ## 6. Validation
 
-A estratégia e o rastreio dos requisitos são escritos antes do start.
+### Strategy
+Teste com trace duplicado, órfão e disposição inválida, e com trace limpo; `lint-spec --all --ready-check` no pose-dist antes e depois.
 
----
+### Requirement trace
+- R1 [satisfied] test:TestReadyCheckRefusesWhatTheCloseoutRefuses
+- R2 [satisfied] test:TestReadyCheckRefusesWhatTheCloseoutRefuses
+
+### Execution log
+- 2026-12-02: reproduzido no pose-dist: um trace duplicado passava no `--ready-check` e falhava no lint comum. Depois da mudança, `lint-spec --all --ready-check` dá o mesmo resultado de antes (nenhuma spec existente passa a reprovar). A revisão e o fechamento aguardam o lote.
 
 ## 7. Final Report
 
 ### Delivered scope
-Rascunho: nada entregue ainda.
+O ready-check recusa os erros de trace que o close recusa.
+
+### Files and modules changed
+`pose-mcp/internal/cli/lintspec.go` e o teste.
+
+### Validation executed
+O teste e a comparação no pose-dist. Revisão e fechamento aguardam o lote.
+
+### Residual risks
+Nenhum conhecido.
+
+### Follow-ups

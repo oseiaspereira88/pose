@@ -585,6 +585,17 @@ func lintOneSpecWith(r *cliout.Renderer, fields bool, specPath string, requiredO
 				failures++
 			}
 		}
+		// A trace the closeout will refuse is refused here, before a review
+		// round is spent on it (spec pose-ready-check-refuses-duplicate-trace).
+		readyTrace := posepkg.ParseRequirementTrace(text)
+		for _, msg := range readyTrace.Errors {
+			lint.finding(cliout.StateError, "requirement-trace", fmt.Sprintf(cliText(locale, "requirement trace: %s", "requirement trace: %s"), msg))
+			failures++
+		}
+		for _, id := range readyTrace.Orphans {
+			lint.finding(cliout.StateError, "requirement-trace", fmt.Sprintf(cliText(locale, "requirement trace: %s is traced but not declared in Requirements", "requirement trace: %s rastreado mas não declarado em Requirements"), id))
+			failures++
+		}
 		emitDesignBasis()
 		failures += designFailures + lineageFailures
 		ready := "true"
