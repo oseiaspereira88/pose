@@ -38,6 +38,8 @@ type nativeChecker struct {
 	out      *cliout.Renderer
 	errors   int
 	warnings int
+	// noReuse forces every closeout verdict to be verified (--no-reuse).
+	noReuse bool
 }
 
 func (checker *nativeChecker) fsys() pose.Files { return pose.FilesOrNative(checker.files) }
@@ -91,10 +93,10 @@ func cmdCheck(root string, args []string, stdout, stderr io.Writer) int {
 
 func cmdCheckWithLocaleIn(files pose.Files, root string, args []string, stdout, stderr io.Writer, locale cliLocale) int {
 	mode := "strict"
-	usage := cliText(locale, "Usage: pose check [--strict|--tolerant] [--json] [--json-out <path>] [--quiet] [--timings] [--color auto|always|never]",
-		"Uso: pose check [--strict|--tolerant] [--json] [--json-out <path>] [--quiet] [--timings] [--color auto|always|never]")
-	known := []string{"--strict", "--tolerant", "--json", "--json-out", "--quiet", "--timings", "--color"}
-	asJSON, quiet, timings := false, false, false
+	usage := cliText(locale, "Usage: pose check [--strict|--tolerant] [--json] [--json-out <path>] [--quiet] [--timings] [--no-reuse] [--color auto|always|never]",
+		"Uso: pose check [--strict|--tolerant] [--json] [--json-out <path>] [--quiet] [--timings] [--no-reuse] [--color auto|always|never]")
+	known := []string{"--strict", "--tolerant", "--json", "--json-out", "--quiet", "--timings", "--no-reuse", "--color"}
+	asJSON, quiet, timings, noReuse := false, false, false, false
 	jsonOut := ""
 	colorMode := cliout.ColorAuto
 	for i := 0; i < len(args); i++ {
@@ -109,6 +111,8 @@ func cmdCheckWithLocaleIn(files pose.Files, root string, args []string, stdout, 
 			quiet = true
 		case "--timings":
 			timings = true
+		case "--no-reuse":
+			noReuse = true
 		case "--json-out":
 			if i+1 >= len(args) || strings.HasPrefix(args[i+1], "--") || !confinedRelativePath(args[i+1]) {
 				render(stdout, stderr).Failure(cliText(locale, "--json-out requires a relative path inside the project", "--json-out exige um caminho relativo dentro do projeto"))
@@ -143,7 +147,7 @@ func cmdCheckWithLocaleIn(files pose.Files, root string, args []string, stdout, 
 	case jsonOut != "":
 		out.RecordTee("check")
 	}
-	checker := &nativeChecker{root: root, files: files, mode: mode, locale: locale, stdout: stdout, out: out}
+	checker := &nativeChecker{root: root, files: files, mode: mode, locale: locale, stdout: stdout, out: out, noReuse: noReuse}
 	// --timings prints each phase's wall time to stderr, so the cost of a
 	// gate is measured without rebuilding the engine (spec
 	// pose-check-strict-remaining-cost-measured R1).
@@ -307,6 +311,14 @@ func (checker *nativeChecker) checkReviewCloseout() {
 	policyPath := filepath.Join(checker.root, ".pose", "policy", "review.json")
 	store := pose.Store{Root: checker.root, FS: checker.fsys()}
 	var findings []string
+	// The cache is written after the coordinator's final audit: writing it
+	// inside the operation would change an input the audit repeats.
+	var saveCache *closeoutVerdictCache
+	defer func() {
+		if saveCache != nil {
+			saveCache.save(checker.root)
+		}
+	}()
 	viewErr := store.WithReviewCoordinator(func(store pose.Store) error {
 		files := pose.FilesOrNative(store.FS)
 		raw, err := files.ReadFile(policyPath)
@@ -349,18 +361,40 @@ func (checker *nativeChecker) checkReviewCloseout() {
 			}
 		}
 		results := make([][]string, len(refs))
+		// A terminal verdict whose reads all return what they returned is
+		// reused; every other scope is verified (spec
+		// pose-closeout-verdict-reused-by-input-digest).
+		var cache *closeoutVerdictCache
+		defer func() { saveCache = cache }()
+		replayer := pose.NewReadClosureReplayer()
+		if !checker.noReuse && pose.IsNativeFiles(checker.files) {
+			cache = loadCloseoutVerdictCache(checker.root, closeoutVerdictContext(checker.root))
+		}
 		// Bound live scope closures even when the worker override or host CPU count
 		// is large. Retain only evaluated findings after each scope's final audit.
 		slots := min(16, len(refs))
 		checker.failOrWarnPerItem(slots, func(slot int) []string {
 			for i := slot; i < len(refs); i += slots {
 				ref := refs[i]
+				if cache != nil && cache.holds(ref, replayer) {
+					continue
+				}
 				var state pose.CloseoutState
 				err := store.WithReviewScopeOperationView(func(scoped pose.Store) error {
 					var err error
 					state, err = scoped.GetCloseoutState(ref)
+					if cache != nil {
+						if closure, ok := scoped.ReadClosure(); ok && err == nil && state.Terminal {
+							cache.record(ref, closure)
+						} else {
+							cache.forget(ref)
+						}
+					}
 					return err
 				})
+				if cache != nil && (err != nil || !state.Terminal) {
+					cache.forget(ref)
+				}
 				if err != nil {
 					results[i] = []string{"review closeout: " + ref + ": " + err.Error()}
 				} else if !state.Terminal {
@@ -372,6 +406,7 @@ func (checker *nativeChecker) checkReviewCloseout() {
 		for _, messages := range results {
 			findings = append(findings, messages...)
 		}
+		saveCache = cache
 		// A scope's read checks its own runs' transcripts; the whole
 		// ledger's are checked here, once, so a rewritten transcript of any
 		// run still fails the gate (spec pose-governance-ledgers-indexed-by-scope D1).

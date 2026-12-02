@@ -144,7 +144,7 @@ var commandHelpCatalog = map[string]CommandHelp{
 		Name:            "check",
 		SummaryEN:       "Verify structural integrity, matrix schema, task maps, and specs",
 		SummaryPtBR:     "Verifica integridade estrutural, schema da matriz, task maps e specs",
-		Usage:           "pose check [--strict|--tolerant] [--json] [--json-out <path>] [--quiet] [--timings] [--color auto|always|never]",
+		Usage:           "pose check [--strict|--tolerant] [--json] [--json-out <path>] [--quiet] [--timings] [--no-reuse] [--color auto|always|never]",
 		DescriptionEN:   "Performs comprehensive structural verification on all POSE files, broken markdown links, frontmatter syntax, matrix JSON schemas, and spec graphs.",
 		DescriptionPtBR: "Realiza verificação estrutural completa em todos os arquivos do POSE, links quebrados em markdown, sintaxe de frontmatter, schemas JSON e grafos de specs.",
 		Flags: []FlagHelp{
@@ -152,6 +152,7 @@ var commandHelpCatalog = map[string]CommandHelp{
 			{"--json-out <path>", "Also write the JSON document to a project-relative file, keeping the human report", "Também grava o documento JSON num arquivo relativo ao projeto, mantendo o relatório humano"},
 			{"--quiet", "Print the verdict alone", "Imprime apenas o veredito"},
 			{"--timings", "Print each phase's wall time as a hint on stderr", "Imprime o tempo de cada fase como dica no stderr"},
+			{"--no-reuse", "Verify every closeout verdict instead of reusing one whose reads all return what they returned", "Verifica todo veredito de fechamento em vez de reaproveitar um cujas leituras devolvem o mesmo de antes"},
 			{"--color auto|always|never", "Force or suppress colour; NO_COLOR and POSE_COLOR are honoured", "Força ou suprime cor; NO_COLOR e POSE_COLOR são respeitados"},
 			{"--strict", "Treat structural warnings as fatal validation failures", "Trata avisos estruturais como falhas fatais de validação"},
 			{"--tolerant", "Report warnings without returning non-zero exit code", "Exibe avisos sem retornar código de saída diferente de zero"},

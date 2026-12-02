@@ -1,6 +1,6 @@
 ---
 slug: pose-closeout-verdict-reused-by-input-digest
-status: draft
+status: in-progress
 created_at: 2026-12-02
 completed_at:
 supersedes:
@@ -9,6 +9,8 @@ remediates:
 priority: 14
 components: pose-mcp
 task_type: feature
+surface: standard
+delivers: capability:closeout-verdict-reuse
 ---
 
 # Spec: O veredito de fechamento é reaproveitado enquanto seus insumos não mudam
@@ -33,27 +35,67 @@ O que não está nos requisitos abaixo.
 
 ## 2. Requirements
 
-- R1: Uma verificação de fechamento registra o veredito com o digest do conjunto de insumos que leu (caminhos e bytes) e a versão do motor.
-- R2: O `pose check` reaproveita o veredito quando o mesmo conjunto de insumos tem o mesmo digest agora, e reverifica quando qualquer byte, caminho ou a versão do motor mudou.
+- R1: Uma verificação de fechamento terminal registra o fecho de leitura da operação (arquivos e bytes, stats, listagens, resolução de links, leituras e streams de Git, de todas as visões da operação), ligado ao binário do motor, à política de revisão e à geração do índice.
+- R2: O `pose check` reaproveita o veredito quando cada leitura do fecho devolve agora o mesmo digest, repetindo cada leitura distinta uma vez por execução, e reverifica quando qualquer leitura, o motor, a política ou a geração do índice mudou.
 - R3: Um registro ausente, ilegível, de outro motor ou adulterado leva à verificação completa, nunca a um veredito.
 - R4: `pose check --no-reuse` força a verificação completa; o resultado é idêntico ao reaproveitado quando nada mudou, provado por teste.
 - R5: A medição no pose-dist mostra o tempo do `check --strict` com e sem reaproveitamento.
 
 ## 3. Technical Plan
 
-Os artefatos e os alvos de entrega são fixados antes do start.
+### Artifacts
+- created: .pose/adr/2026-12-02-closeout-verdicts-reused-by-their-read-closure.md
+- created: pose-mcp/internal/pose/read_closure.go
+- created: pose-mcp/internal/pose/read_closure_test.go
+- created: pose-mcp/internal/cli/closeout_verdict_cache.go
+- created: pose-mcp/internal/cli/closeout_verdict_cache_test.go
+- modified: pose-mcp/internal/cli/check.go
+- modified: pose-mcp/internal/cli/help_catalog.go
+- modified: docs-site/docs/cli.md
+- modified: .gitignore
+
+### Delivery targets
+- capability:closeout-verdict-reuse module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/check.go
+
+## 5. Decisions
+- D1: A chave é o fecho de leitura que a visão de governança já registra, não uma lista de insumos escolhida à mão (ADR `closeout-verdicts-reused-by-their-read-closure`).
+- D2: O registro é um arquivo único em `.pose/cache/closeout-verdicts.json`, com cada leitura guardada uma vez e referenciada por índice pelos escopos.
+- D3: O registro é gravado depois da auditoria final do coordenador: gravá-lo dentro da operação mudava a listagem de `.pose/` que a auditoria repete.
+- D4: Uma leitura que a reconferência não sabe repetir nunca valida, qualquer que seja o digest gravado.
 
 ## 4. Tasks
 
-- [ ] Completar a spec (artefatos, alvos de entrega, estratégia de validação) e iniciar
-- [ ] Implementar e testar
+- [x] Completar a spec e iniciar
+- [x] Implementar e testar
 - [ ] Revisão e fechamento em lote
 
 ## 6. Validation
 
-A estratégia e o rastreio dos requisitos são escritos antes do start.
+### Strategy
+Testes do fecho e do registro; no pose-dist, três execuções de `check --strict` seguidas e uma com `--no-reuse` como oráculo, comparando os achados.
+
+### Requirement trace
+- R1 [satisfied] test:TestCloseoutVerdictCacheRoundTripsAndBindsItsContext
+- R2 [satisfied] test:TestReadClosureHoldsUntilAReadChanges
+- R3 [satisfied] test:TestReadClosureOutsideAnOperationIsRefused
+- R4 [satisfied] check:test
+- R5 [satisfied] check:test
+
+### Execution log
+- 2026-12-02: primeira medição sem ganho: o reuso estava desligado porque o check recebe `Files` nativos explícitos. Depois, todos os fechos eram recusados por tipos de observação não cobertos (`eval-symlinks`, `eval-parent-symlinks`, `readlink`); e gravar o registro dentro da operação mudou a listagem de `.pose/` durante a auditoria. Corrigidos. Medição no pose-dist, mesmo HEAD: `checkReviewCloseout` de 155,8 s para 2,6 s; `check --strict` de 228 s para 76 s; achados idênticos ao oráculo nas três execuções; 503 escopos e 32.513 leituras distintas no registro (32 MB). O teste do fecho achou que um item irrepetível com digest "unreplayable" validava; corrigido (D4). A revisão e o fechamento aguardam o lote.
 
 ## 7. Final Report
 
 ### Delivered scope
-Rascunho: nada entregue ainda.
+Reaproveitamento do veredito de fechamento pelo fecho de leitura, com `--no-reuse` e a ADR.
+
+### Files and modules changed
+`pose-mcp/internal/pose/read_closure.go`, `internal/cli` (check, registro, ajuda), a referência da CLI e o `.gitignore`.
+
+### Validation executed
+Testes do fecho e do registro; medição contra o oráculo no pose-dist. Revisão e fechamento aguardam o lote.
+
+### Residual risks
+Muitos escopos leem `rev-parse --verify HEAD`: um commit novo invalida esses vereditos, e o ganho maior é no check repetido no mesmo HEAD (medição após commit no log, quando feita).
+
+### Follow-ups
