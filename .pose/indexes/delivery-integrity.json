@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
-  "input_digest": "sha256:8cce3e1e424461bd30677c985ca53977e749fd845c1f6621b5a1dc81398fe37d",
-  "provenance_digest": "sha256:ff1b3e6f86c963d381eeff8d0ec170e321f5b9f8da4a1f1a38106b1fb675bf03",
+  "input_digest": "sha256:d70ca48228794111714821643c69635714564caf6dd1370215024db8f9767c90",
+  "provenance_digest": "sha256:ce7e64ecc2bea5553462dee0cd18f5aedcca4e0c7ef0d39e342ba9bd220e0f69",
   "implied_edges": [
     "changes"
   ],
@@ -49932,14 +49932,6 @@
       }
     },
     {
-      "id": "change-set:cs-3e5bad287fde",
-      "type": "change-set",
-      "attributes": {
-        "diff_digest": "sha256:16dc5a5d96ee9855c344909b849e9a515428c42a26e5b896496c8088b25e12fd",
-        "selector": "trailers:pose-instance-layout-decision"
-      }
-    },
-    {
       "id": "change-set:cs-3e6c0bbfaa99",
       "type": "change-set",
       "attributes": {
@@ -50937,6 +50929,14 @@
       "attributes": {
         "diff_digest": "sha256:a25e17138c66f41c03e192dd94197b8111c81dbe888854b840c0698b86800e57",
         "selector": "trailers:pose-review-assurance-disclosure"
+      }
+    },
+    {
+      "id": "change-set:cs-6fdf177625ce",
+      "type": "change-set",
+      "attributes": {
+        "diff_digest": "sha256:7ac87c13c7e10cccaea29518ca9cb0497831657ce0ddcaad469cce53eb85391c",
+        "selector": "trailers:pose-instance-layout-decision"
       }
     },
     {
@@ -131344,7 +131344,7 @@
     },
     {
       "from": "spec:pose-instance-layout-decision",
-      "to": "change-set:cs-3e5bad287fde",
+      "to": "change-set:cs-6fdf177625ce",
       "type": "observed-by"
     },
     {
@@ -226001,77 +226001,6 @@
       }
     },
     {
-      "id": "cs-3e5bad287fde",
-      "spec": "pose-instance-layout-decision",
-      "selector": "trailers:pose-instance-layout-decision",
-      "base": "7b039ed2f95c9e68e4e9721c1ad44848d1d0df58^",
-      "head": "6e34d9dfdaf0e9e16c1a8853e3eb283e5859475e",
-      "resolved_base": "84415dc58a2ef667e08e668c724ebf816fa79b47",
-      "resolved_head": "6e34d9dfdaf0e9e16c1a8853e3eb283e5859475e",
-      "commits": [
-        "7b039ed2f95c9e68e4e9721c1ad44848d1d0df58",
-        "170f8c461f23a177e037468d8f8dd698c247d0a4",
-        "83191a2522160dd12a332a28ea21c3cca5145c72",
-        "de3ece2dc19ca3e017ac7ed8d6419b3dc25a8a85",
-        "d1dae8182ac4e1eea5fc07b9bad7b2b9065ea815",
-        "6e34d9dfdaf0e9e16c1a8853e3eb283e5859475e"
-      ],
-      "paths": [
-        {
-          "action": "created",
-          "path": ".pose/adr/2026-12-02-instance-layout-by-purpose.md"
-        },
-        {
-          "action": "created",
-          "path": ".pose/knowledge/2026-12-02-handoff-pose-dist-architecture-and-capability-map.md"
-        },
-        {
-          "action": "created",
-          "path": ".pose/knowledge/2026-12-02-handoff-pose-instance-layout-and-migration.md"
-        },
-        {
-          "action": "created",
-          "path": ".pose/roadmaps/pose-instance-layout.md"
-        },
-        {
-          "action": "created",
-          "path": ".pose/specs/2026-12-02-pose-instance-layout-decision.md"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/indexes/delivery-integrity.json"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/indexes/generation.json"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/indexes/roadmaps.json"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/indexes/spec-graph.json"
-        }
-      ],
-      "diff_digest": "sha256:16dc5a5d96ee9855c344909b849e9a515428c42a26e5b896496c8088b25e12fd",
-      "material_digest": "sha256:b2100561146b6827e310b436ffaaa31b5e2b82dd6f22e6920403c41c0956af99",
-      "material_inputs": {
-        "names": [
-          ".pose/adr/2026-12-02-instance-layout-by-purpose.md",
-          ".pose/indexes/delivery-integrity.json",
-          ".pose/indexes/generation.json",
-          ".pose/indexes/roadmaps.json",
-          ".pose/indexes/spec-graph.json",
-          ".pose/indexes/validation-matrix.json",
-          ".pose/knowledge/2026-12-02-handoff-pose-dist-architecture-and-capability-map.md",
-          ".pose/knowledge/2026-12-02-handoff-pose-instance-layout-and-migration.md",
-          ".pose/roadmaps/pose-instance-layout.md",
-          ".pose/specs/2026-12-02-pose-instance-layout-decision.md"
-        ]
-      }
-    },
-    {
       "id": "cs-3e6c0bbfaa99",
       "spec": "pose-adaptive-rule-delivery",
       "selector": "range:6537a43aca2c53893382c469401337ff0ba06af4..6f0958abd379ed12611a3c2b52eae94dd43bebc5",
@@ -249698,6 +249627,78 @@
           ".pose/changelogs/v7.0.0/pose-update-configuration-review.md",
           ".pose/changelogs/v7.0.0/pose-v7-legacy-cleanup-plan.md",
           ".pose/changelogs/v7.0.0/pose-validation-check-additions-are-not-material.md"
+        ]
+      }
+    },
+    {
+      "id": "cs-6fdf177625ce",
+      "spec": "pose-instance-layout-decision",
+      "selector": "trailers:pose-instance-layout-decision",
+      "base": "7b039ed2f95c9e68e4e9721c1ad44848d1d0df58^",
+      "head": "a0f31d313e0afba7e9da10d49fd3b99a53ed9dfa",
+      "resolved_base": "84415dc58a2ef667e08e668c724ebf816fa79b47",
+      "resolved_head": "a0f31d313e0afba7e9da10d49fd3b99a53ed9dfa",
+      "commits": [
+        "7b039ed2f95c9e68e4e9721c1ad44848d1d0df58",
+        "170f8c461f23a177e037468d8f8dd698c247d0a4",
+        "83191a2522160dd12a332a28ea21c3cca5145c72",
+        "de3ece2dc19ca3e017ac7ed8d6419b3dc25a8a85",
+        "d1dae8182ac4e1eea5fc07b9bad7b2b9065ea815",
+        "6e34d9dfdaf0e9e16c1a8853e3eb283e5859475e",
+        "a0f31d313e0afba7e9da10d49fd3b99a53ed9dfa"
+      ],
+      "paths": [
+        {
+          "action": "created",
+          "path": ".pose/adr/2026-12-02-instance-layout-by-purpose.md"
+        },
+        {
+          "action": "created",
+          "path": ".pose/knowledge/2026-12-02-handoff-pose-dist-architecture-and-capability-map.md"
+        },
+        {
+          "action": "created",
+          "path": ".pose/knowledge/2026-12-02-handoff-pose-instance-layout-and-migration.md"
+        },
+        {
+          "action": "created",
+          "path": ".pose/roadmaps/pose-instance-layout.md"
+        },
+        {
+          "action": "created",
+          "path": ".pose/specs/2026-12-02-pose-instance-layout-decision.md"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/indexes/delivery-integrity.json"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/indexes/generation.json"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/indexes/roadmaps.json"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/indexes/spec-graph.json"
+        }
+      ],
+      "diff_digest": "sha256:7ac87c13c7e10cccaea29518ca9cb0497831657ce0ddcaad469cce53eb85391c",
+      "material_digest": "sha256:482e8d7363555f6809cd79c78f93977f0dafb500830d335bf7001c197a970f4f",
+      "material_inputs": {
+        "names": [
+          ".pose/adr/2026-12-02-instance-layout-by-purpose.md",
+          ".pose/indexes/delivery-integrity.json",
+          ".pose/indexes/generation.json",
+          ".pose/indexes/roadmaps.json",
+          ".pose/indexes/spec-graph.json",
+          ".pose/indexes/validation-matrix.json",
+          ".pose/knowledge/2026-12-02-handoff-pose-dist-architecture-and-capability-map.md",
+          ".pose/knowledge/2026-12-02-handoff-pose-instance-layout-and-migration.md",
+          ".pose/roadmaps/pose-instance-layout.md",
+          ".pose/specs/2026-12-02-pose-instance-layout-decision.md"
         ]
       }
     },
