@@ -22,6 +22,7 @@ O corpus pose-dist tem 1.752 arquivos de bundles, 1.671 de atestações e 402 de
 Consulte a [investigação de escalabilidade](../reports/2026-11-17-spec-archive-and-input-scaling.md) para medições, limitações e inventário.
 
 ### Constraints
+Medição de 2026-12-02 (`check --strict` no pose-dist, perfil de CPU): o custo dominante não era decodificar cabeçalhos entre filtros, e sim cada operação de escopo ler e auditar os transcripts de todos os runs. Isso foi entregue à parte, por decisão do mantenedor, em `pose-review-scope-reads-its-own-transcripts` (280 s para 229 s). O que sobra deste plano: atestações e bundles, cujos nomes de arquivo não dizem o bundle, ainda são lidos por inteiro em cada operação (cerca de um quarto da CPU do check).
 Preserve os gates e os registros imutáveis existentes. Esta spec planeja funcionalidade futura; não há implementação nem aprovação de entrega implícita no draft. Submeta a [ADR proposta](../adr/2026-11-17-separate-active-spec-discovery-from-historical-artifact-resolution.md) e os contratos da spec à revisão antes do start funcional.
 
 ### Non-goals
