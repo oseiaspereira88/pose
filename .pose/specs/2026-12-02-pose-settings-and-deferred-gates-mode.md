@@ -68,6 +68,7 @@ tool for settings.
 - modified: pose-mcp/internal/cli/usage.go
 - modified: pose-mcp/internal/cli/check.go
 - modified: pose-mcp/internal/cli/policy_keys.go
+- modified: pose-mcp/internal/scaffold/distpolicy/distpolicy.go
 - modified: docs-site/docs/cli.md
 - modified: POSE.md
 - modified: locales/pt-BR/POSE.md
@@ -94,6 +95,7 @@ A project left in deferred mode accumulates unreviewed specs; the ceiling warnin
 ## 5. Decisions
 - D1: Settings live in one file with a flat `values` map keyed by dotted setting names, validated against a registry in the engine. Rationale: later specs add a setting by registering it, without a new file, struct or doctor entry.
 - D2: The specs that wait in deferred mode are the `in-progress` ones; no separate ledger. Rationale: the status of a spec already says it is not closed; a second record of the same fact could disagree with it.
+- D4: `settings.json` is never shipped in the embedded scaffold: it states one project's operating choices, and a fresh install reads every default. Rationale: the full suite found the generator would have copied this repository's deferred mode into every instance.
 - D3: This spec is implemented in the deferred-gates mode it introduces (maintainer, 2026-12-02): tests of the touched packages, gofmt and vet run; its review and closeout wait for the batch.
 
 ## 6. Validation

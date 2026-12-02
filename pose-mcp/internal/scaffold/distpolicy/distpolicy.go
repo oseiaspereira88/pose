@@ -112,6 +112,12 @@ var SelfReferentialPolicyFiles = []string{
 	// shipped at all: a new instance starts with no decision recorded (spec
 	// pose-capability-catalog).
 	"adoption-decisions.json",
+	// settings.json holds this repository's own operating settings (its
+	// gate mode, batch ceiling and machine use). Shipped verbatim it would put
+	// every new instance in this repository's deferred-gates mode, so it is
+	// not shipped at all: an instance without the file reads every default
+	// (spec pose-settings-and-deferred-gates-mode).
+	"settings.json",
 	// Agent executables, vendors, access and the local executor issuer belong
 	// to this instance. Native delegation setup discovers/configures the target
 	// instance; a build must never ship the engine project's live profiles.
