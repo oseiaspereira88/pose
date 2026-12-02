@@ -5,41 +5,102 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 cd "$ROOT/pose-mcp"
 export LC_ALL=C
 
+# Modes:
+#   all                  every package, internal/pose in its two halves (CI)
+#   other                every package but internal/pose
+#   pose-0 | pose-1      a half of internal/pose's tests
+#   rest                 every package but internal/pose and internal/cli
+#   pose-K-of-N          the K-th of N slices of internal/pose's tests
+#   cli-K-of-N           the K-th of N slices of internal/cli's tests
+#   inventory            check the two halves of internal/pose and stop
+# A slice takes every N-th test name in sorted order, starting at K; the
+# validation matrix runs the slices as separate checks, so they run at once
+# (spec pose-cli-main-takes-working-directory).
 mode="${1:-all}"
 if [ "$#" -gt 1 ]; then
   mode=invalid
 fi
+shard_package="" shard_k="" shard_n=""
 case "$mode" in
-  all|other|pose-0|pose-1|inventory) ;;
-  *) printf '%s\n' 'usage: test-engine-go.sh [all|other|pose-0|pose-1|inventory]' >&2; exit 2 ;;
+  all|other|rest|pose-0|pose-1|inventory) ;;
+  pose-*-of-*|cli-*-of-*)
+    shard_package="${mode%%-*}"
+    rest="${mode#*-}"
+    shard_k="${rest%%-of-*}"
+    shard_n="${rest##*-of-}"
+    if ! [[ "$shard_k" =~ ^[0-9]+$ && "$shard_n" =~ ^[1-9][0-9]*$ ]] || [ "$shard_k" -ge "$shard_n" ]; then
+      mode=invalid
+    fi
+    ;;
+  *) mode=invalid ;;
 esac
+if [ "$mode" = invalid ]; then
+  printf '%s\n' 'usage: test-engine-go.sh [all|other|rest|pose-0|pose-1|pose-K-of-N|cli-K-of-N|inventory]' >&2
+  exit 2
+fi
 
-run_other_packages() {
-  local heavy listed package
-  local -a other=()
-  heavy="$(go list ./internal/pose)"
+run_packages_except() {
+  local listed package skip
+  local -a kept=()
   listed="$(go list ./...)"
   while IFS= read -r package; do
-    if [ "$package" != "$heavy" ]; then
-      other+=("$package")
+    skip=no
+    for excluded in "$@"; do
+      if [ "$package" = "$(go list "$excluded")" ]; then
+        skip=yes
+      fi
+    done
+    if [ "$skip" = no ]; then
+      kept+=("$package")
     fi
   done <<< "$listed"
-  if [ "${#other[@]}" -eq 0 ] || [ "${#other[@]}" -eq "$(printf '%s\n' "$listed" | wc -l)" ]; then
+  if [ "${#kept[@]}" -eq 0 ] || [ "${#kept[@]}" -eq "$(printf '%s\n' "$listed" | wc -l)" ]; then
     printf '%s\n' 'test-engine-go: the Go package inventory did not contain the expected package split' >&2
     return 1
   fi
-  go test -timeout 10m -count=1 "${other[@]}"
+  go test -timeout 10m -count=1 "${kept[@]}"
 }
 
 list_names() {
-  go test -list "$1" ./internal/pose | sed -n -E '/^(Test|Fuzz|Example)[^[:space:]]*$/p' | sort
+  go test -list "$1" "$2" | sed -n -E '/^(Test|Fuzz|Example)[^[:space:]]*$/p' | sort
+}
+
+# slice_pattern prints the -run pattern of the K-th of N slices of package's
+# tests, after checking that Go selects exactly those names with it.
+slice_pattern() {
+  local package="$1" k="$2" n="$3" all selected test_name pattern
+  local i=0
+  local -a mine=()
+  all="$(list_names '^(Test|Fuzz|Example)' "$package")"
+  if [ -z "$all" ]; then
+    printf 'test-engine-go: %s lists no tests\n' "$package" >&2
+    return 1
+  fi
+  while IFS= read -r test_name; do
+    if [ "$((i % n))" -eq "$k" ]; then
+      mine+=("$test_name")
+    fi
+    i=$((i + 1))
+  done <<< "$all"
+  if [ "${#mine[@]}" -eq 0 ]; then
+    printf 'test-engine-go: slice %s of %s of %s is empty\n' "$k" "$n" "$package" >&2
+    return 1
+  fi
+  pattern="^($(IFS='|'; printf '%s' "${mine[*]}"))$"
+  selected="$(list_names "$pattern" "$package")"
+  if [ "$selected" != "$(printf '%s\n' "${mine[@]}" | sort)" ]; then
+    printf 'test-engine-go: Go selects other tests than slice %s of %s of %s\n' "$k" "$n" "$package" >&2
+    return 1
+  fi
+  printf '%s inventory: slice %s of %s holds %d of %d tests, fuzz targets and examples\n' "$package" "$k" "$n" "${#mine[@]}" "$i" >&2
+  printf '%s' "$pattern"
 }
 
 prepare_pose_shards() {
   local all selected0 selected1 combined test_name
   local i=0
   local -a first=() second=()
-  all="$(list_names '^(Test|Fuzz|Example)')"
+  all="$(list_names '^(Test|Fuzz|Example)' ./internal/pose)"
   while IFS= read -r test_name; do
     if [ "$((i % 2))" -eq 0 ]; then
       first+=("$test_name")
@@ -54,8 +115,8 @@ prepare_pose_shards() {
   fi
   pose_pattern_0="^($(IFS='|'; printf '%s' "${first[*]}"))$"
   pose_pattern_1="^($(IFS='|'; printf '%s' "${second[*]}"))$"
-  selected0="$(list_names "$pose_pattern_0")"
-  selected1="$(list_names "$pose_pattern_1")"
+  selected0="$(list_names "$pose_pattern_0" ./internal/pose)"
+  selected1="$(list_names "$pose_pattern_1" ./internal/pose)"
   combined="$(printf '%s\n%s\n' "$selected0" "$selected1" | sort)"
   if [ "$combined" != "$all" ]; then
     printf '%s\n' 'test-engine-go: the Go-selected shards overlap or omit a test' >&2
@@ -64,15 +125,26 @@ prepare_pose_shards() {
   printf 'internal/pose inventory: %d + %d = %d tests, fuzz targets and examples\n'     "${#first[@]}" "${#second[@]}" "$i"
 }
 
-if [ "$mode" = other ]; then
-  run_other_packages
+case "$mode" in
+  other)
+    run_packages_except ./internal/pose
+    exit 0
+    ;;
+  rest)
+    run_packages_except ./internal/pose ./internal/cli
+    exit 0
+    ;;
+esac
+if [ -n "$shard_package" ]; then
+  pattern="$(slice_pattern "./internal/$shard_package" "$shard_k" "$shard_n")"
+  go test -timeout 20m -count=1 -run "$pattern" "./internal/$shard_package"
   exit 0
 fi
 
 prepare_pose_shards
 case "$mode" in
   all)
-    run_other_packages
+    run_packages_except ./internal/pose
     go test -timeout 10m -count=1 -run "$pose_pattern_0" ./internal/pose
     go test -timeout 10m -count=1 -run "$pose_pattern_1" ./internal/pose
     ;;

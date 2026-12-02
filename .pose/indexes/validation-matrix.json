@@ -349,7 +349,71 @@
         {
           "name": "test",
           "program": "bash",
-          "args": ["../scripts/test-engine-go.sh"],
+          "args": ["../scripts/test-engine-go.sh", "rest"],
+          "severity": "required",
+          "evidenceClass": "unit",
+          "timeoutSeconds": 1800
+        },
+        {
+          "name": "test-cli-0",
+          "program": "bash",
+          "args": ["../scripts/test-engine-go.sh", "cli-0-of-4"],
+          "severity": "required",
+          "evidenceClass": "unit",
+          "timeoutSeconds": 1800
+        },
+        {
+          "name": "test-cli-1",
+          "program": "bash",
+          "args": ["../scripts/test-engine-go.sh", "cli-1-of-4"],
+          "severity": "required",
+          "evidenceClass": "unit",
+          "timeoutSeconds": 1800
+        },
+        {
+          "name": "test-cli-2",
+          "program": "bash",
+          "args": ["../scripts/test-engine-go.sh", "cli-2-of-4"],
+          "severity": "required",
+          "evidenceClass": "unit",
+          "timeoutSeconds": 1800
+        },
+        {
+          "name": "test-cli-3",
+          "program": "bash",
+          "args": ["../scripts/test-engine-go.sh", "cli-3-of-4"],
+          "severity": "required",
+          "evidenceClass": "unit",
+          "timeoutSeconds": 1800
+        },
+        {
+          "name": "test-pose-0",
+          "program": "bash",
+          "args": ["../scripts/test-engine-go.sh", "pose-0-of-4"],
+          "severity": "required",
+          "evidenceClass": "unit",
+          "timeoutSeconds": 1800
+        },
+        {
+          "name": "test-pose-1",
+          "program": "bash",
+          "args": ["../scripts/test-engine-go.sh", "pose-1-of-4"],
+          "severity": "required",
+          "evidenceClass": "unit",
+          "timeoutSeconds": 1800
+        },
+        {
+          "name": "test-pose-2",
+          "program": "bash",
+          "args": ["../scripts/test-engine-go.sh", "pose-2-of-4"],
+          "severity": "required",
+          "evidenceClass": "unit",
+          "timeoutSeconds": 1800
+        },
+        {
+          "name": "test-pose-3",
+          "program": "bash",
+          "args": ["../scripts/test-engine-go.sh", "pose-3-of-4"],
           "severity": "required",
           "evidenceClass": "unit",
           "timeoutSeconds": 1800
