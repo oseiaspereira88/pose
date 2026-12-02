@@ -778,7 +778,7 @@ func cmdReleaseBackfill(root string, args []string, stdout, stderr io.Writer) in
 
 func appendReleasePolicyChecks(checker *nativeChecker) {
 	hasPolicy := false
-	for _, rel := range []string{".pose/policy/release.json", ".pose/release-policy.json"} {
+	for _, rel := range []string{posemodel.InstanceRel(checker.root, "policy/release.json"), posemodel.InstanceRel(checker.root, "release-policy.json")} {
 		absent, absentErr := posemodel.ProvenAbsentIn(checker.fsys(), filepath.Join(checker.root, filepath.FromSlash(rel)))
 		if absentErr != nil {
 			// A policy that is there as a link whose target was lost is a policy that was lost.

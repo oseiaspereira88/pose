@@ -103,8 +103,8 @@ func FederatedProjectTrustForIn(files Files, root, projectID string) (FederatedP
 	if !isGitRevision(revision) {
 		return FederatedProjectTrust{}, fmt.Errorf("pose: federated-project-revision-unavailable")
 	}
-	contractFiles := []string{".pose/schema-version", ".pose/indexes/validation-matrix.json"}
-	policyFiles := []string{".pose/policy/artifacts.json", ".pose/policy/delivery.json", ".pose/policy/review.json"}
+	contractFiles := []string{InstanceRel(root, "schema-version"), InstanceRel(root, "indexes/validation-matrix.json")}
+	policyFiles := []string{InstanceRel(root, "policy/artifacts.json"), InstanceRel(root, "policy/delivery.json"), InstanceRel(root, "policy/review.json")}
 	contracts, err := committedFederatedInputs(files, root, contractFiles)
 	if err != nil {
 		return FederatedProjectTrust{}, err
@@ -123,7 +123,7 @@ func FederatedProjectTrustFor(root, projectID string) (FederatedProjectTrust, er
 }
 
 func LoadFederatedRoadmapPolicyIn(files Files, root string) (FederatedRoadmapPolicy, string, error) {
-	rel := ".pose/policy/federation.json"
+	rel := InstanceRel(root, "policy/federation.json")
 	if err := ValidateArtifactPathIn(files, root, rel, false); err != nil {
 		return FederatedRoadmapPolicy{}, "", fmt.Errorf("pose: invalid-federation-policy-path")
 	}

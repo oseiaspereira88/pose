@@ -23,7 +23,7 @@ func (s Store) ForeignFragmentClaims(fragments []ReleaseFragment) ([]string, err
 	}
 	owners := map[string]string{}
 	for _, f := range fragments {
-		owners[path.Join(".pose/changelogs/unreleased", path.Base(f.Path))] = f.Spec
+		owners[path.Join(InstanceRel(s.Root, "changelogs/unreleased"), path.Base(f.Path))] = f.Spec
 	}
 	specs, err := s.ListSpecs("", "")
 	if err != nil {

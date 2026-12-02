@@ -152,7 +152,7 @@ func (s Store) parseReviewPolicyAt(revision string) (ReviewPolicy, error) {
 	if err := reviewBaselineRevision(revision); err != nil {
 		return ReviewPolicy{}, err
 	}
-	raw, err := gitShowBounded(s.Root, revision, ".pose/policy/review.json", reviewBaselineMaxBytes)
+	raw, err := gitShowBounded(s.Root, revision, InstanceRel(s.Root, "policy/review.json"), reviewBaselineMaxBytes)
 	if err != nil {
 		return ReviewPolicy{}, fmt.Errorf("pose: reading review policy at %s: %w", revision, err)
 	}
@@ -167,7 +167,7 @@ func (s Store) parseReviewProfileAt(revision, ref string) (ReviewProfile, error)
 	if len(parts) != 2 || ValidateSlug(parts[0]) != nil {
 		return ReviewProfile{}, fmt.Errorf("pose: invalid review profile ref %q", ref)
 	}
-	raw, err := gitShowBounded(s.Root, revision, ".pose/review-profiles/"+parts[0]+".json", reviewBaselineMaxBytes)
+	raw, err := gitShowBounded(s.Root, revision, InstanceRel(s.Root, "review-profiles/")+parts[0]+".json", reviewBaselineMaxBytes)
 	if err != nil {
 		return ReviewProfile{}, fmt.Errorf("pose: reading review profile %q at %s: %w", ref, revision, err)
 	}

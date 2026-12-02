@@ -140,6 +140,18 @@ O que não está nos requisitos abaixo.
 - modified: pose-mcp/internal/pose/state.go
 - modified: pose-mcp/internal/pose/techdebt.go
 - modified: pose-mcp/internal/pose/test_catalog.go
+- created: pose-mcp/internal/pose/review_subject_classes.go
+- modified: pose-mcp/internal/cli/closeout_plan.go
+- modified: pose-mcp/internal/cli/delegate_wait.go
+- modified: pose-mcp/internal/pose/delegated_review_adoption.go
+- modified: pose-mcp/internal/pose/git_snapshot_integrity.go
+- modified: pose-mcp/internal/pose/pointers.go
+- modified: pose-mcp/internal/pose/release_claimed_fragments.go
+- modified: pose-mcp/internal/pose/release_manifest_integrity.go
+- modified: pose-mcp/internal/pose/remediation_lineage.go
+- modified: pose-mcp/internal/pose/review_operation_view.go
+- modified: pose-mcp/internal/pose/review_policy_baseline.go
+- modified: pose-mcp/internal/pose/review_run_provenance.go
 
 ### Delivery targets
 - capability:instance-path-resolver module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/pose/instance_layout.go
@@ -167,6 +179,7 @@ Testes do mapeamento por versão e da recusa; a trava de literais; a suíte comp
 - R4 [satisfied] check:test
 
 ### Execution log
+- 2026-12-02 (segunda etapa): o classificador de caminhos do sujeito de revisão foi para `review_subject_classes.go` e passou a classificar o layout 2 mapeando-o de volta ao layout 1 (`LayoutV1Path`); 77 literais de string dentro de funções com a raiz à mão viraram `InstanceRel`. A suíte pegou uma conversão que normalizava `"starts/."` para `"starts"` (a trava de início deixou de ser reconhecida como gerada); corrigida, e `InstanceRel` passou a preservar a barra final de prefixos. Trava: 352 para 199 literais.
 - 2026-12-02: ~517 referências a `.pose/` em ~150 arquivos de produção (603 ocorrências na contagem da trava). A conversão mecânica trocou 244 chamadas `filepath.Join(..., ".pose", ...)` em 94 arquivos; a suíte completa passou sem falhas. Restam os literais de string (`".pose/..."`) e os `Join` relativos, convertidos nas próximas etapas com a trava. A revisão e o fechamento aguardam o lote.
 
 ## 7. Final Report

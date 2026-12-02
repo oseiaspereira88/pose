@@ -116,9 +116,9 @@ func pendingSourceUsed(files Files, root, producer string) bool {
 		policy, err := LoadReleasePolicyIn(files, root)
 		return err == nil && policy.AdoptedAt != "" || any(".pose/releases/*")
 	case "docs-review":
-		return exists(".pose/docs.json")
+		return exists(InstanceRel(root, "docs.json"))
 	case "capability-trigger":
-		return exists(".pose/capabilities/assessment.md")
+		return exists(InstanceRel(root, "capabilities/assessment.md"))
 	case "findings":
 		return any(".pose/reviews/*.md") || any(".pose/investigations/*")
 	}

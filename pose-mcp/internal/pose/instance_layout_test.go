@@ -64,7 +64,7 @@ func TestPosePathLiteralsOnlyShrink(t *testing.T) {
 				}
 				return nil
 			}
-			if !strings.HasSuffix(rel, ".go") || strings.HasSuffix(rel, "_test.go") || rel == "internal/pose/instance_layout.go" || rel == "internal/pose/layout_migration.go" {
+			if !strings.HasSuffix(rel, ".go") || strings.HasSuffix(rel, "_test.go") || rel == "internal/pose/instance_layout.go" || rel == "internal/pose/layout_migration.go" || rel == "internal/pose/review_subject_classes.go" {
 				return nil
 			}
 			raw, _ := os.ReadFile(p)
@@ -127,5 +127,24 @@ func TestTheInstanceCacheIsUntracked(t *testing.T) {
 	}
 	if _, err := EnsureInstanceCache(root); err != nil {
 		t.Fatalf("a second call failed: %v", err)
+	}
+}
+
+func TestLayoutV1PathMapsBack(t *testing.T) {
+	for v2, v1 := range map[string]string{
+		".pose/evidence/review-runs/rrn-1.json":   ".pose/review-runs/rrn-1.json",
+		".pose/governance/validation-matrix.json": ".pose/indexes/validation-matrix.json",
+		".pose/index/spec-graph.json":             ".pose/indexes/spec-graph.json",
+		".pose/cache/index-generations/g":         ".pose/indexes/generations/g",
+		".pose/project/specs/a.md":                ".pose/specs/a.md",
+		".pose/specs/a.md":                        ".pose/specs/a.md",
+		"pose-mcp/x.go":                           "pose-mcp/x.go",
+	} {
+		if got := LayoutV1Path(v2); got != v1 {
+			t.Fatalf("%s maps back to %s, want %s", v2, got, v1)
+		}
+		if ReviewSubjectPathClass(v2) != ReviewSubjectPathClass(v1) {
+			t.Fatalf("%s and %s classify differently", v2, v1)
+		}
 	}
 }

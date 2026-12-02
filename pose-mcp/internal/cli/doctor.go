@@ -541,7 +541,7 @@ func runDoctorDiagnostics(locale cliLocale) (root string, findings []doctorFindi
 		if len(retired) > 0 {
 			hints := make([]string, 0, len(retired))
 			for _, path := range retired {
-				if rest, ok := strings.CutPrefix(path, ".pose/rules/"); ok {
+				if rest, ok := strings.CutPrefix(path, posemodel.InstanceRel(root, "rules/")); ok {
 					if slug, ok := strings.CutSuffix(rest, ".md"); ok {
 						hints = append(hints, fmt.Sprintf("%s -> pose extension install pose-rule-%s", path, slug))
 						continue

@@ -170,7 +170,7 @@ func (d PolicyDocs) publishDelegationActivationReading(store Store, review []byt
 	if err := store.ValidateDelegatedReviewActivation(policy, d); err != nil {
 		return err
 	}
-	target := filepath.Join(store.Root, ".pose/policy/review.json")
+	target := filepath.Join(store.Root, InstanceRel(store.Root, "policy/review.json"))
 	var unsynced error
 	if err := store.fsys().Publish(target, review, 0o644, PublishAuthoritative, d.reviewRead); err != nil {
 		if !errors.Is(err, ErrPublishUnsynced) {
@@ -211,7 +211,7 @@ func (d PolicyDocs) publishDelegationActivationReading(store Store, review []byt
 // is a preflight check; arbitrary external filesystem replacement is outside
 // the cooperative-writer guarantee and is detected again at activation.
 func ValidateDelegationPaths(root string) error {
-	for _, rel := range []string{".pose", ".pose/policy", ".pose/project.json", ".pose/policy/review.json", ".pose/policy/delegation.json", ".pose/policy/reviewers.json"} {
+	for _, rel := range []string{".pose", InstanceRel(root, "policy"), InstanceRel(root, "project.json"), InstanceRel(root, "policy/review.json"), InstanceRel(root, "policy/delegation.json"), InstanceRel(root, "policy/reviewers.json")} {
 		info, err := os.Lstat(filepath.Join(root, rel))
 		if os.IsNotExist(err) {
 			continue

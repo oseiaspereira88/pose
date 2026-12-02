@@ -172,13 +172,13 @@ func resolvePublicVersionProvenance(root, source, candidate string) publicVersio
 		if release.Version == tag {
 			out.CandidateState = release.State
 			out.PreparedVersion = strings.TrimPrefix(release.Version, "v")
-			out.PreparedSource = ".pose/releases/" + release.Version + "/manifest.json"
+			out.PreparedSource = posemodel.InstanceRel(root, "releases/") + release.Version + "/manifest.json"
 		}
 		// Releases are sorted newest first; the first with retained
 		// publication evidence is the latest proven publication.
 		if out.PublishedVersion == "" && (release.State == "published" || release.State == "verified") && release.Sound() {
 			out.PublishedVersion = strings.TrimPrefix(release.Version, "v")
-			out.PublishedSource = ".pose/releases/" + release.Version + "/events.jsonl"
+			out.PublishedSource = posemodel.InstanceRel(root, "releases/") + release.Version + "/events.jsonl"
 			out.PublishedVersionState = release.State
 		}
 	}

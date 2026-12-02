@@ -474,7 +474,7 @@ func applyClosePlanGuarded(root string, store posemodel.Store, ref, mode, digest
 			if code := cmdIndexIn(store.FS, root, nil, &buffer, &buffer); code != 0 {
 				stepErr = fmt.Errorf("index exited %d: %s", code, lastLine(buffer.String()))
 			}
-			next.ID, stepRef = posemodel.CloseoutStepIndex, ".pose/indexes"
+			next.ID, stepRef = posemodel.CloseoutStepIndex, posemodel.InstanceRel(root, "indexes")
 		case posemodel.CloseoutStepSeal:
 			var bundle posemodel.ReviewBundle
 			bundle, stepErr = store.SealReviewBundle(ref, time.Now())

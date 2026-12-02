@@ -48,7 +48,7 @@ func closeoutVerdictContext(root string) string {
 			f.Close()
 		}
 	}
-	for _, rel := range []string{".pose/policy/review.json", ".pose/indexes/generation.json"} {
+	for _, rel := range []string{pose.InstanceRel(root, "policy/review.json"), pose.InstanceRel(root, "indexes/generation.json")} {
 		raw, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(rel)))
 		h.Write([]byte(rel + "\x00"))
 		if err == nil {

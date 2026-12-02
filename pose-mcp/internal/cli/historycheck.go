@@ -48,7 +48,7 @@ func cmdHistoryCheck(args []string, stdout, stderr io.Writer) int {
 	historyDir := posemodel.InstancePath(root, "reports/history")
 	ledgerOnly := false
 	if fi, statErr := os.Stat(historyDir); os.IsNotExist(statErr) {
-		for _, rel := range []string{".pose/review-runs", ".pose/review-attempts", ".pose/review-run-ledger"} {
+		for _, rel := range []string{posemodel.InstanceRel(root, "review-runs"), posemodel.InstanceRel(root, "review-attempts"), posemodel.InstanceRel(root, "review-run-ledger")} {
 			if _, err := os.Lstat(filepath.Join(root, rel)); err == nil {
 				ledgerOnly = true
 				break

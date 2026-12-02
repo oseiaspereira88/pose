@@ -68,7 +68,7 @@ func LoadArchivedFragmentsIn(files Files, root string) []ArchivedFragment {
 		if err != nil {
 			continue
 		}
-		manifestPath := ".pose/releases/" + entry.Name() + "/manifest.json"
+		manifestPath := InstanceRel(root, "releases/") + entry.Name() + "/manifest.json"
 		manifestRaw, err := files.ReadFile(filepath.Join(root, filepath.FromSlash(manifestPath)))
 		if err != nil {
 			continue
@@ -102,7 +102,7 @@ func LoadArchivedFragmentsIn(files Files, root string) []ArchivedFragment {
 			if _, err := validateArtifactPathSyntax(fragment.Path); err != nil {
 				continue
 			}
-			at := ".pose/changelogs/" + entry.Name() + "/" + fragment.Path
+			at := InstanceRel(root, "changelogs/") + entry.Name() + "/" + fragment.Path
 			raw, err := files.ReadFile(filepath.Join(root, filepath.FromSlash(at)))
 			// The digest proves the bytes; the spec they say they belong to must be the one the
 			// manifest attributes them to, or a manifest could hand one spec's fragment to another.

@@ -270,7 +270,7 @@ func (s Store) DeriveSpecFacts(slug string) (SpecFacts, error) {
 	if err != nil {
 		return SpecFacts{}, err
 	}
-	facts := SpecFacts{Spec: slug, Source: ".pose/indexes/delivery-integrity.json", Paths: []ObservedPath{}, Checks: []SpecFactCheck{}, Candidates: []SpecFactCheck{}}
+	facts := SpecFacts{Spec: slug, Source: InstanceRel(s.Root, "indexes/delivery-integrity.json"), Paths: []ObservedPath{}, Checks: []SpecFactCheck{}, Candidates: []SpecFactCheck{}}
 	facts.Freshness = s.specFactsFreshness()
 	seen := map[string]bool{}
 	commits := map[string]bool{}

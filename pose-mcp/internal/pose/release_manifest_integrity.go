@@ -559,7 +559,7 @@ func gitTreeNames(root, commit, dir string) (names []string, exists bool, err er
 // releasePolicyAt reads the release policy the tagged tree held: the policy the cut was made
 // under, not the one the project has today.
 func releasePolicyAt(root, commit string) (ReleasePolicy, string, error) {
-	for _, rel := range []string{".pose/policy/release.json", ".pose/release-policy.json"} {
+	for _, rel := range []string{InstanceRel(root, "policy/release.json"), InstanceRel(root, "release-policy.json")} {
 		raw, err := gitBlobAt(root, commit, rel)
 		if errors.Is(err, os.ErrNotExist) {
 			continue
@@ -657,7 +657,7 @@ func readReleaseSnapshotAtCommitUncached(root, tag, commit string, annotated boo
 		return ReleaseSnapshot{Tag: tag}, fmt.Errorf("pose: release tag %s has no captured commit", tag)
 	}
 	snap := ReleaseSnapshot{Tag: tag, Commit: commit, Annotated: annotated}
-	manifestPath := ".pose/releases/" + tag + "/manifest.json"
+	manifestPath := InstanceRel(root, "releases/") + tag + "/manifest.json"
 	raw, err := gitBlobAt(root, commit, manifestPath)
 	if errors.Is(err, os.ErrNotExist) {
 		return snap, fmt.Errorf("%w: %s has no %s at %s", ErrReleaseSnapshotMissing, tag, manifestPath, commit[:12])
@@ -710,7 +710,7 @@ func readReleaseSnapshotAtCommitUncached(root, tag, commit string, annotated boo
 		if clErr == nil && !changelog.ValidCategories()[f.Category] {
 			gap("fragment %s has category %q, which the changelog policy of the tagged tree does not accept", f.Spec, f.Category)
 		}
-		blob, ferr := gitBlobAt(root, commit, ".pose/changelogs/"+tag+"/"+f.Path)
+		blob, ferr := gitBlobAt(root, commit, InstanceRel(root, "changelogs/")+tag+"/"+f.Path)
 		switch {
 		case errors.Is(ferr, os.ErrNotExist):
 			gap("fragment %s is missing from the tagged tree", f.Spec)
@@ -739,7 +739,7 @@ func readReleaseSnapshotAtCommitUncached(root, tag, commit string, annotated boo
 			gap("fragment %s differs from the manifest in its body", f.Spec)
 		}
 	}
-	names, exists, lerr := gitTreeNames(root, commit, ".pose/changelogs/"+tag)
+	names, exists, lerr := gitTreeNames(root, commit, InstanceRel(root, "changelogs/")+tag)
 	switch {
 	case lerr != nil:
 		gap("the fragments of the tagged tree could not be listed: %v", lerr)
@@ -755,7 +755,7 @@ func readReleaseSnapshotAtCommitUncached(root, tag, commit string, annotated boo
 	}
 	// Notes: the blob is the rendering of the frozen fragments under the changelog policy of the
 	// cut, not whatever text its digest was recomputed for.
-	notes, err := gitBlobAt(root, commit, ".pose/changelogs/"+tag+".md")
+	notes, err := gitBlobAt(root, commit, InstanceRel(root, "changelogs/")+tag+".md")
 	switch {
 	case errors.Is(err, os.ErrNotExist):
 		gap("canonical notes are missing from the tagged tree")
@@ -781,7 +781,7 @@ func readReleaseSnapshotAtCommitUncached(root, tag, commit string, annotated boo
 }
 
 func changelogPolicyAt(root, commit string) (ChangelogPolicy, error) {
-	raw, err := gitBlobAt(root, commit, ".pose/policy/changelog.json")
+	raw, err := gitBlobAt(root, commit, InstanceRel(root, "policy/changelog.json"))
 	switch {
 	case errors.Is(err, os.ErrNotExist):
 		return ChangelogPolicy{SchemaVersion: 1, Categories: DefaultChangelogCategories()}, nil

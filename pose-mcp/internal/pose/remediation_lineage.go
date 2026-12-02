@@ -156,7 +156,7 @@ func (s Store) ValidateRemediationLineage(spec Spec) error {
 // it reads any linked spec. Fail closed on nonregular/oversized files and bound
 // the scan. GetSpec remains the single layout and slug resolver.
 func (s Store) confineRemediationSpecs() error {
-	dir, err := ensureReviewArtifactDirIn(s.fsys(), s.Root, ".pose/specs", false)
+	dir, err := ensureReviewArtifactDirIn(s.fsys(), s.Root, InstanceRel(s.Root, "specs"), false)
 	if err != nil {
 		return lineageError("path", "spec registry is unavailable or unconfined")
 	}

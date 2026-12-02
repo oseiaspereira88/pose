@@ -929,8 +929,8 @@ func (w provenanceStdinWriter) Write(p []byte) (int, error) {
 }
 
 func (s Store) runProvenanceProjectBinding(project string) error {
-	if _, err := s.fsys().Lstat(filepath.Join(s.Root, ".pose/project.json")); !os.IsNotExist(err) {
-		if _, err := dispatchRegularInputPath(s.Root, ".pose/project.json"); err != nil {
+	if _, err := s.fsys().Lstat(filepath.Join(s.Root, InstanceRel(s.Root, "project.json"))); !os.IsNotExist(err) {
+		if _, err := dispatchRegularInputPath(s.Root, InstanceRel(s.Root, "project.json")); err != nil {
 			return err
 		}
 	}

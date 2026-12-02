@@ -111,7 +111,7 @@ func dispatchDiskSnapshot(root string, committedGitlinks ...int64) (map[string]s
 		// The per-root authority lock is runtime coordination state, not a
 		// project input. Ignore only the exact regular file: a linked or special
 		// replacement remains visible to the snapshot and fails closed.
-		if filepath.ToSlash(rel) == ".pose/transfers/.authority-transfer.lock" && info.Mode().IsRegular() {
+		if filepath.ToSlash(rel) == InstanceRel(root, "transfers/.authority-transfer.lock") && info.Mode().IsRegular() {
 			return nil
 		}
 		if len(entries) >= 100000 {

@@ -362,7 +362,7 @@ wait:
 		}
 		return delegateFail(stdout, stderr, f.jsonOut, purpose, 1, errors.New(tr("the detached run ended without handing back its attempt (an attempt it reserved is listed by pose delegate ls); its log ("+rel+") ends with:\n", "o run destacado terminou sem devolver a tentativa (uma tentativa que ele reservou aparece em pose delegate ls); o log ("+rel+") termina com:\n")+strings.TrimSpace(string(tail))))
 	}
-	records := ".pose/review-runs/"
+	records := posemodel.InstanceRel(root, "review-runs/")
 	if strings.HasPrefix(attempt, "tat-") {
 		// A task keeps its record apart from review runs (R1).
 		recorded := detachedTaskRecorded(pinned, attempt, f)
@@ -373,7 +373,7 @@ wait:
 	}
 	if f.jsonOut {
 		writeDelegateJSON(stdout, map[string]any{"schema": delegateDetachSchema, "attempt": attempt, "supervisor_pid": pid, "log": rel,
-			"marker": ".pose/review-private/active/" + attempt + ".json", "records": records})
+			"marker": posemodel.InstanceRel(root, "review-private/active/") + attempt + ".json", "records": records})
 		return 0
 	}
 	out := render(stdout, stderr)

@@ -196,7 +196,7 @@ func buildIndexGenerationIn(store posepkg.Store) (indexGenerationBuild, error) {
 			packages = append(packages, module)
 		}
 	}
-	repo := map[string]any{"root": ".", "apps": apps, "services": services, "packages": packages, "manifests": manifests, "dockerfiles": dockers, "helmCharts": charts, "readmes": readmes, "moduleMetadata": map[string]any{"schemaVersion": 1, "source": ".pose/indexes/module-metadata.json"}}
+	repo := map[string]any{"root": ".", "apps": apps, "services": services, "packages": packages, "manifests": manifests, "dockerfiles": dockers, "helmCharts": charts, "readmes": readmes, "moduleMetadata": map[string]any{"schemaVersion": 1, "source": posepkg.InstanceRel(store.Root, "indexes/module-metadata.json")}}
 
 	material, err := posepkg.BuildIndexFederatedMaterialIn(store)
 	if err != nil {

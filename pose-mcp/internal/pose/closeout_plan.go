@@ -322,7 +322,7 @@ func (s Store) ungeneratedChanges(slug, head string) ([]string, error) {
 	seen := map[string]bool{}
 	for _, path := range paths {
 		// The lifecycle owner file is operational state of this exact spec.
-		if path == ".pose/starts/."+slug+".lock" {
+		if path == InstanceRel(s.Root, "starts/")+"."+slug+".lock" {
 			continue
 		}
 		if IsPublisherStaging(path) {
@@ -333,10 +333,10 @@ func (s Store) ungeneratedChanges(slug, head string) ([]string, error) {
 			_, err := dispatchRegularInputPath(s.Root, path)
 			generated = err == nil
 		}
-		if generated && strings.HasPrefix(path, ".pose/indexes/generations/") {
+		if generated && strings.HasPrefix(path, InstanceRel(s.Root, "indexes/generations/")) {
 			view := s.ReadIndexGeneration()
 			generated = false
-			if view.Status == IndexGenerationCurrent && strings.HasPrefix(path, ".pose/indexes/generations/"+view.Descriptor.GenerationID+"/") {
+			if view.Status == IndexGenerationCurrent && strings.HasPrefix(path, InstanceRel(s.Root, "indexes/generations/")+view.Descriptor.GenerationID+"/") {
 				name := filepath.Base(path)
 				if file, found := view.Descriptor.file(name); found {
 					raw, readErr := s.fsys().ReadFile(filepath.Join(s.Root, filepath.FromSlash(path)))

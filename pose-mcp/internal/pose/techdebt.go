@@ -223,7 +223,7 @@ func (s Store) debtCoverageDocumentsRead() ([]debtCoverageDocument, []SourceLoss
 			}
 		}
 	} else if !errors.Is(err, os.ErrNotExist) {
-		lose(".pose/specs", LossReadError, err.Error())
+		lose(InstanceRel(s.Root, "specs"), LossReadError, err.Error())
 	}
 	// Specs the listing cannot see at all (a file it could not read) are still backlog.
 	for _, loss := range ReadSpecFollowups(s.Root).Coverage.Losses {
@@ -244,7 +244,7 @@ func (s Store) debtCoverageDocumentsRead() ([]debtCoverageDocument, []SourceLoss
 			}
 		}
 	} else if !errors.Is(err, os.ErrNotExist) {
-		lose(".pose/roadmaps", LossReadError, err.Error())
+		lose(InstanceRel(s.Root, "roadmaps"), LossReadError, err.Error())
 	}
 	// Roadmaps the listing cannot see are still backlog: a link to nowhere or a file
 	// that cannot be opened is listed by the directory and absent from ListRoadmaps.
@@ -256,21 +256,21 @@ func (s Store) debtCoverageDocumentsRead() ([]debtCoverageDocument, []SourceLoss
 			}
 			full := filepath.Join(InstancePath(s.Root, "roadmaps"), name)
 			if _, statErr := os.Stat(full); statErr != nil {
-				lose(".pose/roadmaps/"+name, LossReadError, statErr.Error())
+				lose(InstanceRel(s.Root, "roadmaps/")+name, LossReadError, statErr.Error())
 			} else if f, openErr := os.Open(full); openErr != nil {
-				lose(".pose/roadmaps/"+name, LossReadError, openErr.Error())
+				lose(InstanceRel(s.Root, "roadmaps/")+name, LossReadError, openErr.Error())
 			} else {
 				f.Close()
 			}
 		}
 	} else if _, lerr := os.Lstat(InstancePath(s.Root, "roadmaps")); !errors.Is(dirErr, os.ErrNotExist) || lerr == nil {
-		lose(".pose/roadmaps", LossReadError, dirErr.Error())
+		lose(InstanceRel(s.Root, "roadmaps"), LossReadError, dirErr.Error())
 	}
 	statePath := InstancePath(s.Root, "state/project-state.md")
 	if state, err := s.ProjectState(context.Background(), "Follow-ups"); err != nil {
 		if _, lerr := os.Lstat(statePath); lerr == nil || !errors.Is(lerr, os.ErrNotExist) {
 			// Present, or not provably absent (an unreadable parent says nothing).
-			lose(".pose/state/project-state.md", LossReadError, err.Error())
+			lose(InstanceRel(s.Root, "state/project-state.md"), LossReadError, err.Error())
 		}
 	} else if err == nil {
 		for _, section := range state.Sections {

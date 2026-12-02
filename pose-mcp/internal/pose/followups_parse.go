@@ -139,7 +139,7 @@ func ReadSpecFollowupsIn(fsys Files, root string) SpecFollowupRead {
 		// Absent is only absent when nothing is there: a link to nowhere reads as
 		// "does not exist" and is a lost directory.
 		if _, lerr := fsys.Lstat(specsDir); !errors.Is(err, os.ErrNotExist) || lerr == nil {
-			coverage.Add(SourceLoss{Producer: "followups", Artifact: ".pose/specs", Kind: LossReadError, Detail: err.Error()})
+			coverage.Add(SourceLoss{Producer: "followups", Artifact: InstanceRel(root, "specs"), Kind: LossReadError, Detail: err.Error()})
 		}
 		coverage.Normalize()
 		return SpecFollowupRead{Items: entries, Coverage: coverage}

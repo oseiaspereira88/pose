@@ -121,11 +121,16 @@ func CheckInstanceLayoutVersion(root string) error {
 // InstanceRel returns the project-relative path of a layout-1 artifact path
 // under .pose/ in root's layout, with forward slashes.
 func InstanceRel(root, v1 string) string {
+	// A trailing slash names a directory prefix and is kept.
+	slash := ""
+	if strings.HasSuffix(v1, "/") {
+		slash = "/"
+	}
 	v1 = strings.TrimPrefix(path.Clean(filepath.ToSlash(v1)), ".pose/")
 	if InstanceLayoutVersion(root) < LayoutVersion2 {
-		return ".pose/" + v1
+		return ".pose/" + v1 + slash
 	}
-	return ".pose/" + mapLayoutV2(v1)
+	return ".pose/" + mapLayoutV2(v1) + slash
 }
 
 // InstancePath is InstanceRel joined to root.
@@ -162,4 +167,27 @@ func EnsureInstanceCache(root string) (string, error) {
 		}
 	}
 	return dir, nil
+}
+
+// LayoutV1Path maps a project-relative layout-2 path back to the layout-1
+// path it came from; any other path is returned as it is. Tables that name
+// layout-1 paths (the review-subject classes) classify both layouts with it.
+func LayoutV1Path(p string) string {
+	if !strings.HasPrefix(p, ".pose/") {
+		return p
+	}
+	rest := strings.TrimPrefix(p, ".pose/")
+	bestFrom, bestTo := "", ""
+	for from, to := range layoutV2Map {
+		if from == to {
+			continue
+		}
+		if (rest == to || strings.HasPrefix(rest, to+"/")) && len(to) > len(bestTo) {
+			bestFrom, bestTo = from, to
+		}
+	}
+	if bestTo == "" {
+		return p
+	}
+	return ".pose/" + bestFrom + strings.TrimPrefix(rest, bestTo)
 }

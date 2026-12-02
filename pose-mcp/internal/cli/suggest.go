@@ -471,7 +471,7 @@ func suggestRuleStatuses(root string, rules []string, operationFiles ...posepkg.
 		state, stateErr := ruleFileState(root, file, files)
 		switch {
 		case state == ruleFileReadable:
-			st.Availability, st.Path = ruleInstalled, ".pose/rules/"+file
+			st.Availability, st.Path = ruleInstalled, posepkg.InstanceRel(root, "rules/")+file
 		case state == ruleFileUnreadable:
 			st.Availability, st.Detail = ruleUnreadable, stateErr.Error()
 		case byFile[file] != "":

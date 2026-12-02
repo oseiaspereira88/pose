@@ -1242,7 +1242,7 @@ func (s Store) ReadReviewAttempts(scope string) (ReviewAttemptsRead, error) {
 	if os.IsNotExist(err) {
 		if _, lerr := s.fsys().Lstat(dir); lerr == nil {
 			// A link to nowhere reads as "does not exist": the history is there and lost.
-			coverage.Add(SourceLoss{Producer: "review-attempts", Artifact: ".pose/reviews", Kind: LossReadError, Detail: err.Error()})
+			coverage.Add(SourceLoss{Producer: "review-attempts", Artifact: InstanceRel(s.Root, "reviews"), Kind: LossReadError, Detail: err.Error()})
 			coverage.Normalize()
 		}
 		return ReviewAttemptsRead{Attempts: []ReviewAttempt{}, Coverage: coverage}, nil
@@ -2640,7 +2640,7 @@ func validateReviewEvidenceRef(files Files, root, ref string) error {
 	if !filepath.IsLocal(rel) {
 		return fmt.Errorf("review evidence path escapes project root: %q", ref)
 	}
-	if !strings.HasPrefix(filepath.ToSlash(rel), ".pose/reports/") {
+	if !strings.HasPrefix(filepath.ToSlash(rel), InstanceRel(root, "reports/")) {
 		rel = filepath.Join(".pose", "reports", rel)
 	}
 	path := filepath.Join(root, rel)

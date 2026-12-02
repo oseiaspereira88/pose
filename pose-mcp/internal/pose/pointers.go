@@ -34,12 +34,12 @@ func (s Store) ResolvePointer(ref string) (ok bool, reason string) {
 		}
 		return true, ""
 	case "report":
-		if !localArtifactExists(s.fsys(), s.Root, ".pose/reports", value) {
+		if !localArtifactExists(s.fsys(), s.Root, InstanceRel(s.Root, "reports"), value) {
 			return false, fmt.Sprintf("report %q not found in .pose/reports", value)
 		}
 		return true, ""
 	case "adr":
-		if !localArtifactExists(s.fsys(), s.Root, ".pose/adr", value) {
+		if !localArtifactExists(s.fsys(), s.Root, InstanceRel(s.Root, "adr"), value) {
 			return false, fmt.Sprintf("adr %q not found in .pose/adr", value)
 		}
 		return true, ""

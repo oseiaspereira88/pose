@@ -430,7 +430,7 @@ func (checker *nativeChecker) checkReviewCloseout() {
 }
 
 func (checker *nativeChecker) checkRequiredStructure() {
-	required := []string{"AGENTS.md", "POSE.md", ".pose", ".pose/workflows", ".pose/templates", ".pose/rules", ".pose/workflows/feature.md", ".pose/workflows/review.md", ".pose/workflows/bugfix.md", ".pose/templates/spec.md"}
+	required := []string{"AGENTS.md", "POSE.md", ".pose", pose.InstanceRel(checker.root, "workflows"), pose.InstanceRel(checker.root, "templates"), pose.InstanceRel(checker.root, "rules"), pose.InstanceRel(checker.root, "workflows/feature.md"), pose.InstanceRel(checker.root, "workflows/review.md"), pose.InstanceRel(checker.root, "workflows/bugfix.md"), pose.InstanceRel(checker.root, "templates/spec.md")}
 	for _, rel := range required {
 		if _, err := checker.fsys().Stat(filepath.Join(checker.root, filepath.FromSlash(rel))); err != nil {
 			checker.issue(cliout.StateError, checker.message("Required path missing: ", "Path obrigatório ausente: ")+filepath.Join(checker.root, filepath.FromSlash(rel)))
@@ -1193,8 +1193,8 @@ func (checker *nativeChecker) readyTransitionCandidates() []string {
 		// pose-validate-index-reads-residuals R1).
 		// -z: a name with a space or a non-ASCII letter is listed as it is,
 		// not split or quoted (spec pose-residuals-after-2026-11-28 R1).
-		{"diff", "--relative", "--name-only", "-z", "HEAD", "--", ".pose/specs"},
-		{"ls-files", "-z", "--others", "--exclude-standard", "--", ".pose/specs"},
+		{"diff", "--relative", "--name-only", "-z", "HEAD", "--", pose.InstanceRel(checker.root, "specs")},
+		{"ls-files", "-z", "--others", "--exclude-standard", "--", pose.InstanceRel(checker.root, "specs")},
 	} {
 		// The diff reads the index without writing it (spec
 		// pose-validate-reads-leave-the-index-alone R1).
@@ -1225,7 +1225,7 @@ func (checker *nativeChecker) readyTransitionCandidates() []string {
 				continue
 			}
 			relNorm := filepath.ToSlash(rel)
-			if strings.HasPrefix(relNorm, ".pose/specs/") && (strings.HasSuffix(relNorm, "/spec.md") || (strings.HasSuffix(relNorm, ".md") && !strings.EqualFold(filepath.Base(relNorm), "README.md"))) {
+			if strings.HasPrefix(relNorm, pose.InstanceRel(checker.root, "specs/")) && (strings.HasSuffix(relNorm, "/spec.md") || (strings.HasSuffix(relNorm, ".md") && !strings.EqualFold(filepath.Base(relNorm), "README.md"))) {
 				changed[relNorm] = true
 			}
 		}

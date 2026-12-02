@@ -284,7 +284,7 @@ func (s Store) ReviewPlan(ref string) (ReviewPlan, error) {
 		plan.Explain = append(plan.Explain, "adopted delegated review requires another vendor or model; a same-model run cannot approve")
 	}
 	profiles := []ReviewProfile{base}
-	plan.SelectedProfiles = append(plan.SelectedProfiles, ReviewPlanProfile{Ref: base.Ref(), Category: "base", Order: 0, Source: ".pose/review-profiles/" + base.ID + ".json", Rationale: "selected by terminal scope policy"})
+	plan.SelectedProfiles = append(plan.SelectedProfiles, ReviewPlanProfile{Ref: base.Ref(), Category: "base", Order: 0, Source: InstanceRel(s.Root, "review-profiles/") + base.ID + ".json", Rationale: "selected by terminal scope policy"})
 	plan.Explain = append(plan.Explain, "base profile "+base.Ref()+" selected by "+scope.Kind+" scope policy")
 
 	context := reviewPlanContext{}

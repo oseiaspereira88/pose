@@ -227,7 +227,7 @@ func reviewOperationReadLossIsCovered(audit governanceReadViewAudit, readView *g
 			continue
 		}
 		rel, err := filepath.Rel(operationView.root, path)
-		if err != nil || !strings.HasPrefix(filepath.ToSlash(rel), ".pose/review-bundles/") {
+		if err != nil || !strings.HasPrefix(filepath.ToSlash(rel), InstanceRel(readView.root, "review-bundles/")) {
 			return false
 		}
 		name := filepath.Base(path)
@@ -562,7 +562,7 @@ func (v *reviewOperationView) validate() error {
 	if v.coordinator != nil || !v.used {
 		return nil
 	}
-	dir, err := ensureReviewArtifactDirIn(v.files, v.root, ".pose/review-bundles", false)
+	dir, err := ensureReviewArtifactDirIn(v.files, v.root, InstanceRel(v.root, "review-bundles"), false)
 	var entries []os.DirEntry
 	if err == nil {
 		entries, err = v.files.ReadDir(dir)
@@ -642,7 +642,7 @@ func (v *reviewOperationView) scopeCatalogue(s Store) (Store, *reviewOperationVi
 			v.scopeInitErr = v.specErr
 			return
 		}
-		dir, err := ensureReviewArtifactDirIn(v.files, v.root, ".pose/review-bundles", false)
+		dir, err := ensureReviewArtifactDirIn(v.files, v.root, InstanceRel(v.root, "review-bundles"), false)
 		if err != nil {
 			v.observeDirectoryError(shared, err)
 			return
