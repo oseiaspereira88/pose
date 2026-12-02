@@ -4,7 +4,7 @@ status: draft
 created_at: 2026-11-17
 completed_at:
 supersedes:
-depends_on: pose-spec-catalogue-indexed-by-identity, pose-spec-discovery-selects-active-work
+depends_on: pose-spec-catalogue-indexed-by-identity, pose-spec-discovery-selects-active-work, pose-instance-layout-decision, pose-instance-layout-migrator
 priority: 1
 components: pose-mcp
 task_type: feature
@@ -22,6 +22,7 @@ Mover uma spec done para fora da árvore reconhecida hoje torna GetSpec incapaz 
 Consulte a [investigação de escalabilidade](../reports/2026-11-17-spec-archive-and-input-scaling.md) para medições, limitações e inventário.
 
 ### Constraints
+Decisão do mantenedor (2026-12-02): o arquivamento é o comportamento padrão. Reancorado no layout: o destino e o journal de realocação são os da ADR `pose-instance-layout-decision`, e as instâncias existentes passam a arquivar pelo mesmo migrador (`pose-instance-layout-migrator`), para que nenhuma spec migre duas vezes. A R1 ("quando a instância adotou explicitamente") vale até o layout novo; a partir dele, a adoção é o padrão.
 Preserve os gates e os registros imutáveis existentes. Esta spec planeja funcionalidade futura; não há implementação nem aprovação de entrega implícita no draft. Submeta a [ADR proposta](../adr/2026-11-17-separate-active-spec-discovery-from-historical-artifact-resolution.md) e os contratos da spec à revisão antes do start funcional.
 
 ### Non-goals
