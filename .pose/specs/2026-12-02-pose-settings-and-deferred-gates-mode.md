@@ -114,11 +114,15 @@ Unit tests of the registry and the file; CLI tests of list/get/set/unset, previe
 ## 7. Final Report
 
 ### Delivered scope
+`pose settings` (list, get, set, unset) sobre `.pose/policy/settings.json`, validado por um registro de configurações; `gates.mode` e `gates.batch_ceiling`; o aviso do `pose check` no modo adiado.
 
 ### Files and modules changed
+`pose-mcp` (`internal/pose/settings.go`, o comando, o check, o doctor), o manual nas duas línguas e a referência da CLI no site.
 
 ### Validation executed
+Testes de `internal/pose` e `internal/cli`; a suíte inteira do `pose-mcp` antes da correção do leitor JSON estrito. Revisão e fechamento aguardam o lote.
 
 ### Residual risks
+O aviso de lote vencido é só aviso: um projeto pode ficar muito tempo no modo adiado.
 
 ### Follow-ups
