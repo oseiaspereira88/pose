@@ -186,6 +186,9 @@ O que não está nos requisitos abaixo.
 - modified: pose-mcp/internal/pose/review_brief_conclusion_rules_test.go
 - modified: pose-mcp/internal/scaffold/locale_coverage_test.go
 - modified: pose-mcp/internal/scaffold/manual_locale_parity_test.go
+- modified: examples/demo/capture.py
+- modified: pose-mcp/internal/cli/distributed_instructions_parity_test.go
+- modified: pose-mcp/internal/cli/skills_check.go
 
 ### Delivery targets
 - capability:instance-path-resolver module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/pose/instance_layout.go
@@ -213,6 +216,7 @@ Testes do mapeamento por versão e da recusa; a trava de literais; a suíte comp
 - R4 [satisfied] check:test
 
 ### Execution log
+- 2026-12-02 (sexta etapa): o `skills-check` aceita links `.pose/` escritos no vocabulário do outro layout, o script da demo e o teste de paridade das instruções resolvem pelo layout. Na cópia migrada, o `pose validate` passa em 243 das 244 etapas; a única falha é a jornada de upgrade, que recebe HTTP 403 da API do GitHub (limite sem autenticação) ao listar as releases publicadas — não é do layout.
 - 2026-12-02 (quinta etapa, validate): `pose validate --json-out` resolve o caminho de saída pelo layout (gravava em `.pose/results/` numa instância no layout 2), e os testes do motor que leem a instância do próprio pose-dist passam por `repoInstancePath`/`repoRefPath`. Na cópia migrada, o `validate` caiu de 35 para 6 falhas. As 6 restantes não são leitores do motor, e sim conteúdo distribuído: links Markdown das skills e locales para `.pose/...` (41 erros do `skills-check`), um script Python de teste que lê `.pose/reports/` e as raízes de instruções distribuídas (`.pose/workflows`, espelhadas pelo scaffold). Ficam com `pose-instance-layout-docs-and-scaffold`; a aplicação da migração continua desligada até lá.
 - 2026-12-02 (quarta etapa): a cópia do pose-dist migrada para o layout 2 passa no `pose index` e no `check --strict` com os mesmos 77 avisos do layout 1. Corrigidos no caminho: leituras de árvores históricas tentam a grafia do outro layout (`OtherLayoutSpelling` em `gitTreeEntry` e na listagem de diretórios de tags); identidades de arquivamento e de manifesto de release no vocabulário do layout 1; pathspecs do `git status` traduzidas e entradas devolvidas no vocabulário de quem pediu; a leitura de arquivamento em `HEAD:`; e uma regressão da conversão que comparava uma referência de relatório do layout 1 com o prefixo do layout 2. Erros na cópia: 334 → 200 → 16 → 0.
 - 2026-12-02 (terceira etapa, prontidão): numa cópia do pose-dist migrada para o layout 2, os leitores que restavam (caminhos lidos de dados, constantes de pastas de evidência, chamadores que reusam o caminho depois de uma auxiliar) foram cobertos por dois mecanismos: `ResolveInstanceRef` para caminhos lidos de dados e `layoutPath` na fronteira de I/O nativa, que mapeia um caminho do layout 1 sob o `.pose/` de uma instância no layout 2. Erros do `check --strict` na cópia: 3.327 → 1.368 → 873 → 506 → 334; restam leituras de árvores históricas de tags (que precisam do vocabulário do layout da época), arquivamentos de changelog e 13 revisões.

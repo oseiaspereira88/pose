@@ -69,7 +69,7 @@ type validationEntry struct {
 	// pose-validate-carries-unchanged-checks R4); it is silent and never runs.
 	carried bool
 	result  checkResult
-	done     chan struct{}
+	done    chan struct{}
 }
 
 // resolveWhen evaluates the check's condition at the moment it would start,

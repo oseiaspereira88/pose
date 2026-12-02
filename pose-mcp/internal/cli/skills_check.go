@@ -9,6 +9,7 @@ package cli
 import (
 	"fmt"
 	"github.com/harne8/pose-mcp/internal/cli/cliout"
+	posemodel "github.com/harne8/pose-mcp/internal/pose"
 	"io"
 	"os"
 	"path/filepath"
@@ -112,7 +113,7 @@ func checkSkillLinks(root, slug, skillDir, body string) []skillIssue {
 			issues = append(issues, skillIssue{slug, "error", fmt.Sprintf("linked resource escapes the repository: %s", target)})
 			continue
 		}
-		if _, err := os.Stat(abs); err != nil {
+		if _, err := os.Stat(abs); err != nil && !layoutLinkResolves(root, rel) {
 			issues = append(issues, skillIssue{slug, "error", fmt.Sprintf("linked resource not found: %s", target)})
 		}
 	}
@@ -279,4 +280,20 @@ func cmdSkillsCheck(root string, args []string, stdout, stderr io.Writer) int {
 	}
 	out.Verdict(cliout.StatePass, "Result: SUCCESS", "")
 	return 0
+}
+
+// layoutLinkResolves reports whether a link to a .pose/ path written in the
+// vocabulary of another instance layout names an artifact the instance's
+// layout keeps elsewhere (spec pose-instance-layout-docs-and-scaffold).
+func layoutLinkResolves(root, rel string) bool {
+	slash := filepath.ToSlash(rel)
+	for _, candidate := range []string{posemodel.ResolveInstanceRef(root, slash), posemodel.OtherLayoutSpelling(slash)} {
+		if candidate == slash {
+			continue
+		}
+		if _, err := os.Stat(filepath.Join(root, filepath.FromSlash(candidate))); err == nil {
+			return true
+		}
+	}
+	return false
 }

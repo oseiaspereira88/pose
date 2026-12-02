@@ -2,6 +2,7 @@ package cli
 
 import (
 	"encoding/json"
+	posemodel "github.com/harne8/pose-mcp/internal/pose"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -53,7 +54,7 @@ func distributedInstructionFiles(t *testing.T) (root string, files []string) {
 		t.Fatalf("the distribution checkout lost AGENTS.md: %v", err)
 	}
 	for _, entry := range instructionRoots {
-		base := filepath.Join(root, filepath.FromSlash(entry))
+		base := filepath.Join(root, filepath.FromSlash(posemodel.ResolveInstanceRef(root, entry)))
 		if _, err := os.Stat(base); err != nil {
 			t.Fatalf("the instruction root %s cannot be read: %v", entry, err)
 		}
@@ -98,7 +99,7 @@ func TestTheEmbeddedMirrorsOfTheWorkflowsAndRulesMatchTheSources(t *testing.T) {
 		".pose/workflows/feature.md", ".pose/rules/delivery-evidence.md",
 		"locales/pt-BR/.pose/workflows/feature.md", "locales/pt-BR/.pose/rules/delivery-evidence.md",
 	} {
-		source, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(rel)))
+		source, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(posemodel.ResolveInstanceRef(root, rel))))
 		if err != nil {
 			t.Fatal(err)
 		}

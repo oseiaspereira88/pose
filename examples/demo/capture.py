@@ -18,7 +18,12 @@ import time
 ROOT = Path(__file__).resolve().parents[2]
 CAST = ROOT / 'docs-site/docs/assets/demo.cast'
 GIF = CAST.with_suffix('.gif')
-REPORT = ROOT / '.pose/reports/2026-10-02-demo-recording.json'
+# The report lives where the instance's layout keeps reports (layout 1:
+# .pose/reports, layout 2: .pose/knowledge/reports).
+REPORT = next(
+    (p for p in (ROOT / '.pose/knowledge/reports/2026-10-02-demo-recording.json',
+                 ROOT / '.pose/reports/2026-10-02-demo-recording.json') if p.exists()),
+    ROOT / '.pose/reports/2026-10-02-demo-recording.json')
 
 
 def validate():
