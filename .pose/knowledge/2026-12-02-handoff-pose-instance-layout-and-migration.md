@@ -74,11 +74,14 @@ leitores e escritores.
 | `evidence/` | bundles, atestações, conclusões, runs (registro, testemunha, prova, transcript, eventos), atribuições, review-private | sim (review-private conforme decisão de sigilo) | prova durável, append-only |
 | `delivery/` | releases, results canônicos de validação referenciados por selo | sim | preparação e prova de entregas |
 | `knowledge/` | handoffs, notas, decision logs, reports | sim | memória entre sessões |
-| `cache/` | gerações de índice, projeções regeneráveis, results não canônicos, memos do runtime, veredito reaproveitado | **não** (ignorado pelo Git) | nenhuma: tudo reconstruível |
+| `index/` | o conjunto publicado do índice e sua geração corrente | sim | projeção verificada por geração |
+| `cache/` | histórico de gerações, results não canônicos, memos do runtime, veredito reaproveitado | **não** (ignorado pelo Git) | nenhuma: tudo reconstruível |
 
-`indexes/` deixa de existir como família. Suas entradas editáveis vão para
-`governance/`, e as projeções vão para `cache/`. Isso resolve a mistura de
-autoridade sem regra especial por arquivo.
+`indexes/` se divide: as entradas editáveis vão para `governance/`; o
+conjunto publicado continua versionado em `index/`, porque a ADR
+`index-sets-are-published-as-verified-generations` exige isso; só o
+histórico de gerações e os memos vão para `cache/`. A ADR
+`instance-layout-by-purpose` (2026-12-02) fixa essa forma e o mapa completo.
 
 ### 2. Evidência agrupada por escopo e bundle
 

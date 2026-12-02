@@ -1,6 +1,6 @@
 ---
 slug: pose-instance-layout-decision
-status: draft
+status: in-progress
 created_at: 2026-12-02
 completed_at:
 supersedes:
@@ -9,6 +9,8 @@ remediates:
 priority: 15
 components: pose-mcp
 task_type: feature
+surface: standard
+delivers: governance:instance-layout-decision
 ---
 
 # Spec: Decisão do layout da instância .pose/
@@ -40,19 +42,50 @@ O que não está nos requisitos abaixo.
 
 ## 3. Technical Plan
 
-Os artefatos e os alvos de entrega são fixados antes do start.
+### Artifacts
+- created: .pose/adr/2026-12-02-instance-layout-by-purpose.md
+- modified: .pose/knowledge/2026-12-02-handoff-pose-instance-layout-and-migration.md
+
+### Delivery targets
+- governance:instance-layout-decision module:pose-mcp profile:governance-decision entrypoint:.pose/adr/2026-12-02-instance-layout-by-purpose.md
+
+## 5. Decisions
+- D1: Migrador único acionado pelo `pose update` em planos inequívocos (a terceira estratégia do briefing).
+- D2: O conjunto publicado do índice continua versionado, numa família `index/`; o briefing propunha mandá-lo para `cache/`, o que contradiz a ADR de gerações verificadas.
+- D3: Um journal de realocação único para migração e arquivamento.
 
 ## 4. Tasks
 
-- [ ] Completar a spec (artefatos, alvos de entrega, estratégia de validação) e iniciar
-- [ ] Implementar e testar
+- [x] Completar a spec e iniciar
+- [x] Escrever a ADR e o mapa
 - [ ] Revisão e fechamento em lote
 
 ## 6. Validation
 
-A estratégia e o rastreio dos requisitos são escritos antes do start.
+### Strategy
+Inventário de `.pose/` no pose-dist, no Harne8 e no scaffold de uma instalação nova, comparado com o mapa da ADR.
+
+### Requirement trace
+- R1 [satisfied] report:.pose/adr/2026-12-02-instance-layout-by-purpose.md
+- R2 [satisfied] report:.pose/adr/2026-12-02-instance-layout-by-purpose.md
+- R3 [satisfied] report:.pose/adr/2026-12-02-instance-layout-by-purpose.md
+- R4 [satisfied] report:.pose/adr/2026-12-02-instance-layout-by-purpose.md
+
+### Execution log
+- 2026-12-02: inventário das três instâncias (pose-dist 37 diretórios, Harne8 34 mais arquivos na raiz como `docs.json`, `audit-redaction.yaml`, `docs-review.jsonl`, e uma instalação nova com 7). Todos os itens têm destino na ADR; `review-private` e a retenção de `indexes/generations/` ficam com decisão explícita. A revisão e o fechamento aguardam o lote.
 
 ## 7. Final Report
 
 ### Delivered scope
-Rascunho: nada entregue ainda.
+A ADR `instance-layout-by-purpose` com famílias, mapa antigo → novo, evidência por escopo, journal, migração e compatibilidade.
+
+### Files and modules changed
+`.pose/adr/` e o briefing de layout.
+
+### Validation executed
+Inventário das três instâncias contra o mapa. Revisão e fechamento aguardam o lote.
+
+### Residual risks
+O mapa pode não cobrir diretórios de instâncias que este inventário não viu; o migrador recusa o que não reconhece.
+
+### Follow-ups
