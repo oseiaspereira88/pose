@@ -1,6 +1,6 @@
 ---
 slug: pose-machine-use-settings
-status: draft
+status: in-progress
 created_at: 2026-12-02
 completed_at:
 supersedes:
@@ -25,7 +25,7 @@ Hoje o `pose validate` usa metade das CPUs, limitada pela memória: numa máquin
 
 ### Constraints
 
-Rascunho escrito em 2026-12-02 a partir de `pose-settings-and-deferred-gates-mode`, na sequência do modo de gates adiados; a spec é completada (artefatos, alvos de entrega, tarefas, validação) antes do start.
+O padrão `auto` não muda para projetos que não configuram nada: um padrão agressivo travaria máquinas pequenas, onde cada `go test` já usa todos os núcleos. Implementada no modo de gates adiados.
 
 ### Non-goals
 
@@ -33,26 +33,48 @@ O que não está nos requisitos abaixo.
 
 ## 2. Requirements
 
-- R1: Uma configuração `machine.jobs` (`auto` ou um inteiro ≥ 1) é registrada em `pose settings`; `auto` usa todas as CPUs lógicas, limitadas pela memória disponível por job.
+- R1: Uma configuração `machine.jobs` (`auto`, `all` ou um inteiro ≥ 1) é registrada em `pose settings`; `auto` mantém o padrão conservador do motor (metade dos núcleos, no máximo 8), `all` usa todos os núcleos que a memória permite (cerca de 1,5 GiB por check), e um número fixa o paralelismo.
 - R2: `pose validate` usa `machine.jobs` quando `--jobs` não é dado; `--jobs` continua tendo precedência.
-- R3: Os laços paralelos do `check` e do `index` usam o mesmo limite.
+- R3: Um `machine.jobs` numérico limita os workers dos laços paralelos do `check`; `POSE_CHECK_WORKERS` continua tendo precedência.
 - R4: A saída diz o paralelismo efetivo e de onde ele veio (flag, configuração ou automático).
 
 ## 3. Technical Plan
 
-Os artefatos e os alvos de entrega são fixados antes do start.
+### Artifacts
+- modified: pose-mcp/internal/pose/settings.go
+- modified: pose-mcp/internal/pose/settings_test.go
+- modified: pose-mcp/internal/cli/validate.go
+- modified: pose-mcp/internal/cli/validate_results.go
+- modified: pose-mcp/internal/cli/check_parallel.go
+- modified: pose-mcp/internal/cli/check_workers_test.go
+- modified: docs-site/docs/cli.md
+
+### Delivery targets
+- capability:machine-use-settings module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/validate.go
+
+## 5. Decisions
+- D1: `auto` continua sendo o padrão conservador e `all` é a opção que usa a máquina inteira. Motivo: o padrão vale para qualquer projeto que instale o POSE; o pose-dist e o Harne8 escolhem `all`.
+- D2: O `index` não ganha limite próprio nesta spec: seus laços usam `GOMAXPROCS` dentro do pacote `pose` e o custo dele é Git, tratado em `pose-index-batches-trailer-commit-reads`.
 
 ## 4. Tasks
 
-- [ ] Completar a spec (artefatos, alvos de entrega, estratégia de validação) e iniciar
-- [ ] Implementar e testar
+- [x] Completar a spec e iniciar
+- [x] Implementar e testar
 - [ ] Revisão e fechamento em lote
 
 ## 6. Validation
 
-A estratégia e o rastreio dos requisitos são escritos antes do start.
+### Strategy
+Testes da configuração, da escolha de jobs do validate e dos workers do check.
 
----
+### Requirement trace
+- R1 [satisfied] test:TestMachineJobsAcceptsAWordOrANumber
+- R2 [satisfied] test:TestAllValidationJobsUsesEveryCoreTheMemoryAllows
+- R3 [satisfied] test:TestCheckWorkersFollowAFixedMachineJobs
+- R4 [satisfied] check:test
+
+### Execution log
+- 2026-12-02: implementada no modo de gates adiados; testes de `internal/pose` (settings) e `internal/cli` (workers, validate) passam. O pose-dist usa `machine.jobs all`. A revisão e o fechamento aguardam o lote.
 
 ## 7. Final Report
 

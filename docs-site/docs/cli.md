@@ -60,7 +60,7 @@ made. See [instance operation](operate.md) and [review and trust](review-and-tru
 | `pose validate [--strict\|--tolerant] [--stack s] [--module p\|--workspace w\|--root-only] [--changed-from A --changed-to B] [--explain] [--report [--report-task T]] [--json-out P] [--junit P] [--sarif P] [--emit-plan P]` | Run the validation matrix; `--report` writes a report that lists the commands this run executed and its result |
 | `pose lint-spec <slug>\|--all [--ready-check] [--design-check]` | Section content and lifecycle gates; `--design-check` projects structured Assumption/Decision basis read-only with objective diagnostics |
 | `pose followups [--open\|--all] [--overdue] [--owner @alias] [--fail-overdue] [--similarity N] [--json]` | Aggregate follow-ups, overdue triage dates and near-duplicate candidates |
-| `pose settings [list\|get <key>\|set <key> <value> [--apply]\|unset <key> [--apply]] [--json]` | Read and change the project settings in `.pose/policy/settings.json`; `gates.mode deferred` lets in-progress specs wait for a batch review and closeout, up to `gates.batch_ceiling` |
+| `pose settings [list\|get <key>\|set <key> <value> [--apply]\|unset <key> [--apply]] [--json]` | Read and change the project settings in `.pose/policy/settings.json`; `gates.mode deferred` lets in-progress specs wait for a batch review and closeout, up to `gates.batch_ceiling`; `machine.jobs` (`auto`, `all` or a number) sets how many checks `pose validate` runs at once and bounds `pose check`'s workers |
 | `pose knowledge-check [--max-overdue N]` | Knowledge schema + overdue backlog |
 | `pose recurrence-check [--window-days N] [--threshold T]` | Recurring failing task slugs |
 | `pose history-check` | All history JSONL must be git-tracked |

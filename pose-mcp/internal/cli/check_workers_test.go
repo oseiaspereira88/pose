@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"os"
 	"runtime"
 	"testing"
 )
@@ -67,4 +68,37 @@ func itoaForTest(n int) string {
 		n /= 10
 	}
 	return digits
+}
+
+// Spec pose-machine-use-settings R3: a fixed machine.jobs bounds the check's
+// workers; POSE_CHECK_WORKERS still wins.
+func TestCheckWorkersFollowAFixedMachineJobs(t *testing.T) {
+	root := t.TempDir()
+	if err := os.MkdirAll(root+"/.pose/policy", 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(root+"/.pose/policy/settings.json", []byte(`{"schema_version":1,"values":{"machine.jobs":2}}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("POSE_CHECK_WORKERS", "")
+	if got := checkWorkerCountIn(root, 100); got != 2 {
+		t.Fatalf("machine.jobs=2 gave %d workers", got)
+	}
+	t.Setenv("POSE_CHECK_WORKERS", "3")
+	if got := checkWorkerCountIn(root, 100); got != 3 {
+		t.Fatalf("POSE_CHECK_WORKERS did not win: %d", got)
+	}
+}
+
+func TestAllValidationJobsUsesEveryCoreTheMemoryAllows(t *testing.T) {
+	gib := uint64(1 << 30)
+	if got := allValidationJobs(validationResources{cpus: 16, memory: 30 * gib, memoryKnown: true}); got != 16 {
+		t.Fatalf("16 cores and 30 GiB: %d", got)
+	}
+	if got := allValidationJobs(validationResources{cpus: 16, memory: 6 * gib, memoryKnown: true}); got != 4 {
+		t.Fatalf("memory bound: %d", got)
+	}
+	if got := allValidationJobs(validationResources{cpus: 16}); got != 16 {
+		t.Fatalf("unknown memory: %d", got)
+	}
 }

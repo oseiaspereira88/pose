@@ -415,6 +415,22 @@ func defaultValidationJobs(available validationResources) int {
 	return jobs
 }
 
+// allValidationJobs is every core, bounded by the memory available at roughly
+// 1.5 GiB per check, never below 1 (machine.jobs=all, spec
+// pose-machine-use-settings R1).
+func allValidationJobs(available validationResources) int {
+	jobs := int(available.cpus)
+	if available.memoryKnown {
+		if byMemory := int(available.memory / (3 << 29)); byMemory < jobs {
+			jobs = byMemory
+		}
+	}
+	if jobs < 1 {
+		jobs = 1
+	}
+	return jobs
+}
+
 // cgroupMount is one mounted cgroup hierarchy: the subtree root it exposes,
 // where, and, for v1, its controllers.
 type cgroupMount struct {
@@ -599,6 +615,9 @@ func validationTimingNotes(run validationRunResult) []string {
 	}
 	sort.SliceStable(ran, func(i, j int) bool { return ran[i].DurationSeconds > ran[j].DurationSeconds })
 	lines := []string{fmt.Sprintf("[time] wall %.1fs, checks %.1fs, jobs %d", run.WallSeconds, total, run.Jobs)}
+	if run.JobsSource != "" {
+		lines[0] += " (" + run.JobsSource + ")"
+	}
 	for i, check := range ran {
 		if i == 5 {
 			break
@@ -1313,13 +1332,26 @@ func cmdValidateWithStore(store posemodel.Store, args []string, stdout, stderr i
 	// in matrix order, whatever order they finish in (spec
 	// pose-validate-concurrent-steps R1). --verbose streams a check's output,
 	// so it runs them one at a time.
+	jobsSource := "flag"
 	if jobs == 0 {
-		jobs = defaultValidationJobs(effectiveValidationResources(os.ReadFile, runtime.NumCPU()))
+		// machine.jobs, then the engine's default (spec
+		// pose-machine-use-settings R2).
+		mode, fixed := posemodel.MachineJobs(store.Root)
+		resources := effectiveValidationResources(os.ReadFile, runtime.NumCPU())
+		switch mode {
+		case "fixed":
+			jobs, jobsSource = fixed, "setting machine.jobs"
+		case posemodel.MachineJobsAll:
+			jobs, jobsSource = allValidationJobs(resources), "setting machine.jobs=all"
+		default:
+			jobs, jobsSource = defaultValidationJobs(resources), "auto"
+		}
 	}
 	if verbose {
-		jobs = 1
+		jobs, jobsSource = 1, "--verbose"
 	}
 	run.Jobs = jobs
+	run.JobsSource = jobsSource
 	runCtx, stopSignals := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stopSignals()
 	// The first signal cancels the run; a second one acts as it always did,

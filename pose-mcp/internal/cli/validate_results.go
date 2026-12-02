@@ -89,7 +89,10 @@ type validationRunResult struct {
 	Cancelled bool `json:"cancelled,omitempty"`
 	// Jobs is how many checks ran at once; WallSeconds the run's elapsed time
 	// (spec pose-validate-concurrent-steps R3–R4).
-	Jobs        int     `json:"jobs,omitempty"`
+	Jobs int `json:"jobs,omitempty"`
+	// JobsSource says where Jobs came from: the flag, machine.jobs, auto or
+	// --verbose (spec pose-machine-use-settings R4).
+	JobsSource  string  `json:"jobs_source,omitempty"`
 	WallSeconds float64 `json:"wall_seconds,omitempty"`
 	// Outcome semantics (R3): fail = required check failed; partial =
 	// tolerated (optional or infra-only) failures; pass = everything green.

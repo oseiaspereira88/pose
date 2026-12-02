@@ -126,3 +126,37 @@ func TestDeferredGatesCountsInProgressSpecs(t *testing.T) {
 		t.Fatalf("above the ceiling: %+v", due)
 	}
 }
+
+func TestMachineJobsAcceptsAWordOrANumber(t *testing.T) {
+	root := t.TempDir()
+	if mode, n := MachineJobs(root); mode != MachineJobsAuto || n != 0 {
+		t.Fatalf("default %s %d", mode, n)
+	}
+	def, _ := LookupSetting(SettingMachineJobs)
+	for _, bad := range []string{"0", "max", "-2"} {
+		if _, err := ParseSettingValue(def, bad); err == nil {
+			t.Fatalf("machine.jobs accepted %q", bad)
+		}
+	}
+	for text, want := range map[string]string{"all": `"all"`, "12": "12"} {
+		raw, err := ParseSettingValue(def, text)
+		if err != nil || string(raw) != want {
+			t.Fatalf("%s: %s %v", text, raw, err)
+		}
+		settings, _ := LoadProjectSettings(root)
+		if err := WriteProjectSettings(root, settings.WithValue(SettingMachineJobs, raw)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if mode, n := MachineJobs(root); mode != "fixed" || n != 12 {
+		t.Fatalf("fixed %s %d", mode, n)
+	}
+	writeSettingsFile(t, root, `{"schema_version":1,"values":{"machine.jobs":"all"}}`)
+	if mode, _ := MachineJobs(root); mode != MachineJobsAll {
+		t.Fatalf("all %s", mode)
+	}
+	writeSettingsFile(t, root, `{"schema_version":1,"values":{"machine.jobs":0}}`)
+	if mode, _ := MachineJobs(root); mode != MachineJobsAuto {
+		t.Fatalf("an invalid value is not auto for a parallel command: %s", mode)
+	}
+}

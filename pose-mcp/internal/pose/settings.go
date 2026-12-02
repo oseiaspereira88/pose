@@ -21,6 +21,15 @@ const SettingsPolicyFile = "settings.json"
 const (
 	SettingKindEnum = "enum"
 	SettingKindInt  = "int"
+	// SettingKindEnumOrInt is one of the allowed words or an integer not below
+	// the minimum (spec pose-machine-use-settings).
+	SettingKindEnumOrInt = "enum-or-int"
+)
+
+// Machine-use values of machine.jobs.
+const (
+	MachineJobsAuto = "auto"
+	MachineJobsAll  = "all"
 )
 
 // Gate modes.
@@ -33,6 +42,7 @@ const (
 const (
 	SettingGatesMode         = "gates.mode"
 	SettingGatesBatchCeiling = "gates.batch_ceiling"
+	SettingMachineJobs       = "machine.jobs"
 )
 
 // SettingDefinition is one registered setting. A later spec adds a setting by
@@ -54,6 +64,10 @@ var settingDefinitions = []SettingDefinition{
 	{
 		Key: SettingGatesBatchCeiling, Kind: SettingKindInt, Default: "5", Min: 1,
 		DescriptionEN: "in deferred mode, how many in-progress specs may wait before the batch closeout is due",
+	},
+	{
+		Key: SettingMachineJobs, Kind: SettingKindEnumOrInt, Default: MachineJobsAuto, Allowed: []string{MachineJobsAuto, MachineJobsAll}, Min: 1,
+		DescriptionEN: "how much of the machine parallel commands use: auto keeps half the cores (at most 8), all uses every core the memory allows, a number fixes it; --jobs and POSE_CHECK_WORKERS still win",
 	},
 }
 
@@ -132,6 +146,18 @@ func ParseSettingValue(def SettingDefinition, text string) (json.RawMessage, err
 			return nil, fmt.Errorf("pose: %s must be at least %d, not %d", def.Key, def.Min, n)
 		}
 		return json.RawMessage(strconv.Itoa(n)), nil
+	case SettingKindEnumOrInt:
+		for _, allowed := range def.Allowed {
+			if text == allowed {
+				raw, _ := json.Marshal(text)
+				return raw, nil
+			}
+		}
+		n, err := strconv.Atoi(strings.TrimSpace(text))
+		if err != nil || n < def.Min {
+			return nil, fmt.Errorf("pose: %s must be one of %s or an integer of at least %d, not %q", def.Key, strings.Join(def.Allowed, ", "), def.Min, text)
+		}
+		return json.RawMessage(strconv.Itoa(n)), nil
 	}
 	return nil, fmt.Errorf("pose: %s has an unknown kind %q", def.Key, def.Kind)
 }
@@ -152,6 +178,16 @@ func settingText(def SettingDefinition, raw json.RawMessage) (string, error) {
 			return "", fmt.Errorf("pose: %s in %s is not a number", def.Key, SettingsPolicyFile)
 		}
 		text = n.String()
+	case SettingKindEnumOrInt:
+		if err := json.Unmarshal(raw, &text); err != nil {
+			var n json.Number
+			dec := json.NewDecoder(bytes.NewReader(raw))
+			dec.UseNumber()
+			if err := dec.Decode(&n); err != nil {
+				return "", fmt.Errorf("pose: %s in %s is neither a word nor a number", def.Key, SettingsPolicyFile)
+			}
+			text = n.String()
+		}
 	}
 	if _, err := ParseSettingValue(def, text); err != nil {
 		return "", fmt.Errorf("%w (in %s)", err, SettingsPolicyFile)
@@ -301,4 +337,23 @@ func (s Store) DeferredGates(settings ProjectSettings) (DeferredGatesStatus, err
 	sort.Strings(status.Waiting)
 	status.Due = len(status.Waiting) > status.Ceiling
 	return status, nil
+}
+
+// MachineJobs resolves machine.jobs for root: the mode (auto or all) or, when
+// a number is set, that number with mode "fixed". An unreadable setting is
+// auto, the engine's conservative default, so a parallel command never fails
+// over it; pose check reports it.
+func MachineJobs(root string) (mode string, n int) {
+	settings, err := LoadProjectSettings(root)
+	if err != nil {
+		return MachineJobsAuto, 0
+	}
+	value, err := settings.Resolve(SettingMachineJobs)
+	if err != nil {
+		return MachineJobsAuto, 0
+	}
+	if parsed, err := strconv.Atoi(value.Value); err == nil {
+		return "fixed", parsed
+	}
+	return value.Value, 0
 }
