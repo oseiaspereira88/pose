@@ -9,6 +9,8 @@ remediates:
 priority: 1
 components: pose-mcp
 task_type: feature
+surface: standard
+delivers: capability:machine-use-settings
 ---
 
 # Spec: Uso da máquina configurável e mais agressivo por padrão
