@@ -1,6 +1,6 @@
 ---
 slug: pose-parallel-spec-execution
-status: draft
+status: in-progress
 created_at: 2026-12-02
 completed_at:
 supersedes:
@@ -9,6 +9,8 @@ remediates:
 priority: 2
 components: pose-mcp
 task_type: feature
+surface: standard
+delivers: capability:parallel-spec-execution
 ---
 
 # Spec: Specs independentes executadas em paralelo
@@ -25,7 +27,7 @@ No modo de gates adiados as specs se acumulam e são independentes na maior part
 
 ### Constraints
 
-Rascunho escrito em 2026-12-02 a partir de `pose-settings-and-deferred-gates-mode`, na sequência do modo de gates adiados; a spec é completada (artefatos, alvos de entrega, tarefas, validação) antes do start.
+A independência é julgada pelo que a spec declara: sem artefatos declarados, os componentes valem como pegada, o que no pose-dist (tudo em `pose-mcp`) põe cada draft num lote próprio até ela ser completada. Implementada no modo de gates adiados.
 
 ### Non-goals
 
@@ -34,25 +36,49 @@ O que não está nos requisitos abaixo.
 ## 2. Requirements
 
 - R1: Uma configuração `work.max_parallel_specs` (inteiro ≥ 1, padrão 1) é registrada em `pose settings`.
-- R2: `pose specs parallel-plan [--json]` agrupa as specs prontas em lotes que podem rodar juntos: duas specs são independentes quando os artefatos declarados não se sobrepõem e nenhuma depende da outra (`depends_on`); um lote tem no máximo `work.max_parallel_specs` specs.
-- R3: `pose specs worktree <slug> --apply` cria um worktree por spec a partir da `main`, e `pose specs worktree --list` mostra os existentes; o merge de volta continua manual.
+- R2: `pose specs parallel-plan [<slug>...] [--max <n>] [--json]` agrupa (por padrão as specs `draft` e `ready`, na ordem de prioridade) as specs prontas em lotes que podem rodar juntos: duas specs são independentes quando os artefatos declarados não se sobrepõem e nenhuma depende da outra (`depends_on`); um lote tem no máximo `work.max_parallel_specs` specs.
+- R3: `pose specs worktree <slug> [--base <ref>] --apply` cria um worktree por spec no branch `spec/<slug>`, ao lado do projeto (`<projeto>-wt/<slug>`), e `pose specs worktree --list` mostra os existentes; o merge de volta continua manual.
 - R4: Duas specs com sobreposição nunca vão para o mesmo lote, provado por teste.
 
 ## 3. Technical Plan
 
-Os artefatos e os alvos de entrega são fixados antes do start.
+### Artifacts
+- created: pose-mcp/internal/pose/parallel_specs.go
+- created: pose-mcp/internal/pose/parallel_specs_test.go
+- created: pose-mcp/internal/cli/specs_parallel.go
+- created: pose-mcp/internal/cli/specs_parallel_test.go
+- modified: pose-mcp/internal/cli/specs_cmd.go
+- modified: pose-mcp/internal/cli/help_catalog.go
+- modified: pose-mcp/internal/pose/settings.go
+- modified: docs-site/docs/cli.md
+
+### Delivery targets
+- capability:parallel-spec-execution module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/specs_parallel.go
+
+## 5. Decisions
+- D1: Sem artefatos declarados, os componentes valem como pegada, e uma spec sem componentes conflita com todas. Motivo: o plano só junta specs quando pode provar que não colidem.
+- D2: Um ciclo de dependência entre as specs planejadas põe a primeira sozinha num lote, para o plano sempre terminar.
+- D3: O worktree fica fora do projeto (`<projeto>-wt/<slug>`), para não aparecer como arquivo não rastreado nem entrar nos índices do POSE.
 
 ## 4. Tasks
 
-- [ ] Completar a spec (artefatos, alvos de entrega, estratégia de validação) e iniciar
-- [ ] Implementar e testar
+- [x] Completar a spec e iniciar
+- [x] Implementar e testar
 - [ ] Revisão e fechamento em lote
 
 ## 6. Validation
 
-A estratégia e o rastreio dos requisitos são escritos antes do start.
+### Strategy
+Testes do planejador (sobreposição, dependência, máximo, ciclo) e da CLI (configuração, flag, worktree em repositório temporário).
 
----
+### Requirement trace
+- R1 [satisfied] test:TestSpecsParallelPlanReadsTheSetting
+- R2 [satisfied] test:TestParallelSpecPlanKeepsOverlapsAndDependenciesApart
+- R3 [satisfied] test:TestSpecsWorktreePreviewsThenCreatesAndLists
+- R4 [satisfied] test:TestParallelSpecPlanEndsOnADependencyCycle
+
+### Execution log
+- 2026-12-02: implementada no modo de gates adiados; testes de `internal/pose` e `internal/cli` passam. No pose-dist, as 35 drafts e specs ready caem em lotes de uma (sem artefatos declarados, todas em `pose-mcp`); o plano passa a juntar specs quando elas declaram artefatos. A revisão e o fechamento aguardam o lote.
 
 ## 7. Final Report
 

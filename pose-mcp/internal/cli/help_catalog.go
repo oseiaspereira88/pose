@@ -188,7 +188,7 @@ var commandHelpCatalog = map[string]CommandHelp{
 		Name:            "specs",
 		SummaryEN:       "List, filter, and discover specifications across the repository",
 		SummaryPtBR:     "Lista, filtra e descobre especificações em todo o repositório",
-		Usage:           "pose specs [--recent <N>] [--status <s>] [--since <d>] [--components <c>] [--json] | pose specs facts <slug> [--json]",
+		Usage:           "pose specs [--recent <N>] [--status <s>] [--since <d>] [--components <c>] [--json] | pose specs facts <slug> [--json] | pose specs parallel-plan [<slug>...] [--max <n>] [--json] | pose specs worktree <slug> [--base <ref>] [--apply] | pose specs worktree --list",
 		DescriptionEN:   "Discovers and lists repository specifications sorted chronologically (newest first). Supports filtering by lifecycle status, tags, recent limit, and relative time windows.",
 		DescriptionPtBR: "Descobre e lista especificações do repositório ordenadas cronologicamente (mais recentes primeiro). Suporta filtros por status, tags, limite recente e janelas de tempo.",
 		Flags: []FlagHelp{

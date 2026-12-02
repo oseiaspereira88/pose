@@ -1,0 +1,80 @@
+package cli
+
+import (
+	"bytes"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+func TestSpecsWorktreePreviewsThenCreatesAndLists(t *testing.T) {
+	root := filepath.Join(t.TempDir(), "proj")
+	if err := os.MkdirAll(filepath.Join(root, ".pose", "specs"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	spec := "---\nslug: one\nstatus: draft\ncreated_at: 2026-12-02\n---\n\n# Spec\n"
+	if err := os.WriteFile(filepath.Join(root, ".pose", "specs", "2026-12-02-one.md"), []byte(spec), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	for _, args := range [][]string{{"init", "-q"}, {"add", "-A"}, {"-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-qm", "init"}} {
+		if out, err := exec.Command("git", append([]string{"-C", root}, args...)...).CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v %s", args, err, out)
+		}
+	}
+	run := func(args ...string) (int, string) {
+		var out, errOut bytes.Buffer
+		code := cmdSpecsWorktree(root, args, &out, &errOut)
+		return code, out.String() + errOut.String()
+	}
+	dir := specWorktreeDir(root, "one")
+	if code, out := run("one"); code != 0 || !strings.Contains(out, "preview only") {
+		t.Fatalf("preview %d: %s", code, out)
+	}
+	if _, err := os.Stat(dir); !os.IsNotExist(err) {
+		t.Fatalf("a preview created the worktree: %v", err)
+	}
+	if code, out := run("one", "--apply"); code != 0 {
+		t.Fatalf("apply %d: %s", code, out)
+	}
+	if _, err := os.Stat(filepath.Join(dir, ".pose", "specs", "2026-12-02-one.md")); err != nil {
+		t.Fatalf("the worktree lacks the spec: %v", err)
+	}
+	if code, out := run("--list"); code != 0 || !strings.Contains(out, "one\t"+dir) {
+		t.Fatalf("list %d: %s", code, out)
+	}
+	if code, _ := run("missing", "--apply"); code != 1 {
+		t.Fatalf("an unknown spec was accepted")
+	}
+	exec.Command("git", "-C", root, "worktree", "remove", "--force", dir).Run()
+}
+
+func TestSpecsParallelPlanReadsTheSetting(t *testing.T) {
+	root := t.TempDir()
+	for _, slug := range []string{"a", "b"} {
+		dir := filepath.Join(root, ".pose", "specs")
+		os.MkdirAll(dir, 0o755)
+		body := "---\nslug: " + slug + "\nstatus: draft\ncreated_at: 2026-12-02\ncomponents: " + slug + "\n---\n\n# Spec\n"
+		os.WriteFile(filepath.Join(dir, "2026-12-02-"+slug+".md"), []byte(body), 0o644)
+	}
+	run := func(args ...string) (int, string) {
+		var out, errOut bytes.Buffer
+		code := cmdSpecsParallelPlan(root, args, &out, &errOut)
+		return code, out.String() + errOut.String()
+	}
+	if code, out := run(); code != 0 || !strings.Contains(out, "2 batch(es), at most 1 at once (setting work.max_parallel_specs)") {
+		t.Fatalf("default %d: %s", code, out)
+	}
+	os.MkdirAll(filepath.Join(root, ".pose", "policy"), 0o755)
+	os.WriteFile(filepath.Join(root, ".pose", "policy", "settings.json"), []byte(`{"schema_version":1,"values":{"work.max_parallel_specs":4}}`), 0o644)
+	if code, out := run(); code != 0 || !strings.Contains(out, "batch 1: a, b") {
+		t.Fatalf("setting %d: %s", code, out)
+	}
+	if code, out := run("--max", "1", "--json"); code != 0 || !strings.Contains(out, `"max_parallel_specs": 1`) {
+		t.Fatalf("flag %d: %s", code, out)
+	}
+	if code, _ := run("--max", "0"); code != 2 {
+		t.Fatal("--max 0 accepted")
+	}
+}

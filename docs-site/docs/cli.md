@@ -30,6 +30,8 @@ for deprecated spellings and supported aliases. The published baseline reviewed 
 |---|---|
 | `pose init [--wizard [--yes]]` | Install POSE in the current repository when no instance exists (the installer's flags pass through), otherwise confirm it is installed; the wizard then detects stacks and seeds the validation matrix |
 | `pose specs [--recent N] [--status S] [--since D] [--json]` | List and discover specifications chronologically (newest first) |
+| `pose specs parallel-plan [<slug>...] [--max N] [--json]` | Group draft and ready specs into batches that can be implemented at once: no dependency between them and no overlap of declared artifacts (or of components, for a spec that declares none); at most `work.max_parallel_specs` per batch |
+| `pose specs worktree <slug> [--base <ref>] [--apply]` / `--list` | Create a worktree on branch `spec/<slug>` beside the project, or list them; merging back stays manual |
 | `pose spec-format <migrate|status> [<slug>|--all] [--format folder|flat] [--dry-run]` | Inspect and migrate specifications to chronological layout with companion preservation |
 | `pose new-spec <slug> [--folder\|--legacy]` | Create `.pose/specs/YYYY-MM-DD-<slug>.md` from the template; `--folder` writes `YYYY-MM-DD-<slug>/spec.md`, `--legacy` writes `<slug>/spec.md` |
 | `pose new-roadmap <slug>` | Create a governed roadmap in `.pose/roadmaps/` |

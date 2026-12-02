@@ -18,6 +18,12 @@ func cmdSpecs(root string, args []string, stdout, stderr io.Writer) int {
 	if len(args) > 0 && args[0] == "facts" {
 		return cmdSpecFacts(root, args[1:], stdout, stderr)
 	}
+	if len(args) > 0 && args[0] == "parallel-plan" {
+		return cmdSpecsParallelPlan(root, args[1:], stdout, stderr)
+	}
+	if len(args) > 0 && args[0] == "worktree" {
+		return cmdSpecsWorktree(root, args[1:], stdout, stderr)
+	}
 	locale := cliLocaleValue()
 	statusFilter := ""
 	componentsFilter := ""

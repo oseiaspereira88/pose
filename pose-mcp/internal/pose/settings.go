@@ -43,6 +43,7 @@ const (
 	SettingGatesMode         = "gates.mode"
 	SettingGatesBatchCeiling = "gates.batch_ceiling"
 	SettingMachineJobs       = "machine.jobs"
+	SettingMaxParallelSpecs  = "work.max_parallel_specs"
 )
 
 // SettingDefinition is one registered setting. A later spec adds a setting by
@@ -68,6 +69,10 @@ var settingDefinitions = []SettingDefinition{
 	{
 		Key: SettingMachineJobs, Kind: SettingKindEnumOrInt, Default: MachineJobsAuto, Allowed: []string{MachineJobsAuto, MachineJobsAll}, Min: 1,
 		DescriptionEN: "how much of the machine parallel commands use: auto keeps half the cores (at most 8), all uses every core the memory allows, a number fixes it; --jobs and POSE_CHECK_WORKERS still win",
+	},
+	{
+		Key: SettingMaxParallelSpecs, Kind: SettingKindInt, Default: "1", Min: 1,
+		DescriptionEN: "how many independent specs pose specs parallel-plan puts in one batch to implement at once",
 	},
 }
 
