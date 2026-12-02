@@ -1,0 +1,298 @@
+{
+  "safety": {
+    "schema_version": 1,
+    "profile": "legacy-trusted",
+    "platform": "linux/amd64",
+    "capabilities": {
+      "automatic-expiry": "unavailable",
+      "bounded-capture": "available",
+      "cpu-limit": "unavailable",
+      "credential-filesystem-isolation": "unavailable",
+      "environment-allowlist": "available",
+      "escaped-descendant-termination": "environment-marked",
+      "filesystem-isolation": "unavailable",
+      "memory-limit": "unavailable",
+      "network-isolation": "unavailable",
+      "origin-isolation": "unavailable",
+      "parent-termination": "available",
+      "process-group-termination": "available",
+      "shared-git-isolation": "unavailable"
+    },
+    "limitations": [
+      "trusted local executable required; worktree is not a sandbox",
+      "outside writes, transient writes, shared Git and credential files are not isolated",
+      "no memory/CPU quota; the review run shim ends every process left in the run's subtree, including one in its own session",
+      "cleanup filesystem calls remain subject to operating-system I/O latency",
+      "legacy compatibility: HOME retained; other ambient credentials excluded"
+    ],
+    "stream_bytes": 8388608,
+    "output_bytes": 65536,
+    "retained_bytes": 16777216,
+    "timeout_ms": 3600000,
+    "max_runs_per_bundle": 3,
+    "retention": "retain-evidence; ttl=0; no automatic deletion",
+    "capture_complete": true,
+    "runtime_id": "pose-review-run-2e910e9c72",
+    "operation": {
+      "schema_version": 1,
+      "operation": "review.dispatch.cleanup",
+      "scope": "spec:pose-review-validate-answered-by-sealed-results",
+      "outcome": "completed",
+      "steps_run": [
+        {
+          "id": "cleanup",
+          "result": "done"
+        }
+      ],
+      "effects": [],
+      "resumable": false
+    }
+  },
+  "provenance": {
+    "execution_state": "started",
+    "planned_wire_digest": "sha256:acf6e911465b6264b72c8e193a14df33a9cf66d3ffdb159acb28359a383f2f7d",
+    "wire_bytes": 44204,
+    "wire_complete": true,
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "audience": "proj.pose-dist",
+    "worktree_digest": "sha256:092ca52378c4c0d0f2b627da8d5031dbb854563bd4b9f2474458710c62a14816",
+    "trust": "executor-attested",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5"
+    },
+    "reviewer": {
+      "principal": "agent:openai/gpt-6-luna",
+      "vendor": "openai",
+      "model": "gpt-6.2-sol"
+    },
+    "config_digest": "sha256:1048f1cff8c6f1a46316348a16f445740ebbde5ae2ca061aa799f6f5b9f8c670",
+    "command_template_digest": "sha256:109ebe7855c7254b644ddaac441aee9ef12c3a5b25bf17e65ec6a230379fe98c",
+    "argv_digest": "sha256:28f105e883475e255c68863a52ce050daea0eb0c3617b8e4488d5e2fd921fcf9",
+    "executable_digest": "sha256:0e0c66f50074965a40cbd12f625b0a35963baf41bbd8c201a93e32fddbe2e073",
+    "template_version": "review-brief/13",
+    "wire_digest": "sha256:acf6e911465b6264b72c8e193a14df33a9cf66d3ffdb159acb28359a383f2f7d",
+    "notes_digest": "sha256:376cf29c0a2cc5bad6b5939648760146ab39dcddd2ac5236c437276a32a2e0ce",
+    "raw_transcript_digest": "sha256:15f3cada2a3d4c0ddd3d03836a0e256fb2430206a8c60ad4dd78093133200d16",
+    "raw_output_digest": "sha256:90ed8557da9e10085d1993bb59770f68962b76d7fa1682808bcdabd81a996e01",
+    "output_source": "file",
+    "output_complete": true
+  },
+  "session_digest": "sha256:f4c509a84278639aa7fd3bcff4c89e2194ab2e7dbe19f4e8dc843c6675f7b7b3",
+  "tree_digest": "sha256:781f6f87275b2a07cdfe38d4425c63c3cc5f32675aae7ea9c49c18eda27cd1ab",
+  "brief_notes": "This review's brief is `review-brief/12`, the template this spec introduces: answer every `validate` tool with the sealed validation result of its component, as rule (n) says; do not run `pose validate` or a `go test` that builds packages (the read-only sandbox cannot). Keep test runs focused and let every command you start finish before you end.\n\nReport every finding you see in this round, not only the first blocking one, and classify each as a blocker or a follow-up. A low finding classified as a follow-up does not block an approval.\n\nImplementer notes (Claude Opus 5.5, the lead). Use them as context only; the judgment is yours.\n\nScope: spec `pose-review-validate-answered-by-sealed-results` (R1-R3, D1-D2). The review sandbox cannot run the matrix (read-only, no writable Go cache, no loopback or Unix listeners, no network), and reviewers requested changes after their rerun failed although the sealed matrix passed. `review-brief/12` (`review_brief.go`) marks each `validate` tool \"answered by the sealed validation result of its component, not run here\" and adds rule (n); `/11` is kept as an earlier template and renders byte for byte (golden digests). `reviewValidateOutcomeBlocker` (`review_closeout.go`) refuses a `validate` disposition that contradicts the outcome of the sealed evidence it cites (`passed` citing a non-passing result, `failed` citing a passing one); other tools keep their rules. The rule keys on the tool id, so no plan digest moves (D1). Tests: `TestValidateDispositionFollowsTheSealedResultItCites` (fails with the call removed), `TestTheBriefAnswersValidateWithTheSealedResult`. Manual in both locales.\n\nRound 2 notes: round 1 (rrn-211ed9962b0c8786) requested changes. D2: the bundle seals `validation_failures` (required results of the scope's modules that did not pass) apart from `evidence`; they support no criterion. D3: `sealedValidationBlockers` runs at admission, preflight and draft-check for every decision (passed needs a passing sealed result of its component and no sealed failure of it; failed needs a sealed failure of it; commands, design evidence, other components and missing refs answer neither); verification of recorded attestations is unchanged. `prepareReviewAttestation` answers a class-less validate with a sealed validation result. The /12 brief lists the sealed failures and exempts validate from rule (g) and from the run-each-command line, keeping their original text. The `internal/pose` suite passes.\nRound 2 (second attempt): the matrix failed the install journey because the engine's own suggestions answered validate as passed beside a sealed failure; `prepareReviewAttestation` and the closeout plan's printed attest command now answer it `failed` citing the failure, or `deferred` when the scope has no delivery target. Seven CLI fixtures that cited the never-sealed `validation:module` cite the sealed `unit:bundle-test`. The whole `pose-mcp` suite passes.\nRound 3: on the maintainer's decision (spec D2) the scope is reduced to the review brief. The bundle field for validation failures, the validate admission and draft-check rule, the suggestion changes and the fixture edits are reverted to the code before this spec (the twelve restored paths are declared). Round 2's nine blockers addressed that reverted design; its follow-up is listed. What remains is `review-brief/12`: the validate annotation, the exceptions to the run-each-command line and to rule (g), and rule (n), which no longer promises a refusal the engine does not make.\nRound 4: round 3 could not be recorded (it was briefed with reduced text under /12, which no version renders now; its findings are in the spec log). `/12` renders its published digest again and rounds 1 and 2 conclude; the reduced brief is `/13` (D3) and addresses all five round 3 findings: rule (n) names the not-used and deferred answers, tool rows show preconditions and missing producer coverage, rule (h) excepts validate, sealed results name their module, and the test asserts each tool row.\n",
+  "ledger_version": 1,
+  "attempt_id": "rat-87288ef7cfc0e24074b5899eeaf93aae9bae35e535ac2ac9f03ac5daf2c15d7d",
+  "schema_version": 1,
+  "run_id": "rrn-677584f7cf7c522a",
+  "scope": "spec:pose-review-validate-answered-by-sealed-results",
+  "bundle_id": "rvb-27d9a6763dc57286",
+  "bundle_digest": "sha256:27d9a6763dc572862ec46c4f66d82a123fe3eceb609d5561cc4d2df899fc87e2",
+  "sealed_commit": "446fbca64a119a92cfb1b60482ec10f5769ede27",
+  "kind": "review",
+  "brief_digest": "sha256:92f36af253b6aa37973bed1789424ce61135d227e1a0997d980c65952bf6053a",
+  "adapter": "sol-medium",
+  "vendor": "openai",
+  "model": "gpt-6.2-sol",
+  "started_at": "2026-12-02T01:53:53.936371196Z",
+  "ended_at": "2026-12-02T02:00:23.134017489Z",
+  "exit_code": 0,
+  "status": "completed",
+  "transcript_digest": "sha256:4e854c9cc96629d3b69933f38aab13701955d0cb17eb61ae666632cabf518389",
+  "transcript_path": ".pose/review-runs/rrn-677584f7cf7c522a.transcript",
+  "output": "decision: changes-requested\n\nThe twelve restored paths match the base. The failure-sealing and admission findings are superseded by the approved scope change. The two earlier brief findings are partially resolved.\n\n**The restored `review-brief/12` still breaks round-1 proof verification.** The dispatcher verified the signed round-2 run and rejected the signed round-1 run against the current renderer. Round 1 received different rule (n) text. Each historical rendering needs to replay against the digest of the bytes that run received. [review_brief.go](/var/tmp/pose-work-go/pose-review-run-2e910e9c72/worktree/pose-mcp/internal/pose/review_brief.go:177) · [review_run_provenance.go](/var/tmp/pose-work-go/pose-review-run-2e910e9c72/worktree/pose-mcp/internal/pose/review_run_provenance.go:523)\n\nThe new brief shows evidence modules and tool preconditions. Its fallback still gives a reviewer the wrong answer when a required component lacks a matching evidence class without a sealed no-producer declaration, or when a milestone has no delivery row but the delivery graph contains targets. Draft-check rejected both answers in read-only fixtures. [review_brief.go](/var/tmp/pose-work-go/pose-review-run-2e910e9c72/worktree/pose-mcp/internal/pose/review_brief.go:185)\n\nStrict artifact-check and surface-check passed. Both `validate` entries cite the sealed matrix. The validation head and subject head match across the reviewed code and manuals. I applied the POSE review workflow and the Go, security, and documentation rules. The recurrence check found no flagged keys.\n\n```pose-draft\n{\n  \"schema\": \"pose.review.draft/v1\",\n  \"decision\": \"changes-requested\",\n  \"prior_findings\": [\n    {\"id\":\"R1-failed-validation-results-excluded\",\"status\":\"superseded\",\"evidence\":\"Spec D2 and its open follow-up defer failure sealing. The base-to-subject comparison confirms review_bundle.go is restored.\"},\n    {\"id\":\"R1-brief-commands-conflict\",\"status\":\"partial\",\"evidence\":\"review_brief.go:183 and :499–527 exempt validate from reruns and expose the planned preconditions. The milestone deferral fixture still disagrees with the fallback at :185.\"},\n    {\"id\":\"R2-approval-draft-skips-sealed-results\",\"status\":\"superseded\",\"evidence\":\"The base-to-subject comparison confirms review_draft_check.go and review_bundle.go are restored under D2.\"},\n    {\"id\":\"R2-negative-draft-skips-validate-answer\",\"status\":\"superseded\",\"evidence\":\"The base-to-subject comparison confirms review_closeout.go and review_bundle.go are restored under D2.\"},\n    {\"id\":\"R2-brief-validate-evidence-conflict\",\"status\":\"partial\",\"evidence\":\"review_brief.go:184–185 and :572 fix the rule (h) exception and show evidence modules. Draft-check accepted the class-less placeholder and rejected a sibling ref. The fallback still misstates when not-used and deferred apply.\"},\n    {\"id\":\"R2-closeout-suggests-unsealed-validate-pass\",\"status\":\"superseded\",\"evidence\":\"closeout_plan.go and admission are byte-identical to base. Draft-check accepts check:validate for a class-less tool under the restored contract.\"},\n    {\"id\":\"R2-unclassified-required-failures-lost\",\"status\":\"superseded\",\"evidence\":\"delivery_validation_run.go:42 is unchanged. Spec D2 and its open follow-up defer capture of unclassified failures.\"},\n    {\"id\":\"R2-delegated-smoke-counts-as-matrix\",\"status\":\"superseded\",\"evidence\":\"review_bundle.go is byte-identical to base. Spec D2 and its open follow-up defer separation of smoke from failure evidence.\"},\n    {\"id\":\"R2-failure-only-results-cannot-be-sealed\",\"status\":\"superseded\",\"evidence\":\"review_bundle.go is byte-identical to base. Spec D2 and its open follow-up defer failure-only sealing.\"},\n    {\"id\":\"R2-auto-attest-uses-wrong-delivery-condition\",\"status\":\"superseded\",\"evidence\":\"The new auto-attest branch is gone. The base-to-subject comparison confirms review_bundle.go is restored.\"},\n    {\"id\":\"R2-old-mixed-bundle-loses-freshness\",\"status\":\"superseded\",\"evidence\":\"The base-to-subject comparison confirms review_bundle.go is restored and the new failure field is absent. The run-proof mismatch reported here concerns transmitted brief bytes.\"},\n    {\"id\":\"R2-failure-diagnostic-ref-varies\",\"status\":\"superseded\",\"evidence\":\"The failure-map diagnostic is gone. The base-to-subject comparison confirms review_closeout.go is restored.\"},\n    {\"id\":\"R2-closeout-failure-ref-not-shell-quoted\",\"status\":\"superseded\",\"evidence\":\"The new failure-ref interpolation is gone. The base-to-subject comparison confirms closeout_plan.go is restored.\"}\n  ],\n  \"sweep\": \"Compared all 21 attributed paths against base and reviewed the previous-subject diff. Traced the brief renderer, template digest and signed replay paths, tool planning and coverage, the focused tests and goldens, and both localized manuals and scaffold copies. Ran both available signed historical proofs and read-only draft-check fixtures for class-less, no-producer, no-matching-class, recommended, spec and milestone deferral, and sibling evidence. Compared the sealed validation head to the subject and reconciled the design assessment.\",\n  \"findings\": [\n    {\"id\":\"first-round-brief-replay-still-broken\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/pose/review_brief.go\",\"line\":177,\"summary\":\"R2 and D3 require the earlier transmitted bytes to replay. The dispatcher verified round 2 (rrn-0c4e5aafc297eeba), but review run-proof rejected round 1 (rrn-211ed9962b0c8786) with brief/template/notes/transmitted bytes differ. The source at that run's c9922d75 subject has different rule (n) text and no separate failure section. Restore digest-based replay for the distinct historical /12 renderings and test the real signed proofs.\"},\n    {\"id\":\"validate-fallback-misstates-producer-coverage\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/pose/review_brief.go\",\"line\":185,\"summary\":\"Rule (n) uses any passing result of the component to decide whether to enter the fallback, although rule (h) requires a matching evidence class. It also describes not-used as available when no check produces a requested class, while the planner only seals that exception on an explicit no-check declaration. Draft-check refused not-used without the declaration and accepted it with the declaration. Define a usable pass by class and component and tie not-used for a required tool to the sealed marker.\"},\n    {\"id\":\"validate-deferral-infers-missing-milestone-delivery\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/pose/review_brief.go\",\"line\":185,\"summary\":\"The brief presents a missing scope delivery declaration as grounds to defer validate. A milestone or roadmap projection never fills Scope.Deliveries, while admission checks the delivery graph for those scopes. Draft-check accepted deferral in a no-delivery spec fixture and refused it for a milestone fixture over this delivery graph. Explain the scope-specific condition and avoid implying that an omitted delivery row establishes it.\"},\n    {\"id\":\"recommended-validate-missing-evidence-overstates-blocker\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/pose/review_brief.go\",\"line\":185,\"summary\":\"The final fallback says the draft requests changes for any validate tool with no pass and no listed exception. A profile can add a recommended validate, and draft-check accepts not-used with a rationale for it. A profile can also attach review-complete, which the tool gate treats as a valid deferral. Preserve both options and reserve the changes-requested fallback for an applicable required tool.\"},\n    {\"id\":\"validate-tool-rows-still-outside-brief-golden\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/pose/review_brief_versions_test.go\",\"line\":37,\"summary\":\"The focused test now checks each emitted validate row, but the immutable golden still has no validate row and its tool fixtures have neither preconditions nor a no-producer marker. A later annotation or marker edit can leave the golden unchanged. Cover these branches in the versioned golden fixture.\"}\n  ],\n  \"criteria\": [\n    {\"id\":\"assumption-integrity\",\"disposition\":\"finding\",\"evidence\":\"first-round-brief-replay-still-broken\",\"rationale\":\"The sealed validation head and subject files match, but the signed round-1 replay disproves the claim that the restored renderer serves both historical rounds.\"},\n    {\"id\":\"backend-concurrency\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/writer-coordination-and-atomic-publication-integration\",\"rationale\":\"Rendering uses operation-local copies and introduces no lifecycle mutation or worker.\"},\n    {\"id\":\"backend-contracts\",\"disposition\":\"finding\",\"evidence\":\"first-round-brief-replay-still-broken\"},\n    {\"id\":\"backend-input-errors\",\"disposition\":\"finding\",\"evidence\":\"validate-fallback-misstates-producer-coverage\"},\n    {\"id\":\"backend-integration-impact\",\"disposition\":\"finding\",\"evidence\":\"first-round-brief-replay-still-broken\"},\n    {\"id\":\"backend-observability\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/typed-diagnostics-integration\",\"rationale\":\"The proof check returned a bounded provenance diagnostic and draft-check named the refused tool and component.\"},\n    {\"id\":\"compatibility\",\"disposition\":\"finding\",\"evidence\":\"first-round-brief-replay-still-broken\"},\n    {\"id\":\"correctness\",\"disposition\":\"finding\",\"evidence\":\"validate-deferral-infers-missing-milestone-delivery\"},\n    {\"id\":\"design-causality\",\"disposition\":\"passed\",\"evidence\":\"structure:design-3728ad49f5778bcc\",\"rationale\":\"D1 uses the existing tool ID to exempt the matrix. D2 keeps the fix at the instruction boundary. D3 correctly separates the new wording into /13, but digest replay must retain each earlier rendering. Design assessment reported no material structural fact to map.\"},\n    {\"id\":\"documentation\",\"disposition\":\"finding\",\"evidence\":\"validate-deferral-infers-missing-milestone-delivery\",\"rationale\":\"Both localized manuals and scaffold copies describe the no-rerun rule. The brief's fallback still differs from runtime.\"},\n    {\"id\":\"operability\",\"disposition\":\"finding\",\"evidence\":\"validate-fallback-misstates-producer-coverage\"},\n    {\"id\":\"requirements\",\"disposition\":\"finding\",\"evidence\":\"first-round-brief-replay-still-broken\"},\n    {\"id\":\"scope\",\"disposition\":\"passed\",\"evidence\":\"structure:design-3728ad49f5778bcc\",\"rationale\":\"I compared all 21 declared paths to base. Twelve were restored and nine contain the brief, tests, digests or manuals authorized by D2 and D3.\"},\n    {\"id\":\"security\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/delegated-run-provenance-integration\",\"rationale\":\"The replay mismatch fails closed. Draft-check refused sibling evidence. No authority, signature, or write path changes were introduced.\"},\n    {\"id\":\"solution-proportionality\",\"disposition\":\"passed\",\"evidence\":\"structure:design-3728ad49f5778bcc\",\"rationale\":\"Changing only the run instruction would leave the disposition ambiguous. Brief-only, versioned guidance is sufficient for D2 if it describes existing admission accurately and retains prior signed renderings. Enforcing matrix outcomes would invalidate that boundary and require the separate work D2 defers.\"}\n  ],\n  \"tools\": [\n    {\"id\":\"artifact-check\",\"disposition\":\"passed\",\"evidence\":\"command:\\\"$POSE_REVIEW_CLI\\\" artifact-check --spec pose-review-validate-answered-by-sealed-results --strict\",\"rationale\":\"Strict artifact-check exited zero with 21 claims, 27 observed paths and 1,029 reported findings in the checkout's reindexed range.\"},\n    {\"id\":\"assess-design\",\"disposition\":\"passed\",\"evidence\":\"structure:design-3728ad49f5778bcc\",\"rationale\":\"The digest matches the seal. The assessment read nine changed files across 21 attributed entries and reported no deltas.\"},\n    {\"id\":\"assess-discover\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"command:\\\"$POSE_REVIEW_CLI\\\" assess discover --no-persist --component pose-mcp\",\"rationale\":\"Mapped the Go component without persistence.\"},\n    {\"id\":\"assess-integrate\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/cli-mcp-operation-results-integration\",\"rationale\":\"The assessment completed, with three unobserved HTTP consumers outside these changes.\"},\n    {\"id\":\"assess-tech-debt\",\"disposition\":\"passed\",\"evidence\":\"command:\\\"$POSE_REVIEW_CLI\\\" assess tech-debt --no-persist\",\"rationale\":\"Coverage was incomplete for two unrelated specs. I inspected the changed production file separately.\"},\n    {\"id\":\"closeout-check\",\"disposition\":\"deferred\",\"rationale\":\"The review-complete precondition is unmet.\"},\n    {\"id\":\"review-check\",\"disposition\":\"deferred\",\"rationale\":\"The review-complete precondition is unmet.\"},\n    {\"id\":\"suggest-review\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"command:\\\"$POSE_REVIEW_CLI\\\" suggest review --path pose-mcp\",\"rationale\":\"Selected the Go, security and documentation rules.\"},\n    {\"id\":\"surface-check\",\"disposition\":\"passed\",\"evidence\":\"reachability:pose-mcp/go/spec-surface-reachability\",\"rationale\":\"Strict surface-check exited zero for one target with zero findings.\"},\n    {\"id\":\"validate\",\"disposition\":\"passed\",\"evidence\":\"unit:pose-mcp/go/test\",\"rationale\":\"Cites a passing result from the exact seal under rule (n).\"},\n    {\"id\":\"validate\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"unit:pose-mcp/go/test\",\"rationale\":\"Cites the sealed pose-mcp pass under rule (n).\"}\n  ]\n}\n```",
+  "policy_digest": "sha256:46d28a90c7f3123c5fe48be695ffb2194bea26ee43a9308ff5d07874ac30a3b3",
+  "label": "sval-review-r4",
+  "purpose": "review",
+  "env_removed": [
+    "CLAUDECODE",
+    "CLAUDE_CODE_BRIDGE_SESSION_ID",
+    "CLAUDE_CODE_CHILD_SESSION",
+    "CLAUDE_CODE_ENTRYPOINT",
+    "CLAUDE_CODE_EXECPATH",
+    "CLAUDE_CODE_MESSAGING_SOCKET",
+    "CLAUDE_CODE_MESSAGING_TOKEN",
+    "CLAUDE_CODE_SESSION_ATTENDED",
+    "CLAUDE_CODE_SESSION_ID",
+    "CLAUDE_EFFORT",
+    "CLAUDE_PID"
+  ],
+  "events": "codex-jsonl",
+  "events_digest": "sha256:58df5ea550c5d7b677ddb0e5e06487e3bca7fa63669bffd1495ed7063afe9dcf",
+  "routing": {
+    "requested": "sol-medium",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5",
+      "execution_digest": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+      "source": "declared"
+    },
+    "implementation_from": "bundle",
+    "step": "explicit"
+  },
+  "independence_achieved": "different-vendor",
+  "round": 3,
+  "brief_round": {
+    "number": 3,
+    "prior_run_id": "rrn-0c4e5aafc297eeba",
+    "prior_bundle_id": "rvb-f84079e770897859",
+    "prior_head": "0813f04806c8da81deca117408bfbdc0b55177cd",
+    "prior_draft_digest": "sha256:be7e2ad4f2689e13638050cd5c7848aafc463231579003aaa91a2feae87a4db7",
+    "open": [
+      {
+        "id": "R1-failed-validation-results-excluded",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_bundle.go",
+        "line": 1663,
+        "summary": "Bundle construction discards every failed matrix result. A mixed matrix can therefore expose a passing check while omitting a current required failure, and a reviewer cannot cite that failure as rule (n) instructs. Cover the production evidence path and preserve failing outcomes without letting them qualify as passing evidence.",
+        "carried": "partial",
+        "source": "rrn-211ed9962b0c8786",
+        "origin": "failed-validation-results-excluded"
+      },
+      {
+        "id": "R1-brief-commands-conflict",
+        "round": 1,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_brief.go",
+        "line": 477,
+        "summary": "The /12 brief still orders reviewers to run each displayed command, displays pose validate, and repeats in rule (g) that required tools must be run. That leaves the instruction that caused unnecessary matrix reruns alongside rule (n). Qualify both generic instructions for /12 and explain how to answer validate when its plan declares no producer or its delivery precondition is unmet.",
+        "carried": "partial",
+        "source": "rrn-211ed9962b0c8786",
+        "origin": "brief-commands-conflict"
+      },
+      {
+        "id": "R2-approval-draft-skips-sealed-results",
+        "round": 2,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_draft_check.go",
+        "line": 144,
+        "summary": "The approving draft path skips the sealed validation guard. With an in-memory context containing a passing result and a required failure for the same component, draft-check accepted passed citing the pass; the changes-requested control was refused. Run the admission-only guard for approving drafts too.",
+        "source": "rrn-0c4e5aafc297eeba",
+        "origin": "approval-draft-skips-sealed-results"
+      },
+      {
+        "id": "R2-negative-draft-skips-validate-answer",
+        "round": 2,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_closeout.go",
+        "line": 2073,
+        "summary": "The guard ignores absent validate entries and any disposition other than passed or failed. Against the actual sealed passing context, draft-check accepted both omission and an invalid deferral on changes-requested; admission uses the same incomplete guard. Check each planned validate tool and allow exceptions only for their actual preconditions.",
+        "source": "rrn-0c4e5aafc297eeba",
+        "origin": "negative-draft-skips-validate-answer"
+      },
+      {
+        "id": "R2-brief-validate-evidence-conflict",
+        "round": 2,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_brief.go",
+        "line": 170,
+        "summary": "Rule (n) promises to refuse every answer except passed or failed, conflicting with no-producer and no-delivery exceptions. Rule (h) still demands a command for a class-less tool and confines classed tools to passing evidence. Passing rows also omit the explicit module, so custom IDs cannot reliably identify the right result. State the exceptions and citation rules and display the module in the next immutable template.",
+        "source": "rrn-0c4e5aafc297eeba",
+        "origin": "brief-validate-evidence-conflict"
+      },
+      {
+        "id": "R2-closeout-suggests-unsealed-validate-pass",
+        "round": 2,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/closeout_plan.go",
+        "line": 700,
+        "summary": "A passing class-less validate tool still prints check:validate, which admission refuses when real results are sealed. A classed per-component tool selects from a global class map at line 716 and can cite a sibling module. Select a passing matrix result for the tool's own component and reuse the selection in preparation.",
+        "source": "rrn-0c4e5aafc297eeba",
+        "origin": "closeout-suggests-unsealed-validate-pass"
+      },
+      {
+        "id": "R2-unclassified-required-failures-lost",
+        "round": 2,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/delivery_validation_run.go",
+        "line": 42,
+        "summary": "The production reader drops checks without an evidence class, though the matrix permits them and counts their required failures toward its failing exit. One such failure beside a classified pass gives the bundle an empty failure list and permits a false validate pass. Preserve required matrix outcomes independently of criterion eligibility.",
+        "source": "rrn-0c4e5aafc297eeba",
+        "origin": "unclassified-required-failures-lost"
+      },
+      {
+        "id": "R2-delegated-smoke-counts-as-matrix",
+        "round": 2,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_bundle.go",
+        "line": 1699,
+        "summary": "The graph includes verified delegated smoke results, including required failures. The bundle and validate gate treat these as matrix results, so a failed smoke observation can report validate failed even when the matrix passed. Keep smoke as delivery evidence and derive validate outcomes from the matrix producer.",
+        "source": "rrn-0c4e5aafc297eeba",
+        "origin": "delegated-smoke-counts-as-matrix"
+      },
+      {
+        "id": "R2-failure-only-results-cannot-be-sealed",
+        "round": 2,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_bundle.go",
+        "line": 2218,
+        "summary": "The seal still requires a passing result for a governed scope. When every required result fails, preparation projects the failures but the bundle cannot be sealed and dispatched to record the failed validation. Distinguish missing results from a failure-only run while keeping its failures ineligible for approval.",
+        "source": "rrn-0c4e5aafc297eeba",
+        "origin": "failure-only-results-cannot-be-sealed"
+      },
+      {
+        "id": "R2-auto-attest-uses-wrong-delivery-condition",
+        "round": 2,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_bundle.go",
+        "line": 2985,
+        "summary": "Auto-attest uses the broader evidence requirement to choose failed versus deferred. A spec with a mapped component and no delivery target can still require evidence under line 1794, so preparation emits failed for an unmet delivery-target precondition. Use the sealed delivery condition that the tool gate checks.",
+        "source": "rrn-0c4e5aafc297eeba",
+        "origin": "auto-attest-uses-wrong-delivery-condition"
+      },
+      {
+        "id": "R2-old-mixed-bundle-loses-freshness",
+        "round": 2,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_bundle.go",
+        "line": 2287,
+        "summary": "An in-progress scope approved before the upgrade with a current classified pass and failure had its failure omitted from the sealed digest. Repreparation now hashes the failure and exact-match verification loses the old approval at line 3824 even on unchanged material. Preserve old verification explicitly while binding failures into new seals.",
+        "source": "rrn-0c4e5aafc297eeba",
+        "origin": "old-mixed-bundle-loses-freshness"
+      },
+      {
+        "id": "R2-failure-diagnostic-ref-varies",
+        "round": 2,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_closeout.go",
+        "line": 2092,
+        "summary": "With multiple failures of one component, refusal cites the first iterated map entry, so independent preflight and recording can name different checks for identical inputs. Pick a stable reference or report the sorted failures.",
+        "source": "rrn-0c4e5aafc297eeba",
+        "origin": "failure-diagnostic-ref-varies"
+      },
+      {
+        "id": "R2-closeout-failure-ref-not-shell-quoted",
+        "round": 2,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/closeout_plan.go",
+        "line": 710,
+        "summary": "The new failed and deferred branches interpolate failure refs into single-quoted shell arguments. A legal check name containing an apostrophe can make the emitted command malformed. Quote the complete argument with a shell-safe encoder.",
+        "source": "rrn-0c4e5aafc297eeba",
+        "origin": "closeout-failure-ref-not-shell-quoted"
+      }
+    ]
+  },
+  "thread": {
+    "round": 3,
+    "mode": "continued",
+    "from": "rrn-0c4e5aafc297eeba"
+  }
+}
