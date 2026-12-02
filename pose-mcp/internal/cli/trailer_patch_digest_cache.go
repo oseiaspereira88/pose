@@ -4,7 +4,9 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -38,14 +40,23 @@ func trailerPatchDigestCachePath(root string) string {
 	return pose.InstancePath(root, "cache/trailer-patch-digests.json")
 }
 
-// trailerPatchDigestContext binds the cache to the Git that renders the
-// patches and to the arguments that render them.
+// trailerPatchDigestContext binds the cache to the Git binary that renders
+// the patches (its resolved path, size and modification time, read without
+// starting a process) and to the arguments that render them.
 func trailerPatchDigestContext(files pose.Files, root string) string {
-	version, err := gitOutputBoundedIn(files, root, 4096, "version")
+	_, _ = files, root
+	path, err := exec.LookPath("git")
 	if err != nil {
 		return ""
 	}
-	h := sha256.Sum256([]byte(strings.TrimSpace(string(version)) + "\x00show --binary --no-ext-diff --format="))
+	if resolved, err := filepath.EvalSymlinks(path); err == nil {
+		path = resolved
+	}
+	info, err := os.Stat(path)
+	if err != nil {
+		return ""
+	}
+	h := sha256.Sum256([]byte(fmt.Sprintf("%s\x00%d\x00%d\x00show --binary --no-ext-diff --format=", path, info.Size(), info.ModTime().UnixNano())))
 	return hex.EncodeToString(h[:])
 }
 
