@@ -165,6 +165,13 @@ func (u instanceUpdate) apply(files posemodel.Files, stdout, stderr io.Writer) (
 		render(stdout, stderr).ContractLine(fmt.Sprintf(text("[INFO] schema update: v%d -> v%d (001-baseline)", "[INFO] atualização de schema: v%d -> v%d (001-baseline)"), current, nativeSchemaVersion))
 	}
 
+	// A layout-1 instance moves to the layout this engine writes when the
+	// plan is unambiguous; otherwise the update stops and says what to
+	// resolve (spec pose-instance-layout-migrator R3).
+	if code := updateInstanceLayoutIn(files, root, stdout, stderr, text); code != 0 {
+		return code
+	}
+
 	// instanceDirs (init.go) is the same canonical directory contract
 	// cmdInit seeds for a fresh install — reused here, not a hand-picked
 	// subset of it, so a plain update never again leaves a directory

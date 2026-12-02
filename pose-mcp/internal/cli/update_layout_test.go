@@ -1,0 +1,99 @@
+package cli
+
+import (
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+// Spec pose-instance-layout-migrator R3: pose update moves a layout-1
+// instance to layout 2 when the plan is unambiguous, stops with instructions
+// when .pose/ has uncommitted changes, and a dry run only reports the plan.
+func TestUpdateMigratesTheInstanceLayoutWhenThePlanIsUnambiguous(t *testing.T) {
+	if testing.Short() {
+		t.Skip("builds two pose binaries")
+	}
+	bins := t.TempDir()
+	build := func(name string, ldflags ...string) string {
+		out := filepath.Join(bins, name)
+		args := append([]string{"build"}, ldflags...)
+		args = append(args, "-o", out, "../../cmd/pose")
+		cmd := exec.Command("go", args...)
+		if raw, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("go build: %v\n%s", err, raw)
+		}
+		return out
+	}
+	current := build("pose-current")
+	ready := build("pose-ready", "-ldflags", "-X github.com/harne8/pose-mcp/internal/pose.layoutV2ReadinessOverride=ready")
+
+	repo := t.TempDir()
+	run := func(dir, bin string, args ...string) (string, error) {
+		cmd := exec.Command(bin, args...)
+		cmd.Dir = dir
+		cmd.Env = append(os.Environ(), "LC_ALL=C", "POSE_PROJECT_ROOT=", "POSE_PROJECT_ROOTS=", "POSE_DEFAULT_PROJECT_ID=", "GIT_AUTHOR_NAME=t", "GIT_AUTHOR_EMAIL=t@example.invalid", "GIT_COMMITTER_NAME=t", "GIT_COMMITTER_EMAIL=t@example.invalid")
+		raw, err := cmd.CombinedOutput()
+		return string(raw), err
+	}
+	git := func(args ...string) {
+		t.Helper()
+		if out, err := run(repo, "git", args...); err != nil {
+			t.Fatalf("git %v: %v\n%s", args, err, out)
+		}
+	}
+	git("init", "-q")
+	git("commit", "-q", "--allow-empty", "-m", "init")
+	if out, err := run(repo, current, "install", ".", "--project-id", "proj.layout", "--project-name", "layout"); err != nil {
+		t.Fatalf("install: %v\n%s", err, out)
+	}
+	if _, err := os.Stat(filepath.Join(repo, ".pose", "specs")); err != nil {
+		t.Fatalf("the current engine did not install layout 1: %v", err)
+	}
+	git("add", "-A")
+	git("commit", "-q", "-m", "install", "--no-verify")
+
+	// A dry run reports the plan and moves nothing.
+	out, err := run(repo, ready, "update", "--dry-run", "--no-self")
+	if err != nil || !strings.Contains(out, "layout migration: v1 -> v2") {
+		t.Fatalf("the dry run did not report the plan: %v\n%s", err, out)
+	}
+	if _, err := os.Stat(filepath.Join(repo, ".pose", "specs")); err != nil {
+		t.Fatal("the dry run moved the instance")
+	}
+
+	// Uncommitted changes under .pose/ stop the update.
+	stray := filepath.Join(repo, ".pose", "specs", "stray.md")
+	if err := os.WriteFile(stray, []byte("stray\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if out, err := run(repo, ready, "update", "--no-self"); err == nil || !strings.Contains(out, "uncommitted changes") {
+		t.Fatalf("a dirty .pose/ did not stop the update: %v\n%s", err, out)
+	}
+	if err := os.Remove(stray); err != nil {
+		t.Fatal(err)
+	}
+
+	out, err = run(repo, ready, "update", "--no-self")
+	if err != nil {
+		t.Fatalf("update: %v\n%s", err, out)
+	}
+	raw, err := os.ReadFile(filepath.Join(repo, ".pose", "project.json"))
+	if err != nil || !strings.Contains(string(raw), `"layout_version": 2`) {
+		t.Fatalf("the instance does not declare layout 2: %v\n%s\n%s", err, raw, out)
+	}
+	for _, rel := range []string{".pose/project/specs", ".pose/governance/validation-matrix.json", ".pose/governance/policy"} {
+		if _, err := os.Stat(filepath.Join(repo, filepath.FromSlash(rel))); err != nil {
+			t.Errorf("%s is missing after the update: %v", rel, err)
+		}
+	}
+	if _, err := os.Stat(filepath.Join(repo, ".pose", "specs")); err == nil {
+		t.Error(".pose/specs survived the migration")
+	}
+	git("add", "-A")
+	git("commit", "-q", "-m", "migrate", "--no-verify")
+	if out, err := run(repo, ready, "check", "--strict"); err != nil {
+		t.Fatalf("the migrated instance fails check --strict: %v\n%s", err, out)
+	}
+}

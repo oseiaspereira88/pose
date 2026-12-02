@@ -60,6 +60,9 @@ O que não está nos requisitos abaixo.
 - modified: pose-mcp/internal/pose/delivery_surface.go
 - modified: pose-mcp/internal/pose/instance_layout.go
 - modified: pose-mcp/internal/cli/check.go
+- created: pose-mcp/internal/cli/update_layout.go
+- created: pose-mcp/internal/cli/update_layout_test.go
+- modified: pose-mcp/internal/cli/maintenance.go
 
 ### Delivery targets
 - capability:instance-layout-migrator module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/migrate_dryrun.go
@@ -84,10 +87,11 @@ Testes da prévia, das recusas (leitores não prontos, plano diferente, item des
 ### Requirement trace
 - R1 [satisfied] test:TestLayoutMigrationPreviewAndRefusals
 - R2 [satisfied] test:TestLayoutMigrationResumesAndResolvesSealedPaths
-- R3 [deferred-integration: o update invoca o migrador quando a trava de literais chegar a zero (D4)]
+- R3 [satisfied] test:TestUpdateMigratesTheInstanceLayoutWhenThePlanIsUnambiguous
 - R4 [deferred-integration: a migração das cópias do pose-dist e do Harne8 espera a trava de literais (D4)]
 
 ### Execution log
+- 2026-12-02 (R3): o `pose update` aplica a migração quando o motor grava um layout mais novo que o da instância (trava de prontidão ligada), o plano não tem entradas desconhecidas nem conflitos e `.pose/` não tem mudanças não commitadas; antes de entregar o maquinário, para que os arquivos distribuídos caiam no lugar do novo layout. Fora disso, para com o comando que resolve; um `--dry-run` só relata o plano. O teste compila o binário atual e o de prontidão, instala no layout 1, prova a prévia, a recusa com `.pose/` suja, a migração e o `check --strict` depois.
 - 2026-12-02 (prontidão): numa cópia migrada do pose-dist, `pose index`, `check --strict` (mesmos 77 avisos do layout 1), `specs`, `followups`, `review-plan`, `lint-spec`, `artifact-check`, `roadmap-check`, `settings`, `doctor` e `state` dão o mesmo resultado que no layout 1; `review bundle` e `surface-check` recusam pelos mesmos motivos nos dois layouts (evidência de validação não atribuída, adiamento de gates). Ajustes: o histórico de gerações fica em `index/generations/` (a alternativa da ADR, porque nenhum leitor fixado foi confirmado dispensável) e a aplicação remove os diretórios que o plano esvaziou (`indexes/`). A leitura de prontidão continua desligada até rodar revisão, fechamento e `validate` numa instância migrada.
 - 2026-12-02: a prévia no pose-dist dá 48 movimentos e recusa `review-private` (decisão pendente); `cache` fica onde está. A suíte, rodada enquanto o migrador estava pela metade, pegou a trava de literais (o migrador soletra caminhos do layout 1 por definição e saiu da trava) e a classe de `.pose/migrations/`. A revisão e o fechamento aguardam o lote.
 - 2026-12-02 (prontidão): migração de uma cópia do pose-dist com um binário de prontidão (`-ldflags -X ...layoutV2ReadinessOverride=ready`). Primeira tentativa: o mapa mandava `knowledge/` para dentro de si mesma; corrigido (a família `knowledge/` é a própria pasta). Depois: o índice falhava porque entrypoints e o `task-map.json` citam caminhos do layout 1; corrigido com `ResolveInstanceRef`. Depois: 3.327 erros no `check --strict`, quase todos declarações de artefato que não casavam com os caminhos rastreados; o grafo de entrega passou a trabalhar no vocabulário do layout 1 (`LayoutV1Path` nos caminhos rastreados e observados). Restam 1.368: evidência de validação não encontrada (495), revisões que parecem vencidas porque o sujeito inclui caminhos (492) e manifestos de release com caminhos antigos (~160).
