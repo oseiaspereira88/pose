@@ -56,6 +56,10 @@ O que não está nos requisitos abaixo.
 - modified: pose-mcp/internal/pose/testdata/pose_path_literals.json
 - modified: pose-mcp/internal/scaffold/dist/POSE.md
 - modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md
+- modified: pose-mcp/internal/pose/delivery_integrity.go
+- modified: pose-mcp/internal/pose/delivery_surface.go
+- modified: pose-mcp/internal/pose/instance_layout.go
+- modified: pose-mcp/internal/cli/check.go
 
 ### Delivery targets
 - capability:instance-layout-migrator module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/migrate_dryrun.go
@@ -85,6 +89,7 @@ Testes da prévia, das recusas (leitores não prontos, plano diferente, item des
 
 ### Execution log
 - 2026-12-02: a prévia no pose-dist dá 48 movimentos e recusa `review-private` (decisão pendente); `cache` fica onde está. A suíte, rodada enquanto o migrador estava pela metade, pegou a trava de literais (o migrador soletra caminhos do layout 1 por definição e saiu da trava) e a classe de `.pose/migrations/`. A revisão e o fechamento aguardam o lote.
+- 2026-12-02 (prontidão): migração de uma cópia do pose-dist com um binário de prontidão (`-ldflags -X ...layoutV2ReadinessOverride=ready`). Primeira tentativa: o mapa mandava `knowledge/` para dentro de si mesma; corrigido (a família `knowledge/` é a própria pasta). Depois: o índice falhava porque entrypoints e o `task-map.json` citam caminhos do layout 1; corrigido com `ResolveInstanceRef`. Depois: 3.327 erros no `check --strict`, quase todos declarações de artefato que não casavam com os caminhos rastreados; o grafo de entrega passou a trabalhar no vocabulário do layout 1 (`LayoutV1Path` nos caminhos rastreados e observados). Restam 1.368: evidência de validação não encontrada (495), revisões que parecem vencidas porque o sujeito inclui caminhos (492) e manifestos de release com caminhos antigos (~160).
 
 ## 7. Final Report
 

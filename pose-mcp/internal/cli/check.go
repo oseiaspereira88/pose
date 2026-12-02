@@ -752,7 +752,7 @@ func (checker *nativeChecker) requireTaskRef(field, rel string) {
 		checker.failOrWarn(fmt.Sprintf(checker.message("task-map.json: %s escapes the project root: %s", "task-map.json: %s escapa da raiz do projeto: %s"), field, rel))
 		return
 	}
-	if _, err := checker.fsys().Stat(filepath.Join(checker.root, filepath.FromSlash(rel))); err != nil {
+	if _, err := checker.fsys().Stat(filepath.Join(checker.root, filepath.FromSlash(pose.ResolveInstanceRef(checker.root, rel)))); err != nil {
 		checker.failOrWarn(fmt.Sprintf(checker.message("task-map.json: %s does not exist: %s", "task-map.json: %s inexistente: %s"), field, rel))
 	}
 }

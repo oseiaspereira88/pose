@@ -26,7 +26,12 @@ func layoutNow() string { return time.Now().UTC().Format(time.RFC3339) }
 // paths outside the resolver (the literal ratchet of
 // pose-instance-path-resolver): applying the migration then would leave
 // them reading paths that no longer exist. The preview works regardless.
-var layoutV2ReadersReady = false
+var layoutV2ReadersReady = layoutV2ReadinessOverride == "ready"
+
+// layoutV2ReadinessOverride lets a build made for the readiness dogfood
+// (go build -ldflags "-X .../internal/pose.layoutV2ReadinessOverride=ready")
+// apply the migration to a disposable copy before the readers are ready.
+var layoutV2ReadinessOverride = ""
 
 // LayoutMove is one rename of the plan.
 type LayoutMove struct {
@@ -48,7 +53,7 @@ type LayoutPlan struct {
 }
 
 // layoutRootFixed stay at the root of .pose/ in every layout.
-var layoutRootFixed = map[string]bool{"project.json": true, "schema-version": true, "LICENSE": true, "NOTICE": true, "README.md": true, "migrations": true, "cache": true}
+var layoutRootFixed = map[string]bool{"project.json": true, "schema-version": true, "LICENSE": true, "NOTICE": true, "README.md": true, "migrations": true, "cache": true, "knowledge": true}
 
 // PlanLayoutMigration previews the move of root to layout 2.
 func (s Store) PlanLayoutMigration() (LayoutPlan, error) {

@@ -248,6 +248,9 @@ func ParseDeliveryTargets(spec Spec) ([]DeliveryTarget, bool, error) {
 
 func ValidateDeliveryTargetsIn(files Files, root string, targets []DeliveryTarget, profiles map[string]DeliveryProfile) error {
 	for _, target := range targets {
+		// A target written in the layout-1 vocabulary resolves for the
+		// instance's layout (spec pose-instance-path-resolver).
+		target.Module, target.Entrypoint = ResolveInstanceRef(root, target.Module), ResolveInstanceRef(root, target.Entrypoint)
 		if err := ValidateArtifactPathIn(files, root, target.Module, true); err != nil {
 			return fmt.Errorf("%s module: %w", target.Ref, err)
 		}

@@ -70,7 +70,6 @@ var layoutV2Map = map[string]string{
 	"docs-review.jsonl":              "evidence/docs-review.jsonl",
 	"releases":                       "delivery/releases",
 	"public":                         "delivery/public",
-	"knowledge":                      "knowledge/knowledge",
 	"reports":                        "knowledge/reports",
 	"feedback":                       "knowledge/feedback",
 	"contributions":                  "knowledge/contributions",
@@ -190,4 +189,16 @@ func LayoutV1Path(p string) string {
 		return p
 	}
 	return ".pose/" + bestFrom + strings.TrimPrefix(rest, bestTo)
+}
+
+// ResolveInstanceRef resolves a project-relative path read from data (a
+// spec's artifacts and delivery targets, the task map): a ".pose/" path is
+// written in the layout-1 vocabulary and is resolved for root's layout;
+// any other path is returned as it is.
+func ResolveInstanceRef(root, rel string) string {
+	clean := path.Clean(filepath.ToSlash(rel))
+	if clean == ".pose" || !strings.HasPrefix(clean, ".pose/") {
+		return rel
+	}
+	return InstanceRel(root, LayoutV1Path(clean))
 }

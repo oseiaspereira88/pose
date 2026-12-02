@@ -336,6 +336,11 @@ func BuildDeliveryIntegrityWithReleasesIn(files Files, specs []Spec, claims []Ar
 // archivals and the later removals (spec pose-delivery-later-removal) that
 // can satisfy the existence of a declared artifact.
 func BuildDeliveryIntegrityWithHistoryIn(files Files, specs []Spec, claims []ArtifactClaim, changeSets []ChangeSet, tracked []string, policy ArtifactPolicy, archived []ArchivedFragment, removals []ArtifactRemoval) DeliveryIntegrityGraph {
+	// The graph speaks the layout-1 vocabulary claims are written in: tracked
+	// and observed paths of a layout-2 instance are mapped back, so a claim
+	// matches in both layouts and the published graph does not depend on
+	// the layout (spec pose-instance-path-resolver).
+	tracked, changeSets = layoutV1Tracked(tracked), layoutV1ChangeSets(changeSets)
 	graph := DeliveryIntegrityGraph{SchemaVersion: DeliveryIntegritySchemaVersion, Claims: append([]ArtifactClaim{}, claims...), ChangeSets: append([]ChangeSet{}, changeSets...), Reverse: map[string][]string{}, Nodes: []DeliveryIntegrityNode{}, Edges: []DeliveryIntegrityEdge{}, Findings: []DeliveryIntegrityFinding{}}
 	sort.Slice(graph.Claims, func(i, j int) bool { return claimKey(graph.Claims[i]) < claimKey(graph.Claims[j]) })
 	sort.Slice(graph.ChangeSets, func(i, j int) bool { return graph.ChangeSets[i].ID < graph.ChangeSets[j].ID })
@@ -724,4 +729,33 @@ func laterRemoval(removals []ArtifactRemoval, claim ArtifactClaim) (ArtifactRemo
 		}
 	}
 	return ArtifactRemoval{}, strings.Join(notes, "; "), false
+}
+
+func layoutV1Tracked(tracked []string) []string {
+	out := make([]string, len(tracked))
+	for i, p := range tracked {
+		out[i] = LayoutV1Path(p)
+	}
+	return out
+}
+
+func layoutV1ChangeSets(sets []ChangeSet) []ChangeSet {
+	out := make([]ChangeSet, len(sets))
+	for i, set := range sets {
+		paths := make([]ObservedPath, len(set.Paths))
+		for j, p := range set.Paths {
+			p.Path, p.OldPath, p.NewPath = layoutV1Optional(p.Path), layoutV1Optional(p.OldPath), layoutV1Optional(p.NewPath)
+			paths[j] = p
+		}
+		set.Paths = paths
+		out[i] = set
+	}
+	return out
+}
+
+func layoutV1Optional(p string) string {
+	if p == "" {
+		return ""
+	}
+	return LayoutV1Path(p)
 }
