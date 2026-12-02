@@ -87,7 +87,7 @@ func (s Store) RecordRelocation(from, to, operation string) (RelocationEntry, er
 	key := relocationDigest([]byte(from + "\x00" + to + "\x00" + entry.Digest))
 	name := strings.TrimPrefix(key, "sha256:")[:24] + ".json"
 	body, _ := json.MarshalIndent(entry, "", "  ")
-	dir := filepath.Join(s.Root, filepath.FromSlash(RelocationsDir))
+	dir := InstancePath(s.Root, "relocations")
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return RelocationEntry{}, err
 	}
@@ -110,7 +110,7 @@ func (s Store) RecordRelocation(from, to, operation string) (RelocationEntry, er
 // malformed entry is an error: an unreadable journal resolves nothing.
 func (s Store) ReadRelocations() ([]RelocationEntry, error) {
 	files := s.fsys()
-	dir := filepath.Join(s.Root, filepath.FromSlash(RelocationsDir))
+	dir := InstancePath(s.Root, "relocations")
 	entries, err := files.ReadDir(dir)
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil, nil

@@ -955,17 +955,17 @@ var IndexInputNames = []string{
 func IndexInputBindingIn(files Files, root, name string) (string, bool) {
 	switch name {
 	case "specs":
-		return treeDigest(files, root, ".pose/specs")
+		return treeDigest(files, root, InstanceRel(root, "specs"))
 	case "roadmaps":
-		return treeDigest(files, root, ".pose/roadmaps")
+		return treeDigest(files, root, InstanceRel(root, "roadmaps"))
 	case "relocations":
-		return treeDigest(files, root, RelocationsDir)
+		return treeDigest(files, root, InstanceRel(root, "relocations"))
 	case "policy":
-		return treeDigest(files, root, ".pose/policy")
+		return treeDigest(files, root, InstanceRel(root, "policy"))
 	case "module-metadata":
-		return fileDigest(files, root, ".pose/indexes/module-metadata.json")
+		return fileDigest(files, root, InstanceRel(root, "indexes/module-metadata.json"))
 	case "validation-matrix":
-		return fileDigest(files, root, ".pose/indexes/validation-matrix.json")
+		return fileDigest(files, root, InstanceRel(root, "indexes/validation-matrix.json"))
 	case "recorded-change-sets":
 		return recordedChangeSetsDigest(files, root), true
 	case "module-discovery":

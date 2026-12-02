@@ -150,7 +150,7 @@ func (c *closeoutVerdictCache) save(root string) {
 		return
 	}
 	path := closeoutVerdictCachePath(root)
-	if os.MkdirAll(filepath.Dir(path), 0o755) != nil {
+	if _, err := pose.EnsureInstanceCache(root); err != nil {
 		return
 	}
 	tmp, err := os.CreateTemp(filepath.Dir(path), ".closeout-verdicts-*.tmp")

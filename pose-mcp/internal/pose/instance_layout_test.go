@@ -3,6 +3,7 @@ package pose
 import (
 	"encoding/json"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"regexp"
 	"sort"
@@ -104,4 +105,27 @@ func TestPosePathLiteralsOnlyShrink(t *testing.T) {
 		t.Fatalf("paths under .pose/ spelled outside the instance layout resolver grew in: %s; use InstanceRel or InstancePath", strings.Join(grew, ", "))
 	}
 	t.Logf("%d literals left (baseline %d)", total, baseTotal)
+}
+
+// Spec pose-instance-cache-family R1: the cache directory keeps itself out of
+// Git in any project.
+func TestTheInstanceCacheIsUntracked(t *testing.T) {
+	root := t.TempDir()
+	if out, err := exec.Command("git", "-C", root, "init", "-q").CombinedOutput(); err != nil {
+		t.Fatalf("%v %s", err, out)
+	}
+	dir, err := EnsureInstanceCache(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "closeout-verdicts.json"), []byte("{}"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	out, err := exec.Command("git", "-C", root, "status", "--porcelain", "--untracked-files=all").CombinedOutput()
+	if err != nil || strings.TrimSpace(string(out)) != "" {
+		t.Fatalf("the cache shows in git status: %q %v", out, err)
+	}
+	if _, err := EnsureInstanceCache(root); err != nil {
+		t.Fatalf("a second call failed: %v", err)
+	}
 }

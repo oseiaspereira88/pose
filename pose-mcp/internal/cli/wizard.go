@@ -4,9 +4,9 @@ import (
 	"bufio"
 	"encoding/json"
 	"fmt"
+	posemodel "github.com/harne8/pose-mcp/internal/pose"
 	"io"
 	"os"
-	"path/filepath"
 	"strings"
 )
 
@@ -25,7 +25,7 @@ func cmdInitWizard(root string, args []string, stdout, stderr io.Writer) int {
 	if rc := cmdInit(root, stdout, stderr); rc != 0 {
 		return rc
 	}
-	matrixPath := filepath.Join(root, ".pose", "indexes", "validation-matrix.json")
+	matrixPath := posemodel.InstancePath(root, "indexes/validation-matrix.json")
 	raw, e := os.ReadFile(matrixPath)
 	if e != nil {
 		fmt.Fprintln(stderr, "pose init --wizard: validation-matrix.json missing")

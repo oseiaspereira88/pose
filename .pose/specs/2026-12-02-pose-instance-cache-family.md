@@ -1,6 +1,6 @@
 ---
 slug: pose-instance-cache-family
-status: draft
+status: in-progress
 created_at: 2026-12-02
 completed_at:
 supersedes:
@@ -9,6 +9,8 @@ remediates:
 priority: 25
 components: pose-mcp
 task_type: feature
+surface: standard
+delivers: capability:instance-cache-family
 ---
 
 # Spec: Família cache/ fora do Git
@@ -33,26 +35,62 @@ O que não está nos requisitos abaixo.
 
 ## 2. Requirements
 
-- R1: O scaffold e o `pose update` declaram `.pose/cache/` no `.gitignore` da instância.
+- R1: A pasta de cache se mantém fora do Git em qualquer projeto, por um `.gitignore` próprio com `*` criado com ela, sem editar o `.gitignore` do projeto.
 - R2: `validation-matrix.json`, `module-metadata.json` e `extensions.lock.json` são lidos de `governance/` no layout novo, e o conjunto publicado do índice de `index/` (ADR `instance-layout-by-purpose`).
 - R3: Apagar `.pose/cache/` e rodar `pose index` e `pose check` dá o mesmo resultado.
 - R4: Resultados de validação citados por selos (`results_path`) continuam versionados em `delivery/`.
 
 ## 3. Technical Plan
 
-Os artefatos e os alvos de entrega são fixados antes do start.
+### Artifacts
+- modified: pose-mcp/internal/cli/closeout_verdict_cache.go
+- modified: pose-mcp/internal/cli/validate_carry.go
+- modified: pose-mcp/internal/cli/wizard.go
+- modified: pose-mcp/internal/pose/index_generation.go
+- modified: pose-mcp/internal/pose/instance_layout.go
+- modified: pose-mcp/internal/pose/instance_layout_test.go
+- modified: pose-mcp/internal/pose/relocation_journal.go
+- modified: pose-mcp/internal/pose/testdata/pose_path_literals.json
+
+### Delivery targets
+- capability:instance-cache-family module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/pose/instance_layout.go
+
+## 5. Decisions
+- D1: A pasta se ignora a si mesma, como `review-private` já faz, em vez de o scaffold e o update editarem o `.gitignore` do projeto.
+- D2: O primeiro escritor é o registro do veredito reaproveitado; os demais (histórico de gerações, results não canônicos, memos) passam a usar `EnsureInstanceCache` quando migrarem para o layout 2.
 
 ## 4. Tasks
 
-- [ ] Completar a spec (artefatos, alvos de entrega, estratégia de validação) e iniciar
-- [ ] Implementar e testar
+- [x] Completar a spec e iniciar
+- [x] Implementar e testar
 - [ ] Revisão e fechamento em lote
 
 ## 6. Validation
 
-A estratégia e o rastreio dos requisitos são escritos antes do start.
+### Strategy
+Teste da pasta fora do `git status`; a medição de `pose-closeout-verdict-reused-by-input-digest` (apagar o cache leva ao resultado do oráculo); a resolução das entradas editáveis para `governance/` no layout 2.
+
+### Requirement trace
+- R1 [satisfied] test:TestTheInstanceCacheIsUntracked
+- R2 [satisfied] test:TestInstancePathsFollowTheDeclaredLayout
+- R3 [satisfied] check:test
+- R4 [satisfied] test:TestInstancePathsFollowTheDeclaredLayout
+
+### Execution log
+- 2026-12-02: as leituras de `validation-matrix.json` e `module-metadata.json` que restavam como literais (validate carry, wizard, entradas do índice) passaram pelo resolvedor; a trava caiu para 351 literais. A revisão e o fechamento aguardam o lote.
 
 ## 7. Final Report
 
 ### Delivered scope
-Rascunho: nada entregue ainda.
+`EnsureInstanceCache`, o registro do veredito nela, e as entradas editáveis do índice resolvidas para `governance/` no layout 2.
+
+### Files and modules changed
+`pose-mcp/internal` (resolvedor, cache, validate carry, wizard, índice).
+
+### Validation executed
+Testes do resolvedor e da pasta de cache. Revisão e fechamento aguardam o lote.
+
+### Residual risks
+Nenhum conhecido.
+
+### Follow-ups

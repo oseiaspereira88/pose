@@ -129,7 +129,7 @@ func planCarry(root, resultsPath, mode, matrixSHA, head string, matrix validatio
 	// check, so the selection policy must be the pinned head's (review round
 	// 16, N46): the working copy must match it, and the one snapshot read from
 	// the pinned commit is what every later step uses (review round 17, N50).
-	if differs, err := workingFileDiffersFromHead(root, head, ".pose/indexes/module-metadata.json"); err != nil || differs {
+	if differs, err := workingFileDiffersFromHead(root, head, posemodel.InstanceRel(root, "indexes/module-metadata.json")); err != nil || differs {
 		return unused("the working module metadata differs from HEAD's, so the selection policy is not the pinned one")
 	}
 	meta, err := scopeMetadataAt(root, head)
@@ -768,7 +768,7 @@ func movementWitness(root, head string) string {
 // undecodable is an error.
 func scopeMetadataAt(root, head string) (scopeMetadata, error) {
 	var meta scopeMetadata
-	const rel = ".pose/indexes/module-metadata.json"
+	rel := posemodel.InstanceRel(root, "indexes/module-metadata.json")
 	// Absence is read from the pinned tree; a listed blob that cannot be read
 	// is an error, never an empty policy (review round 18, N52).
 	present, err := inTree(root, head, rel)

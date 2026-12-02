@@ -145,3 +145,21 @@ func mapLayoutV2(v1 string) string {
 	}
 	return layoutV2Map[best] + strings.TrimPrefix(v1, best)
 }
+
+// EnsureInstanceCache creates the instance's cache directory, untracked by
+// Git through its own ".gitignore" holding "*", and returns it. Nothing in it
+// is authority: deleting it only costs recomputation (spec
+// pose-instance-cache-family).
+func EnsureInstanceCache(root string) (string, error) {
+	dir := InstancePath(root, "cache")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return "", err
+	}
+	ignore := filepath.Join(dir, ".gitignore")
+	if _, err := os.Lstat(ignore); os.IsNotExist(err) {
+		if err := os.WriteFile(ignore, []byte("*\n"), 0o644); err != nil {
+			return "", err
+		}
+	}
+	return dir, nil
+}
