@@ -32,11 +32,12 @@ func TestAReplacedTagTreeIsRefused(t *testing.T) {
 // The rule guards against a call written by habit: reflection or a generated program
 // would pass it, and it does not read shell scripts or declared external checks.
 var directGitExceptions = map[string]string{
-	"internal/pose/git_snapshot_integrity.go#gitCommandContext": "the raw reader itself",
-	"internal/pose/review_attempt_ledger.go#reviewHistoryGit":   "runs the arguments and environment of gitCommand under its own deadline",
-	"internal/usage/usage.go#storageDir:rev-parse":              "asks for the common directory to place telemetry, and reads no object; the package stays free of this one",
-	"internal/cli/report.go#runReportWith:add":                  "a git add, which writes to the index the operator selected",
-	"internal/cli/doctor.go#runDoctorDiagnostics":               "looks git up to report whether it is installed, and starts nothing",
+	"internal/pose/git_snapshot_integrity.go#gitCommandContext":            "the raw reader itself",
+	"internal/pose/review_attempt_ledger.go#reviewHistoryGit":              "runs the arguments and environment of gitCommand under its own deadline",
+	"internal/usage/usage.go#storageDir:rev-parse":                         "asks for the common directory to place telemetry, and reads no object; the package stays free of this one",
+	"internal/cli/report.go#runReportWith:add":                             "a git add, which writes to the index the operator selected",
+	"internal/cli/doctor.go#runDoctorDiagnostics":                          "looks git up to report whether it is installed, and starts nothing",
+	"internal/cli/trailer_patch_digest_cache.go#trailerPatchDigestContext": "looks git up to bind the patch digest cache to its binary, and starts nothing",
 }
 
 // What starts a program the source does not name, by file and function, each with what
