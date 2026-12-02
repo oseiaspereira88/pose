@@ -31,6 +31,8 @@ Rascunho escrito em 2026-11-10 a partir das pendências da sessão da B35; a spe
 
 O que não está nos requisitos abaixo.
 
+Medição de 2026-12-02 (`pose index` no pose-dist, com um `git` de fachada): as leituras `git log -1 --format=%H -- <path>` vêm de `federatedArtifactLastChange` (aceitação federada dos roadmaps), 488 chamadas para 244 caminhos distintos, cada um lido duas vezes. Uma memória durante o laço de roadmaps de `buildIndexFederatedMaterial` não pegou nenhuma repetição: a segunda leitura acontece fora desse laço. Ler o último commit de todas as specs e roadmaps de uma vez, em paralelo, leu ~950 caminhos e deixou o índice mais lento. Um único `git log` para vários caminhos não equivale a `git log -1 -- <path>` abaixo de um merge, porque a simplificação do histórico usa a união dos caminhos. O ganho possível no `index` é de ~14 s em 146 s; no `review-check`, a medição de 2026-11-10 dava ~14 s em 25 s.
+
 ## 2. Requirements
 
 - R1: Uma leitura agrupada devolve, para cada caminho pedido, o commit que `git log -1 -- <path>` devolveria, provado por um teste de equivalência sobre um histórico com merges que tocam e revertem o caminho.
