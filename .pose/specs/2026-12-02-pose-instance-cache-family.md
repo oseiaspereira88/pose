@@ -34,7 +34,7 @@ O que não está nos requisitos abaixo.
 ## 2. Requirements
 
 - R1: O scaffold e o `pose update` declaram `.pose/cache/` no `.gitignore` da instância.
-- R2: `validation-matrix.json` e `module-metadata.json` são lidos de `governance/` no layout novo.
+- R2: `validation-matrix.json`, `module-metadata.json` e `extensions.lock.json` são lidos de `governance/` no layout novo, e o conjunto publicado do índice de `index/` (ADR `instance-layout-by-purpose`).
 - R3: Apagar `.pose/cache/` e rodar `pose index` e `pose check` dá o mesmo resultado.
 - R4: Resultados de validação citados por selos (`results_path`) continuam versionados em `delivery/`.
 
