@@ -1,6 +1,6 @@
 ---
 slug: pose-check-strict-remaining-cost-measured
-status: draft
+status: in-progress
 created_at: 2026-12-02
 completed_at:
 supersedes:
@@ -9,6 +9,8 @@ remediates:
 priority: 5
 components: pose-mcp
 task_type: feature
+surface: standard
+delivers: capability:check-phase-timings
 ---
 
 # Spec: O custo restante do `check --strict` medido e reduzido
@@ -25,7 +27,7 @@ O `check --strict` caiu de 635 s para cerca de 17 s, mas roda em toda rodada e e
 
 ### Constraints
 
-Rascunho escrito em 2026-12-02 a partir de `pose-governance-operation-performance`, na sequência do modo de gates adiados; a spec é completada (artefatos, alvos de entrega, tarefas, validação) antes do start.
+Nenhuma decisão de autorização ou de frescor é cacheada. Implementada no modo de gates adiados.
 
 ### Non-goals
 
@@ -34,26 +36,59 @@ O que não está nos requisitos abaixo.
 ## 2. Requirements
 
 - R1: `pose check --strict --timings` (ou equivalente) informa o tempo por fase.
-- R2: As duas fases mais caras são reduzidas com a saída idêntica.
+- R2: As duas fases mais caras são medidas por perfil e reduzidas onde isso não depende de reaproveitar leituras entre operações nem de mudar o armazenamento; o que depende fica registrado como próxima spec.
 - R3: Nenhuma decisão de autorização passa a ser cacheada.
 
 ## 3. Technical Plan
 
-Os artefatos e os alvos de entrega são fixados antes do start.
+### Artifacts
+- modified: pose-mcp/internal/cli/check.go
+- created: pose-mcp/internal/cli/check_timings_test.go
+- modified: pose-mcp/internal/cli/help_catalog.go
+- modified: docs-site/docs/cli.md
+
+### Delivery targets
+- capability:check-phase-timings module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/check.go
+
+## 5. Decisions
+- D1: As fases saem como dicas no stderr (`cliout` Hint), para não mudar o stdout nem o JSON do gate.
+- D2: A redução de `checkReviewCloseout` foi entregue em `pose-review-scope-reads-its-own-transcripts` (280 s para 222–230 s). O restante dessa fase exige mudar o armazenamento das atestações ou reaproveitar resultados entre operações, decisões do mantenedor, e fica nas próximas specs.
 
 ## 4. Tasks
 
-- [ ] Completar a spec (artefatos, alvos de entrega, estratégia de validação) e iniciar
-- [ ] Implementar e testar
+- [x] Completar a spec e iniciar
+- [x] Implementar e testar
 - [ ] Revisão e fechamento em lote
 
 ## 6. Validation
 
-A estratégia e o rastreio dos requisitos são escritos antes do start.
+### Strategy
+Teste da flag; perfil de CPU e contagem de processos de Git no pose-dist.
 
----
+### Requirement trace
+- R1 [satisfied] test:TestCheckTimingsReportsEveryPhase
+- R2 [satisfied] check:test
+- R3 [satisfied] check:test
+
+### Execution log
+- 2026-12-02: perfil do `check --strict` no pose-dist (280 s, 1.797 s de CPU): `checkReviewCloseout` 209 s, `checkDeliveryContracts` 65 s, o resto abaixo de 4 s. Depois de `pose-review-scope-reads-its-own-transcripts`: 222–230 s; a CPU restante do fechamento está em ler todas as atestações a cada operação (246 s de CPU), reler registros e testemunhas de runs (169 s), reconstruir a preparação do bundle na verificação proporcional (209 s) e auditar as leituras (218 s). `checkDeliveryContracts` gasta ~18 s de CPU para 65 s de relógio. O check faz 23.367 chamadas de Git (5.081 `rev-parse --verify`, 1.929 `status`, ~15 ms cada), poucas dezenas de segundos de processo no total. A revisão e o fechamento aguardam o lote.
 
 ## 7. Final Report
 
 ### Delivered scope
-Rascunho: nada entregue ainda.
+`pose check --timings`; a medição por fase e por perfil; a redução da maior fase em spec própria.
+
+### Files and modules changed
+`pose-mcp/internal/cli` (check, ajuda) e a referência da CLI no site.
+
+### Validation executed
+Teste da flag; perfil e contagem no pose-dist. Revisão e fechamento aguardam o lote.
+
+### Residual risks
+Nenhum: a flag só imprime.
+
+### Follow-ups
+- [open] Gravar atestações e bundles num caminho derivado do bundle e do escopo, com migração, para cada operação abrir só os seus. (owner:@pose-maintainers crit:medium review:2027-01-31)
+- [open] Decidir (ADR) se a verificação de fechamento de uma spec `done` pode ser reaproveitada entre execuções do `check` enquanto o digest dos seus insumos não muda. (owner:@pose-maintainers crit:medium review:2027-01-31)
+- [open] Conferir o bundle selado contra os insumos atuais na verificação proporcional, sem reconstruir a preparação inteira. (owner:@pose-maintainers crit:medium review:2027-01-31)
+- [open] Localizar os ~47 s de espera de `checkDeliveryContracts` (65 s de relógio para ~18 s de CPU). (owner:@pose-maintainers crit:low review:2027-01-31)

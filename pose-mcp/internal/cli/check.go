@@ -13,6 +13,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/harne8/pose-mcp/internal/cli/cliout"
 	"github.com/harne8/pose-mcp/internal/pose"
@@ -90,10 +91,10 @@ func cmdCheck(root string, args []string, stdout, stderr io.Writer) int {
 
 func cmdCheckWithLocaleIn(files pose.Files, root string, args []string, stdout, stderr io.Writer, locale cliLocale) int {
 	mode := "strict"
-	usage := cliText(locale, "Usage: pose check [--strict|--tolerant] [--json] [--json-out <path>] [--quiet] [--color auto|always|never]",
-		"Uso: pose check [--strict|--tolerant] [--json] [--json-out <path>] [--quiet] [--color auto|always|never]")
-	known := []string{"--strict", "--tolerant", "--json", "--json-out", "--quiet", "--color"}
-	asJSON, quiet := false, false
+	usage := cliText(locale, "Usage: pose check [--strict|--tolerant] [--json] [--json-out <path>] [--quiet] [--timings] [--color auto|always|never]",
+		"Uso: pose check [--strict|--tolerant] [--json] [--json-out <path>] [--quiet] [--timings] [--color auto|always|never]")
+	known := []string{"--strict", "--tolerant", "--json", "--json-out", "--quiet", "--timings", "--color"}
+	asJSON, quiet, timings := false, false, false
 	jsonOut := ""
 	colorMode := cliout.ColorAuto
 	for i := 0; i < len(args); i++ {
@@ -106,6 +107,8 @@ func cmdCheckWithLocaleIn(files pose.Files, root string, args []string, stdout, 
 			asJSON = true
 		case "--quiet":
 			quiet = true
+		case "--timings":
+			timings = true
 		case "--json-out":
 			if i+1 >= len(args) || strings.HasPrefix(args[i+1], "--") || !confinedRelativePath(args[i+1]) {
 				render(stdout, stderr).Failure(cliText(locale, "--json-out requires a relative path inside the project", "--json-out exige um caminho relativo dentro do projeto"))
@@ -141,26 +144,36 @@ func cmdCheckWithLocaleIn(files pose.Files, root string, args []string, stdout, 
 		out.RecordTee("check")
 	}
 	checker := &nativeChecker{root: root, files: files, mode: mode, locale: locale, stdout: stdout, out: out}
-	checker.checkRequiredStructure()
-	checker.checkSchemaVersion()
-	checker.checkReferences()
-	checker.checkValidationMatrix()
-	checker.checkIndexGeneration()
-	checker.checkTaskMap()
-	checker.checkSpecs()
-	checker.checkReviewCloseout()
-	checker.checkArtifactContracts()
-	checker.checkDeliveryContracts()
-	checker.checkChangelogs()
+	// --timings prints each phase's wall time to stderr, so the cost of a
+	// gate is measured without rebuilding the engine (spec
+	// pose-check-strict-remaining-cost-measured R1).
+	phase := func(name string, run func()) {
+		started := time.Now()
+		run()
+		if timings {
+			out.Hint(fmt.Sprintf("timing %s %.1fs", name, time.Since(started).Seconds()))
+		}
+	}
+	phase("checkRequiredStructure", checker.checkRequiredStructure)
+	phase("checkSchemaVersion", checker.checkSchemaVersion)
+	phase("checkReferences", checker.checkReferences)
+	phase("checkValidationMatrix", checker.checkValidationMatrix)
+	phase("checkIndexGeneration", checker.checkIndexGeneration)
+	phase("checkTaskMap", checker.checkTaskMap)
+	phase("checkSpecs", checker.checkSpecs)
+	phase("checkReviewCloseout", checker.checkReviewCloseout)
+	phase("checkArtifactContracts", checker.checkArtifactContracts)
+	phase("checkDeliveryContracts", checker.checkDeliveryContracts)
+	phase("checkChangelogs", checker.checkChangelogs)
 	appendReleasePolicyChecks(checker)
-	checker.checkReadyTransitions()
-	checker.checkCapabilities()
-	checker.checkSettings()
+	phase("checkReadyTransitions", checker.checkReadyTransitions)
+	phase("checkCapabilities", checker.checkCapabilities)
+	phase("checkSettings", checker.checkSettings)
 	if stale := staleInstanceEngineIn(checker.fsys(), checker.root); stale != "" {
 		checker.issue(cliout.StateWarning, checker.message("instance: last updated by POSE "+stale+", older than this engine "+version.ReleaseBase()+"; run pose update", "instância: atualizada pela última vez pelo POSE "+stale+", mais antigo que este motor "+version.ReleaseBase()+"; rode pose update"))
 	}
-	checker.checkDocs()
-	checker.checkCommandReference()
+	phase("checkDocs", checker.checkDocs)
+	phase("checkCommandReference", checker.checkCommandReference)
 	out.RecordCount("errors", checker.errors)
 	out.RecordCount("warnings", checker.warnings)
 	defer func() {
