@@ -53,6 +53,7 @@ O que não está nos requisitos abaixo.
 - modified: pose-mcp/internal/cli/help_catalog.go
 - modified: docs-site/docs/cli.md
 - modified: .gitignore
+- modified: pose-mcp/internal/pose/review_bundle.go
 
 ### Delivery targets
 - capability:closeout-verdict-reuse module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/check.go
