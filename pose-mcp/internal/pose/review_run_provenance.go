@@ -271,7 +271,28 @@ func (s Store) LoadProvenanceReviewRun(id string) (ReviewRun, error) {
 	if !regexp.MustCompile(`^rrn-[0-9a-f]{16}$`).MatchString(id) {
 		return ReviewRun{}, fmt.Errorf("invalid provenance run id")
 	}
-	runs, lost, e := s.ReadReviewRuns("")
+	// The run is found among every record, then read with its own scope's
+	// runs, whose transcripts answer for its lineage (spec
+	// pose-governance-ledgers-indexed-by-scope D1).
+	all, recordLost, e := s.reviewRunRecords()
+	if e != nil {
+		return ReviewRun{}, e
+	}
+	scope, found := "", false
+	for _, run := range all {
+		if run.RunID == id {
+			scope, found = run.Scope, true
+			break
+		}
+	}
+	if !found {
+		// A record that could not be read may be the one asked for.
+		if len(recordLost) > 0 {
+			return ReviewRun{}, fmt.Errorf("%w: %v", errReviewRunHistoryIncomplete, recordLost)
+		}
+		return ReviewRun{}, fmt.Errorf("provenance run not found")
+	}
+	runs, lost, e := s.ReadReviewRunsOfScope(scope)
 	if e != nil {
 		return ReviewRun{}, e
 	}

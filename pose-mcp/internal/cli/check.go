@@ -359,6 +359,16 @@ func (checker *nativeChecker) checkReviewCloseout() {
 		for _, messages := range results {
 			findings = append(findings, messages...)
 		}
+		// A scope's read checks its own runs' transcripts; the whole
+		// ledger's are checked here, once, so a rewritten transcript of any
+		// run still fails the gate (spec pose-governance-ledgers-indexed-by-scope D1).
+		ledger, err := store.ReviewRunLedgerFindings("")
+		if err != nil {
+			findings = append(findings, "review run ledger: "+err.Error())
+		}
+		for _, finding := range ledger {
+			findings = append(findings, "review run ledger: "+finding)
+		}
 		return nil
 	})
 	// A failed coordinator audit prevents a green gate, but does not erase

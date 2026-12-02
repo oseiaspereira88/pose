@@ -459,6 +459,15 @@ func (s Store) ReviewRunLedgerFindings(bundle string) ([]string, error) {
 	return s.reviewRunLedgerFindings(bundle, &budget)
 }
 func (s Store) reviewRunLedgerFindings(bundle string, budget *int64) ([]string, error) {
+	return s.reviewRunLedgerFindingsMatching(func(run ReviewRun) bool { return bundle == "" || run.BundleID == bundle }, true, budget, nil)
+}
+
+// reviewRunLedgerFindingsMatching checks every witness and record, and the
+// transcripts of the runs match selects when transcripts is true. A scope's
+// read checks its own runs' transcripts; the whole ledger's transcripts are
+// checked by a read of every run and once per pose check (spec
+// pose-governance-ledgers-indexed-by-scope D1).
+func (s Store) reviewRunLedgerFindingsMatching(match func(ReviewRun) bool, transcripts bool, budget *int64, witnessed *[]ReviewRun) ([]string, error) {
 	entries, err := ledgerEntriesIn(s.fsys(), s.Root, reviewRunLedgerDir)
 	if err != nil {
 		return nil, err
@@ -498,7 +507,10 @@ func (s Store) reviewRunLedgerFindings(bundle string, budget *int64) ([]string, 
 			findings = append(findings, "rewritten witnessed run "+w.RunID)
 			continue
 		}
-		if bundle != "" && run.BundleID != bundle {
+		if witnessed != nil {
+			*witnessed = append(*witnessed, run)
+		}
+		if !transcripts || !match(run) {
 			continue
 		}
 		info, statErr := s.fsys().Lstat(filepath.Join(s.Root, run.TranscriptPath))
@@ -654,7 +666,7 @@ type ReviewRunSummary struct {
 }
 
 func (s Store) reviewRunSummaries(scope string) ([]ReviewRunSummary, []string) {
-	runs, lost, err := s.ReadReviewRuns("")
+	runs, lost, err := s.ReadReviewRunsOfScope(scope)
 	if err != nil {
 		lost = append(lost, err.Error())
 	}

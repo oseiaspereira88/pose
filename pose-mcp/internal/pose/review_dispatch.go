@@ -256,10 +256,7 @@ func (s Store) ReadReviewRuns(bundleID string) ([]ReviewRun, []string, error) {
 	// Within a read-view operation the ledger is read and checked once per
 	// root; every request of the operation is answered from that read,
 	// filtered by bundle as below (spec pose-review-ledger-is-read-once-per-operation).
-	all, _, err := memoizedLedgerRead(s.fsys(), "review-runs\x00"+filepath.Clean(s.Root), func() (reviewRunsRead, error) {
-		runs, lost, err := s.readAllReviewRuns()
-		return reviewRunsRead{runs: runs, lost: lost}, err
-	})
+	all, err := s.readReviewRunsMemo()
 	if err != nil {
 		return nil, nil, err
 	}
@@ -273,11 +270,93 @@ func (s Store) ReadReviewRuns(bundleID string) ([]ReviewRun, []string, error) {
 		}
 		out = filtered
 	}
-	return out, deepCopyValue(all.lost), nil
+	lost, err := s.reviewRunTranscriptLosses(all, func(run ReviewRun) bool { return bundleID == "" || run.BundleID == bundleID })
+	if err != nil {
+		return nil, nil, err
+	}
+	return out, lost, nil
+}
+
+// reviewRunRecords is every run record, read once per operation, without its
+// losses: a caller that judges completeness reads a selection after it.
+func (s Store) reviewRunRecords() ([]ReviewRun, []string, error) {
+	all, err := s.readReviewRunsMemo()
+	if err != nil {
+		return nil, nil, err
+	}
+	return copyReviewRuns(all.runs), deepCopyValue(all.lost), nil
+}
+
+// ReadReviewRunsOfScope reads the runs of one scope; its losses name the
+// whole ledger's record and witness problems and the transcripts of the
+// scope's own runs (spec pose-governance-ledgers-indexed-by-scope D1).
+func (s Store) ReadReviewRunsOfScope(scope string) ([]ReviewRun, []string, error) {
+	all, err := s.readReviewRunsMemo()
+	if err != nil {
+		return nil, nil, err
+	}
+	out := []ReviewRun{}
+	for _, run := range copyReviewRuns(all.runs) {
+		if run.Scope == scope {
+			out = append(out, run)
+		}
+	}
+	lost, err := s.reviewRunTranscriptLosses(all, func(run ReviewRun) bool { return run.Scope == scope })
+	if err != nil {
+		return nil, nil, err
+	}
+	return out, lost, nil
+}
+
+type reviewRunTranscriptRead struct{ why string }
+
+// reviewRunTranscriptLosses adds, to the ledger's losses, the transcript
+// findings of the witnessed runs match selects; each transcript is checked
+// once per operation, whatever selections ask for it.
+func (s Store) reviewRunTranscriptLosses(all reviewRunsRead, match func(ReviewRun) bool) ([]string, error) {
+	lost := deepCopyValue(all.lost)
+	var checked int64
+	for _, run := range all.witnessed {
+		if !match(run) {
+			continue
+		}
+		if info, err := s.fsys().Lstat(filepath.Join(s.Root, run.TranscriptPath)); err == nil {
+			checked += info.Size()
+		}
+		if checked > 512<<20 {
+			lost = append(lost, "run transcript verification exceeds 512 MiB operation budget")
+			break
+		}
+		read, _, err := memoizedLedgerRead(s.fsys(), "review-run-transcript\x00"+filepath.Clean(s.Root)+"\x00"+run.RunID, func() (reviewRunTranscriptRead, error) {
+			return reviewRunTranscriptRead{why: s.reviewRunTranscriptIntact(run)}, nil
+		})
+		if err != nil {
+			return nil, err
+		}
+		if read.why != "" {
+			lost = append(lost, run.RunID+": "+read.why)
+		}
+	}
+	return uniqueSorted(lost), nil
 }
 
 // readAllReviewRuns reads, checks and orders every review run of the store.
 func (s Store) readAllReviewRuns() ([]ReviewRun, []string, error) {
+	return s.readAllReviewRunsWitnessed(nil)
+}
+
+// readReviewRunsMemo is the operation's one read of every run record, with
+// the runs whose witness and record agree.
+func (s Store) readReviewRunsMemo() (reviewRunsRead, error) {
+	all, _, err := memoizedLedgerRead(s.fsys(), "review-runs\x00"+filepath.Clean(s.Root), func() (reviewRunsRead, error) {
+		witnessed := []ReviewRun{}
+		runs, lost, err := s.readAllReviewRunsWitnessed(&witnessed)
+		return reviewRunsRead{runs: runs, lost: lost, witnessed: witnessed}, err
+	})
+	return all, err
+}
+
+func (s Store) readAllReviewRunsWitnessed(witnessed *[]ReviewRun) ([]ReviewRun, []string, error) {
 	files := s.fsys()
 	dir := filepath.Join(s.Root, filepath.FromSlash(reviewRunsDir))
 	// The storage is read where the writer writes it: a link in its place is another place.
@@ -386,7 +465,7 @@ func (s Store) readAllReviewRuns() ([]ReviewRun, []string, error) {
 			}
 		}
 	}
-	findings, ledgerErr := s.reviewRunLedgerFindings("", &readBudget)
+	findings, ledgerErr := s.reviewRunLedgerFindingsMatching(nil, false, &readBudget, witnessed)
 	if ledgerErr != nil {
 		lost = append(lost, ledgerErr.Error())
 	}

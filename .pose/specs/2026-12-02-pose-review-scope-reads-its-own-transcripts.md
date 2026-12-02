@@ -1,0 +1,101 @@
+---
+slug: pose-review-scope-reads-its-own-transcripts
+status: in-progress
+created_at: 2026-12-02
+completed_at:
+depends_on:
+components: pose-mcp
+task_type: feature
+surface: standard
+delivers: capability:review-scope-reads-its-own-transcripts
+---
+
+# Spec: A review scope checks its own runs' transcripts
+
+## 1. Intent
+
+### Goal
+
+A read of one scope's review runs checks the transcripts of that scope's runs, not of every run of the project; `pose check` checks the whole ledger's transcripts once per execution.
+
+### Business value
+
+`pose check --strict` took 280–290 s on pose-dist, three quarters of it in the review closeout of about 500 done specs. Each scope's operation read and audited the transcripts of all 846 run files (184 MiB), so a check read the ledger's transcripts once per spec. Measured with a CPU profile on 2026-12-02 while starting `pose-governance-ledgers-indexed-by-scope`.
+
+### Constraints
+
+The maintainer chose this semantics (2026-12-02): a scope's review check no longer reports a rewritten transcript of another scope's run; `pose check` still fails on any rewritten transcript, once. Record and witness checks of the whole ledger stay in every read: they are cheap and bind the records. Transcripts are still read and audited by bytes in every operation that uses them; nothing is reused across operations.
+
+### Non-goals
+
+The selection index, persistence and replay of `pose-governance-ledgers-indexed-by-scope`; attestations and bundles, whose file names do not name their bundle.
+
+## 2. Requirements
+
+- R1: `ReadReviewRunsOfScope(scope)` returns the scope's runs; its losses are the whole ledger's record and witness losses plus the transcript findings of the scope's own witnessed runs. `ReadReviewRuns(bundle)` checks the transcripts of the bundle's runs, and `ReadReviewRuns("")` those of every run, as before.
+- R2: The review round, the run summaries of a scope and the provenance of a run read the runs of their own scope.
+- R3: Within an operation each transcript is checked once, whatever selections ask for it.
+- R4: `pose check` reports every transcript finding of the whole ledger once.
+- R5: A run that cannot be found while a record of the ledger could not be read is reported as an incomplete history, not as missing.
+
+## 3. Technical Plan
+
+### Artifacts
+- modified: pose-mcp/internal/pose/review_dispatch.go
+- modified: pose-mcp/internal/pose/review_attempt_ledger.go
+- modified: pose-mcp/internal/pose/review_ledger_memo.go
+- modified: pose-mcp/internal/pose/review_rounds.go
+- modified: pose-mcp/internal/pose/review_run_provenance.go
+- modified: pose-mcp/internal/cli/check.go
+
+### Delivery targets
+- capability:review-scope-reads-its-own-transcripts module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/pose/review_dispatch.go
+
+### API/contract changes
+New `Store.ReadReviewRunsOfScope`. The losses of a scope-selected read no longer name other scopes' transcripts; `pose check` names them once.
+
+### Data/storage changes
+None.
+
+### Technical risks
+A caller that relied on a scope read to see another scope's rewritten transcript now sees it only in `pose check` or a read of every run.
+
+## 4. Tasks
+- [x] Scope-selected transcript findings, the per-run memo and the global check.
+- [x] Round, summaries and provenance read their scope.
+
+## 5. Decisions
+- D1: Selection by scope, with a global check in `pose check` (maintainer, 2026-12-02, over a stat-identity memo and over the index-only plan).
+- D2: The per-run memo key is the run id within the operation's read view, so a later selection never re-reads a transcript the operation already checked (the existing read-once-per-operation test).
+
+## 6. Validation
+
+### Strategy
+The existing ledger, provenance, round and memo tests; `pose check --strict` on pose-dist before and after, with the same findings.
+
+### Requirement trace
+- R1 [satisfied] test:TestReviewLedgerIsReadOncePerOperation
+- R2 [satisfied] check:test
+- R3 [satisfied] test:TestReviewLedgerIsReadOncePerOperation
+- R4 [satisfied] check:test
+- R5 [satisfied] test:TestConcludeReviewRunRecordsAnUnreadableRun
+
+### Execution log
+- 2026-12-02: profile of `check --strict` (280 s): `checkReviewCloseout` 209 s, `checkDeliveryContracts` 65 s; transcripts of every run read and audited per scope. With scope selection in the summaries alone, 288 s (the round and provenance still read every run); with the round and provenance too, 229 s and the same findings. The full suite then found the memo reading transcripts again for a second selection and an unreadable record reported as a missing run; both fixed (R3, R5).
+
+## 7. Final Report
+
+### Delivered scope
+Scope-selected transcript checks, once per run and operation; the global check in `pose check`.
+
+### Files and modules changed
+`pose-mcp/internal/pose` (run ledger reads, round, provenance) and `internal/cli/check.go`.
+
+### Validation executed
+The `internal/pose` and `internal/cli` tests; `check --strict` on pose-dist. Review and closeout wait for the batch.
+
+### Residual risks
+Attestation and bundle reads stay O(all records) per operation.
+
+### Follow-ups
+- [open] Store review attestations (and bundles) under a path derived from their bundle and scope, with a migration, so a scope's operation opens only its own records; they are the largest remaining cost of `check --strict` on pose-dist (about a quarter of its CPU). (owner:@pose-maintainers crit:medium review:2027-01-31)

@@ -16,6 +16,9 @@ import "sync"
 type reviewRunsRead struct {
 	runs []ReviewRun
 	lost []string
+	// witnessed are the runs whose witness and record agree, whose
+	// transcripts a selection checks (spec pose-governance-ledgers-indexed-by-scope).
+	witnessed []ReviewRun
 }
 
 // ledgerMemoCell computes its value once: concurrent requests for the same

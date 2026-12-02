@@ -454,7 +454,10 @@ func concludingReviewRun(runs []ReviewRun, bundleID string) *ReviewRun {
 // or a run of the scope whose bundle is missing make it fail: a round is
 // never silently lowered (security; review round 1, B9).
 func (s Store) ReviewRoundOf(bundle ReviewBundle) (ReviewRound, error) {
-	runs, lost, err := s.ReadReviewRuns("")
+	// The round reads the runs of its own scope; their transcripts and the
+	// whole ledger's records answer for its completeness (spec
+	// pose-governance-ledgers-indexed-by-scope D1).
+	runs, lost, err := s.ReadReviewRunsOfScope(bundle.Payload.Scope.Ref)
 	if err != nil {
 		return ReviewRound{}, err
 	}
