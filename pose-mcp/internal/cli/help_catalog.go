@@ -866,7 +866,7 @@ var commandHelpCatalog = map[string]CommandHelp{
 		Name:            "migrate",
 		SummaryEN:       "Dry-run the legacy inventory a future major would convert, keep or refuse",
 		SummaryPtBR:     "Executa o dry-run do inventário de legado que uma futura major converteria, manteria ou recusaria",
-		Usage:           "pose migrate v7 --dry-run [--json]",
+		Usage:           "pose migrate v7 --dry-run [--json] | pose migrate layout --dry-run [--json] | pose migrate layout --apply --plan-digest <digest>",
 		DescriptionEN:   "Counts spec layouts, blocked specs, legacy and unknown review policy keys, sealed bundles, attestations by identity mode and attribution, and incomplete transfers, with the action and removal criterion of each class. Writes nothing; no apply is available in this engine, and none is promised.",
 		DescriptionPtBR: "Conta layouts de spec, specs blocked, chaves legadas e desconhecidas da política de review, bundles selados, atestações por modo de identidade e atribuição, e transferências incompletas, com a ação e o critério de remoção de cada classe. Não escreve nada; este motor não tem apply, e nenhum é prometido.",
 		Flags: []FlagHelp{

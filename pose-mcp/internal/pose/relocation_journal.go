@@ -36,7 +36,14 @@ type RelocationEntry struct {
 	Digest        string `json:"digest"`
 	Operation     string `json:"operation"`
 	At            string `json:"at"`
+	// Kind is "directory" for a whole directory moved at once, whose records
+	// verify themselves by their own digests; empty is one file.
+	Kind string `json:"kind,omitempty"`
 }
+
+// RelocationDirectoryDigest is the digest of a directory entry: its content
+// is not hashed, each record in it carries its own digest.
+const RelocationDirectoryDigest = "directory"
 
 // ErrRelocationConflict is a path the journal moves to two places.
 var ErrRelocationConflict = errors.New("pose: the relocation journal moves this path to more than one place")
@@ -128,7 +135,7 @@ func (s Store) ReadRelocations() ([]RelocationEntry, error) {
 			return nil, err
 		}
 		var entry RelocationEntry
-		if err := DecodeStrictJSON(raw, &entry); err != nil || entry.SchemaVersion != 1 || entry.From == "" || entry.To == "" || entry.Digest == "" {
+		if err := DecodeStrictJSON(raw, &entry); err != nil || entry.SchemaVersion != 1 || entry.From == "" || entry.To == "" || entry.Digest == "" || (entry.Kind != "" && entry.Kind != "directory") {
 			return nil, fmt.Errorf("pose: relocation entry %s is not valid", e.Name())
 		}
 		out = append(out, entry)
@@ -167,10 +174,21 @@ func (s Store) ResolveRelocatedPath(recorded string) (string, error) {
 	}
 	current, seen := p, map[string]bool{}
 	var last RelocationEntry
+	viaDirectory := false
 	for {
 		entry, ok := byFrom[current]
 		if !ok {
-			break
+			// A file under a moved directory moves with it.
+			moved := false
+			for from, dir := range byFrom {
+				if dir.Kind == "directory" && strings.HasPrefix(current, from+"/") {
+					entry, ok, moved = RelocationEntry{From: current, To: dir.To + strings.TrimPrefix(current, from), Kind: "directory", Digest: RelocationDirectoryDigest}, true, true
+					break
+				}
+			}
+			if !moved {
+				break
+			}
 		}
 		if seen[current] {
 			return "", fmt.Errorf("pose: the relocation journal moves %s in a cycle", p)
@@ -178,8 +196,17 @@ func (s Store) ResolveRelocatedPath(recorded string) (string, error) {
 		seen[current] = true
 		last, current = entry, entry.To
 	}
+	if last.Kind == "directory" {
+		viaDirectory = true
+	}
 	if current == p {
 		return p, fs.ErrNotExist
+	}
+	if viaDirectory {
+		if _, err := s.fsys().Lstat(filepath.Join(s.Root, filepath.FromSlash(current))); err != nil {
+			return "", err
+		}
+		return current, nil
 	}
 	raw, err := s.fsys().ReadFile(filepath.Join(s.Root, filepath.FromSlash(current)))
 	if err != nil {
@@ -189,4 +216,17 @@ func (s Store) ResolveRelocatedPath(recorded string) (string, error) {
 		return "", fmt.Errorf("pose: %s was moved to %s, whose content no longer matches the journal", p, current)
 	}
 	return current, nil
+}
+
+// recordDirectoryRelocationIn writes a directory entry into the journal
+// directory dir, for the migrator, which writes into the journal's
+// destination while the instance still declares the old layout.
+func recordDirectoryRelocationIn(dir, from, to, operation string) error {
+	entry := RelocationEntry{SchemaVersion: 1, From: from, To: to, Digest: RelocationDirectoryDigest, Operation: operation, At: time.Now().UTC().Format(time.RFC3339), Kind: "directory"}
+	key := relocationDigest([]byte(from + "\x00" + to + "\x00" + entry.Digest))
+	body, _ := json.MarshalIndent(entry, "", "  ")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return err
+	}
+	return os.WriteFile(filepath.Join(dir, strings.TrimPrefix(key, "sha256:")[:24]+".json"), append(body, '\n'), 0o644)
 }

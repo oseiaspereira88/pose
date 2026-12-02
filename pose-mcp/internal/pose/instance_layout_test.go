@@ -64,7 +64,7 @@ func TestPosePathLiteralsOnlyShrink(t *testing.T) {
 				}
 				return nil
 			}
-			if !strings.HasSuffix(rel, ".go") || strings.HasSuffix(rel, "_test.go") || rel == "internal/pose/instance_layout.go" {
+			if !strings.HasSuffix(rel, ".go") || strings.HasSuffix(rel, "_test.go") || rel == "internal/pose/instance_layout.go" || rel == "internal/pose/layout_migration.go" {
 				return nil
 			}
 			raw, _ := os.ReadFile(p)

@@ -300,6 +300,7 @@ pose action <open|list|show|statement|resolve|cancel|waive|invalidate> ...  # op
 pose issuer init <name> | pose issuer pin <name|name:public-key> [--attestations] [--human-authority] [--audience <id>] [--apply] | pose issuer list [--json]
                                    # native issuers that sign review attestations; keys live outside the project
 pose migrate v7 --dry-run [--json]  # dry-run the legacy inventory a future major would convert, keep or refuse
+pose migrate layout --dry-run [--json] | --apply --plan-digest <digest>  # move .pose/ to the layout by purpose
 pose knowledge-housekeeping <list-expired|archive-expired|purge-archived> [--dry-run|--apply]
 pose knowledge-usage [--json]
 pose reports-housekeeping <list-stale|archive-stale|purge-archived> [--older-than N] [--dry-run|--apply]

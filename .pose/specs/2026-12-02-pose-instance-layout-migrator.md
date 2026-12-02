@@ -1,6 +1,6 @@
 ---
 slug: pose-instance-layout-migrator
-status: draft
+status: in-progress
 created_at: 2026-12-02
 completed_at:
 supersedes:
@@ -9,6 +9,8 @@ remediates:
 priority: 16
 components: pose-mcp
 task_type: feature
+surface: standard
+delivers: capability:instance-layout-migrator
 ---
 
 # Spec: Migrador do layout da instância
@@ -40,19 +42,62 @@ O que não está nos requisitos abaixo.
 
 ## 3. Technical Plan
 
-Os artefatos e os alvos de entrega são fixados antes do start.
+### Artifacts
+- created: pose-mcp/internal/pose/layout_migration.go
+- created: pose-mcp/internal/pose/layout_migration_test.go
+- modified: POSE.md
+- modified: docs-site/docs/cli.md
+- modified: locales/pt-BR/POSE.md
+- modified: pose-mcp/internal/cli/help_catalog.go
+- modified: pose-mcp/internal/cli/migrate_dryrun.go
+- modified: pose-mcp/internal/pose/instance_layout_test.go
+- modified: pose-mcp/internal/pose/relocation_journal.go
+- modified: pose-mcp/internal/pose/review_bundle.go
+- modified: pose-mcp/internal/pose/testdata/pose_path_literals.json
+- modified: pose-mcp/internal/scaffold/dist/POSE.md
+- modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md
+
+### Delivery targets
+- capability:instance-layout-migrator module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/migrate_dryrun.go
+
+## 5. Decisions
+- D1: Cada movimento é um rename de pasta ou arquivo de `.pose/`; o journal ganha entradas de diretório, cujos registros se verificam pelos próprios digests, e o journal se move primeiro, para todo movimento seguinte ser gravado no seu destino.
+- D2: O `--apply` recusa enquanto restarem leitores fora do resolvedor (a trava de literais de `pose-instance-path-resolver`): uma instância migrada antes disso quebraria esses leitores. A prévia funciona desde já.
+- D3: Um item que o mapa não conhece é recusado, não movido; `review-private` fica assim até `pose-review-private-placement` decidir seu destino.
+- D4: A integração com o `pose update` (R3) e a migração das cópias do pose-dist e do Harne8 (R4) esperam a trava chegar a zero.
 
 ## 4. Tasks
 
-- [ ] Completar a spec (artefatos, alvos de entrega, estratégia de validação) e iniciar
-- [ ] Implementar e testar
+- [x] Completar a spec e iniciar
+- [x] Implementar prévia, aplicação e retomada
 - [ ] Revisão e fechamento em lote
 
 ## 6. Validation
 
-A estratégia e o rastreio dos requisitos são escritos antes do start.
+### Strategy
+Testes da prévia, das recusas (leitores não prontos, plano diferente, item desconhecido) e da retomada após interrupção, com a resolução de um caminho selado pelo journal; a prévia no pose-dist.
+
+### Requirement trace
+- R1 [satisfied] test:TestLayoutMigrationPreviewAndRefusals
+- R2 [satisfied] test:TestLayoutMigrationResumesAndResolvesSealedPaths
+- R3 [deferred-integration: o update invoca o migrador quando a trava de literais chegar a zero (D4)]
+- R4 [deferred-integration: a migração das cópias do pose-dist e do Harne8 espera a trava de literais (D4)]
+
+### Execution log
+- 2026-12-02: a prévia no pose-dist dá 48 movimentos e recusa `review-private` (decisão pendente); `cache` fica onde está. A suíte, rodada enquanto o migrador estava pela metade, pegou a trava de literais (o migrador soletra caminhos do layout 1 por definição e saiu da trava) e a classe de `.pose/migrations/`. A revisão e o fechamento aguardam o lote.
 
 ## 7. Final Report
 
 ### Delivered scope
-Rascunho: nada entregue ainda.
+`pose migrate layout` com prévia, aplicação guardada e retomada, e o journal com entradas de diretório.
+
+### Files and modules changed
+`pose-mcp/internal` (migrador, journal, CLI, ajuda, classificação), o manual e a referência da CLI.
+
+### Validation executed
+Testes do migrador e a prévia no pose-dist. Revisão e fechamento aguardam o lote.
+
+### Residual risks
+O `--apply` está guardado até a trava de literais zerar.
+
+### Follow-ups

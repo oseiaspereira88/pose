@@ -13,7 +13,10 @@ import (
 // keep or refuse, measured on this repository. No apply is implemented, and none is promised
 // here: a later apply would be announced when it exists.
 func cmdMigrate(root string, args []string, stdout, stderr io.Writer) int {
-	const usage = "Usage: pose migrate v7 --dry-run [--json]"
+	const usage = "Usage: pose migrate v7 --dry-run [--json] | pose migrate layout --dry-run [--json] | pose migrate layout --apply --plan-digest <digest>"
+	if len(args) > 0 && args[0] == "layout" {
+		return cmdMigrateLayout(root, args[1:], stdout, stderr, usage)
+	}
 	if len(args) == 0 || args[0] != "v7" {
 		return usageError(stderr, usage)
 	}
@@ -61,5 +64,66 @@ func cmdMigrate(root string, args []string, stdout, stderr io.Writer) int {
 	for _, l := range inv.Limitations {
 		out.Field("migrate.limitation", l)
 	}
+	return 0
+}
+
+// cmdMigrateLayout previews or applies the move to layout 2 (spec
+// pose-instance-layout-migrator).
+func cmdMigrateLayout(root string, args []string, stdout, stderr io.Writer, usage string) int {
+	out := render(stdout, stderr)
+	dryRun, apply, asJSON := false, false, false
+	digest := ""
+	for i := 0; i < len(args); i++ {
+		switch args[i] {
+		case "--dry-run":
+			dryRun = true
+		case "--apply":
+			apply = true
+		case "--json":
+			asJSON = true
+		case "--plan-digest":
+			if i+1 >= len(args) {
+				return usageError(stderr, usage)
+			}
+			digest = args[i+1]
+			i++
+		default:
+			return usageError(stderr, usage)
+		}
+	}
+	store := posemodel.Store{Root: root}
+	if apply {
+		if dryRun || digest == "" {
+			return usageError(stderr, usage)
+		}
+		plan, err := store.ApplyLayoutMigration(digest)
+		if err != nil {
+			out.Failure("pose migrate layout: " + err.Error())
+			return 1
+		}
+		out.ContractLine(fmt.Sprintf("migrated to layout %d: %d move(s); run pose index and pose check --strict", plan.ToVersion, len(plan.Moves)))
+		return 0
+	}
+	if !dryRun {
+		return usageError(stderr, usage)
+	}
+	plan, err := store.PlanLayoutMigration()
+	if err != nil {
+		out.Failure("pose migrate layout: " + err.Error())
+		return 1
+	}
+	if asJSON {
+		return writeJSON(stdout, plan)
+	}
+	for _, move := range plan.Moves {
+		out.ContractLine(fmt.Sprintf("move %s -> %s", move.From, move.To))
+	}
+	for _, entry := range plan.Unknown {
+		out.ContractLine("unknown " + entry + " (the migrator does not move it; rename or remove it, then preview again)")
+	}
+	for _, conflict := range plan.Conflicts {
+		out.ContractLine("conflict " + conflict)
+	}
+	out.ContractLine(fmt.Sprintf("plan %s: %d move(s), %d unknown, %d conflict(s); apply with pose migrate layout --apply --plan-digest %s", plan.Digest, len(plan.Moves), len(plan.Unknown), len(plan.Conflicts), plan.Digest))
 	return 0
 }
