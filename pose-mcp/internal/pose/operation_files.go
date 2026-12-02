@@ -97,18 +97,20 @@ func (n nativeFiles) Now() time.Time {
 	return n.at
 }
 
-func (nativeFiles) ReadFile(name string) ([]byte, error)       { return os.ReadFile(name) }
-func (nativeFiles) Open(name string) (fs.File, error)          { return os.Open(name) }
-func (nativeFiles) Stat(name string) (fs.FileInfo, error)      { return os.Stat(name) }
-func (nativeFiles) Lstat(name string) (fs.FileInfo, error)     { return os.Lstat(name) }
-func (nativeFiles) ReadDir(name string) ([]fs.DirEntry, error) { return os.ReadDir(name) }
-func (nativeFiles) Readlink(name string) (string, error)       { return os.Readlink(name) }
-func (nativeFiles) EvalSymlinks(name string) (string, error)   { return filepath.EvalSymlinks(name) }
+func (nativeFiles) ReadFile(name string) ([]byte, error)       { return os.ReadFile(layoutPath(name)) }
+func (nativeFiles) Open(name string) (fs.File, error)          { return os.Open(layoutPath(name)) }
+func (nativeFiles) Stat(name string) (fs.FileInfo, error)      { return os.Stat(layoutPath(name)) }
+func (nativeFiles) Lstat(name string) (fs.FileInfo, error)     { return os.Lstat(layoutPath(name)) }
+func (nativeFiles) ReadDir(name string) ([]fs.DirEntry, error) { return os.ReadDir(layoutPath(name)) }
+func (nativeFiles) Readlink(name string) (string, error)       { return os.Readlink(layoutPath(name)) }
+func (nativeFiles) EvalSymlinks(name string) (string, error) {
+	return filepath.EvalSymlinks(layoutPath(name))
+}
 func (nativeFiles) WriteFile(name string, data []byte, perm fs.FileMode) error {
-	return os.WriteFile(name, data, perm)
+	return os.WriteFile(layoutPath(name), data, perm)
 }
 func (nativeFiles) CreateExclusive(name string, data []byte, perm fs.FileMode, sync bool) error {
-	file, err := os.OpenFile(name, os.O_CREATE|os.O_EXCL|os.O_WRONLY, perm)
+	file, err := os.OpenFile(layoutPath(name), os.O_CREATE|os.O_EXCL|os.O_WRONLY, perm)
 	if err != nil {
 		return err
 	}
@@ -122,14 +124,18 @@ func (nativeFiles) CreateExclusive(name string, data []byte, perm fs.FileMode, s
 	return err
 }
 func (nativeFiles) Publish(name string, data []byte, perm fs.FileMode, class string, expect PublishExpectation) error {
-	return PublishFile(name, data, perm, class, expect)
+	return PublishFile(layoutPath(name), data, perm, class, expect)
 }
-func (nativeFiles) MkdirAll(name string, perm fs.FileMode) error { return os.MkdirAll(name, perm) }
-func (nativeFiles) Mkdir(name string, perm fs.FileMode) error    { return os.Mkdir(name, perm) }
-func (nativeFiles) Remove(name string) error                     { return os.Remove(name) }
-func (nativeFiles) RemoveAll(name string) error                  { return os.RemoveAll(name) }
-func (nativeFiles) Symlink(oldname, newname string) error        { return os.Symlink(oldname, newname) }
-func (nativeFiles) Preview() *PreviewFiles                       { return nil }
+func (nativeFiles) MkdirAll(name string, perm fs.FileMode) error {
+	return os.MkdirAll(layoutPath(name), perm)
+}
+func (nativeFiles) Mkdir(name string, perm fs.FileMode) error {
+	return os.Mkdir(layoutPath(name), perm)
+}
+func (nativeFiles) Remove(name string) error              { return os.Remove(layoutPath(name)) }
+func (nativeFiles) RemoveAll(name string) error           { return os.RemoveAll(layoutPath(name)) }
+func (nativeFiles) Symlink(oldname, newname string) error { return os.Symlink(oldname, newname) }
+func (nativeFiles) Preview() *PreviewFiles                { return nil }
 
 // GlobIn is filepath.Glob over files.
 func GlobIn(files Files, pattern string) ([]string, error) {

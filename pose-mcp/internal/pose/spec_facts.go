@@ -170,7 +170,7 @@ func (s Store) resultsFileDisagrees(graph DeliveryIntegrityGraph) string {
 	held := []DeliveryValidationResult{}
 	for _, r := range graph.ValidationResults {
 		// A result with no report was not read from a results file (a fixture, an older index).
-		if r.Report != "" && (policy.ResultsPath == "" || r.Report == policy.ResultsPath) {
+		if r.Report != "" && (policy.ResultsPath == "" || LayoutV1Path(r.Report) == LayoutV1Path(policy.ResultsPath)) {
 			held = append(held, r)
 		}
 	}

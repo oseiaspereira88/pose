@@ -153,6 +153,9 @@ func LoadDeliveryPolicyIn(files Files, root string) (DeliveryPolicy, error) {
 	}
 	sort.Slice(policy.Roots, func(i, j int) bool { return policy.Roots[i].Path < policy.Roots[j].Path })
 	if policy.ResultsPath != "" {
+		// The policy names the results file in the layout-1 vocabulary; it is
+		// read where the instance's layout keeps it.
+		policy.ResultsPath = ResolveInstanceRef(root, policy.ResultsPath)
 		if err := ValidateArtifactPathIn(files, root, policy.ResultsPath, true); err != nil {
 			return DeliveryPolicy{}, fmt.Errorf("pose: invalid delivery results path: %w", err)
 		}

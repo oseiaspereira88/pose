@@ -564,6 +564,7 @@ func IsDerivedRegeneration(path string, tracked bool) bool {
 	if filepath.ToSlash(filepath.Clean(path)) != path {
 		return false
 	}
+	path = LayoutV1Path(path)
 	if !tracked && path == ".pose/transfers/.authority-transfer.lock" {
 		return true
 	}

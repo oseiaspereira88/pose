@@ -66,7 +66,7 @@ func (s Store) delegationActiveDir(create bool) (string, error) {
 		if _, err := ensureReviewArtifactDir(s.Root, reviewPrivateDir, true); err != nil {
 			return "", err
 		}
-		dir := filepath.Join(s.Root, filepath.FromSlash(reviewPrivateDir))
+		dir := filepath.Join(InstancePath(s.Root, reviewPrivateDir))
 		ignore := filepath.Join(dir, ".gitignore")
 		if _, err := os.Lstat(ignore); errors.Is(err, os.ErrNotExist) {
 			if err := PublishFile(ignore, []byte("*\n"), 0600, PublishAuthoritative, PublishExpectation{Mode: ExpectAbsent}); err != nil && !errors.Is(err, os.ErrExist) {

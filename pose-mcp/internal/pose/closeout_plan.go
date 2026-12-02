@@ -425,7 +425,7 @@ type CloseoutCheckpoint struct {
 }
 
 func closeoutCheckpointPath(root, ref string) string {
-	return filepath.Join(root, filepath.FromSlash(closeoutCheckpointDir), strings.ReplaceAll(ref, ":", "-")+".json")
+	return filepath.Join(InstancePath(root, closeoutCheckpointDir), strings.ReplaceAll(ref, ":", "-")+".json")
 }
 
 // States of a closeout checkpoint (spec pose-journal-checkpoint-and-lock-recovery R3).
@@ -562,7 +562,7 @@ func (s Store) clearCloseoutCheckpoint(ref string) error {
 	if err := s.fsys().Remove(closeoutCheckpointPath(s.Root, ref)); err != nil && !os.IsNotExist(err) {
 		return err
 	}
-	dir := filepath.Join(s.Root, filepath.FromSlash(closeoutCheckpointDir))
+	dir := filepath.Join(InstancePath(s.Root, closeoutCheckpointDir))
 	if entries, err := s.fsys().ReadDir(dir); err == nil && len(entries) == 0 {
 		_ = s.fsys().Remove(dir)
 	}

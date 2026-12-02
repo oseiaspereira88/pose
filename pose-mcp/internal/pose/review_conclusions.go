@@ -56,7 +56,7 @@ type ReviewConclusion struct {
 }
 
 func reviewConclusionPath(root, runID string) string {
-	return filepath.Join(root, filepath.FromSlash(ReviewConclusionsDir), runID+".json")
+	return filepath.Join(InstancePath(root, ReviewConclusionsDir), runID+".json")
 }
 
 // ReadReviewConclusion is the conclusion record of run, if any.

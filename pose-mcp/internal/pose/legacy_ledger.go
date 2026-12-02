@@ -202,7 +202,7 @@ func (s Store) trustedLegacyEntries() (map[string]string, error) {
 func (s Store) trustedLegacyEntriesRead() (map[string]string, SourceCoverage, error) {
 	entries := map[string]string{}
 	coverage := SourceCoverage{Losses: []SourceLoss{}}
-	if _, err := s.fsys().Lstat(filepath.Join(s.Root, filepath.FromSlash(legacyLedgerDir))); errors.Is(err, os.ErrNotExist) {
+	if _, err := s.fsys().Lstat(filepath.Join(InstancePath(s.Root, legacyLedgerDir))); errors.Is(err, os.ErrNotExist) {
 		return entries, coverage, nil
 	}
 	// A symlinked ledger directory is refused, so a ledger outside the

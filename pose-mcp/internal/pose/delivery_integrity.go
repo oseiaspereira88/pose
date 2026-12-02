@@ -184,6 +184,7 @@ func ValidateArtifactPathIn(files Files, root, value string, allowDirectory bool
 // inspecting its children. Missing local claims remain valid. This is a
 // preflight check, not protection against concurrent filesystem replacement.
 func validateProjectPathIn(files Files, root, relative string) error {
+	relative = ResolveInstanceRef(root, relative) // spec pose-instance-path-resolver
 	if !filepath.IsLocal(relative) {
 		return fmt.Errorf("path escapes project root")
 	}

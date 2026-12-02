@@ -104,7 +104,7 @@ func (s Store) LoadReviewersPolicyFor(kind string) (ReviewersPolicy, bool, error
 
 // activeDelegationPolicyPath is the policy file the engine reads now.
 func (s Store) activeDelegationPolicyPath() string {
-	if _, err := os.Lstat(filepath.Join(s.Root, filepath.FromSlash(delegationPolicyPath))); err == nil {
+	if _, err := os.Lstat(filepath.Join(InstancePath(s.Root, delegationPolicyPath))); err == nil {
 		return delegationPolicyPath
 	}
 	return reviewersPolicyPath
@@ -358,7 +358,7 @@ func (s Store) readReviewRunsMemo() (reviewRunsRead, error) {
 
 func (s Store) readAllReviewRunsWitnessed(witnessed *[]ReviewRun) ([]ReviewRun, []string, error) {
 	files := s.fsys()
-	dir := filepath.Join(s.Root, filepath.FromSlash(reviewRunsDir))
+	dir := filepath.Join(InstancePath(s.Root, reviewRunsDir))
 	// The storage is read where the writer writes it: a link in its place is another place.
 	if info, lerr := files.Lstat(dir); lerr == nil {
 		if info.Mode()&os.ModeSymlink != 0 {
@@ -436,7 +436,7 @@ func (s Store) readAllReviewRunsWitnessed(witnessed *[]ReviewRun) ([]ReviewRun, 
 	checked := map[string][]DelegatedReviewAttempt{}
 	for _, run := range out {
 		if run.LedgerVersion == 1 {
-			if _, err := files.Lstat(filepath.Join(s.Root, reviewRunLedgerDir, run.RunID+".json")); err != nil {
+			if _, err := files.Lstat(filepath.Join(InstancePath(s.Root, reviewRunLedgerDir), run.RunID+".json")); err != nil {
 				lost = append(lost, "missing run witness "+run.RunID)
 			}
 		}

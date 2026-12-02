@@ -82,7 +82,7 @@ func (s Store) RunDelegationTerminalHook(run ReviewRun) *DelegationHookOutcome {
 	defer cancel()
 	cmd := exec.CommandContext(ctx, executable, hook.Command[1:]...)
 	cmd.Args[0] = hook.Command[0]
-	cmd.Dir = filepath.Join(s.Root, filepath.FromSlash(reviewRunsDir))
+	cmd.Dir = filepath.Join(InstancePath(s.Root, reviewRunsDir))
 	cmd.Env = []string{"POSE_DELEGATE_RUN=" + run.RunID, "POSE_DELEGATE_STATE=" + run.Status}
 	isolateProcessGroup(cmd)
 	cmd.WaitDelay = time.Second

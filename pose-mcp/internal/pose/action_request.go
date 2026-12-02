@@ -522,7 +522,7 @@ func actionJournalPath(root, id string) string {
 	if !filepath.IsLocal(id) {
 		return ""
 	}
-	return filepath.Join(root, filepath.FromSlash(actionDir), id+".jsonl")
+	return filepath.Join(InstancePath(root, actionDir), id+".jsonl")
 }
 
 func (s Store) checkActionJournal(id string) error {
@@ -836,7 +836,7 @@ func actionAnswerSatisfies(r ActionRequest, answer string) bool {
 // ListActionRequests reads every journal, oldest first. A journal that fails
 // to parse is returned as an error naming it, never skipped.
 func (s Store) ListActionRequests() ([]ActionRequestView, error) {
-	entries, err := s.fsys().ReadDir(filepath.Join(s.Root, filepath.FromSlash(actionDir)))
+	entries, err := s.fsys().ReadDir(filepath.Join(InstancePath(s.Root, actionDir)))
 	if os.IsNotExist(err) {
 		return []ActionRequestView{}, nil
 	}

@@ -211,7 +211,7 @@ func (s Store) recordedAttemptRun(a DelegatedReviewAttempt, own string) (ReviewR
 // marker, older than reviewOrphanReservationAge, and
 // says which reservations or receipts it could not read (review round 3, N3).
 func (s Store) orphanReservations(now time.Time) ([]DelegatedReviewAttempt, []string, error) {
-	base := filepath.Join(s.Root, reviewAttemptDir)
+	base := filepath.Join(InstancePath(s.Root, reviewAttemptDir))
 	dirs, dirsTruncated, err := readDirBounded(base, reviewOrphanScanMaxEntries)
 	if errors.Is(err, os.ErrNotExist) {
 		return nil, nil, nil

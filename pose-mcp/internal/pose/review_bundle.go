@@ -1188,8 +1188,11 @@ func (s Store) reviewBundleFileDigest(rel string, set ChangeSet, graph DeliveryI
 		return "", fmt.Errorf("review subject path %s is invalid: %w", rel, err)
 	}
 	clean, _ := validateArtifactPathSyntax(rel)
-	raw, err := s.fsys().ReadFile(filepath.Join(s.Root, clean))
-	if os.IsNotExist(err) && strings.HasPrefix(filepath.ToSlash(clean), pendingFragmentDir) {
+	// The subject keeps the path history recorded; its content is read
+	// where the instance's layout keeps it now (spec
+	// pose-instance-path-resolver).
+	raw, err := s.fsys().ReadFile(filepath.Join(s.Root, filepath.FromSlash(ResolveInstanceRef(s.Root, filepath.ToSlash(clean)))))
+	if os.IsNotExist(err) && strings.HasPrefix(LayoutV1Path(filepath.ToSlash(clean)), pendingFragmentDir) {
 		// Archival changes the physical location, not the attributed subject
 		// path. The existing ledger supplies the owning spec and frozen bytes;
 		// both witnesses must also belong to the selected committed head.
@@ -1201,7 +1204,7 @@ func (s Store) reviewBundleFileDigest(rel string, set ChangeSet, graph DeliveryI
 		resolved := false
 		for _, owner := range s.reviewBundleFragmentOwners(set, graph, pending) {
 			if witness, note, ok := ledger.resolve(owner, pending, ""); ok {
-				raw, err = s.fsys().ReadFile(filepath.Join(s.Root, filepath.FromSlash(witness.Archived)))
+				raw, err = s.fsys().ReadFile(filepath.Join(s.Root, filepath.FromSlash(ResolveInstanceRef(s.Root, witness.Archived))))
 				resolved = true
 				break
 			} else {
@@ -1890,6 +1893,7 @@ func (s Store) reviewAttestationsDir() string {
 }
 
 func ensureReviewArtifactDirIn(files Files, root, rel string, create bool) (string, error) {
+	rel = ResolveInstanceRef(root, rel) // spec pose-instance-path-resolver
 	clean, err := validateArtifactPathSyntax(rel)
 	if err != nil {
 		return "", err
@@ -1920,6 +1924,7 @@ func ensureReviewArtifactDirIn(files Files, root, rel string, create bool) (stri
 
 // ensureReviewArtifactDir reads the filesystem directly; ensureReviewArtifactDirIn reads the operation's files.
 func ensureReviewArtifactDir(root, rel string, create bool) (string, error) {
+	rel = ResolveInstanceRef(root, rel) // spec pose-instance-path-resolver
 	return ensureReviewArtifactDirIn(NativeFiles(), root, rel, create)
 }
 

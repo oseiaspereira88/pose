@@ -29,7 +29,7 @@ type actionSupersessionIntent struct {
 }
 
 func actionIntentPath(root, id string) string {
-	return filepath.Join(root, actionDir, "supersessions", id+".json")
+	return filepath.Join(InstancePath(root, actionDir), "supersessions", id+".json")
 }
 func intentEvent(e ActionEvent) ActionEvent {
 	e.At, e.Channel, e.Assurance = "", "", ""

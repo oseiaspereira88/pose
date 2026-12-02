@@ -202,3 +202,34 @@ func ResolveInstanceRef(root, rel string) string {
 	}
 	return InstanceRel(root, LayoutV1Path(clean))
 }
+
+// layoutPath maps a filesystem path under an instance's .pose/ written in the
+// layout-1 vocabulary to where the instance's layout keeps it. Native reads
+// and writes go through it, so a reader that still spells a layout-1 path
+// works on a layout-2 instance; on a layout-1 instance, and for any other
+// path, it returns the path unchanged (spec pose-instance-path-resolver).
+func layoutPath(name string) string {
+	slash := filepath.ToSlash(name)
+	root, rest := "", ""
+	switch {
+	case strings.HasPrefix(slash, ".pose/"):
+		root, rest = ".", strings.TrimPrefix(slash, ".pose/")
+	default:
+		i := strings.Index(slash, "/.pose/")
+		if i < 0 {
+			return name
+		}
+		root, rest = slash[:i], slash[i+len("/.pose/"):]
+		if root == "" {
+			root = "/"
+		}
+	}
+	if InstanceLayoutVersion(filepath.FromSlash(root)) < LayoutVersion2 {
+		return name
+	}
+	mapped := mapLayoutV2(rest)
+	if mapped == rest {
+		return name
+	}
+	return filepath.FromSlash(strings.TrimSuffix(root, "/") + "/.pose/" + mapped)
+}

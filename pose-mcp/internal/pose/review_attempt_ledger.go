@@ -56,7 +56,7 @@ func reviewAttemptKey(bundle string) string {
 	return strings.TrimPrefix(digestBytes([]byte(bundle)), "sha256:")[:24]
 }
 func reviewAttemptPath(root string, a DelegatedReviewAttempt) string {
-	return filepath.Join(root, reviewAttemptDir, reviewAttemptKey(a.BundleID), fmt.Sprintf("%06d.json", a.Ordinal))
+	return filepath.Join(InstancePath(root, reviewAttemptDir), reviewAttemptKey(a.BundleID), fmt.Sprintf("%06d.json", a.Ordinal))
 }
 func attemptReceiptPath(root string, a DelegatedReviewAttempt) string {
 	return strings.TrimSuffix(reviewAttemptPath(root, a), ".json") + ".result.json"
@@ -228,6 +228,7 @@ func readLedgerJSONIn(files Files, path string, v any) error {
 }
 
 func ledgerEntries(root, rel string) ([]os.DirEntry, error) {
+	rel = ResolveInstanceRef(root, rel) // spec pose-instance-path-resolver
 	path, err := ensureReviewArtifactDir(root, rel, false)
 	if os.IsNotExist(err) {
 		return nil, nil
@@ -255,6 +256,7 @@ func ledgerEntries(root, rel string) ([]os.DirEntry, error) {
 }
 
 func ledgerEntriesIn(files Files, root, rel string) ([]fs.DirEntry, error) {
+	rel = ResolveInstanceRef(root, rel) // spec pose-instance-path-resolver
 	files = FilesOrNative(files)
 	path, err := ensureReviewArtifactDirIn(files, root, rel, false)
 	if os.IsNotExist(err) {
@@ -289,6 +291,7 @@ func ledgerEntriesIn(files Files, root, rel string) ([]fs.DirEntry, error) {
 	return entries, nil
 }
 func publishLedgerJSON(root, rel string, v any) error {
+	rel = ResolveInstanceRef(root, rel) // spec pose-instance-path-resolver
 	dir, err := ensureReviewArtifactDir(root, filepath.ToSlash(filepath.Dir(rel)), true)
 	if err != nil {
 		return err
@@ -360,7 +363,7 @@ func (s Store) readAttemptReceipt(a DelegatedReviewAttempt, budgets ...*int64) (
 		return r, fmt.Errorf("invalid attempt receipt %s", a.AttemptID)
 	}
 	var run ReviewRun
-	if err := readLedgerJSONBudgetIn(s.fsys(), filepath.Join(s.Root, reviewRunsDir, r.RunID+".json"), &run, budget); err != nil {
+	if err := readLedgerJSONBudgetIn(s.fsys(), filepath.Join(InstancePath(s.Root, reviewRunsDir), r.RunID+".json"), &run, budget); err != nil {
 		return r, err
 	}
 	raw, _ := json.Marshal(run)
@@ -479,7 +482,7 @@ func (s Store) reviewRunLedgerFindingsMatching(match func(ReviewRun) bool, trans
 			continue
 		}
 		var w reviewRunWitness
-		if err := readLedgerJSONBudgetIn(s.fsys(), filepath.Join(s.Root, reviewRunLedgerDir, e.Name()), &w, budget); err != nil {
+		if err := readLedgerJSONBudgetIn(s.fsys(), filepath.Join(InstancePath(s.Root, reviewRunLedgerDir), e.Name()), &w, budget); err != nil {
 			findings = append(findings, err.Error())
 			if errors.Is(err, errReviewLedgerBudget) {
 				break
@@ -491,7 +494,7 @@ func (s Store) reviewRunLedgerFindingsMatching(match func(ReviewRun) bool, trans
 			continue
 		}
 		var run ReviewRun
-		raw, readErr := readLedgerRawBudgetIn(s.fsys(), filepath.Join(s.Root, reviewRunsDir, w.RunID+".json"), budget)
+		raw, readErr := readLedgerRawBudgetIn(s.fsys(), filepath.Join(InstancePath(s.Root, reviewRunsDir), w.RunID+".json"), budget)
 		if readErr != nil {
 			findings = append(findings, "witnessed run "+w.RunID+": "+readErr.Error())
 			if errors.Is(readErr, errReviewLedgerBudget) {
@@ -755,7 +758,7 @@ func (s Store) allDelegatedReviewAttempts() ([]DelegatedReviewAttempt, []string)
 				continue
 			}
 			var a DelegatedReviewAttempt
-			if err := readLedgerJSONBudget(filepath.Join(s.Root, reviewAttemptDir, dir.Name(), e.Name()), &a, &budget); err != nil {
+			if err := readLedgerJSONBudget(filepath.Join(InstancePath(s.Root, reviewAttemptDir), dir.Name(), e.Name()), &a, &budget); err != nil {
 				losses = append(losses, err.Error())
 				continue
 			}

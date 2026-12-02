@@ -257,7 +257,7 @@ func (s Store) recordReviewAttributionSupplement(sup ReviewAttributionSupplement
 // ListReviewAttributionSupplements returns the supplements of one
 // attestation, oldest first.
 func (s Store) ListReviewAttributionSupplements(attestationID string) ([]ReviewAttributionSupplement, error) {
-	entries, err := s.fsys().ReadDir(filepath.Join(s.Root, filepath.FromSlash(reviewAttributionSupplementDir)))
+	entries, err := s.fsys().ReadDir(filepath.Join(InstancePath(s.Root, reviewAttributionSupplementDir)))
 	if os.IsNotExist(err) {
 		return nil, nil
 	}
@@ -269,7 +269,7 @@ func (s Store) ListReviewAttributionSupplements(attestationID string) ([]ReviewA
 		if entry.IsDir() || !strings.HasSuffix(entry.Name(), ".json") {
 			continue
 		}
-		raw, readErr := s.fsys().ReadFile(filepath.Join(s.Root, filepath.FromSlash(reviewAttributionSupplementDir), entry.Name()))
+		raw, readErr := s.fsys().ReadFile(filepath.Join(InstancePath(s.Root, reviewAttributionSupplementDir), entry.Name()))
 		if readErr != nil {
 			return nil, readErr
 		}

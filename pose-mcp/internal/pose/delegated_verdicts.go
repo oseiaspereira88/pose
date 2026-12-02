@@ -380,7 +380,7 @@ func lockSpecLifecycleWaiting(root, slug, operation string) (func(), error) {
 func (s Store) verifiedVerdictProof(kind, runID string) (string, string) {
 	switch kind {
 	case ReviewBriefKindAdjudication:
-		raw, err := readBoundedRegularIn(s.fsys(), filepath.Join(s.Root, filepath.FromSlash(AdjudicationsDir), runID+".json"), 1<<20)
+		raw, err := readBoundedRegularIn(s.fsys(), filepath.Join(InstancePath(s.Root, AdjudicationsDir), runID+".json"), 1<<20)
 		var rec AdjudicationRecord
 		if err != nil || json.Unmarshal(raw, &rec) != nil {
 			return "", "the record cannot be read"
@@ -473,7 +473,7 @@ type VerifiedAdjudication struct {
 // its run's proof verifies and the record is what the run's draft
 // concludes (R1).
 func (s Store) SpecAdjudications(slug string) ([]VerifiedAdjudication, error) {
-	dir := filepath.Join(s.Root, filepath.FromSlash(AdjudicationsDir))
+	dir := filepath.Join(InstancePath(s.Root, AdjudicationsDir))
 	entries, err := os.ReadDir(dir)
 	if errors.Is(err, os.ErrNotExist) {
 		return nil, nil

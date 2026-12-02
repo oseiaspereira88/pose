@@ -532,7 +532,7 @@ func (s Store) reviewContinuationFindings(runs []ReviewRun) []string {
 		if IsPublisherStaging(entry.Name()) {
 			continue
 		}
-		full := filepath.Join(s.Root, reviewContinuationsDir, entry.Name())
+		full := filepath.Join(InstancePath(s.Root, reviewContinuationsDir), entry.Name())
 		if strings.HasSuffix(entry.Name(), ".result.json") {
 			var receipt reviewAttemptReceipt
 			if e := readLedgerJSONBudgetIn(files, full, &receipt, &budget); e != nil {

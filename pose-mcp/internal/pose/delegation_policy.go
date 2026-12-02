@@ -316,8 +316,8 @@ var ErrDelegationPolicyConflict = errors.New("pose: both .pose/policy/delegation
 // returns that policy converted, so every reader sees schema 2; with both it
 // refuses. found is false when neither exists.
 func (s Store) LoadDelegationPolicy() (DelegationPolicy, string, bool, error) {
-	raw2, err2 := ReadReviewAdapterFile(filepath.Join(s.Root, filepath.FromSlash(delegationPolicyPath)), 1<<20)
-	raw1, err1 := ReadReviewAdapterFile(filepath.Join(s.Root, filepath.FromSlash(reviewersPolicyPath)), 1<<20)
+	raw2, err2 := ReadReviewAdapterFile(filepath.Join(InstancePath(s.Root, delegationPolicyPath)), 1<<20)
+	raw1, err1 := ReadReviewAdapterFile(filepath.Join(InstancePath(s.Root, reviewersPolicyPath)), 1<<20)
 	if err2 != nil && !errors.Is(err2, os.ErrNotExist) {
 		return DelegationPolicy{}, "", false, err2
 	}
@@ -888,10 +888,10 @@ func CanonicalDelegationPolicy(policy DelegationPolicy) ([]byte, error) {
 // MigrateReviewersPolicyFile converts root's reviewers.json into
 // delegation.json bytes; ok is false when there is nothing to convert.
 func MigrateReviewersPolicyFile(files Files, root string) (out []byte, ok bool, err error) {
-	if _, statErr := files.Stat(filepath.Join(root, filepath.FromSlash(delegationPolicyPath))); statErr == nil {
+	if _, statErr := files.Stat(filepath.Join(InstancePath(root, delegationPolicyPath))); statErr == nil {
 		return nil, false, nil
 	}
-	raw, readErr := files.ReadFile(filepath.Join(root, filepath.FromSlash(reviewersPolicyPath)))
+	raw, readErr := files.ReadFile(filepath.Join(InstancePath(root, reviewersPolicyPath)))
 	if errors.Is(readErr, os.ErrNotExist) {
 		return nil, false, nil
 	}
@@ -952,7 +952,7 @@ func DelegationArchivePath() string { return delegationArchivePath }
 func (s Store) migratedPolicyBaseline() (string, bool) {
 	files := s.fsys()
 	dir := InstancePath(s.Root, "policy")
-	current, err := files.ReadFile(filepath.Join(s.Root, filepath.FromSlash(delegationPolicyPath)))
+	current, err := files.ReadFile(filepath.Join(InstancePath(s.Root, delegationPolicyPath)))
 	if err != nil {
 		return "", false
 	}
@@ -960,7 +960,7 @@ func (s Store) migratedPolicyBaseline() (string, bool) {
 	if err != nil || policy.MigratedFrom == nil {
 		return "", false
 	}
-	archived, err := files.ReadFile(filepath.Join(s.Root, filepath.FromSlash(delegationArchivePath)))
+	archived, err := files.ReadFile(filepath.Join(InstancePath(s.Root, delegationArchivePath)))
 	if err != nil || digestBytes(archived) != policy.MigratedFrom.Digest {
 		return "", false
 	}

@@ -37,6 +37,9 @@ func IsAdministrativePath(p string) bool {
 	if p == "" || p != path.Clean(p) || strings.HasPrefix(p, "/") || strings.HasPrefix(p, "../") {
 		return false
 	}
+	// The lists name layout-1 paths; a layout-2 path is mapped back (spec
+	// pose-instance-path-resolver).
+	p = LayoutV1Path(p)
 	if materialIndexes[p] {
 		return false
 	}
