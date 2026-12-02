@@ -265,7 +265,7 @@ func itoa(n int) string {
 }
 
 // TestManualParitySeesACommandDocumentedOnlyInProse pins the half the list
-// entries missed: a command no manual lists as `- \`name\`` was not technical,
+// entries missed: a command no manual lists as `- \`name\“ was not technical,
 // so a translation dropping it passed.
 func TestManualParitySeesACommandDocumentedOnlyInProse(t *testing.T) {
 	cli := loadCLISurface(t).commands

@@ -3,6 +3,7 @@ package cli
 import (
 	"encoding/json"
 	"errors"
+	posemodel "github.com/harne8/pose-mcp/internal/pose"
 	"go/ast"
 	"go/build"
 	"go/doc"
@@ -414,7 +415,7 @@ func deadRunPatterns(root string, raw []byte) ([]string, error) {
 // pose-validate-refuses-empty-go-checks).
 func TestValidationMatrixRunPatternsNameExistingTests(t *testing.T) {
 	root := filepath.Join("..", "..", "..")
-	raw, err := os.ReadFile(filepath.Join(root, ".pose", "indexes", "validation-matrix.json"))
+	raw, err := os.ReadFile(posemodel.InstancePath(root, "indexes/validation-matrix.json"))
 	if err != nil {
 		t.Fatal(err)
 	}

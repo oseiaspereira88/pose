@@ -108,7 +108,7 @@ func TestSandboxedReviewRefusesIncompleteOrUnsafeCommands(t *testing.T) {
 
 func sandboxedClaudeReviewCommands(t *testing.T) [][]string {
 	t.Helper()
-	raw, err := os.ReadFile(filepath.Join("..", "..", "..", delegationPolicyPath))
+	raw, err := os.ReadFile(repoRefPath(delegationPolicyPath))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -249,7 +249,7 @@ func TestSandboxedReviewCaptureFailureNamesTheSafeStageAndKeepsOutputWithheld(t 
 }
 
 func TestSandboxedReviewSessionPatternCapturesAnActualInitEvent(t *testing.T) {
-	raw, err := os.ReadFile(filepath.Join("..", "..", "..", delegationPolicyPath))
+	raw, err := os.ReadFile(repoRefPath(delegationPolicyPath))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -302,7 +302,7 @@ func TestSandboxedReviewStagingIsMaterializedBeforeIntegrityAndFilesStillCount(t
 }
 
 func TestSandboxedReviewRepeatedTypedInitKeepsOneIdentityButRejectsConflicts(t *testing.T) {
-	raw, err := os.ReadFile(filepath.Join("..", "..", "..", delegationPolicyPath))
+	raw, err := os.ReadFile(repoRefPath(delegationPolicyPath))
 	if err != nil {
 		t.Fatal(err)
 	}

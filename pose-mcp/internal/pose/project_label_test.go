@@ -80,7 +80,7 @@ func TestReportsDoNotNameTheCheckout(t *testing.T) {
 func TestCommittedAssessmentsNameTheProject(t *testing.T) {
 	root := filepath.Join("..", "..", "..")
 	for _, rel := range []string{"README.md", "consolidated.md", "pose-mcp.md"} {
-		raw, err := os.ReadFile(filepath.Join(root, ".pose", "assessments", rel))
+		raw, err := os.ReadFile(InstancePath(root, "assessments/"+rel))
 		if err != nil {
 			t.Fatal(err)
 		}

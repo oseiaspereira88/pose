@@ -7,6 +7,7 @@ package cli
 
 import (
 	"encoding/json"
+	posemodel "github.com/harne8/pose-mcp/internal/pose"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -51,7 +52,7 @@ func TestEveryDocsPageThatNamesAReleaseLineIsADeclaredSurface(t *testing.T) {
 	if err != nil {
 		t.Skip(err)
 	}
-	raw, err := os.ReadFile(filepath.Join(root, ".pose", "public", "claims.json"))
+	raw, err := os.ReadFile(posemodel.InstancePath(root, "public/claims.json"))
 	if err != nil {
 		t.Fatal(err)
 	}

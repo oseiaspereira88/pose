@@ -3,7 +3,6 @@ package pose
 import (
 	"encoding/json"
 	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -75,7 +74,7 @@ func TestAnEarlierConclusionBriefStillRendersWithoutTheRules(t *testing.T) {
 // R4: the Claude reviewer profile allows read-only commands in the three commands it is
 // launched with, and nothing that writes.
 func TestTheClaudeReviewerProfileAllowsOnlyReadOnlyCommands(t *testing.T) {
-	raw, err := os.ReadFile(filepath.Join("..", "..", "..", ".pose", "policy", "delegation.json"))
+	raw, err := os.ReadFile(repoInstancePath("policy", "delegation.json"))
 	if err != nil {
 		t.Skipf("no delegation policy at the repository root: %v", err)
 	}

@@ -19,6 +19,7 @@ package scaffold
 // the same obligation flags on them (--strict, --apply, --seal).
 
 import (
+	"github.com/harne8/pose-mcp/internal/pose"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -113,7 +114,9 @@ func TestLocaleCoverage(t *testing.T) {
 			rel, _ := filepath.Rel(base, path)
 			rel = filepath.ToSlash(rel)
 
-			source := filepath.Join(root, rel)
+			// The source of a .pose/ translation is where the instance's
+			// layout keeps it.
+			source := filepath.Join(root, filepath.FromSlash(pose.ResolveInstanceRef(root, rel)))
 			if _, statErr := os.Stat(source); statErr != nil {
 				t.Errorf("%s/%s has no English source at %s — a translation of nothing", loc.Name(), rel, rel)
 				return nil

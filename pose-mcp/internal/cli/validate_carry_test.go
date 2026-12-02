@@ -591,7 +591,9 @@ func TestCarryRefusesModulesSharingADirectory(t *testing.T) {
 	if reason := aliasedModule(modules, identity, same); !strings.Contains(reason, "shares its directory") {
 		t.Fatalf("reason = %q, want modules sharing a directory refused", reason)
 	}
-	distinct := func(p string) (os.FileInfo, error) { return os.Stat(map[string]string{"/repo/a": dir, "/repo/A": t.TempDir()}[p]) }
+	distinct := func(p string) (os.FileInfo, error) {
+		return os.Stat(map[string]string{"/repo/a": dir, "/repo/A": t.TempDir()}[p])
+	}
 	if reason := aliasedModule(modules, identity, distinct); reason != "" {
 		t.Fatalf("distinct directories refused: %q", reason)
 	}

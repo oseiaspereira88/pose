@@ -318,5 +318,3 @@ Nenhum
 		t.Fatalf("unexpected warning for anchored target: %s", stderrStr)
 	}
 }
-
-

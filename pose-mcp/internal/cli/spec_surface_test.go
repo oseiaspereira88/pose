@@ -10,7 +10,7 @@ import (
 // Spec pose-progressive-spec-surface.
 func TestMinimalSurfaceKeepsGovernanceAndDropsRitual(t *testing.T) {
 	root := t.TempDir()
-	tmpl, err := os.ReadFile(filepath.Join("..", "..", "..", ".pose", "templates", "spec.md"))
+	tmpl, err := os.ReadFile(repoInstancePath("templates", "spec.md"))
 	if err != nil {
 		t.Fatal(err)
 	}

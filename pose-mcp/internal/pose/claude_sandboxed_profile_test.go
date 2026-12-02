@@ -14,7 +14,7 @@ import (
 
 func claudeSandboxedCommand(t *testing.T) []string {
 	t.Helper()
-	raw, err := os.ReadFile(filepath.Join("..", "..", "..", ".pose", "policy", "delegation.json"))
+	raw, err := os.ReadFile(repoInstancePath("policy", "delegation.json"))
 	if err != nil {
 		t.Skipf("no delegation policy at the repository root: %v", err)
 	}

@@ -3,7 +3,6 @@ package pose
 import (
 	"context"
 	"os"
-	"path/filepath"
 	"runtime"
 	"sync"
 	"sync/atomic"
@@ -17,7 +16,7 @@ import (
 
 func realIndex(t *testing.T) []byte {
 	t.Helper()
-	raw, err := os.ReadFile(filepath.Join("..", "..", "..", ".pose", "indexes", "delivery-integrity.json"))
+	raw, err := os.ReadFile(repoInstancePath("indexes", "delivery-integrity.json"))
 	if err != nil || len(raw) < 1<<20 {
 		t.Skipf("no real delivery index to measure (%d bytes, %v)", len(raw), err)
 	}

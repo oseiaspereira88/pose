@@ -55,7 +55,7 @@ func TestCloseTraceGateRefusesAnIncompleteTrace(t *testing.T) {
 }
 
 func TestCloseTraceGateSpecTemplateDeclaresNoExampleTarget(t *testing.T) {
-	for _, rel := range []string{"../../../.pose/templates/spec.md", "../../../locales/pt-BR/.pose/templates/spec.md", "../scaffold/dist/.pose/templates/spec.md", "../scaffold/dist/locales/pt-BR/.pose/templates/spec.md"} {
+	for _, rel := range []string{repoInstancePath("templates/spec.md"), "../../../locales/pt-BR/.pose/templates/spec.md", "../scaffold/dist/.pose/templates/spec.md", "../scaffold/dist/locales/pt-BR/.pose/templates/spec.md"} {
 		raw, err := os.ReadFile(filepath.FromSlash(rel))
 		if err != nil {
 			t.Fatal(err)

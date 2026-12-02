@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	posemodel "github.com/harne8/pose-mcp/internal/pose"
 	"go/ast"
 	"go/constant"
 	"go/parser"
@@ -26,7 +27,7 @@ import (
 	"testing"
 )
 
-const launcherParityMatrix = "../../../.pose/parity/delegation-launchers.json"
+var launcherParityMatrix = repoInstancePath("parity/delegation-launchers.json")
 
 type launcherParityRow struct {
 	ID         string   `json:"id"`
@@ -184,7 +185,7 @@ func loadLauncherParity(t *testing.T) (launcherParity, map[string][]string, []st
 	if err := json.Unmarshal(raw, &m); err != nil || m.SchemaVersion != 1 {
 		t.Fatalf("the parity matrix is not schema 1: %v", err)
 	}
-	adr, err := os.ReadFile(filepath.Join("../../..", m.ADR))
+	adr, err := os.ReadFile(repoRefPath(m.ADR))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -312,7 +313,7 @@ func activeDocumentProblems(t *testing.T, root string) []string {
 	t.Helper()
 	var problems []string
 	for _, top := range activeDocumentRoots {
-		base := filepath.Join(root, filepath.FromSlash(top.path))
+		base := filepath.Join(root, filepath.FromSlash(posemodel.ResolveInstanceRef(root, top.path)))
 		if _, err := os.Stat(base); err != nil {
 			if top.required || !os.IsNotExist(err) {
 				problems = append(problems, top.path+": "+err.Error())
@@ -780,7 +781,7 @@ func TestActiveDocumentCheckFailsOnAReplacedCommand(t *testing.T) {
 // any other form is not read and fails closed.
 func TestLauncherParityFollowsTheADRsText(t *testing.T) {
 	m, _, _ := loadLauncherParity(t)
-	raw, err := os.ReadFile(filepath.Join("../../..", m.ADR))
+	raw, err := os.ReadFile(repoRefPath(m.ADR))
 	if err != nil {
 		t.Fatal(err)
 	}

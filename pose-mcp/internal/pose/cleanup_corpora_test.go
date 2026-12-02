@@ -79,7 +79,7 @@ func retainedCleanupCorpora(t *testing.T) (string, []cleanupCorpus) {
 		}
 		corpora = append(corpora, cleanupCorpus{capture, inventory})
 	}
-	report, err := os.ReadFile(filepath.Join("..", "..", "..", ".pose", "reports", "2026-11-02-pose-v7-legacy-cleanup-both-corpora.md"))
+	report, err := os.ReadFile(repoInstancePath("reports", "2026-11-02-pose-v7-legacy-cleanup-both-corpora.md"))
 	if err != nil {
 		t.Fatal(err)
 	}

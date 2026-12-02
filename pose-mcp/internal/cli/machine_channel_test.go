@@ -201,11 +201,13 @@ func TestEveryGateOnTheMachineChannelPrintsOneDocument(t *testing.T) {
 	t.Setenv("POSE_DEFAULT_PROJECT_ID", "")
 	t.Chdir(root)
 	gates := map[string]func(args []string, stdout, stderr *bytes.Buffer) int{
-		"skills-check":     func(a []string, o, e *bytes.Buffer) int { return cmdSkillsCheck(root, a, o, e) },
-		"knowledge-check":  func(a []string, o, e *bytes.Buffer) int { return cmdKnowledgeCheck(root, a, o, e) },
-		"recurrence-check": func(a []string, o, e *bytes.Buffer) int { return cmdRecurrenceCheck(root, append([]string{"--tolerant"}, a...), o, e) },
-		"history-check":    func(a []string, o, e *bytes.Buffer) int { return cmdHistoryCheck(a, o, e) },
-		"state":            func(a []string, o, e *bytes.Buffer) int { return cmdState(root, a, o, e) },
+		"skills-check":    func(a []string, o, e *bytes.Buffer) int { return cmdSkillsCheck(root, a, o, e) },
+		"knowledge-check": func(a []string, o, e *bytes.Buffer) int { return cmdKnowledgeCheck(root, a, o, e) },
+		"recurrence-check": func(a []string, o, e *bytes.Buffer) int {
+			return cmdRecurrenceCheck(root, append([]string{"--tolerant"}, a...), o, e)
+		},
+		"history-check": func(a []string, o, e *bytes.Buffer) int { return cmdHistoryCheck(a, o, e) },
+		"state":         func(a []string, o, e *bytes.Buffer) int { return cmdState(root, a, o, e) },
 	}
 	valid := map[string]bool{}
 	for _, s := range []cliout.State{cliout.StatePass, cliout.StateWarning, cliout.StateFail, cliout.StateError} {

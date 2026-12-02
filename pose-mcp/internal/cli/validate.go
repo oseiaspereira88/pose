@@ -1021,6 +1021,9 @@ func cmdValidateWithStore(store posemodel.Store, args []string, stdout, stderr i
 			return 2
 		}
 	}
+	// An output path written in the layout-1 vocabulary lands where the
+	// instance's layout keeps it (spec pose-instance-path-resolver).
+	jsonOut, junitOut, sarifOut, planOut = resolveOutputPath(root, jsonOut), resolveOutputPath(root, junitOut), resolveOutputPath(root, sarifOut), resolveOutputPath(root, planOut)
 	canonicalResultsPath := ""
 	if jsonOut != "" || carry {
 		canonicalResultsPath = configuredDeliveryResultsPath(root)
@@ -1858,4 +1861,11 @@ func administrativeRecordsAreRegular(root string, paths []string) bool {
 		}
 	}
 	return true
+}
+
+func resolveOutputPath(root, out string) string {
+	if out == "" {
+		return ""
+	}
+	return posemodel.ResolveInstanceRef(root, out)
 }

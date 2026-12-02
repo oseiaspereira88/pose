@@ -129,4 +129,3 @@ Canonical CLI info.
 		t.Fatalf("expected merged doc to contain custom instance context, got:\n%s", merged)
 	}
 }
-
