@@ -71,7 +71,10 @@ func TestGovernanceOperationPerformanceCapturesTrailersOnce(t *testing.T) {
 			// fewer launches than before.
 			// The trailer commits' patches and name-status lists are read in
 			// batches (spec pose-index-batches-trailer-commit-reads).
-			wantCalls := map[int]int{1: 13, 3: 23, 6: 38}[count]
+			// A trailer change set no longer lists its range with rev-list, whose
+			// output it discarded: one launch fewer per spec (spec
+			// pose-delivery-contracts-wait-localized).
+			wantCalls := map[int]int{1: 12, 3: 20, 6: 32}[count]
 			if calls != wantCalls {
 				t.Fatalf("Git subprocesses=%d want%d", calls, wantCalls)
 			}
