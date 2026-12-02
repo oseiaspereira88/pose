@@ -1,6 +1,6 @@
 ---
 slug: pose-lint-spec-validates-delivery-profiles
-status: draft
+status: in-progress
 created_at: 2026-12-02
 completed_at:
 supersedes:
@@ -9,6 +9,8 @@ remediates:
 priority: 47
 components: pose-mcp
 task_type: bugfix
+surface: standard
+delivers: capability:lint-validates-delivery-targets
 ---
 
 # Spec: O lint-spec recusa um perfil de entrega desconhecido
@@ -38,19 +40,46 @@ O que não está nos requisitos abaixo.
 
 ## 3. Technical Plan
 
-Os artefatos e os alvos de entrega são fixados antes do start.
+### Artifacts
+- modified: pose-mcp/internal/cli/lintspec.go
+
+### Delivery targets
+- capability:lint-validates-delivery-targets module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/lintspec.go
+
+## 5. Decisions
+- D1: O lint chama o mesmo `ValidateDeliveryTargets` e o mesmo carregador de perfis que o índice e o `surface-check`, em vez de manter uma lista própria.
 
 ## 4. Tasks
 
-- [ ] Completar a spec (artefatos, alvos de entrega, estratégia de validação) e iniciar
-- [ ] Implementar e testar
+- [x] Completar a spec e iniciar
+- [x] Implementar e testar
 - [ ] Revisão e fechamento em lote
 
 ## 6. Validation
 
-A estratégia e o rastreio dos requisitos são escritos antes do start.
+### Strategy
+Reprodução no pose-dist com o perfil que escapou; `lint-spec --all` antes e depois.
+
+### Requirement trace
+- R1 [satisfied] check:test
+- R2 [satisfied] check:test
+
+### Execution log
+- 2026-12-02: reproduzido: `profile:governance-decision` passava no lint e falhava no `pose index`. Com a mudança, o lint dá `incompatible profile "governance-decision"` e falha; com o perfil corrigido, passa. `lint-spec --all` não ganhou nenhum achado de alvo de entrega. A revisão e o fechamento aguardam o lote.
 
 ## 7. Final Report
 
 ### Delivered scope
-Rascunho: nada entregue ainda.
+O lint valida módulo, entrypoint e perfil dos alvos de entrega como o índice.
+
+### Files and modules changed
+`pose-mcp/internal/cli/lintspec.go`.
+
+### Validation executed
+Reprodução e comparação no pose-dist. Revisão e fechamento aguardam o lote.
+
+### Residual risks
+Falta um teste automatizado com um projeto de fixture; registrado como follow-up.
+
+### Follow-ups
+- [open] Teste de fixture em que o lint e o índice concordam sobre um perfil desconhecido. (owner:@pose-maintainers crit:low review:2027-01-31)

@@ -827,6 +827,19 @@ func lintOneSpecWith(r *cliout.Renderer, fields bool, specPath string, requiredO
 			store := posepkg.Store{Root: root}
 			if full, err := store.GetSpec(slug); err == nil {
 				targets, found, parseErr := posepkg.ParseDeliveryTargets(*full)
+				if parseErr == nil && len(targets) > 0 {
+					// The targets are checked as pose index checks them, so an
+					// unknown profile, module or entrypoint is found here, not
+					// after the spec is committed (spec
+					// pose-lint-spec-validates-delivery-profiles).
+					if profiles, err := loadDeliveryProfiles(root); err != nil {
+						lint.finding(cliout.StateError, "delivery", fmt.Sprintf("delivery profiles: %v", err))
+						traceFailures++
+					} else if err := posepkg.ValidateDeliveryTargets(root, targets, profiles); err != nil {
+						lint.finding(cliout.StateError, "delivery", fmt.Sprintf("delivery targets: %v", err))
+						traceFailures++
+					}
+				}
 				if parseErr != nil {
 					lint.finding(cliout.StateError, "delivery", fmt.Sprintf("delivery targets: %v", parseErr))
 					traceFailures++
