@@ -27,7 +27,7 @@ const (
 )
 
 var reviewBriefTemplates = map[string]string{
-	ReviewBriefKindReview:       reviewBriefTemplateSealedFallback,
+	ReviewBriefKindReview:       reviewBriefTemplateSealedDraftCheck,
 	ReviewBriefKindAdjudication: adjudicationBriefTemplateTyped,
 	ReviewBriefKindSmoke:        smokeBriefTemplateTyped,
 }
@@ -108,6 +108,11 @@ const (
 	// rule (n) naming the answers a validate tool without a matching sealed
 	// pass may take as the plan seals them (review round 4).
 	reviewBriefTemplateSealedFallback = "review-brief/14"
+	// reviewBriefTemplateSealedDraftCheck is the current template: /14 with
+	// rule (n) deferring to the rules every tool follows and to a draft-check
+	// of an approving draft, instead of restating which results cover a
+	// component (review round 5).
+	reviewBriefTemplateSealedDraftCheck = "review-brief/15"
 	// reviewBriefTemplateConclusions asked for the typed conclusion and stated its rules,
 	// without the identifiers of the findings of earlier rounds.
 	// reviewBriefTemplateConclusions (/4) asked for the typed conclusion and stated the rules
@@ -143,7 +148,7 @@ func reviewBriefFromFinishCommands(template string) bool {
 
 // reviewBriefFromAcceptedLimits reports /11 and the templates that keep its text.
 func reviewBriefFromAcceptedLimits(template string) bool {
-	return template == reviewBriefTemplateAcceptedLimits || template == reviewBriefTemplateSealedValidation || template == reviewBriefTemplateSealedValidationFirstRound || template == reviewBriefTemplateSealedEvidence || template == reviewBriefTemplateSealedFallback
+	return template == reviewBriefTemplateAcceptedLimits || template == reviewBriefTemplateSealedValidation || template == reviewBriefTemplateSealedValidationFirstRound || template == reviewBriefTemplateSealedEvidence || template == reviewBriefTemplateSealedFallback || template == reviewBriefTemplateSealedDraftCheck
 }
 
 // reviewBriefAsksConclusion reports a template that asks for the typed conclusion.
@@ -188,6 +193,11 @@ func briefRulesText(template string, bundle ReviewBundle) string {
 	if template == reviewBriefTemplateSealedValidationFirstRound {
 		text += " (n) a `validate` tool is answered by the sealed validation result of its component, listed under Sealed evidence: do not run `pose validate` in this review; dispose the tool `passed` citing a passing sealed result, or `failed` citing a failing one, and POSE refuses a disposition that contradicts the result it cites; that this review cannot run the matrix is not a finding;"
 	}
+	if template == reviewBriefTemplateSealedDraftCheck {
+		text = strings.Replace(text, "a tool listed as required must be run and `passed`", "a tool listed as required must be run and `passed`, except a `validate` tool, which rule (n) answers,", 1)
+		text = strings.Replace(text, "otherwise `command:` followed by the command you ran;", "otherwise (a `validate` tool excepted, which rule (n) answers) `command:` followed by the command you ran;", 1)
+		text += " (n) a `validate` tool is answered by the sealed evidence and is not run in this review, whose sandbox cannot run the matrix: dispose it as these rules dispose any tool, citing a result listed under Sealed evidence instead of a command you ran (one that lists no evidence class may cite `check:validate`, which records no command run), and check that disposition with `pose review draft-check` on a draft whose decision is `approved`, which applies the checks a recorded approval meets, including which module's results cover the tool; when no disposition passes that check, the draft requests changes and records the tool `failed` with a `rationale` naming the result that is missing; that this review cannot run the matrix is not a finding;"
+	}
 	if template == reviewBriefTemplateSealedFallback {
 		text = strings.Replace(text, "a tool listed as required must be run and `passed`", "a tool listed as required must be run and `passed`, except a `validate` tool, which rule (n) answers,", 1)
 		text = strings.Replace(text, "otherwise `command:` followed by the command you ran;", "otherwise (a `validate` tool excepted, which rule (n) answers) `command:` followed by the command you ran;", 1)
@@ -214,7 +224,7 @@ func reviewBriefStatesRules(template string) bool {
 // briefed with before the current one, newest first; a run briefed with one
 // is re-rendered with it to verify and to continue (the brief a run was sent
 // never changes under it).
-var reviewBriefEarlierTemplates = []string{reviewBriefTemplateSealedEvidence, reviewBriefTemplateSealedValidation, reviewBriefTemplateSealedValidationFirstRound, reviewBriefTemplateAcceptedLimits, reviewBriefTemplateFinishCommands, reviewBriefTemplateEngineTools, reviewBriefTemplateDraftCheck, reviewBriefTemplateAllNotApplicable, reviewBriefTemplateRiskRules, reviewBriefTemplateRoundIDs, reviewBriefTemplateConclusions, reviewBriefTemplateTypedConclusion, reviewBriefTemplateRounds, reviewBriefTemplateFirst}
+var reviewBriefEarlierTemplates = []string{reviewBriefTemplateSealedFallback, reviewBriefTemplateSealedEvidence, reviewBriefTemplateSealedValidation, reviewBriefTemplateSealedValidationFirstRound, reviewBriefTemplateAcceptedLimits, reviewBriefTemplateFinishCommands, reviewBriefTemplateEngineTools, reviewBriefTemplateDraftCheck, reviewBriefTemplateAllNotApplicable, reviewBriefTemplateRiskRules, reviewBriefTemplateRoundIDs, reviewBriefTemplateConclusions, reviewBriefTemplateTypedConclusion, reviewBriefTemplateRounds, reviewBriefTemplateFirst}
 
 // briefEarlierTemplates are, per kind, the templates a run may have been
 // briefed with before the current one, newest first.
@@ -514,7 +524,7 @@ func renderReviewBriefBody(bundle ReviewBundle, kind, template, notes string, sm
 			line("`pose validate` is the exception: this review answers it with the sealed validation results listed below and does not run it (rule (n)).")
 			line("")
 		}
-		if template == reviewBriefTemplateSealedEvidence || template == reviewBriefTemplateSealedFallback {
+		if template == reviewBriefTemplateSealedEvidence || template == reviewBriefTemplateSealedFallback || template == reviewBriefTemplateSealedDraftCheck {
 			line("`pose validate` is the exception: this review answers it with the sealed evidence listed below and does not run it (rule (n)).")
 			line("")
 		}
@@ -533,14 +543,14 @@ func renderReviewBriefBody(bundle ReviewBundle, kind, template, notes string, sm
 			if (template == reviewBriefTemplateSealedValidation || template == reviewBriefTemplateSealedValidationFirstRound) && t.ID == "validate" {
 				answered = "; answered by the sealed validation result of its component, not run here"
 			}
-			if template == reviewBriefTemplateSealedEvidence || template == reviewBriefTemplateSealedFallback {
+			if template == reviewBriefTemplateSealedEvidence || template == reviewBriefTemplateSealedFallback || template == reviewBriefTemplateSealedDraftCheck {
 				if len(t.Preconditions) > 0 {
 					answered += "; preconditions: " + strings.Join(t.Preconditions, ", ")
 				}
 				if t.ProducerCoverage == "none" && template == reviewBriefTemplateSealedEvidence {
 					answered += "; no registered check produces its classes in its component"
 				}
-				if t.ProducerCoverage == "none" && template == reviewBriefTemplateSealedFallback {
+				if t.ProducerCoverage == "none" && (template == reviewBriefTemplateSealedFallback || template == reviewBriefTemplateSealedDraftCheck) {
 					answered += "; the validation matrix declares no check for its component"
 				}
 				if t.ID == "validate" {
@@ -589,7 +599,7 @@ func renderReviewBriefBody(bundle ReviewBundle, kind, template, notes string, sm
 	evidence := append([]ReviewBundleEvidence(nil), bundle.Payload.Evidence...)
 	sort.Slice(evidence, func(i, j int) bool { return evidence[i].ID < evidence[j].ID })
 	for _, e := range evidence {
-		if template == reviewBriefTemplateSealedEvidence || template == reviewBriefTemplateSealedFallback {
+		if template == reviewBriefTemplateSealedEvidence || template == reviewBriefTemplateSealedFallback || template == reviewBriefTemplateSealedDraftCheck {
 			line("- %s:%s %s (module %s)", e.EvidenceClass, e.ID, orNone(e.Outcome), orNone(e.Module))
 			continue
 		}

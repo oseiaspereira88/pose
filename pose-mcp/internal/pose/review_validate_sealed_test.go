@@ -14,13 +14,13 @@ func TestTheBriefAnswersValidateWithTheSealedEvidence(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if brief.TemplateVersion != reviewBriefTemplateSealedFallback {
+	if brief.TemplateVersion != reviewBriefTemplateSealedDraftCheck {
 		t.Fatalf("template %s", brief.TemplateVersion)
 	}
 	for _, want := range []string{
 		"(n) a `validate` tool is answered by the sealed evidence and is not run in this review",
-		"`not-used` with a `rationale` when it is recommended or its line says the validation matrix declares no check for its component, `deferred` with a `rationale` when its line lists the precondition `review-complete`, or lists `delivery-target-declared` and the scope reaches no delivery target",
-		"whose module is its component and, when it lists evidence classes, whose class is one of them",
+		"check that disposition with `pose review draft-check` on a draft whose decision is `approved`",
+		"the draft requests changes and records the tool `failed` with a `rationale` naming the result that is missing",
 		"otherwise (a `validate` tool excepted, which rule (n) answers) `command:` followed by the command you ran;",
 		"that this review cannot run the matrix is not a finding",
 		"a tool listed as required must be run and `passed`, except a `validate` tool, which rule (n) answers,",
