@@ -456,6 +456,38 @@ func trailerPatchDigests(files posemodel.Files, root string, order []posemodel.S
 			seen[spec] = true
 		}
 	}
+	// A spec whose ordered commit list was digested before is taken from the
+	// local cache (trailer_patch_digest_cache.go); only the others are read.
+	digests := map[string][]byte{}
+	reuse := posemodel.IsNativeFiles(files)
+	var cache trailerPatchDigestCache
+	listOf := map[string][]string{}
+	if reuse {
+		cache = loadTrailerPatchDigestCache(root, trailerPatchDigestContext(files, root))
+		for _, entry := range order {
+			seen := map[string]bool{}
+			for _, spec := range entry.Specs {
+				if !seen[spec] && wanted[spec] && !repeated[spec] {
+					seen[spec] = true
+					listOf[spec] = append(listOf[spec], entry.SHA)
+				}
+			}
+		}
+		for spec, commits := range listOf {
+			if cached, ok := cache.Digests[trailerPatchDigestKey(commits)]; ok {
+				if raw, err := hex.DecodeString(cached); err == nil && len(raw) == sha256.Size {
+					digests[spec] = raw
+				}
+			}
+		}
+		if len(digests) > 0 {
+			narrowed := map[string]bool{}
+			for spec, want := range wanted {
+				narrowed[spec] = want && digests[spec] == nil
+			}
+			wanted = narrowed
+		}
+	}
 	hashes, failed := map[string]hash.Hash{}, map[string]error{}
 	stream := changeSetGitStream(files, root)
 	// Read the patches a chunk of commits at a time; a commit the chunk did
@@ -497,11 +529,18 @@ func trailerPatchDigests(files posemodel.Files, root string, order []posemodel.S
 			}
 		}
 	}
-	digests := map[string][]byte{}
+	added := false
 	for spec, h := range hashes {
 		if failed[spec] == nil {
 			digests[spec] = h.Sum(nil)
+			if reuse && len(listOf[spec]) > 0 {
+				cache.Digests[trailerPatchDigestKey(listOf[spec])] = hex.EncodeToString(digests[spec])
+				added = true
+			}
 		}
+	}
+	if added {
+		saveTrailerPatchDigestCache(root, cache)
 	}
 	return digests, failed
 }
