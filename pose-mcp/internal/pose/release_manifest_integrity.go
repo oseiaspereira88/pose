@@ -472,6 +472,19 @@ func ListReleaseTags(root string) (string, error) {
 // gitTreeEntry looks one path up in a commit's tree. found=false with a nil error is the tree
 // proving the path is not there; any failure to read the tree is an error, never absence.
 func gitTreeEntry(root, commit, rel string) (mode, kind, object string, found bool, err error) {
+	// A tree of another layout spells .pose/ paths in its own vocabulary:
+	// a path absent in one spelling is looked up in the other (spec
+	// pose-instance-path-resolver).
+	mode, kind, object, found, err = gitTreeEntryExact(root, commit, rel)
+	if err == nil && !found {
+		if alt := OtherLayoutSpelling(rel); alt != rel {
+			return gitTreeEntryExact(root, commit, alt)
+		}
+	}
+	return mode, kind, object, found, err
+}
+
+func gitTreeEntryExact(root, commit, rel string) (mode, kind, object string, found bool, err error) {
 	out, err := gitOutput(root, "ls-tree", "-z", commit, "--", rel)
 	if err != nil {
 		return "", "", "", false, err
@@ -534,7 +547,15 @@ func gitBlobAt(root, commit, rel string) ([]byte, error) {
 // directory, and Git cannot version an empty one. A tree that cannot be read, and an entry that is
 // not a directory, are errors.
 func gitTreeNames(root, commit, dir string) (names []string, exists bool, err error) {
-	_, kind, _, found, err := gitTreeEntry(root, commit, dir)
+	_, kind, _, found, err := gitTreeEntryExact(root, commit, dir)
+	if err == nil && !found {
+		// The tree may spell the directory in another layout.
+		if alt := OtherLayoutSpelling(dir); alt != dir {
+			if _, kind, _, found, err = gitTreeEntryExact(root, commit, alt); found {
+				dir = alt
+			}
+		}
+	}
 	if err != nil {
 		return nil, false, err
 	}

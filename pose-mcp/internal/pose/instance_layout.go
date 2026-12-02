@@ -233,3 +233,22 @@ func layoutPath(name string) string {
 	}
 	return filepath.FromSlash(strings.TrimSuffix(root, "/") + "/.pose/" + mapped)
 }
+
+// OtherLayoutSpelling returns the path a .pose/ artifact has in the other
+// layout: the layout-2 spelling of a layout-1 path, or the layout-1 spelling
+// of a layout-2 path; any other path is returned as it is. Readers of a
+// historical tree use it, since the tree keeps the layout it was committed in.
+func OtherLayoutSpelling(p string) string {
+	slash := filepath.ToSlash(p)
+	if !strings.HasPrefix(slash, ".pose/") {
+		return p
+	}
+	if v1 := LayoutV1Path(slash); v1 != slash {
+		return v1
+	}
+	rest := strings.TrimPrefix(slash, ".pose/")
+	if mapped := mapLayoutV2(rest); mapped != rest {
+		return ".pose/" + mapped
+	}
+	return p
+}

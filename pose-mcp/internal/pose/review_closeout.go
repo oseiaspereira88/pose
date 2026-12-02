@@ -2640,7 +2640,9 @@ func validateReviewEvidenceRef(files Files, root, ref string) error {
 	if !filepath.IsLocal(rel) {
 		return fmt.Errorf("review evidence path escapes project root: %q", ref)
 	}
-	if !strings.HasPrefix(filepath.ToSlash(rel), InstanceRel(root, "reports/")) {
+	// Recorded refs speak the layout-1 vocabulary; compare in it (spec
+	// pose-instance-path-resolver).
+	if !strings.HasPrefix(LayoutV1Path(filepath.ToSlash(rel)), LayoutV1Path(InstanceRel(root, "reports/"))) {
 		rel = filepath.Join(".pose", "reports", rel)
 	}
 	path := filepath.Join(root, rel)

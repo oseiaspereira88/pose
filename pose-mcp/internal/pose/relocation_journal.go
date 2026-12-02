@@ -158,6 +158,13 @@ func (s Store) ResolveRelocatedPath(recorded string) (string, error) {
 	if err != nil {
 		return "", err
 	}
+	// A layout migration moved the path: its layout-1 spelling resolves to
+	// where the instance's layout keeps it.
+	if mapped := ResolveInstanceRef(s.Root, p); mapped != p {
+		if _, err := os.Lstat(filepath.Join(s.Root, filepath.FromSlash(mapped))); err == nil {
+			return mapped, nil
+		}
+	}
 	if _, err := s.fsys().Lstat(filepath.Join(s.Root, filepath.FromSlash(p))); err == nil {
 		return p, nil
 	}

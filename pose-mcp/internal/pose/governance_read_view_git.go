@@ -158,9 +158,17 @@ func captureGovernanceSourceRevision(files Files, root, producer string) (string
 func readGitStatusGovernedIn(files Files, root, producer string, pathspecs ...string) ([]GitStatusEntry, error) {
 	producer = governanceProducerFromFiles(files, producer)
 	args := []string{"status", "--porcelain=v1", "-z", "--untracked-files=all", "--ignore-submodules=none"}
+	// A pathspec in the layout-1 vocabulary names where the instance's
+	// layout keeps it; the entries come back in the caller's vocabulary
+	// (spec pose-instance-path-resolver).
+	mapped := false
 	if len(pathspecs) > 0 {
 		args = append(args, "--")
-		args = append(args, pathspecs...)
+		for _, spec := range pathspecs {
+			resolved := ResolveInstanceRef(root, spec)
+			mapped = mapped || resolved != spec
+			args = append(args, resolved)
+		}
 	}
 	out, err := captureGovernanceGit(files, root, producer, args...)
 	if err != nil {
@@ -174,6 +182,14 @@ func readGitStatusGovernedIn(files Files, root, producer string, pathspecs ...st
 	entries, err := parseGitStatusEntries(out)
 	if err != nil {
 		return nil, err
+	}
+	if mapped {
+		for i := range entries {
+			entries[i].Path = LayoutV1Path(entries[i].Path)
+			if entries[i].OrigPath != "" {
+				entries[i].OrigPath = LayoutV1Path(entries[i].OrigPath)
+			}
+		}
 	}
 	if preview := FilesOrNative(files).Preview(); preview != nil {
 		return projectGitStatus(preview, root, entries, pathspecs)

@@ -1377,7 +1377,9 @@ func (s Store) reviewBundleCommittedArchive(rel string) bool {
 	if dirty, _ := reviewBundleWorkingTreeChangeIn(files, s.Root, rel); dirty {
 		return false
 	}
-	committed, err := captureGovernanceGit(files, s.Root, producer, "show", "HEAD:"+rel)
+	// HEAD keeps the archive where the instance's layout does (spec
+	// pose-instance-path-resolver).
+	committed, err := captureGovernanceGit(files, s.Root, producer, "show", "HEAD:"+ResolveInstanceRef(s.Root, rel))
 	if err != nil {
 		if hasGitMetadataIn(files, s.Root) {
 			markGovernanceReadUnknownForProject(files, s.Root, "", producer, "archived review input could not be checked against HEAD")

@@ -165,6 +165,8 @@ O que não está nos requisitos abaixo.
 - modified: pose-mcp/internal/pose/review_attribution.go
 - modified: pose-mcp/internal/pose/review_conclusions.go
 - modified: pose-mcp/internal/pose/review_run_continuity.go
+- modified: pose-mcp/internal/pose/governance_read_view_git.go
+- modified: pose-mcp/internal/pose/relocation_journal.go
 
 ### Delivery targets
 - capability:instance-path-resolver module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/pose/instance_layout.go
@@ -192,6 +194,7 @@ Testes do mapeamento por versão e da recusa; a trava de literais; a suíte comp
 - R4 [satisfied] check:test
 
 ### Execution log
+- 2026-12-02 (quarta etapa): a cópia do pose-dist migrada para o layout 2 passa no `pose index` e no `check --strict` com os mesmos 77 avisos do layout 1. Corrigidos no caminho: leituras de árvores históricas tentam a grafia do outro layout (`OtherLayoutSpelling` em `gitTreeEntry` e na listagem de diretórios de tags); identidades de arquivamento e de manifesto de release no vocabulário do layout 1; pathspecs do `git status` traduzidas e entradas devolvidas no vocabulário de quem pediu; a leitura de arquivamento em `HEAD:`; e uma regressão da conversão que comparava uma referência de relatório do layout 1 com o prefixo do layout 2. Erros na cópia: 334 → 200 → 16 → 0.
 - 2026-12-02 (terceira etapa, prontidão): numa cópia do pose-dist migrada para o layout 2, os leitores que restavam (caminhos lidos de dados, constantes de pastas de evidência, chamadores que reusam o caminho depois de uma auxiliar) foram cobertos por dois mecanismos: `ResolveInstanceRef` para caminhos lidos de dados e `layoutPath` na fronteira de I/O nativa, que mapeia um caminho do layout 1 sob o `.pose/` de uma instância no layout 2. Erros do `check --strict` na cópia: 3.327 → 1.368 → 873 → 506 → 334; restam leituras de árvores históricas de tags (que precisam do vocabulário do layout da época), arquivamentos de changelog e 13 revisões.
 - 2026-12-02 (segunda etapa): o classificador de caminhos do sujeito de revisão foi para `review_subject_classes.go` e passou a classificar o layout 2 mapeando-o de volta ao layout 1 (`LayoutV1Path`); 77 literais de string dentro de funções com a raiz à mão viraram `InstanceRel`. A suíte pegou uma conversão que normalizava `"starts/."` para `"starts"` (a trava de início deixou de ser reconhecida como gerada); corrigida, e `InstanceRel` passou a preservar a barra final de prefixos. Trava: 352 para 204 literais.
 - 2026-12-02: ~517 referências a `.pose/` em ~150 arquivos de produção (603 ocorrências na contagem da trava). A conversão mecânica trocou 244 chamadas `filepath.Join(..., ".pose", ...)` em 94 arquivos; a suíte completa passou sem falhas. Restam os literais de string (`".pose/..."`) e os `Join` relativos, convertidos nas próximas etapas com a trava. A revisão e o fechamento aguardam o lote.
