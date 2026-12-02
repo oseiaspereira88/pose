@@ -74,7 +74,6 @@ var layoutV2Map = map[string]string{
 	"feedback":                       "knowledge/feedback",
 	"contributions":                  "knowledge/contributions",
 	"state":                          "knowledge/state",
-	"indexes/generations":            "cache/index-generations",
 	"indexes":                        "index",
 	"results":                        "delivery/results",
 	"bin":                            "cache/bin",

@@ -50,7 +50,7 @@ func TestLayoutMigrationPreviewAndRefusals(t *testing.T) {
 		".pose/specs":                          ".pose/project/specs",
 		".pose/indexes/validation-matrix.json": ".pose/governance/validation-matrix.json",
 		".pose/indexes/spec-graph.json":        ".pose/index/spec-graph.json",
-		".pose/indexes/generations":            ".pose/cache/index-generations",
+		".pose/indexes/generations":            ".pose/index/generations",
 		".pose/review-runs":                    ".pose/evidence/review-runs",
 	} {
 		if moves[from] != to {

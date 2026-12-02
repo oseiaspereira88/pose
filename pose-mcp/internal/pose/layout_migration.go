@@ -225,6 +225,14 @@ func (s Store) ApplyLayoutMigration(planDigest string) (LayoutPlan, error) {
 			return plan, fmt.Errorf("pose: %s still exists after the migration", move.From)
 		}
 	}
+	// A directory the plan emptied (indexes/, split between governance and
+	// index) goes too; os.Remove refuses one that is not empty.
+	for _, move := range plan.Moves {
+		parent := filepath.Dir(filepath.Join(s.Root, filepath.FromSlash(move.From)))
+		if filepath.Base(parent) != ".pose" {
+			_ = os.Remove(parent)
+		}
+	}
 	if err := writeLayoutVersion(s.Root, LayoutVersion2); err != nil {
 		return plan, err
 	}
