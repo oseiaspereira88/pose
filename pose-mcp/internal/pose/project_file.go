@@ -110,7 +110,7 @@ func DeclareNewInstanceLayoutIn(files Files, root, id, name string, layout int) 
 	if ValidateSlug(id) != nil {
 		return false, fmt.Errorf("pose: %q is not a valid project id", id)
 	}
-	path := filepath.Join(root, ".pose", "project.json")
+	path := projectFilePath(root)
 	if _, err := files.Stat(path); err == nil {
 		return false, nil
 	} else if !errors.Is(err, os.ErrNotExist) {

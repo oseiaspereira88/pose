@@ -7,7 +7,7 @@ import (
 )
 
 // instanceRefPath is the absolute path of a project-relative path written in
-// the layout-1 vocabulary (".pose/policy/delivery.json"), resolved for the
+// the layout-1 vocabulary (the delivery policy, say), resolved for the
 // layout root declares, for callers that use the os package directly instead
 // of the operation's files (spec pose-instance-layout-docs-and-scaffold).
 func instanceRefPath(root, rel string) string {
