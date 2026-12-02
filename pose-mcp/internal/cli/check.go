@@ -155,6 +155,7 @@ func cmdCheckWithLocaleIn(files pose.Files, root string, args []string, stdout, 
 	appendReleasePolicyChecks(checker)
 	checker.checkReadyTransitions()
 	checker.checkCapabilities()
+	checker.checkSettings()
 	if stale := staleInstanceEngineIn(checker.fsys(), checker.root); stale != "" {
 		checker.issue(cliout.StateWarning, checker.message("instance: last updated by POSE "+stale+", older than this engine "+version.ReleaseBase()+"; run pose update", "instância: atualizada pela última vez pelo POSE "+stale+", mais antigo que este motor "+version.ReleaseBase()+"; rode pose update"))
 	}
@@ -1401,4 +1402,40 @@ func findSpecFilesIn(files pose.Files, root string) []string {
 // operation's files.
 func findSpecFiles(root string) []string {
 	return findSpecFilesIn(pose.NativeFiles(), root)
+}
+
+// checkSettings reports the settings file's problems and, in deferred-gates
+// mode, how many specs wait for their batch (spec
+// pose-settings-and-deferred-gates-mode R4, R5).
+func (checker *nativeChecker) checkSettings() {
+	settings, err := pose.LoadProjectSettingsIn(checker.fsys(), checker.root)
+	if err != nil {
+		checker.issue(cliout.StateError, checker.message("settings: "+err.Error(), "configurações: "+err.Error()))
+		return
+	}
+	unknown, invalid := settings.Problems()
+	for _, key := range unknown {
+		checker.issue(cliout.StateWarning, checker.message("settings: "+key+" is not a setting this engine knows", "configurações: "+key+" não é uma configuração que este motor conhece"))
+	}
+	for _, problem := range invalid {
+		checker.issue(cliout.StateError, checker.message("settings: "+problem.Error(), "configurações: "+problem.Error()))
+	}
+	if len(invalid) > 0 {
+		return
+	}
+	gates, err := pose.Store{Root: checker.root}.DeferredGates(settings)
+	if err != nil {
+		checker.issue(cliout.StateError, checker.message("settings: "+err.Error(), "configurações: "+err.Error()))
+		return
+	}
+	if gates.Mode != pose.GateModeDeferred {
+		return
+	}
+	en := fmt.Sprintf("deferred gates: %d in-progress spec(s) wait for their batch review and closeout (ceiling %d)", len(gates.Waiting), gates.Ceiling)
+	pt := fmt.Sprintf("gates adiados: %d spec(s) in-progress aguardam revisão e fechamento em lote (teto %d)", len(gates.Waiting), gates.Ceiling)
+	if gates.Due {
+		en += "; the batch closeout is due"
+		pt += "; o fechamento em lote venceu"
+	}
+	checker.issue(cliout.StateWarning, checker.message(en, pt))
 }

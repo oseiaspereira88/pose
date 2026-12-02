@@ -1,0 +1,124 @@
+---
+slug: pose-settings-and-deferred-gates-mode
+status: in-progress
+created_at: 2026-12-02
+completed_at:
+depends_on:
+components: pose-mcp
+task_type: feature
+surface: standard
+delivers: capability:settings-and-deferred-gates-mode
+---
+
+# Spec: Project settings and a deferred-gates mode
+
+## 1. Intent
+
+### Goal
+
+A project reads and changes its operating settings through `pose settings`,
+and one of them puts the project in a deferred-gates mode: specs are
+implemented and committed while their review and closeout gates accumulate,
+and the engine says how many specs wait and when the batch is due.
+
+### Business value
+
+Per-spec ceremony (the full matrix per round, `pose index` per step, delegated
+review rounds, closeout seals and bindings) costs about an hour per review
+round and up to a dozen rounds per spec. The engine improvements that would
+cut that cost wait behind the same ceremony. The maintainer decided
+(2026-12-02) to batch reviews and closeouts while those improvements land, and
+asked for the mode and its ceiling to be engine settings rather than an
+agreement held outside the project. Later specs (machine use, parallel specs)
+add their own settings to the same surface.
+
+### Constraints
+
+- A setting has a registered key, kind, default and description; an unknown
+  key or an invalid value is reported, never silently read as the default.
+- `pose settings set` previews unless `--apply`, as every POSE write does.
+- Deferred gates never make a record claim a gate passed: the specs that wait
+  stay `in-progress`, and the engine reports them as waiting.
+- With the file absent every setting is its default, and the default mode is
+  `full`: projects that never touch settings see no change.
+
+### Non-goals
+
+Running the batch review or closeout itself (the existing commands do it);
+parallel spec execution and machine-use settings (their own specs); an MCP
+tool for settings.
+
+## 2. Requirements
+
+- R1: `pose settings` lists every registered setting with its value, default and source (`default` or the settings file); `pose settings get <key>` prints one value; both accept `--json`.
+- R2: `pose settings set <key> <value>` validates the value against the setting's kind (an allowed value for an enum, an integer not below its minimum) and writes `.pose/policy/settings.json` only with `--apply`; `pose settings unset <key> --apply` returns the setting to its default; an unknown key is refused.
+- R3: The registry starts with `gates.mode` (`full` or `deferred`, default `full`) and `gates.batch_ceiling` (integer, minimum 1, default 5).
+- R4: With `gates.mode` `deferred`, `pose check` warns how many specs are `in-progress` waiting for their batch review and closeout and the ceiling; above the ceiling the warning says the batch closeout is due; `pose settings` shows the same status. With `full`, nothing changes.
+- R5: `pose check` reports an unknown key in the settings file as a warning and an invalid value or unreadable file as an error; `pose doctor`'s policy-key check knows the file.
+
+## 3. Technical Plan
+
+### Artifacts
+- created: pose-mcp/internal/pose/settings.go
+- created: pose-mcp/internal/pose/settings_test.go
+- created: pose-mcp/internal/cli/settings_cmd.go
+- created: pose-mcp/internal/cli/settings_cmd_test.go
+- modified: pose-mcp/internal/cli/cli.go
+- modified: pose-mcp/internal/cli/help_catalog.go
+- modified: pose-mcp/internal/cli/usage.go
+- modified: pose-mcp/internal/cli/check.go
+- modified: pose-mcp/internal/cli/policy_keys.go
+- modified: docs-site/docs/cli.md
+- modified: POSE.md
+- modified: locales/pt-BR/POSE.md
+- modified: pose-mcp/internal/scaffold/dist/POSE.md
+- modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md
+
+### Delivery targets
+- capability:settings-and-deferred-gates-mode module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/settings_cmd.go
+
+### API/contract changes
+New command `pose settings [list|get|set|unset]`; new optional policy file `.pose/policy/settings.json` (`schema_version`, `values` keyed by setting). New `pose check` warnings for the deferred-gates status.
+
+### Data/storage changes
+`.pose/policy/settings.json`, optional.
+
+### Technical risks
+A project left in deferred mode accumulates unreviewed specs; the ceiling warning is the guard, and it is a warning by design (the maintainer chose the mode).
+
+## 4. Tasks
+- [x] Settings registry, file read/write and validation.
+- [x] `pose settings` command, help, docs.
+- [x] Deferred-gates status in `pose check` and `pose settings`.
+
+## 5. Decisions
+- D1: Settings live in one file with a flat `values` map keyed by dotted setting names, validated against a registry in the engine. Rationale: later specs add a setting by registering it, without a new file, struct or doctor entry.
+- D2: The specs that wait in deferred mode are the `in-progress` ones; no separate ledger. Rationale: the status of a spec already says it is not closed; a second record of the same fact could disagree with it.
+- D3: This spec is implemented in the deferred-gates mode it introduces (maintainer, 2026-12-02): tests of the touched packages, gofmt and vet run; its review and closeout wait for the batch.
+
+## 6. Validation
+
+### Strategy
+Unit tests of the registry and the file; CLI tests of list/get/set/unset, preview and apply, refusals, and the check warnings in both modes.
+
+### Requirement trace
+- R1 [satisfied] test:TestSettingsCommandPreviewsAppliesAndUnsets
+- R2 [satisfied] test:TestSettingsCommandRefusesUnknownKeysAndBadValues
+- R3 [satisfied] test:TestSettingsDefaultWithoutAFile
+- R4 [satisfied] test:TestDeferredGatesCountsInProgressSpecs
+- R5 [satisfied] test:TestCheckReportsSettingsAndTheDeferredBatch
+
+### Execution log
+- 2026-12-02: spec written; implemented under D3. The whole `pose-mcp` suite passed but for the strict-JSON guard, which required `DecodeStrictJSON`; fixed and its test passes. The command prints through `cliout` (the print guard) and is listed in help and the manuals. `gates.mode` set to `deferred` in this repository with the built engine. Review and closeout wait for the batch.
+
+## 7. Final Report
+
+### Delivered scope
+
+### Files and modules changed
+
+### Validation executed
+
+### Residual risks
+
+### Follow-ups

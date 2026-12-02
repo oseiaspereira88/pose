@@ -1,0 +1,128 @@
+package pose
+
+import (
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+func writeSettingsFile(t *testing.T, root, body string) {
+	t.Helper()
+	if err := os.MkdirAll(filepath.Join(root, ".pose", "policy"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(SettingsPath(root), []byte(body), 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestSettingsDefaultWithoutAFile(t *testing.T) {
+	settings, err := LoadProjectSettings(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	mode, err := settings.Resolve(SettingGatesMode)
+	if err != nil || mode.Value != GateModeFull || mode.Source != "default" {
+		t.Fatalf("mode %+v %v", mode, err)
+	}
+	ceiling, err := settings.Resolve(SettingGatesBatchCeiling)
+	if err != nil || ceiling.Value != "5" {
+		t.Fatalf("ceiling %+v %v", ceiling, err)
+	}
+	if _, err := settings.Resolve("no.such"); err == nil {
+		t.Fatal("an unknown key resolved")
+	}
+}
+
+func TestSettingValuesAreValidatedByKind(t *testing.T) {
+	mode, _ := LookupSetting(SettingGatesMode)
+	ceiling, _ := LookupSetting(SettingGatesBatchCeiling)
+	if _, err := ParseSettingValue(mode, "fast"); err == nil {
+		t.Fatal("an enum accepted a value outside its list")
+	}
+	if raw, err := ParseSettingValue(mode, GateModeDeferred); err != nil || string(raw) != `"deferred"` {
+		t.Fatalf("%s %v", raw, err)
+	}
+	for _, bad := range []string{"0", "-1", "x", "1.5"} {
+		if _, err := ParseSettingValue(ceiling, bad); err == nil {
+			t.Fatalf("ceiling accepted %q", bad)
+		}
+	}
+	if raw, err := ParseSettingValue(ceiling, " 7 "); err != nil || string(raw) != "7" {
+		t.Fatalf("%s %v", raw, err)
+	}
+}
+
+func TestStoredSettingsReportProblemsInsteadOfDefaults(t *testing.T) {
+	root := t.TempDir()
+	writeSettingsFile(t, root, `{"schema_version":1,"values":{"gates.mode":"fast","gates.batch_ceiling":0,"later.key":true}}`)
+	settings, err := LoadProjectSettings(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := settings.Resolve(SettingGatesMode); err == nil {
+		t.Fatal("an invalid stored mode read as a value")
+	}
+	unknown, invalid := settings.Problems()
+	if strings.Join(unknown, ",") != "later.key" || len(invalid) != 2 {
+		t.Fatalf("unknown %v invalid %v", unknown, invalid)
+	}
+	for _, body := range []string{`{`, `{"schema_version":2}`, `{"schema_version":1,"extra":1}`} {
+		writeSettingsFile(t, root, body)
+		if _, err := LoadProjectSettings(root); err == nil {
+			t.Fatalf("%s loaded", body)
+		}
+	}
+}
+
+func TestSettingsRoundTripAndUnset(t *testing.T) {
+	root := t.TempDir()
+	settings, _ := LoadProjectSettings(root)
+	settings = settings.WithValue(SettingGatesMode, json.RawMessage(`"deferred"`))
+	if err := WriteProjectSettings(root, settings); err != nil {
+		t.Fatal(err)
+	}
+	read, err := LoadProjectSettings(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if v, _ := read.Resolve(SettingGatesMode); v.Value != GateModeDeferred || v.Source == "default" {
+		t.Fatalf("%+v", v)
+	}
+	read = read.WithValue(SettingGatesMode, nil)
+	if v, _ := read.Resolve(SettingGatesMode); v.Value != GateModeFull || v.Source != "default" {
+		t.Fatalf("unset %+v", v)
+	}
+}
+
+func TestDeferredGatesCountsInProgressSpecs(t *testing.T) {
+	root := t.TempDir()
+	dir := filepath.Join(root, ".pose", "specs")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for i, status := range []string{"in-progress", "in-progress", "done", "draft"} {
+		slug := "spec-" + string(rune('a'+i))
+		body := "---\nslug: " + slug + "\nstatus: " + status + "\ncreated_at: 2026-12-02\n---\n\n# Spec\n"
+		if err := os.WriteFile(filepath.Join(dir, "2026-12-02-"+slug+".md"), []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	store := Store{Root: root}
+	settings, _ := LoadProjectSettings(root)
+	full, err := store.DeferredGates(settings)
+	if err != nil || full.Mode != GateModeFull || len(full.Waiting) != 0 || full.Due {
+		t.Fatalf("full %+v %v", full, err)
+	}
+	settings = settings.WithValue(SettingGatesMode, json.RawMessage(`"deferred"`))
+	deferred, err := store.DeferredGates(settings)
+	if err != nil || strings.Join(deferred.Waiting, ",") != "spec-a,spec-b" || deferred.Due {
+		t.Fatalf("deferred %+v %v", deferred, err)
+	}
+	settings = settings.WithValue(SettingGatesBatchCeiling, json.RawMessage(`1`))
+	if due, _ := store.DeferredGates(settings); !due.Due {
+		t.Fatalf("above the ceiling: %+v", due)
+	}
+}

@@ -1,0 +1,173 @@
+package cli
+
+import (
+	"encoding/json"
+	"fmt"
+	"io"
+	"strings"
+
+	"github.com/harne8/pose-mcp/internal/cli/cliout"
+	posemodel "github.com/harne8/pose-mcp/internal/pose"
+)
+
+// cmdSettings reads and changes the project settings (spec
+// pose-settings-and-deferred-gates-mode R1, R2, R4).
+func cmdSettings(root string, args []string, stdout, stderr io.Writer) int {
+	out := render(stdout, stderr)
+	asJSON, apply := false, false
+	rest := []string{}
+	for _, arg := range args {
+		switch arg {
+		case "--json":
+			asJSON = true
+		case "--apply":
+			apply = true
+		case "-h", "--help":
+			out.ContractLine(settingsUsage)
+			return 0
+		default:
+			if strings.HasPrefix(arg, "--") {
+				out.UnknownToken("flag", arg, []string{"--json", "--apply"})
+				out.Usage(settingsUsage)
+				return 2
+			}
+			rest = append(rest, arg)
+		}
+	}
+	verb := "list"
+	if len(rest) > 0 {
+		verb, rest = rest[0], rest[1:]
+	}
+	settings, err := posemodel.LoadProjectSettings(root)
+	if err != nil {
+		out.Failure(fmt.Sprintf("pose settings: %v; fix or remove the file first", err))
+		return 1
+	}
+	switch verb {
+	case "list":
+		if len(rest) != 0 || apply {
+			out.Usage(settingsUsage)
+			return 2
+		}
+		return settingsList(out, root, settings, asJSON)
+	case "get":
+		if len(rest) != 1 || apply {
+			out.Usage(settingsUsage)
+			return 2
+		}
+		value, err := settings.Resolve(rest[0])
+		if err != nil {
+			out.Failure(fmt.Sprintf("pose settings: %v", err))
+			return 1
+		}
+		if asJSON {
+			return writeSettingsJSON(out, value)
+		}
+		out.ContractLine(value.Value)
+		return 0
+	case "set", "unset":
+		want := 2
+		if verb == "unset" {
+			want = 1
+		}
+		if len(rest) != want {
+			out.Usage(settingsUsage)
+			return 2
+		}
+		def, ok := posemodel.LookupSetting(rest[0])
+		if !ok {
+			_, err := settings.Resolve(rest[0])
+			out.Failure(fmt.Sprintf("pose settings: %v", err))
+			return 1
+		}
+		var raw json.RawMessage
+		if verb == "set" {
+			raw, err = posemodel.ParseSettingValue(def, rest[1])
+			if err != nil {
+				out.Failure(fmt.Sprintf("pose settings: %v", err))
+				return 1
+			}
+		}
+		before, _ := settings.Resolve(def.Key)
+		next := settings.WithValue(def.Key, raw)
+		after, err := next.Resolve(def.Key)
+		if err != nil {
+			out.Failure(fmt.Sprintf("pose settings: %v", err))
+			return 1
+		}
+		result := map[string]any{"key": def.Key, "before": before.Value, "after": after.Value, "source": after.Source, "applied": apply}
+		if apply {
+			if err := posemodel.WriteProjectSettings(root, next); err != nil {
+				out.Failure(fmt.Sprintf("pose settings: %v", err))
+				return 1
+			}
+		}
+		if asJSON {
+			return writeSettingsJSON(out, result)
+		}
+		out.ContractLine(fmt.Sprintf("%s: %s -> %s (%s)", def.Key, before.Value, after.Value, after.Source))
+		if !apply {
+			out.ContractLine(fmt.Sprintf("preview only; rerun with --apply to write .pose/policy/%s", posemodel.SettingsPolicyFile))
+		}
+		return 0
+	}
+	out.UnknownToken("command", verb, []string{"list", "get", "set", "unset"})
+	out.Usage(settingsUsage)
+	return 2
+}
+
+const settingsUsage = "Usage: pose settings [list] [--json] | pose settings get <key> [--json] | pose settings set <key> <value> [--apply] [--json] | pose settings unset <key> [--apply] [--json]"
+
+func settingsList(out *cliout.Renderer, root string, settings posemodel.ProjectSettings, asJSON bool) int {
+	values := []posemodel.SettingValue{}
+	for _, def := range posemodel.SettingDefinitions() {
+		value, err := settings.Resolve(def.Key)
+		if err != nil {
+			out.Failure(fmt.Sprintf("pose settings: %v", err))
+			return 1
+		}
+		values = append(values, value)
+	}
+	unknown, _ := settings.Problems()
+	gates, err := posemodel.Store{Root: root}.DeferredGates(settings)
+	if err != nil {
+		out.Failure(fmt.Sprintf("pose settings: %v", err))
+		return 1
+	}
+	if asJSON {
+		return writeSettingsJSON(out, map[string]any{"settings": values, "unknown_keys": unknown, "gates": gates})
+	}
+	for _, value := range values {
+		out.ContractLine(fmt.Sprintf("%s = %s (%s; default %s) — %s", value.Key, value.Value, value.Source, value.Default, value.DescriptionEN))
+	}
+	for _, key := range unknown {
+		out.Finding(cliout.Finding{State: cliout.StateWarning, Message: fmt.Sprintf("%s in .pose/policy/%s is not a setting this engine knows", key, posemodel.SettingsPolicyFile)})
+	}
+	if line := deferredGatesLine(gates); line != "" {
+		out.ContractLine(line)
+	}
+	return 0
+}
+
+// deferredGatesLine is the status the deferred mode reports, or "" in full
+// mode (R4).
+func deferredGatesLine(gates posemodel.DeferredGatesStatus) string {
+	if gates.Mode != posemodel.GateModeDeferred {
+		return ""
+	}
+	line := fmt.Sprintf("deferred gates: %d in-progress spec(s) wait for their batch review and closeout (ceiling %d)", len(gates.Waiting), gates.Ceiling)
+	if gates.Due {
+		line += "; the batch closeout is due"
+	}
+	return line
+}
+
+func writeSettingsJSON(out *cliout.Renderer, value any) int {
+	raw, err := json.MarshalIndent(value, "", "  ")
+	if err != nil {
+		out.Failure(fmt.Sprintf("pose settings: %v", err))
+		return 1
+	}
+	out.ContractLine(string(raw))
+	return 0
+}

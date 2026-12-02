@@ -41,6 +41,10 @@ func (c policyKeyCheck) paths() []string {
 func policyKeyChecks() []policyKeyCheck {
 	return []policyKeyCheck{
 		{
+			file: posemodel.SettingsPolicyFile, check: "settings.policy-keys", label: "settings",
+			known: posemodel.PolicyKnownKeys(posemodel.ProjectSettings{}),
+		},
+		{
 			file: "review.json", check: "review.policy-keys", label: "review",
 			known: posemodel.ReviewPolicyKnownKeys(),
 		},

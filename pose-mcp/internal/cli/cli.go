@@ -137,6 +137,13 @@ func mainCommand(args []string, stdout, stderr io.Writer) int {
 			return 1
 		}
 		return cmdSpecTransfer(root, args, stdout, stderr)
+	case "settings":
+		root, err := projectRoot()
+		if err != nil {
+			render(stdout, stderr).Failure("pose settings: " + err.Error())
+			return 1
+		}
+		return cmdSettings(root, args, stdout, stderr)
 	case "followups":
 		root, err := projectRoot()
 		if err != nil {
@@ -507,7 +514,7 @@ Scaffolds:
 
 Deterministic gates:
   check | validate | knowledge-check | recurrence-check | lint-spec |
-  followups | amend | history-check | skills-check | review-check | closeout-check |
+  followups | settings | amend | history-check | skills-check | review-check | closeout-check |
   artifact-check | surface-check | roadmap-check | public-claims | docs-check
 
 Documentation governance:
@@ -589,7 +596,7 @@ Scaffold:
 
 Gates determinísticos:
   check | validate | knowledge-check | recurrence-check | lint-spec |
-  followups | amend | history-check | skills-check | review-check | closeout-check |
+  followups | settings | amend | history-check | skills-check | review-check | closeout-check |
   artifact-check | surface-check | roadmap-check | public-claims | docs-check
 
 Governança de documentação:

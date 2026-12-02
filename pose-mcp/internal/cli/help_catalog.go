@@ -624,6 +624,23 @@ var commandHelpCatalog = map[string]CommandHelp{
 			"pose state diff",
 		},
 	},
+	"settings": {
+		Name:            "settings",
+		SummaryEN:       "List, read and change the project settings, including the gate mode",
+		SummaryPtBR:     "Lista, lê e altera as configurações do projeto, incluindo o modo de gates",
+		Usage:           "pose settings [list] [--json] | pose settings get <key> [--json] | pose settings set <key> <value> [--apply] [--json] | pose settings unset <key> [--apply] [--json]",
+		DescriptionEN:   "Settings live in .pose/policy/settings.json and are validated against the engine's registry. gates.mode deferred lets in-progress specs wait for a batch review and closeout; gates.batch_ceiling says how many may wait before pose check reports the batch closeout due.",
+		DescriptionPtBR: "As configurações ficam em .pose/policy/settings.json e são validadas contra o registro do motor. gates.mode deferred deixa specs in-progress aguardarem uma revisão e um fechamento em lote; gates.batch_ceiling diz quantas podem aguardar antes de o pose check avisar que o fechamento em lote venceu.",
+		Flags: []FlagHelp{
+			{"--apply", "Write the change; without it set and unset only preview", "Grava a mudança; sem ele set e unset só mostram a prévia"},
+			{"--json", "Output structured JSON", "Emite JSON estruturado"},
+		},
+		Examples: []string{
+			"pose settings",
+			"pose settings set gates.mode deferred --apply",
+			"pose settings set gates.batch_ceiling 6 --apply",
+		},
+	},
 	"followups": {
 		Name:            "followups",
 		SummaryEN:       "List and triage open spec follow-ups and near-duplicates",

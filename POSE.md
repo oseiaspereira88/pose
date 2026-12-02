@@ -233,6 +233,7 @@ pose docs-check [--json] [--explain <rule>]
 
 # Governed closeout and review
 pose followups [--open|--all] [--json] [--owner <alias>] [--overdue] [--similarity N] [--fail-overdue]
+pose settings [list|get <key>|set <key> <value> [--apply]|unset <key> [--apply]] [--json]
 pose review-plan <scope|xref> [--json] [--explain]
 pose review bundle <scope|xref> [--json] [--explain] [--seal [--lead <vendor>[/<model>]]] [--expect-context <digest>]
 pose review attest <bundle-id> --reviewer <execution-id> --decision <decision> --evidence <ref>
