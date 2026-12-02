@@ -83,7 +83,7 @@ Testes do fecho e do registro; no pose-dist, três execuções de `check --stric
 - R5 [satisfied] check:test
 
 ### Execution log
-- 2026-12-02: primeira medição sem ganho: o reuso estava desligado porque o check recebe `Files` nativos explícitos. Depois, todos os fechos eram recusados por tipos de observação não cobertos (`eval-symlinks`, `eval-parent-symlinks`, `readlink`); e gravar o registro dentro da operação mudou a listagem de `.pose/` durante a auditoria. Corrigidos. Medição no pose-dist, mesmo HEAD: `checkReviewCloseout` de 155,8 s para 2,6 s; `check --strict` de 228 s para 76 s; achados idênticos ao oráculo nas três execuções; 503 escopos e 32.513 leituras distintas no registro (32 MB). O teste do fecho achou que um item irrepetível com digest "unreplayable" validava; corrigido (D4). A revisão e o fechamento aguardam o lote.
+- 2026-12-02: primeira medição sem ganho: o reuso estava desligado porque o check recebe `Files` nativos explícitos. Depois, todos os fechos eram recusados por tipos de observação não cobertos (`eval-symlinks`, `eval-parent-symlinks`, `readlink`); e gravar o registro dentro da operação mudou a listagem de `.pose/` durante a auditoria. Corrigidos. Medição no pose-dist, mesmo HEAD: `checkReviewCloseout` de 155,8 s para 2,6 s; `check --strict` de 228 s para 76 s; achados idênticos ao oráculo nas três execuções; 503 escopos e 32.513 leituras distintas no registro (32 MB). O teste do fecho achou que um item irrepetível com digest "unreplayable" validava; corrigido (D4). A suíte completa pediu a classificação de `.pose/cache/` como evidência derivada; feita. Entre commits: depois do commit do índice, nenhum veredito foi reaproveitado (`checkReviewCloseout` 161 s). Um commit muda 125 de 32.513 leituras, mas todos os 503 escopos leem `rev-parse --verify HEAD`; sem essa leitura, 378 de 503 continuariam valendo num commit sem reindexação. Como todos os escopos também leem os arquivos inteiros do índice (`delivery-integrity.json` e outros), que mudam a cada `pose index`, o reuso vale hoje para `check` repetido no mesmo estado. A revisão e o fechamento aguardam o lote.
 
 ## 7. Final Report
 
@@ -97,6 +97,7 @@ Reaproveitamento do veredito de fechamento pelo fecho de leitura, com `--no-reus
 Testes do fecho e do registro; medição contra o oráculo no pose-dist. Revisão e fechamento aguardam o lote.
 
 ### Residual risks
-Muitos escopos leem `rev-parse --verify HEAD`: um commit novo invalida esses vereditos, e o ganho maior é no check repetido no mesmo HEAD (medição após commit no log, quando feita).
+Todo escopo lê `rev-parse --verify HEAD` e os arquivos inteiros do índice, então um commit seguido de `pose index` invalida todos os vereditos; o ganho é no check repetido no mesmo estado.
 
 ### Follow-ups
+- [open] Fazer cada escopo ler só a sua fatia do índice e separar a ligação à revisão do HEAD da decisão, para o veredito sobreviver a commits que não tocam seus insumos (medido: 378 de 503 escopos sem a leitura do HEAD); casa com `pose-review-package-selection-decision-audit`. (owner:@pose-maintainers crit:medium review:2027-01-31)
