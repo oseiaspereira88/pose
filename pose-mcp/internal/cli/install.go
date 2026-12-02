@@ -187,7 +187,7 @@ func cmdInstallIn(files posemodel.Files, args []string, stdout, stderr io.Writer
 	// pose-instance-layout-docs-and-scaffold).
 	if freshInstance && posemodel.NewInstanceLayoutVersion() > posemodel.LayoutVersion1 {
 		if _, err := posemodel.DeclareNewInstanceLayoutIn(files, target, projectID, projectName, posemodel.NewInstanceLayoutVersion()); err != nil {
-			fmt.Fprintf(stderr, text("pose install: declaring the instance layout: %v\n", "pose install: declarando o layout da instância: %v\n"), err)
+			render(stdout, stderr).Failure(fmt.Sprintf(text("pose install: declaring the instance layout: %v", "pose install: declarando o layout da instância: %v"), err))
 			return 1
 		}
 	}
