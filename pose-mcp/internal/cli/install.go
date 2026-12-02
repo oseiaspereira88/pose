@@ -214,7 +214,7 @@ func cmdInstallIn(files posemodel.Files, args []string, stdout, stderr io.Writer
 	if written, err := posemodel.WriteProjectFileIn(files, target, projectID, projectName); err == nil && written {
 		log("project identity: %s → .pose/project.json", "identidade do projeto: %s → .pose/project.json", projectID)
 	}
-	_, reviewPolicyErr := files.Stat(filepath.Join(target, ".pose", "policy", "review.json"))
+	_, reviewPolicyErr := files.Stat(posemodel.InstancePath(target, "policy/review.json"))
 	newReviewPolicy := os.IsNotExist(reviewPolicyErr)
 	seedAbsentInstanceConfigIn(files, dist, target, log)
 	if newReviewPolicy {
@@ -228,8 +228,8 @@ func cmdInstallIn(files posemodel.Files, args []string, stdout, stderr io.Writer
 	}
 
 	// 3. Legal texts vendored under .pose/.
-	_ = copyFileIn(files, dist, "LICENSE", filepath.Join(target, ".pose", "LICENSE"), 0o644)
-	_ = copyFileIn(files, dist, "NOTICE", filepath.Join(target, ".pose", "NOTICE"), 0o644)
+	_ = copyFileIn(files, dist, "LICENSE", posemodel.InstancePath(target, "LICENSE"), 0o644)
+	_ = copyFileIn(files, dist, "NOTICE", posemodel.InstancePath(target, "NOTICE"), 0o644)
 	log("vendored: .pose/LICENSE, .pose/NOTICE", "incorporados: .pose/LICENSE, .pose/NOTICE")
 
 	// 4. Root docs with locale + placeholders. "" is auto-detection's own
@@ -369,7 +369,7 @@ func cmdInstallIn(files posemodel.Files, args []string, stdout, stderr io.Writer
 	}
 
 	// 6. Schema stamp + instance dirs + final gate.
-	svPath := filepath.Join(target, ".pose", "schema-version")
+	svPath := posemodel.InstancePath(target, "schema-version")
 	if _, err := files.Stat(svPath); err != nil {
 		_ = files.WriteFile(svPath, []byte(fmt.Sprintf("%d\n", nativeSchemaVersion)), 0o644)
 		log("schema-version stamped: v%d", "schema-version gravado: v%d", nativeSchemaVersion)

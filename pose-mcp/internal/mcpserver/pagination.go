@@ -125,7 +125,7 @@ type pageGenEntry struct {
 // files it names and of their legacy counterparts. Empty when it cannot be built,
 // which means the generation is verified in full.
 func generationSignature(root string) string {
-	dir := filepath.Join(root, ".pose", "indexes")
+	dir := pose.InstancePath(root, "indexes")
 	raw, err := os.ReadFile(filepath.Join(dir, "generation.json"))
 	if err != nil {
 		return ""

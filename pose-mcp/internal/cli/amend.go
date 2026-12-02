@@ -95,7 +95,7 @@ func cmdAmend(args []string, stdout, stderr io.Writer) int {
 	// Resolve through the store, which knows flat dated, folder and legacy
 	// layouts alike; building `<slug>/spec.md` here left every flat spec
 	// without amendments (spec pose-flat-spec-amendments).
-	specPath := filepath.Join(root, ".pose", "specs", slug, "spec.md")
+	specPath := filepath.Join(posepkg.InstancePath(root, "specs"), slug, "spec.md")
 	if resolved, resolveErr := (posepkg.Store{Root: root}).GetSpec(slug); resolveErr == nil {
 		specPath = resolved.Path
 		if info, statErr := os.Stat(specPath); statErr == nil && info.IsDir() {

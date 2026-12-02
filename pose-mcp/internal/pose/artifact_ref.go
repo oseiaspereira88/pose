@@ -183,7 +183,7 @@ func (r ArtifactResolver) resolve(localProject, raw string, redirectPath map[str
 		out.OperationID = operationID
 		return out
 	}
-	policyPath := filepath.Join(s.Root, ".pose", "policy", "review.json")
+	policyPath := InstancePath(s.Root, "policy/review.json")
 	if _, err := r.fsys().Lstat(policyPath); err == nil && !artifactPathWithin(r.fsys(), s.Root, policyPath) {
 		out.State = "unsupported-artifact-contract"
 		return out

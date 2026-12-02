@@ -15,7 +15,7 @@ import (
 )
 
 func loadDeliveryProfilesIn(files posemodel.Files, root string) (map[string]posemodel.DeliveryProfile, error) {
-	raw, err := files.ReadFile(filepath.Join(root, ".pose", "indexes", "validation-matrix.json"))
+	raw, err := files.ReadFile(posemodel.InstancePath(root, "indexes/validation-matrix.json"))
 	if err != nil {
 		return nil, err
 	}

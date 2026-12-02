@@ -657,7 +657,7 @@ func applyCloseoutReadView(state *CloseoutState, metadata *ReadViewMetadata, sco
 var reviewLineRE = regexp.MustCompile(`^-\s+([A-Za-z0-9._-]+)\s+\[([^]]+)\](?:\s+(.*))?$`)
 
 func (s Store) loadReviewPolicy() (ReviewPolicy, []byte, error) {
-	path := filepath.Join(s.Root, ".pose", "policy", "review.json")
+	path := InstancePath(s.Root, "policy/review.json")
 	raw, err := s.fsys().ReadFile(path)
 	if os.IsNotExist(err) {
 		return ReviewPolicy{}, nil, nil
@@ -871,7 +871,7 @@ func (s Store) loadReviewProfile(ref string) (ReviewProfile, []byte, error) {
 	if len(parts) != 2 || ValidateSlug(parts[0]) != nil {
 		return ReviewProfile{}, nil, fmt.Errorf("pose: invalid review profile ref %q", ref)
 	}
-	path := filepath.Join(s.Root, ".pose", "review-profiles", parts[0]+".json")
+	path := filepath.Join(InstancePath(s.Root, "review-profiles"), parts[0]+".json")
 	raw, err := s.fsys().ReadFile(path)
 	if err != nil {
 		return ReviewProfile{}, nil, fmt.Errorf("pose: reading review profile %q: %w", ref, err)
@@ -1237,7 +1237,7 @@ func attestationLess(a, b ReviewAttestation) bool {
 // an error, as before, because it is certainly part of this history.
 func (s Store) ReadReviewAttempts(scope string) (ReviewAttemptsRead, error) {
 	coverage := SourceCoverage{Losses: []SourceLoss{}}
-	dir := filepath.Join(s.Root, ".pose", "reviews")
+	dir := InstancePath(s.Root, "reviews")
 	entries, err := s.fsys().ReadDir(dir)
 	if os.IsNotExist(err) {
 		if _, lerr := s.fsys().Lstat(dir); lerr == nil {

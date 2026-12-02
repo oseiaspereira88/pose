@@ -25,7 +25,7 @@ type ProjectFile struct {
 }
 
 func projectFilePath(root string) string {
-	return filepath.Join(root, ".pose", "project.json")
+	return InstancePath(root, "project.json")
 }
 
 // ReadProjectFile returns the declared id. ok is false when the file is

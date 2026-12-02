@@ -123,7 +123,7 @@ func ReadSpecFollowupsIn(fsys Files, root string) SpecFollowupRead {
 	fsys = FilesOrNative(fsys)
 	coverage := SourceCoverage{Losses: []SourceLoss{}}
 	entries := []SpecFollowup{}
-	specsDir := filepath.Join(root, ".pose", "specs")
+	specsDir := InstancePath(root, "specs")
 	rel := func(path string) string {
 		r, err := filepath.Rel(root, path)
 		if err != nil {

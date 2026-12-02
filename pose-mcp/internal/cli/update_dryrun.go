@@ -25,7 +25,6 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
-	"path/filepath"
 	"strings"
 	"sync"
 	"time"
@@ -197,7 +196,7 @@ func recordedEngineVersion(root string) string {
 // recordedEngineVersionIn reads it through files: a preview reads the stamp
 // the update staged.
 func recordedEngineVersionIn(files posemodel.Files, root string) string {
-	raw, err := files.ReadFile(filepath.Join(root, ".pose", "state", "machinery-manifest.json"))
+	raw, err := files.ReadFile(posemodel.InstancePath(root, "state/machinery-manifest.json"))
 	if err != nil {
 		return ""
 	}

@@ -14,7 +14,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"path/filepath"
 	"strings"
 	"time"
 )
@@ -328,7 +327,7 @@ func (s Store) PlanReviewHandoffContext(ctx context.Context, id, agent string) (
 	handoffBrief := brief
 	handoffBrief.Text = brief.Text + section
 	plan := DispatchPlan{predecessor: prior, handoff: true, handoffSection: section, notes: prior.BriefNotes, Reason: prior.Reason,
-		PolicyDigest: directoryDigestIn(s.fsys(), filepath.Join(s.Root, ".pose", "policy")), OriginWorktree: origin, Adapter: agent, Config: config,
+		PolicyDigest: directoryDigestIn(s.fsys(), InstancePath(s.Root, "policy")), OriginWorktree: origin, Adapter: agent, Config: config,
 		Brief: handoffBrief, Bundle: bundle, SealedCommit: prior.SealedCommit}
 	continuationRound(&plan, *prior, true)
 	if e = s.checkDispatchOrigin(plan); e != nil {

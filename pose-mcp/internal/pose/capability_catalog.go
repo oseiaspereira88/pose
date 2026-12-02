@@ -43,7 +43,7 @@ func LoadPolicyDocsIn(files Files, root string) (PolicyDocs, error) {
 	docs := PolicyDocs{Root: root, FS: files}
 	reads := map[string]PublishExpectation{}
 	load := func(rel string) (map[string]any, []byte, error) {
-		raw, err := files.ReadFile(filepath.Join(root, ".pose", "policy", rel))
+		raw, err := files.ReadFile(filepath.Join(InstancePath(root, "policy"), rel))
 		if errors.Is(err, os.ErrNotExist) {
 			reads[rel] = PublishExpectation{Mode: ExpectAbsent}
 			return map[string]any{}, nil, nil
@@ -146,7 +146,7 @@ func (d PolicyDocs) write(root string, store Store) error {
 			if delegationActivation(d) {
 				return d.publishDelegationActivation(store, review)
 			}
-			return store.fsys().Publish(filepath.Join(root, ".pose", "policy", "review.json"), review, 0o644, PublishAuthoritative, d.reviewRead)
+			return store.fsys().Publish(InstancePath(root, "policy/review.json"), review, 0o644, PublishAuthoritative, d.reviewRead)
 		}
 		// A publication with its durability unconfirmed took effect, and the second
 		// document is still owed: it is reported once both have been tried.
@@ -158,7 +158,7 @@ func (d PolicyDocs) write(root string, store Store) error {
 		}
 	}
 	if dorChanged {
-		if err := store.fsys().Publish(filepath.Join(root, ".pose", "policy", "dor.json"), dor, 0o644, PublishAuthoritative, d.dorRead); err != nil {
+		if err := store.fsys().Publish(InstancePath(root, "policy/dor.json"), dor, 0o644, PublishAuthoritative, d.dorRead); err != nil {
 			if !errors.Is(err, ErrPublishUnsynced) {
 				if unsynced != nil {
 					return fmt.Errorf("%w; the review policy was published, and %v", err, unsynced)
@@ -213,7 +213,7 @@ func overlayEntry(name, introduced, effect string) CatalogEntry {
 	return CatalogEntry{
 		ID: "overlay:" + name, Summary: "review overlay " + ref, Effect: effect, IntroducedIn: introduced,
 		Prerequisite: func(root string, docs PolicyDocs) string {
-			if _, err := FilesOrNative(docs.FS).Stat(filepath.Join(root, ".pose", "review-profiles", name+".json")); err != nil {
+			if _, err := FilesOrNative(docs.FS).Stat(filepath.Join(InstancePath(root, "review-profiles"), name+".json")); err != nil {
 				return "the review profile " + ref + " is not installed; run `pose update` to install the shipped profiles"
 			}
 			return ""
@@ -551,7 +551,7 @@ type AdoptionDecisions struct {
 }
 
 func adoptionDecisionsPath(root string) string {
-	return filepath.Join(root, ".pose", "policy", "adoption-decisions.json")
+	return InstancePath(root, "policy/adoption-decisions.json")
 }
 
 func ReadAdoptionDecisionsIn(files Files, root string) (AdoptionDecisions, error) {

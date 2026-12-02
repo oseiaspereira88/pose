@@ -145,7 +145,7 @@ func (s Store) planCloseout(ref string) (CloseoutPlan, error) {
 	if gitErr != nil {
 		return CloseoutPlan{}, gitErr
 	}
-	plan.Inputs = CloseoutPlanInputs{SpecDigest: digestHex(raw), Revision: strings.TrimSpace(string(head)), PolicyDigest: directoryDigestIn(s.fsys(), filepath.Join(s.Root, ".pose", "policy"))}
+	plan.Inputs = CloseoutPlanInputs{SpecDigest: digestHex(raw), Revision: strings.TrimSpace(string(head)), PolicyDigest: directoryDigestIn(s.fsys(), InstancePath(s.Root, "policy"))}
 	step := func(id, state, reason string) {
 		plan.Steps = append(plan.Steps, CloseoutPlanStep{ID: id, State: state, Reason: reason})
 	}

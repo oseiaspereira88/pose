@@ -105,7 +105,7 @@ type publicClaimFinding struct {
 
 func loadPublicClaims(root string) (publicClaimsContract, error) {
 	var c publicClaimsContract
-	raw, err := os.ReadFile(filepath.Join(root, ".pose", "public", "claims.json"))
+	raw, err := os.ReadFile(posemodel.InstancePath(root, "public/claims.json"))
 	if err != nil {
 		return c, err
 	}

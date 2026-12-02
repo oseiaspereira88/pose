@@ -581,7 +581,7 @@ func cmdReviewBundle(root string, args []string, stdout, stderr io.Writer) int {
 		render(stdout, stderr).Usage(reviewBundleUsage)
 		return 2
 	}
-	indexPath := filepath.Join(root, ".pose", "indexes", "delivery-integrity.json")
+	indexPath := posemodel.InstancePath(root, "indexes/delivery-integrity.json")
 	if _, statErr := os.Stat(indexPath); statErr != nil {
 		if deliveryGraph, err := buildCurrentDeliveryGraph(root); err == nil {
 			if raw, err := deliveryGraph.IndexJSON(); err == nil {
@@ -1418,7 +1418,7 @@ func cmdReviewRecord(root string, args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "pose review record: %v\n", err)
 		return 2
 	}
-	path := filepath.Join(root, ".pose", "reviews", reviewID+".md")
+	path := filepath.Join(posemodel.InstancePath(root, "reviews"), reviewID+".md")
 	if !apply {
 		fmt.Fprintf(stdout, "review.plan=record\nreview.id=%s\nreview.scope=%s\nreview.digest=%s\nreview.plan_digest=%s\nreview.path=%s\nreview.apply=false\n", reviewID, ref, digest, plan.PlanDigest, filepath.ToSlash(strings.TrimPrefix(path, root+string(os.PathSeparator))))
 		return 0
@@ -2064,7 +2064,7 @@ func cmdCloseLocalWithGuardedStore(root string, store posemodel.Store, ref strin
 			fmt.Fprintf(stderr, "pose close: roadmap gate failed: %s%s", gateErr.String(), gateOut.String())
 			return 1
 		}
-		path = filepath.Join(root, ".pose", "roadmaps", scope.Slug+".md")
+		path = filepath.Join(posemodel.InstancePath(root, "roadmaps"), scope.Slug+".md")
 	}
 	if closeGatesJudged != nil {
 		closeGatesJudged()
@@ -2246,7 +2246,7 @@ func cmdContinuousCloseout(root string, args []string, stdout, stderr io.Writer)
 	if len(args) == 0 {
 		args = []string{"status"}
 	}
-	path := filepath.Join(root, ".pose", "continuous-closeout.json")
+	path := posemodel.InstancePath(root, "continuous-closeout.json")
 	switch args[0] {
 	case "start":
 		if len(args) < 2 || len(args) > 3 || len(args) == 3 && args[2] != "--apply" {
@@ -2400,7 +2400,7 @@ func closeTargetDigest(root string, store posemodel.Store, ref string) string {
 		}
 		path = sp.Path
 	case "roadmap":
-		path = filepath.Join(root, ".pose", "roadmaps", scope.Slug+".md")
+		path = filepath.Join(posemodel.InstancePath(root, "roadmaps"), scope.Slug+".md")
 	default:
 		return ""
 	}

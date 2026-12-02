@@ -42,7 +42,7 @@ func LoadChangelogPolicyStrict(root string) (ChangelogPolicy, error) {
 }
 
 func LoadChangelogPolicyStrictIn(files Files, root string) (ChangelogPolicy, error) {
-	path := filepath.Join(root, ".pose", "policy", "changelog.json")
+	path := InstancePath(root, "policy/changelog.json")
 	absent, absentErr := ProvenAbsentIn(files, path)
 	if absentErr != nil {
 		return ChangelogPolicy{}, absentErr
@@ -126,11 +126,11 @@ func ReleaseCandidateGapsIn(files Files, root, target string, manifest *ReleaseM
 	if clErr != nil {
 		gaps = append(gaps, "the changelog policy cannot be used: "+clErr.Error())
 	}
-	archive, aerr := LoadReleaseFragmentsIn(files, filepath.Join(root, ".pose", "changelogs", target), changelog)
+	archive, aerr := LoadReleaseFragmentsIn(files, filepath.Join(InstancePath(root, "changelogs"), target), changelog)
 	if aerr != nil {
 		gaps = append(gaps, aerr.Error())
 	}
-	notes, nerr := files.ReadFile(filepath.Join(root, ".pose", "changelogs", target+".md"))
+	notes, nerr := files.ReadFile(filepath.Join(InstancePath(root, "changelogs"), target+".md"))
 	switch {
 	case nerr != nil:
 		gaps = append(gaps, "canonical notes missing")

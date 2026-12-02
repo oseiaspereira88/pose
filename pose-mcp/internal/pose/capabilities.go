@@ -93,7 +93,7 @@ type CapabilitySnapshot struct {
 
 // CapabilitiesDir returns the artifact directory for a root.
 func (s Store) CapabilitiesDir() string {
-	return filepath.Join(s.Root, ".pose", "capabilities")
+	return InstancePath(s.Root, "capabilities")
 }
 
 // CapabilityAssessmentPath returns the assessment file path for a root.

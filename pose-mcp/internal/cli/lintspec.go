@@ -164,8 +164,8 @@ func extractFollowups(finalReport []string) []string {
 func collectSpecSlugs(specsDir string) map[string]bool {
 	slugs := map[string]bool{}
 	if filepath.Base(specsDir) != "specs" {
-		if _, err := os.Stat(filepath.Join(specsDir, ".pose", "specs")); err == nil {
-			specsDir = filepath.Join(specsDir, ".pose", "specs")
+		if _, err := os.Stat(posepkg.InstancePath(specsDir, "specs")); err == nil {
+			specsDir = posepkg.InstancePath(specsDir, "specs")
 		} else if _, err := os.Stat(filepath.Join(specsDir, "specs")); err == nil {
 			specsDir = filepath.Join(specsDir, "specs")
 		}
@@ -218,8 +218,8 @@ func lintParseDependsOn(value string) []string {
 
 func siblingSpecContent(specsDir, slug string) (string, bool) {
 	if filepath.Base(specsDir) != "specs" {
-		if _, err := os.Stat(filepath.Join(specsDir, ".pose", "specs")); err == nil {
-			specsDir = filepath.Join(specsDir, ".pose", "specs")
+		if _, err := os.Stat(posepkg.InstancePath(specsDir, "specs")); err == nil {
+			specsDir = posepkg.InstancePath(specsDir, "specs")
 		} else if _, err := os.Stat(filepath.Join(specsDir, "specs")); err == nil {
 			specsDir = filepath.Join(specsDir, "specs")
 		}
@@ -1065,7 +1065,7 @@ func cmdLintSpecInRoot(root string, args []string, stdout, stderr io.Writer) int
 		fmt.Fprintln(stderr, cliText(locale, "Error: provide <slug> or --all", "Erro: informe <slug> ou --all"))
 		return 2
 	}
-	specsDir := filepath.Join(root, ".pose", "specs")
+	specsDir := posepkg.InstancePath(root, "specs")
 
 	// out carries the result. With --json it records one document; the
 	// per-spec lint writes into it, keeping its fields only for a single spec.
@@ -1215,7 +1215,7 @@ func containsSection(names []string, name string) bool {
 // acceptedLimitsMissingFromADRs names each declared limit an ADR that cites
 // the spec does not mention. With no ADR citing the spec nothing is required.
 func acceptedLimitsMissingFromADRs(root, slug string, limits []posepkg.ReviewAcceptedLimit) []string {
-	entries, err := os.ReadDir(filepath.Join(root, ".pose", "adr"))
+	entries, err := os.ReadDir(posepkg.InstancePath(root, "adr"))
 	if errors.Is(err, os.ErrNotExist) {
 		return nil
 	}
@@ -1232,7 +1232,7 @@ func acceptedLimitsMissingFromADRs(root, slug string, limits []posepkg.ReviewAcc
 		if e.IsDir() || !strings.HasSuffix(e.Name(), ".md") {
 			continue
 		}
-		raw, err := readADRBounded(filepath.Join(root, ".pose", "adr", e.Name()))
+		raw, err := readADRBounded(filepath.Join(posepkg.InstancePath(root, "adr"), e.Name()))
 		if err != nil {
 			unreadable = append(unreadable, "DoR: ADR "+e.Name()+" cannot be read to check the accepted limits: "+err.Error())
 			continue

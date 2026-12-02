@@ -94,14 +94,14 @@ func cmdInitCommand(root string, args []string, stdout, stderr io.Writer) int {
 	}
 	existingGovernance := false
 	for _, name := range []string{"review.json", "reviewers.json", "delegation.json"} {
-		if _, err := os.Lstat(filepath.Join(root, ".pose", "policy", name)); err == nil {
+		if _, err := os.Lstat(filepath.Join(posemodel.InstancePath(root, "policy"), name)); err == nil {
 			existingGovernance = true
 		} else if !os.IsNotExist(err) {
 			return initDelegationError(stderr, err)
 		}
 	}
 	fresh := false
-	if _, err := os.Stat(filepath.Join(root, ".pose", "schema-version")); err != nil {
+	if _, err := os.Stat(posemodel.InstancePath(root, "schema-version")); err != nil {
 		fresh = !existingGovernance
 		if code := cmdInstall(installArgs, stdout, stderr); code != 0 {
 			return code

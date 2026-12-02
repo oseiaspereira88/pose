@@ -33,7 +33,7 @@ func defaultCapabilityPolicy() capabilityPolicy {
 
 func loadCapabilityPolicyIn(files pose.Files, root string) capabilityPolicy {
 	policy := defaultCapabilityPolicy()
-	raw, err := files.ReadFile(filepath.Join(root, ".pose", "policy", "capabilities.json"))
+	raw, err := files.ReadFile(pose.InstancePath(root, "policy/capabilities.json"))
 	if err != nil {
 		return policy
 	}
@@ -751,7 +751,7 @@ func assessDiscover(root string, args []string, stdout, stderr io.Writer, locale
 }
 
 func updateProjectStateArchitecture(root string, current []*pose.ComponentDiscoveryState) error {
-	statePath := filepath.Join(root, ".pose", "state", "project-state.md")
+	statePath := pose.InstancePath(root, "state/project-state.md")
 	raw, err := os.ReadFile(statePath)
 	if err != nil {
 		return err
@@ -768,7 +768,7 @@ func updateProjectStateArchitecture(root string, current []*pose.ComponentDiscov
 	languages := make(map[string]bool)
 	components, partial, unreadable := 0, 0, 0
 	if current == nil {
-		entries, dirErr := os.ReadDir(filepath.Join(root, ".pose", "state", "components"))
+		entries, dirErr := os.ReadDir(pose.InstancePath(root, "state/components"))
 		if dirErr != nil && !os.IsNotExist(dirErr) {
 			unreadable++
 		}
@@ -831,13 +831,13 @@ func updateProjectStateArchitecture(root string, current []*pose.ComponentDiscov
 		"- linguagens: " + strings.Join(orderedLanguages, ", "),
 		fmt.Sprintf("- saude_de_codigo: TODOs=%d FIXMEs=%d panics=%d stubs=%d", todos, fixmes, panics, stubs),
 	}
-	if integrationRaw, readErr := os.ReadFile(filepath.Join(root, ".pose", "state", "integrations.json")); readErr == nil {
+	if integrationRaw, readErr := os.ReadFile(pose.InstancePath(root, "state/integrations.json")); readErr == nil {
 		var matrix pose.IntegrationMatrix
 		if json.Unmarshal(integrationRaw, &matrix) == nil {
 			lines = append(lines, fmt.Sprintf("- integracoes: contratos=%d ativos=%d gaps=%d", matrix.Summary.TotalIntegrations, matrix.Summary.ActiveContracts, matrix.Summary.IdentifiedGaps))
 		}
 	}
-	if debtRaw, readErr := os.ReadFile(filepath.Join(root, ".pose", "state", "technical-debt.json")); readErr == nil {
+	if debtRaw, readErr := os.ReadFile(pose.InstancePath(root, "state/technical-debt.json")); readErr == nil {
 		var report pose.TechDebtReportState
 		if json.Unmarshal(debtRaw, &report) == nil {
 			debtLine := fmt.Sprintf("- divida_tecnica: total=%d coberta=%d descoberta=%d", report.Summary.TotalMarkers, report.Summary.CoveredCount, report.Summary.UncoveredCount)

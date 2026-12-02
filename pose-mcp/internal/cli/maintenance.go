@@ -693,7 +693,7 @@ func knowledgeHousekeepingAt(root string, args []string, stdout, stderr io.Write
 	if mode != "list-expired" && mode != "archive-expired" && mode != "purge-archived" {
 		return usageError(stderr, "Usage: pose knowledge-housekeeping <list-expired|archive-expired|purge-archived> [--dry-run|--apply]")
 	}
-	base := filepath.Join(root, ".pose", "knowledge")
+	base := posemodel.InstancePath(root, "knowledge")
 	dir := base
 	if mode == "purge-archived" {
 		dir = filepath.Join(base, "archive")
@@ -781,7 +781,7 @@ func cmdReportsHousekeeping(root string, args []string, stdout, stderr io.Writer
 			days = 120
 		}
 	}
-	base := filepath.Join(root, ".pose", "reports")
+	base := posemodel.InstancePath(root, "reports")
 	dir := base
 	if mode == "purge-archived" {
 		dir = filepath.Join(base, "archive")
@@ -860,7 +860,7 @@ func cmdKnowledgeCheck(root string, args []string, stdout, stderr io.Writer) int
 			max = 0
 		}
 	}
-	dir := filepath.Join(root, ".pose", "knowledge")
+	dir := posemodel.InstancePath(root, "knowledge")
 	entries, err := os.ReadDir(dir)
 	if err != nil {
 		fmt.Fprintln(stderr, err)
@@ -1085,7 +1085,7 @@ func cmdHooks(root string, args []string, stdout, stderr io.Writer) int {
 // .pose/policy/hooks.json: a project-relative, regular, executable file
 // inside the root. An absent policy declares none.
 func hookRunner(root string) (string, bool, error) {
-	raw, err := os.ReadFile(filepath.Join(root, ".pose", "policy", "hooks.json"))
+	raw, err := os.ReadFile(posemodel.InstancePath(root, "policy/hooks.json"))
 	if errors.Is(err, os.ErrNotExist) {
 		return "", false, nil
 	}
@@ -1205,7 +1205,7 @@ func cmdReleaseNotes(root string, args []string, stdout, stderr io.Writer) int {
 		}
 		return cmdReleaseNotesSnapshot(root, []string{"--version", version}, stdout, stderr)
 	}
-	version, filter, dir := "", "", filepath.Join(root, ".pose", "changelogs", "unreleased")
+	version, filter, dir := "", "", posemodel.InstancePath(root, "changelogs/unreleased")
 	for i := 0; i < len(args); i++ {
 		switch args[i] {
 		case "--version", "--filter", "--dir":

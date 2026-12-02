@@ -142,7 +142,7 @@ func relativePath(root, path string) string {
 	return filepath.ToSlash(r)
 }
 func loadModuleMetadataIn(files posepkg.Files, root string) (map[string]string, map[string]map[string]string) {
-	raw, e := files.ReadFile(filepath.Join(root, ".pose", "indexes", "module-metadata.json"))
+	raw, e := files.ReadFile(posepkg.InstancePath(root, "indexes/module-metadata.json"))
 	if e != nil {
 		return map[string]string{}, map[string]map[string]string{}
 	}
@@ -251,7 +251,7 @@ func refreshDeliveryIndex(root string, data []byte, stderr io.Writer) {
 	if posepkg.IsSealedCheckout(root) {
 		return
 	}
-	_ = os.MkdirAll(filepath.Join(root, ".pose", "indexes"), 0o755)
+	_ = os.MkdirAll(posepkg.InstancePath(root, "indexes"), 0o755)
 	receipt, _, err := posepkg.Store{Root: root}.ReplaceIndexOrLegacy("delivery-integrity.json", data)
 	switch {
 	case err == nil:

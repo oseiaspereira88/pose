@@ -1067,7 +1067,7 @@ func cmdValidateWithStore(store posemodel.Store, args []string, stdout, stderr i
 	// read, by the same full predicate checked at the end: status, hidden
 	// index entries and submodule checkouts (review round 14, N40 and N41).
 	startedClean := pinnedHead != "" && validationMaterialClean(root, pinnedHead)
-	matrixPath := filepath.Join(root, ".pose", "indexes", "validation-matrix.json")
+	matrixPath := posemodel.InstancePath(root, "indexes/validation-matrix.json")
 	raw, err := os.ReadFile(matrixPath)
 	if err != nil {
 		fmt.Fprintf(stderr, cliText(locale, "Error: validation matrix not found at %s\n", "Erro: matriz de validação não encontrada em %s\n"), matrixPath)

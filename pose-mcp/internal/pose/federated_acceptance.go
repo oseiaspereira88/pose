@@ -866,7 +866,7 @@ func federatedBundleEvidence(files Files, bundle *ReviewBundle, eligible func(Re
 }
 
 func loadFederatedDeliveryProfiles(files Files, root string) (map[string]DeliveryProfile, error) {
-	raw, err := files.ReadFile(filepath.Join(root, ".pose", "indexes", "validation-matrix.json"))
+	raw, err := files.ReadFile(InstancePath(root, "indexes/validation-matrix.json"))
 	if err != nil {
 		return nil, err
 	}

@@ -326,7 +326,7 @@ func scaffoldConfigurationReviewIn(files posemodel.Files, root, engine, locale s
 	slug := configurationReviewSlug(engine)
 	date := now.UTC().Format(time.DateOnly)
 	rel := ""
-	if matches, _ := posemodel.GlobIn(files, filepath.Join(root, ".pose", "specs", "*-"+slug+".md")); len(matches) > 0 {
+	if matches, _ := posemodel.GlobIn(files, filepath.Join(posemodel.InstancePath(root, "specs"), "*-"+slug+".md")); len(matches) > 0 {
 		// One review spec per engine version: a capability that became
 		// pending since is asked under the same spec, through a new request,
 		// only when the spec already names it.

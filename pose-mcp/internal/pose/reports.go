@@ -33,7 +33,7 @@ type Report struct {
 }
 
 func (s Store) reportsHistoryDir() string {
-	return filepath.Join(s.Root, ".pose", "reports", "history")
+	return InstancePath(s.Root, "reports/history")
 }
 
 // ListReports returns all historical reports from .pose/reports/history/*.jsonl,
@@ -98,7 +98,7 @@ func (s Store) GetReport(filename string) (*Report, error) {
 		return nil, fmt.Errorf("pose: invalid report file type, only .md is allowed")
 	}
 
-	path := filepath.Clean(filepath.Join(s.Root, ".pose", "reports", filename))
+	path := filepath.Clean(filepath.Join(InstancePath(s.Root, "reports"), filename))
 
 	fi, err := os.Stat(path)
 	if err != nil {

@@ -11,7 +11,6 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"path/filepath"
 	"sort"
 	"strings"
 )
@@ -222,7 +221,7 @@ type ActionPolicyDocument struct {
 }
 
 func actionPolicyPath(root string) string {
-	return filepath.Join(root, ".pose", "policy", "actions.json")
+	return InstancePath(root, "policy/actions.json")
 }
 
 // LoadActionPolicyDocument reads actions.json for editing; an absent file is

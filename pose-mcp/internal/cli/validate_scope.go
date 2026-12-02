@@ -44,7 +44,7 @@ type scopeMetadata struct {
 // 3, N6).
 func loadScopeMetadata(root string) (scopeMetadata, error) {
 	var meta scopeMetadata
-	raw, err := os.ReadFile(filepath.Join(root, ".pose", "indexes", "module-metadata.json"))
+	raw, err := os.ReadFile(posemodel.InstancePath(root, "indexes/module-metadata.json"))
 	if errors.Is(err, os.ErrNotExist) {
 		return meta, nil
 	}

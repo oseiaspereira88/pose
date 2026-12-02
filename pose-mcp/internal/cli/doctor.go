@@ -431,7 +431,7 @@ func runDoctorDiagnostics(locale cliLocale) (root string, findings []doctorFindi
 	// failing with broken references — and this same doctor run reported no
 	// error. Detected here so an instance a stale binary already left in
 	// that state surfaces it, not just prevented going forward.
-	if _, err := os.Stat(filepath.Join(root, ".pose", "schema-version")); err == nil {
+	if _, err := os.Stat(posemodel.InstancePath(root, "schema-version")); err == nil {
 		var missing []string
 		for _, rel := range []string{
 			filepath.Join(".pose", "policy", "delivery.json"),
@@ -566,7 +566,7 @@ func runDoctorDiagnostics(locale cliLocale) (root string, findings []doctorFindi
 	// (resolveRuleExtension) that is not installed. Advisory only — no
 	// fetch/catalog mechanism exists to install it automatically
 	// (Decision 1), so this only ever recommends by name.
-	if raw, err := os.ReadFile(filepath.Join(root, ".pose", "indexes", "module-metadata.json")); err == nil {
+	if raw, err := os.ReadFile(posemodel.InstancePath(root, "indexes/module-metadata.json")); err == nil {
 		var doc struct {
 			Modules map[string]map[string]string
 		}
@@ -652,7 +652,7 @@ func runDoctorDiagnostics(locale cliLocale) (root string, findings []doctorFindi
 	// runs those children's tests twice. The fix already exists —
 	// moduleOverrides.<path>.replaceDefaultChecks — this is purely
 	// discoverability, never an automatic skip (spec Decision 1).
-	if raw, err := os.ReadFile(filepath.Join(root, ".pose", "indexes", "validation-matrix.json")); err == nil {
+	if raw, err := os.ReadFile(posemodel.InstancePath(root, "indexes/validation-matrix.json")); err == nil {
 		if matrix, err := parseValidationMatrix(raw); err == nil {
 			if modules, err := discoverValidationModules(root); err == nil {
 				rootStack := ""
@@ -766,7 +766,7 @@ func runDoctorDiagnostics(locale cliLocale) (root string, findings []doctorFindi
 				continue
 			}
 			entryName := id + ".json"
-			raw, readErr := os.ReadFile(filepath.Join(root, ".pose", "review-profiles", entryName))
+			raw, readErr := os.ReadFile(filepath.Join(posemodel.InstancePath(root, "review-profiles"), entryName))
 			if readErr != nil {
 				continue
 			}
@@ -846,7 +846,7 @@ func runDoctorDiagnostics(locale cliLocale) (root string, findings []doctorFindi
 		// quieter, never wrongly loud: a profile is skipped solely when it names
 		// languages and none of them is present.
 		domains := map[string]bool{}
-		if raw, metaErr := os.ReadFile(filepath.Join(root, ".pose", "indexes", "module-metadata.json")); metaErr == nil {
+		if raw, metaErr := os.ReadFile(posemodel.InstancePath(root, "indexes/module-metadata.json")); metaErr == nil {
 			var metadata struct {
 				Modules map[string]struct {
 					Domain string `json:"domain"`
@@ -864,13 +864,13 @@ func runDoctorDiagnostics(locale cliLocale) (root string, findings []doctorFindi
 		// roadmap is held to none of their criteria, so a fresh install is not
 		// told it lacks integration evidence (spec
 		// pose-fresh-install-doctor-is-clean).
-		roadmaps, _ := filepath.Glob(filepath.Join(root, ".pose", "roadmaps", "*.md"))
+		roadmaps, _ := filepath.Glob(posemodel.InstancePath(root, "roadmaps/*.md"))
 		demands := []classDemand{}
 		for id := range selected {
 			if id == "" {
 				continue
 			}
-			raw, readErr := os.ReadFile(filepath.Join(root, ".pose", "review-profiles", id+".json"))
+			raw, readErr := os.ReadFile(filepath.Join(posemodel.InstancePath(root, "review-profiles"), id+".json"))
 			if readErr != nil {
 				continue
 			}
@@ -919,7 +919,7 @@ func runDoctorDiagnostics(locale cliLocale) (root string, findings []doctorFindi
 		}
 		if len(demands) > 0 {
 			produced := map[string]bool{}
-			if raw, matrixErr := os.ReadFile(filepath.Join(root, ".pose", "indexes", "validation-matrix.json")); matrixErr == nil {
+			if raw, matrixErr := os.ReadFile(posemodel.InstancePath(root, "indexes/validation-matrix.json")); matrixErr == nil {
 				if matrix, parseErr := parseValidationMatrix(raw); parseErr == nil {
 					for _, stack := range matrix.Stacks {
 						for _, check := range stack.Checks {
@@ -971,7 +971,7 @@ func runDoctorDiagnostics(locale cliLocale) (root string, findings []doctorFindi
 	// an operator sees a wall of failures about work nobody touched. The
 	// contracts come from the registry, so a future one is reported here
 	// without this block learning about it.
-	if raw, err := os.ReadFile(filepath.Join(root, ".pose", "policy", "review.json")); err == nil {
+	if raw, err := os.ReadFile(posemodel.InstancePath(root, "policy/review.json")); err == nil {
 		var policy posemodel.ReviewPolicy
 		if json.Unmarshal(raw, &policy) == nil {
 			var declarations map[string]json.RawMessage
@@ -1119,8 +1119,8 @@ func runDoctorDiagnostics(locale cliLocale) (root string, findings []doctorFindi
 			// pre-bundle instance it exists to diagnose always counted zero and
 			// got an ok. Its test seeded an attestation, which does exist, and
 			// passed over the dead path.
-			attestations, _ := filepath.Glob(filepath.Join(root, ".pose", "review-attestations", "*.json"))
-			attempts, _ := filepath.Glob(filepath.Join(root, ".pose", "reviews", "*.md"))
+			attestations, _ := filepath.Glob(posemodel.InstancePath(root, "review-attestations/*.json"))
+			attempts, _ := filepath.Glob(posemodel.InstancePath(root, "reviews/*.md"))
 			history := len(attestations) + len(attempts)
 			unrecorded := []string{}
 			summaries := map[string]string{}
@@ -1160,14 +1160,14 @@ func runDoctorDiagnostics(locale cliLocale) (root string, findings []doctorFindi
 	// every instance installed in that window still carries them, and the
 	// migration that should have moved them reported success without doing so
 	// (spec pose-doctor-reports-a-profile-left-behind).
-	if entries, err := os.ReadDir(filepath.Join(root, ".pose", "review-profiles")); err == nil {
+	if entries, err := os.ReadDir(posemodel.InstancePath(root, "review-profiles")); err == nil {
 		behind := []string{}
 		examined := 0
 		for _, entry := range entries {
 			if entry.IsDir() || !strings.HasSuffix(entry.Name(), ".json") {
 				continue
 			}
-			raw, readErr := os.ReadFile(filepath.Join(root, ".pose", "review-profiles", entry.Name()))
+			raw, readErr := os.ReadFile(filepath.Join(posemodel.InstancePath(root, "review-profiles"), entry.Name()))
 			if readErr != nil {
 				continue
 			}
@@ -1240,7 +1240,7 @@ func runDoctorDiagnostics(locale cliLocale) (root string, findings []doctorFindi
 		var raw []byte
 		var err error
 		for _, candidate := range policy.paths() {
-			if raw, err = os.ReadFile(filepath.Join(root, ".pose", "policy", candidate)); err == nil {
+			if raw, err = os.ReadFile(filepath.Join(posemodel.InstancePath(root, "policy"), candidate)); err == nil {
 				break
 			}
 		}
@@ -1278,7 +1278,7 @@ func runDoctorDiagnostics(locale cliLocale) (root string, findings []doctorFindi
 	// 12b. A check with no evidenceClass still runs and still passes, but its
 	// result carries no class, so review evidence collection discards it. The
 	// module looks covered and contributes nothing.
-	if raw, err := os.ReadFile(filepath.Join(root, ".pose", "indexes", "validation-matrix.json")); err == nil {
+	if raw, err := os.ReadFile(posemodel.InstancePath(root, "indexes/validation-matrix.json")); err == nil {
 		if matrix, parseErr := parseValidationMatrix(raw); parseErr == nil {
 			// A shipped stack counts only when some module here uses it, and
 			// only for its required checks: a stack nothing selects never runs,

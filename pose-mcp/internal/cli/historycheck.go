@@ -45,7 +45,7 @@ func cmdHistoryCheck(args []string, stdout, stderr io.Writer) int {
 		return 2
 	}
 	gate.root = root
-	historyDir := filepath.Join(root, ".pose", "reports", "history")
+	historyDir := posemodel.InstancePath(root, "reports/history")
 	ledgerOnly := false
 	if fi, statErr := os.Stat(historyDir); os.IsNotExist(statErr) {
 		for _, rel := range []string{".pose/review-runs", ".pose/review-attempts", ".pose/review-run-ledger"} {

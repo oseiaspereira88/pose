@@ -100,7 +100,7 @@ func releaseInputs(root, target string) (posemodel.ReleasePolicy, []posemodel.Re
 	if policy.AdoptedAt == "" || policy.Provider == "" || policy.Repository == "" {
 		return policy, nil, "", nil, fmt.Errorf("release policy is not adopted: set adopted_at, provider and repository in .pose/policy/release.json")
 	}
-	fragments, err := posemodel.LoadReleaseFragments(filepath.Join(root, ".pose", "changelogs", "unreleased"), posemodel.LoadChangelogPolicy(root))
+	fragments, err := posemodel.LoadReleaseFragments(posemodel.InstancePath(root, "changelogs/unreleased"), posemodel.LoadChangelogPolicy(root))
 	if err != nil {
 		return policy, nil, "", nil, err
 	}
@@ -114,7 +114,7 @@ func releaseInputs(root, target string) (posemodel.ReleasePolicy, []posemodel.Re
 		}
 	}
 	previous := ""
-	releasesDir := filepath.Join(root, ".pose", "releases")
+	releasesDir := posemodel.InstancePath(root, "releases")
 	entries, err := os.ReadDir(releasesDir)
 	if err != nil {
 		// Only a directory proven not to be there is a project with no earlier release.
@@ -288,9 +288,9 @@ func cmdReleasePrepare(root string, args []string, stdout, stderr io.Writer) int
 		fmt.Fprintf(stdout, "Would prepare %s with %d fragments (dry-run); rerun with --apply.\n", target, len(fragments))
 		return 0
 	}
-	releaseDir := filepath.Join(root, ".pose", "releases", target)
-	archiveDir := filepath.Join(root, ".pose", "changelogs", target)
-	notesPath := filepath.Join(root, ".pose", "changelogs", target+".md")
+	releaseDir := filepath.Join(posemodel.InstancePath(root, "releases"), target)
+	archiveDir := filepath.Join(posemodel.InstancePath(root, "changelogs"), target)
+	notesPath := filepath.Join(posemodel.InstancePath(root, "changelogs"), target+".md")
 	if _, err := os.Stat(archiveDir); err == nil {
 		fmt.Fprintln(stderr, "pose release prepare: archive already exists without matching manifest")
 		return 1
@@ -313,7 +313,7 @@ func cmdReleasePrepare(root string, args []string, stdout, stderr io.Writer) int
 	rollback := func() {
 		for _, f := range fragments {
 			from := filepath.Join(archiveDir, f.Path)
-			to := filepath.Join(root, ".pose", "changelogs", "unreleased", f.Path)
+			to := filepath.Join(posemodel.InstancePath(root, "changelogs/unreleased"), f.Path)
 			if _, e := os.Stat(from); e == nil {
 				_ = os.Rename(from, to)
 			}
@@ -323,7 +323,7 @@ func cmdReleasePrepare(root string, args []string, stdout, stderr io.Writer) int
 		_ = os.RemoveAll(releaseDir)
 	}
 	for _, f := range fragments {
-		from := filepath.Join(root, ".pose", "changelogs", "unreleased", f.Path)
+		from := filepath.Join(posemodel.InstancePath(root, "changelogs/unreleased"), f.Path)
 		to := filepath.Join(archiveDir, f.Path)
 		if err := os.Rename(from, to); err != nil {
 			rollback()
@@ -368,7 +368,7 @@ func checkRelease(root, target string, operationFiles ...posemodel.Files) ([]str
 		gaps = append(gaps, tagGaps...)
 		gaps = append(gaps, preparedReleaseGaps(root, target, manifest, files)...)
 	}
-	pending, perr := posemodel.LoadReleaseFragmentsIn(files, filepath.Join(root, ".pose", "changelogs", "unreleased"), posemodel.LoadChangelogPolicyIn(files, root))
+	pending, perr := posemodel.LoadReleaseFragmentsIn(files, posemodel.InstancePath(root, "changelogs/unreleased"), posemodel.LoadChangelogPolicyIn(files, root))
 	if perr != nil {
 		gaps = append(gaps, "pending fragments could not be read: "+perr.Error())
 	}
@@ -472,7 +472,7 @@ func cmdReleaseCheck(root string, args []string, stdout, stderr io.Writer) int {
 	gaps, manifest := checkRelease(root, target)
 	// On a prepared tree the fragments sit in the archive; a claim at their
 	// unreleased path by another spec is what CI's structural gate rejects.
-	if archived, err := posemodel.LoadReleaseFragments(filepath.Join(root, ".pose", "changelogs", target), posemodel.LoadChangelogPolicy(root)); err == nil {
+	if archived, err := posemodel.LoadReleaseFragments(filepath.Join(posemodel.InstancePath(root, "changelogs"), target), posemodel.LoadChangelogPolicy(root)); err == nil {
 		if foreign, err := (posemodel.Store{Root: root}).ForeignFragmentClaims(archived); err == nil {
 			gaps = append(gaps, foreign...)
 		}
@@ -528,7 +528,7 @@ func cmdReleaseNotesSnapshot(root string, args []string, stdout, stderr io.Write
 		fmt.Fprintln(stderr, err)
 		return 2
 	}
-	raw, err := os.ReadFile(filepath.Join(root, ".pose", "changelogs", target+".md"))
+	raw, err := os.ReadFile(filepath.Join(posemodel.InstancePath(root, "changelogs"), target+".md"))
 	if err != nil {
 		fmt.Fprintln(stderr, "pose release notes: immutable prepared snapshot not found")
 		return 1
@@ -644,7 +644,7 @@ func cmdReleaseRecord(root string, args []string, stdout, stderr io.Writer) int 
 		fmt.Fprintln(stderr, "illegal transition:", projection.Gaps[len(projection.Gaps)-1])
 		return 1
 	}
-	path := filepath.Join(root, ".pose", "releases", target, "events.jsonl")
+	path := filepath.Join(posemodel.InstancePath(root, "releases"), target, "events.jsonl")
 	file, err := os.OpenFile(path, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o644)
 	if err != nil {
 		fmt.Fprintln(stderr, err)
@@ -742,13 +742,13 @@ func cmdReleaseBackfill(root string, args []string, stdout, stderr io.Writer) in
 	rows := []row{}
 	for _, tag := range tags {
 		r := row{Version: tag, Confidence: "low", Gaps: []string{}}
-		if info, err := os.Stat(filepath.Join(root, ".pose", "changelogs", tag)); err == nil && info.IsDir() {
+		if info, err := os.Stat(filepath.Join(posemodel.InstancePath(root, "changelogs"), tag)); err == nil && info.IsDir() {
 			r.Archive = true
 			r.Confidence = "medium"
 		} else {
 			r.Gaps = append(r.Gaps, "missing local fragment archive")
 		}
-		if _, err := os.Stat(filepath.Join(root, ".pose", "releases", tag, "manifest.json")); err == nil {
+		if _, err := os.Stat(filepath.Join(posemodel.InstancePath(root, "releases"), tag, "manifest.json")); err == nil {
 			r.Manifest = true
 			r.Confidence = "high"
 		} else {
@@ -757,7 +757,7 @@ func cmdReleaseBackfill(root string, args []string, stdout, stderr io.Writer) in
 		rows = append(rows, r)
 	}
 	if releaseFlag(args, "--apply") {
-		path := filepath.Join(root, ".pose", "reports", "release-backfill.json")
+		path := posemodel.InstancePath(root, "reports/release-backfill.json")
 		if err := writeAtomic(path, posemodel.CanonicalJSON(rows), 0o644); err != nil {
 			fmt.Fprintln(stderr, err)
 			return 1
@@ -807,7 +807,7 @@ func appendReleasePolicyChecks(checker *nativeChecker) {
 	}
 	_ = policy
 	seen := map[string]string{}
-	base := filepath.Join(checker.root, ".pose", "changelogs")
+	base := posemodel.InstancePath(checker.root, "changelogs")
 	if pending, err := posemodel.LoadReleaseFragmentsIn(checker.fsys(), filepath.Join(base, "unreleased"), posemodel.LoadChangelogPolicyIn(checker.fsys(), checker.root)); err != nil {
 		checker.failOrWarn("release: the pending fragments could not be read: " + err.Error())
 	} else {
@@ -848,7 +848,7 @@ func appendReleasePolicyChecks(checker *nativeChecker) {
 	}
 	// The cut of every governed release in the working tree is judged the way `release check`
 	// judges it: a candidate against its inputs, a tagged one against the cut its tag holds.
-	releasesDir := filepath.Join(checker.root, ".pose", "releases")
+	releasesDir := posemodel.InstancePath(checker.root, "releases")
 	releases, relErr := checker.fsys().ReadDir(releasesDir)
 	if relErr != nil {
 		// The inventory of the cuts is read, or its absence is proven; a lost one is not "no cuts".
@@ -914,7 +914,7 @@ func governedReleaseWitness(root string, operationFiles ...posemodel.Files) (str
 		files = posemodel.FilesOrNative(operationFiles[0])
 	}
 
-	dir := filepath.Join(root, ".pose", "releases")
+	dir := posemodel.InstancePath(root, "releases")
 	entries, err := files.ReadDir(dir)
 	if err != nil {
 		if absent, absentErr := posemodel.ProvenAbsentIn(files, dir); absentErr != nil {
@@ -975,6 +975,6 @@ func neverHadAnEvent(root, version string, operationFiles ...posemodel.Files) bo
 // manifestIsNotProvenAbsent reports that the manifest of target is not proven to be absent: it is
 // there, or something on the way to it could not be looked at.
 func manifestIsNotProvenAbsent(root, target string) bool {
-	absent, err := posemodel.ProvenAbsent(filepath.Join(root, ".pose", "releases", target, "manifest.json"))
+	absent, err := posemodel.ProvenAbsent(filepath.Join(posemodel.InstancePath(root, "releases"), target, "manifest.json"))
 	return err != nil || !absent
 }

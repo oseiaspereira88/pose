@@ -43,7 +43,7 @@ type refreshLogEntry struct {
 }
 
 func stateRefreshLogPath(root string) string {
-	return filepath.Join(root, ".pose", "state", "refresh-log.jsonl")
+	return pose.InstancePath(root, "state/refresh-log.jsonl")
 }
 
 // dedupKey fingerprints (kind, target, commit) — R6: the same event

@@ -120,7 +120,7 @@ type ArtifactRemoval struct {
 }
 
 func LoadArtifactPolicyIn(files Files, root string) (ArtifactPolicy, error) {
-	path := filepath.Join(root, ".pose", "policy", "artifacts.json")
+	path := InstancePath(root, "policy/artifacts.json")
 	raw, err := files.ReadFile(path)
 	if os.IsNotExist(err) {
 		return ArtifactPolicy{}, nil

@@ -45,7 +45,7 @@ func (s Store) CloseoutReceiptPath(ref string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	base := filepath.Join(s.Root, ".pose", "review-closeouts")
+	base := InstancePath(s.Root, "review-closeouts")
 	switch scope.Kind {
 	case "milestone":
 		if ValidateSlug(scope.Roadmap) != nil || !filepath.IsLocal(scope.Milestone) || filepath.Base(scope.Milestone) != scope.Milestone {

@@ -2,7 +2,6 @@ package pose
 
 import (
 	"encoding/json"
-	"path/filepath"
 	"sort"
 	"strings"
 )
@@ -44,7 +43,7 @@ var changelogLabels = map[string]string{
 // and the gate that requires the file to exist is `pose check`.
 func LoadChangelogPolicyIn(files Files, root string) ChangelogPolicy {
 	policy := ChangelogPolicy{SchemaVersion: 1}
-	raw, err := files.ReadFile(filepath.Join(root, ".pose", "policy", "changelog.json"))
+	raw, err := files.ReadFile(InstancePath(root, "policy/changelog.json"))
 	if err == nil {
 		_ = json.Unmarshal(raw, &policy)
 	}

@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"path/filepath"
 	"sort"
 	"strings"
 
@@ -99,7 +98,7 @@ func generateIndexGeneration(files posepkg.Files, root string, gate *gateOutput,
 		if receipt.CleanupError != nil {
 			out.Finding(cliout.Finding{State: cliout.StateWarning, Code: "index-generation-cleanup", Message: "retention of old index generations failed: " + receipt.CleanupError.Error()})
 		}
-		indexesDir := filepath.Join(root, ".pose", "indexes")
+		indexesDir := posepkg.InstancePath(root, "indexes")
 		out.RecordField("indexes_dir", indexesDir)
 		out.RecordCount("specs", built.Specs)
 		out.RecordCount("roadmaps", built.Roadmaps)

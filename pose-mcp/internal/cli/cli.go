@@ -437,7 +437,16 @@ func mainCommand(args []string, stdout, stderr io.Writer) int {
 
 // projectRoot resolves the git toplevel, falling back to the current directory.
 func projectRoot() (string, error) {
-	return projectRootAt(".")
+	root, err := projectRootAt(".")
+	if err != nil {
+		return "", err
+	}
+	// A layout this engine does not know is refused before any path inside
+	// it is read (spec pose-instance-path-resolver R3).
+	if err := posemodel.CheckInstanceLayoutVersion(root); err != nil {
+		return "", err
+	}
+	return root, nil
 }
 
 // projectRootAt resolves the git top-level starting from dir, falling back
@@ -467,7 +476,7 @@ func cmdVersion(w io.Writer, target string) int {
 		dir = target
 	}
 	if root, err := projectRootAt(dir); err == nil {
-		sv := filepath.Join(root, ".pose", "schema-version")
+		sv := posemodel.InstancePath(root, "schema-version")
 		if b, err := os.ReadFile(sv); err == nil {
 			fmt.Fprintf(w, "schema: %s\n", strings.TrimSpace(string(b)))
 		} else if _, err := os.Stat(filepath.Join(root, ".pose")); err == nil {

@@ -184,7 +184,7 @@ func provideCapabilities(store pose.Store) string {
 }
 
 func provideDecisionsKnowledge(store pose.Store) string {
-	adrPaths, _ := filepath.Glob(filepath.Join(store.Root, ".pose", "adr", "*.md"))
+	adrPaths, _ := filepath.Glob(pose.InstancePath(store.Root, "adr/*.md"))
 	sort.Strings(adrPaths)
 	entries, err := store.ListKnowledge()
 	if err != nil {
@@ -258,7 +258,7 @@ func provideValidationEvidence(store pose.Store) string {
 // alphabetically despite being unrelated to recency). Ties break on name
 // for determinism.
 func newestReportsFirst(root string) []string {
-	paths, _ := filepath.Glob(filepath.Join(root, ".pose", "reports", "*.md"))
+	paths, _ := filepath.Glob(pose.InstancePath(root, "reports/*.md"))
 	type entry struct {
 		name    string
 		modTime time.Time

@@ -188,12 +188,12 @@ type ComponentDiscoveryState struct {
 
 // AssessmentsDir returns the path to .pose/assessments
 func (s Store) AssessmentsDir() string {
-	return filepath.Join(s.Root, ".pose", "assessments")
+	return InstancePath(s.Root, "assessments")
 }
 
 // ComponentStateDir returns the path to .pose/state/components
 func (s Store) ComponentStateDir() string {
-	return filepath.Join(s.Root, ".pose", "state", "components")
+	return InstancePath(s.Root, "state/components")
 }
 
 // HasAssessments reports whether .pose/assessments exists.
@@ -250,7 +250,7 @@ func (s Store) FindComponentDirectories() []string {
 	seen := make(map[string]bool)
 
 	// 1. Primary: Read .pose/indexes/module-metadata.json
-	metaPath := filepath.Join(s.Root, ".pose", "indexes", "module-metadata.json")
+	metaPath := InstancePath(s.Root, "indexes/module-metadata.json")
 	if data, err := os.ReadFile(metaPath); err == nil {
 		var meta struct {
 			// Only the keys are read; raw values keep a number outside
@@ -553,7 +553,7 @@ func (s Store) DiscoverComponent(relPath string) (*ComponentDiscoveryState, erro
 
 func (s Store) componentMetadata(componentPath string) map[string]string {
 	result := make(map[string]string)
-	raw, err := os.ReadFile(filepath.Join(s.Root, ".pose", "indexes", "module-metadata.json"))
+	raw, err := os.ReadFile(InstancePath(s.Root, "indexes/module-metadata.json"))
 	if err != nil {
 		return result
 	}

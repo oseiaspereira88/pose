@@ -141,7 +141,7 @@ func ruleFileState(root, ruleFile string, operationFiles ...posepkg.Files) (stri
 	if len(operationFiles) > 0 {
 		files = posepkg.FilesOrNative(operationFiles[0])
 	}
-	rulesDir := filepath.Join(root, ".pose", "rules")
+	rulesDir := posepkg.InstancePath(root, "rules")
 	path := filepath.Join(rulesDir, ruleFile)
 	// The directory of the rules first: one that is there as an entry and cannot be looked into
 	// (a link to a place that was lost, no access) is a loss, not a project without rules.

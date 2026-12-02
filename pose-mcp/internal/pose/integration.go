@@ -92,11 +92,11 @@ func isCommentOnlyObservationLine(line string) bool {
 }
 
 func (s Store) IntegrationStatePath() string {
-	return filepath.Join(s.Root, ".pose", "state", "integrations.json")
+	return InstancePath(s.Root, "state/integrations.json")
 }
 
 func (s Store) IntegrationReportPath() string {
-	return filepath.Join(s.Root, ".pose", "assessments", "integrations.md")
+	return InstancePath(s.Root, "assessments/integrations.md")
 }
 
 func ensureObservation(observations map[string]*integrationObservation, protocol, token, name string) *integrationObservation {

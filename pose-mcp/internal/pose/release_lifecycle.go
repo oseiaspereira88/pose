@@ -120,7 +120,7 @@ func LoadReleasePolicy(root string) (ReleasePolicy, error) {
 
 func LoadReleasePolicyIn(files Files, root string) (ReleasePolicy, error) {
 	var policy ReleasePolicy
-	primary := filepath.Join(root, ".pose", "policy", "release.json")
+	primary := InstancePath(root, "policy/release.json")
 	absent, absentErr := ProvenAbsentIn(files, primary)
 	if absentErr != nil {
 		return policy, fmt.Errorf("release policy could not be read: %w", absentErr)
@@ -128,7 +128,7 @@ func LoadReleasePolicyIn(files Files, root string) (ReleasePolicy, error) {
 	path := primary
 	if absent {
 		// The legacy place is read only when the current one is proven not to be there.
-		path = filepath.Join(root, ".pose", "release-policy.json")
+		path = InstancePath(root, "release-policy.json")
 		legacyAbsent, legacyErr := ProvenAbsentIn(files, path)
 		if legacyErr != nil {
 			return policy, fmt.Errorf("release policy could not be read: %w", legacyErr)
@@ -310,7 +310,7 @@ func LoadReleaseManifestIn(files Files, root, version string) (*ReleaseManifest,
 	if err := ValidateReleaseVersion(version); err != nil {
 		return nil, err
 	}
-	raw, err := files.ReadFile(filepath.Join(root, ".pose", "releases", version, "manifest.json"))
+	raw, err := files.ReadFile(filepath.Join(InstancePath(root, "releases"), version, "manifest.json"))
 	if err != nil {
 		return nil, err
 	}
@@ -330,7 +330,7 @@ func LoadReleaseEvents(root, version string) ([]ReleaseEvent, error) {
 }
 
 func LoadReleaseEventsIn(files Files, root, version string) ([]ReleaseEvent, error) {
-	path := filepath.Join(root, ".pose", "releases", version, "events.jsonl")
+	path := filepath.Join(InstancePath(root, "releases"), version, "events.jsonl")
 	raw, err := files.ReadFile(path)
 	if err != nil {
 		if absent, absentErr := ProvenAbsentIn(files, path); absentErr == nil && absent {
@@ -422,12 +422,12 @@ func (s Store) GetReleaseStatus(version string) (*ReleaseStatus, error) {
 }
 
 func (s Store) getReleaseStatusWithTagBindings(version string, tags map[string]releaseTagBinding) (*ReleaseStatus, error) {
-	pending, err := LoadReleaseFragmentsIn(s.fsys(), filepath.Join(s.Root, ".pose", "changelogs", "unreleased"), LoadChangelogPolicyIn(s.fsys(), s.Root))
+	pending, err := LoadReleaseFragmentsIn(s.fsys(), InstancePath(s.Root, "changelogs/unreleased"), LoadChangelogPolicyIn(s.fsys(), s.Root))
 	if err != nil {
 		return nil, err
 	}
 	status := &ReleaseStatus{Pending: pending, Releases: []ReleaseProjection{}}
-	base := filepath.Join(s.Root, ".pose", "releases")
+	base := InstancePath(s.Root, "releases")
 	entries, err := s.fsys().ReadDir(base)
 	if err != nil {
 		// A directory that cannot be listed (a file where it belongs, no access, a link to a
@@ -710,7 +710,7 @@ func TaggedReleaseWorktreeGapsIn(files Files, root, target string, manifest *Rel
 		return []string{} // reported by the snapshot
 	}
 	gaps := []string{}
-	if rawManifest, rerr := files.ReadFile(filepath.Join(root, ".pose", "releases", target, "manifest.json")); rerr != nil {
+	if rawManifest, rerr := files.ReadFile(filepath.Join(InstancePath(root, "releases"), target, "manifest.json")); rerr != nil {
 		gaps = append(gaps, "the manifest of the working tree could not be read: "+rerr.Error())
 	} else if ReleaseDigest(string(rawManifest)) != snap.ManifestDigest {
 		gaps = append(gaps, "the working tree's manifest is not the manifest of the tag")
@@ -727,7 +727,7 @@ func ReleaseFilesGaps(root, target string, manifest *ReleaseManifest) []string {
 
 func ReleaseFilesGapsIn(files Files, root, target string, manifest *ReleaseManifest) []string {
 	gaps := []string{}
-	notes, nerr := files.ReadFile(filepath.Join(root, ".pose", "changelogs", target+".md"))
+	notes, nerr := files.ReadFile(filepath.Join(InstancePath(root, "changelogs"), target+".md"))
 	if nerr != nil {
 		gaps = append(gaps, "canonical notes missing")
 	} else if ReleaseDigest(string(notes)) != manifest.NotesDigest {
@@ -736,7 +736,7 @@ func ReleaseFilesGapsIn(files Files, root, target string, manifest *ReleaseManif
 	frozen := map[string]bool{}
 	for _, f := range manifest.Fragments {
 		frozen[f.Path] = true
-		raw, rerr := files.ReadFile(filepath.Join(root, ".pose", "changelogs", target, f.Path))
+		raw, rerr := files.ReadFile(filepath.Join(InstancePath(root, "changelogs"), target, f.Path))
 		switch {
 		case rerr != nil:
 			gaps = append(gaps, "fragment "+f.Spec+" could not be read from the working tree: "+rerr.Error())
@@ -744,7 +744,7 @@ func ReleaseFilesGapsIn(files Files, root, target string, manifest *ReleaseManif
 			gaps = append(gaps, "fragment digest mismatch: "+f.Spec)
 		}
 	}
-	archiveDir := filepath.Join(root, ".pose", "changelogs", target)
+	archiveDir := filepath.Join(InstancePath(root, "changelogs"), target)
 	entries, derr := files.ReadDir(archiveDir)
 	if derr != nil {
 		if absent, absentErr := ProvenAbsentIn(files, archiveDir); absentErr == nil && absent {

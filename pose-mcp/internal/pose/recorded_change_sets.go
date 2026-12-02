@@ -64,7 +64,7 @@ func readRecordedChangeSets(files Files, root string) ([]ChangeSet, string, []st
 	// The directory is listed literally, and only its absence is an empty
 	// history: a glob would read the root as a pattern and drop the errors
 	// it meets (LR-R6-01).
-	dir := filepath.Join(root, ".pose", "reports", "history")
+	dir := InstancePath(root, "reports/history")
 	entries, err := files.ReadDir(dir)
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		note("history", "%v", err)

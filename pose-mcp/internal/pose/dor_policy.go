@@ -2,7 +2,6 @@ package pose
 
 import (
 	"encoding/json"
-	"path/filepath"
 )
 
 // DoRPolicy is `.pose/policy/dor.json`
@@ -29,7 +28,7 @@ type DoRPolicy struct {
 // the same answer as an empty adoption date.
 func LoadDoRPolicyIn(files Files, root string) DoRPolicy {
 	var policy DoRPolicy
-	raw, err := files.ReadFile(filepath.Join(root, ".pose", "policy", "dor.json"))
+	raw, err := files.ReadFile(InstancePath(root, "policy/dor.json"))
 	if err != nil {
 		return policy
 	}

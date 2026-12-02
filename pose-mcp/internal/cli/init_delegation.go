@@ -80,7 +80,7 @@ func initDelegationGuarded(store posemodel.Store, stdout, stderr io.Writer) int 
 	// Never replace a pre-existing policy, including a dangling link or a
 	// legacy policy awaiting migration. A fresh init must not erase user data.
 	for _, name := range []string{"delegation.json", "reviewers.json"} {
-		if _, err := files.Lstat(filepath.Join(root, ".pose", "policy", name)); err == nil || !os.IsNotExist(err) {
+		if _, err := files.Lstat(filepath.Join(posemodel.InstancePath(root, "policy"), name)); err == nil || !os.IsNotExist(err) {
 			return initDelegationError(stderr, fmt.Errorf("existing %s is preserved; configure it and use pose adopt delegated-review", name))
 		}
 	}
@@ -129,7 +129,7 @@ func initDelegationGuarded(store posemodel.Store, stdout, stderr io.Writer) int 
 	// The decision is published last. A conflict never leaves an enabled flag
 	// without a policy. On a later failure preserve the policy/key for recovery,
 	// rather than deleting a file another writer might already have changed.
-	if err := files.Publish(filepath.Join(root, ".pose", "policy", "delegation.json"), raw, 0o600, posemodel.PublishAuthoritative, posemodel.PublishExpectation{Mode: posemodel.ExpectAbsent}); err != nil {
+	if err := files.Publish(posemodel.InstancePath(root, "policy/delegation.json"), raw, 0o600, posemodel.PublishAuthoritative, posemodel.PublishExpectation{Mode: posemodel.ExpectAbsent}); err != nil {
 		return initDelegationError(stderr, err)
 	}
 	if err := policyPublished(docs.Write(root, store), stderr); err != nil {

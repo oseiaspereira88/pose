@@ -951,7 +951,7 @@ func DelegationArchivePath() string { return delegationArchivePath }
 // policy never inherits the baseline of the one it replaced.
 func (s Store) migratedPolicyBaseline() (string, bool) {
 	files := s.fsys()
-	dir := filepath.Join(s.Root, ".pose", "policy")
+	dir := InstancePath(s.Root, "policy")
 	current, err := files.ReadFile(filepath.Join(s.Root, filepath.FromSlash(delegationPolicyPath)))
 	if err != nil {
 		return "", false

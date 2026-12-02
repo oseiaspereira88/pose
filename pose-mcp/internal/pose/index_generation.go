@@ -112,7 +112,7 @@ func indexGenerationGuardError(root string, err error) error {
 		return err
 	}
 	return &IndexGenerationBusyError{
-		Path:  filepath.ToSlash(filepath.Join(root, ".pose", "transfers", ".authority-transfer.lock")),
+		Path:  filepath.ToSlash(InstancePath(root, "transfers/.authority-transfer.lock")),
 		State: "in-progress", Reason: "another governance writer holds the project root lease", Cause: err,
 	}
 }
@@ -189,7 +189,7 @@ func indexFault(phase string) error {
 	return nil
 }
 
-func indexDir(root string) string { return filepath.Join(root, ".pose", "indexes") }
+func indexDir(root string) string { return InstancePath(root, "indexes") }
 
 // indexPendingName marks a first publication in progress: written before the
 // legacy names change in a repository that has no descriptor yet, removed once

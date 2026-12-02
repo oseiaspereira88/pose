@@ -30,7 +30,7 @@ type Changelog struct {
 	VersionBody string `json:"version_body,omitempty"`
 }
 
-func (s Store) changelogsDir() string { return filepath.Join(s.Root, ".pose", "changelogs") }
+func (s Store) changelogsDir() string { return InstancePath(s.Root, "changelogs") }
 
 // GetChangelog returns the unreleased fragments and known releases; a
 // non-empty version also loads that release's consolidated body.

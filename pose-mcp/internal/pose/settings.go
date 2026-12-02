@@ -102,7 +102,7 @@ type ProjectSettings struct {
 
 // SettingsPath is the settings file of root.
 func SettingsPath(root string) string {
-	return filepath.Join(root, ".pose", "policy", SettingsPolicyFile)
+	return filepath.Join(InstancePath(root, "policy"), SettingsPolicyFile)
 }
 
 // LoadProjectSettingsIn reads the settings file; an absent file is empty
@@ -329,7 +329,7 @@ func (s Store) DeferredGates(settings ProjectSettings) (DeferredGatesStatus, err
 	if mode.Value != GateModeDeferred {
 		return status, nil
 	}
-	if _, err := os.Stat(filepath.Join(s.Root, ".pose", "specs")); errors.Is(err, fs.ErrNotExist) {
+	if _, err := os.Stat(InstancePath(s.Root, "specs")); errors.Is(err, fs.ErrNotExist) {
 		return status, nil
 	}
 	specs, err := s.ListSpecs("in-progress", "")

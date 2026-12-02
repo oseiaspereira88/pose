@@ -1,0 +1,147 @@
+package pose
+
+import (
+	"encoding/json"
+	"fmt"
+	"os"
+	"path"
+	"path/filepath"
+	"strings"
+	"sync"
+)
+
+// The instance layout resolver gives every reader and writer the path of an
+// instance artifact for the layout the instance declares (ADR
+// instance-layout-by-purpose; spec pose-instance-path-resolver). Callers name
+// the artifact by its layout-1 path under .pose/ ("specs",
+// "review-attestations/rva-x.json", "indexes/validation-matrix.json"); the
+// resolver returns where that artifact lives in the instance's layout.
+
+// Layout versions the engine knows.
+const (
+	LayoutVersion1      = 1
+	LayoutVersion2      = 2
+	LatestLayoutVersion = LayoutVersion2
+)
+
+// layoutV2Map maps a layout-1 path under .pose/ (a directory or a file) to
+// its layout-2 path. The longest matching prefix wins; a path that matches
+// nothing stays where it is.
+var layoutV2Map = map[string]string{
+	"specs":                          "project/specs",
+	"roadmaps":                       "project/roadmaps",
+	"adr":                            "project/adr",
+	"capabilities":                   "project/capabilities",
+	"changelogs":                     "project/changelogs",
+	"assessments":                    "project/assessments",
+	"archive":                        "project/archive",
+	"relocations":                    "project/relocations",
+	"policy":                         "governance/policy",
+	"rules":                          "governance/rules",
+	"workflows":                      "governance/workflows",
+	"templates":                      "governance/templates",
+	"review-profiles":                "governance/review-profiles",
+	"docs.json":                      "governance/docs.json",
+	"audit-redaction.yaml":           "governance/audit-redaction.yaml",
+	"indexes/validation-matrix.json": "governance/validation-matrix.json",
+	"indexes/module-metadata.json":   "governance/module-metadata.json",
+	"indexes/extensions.lock.json":   "governance/extensions.lock.json",
+	"starts":                         "execution/starts",
+	"actions":                        "execution/actions",
+	"investigations":                 "execution/investigations",
+	"transfers":                      "execution/transfers",
+	"closeout-plans":                 "execution/closeout-plans",
+	"review-attempts":                "execution/review-attempts",
+	"review-continuations":           "execution/review-continuations",
+	"delegate-runs":                  "execution/delegate-runs",
+	"review-bundles":                 "evidence/review-bundles",
+	"review-attestations":            "evidence/review-attestations",
+	"review-conclusions":             "evidence/review-conclusions",
+	"review-runs":                    "evidence/review-runs",
+	"review-run-ledger":              "evidence/review-run-ledger",
+	"review-run-proofs":              "evidence/review-run-proofs",
+	"review-attribution-supplements": "evidence/review-attribution-supplements",
+	"review-ledgers":                 "evidence/review-ledgers",
+	"reviews":                        "evidence/reviews",
+	"review-closeouts":               "evidence/review-closeouts",
+	"adjudications":                  "evidence/adjudications",
+	"events":                         "evidence/events",
+	"parity":                         "evidence/parity",
+	"docs-review.jsonl":              "evidence/docs-review.jsonl",
+	"releases":                       "delivery/releases",
+	"public":                         "delivery/public",
+	"knowledge":                      "knowledge/knowledge",
+	"reports":                        "knowledge/reports",
+	"feedback":                       "knowledge/feedback",
+	"contributions":                  "knowledge/contributions",
+	"state":                          "knowledge/state",
+	"indexes/generations":            "cache/index-generations",
+	"indexes":                        "index",
+	"results":                        "delivery/results",
+	"bin":                            "cache/bin",
+	"cache":                          "cache",
+}
+
+var layoutVersions sync.Map // cleaned root -> int
+
+// InstanceLayoutVersion returns the layout version root declares in
+// .pose/project.json (1 when absent), read once per root and process.
+func InstanceLayoutVersion(root string) int {
+	key := filepath.Clean(root)
+	if v, ok := layoutVersions.Load(key); ok {
+		return v.(int)
+	}
+	version := LayoutVersion1
+	if raw, err := os.ReadFile(filepath.Join(root, ".pose", "project.json")); err == nil {
+		var declared struct {
+			LayoutVersion int `json:"layout_version"`
+		}
+		if json.Unmarshal(raw, &declared) == nil && declared.LayoutVersion > 0 {
+			version = declared.LayoutVersion
+		}
+	}
+	layoutVersions.Store(key, version)
+	return version
+}
+
+// ForgetInstanceLayoutVersion drops the remembered version of root, for the
+// migrator after it publishes a new one.
+func ForgetInstanceLayoutVersion(root string) {
+	layoutVersions.Delete(filepath.Clean(root))
+}
+
+// CheckInstanceLayoutVersion refuses a layout this engine does not know.
+func CheckInstanceLayoutVersion(root string) error {
+	if v := InstanceLayoutVersion(root); v > LatestLayoutVersion {
+		return fmt.Errorf("pose: this instance uses layout version %d and this engine knows up to %d; update the engine (pose update)", v, LatestLayoutVersion)
+	}
+	return nil
+}
+
+// InstanceRel returns the project-relative path of a layout-1 artifact path
+// under .pose/ in root's layout, with forward slashes.
+func InstanceRel(root, v1 string) string {
+	v1 = strings.TrimPrefix(path.Clean(filepath.ToSlash(v1)), ".pose/")
+	if InstanceLayoutVersion(root) < LayoutVersion2 {
+		return ".pose/" + v1
+	}
+	return ".pose/" + mapLayoutV2(v1)
+}
+
+// InstancePath is InstanceRel joined to root.
+func InstancePath(root, v1 string) string {
+	return filepath.Join(root, filepath.FromSlash(InstanceRel(root, v1)))
+}
+
+func mapLayoutV2(v1 string) string {
+	best := ""
+	for from := range layoutV2Map {
+		if (v1 == from || strings.HasPrefix(v1, from+"/")) && len(from) > len(best) {
+			best = from
+		}
+	}
+	if best == "" {
+		return v1
+	}
+	return layoutV2Map[best] + strings.TrimPrefix(v1, best)
+}

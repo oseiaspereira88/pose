@@ -71,7 +71,7 @@ func (s Store) Insights(groupBy string, sinceDays int) (*InsightsResult, error) 
 }
 
 func readInsightHistory(root string) ([]insightRecord, int, error) {
-	dir := filepath.Join(root, ".pose", "reports", "history")
+	dir := InstancePath(root, "reports/history")
 	entries, err := os.ReadDir(dir)
 	if err != nil {
 		if os.IsNotExist(err) {

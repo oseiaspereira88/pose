@@ -418,7 +418,7 @@ func (s Store) startWarnings(spec string) []string {
 	return out
 }
 
-func (s Store) roadmapsDir() string { return filepath.Join(s.Root, ".pose", "roadmaps") }
+func (s Store) roadmapsDir() string { return InstancePath(s.Root, "roadmaps") }
 
 // GetRoadmap returns one roadmap by slug, body included.
 func (s Store) GetRoadmap(slug string) (*Roadmap, error) {

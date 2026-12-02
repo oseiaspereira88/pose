@@ -42,7 +42,7 @@ type capabilityTriggerPolicy struct {
 
 func loadCapabilityTriggerPolicy(root string) capabilityTriggerPolicy {
 	policy := capabilityTriggerPolicy{MinHits: 1, Level: "direct", DefaultOwner: "unowned", ReviewDays: 14}
-	raw, err := os.ReadFile(filepath.Join(root, ".pose", "policy", "capabilities.json"))
+	raw, err := os.ReadFile(pose.InstancePath(root, "policy/capabilities.json"))
 	if err != nil {
 		return policy
 	}

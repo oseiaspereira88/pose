@@ -34,7 +34,7 @@ type closeoutVerdictScope struct {
 const closeoutVerdictCacheSchema = 1
 
 func closeoutVerdictCachePath(root string) string {
-	return filepath.Join(root, ".pose", "cache", "closeout-verdicts.json")
+	return pose.InstancePath(root, "cache/closeout-verdicts.json")
 }
 
 // closeoutVerdictContext binds a cache to the engine binary and to what the

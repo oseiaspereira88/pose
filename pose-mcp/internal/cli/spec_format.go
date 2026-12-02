@@ -90,7 +90,7 @@ func cmdSpecFormatMigrate(root string, args []string, stdout, stderr io.Writer, 
 	}
 
 	store := pose.Store{Root: root}
-	specsDir := filepath.Join(root, ".pose", "specs")
+	specsDir := pose.InstancePath(root, "specs")
 	entries, err := os.ReadDir(specsDir)
 	if err != nil {
 		fmt.Fprintf(stderr, "pose spec-format: reading specs dir: %v\n", err)
@@ -347,7 +347,7 @@ func cmdSpecFormatStatus(root string, args []string, stdout, stderr io.Writer, l
 		}
 	}
 
-	specsDir := filepath.Join(root, ".pose", "specs")
+	specsDir := pose.InstancePath(root, "specs")
 	entries, err := os.ReadDir(specsDir)
 	if err != nil {
 		fmt.Fprintf(stderr, "pose spec-format: reading specs dir: %v\n", err)

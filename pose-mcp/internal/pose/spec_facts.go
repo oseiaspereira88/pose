@@ -612,7 +612,7 @@ func hasExplicitAttribution(root, slug string) (bool, error) {
 }
 
 func hasExplicitAttributionIn(files Files, root, slug string) (bool, error) {
-	dir := filepath.Join(root, ".pose", "reports", "history")
+	dir := InstancePath(root, "reports/history")
 	entries, err := files.ReadDir(dir)
 	if errors.Is(err, os.ErrNotExist) {
 		if _, lerr := files.Lstat(dir); lerr == nil {

@@ -2053,9 +2053,9 @@ func digestBytes(value []byte) string {
 	return "sha256:" + hex.EncodeToString(sum[:])
 }
 
-func (s Store) reviewBundlesDir() string { return filepath.Join(s.Root, ".pose", "review-bundles") }
+func (s Store) reviewBundlesDir() string { return InstancePath(s.Root, "review-bundles") }
 func (s Store) reviewAttestationsDir() string {
-	return filepath.Join(s.Root, ".pose", "review-attestations")
+	return InstancePath(s.Root, "review-attestations")
 }
 
 func ensureReviewArtifactDirIn(files Files, root, rel string, create bool) (string, error) {

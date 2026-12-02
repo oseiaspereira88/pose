@@ -470,16 +470,16 @@ func designReferenceExists(files Files, root, kind, value string) bool {
 	var candidates []string
 	switch kind {
 	case "knowledge":
-		candidates = []string{filepath.Join(root, ".pose", "knowledge", value), filepath.Join(root, ".pose", "knowledge", value+".md")}
-		candidates = append(candidates, filepath.Join(root, ".pose", "knowledge", "*-"+value+".md"))
+		candidates = []string{filepath.Join(InstancePath(root, "knowledge"), value), filepath.Join(InstancePath(root, "knowledge"), value+".md")}
+		candidates = append(candidates, filepath.Join(InstancePath(root, "knowledge"), "*-"+value+".md"))
 	case "report":
-		candidates = []string{filepath.Join(root, ".pose", "reports", value), filepath.Join(root, ".pose", "reports", value+".md"), filepath.Join(root, ".pose", "reports", value+".json")}
+		candidates = []string{filepath.Join(InstancePath(root, "reports"), value), filepath.Join(InstancePath(root, "reports"), value+".md"), filepath.Join(InstancePath(root, "reports"), value+".json")}
 	case "adr":
-		candidates = []string{filepath.Join(root, ".pose", "adr", value), filepath.Join(root, ".pose", "adr", value+".md"), filepath.Join(root, ".pose", "adr", "*-"+value+".md")}
+		candidates = []string{filepath.Join(InstancePath(root, "adr"), value), filepath.Join(InstancePath(root, "adr"), value+".md"), filepath.Join(InstancePath(root, "adr"), "*-"+value+".md")}
 	case "doc":
 		candidates = []string{filepath.Join(root, filepath.FromSlash(value))}
 	case "snapshot":
-		candidates = []string{filepath.Join(root, ".pose", "results", value), filepath.Join(root, ".pose", "results", value+".json"), filepath.Join(root, ".pose", "assessments", value), filepath.Join(root, ".pose", "assessments", value+".json")}
+		candidates = []string{filepath.Join(InstancePath(root, "results"), value), filepath.Join(InstancePath(root, "results"), value+".json"), filepath.Join(InstancePath(root, "assessments"), value), filepath.Join(InstancePath(root, "assessments"), value+".json")}
 	}
 	for _, candidate := range candidates {
 		if strings.Contains(candidate, "*") {

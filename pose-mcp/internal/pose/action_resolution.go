@@ -7,7 +7,6 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"path/filepath"
 	"strings"
 	"time"
 )
@@ -69,7 +68,7 @@ type ActionResolution struct {
 // policy, under which a role-addressed request has nobody to resolve it.
 func LoadActionPolicyIn(files Files, root string) (ActionPolicy, error) {
 	policy := ActionPolicy{SchemaVersion: 1, Roles: map[string][]string{}, IdentityAssurance: ReviewIdentityAssuranceDeclared}
-	raw, err := files.ReadFile(filepath.Join(root, ".pose", "policy", "actions.json"))
+	raw, err := files.ReadFile(InstancePath(root, "policy/actions.json"))
 	if os.IsNotExist(err) {
 		return policy, nil
 	}

@@ -15,7 +15,6 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"path/filepath"
 	"sort"
 	"strconv"
 	"strings"
@@ -207,7 +206,7 @@ func buildPortfolioProjection(now time.Time, knownProjects map[string]string, ma
 }
 
 func portfolioProjectionPath(root string) string {
-	return filepath.Join(root, ".pose", "reports", "portfolio-projection.json")
+	return posepkg.InstancePath(root, "reports/portfolio-projection.json")
 }
 
 // reconcileTombstones loads the previous projection (if any) and marks

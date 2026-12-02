@@ -177,11 +177,11 @@ func (state *debtLexState) markers(line string) []string {
 }
 
 func (s Store) TechDebtStatePath() string {
-	return filepath.Join(s.Root, ".pose", "state", "technical-debt.json")
+	return InstancePath(s.Root, "state/technical-debt.json")
 }
 
 func (s Store) TechDebtReportPath() string {
-	return filepath.Join(s.Root, ".pose", "assessments", "technical-debt.md")
+	return InstancePath(s.Root, "assessments/technical-debt.md")
 }
 
 func activeAssessmentStatus(status string) bool {
@@ -248,13 +248,13 @@ func (s Store) debtCoverageDocumentsRead() ([]debtCoverageDocument, []SourceLoss
 	}
 	// Roadmaps the listing cannot see are still backlog: a link to nowhere or a file
 	// that cannot be opened is listed by the directory and absent from ListRoadmaps.
-	if entries, dirErr := os.ReadDir(filepath.Join(s.Root, ".pose", "roadmaps")); dirErr == nil {
+	if entries, dirErr := os.ReadDir(InstancePath(s.Root, "roadmaps")); dirErr == nil {
 		for _, entry := range entries {
 			name := entry.Name()
 			if entry.IsDir() || !strings.HasSuffix(name, ".md") || strings.EqualFold(name, "README.md") {
 				continue
 			}
-			full := filepath.Join(s.Root, ".pose", "roadmaps", name)
+			full := filepath.Join(InstancePath(s.Root, "roadmaps"), name)
 			if _, statErr := os.Stat(full); statErr != nil {
 				lose(".pose/roadmaps/"+name, LossReadError, statErr.Error())
 			} else if f, openErr := os.Open(full); openErr != nil {
@@ -263,10 +263,10 @@ func (s Store) debtCoverageDocumentsRead() ([]debtCoverageDocument, []SourceLoss
 				f.Close()
 			}
 		}
-	} else if _, lerr := os.Lstat(filepath.Join(s.Root, ".pose", "roadmaps")); !errors.Is(dirErr, os.ErrNotExist) || lerr == nil {
+	} else if _, lerr := os.Lstat(InstancePath(s.Root, "roadmaps")); !errors.Is(dirErr, os.ErrNotExist) || lerr == nil {
 		lose(".pose/roadmaps", LossReadError, dirErr.Error())
 	}
-	statePath := filepath.Join(s.Root, ".pose", "state", "project-state.md")
+	statePath := InstancePath(s.Root, "state/project-state.md")
 	if state, err := s.ProjectState(context.Background(), "Follow-ups"); err != nil {
 		if _, lerr := os.Lstat(statePath); lerr == nil || !errors.Is(lerr, os.ErrNotExist) {
 			// Present, or not provably absent (an unreadable parent says nothing).

@@ -160,9 +160,9 @@ func cmdNewSpec(root string, args []string, stdout, stderr io.Writer) int {
 		render(io.Discard, stderr).Failure("stale-context; rerun pose context and retry")
 		return 1
 	}
-	templatePath := filepath.Join(root, ".pose", "templates", "spec.md")
+	templatePath := pose.InstancePath(root, "templates/spec.md")
 	if crossProject {
-		templatePath = filepath.Join(store.Root, ".pose", "templates", "spec.md")
+		templatePath = pose.InstancePath(store.Root, "templates/spec.md")
 	}
 	template, err := os.ReadFile(templatePath)
 	if err != nil {
@@ -179,12 +179,12 @@ func cmdNewSpec(root string, args []string, stdout, stderr io.Writer) int {
 
 	var targetPath string
 	if isFolder {
-		targetPath = filepath.Join(store.Root, ".pose", "specs", today+"-"+slug, "spec.md")
+		targetPath = filepath.Join(pose.InstancePath(store.Root, "specs"), today+"-"+slug, "spec.md")
 	} else if isLegacy {
-		targetPath = filepath.Join(store.Root, ".pose", "specs", slug, "spec.md")
+		targetPath = filepath.Join(pose.InstancePath(store.Root, "specs"), slug, "spec.md")
 	} else {
 		// Default: modern dated flat file (conforming format)
-		targetPath = filepath.Join(store.Root, ".pose", "specs", today+"-"+slug+".md")
+		targetPath = filepath.Join(pose.InstancePath(store.Root, "specs"), today+"-"+slug+".md")
 	}
 
 	if expectedContext != "" {
@@ -232,7 +232,7 @@ func cmdNewADR(root string, args []string, stdout, stderr io.Writer) int {
 		return 2
 	}
 	slug := scaffoldSlugify(title)
-	path := filepath.Join(root, ".pose", "adr", time.Now().Format("2006-01-02")+"-"+slug+".md")
+	path := filepath.Join(pose.InstancePath(root, "adr"), time.Now().Format("2006-01-02")+"-"+slug+".md")
 	if _, err := os.Stat(path); err == nil {
 		fmt.Fprintf(stderr, cliText(locale, "Error: ADR already exists: %s\n", "Erro: ADR já existe: %s\n"), path)
 		return 1
@@ -292,7 +292,7 @@ func cmdNewKnowledge(root string, args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stderr, cliText(locale, "Error: invalid <type>: use handoff|note|decision-log.", "Erro: <type> inválido: use handoff|note|decision-log."))
 		return 2
 	}
-	templatePath := filepath.Join(root, ".pose", "templates", "knowledge.md")
+	templatePath := pose.InstancePath(root, "templates/knowledge.md")
 	template, err := os.ReadFile(templatePath)
 	if err != nil {
 		fmt.Fprintf(stderr, cliText(locale, "Error: template not found: %s\n", "Erro: template ausente: %s\n"), templatePath)
@@ -300,7 +300,7 @@ func cmdNewKnowledge(root string, args []string, stdout, stderr io.Writer) int {
 	}
 	now := time.Now().UTC()
 	date := now.Format("2006-01-02")
-	path := filepath.Join(root, ".pose", "knowledge", date+"-"+kind+"-"+slug+".md")
+	path := filepath.Join(pose.InstancePath(root, "knowledge"), date+"-"+kind+"-"+slug+".md")
 	if _, err := os.Stat(path); err == nil {
 		fmt.Fprintf(stderr, cliText(locale, "Error: artifact already exists: %s\n", "Erro: artefato já existe: %s\n"), path)
 		return 1
@@ -330,13 +330,13 @@ func cmdNewRoadmap(root string, args []string, stdout, stderr io.Writer) int {
 		return 2
 	}
 	slug := args[0]
-	templatePath := filepath.Join(root, ".pose", "templates", "roadmap.md")
+	templatePath := pose.InstancePath(root, "templates/roadmap.md")
 	template, err := os.ReadFile(templatePath)
 	if err != nil {
 		fmt.Fprintf(stderr, cliText(locale, "Error: template not found: %s\n", "Erro: template ausente: %s\n"), templatePath)
 		return 2
 	}
-	path := filepath.Join(root, ".pose", "roadmaps", slug+".md")
+	path := filepath.Join(pose.InstancePath(root, "roadmaps"), slug+".md")
 	if _, err := os.Stat(path); err == nil {
 		fmt.Fprintf(stderr, cliText(locale, "Error: roadmap already exists: %s\n", "Erro: roadmap já existe: %s\n"), path)
 		return 1

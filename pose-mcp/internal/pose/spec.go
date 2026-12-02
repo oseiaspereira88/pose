@@ -153,7 +153,7 @@ func cloneSpec(sp Spec) Spec {
 	return sp
 }
 
-func (s Store) specsDir() string { return filepath.Join(s.Root, ".pose", "specs") }
+func (s Store) specsDir() string { return InstancePath(s.Root, "specs") }
 
 // GetSpec returns a spec by slug, body included. The canonical layout is
 // .pose/specs/<slug>/spec.md or date-prefixed .pose/specs/<YYYY-MM-DD>-<slug>/spec.md;

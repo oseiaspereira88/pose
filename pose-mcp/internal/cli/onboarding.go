@@ -328,7 +328,7 @@ func scaffoldOnboardingSpec(target, locale, projectName, date string) (string, b
 
 // findOnboardingSpec returns the onboarding spec's project-relative path, or "".
 func findOnboardingSpecIn(files posemodel.Files, root string) string {
-	matches, _ := posemodel.GlobIn(files, filepath.Join(root, ".pose", "specs", "*-"+onboardingSlug+".md"))
+	matches, _ := posemodel.GlobIn(files, filepath.Join(posemodel.InstancePath(root, "specs"), "*-"+onboardingSlug+".md"))
 	if len(matches) == 0 {
 		return ""
 	}

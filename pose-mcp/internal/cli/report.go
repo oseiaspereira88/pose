@@ -113,7 +113,7 @@ func runReportWith(root string, args []string, validationLog []byte, summary *va
 		validateOutput = clean
 	}
 	if validateOutput == "" && validationLog == nil {
-		for _, candidate := range []string{filepath.Join(root, ".pose", "reports", "pose-validate.latest.log"), filepath.Join(root, ".pose", "pose-validate.log")} {
+		for _, candidate := range []string{posemodel.InstancePath(root, "reports/pose-validate.latest.log"), posemodel.InstancePath(root, "pose-validate.log")} {
 			if _, err := os.Stat(candidate); err == nil {
 				validateOutput = candidate
 				break
@@ -162,7 +162,7 @@ func runReportWith(root string, args []string, validationLog []byte, summary *va
 		changeSet = &resolved
 	}
 	now := time.Now().UTC()
-	reports := filepath.Join(root, ".pose", "reports")
+	reports := posemodel.InstancePath(root, "reports")
 	historyDir := filepath.Join(reports, "history")
 	if err := os.MkdirAll(historyDir, 0o755); err != nil {
 		fmt.Fprintf(stderr, cliText(locale, "Error: creating reports: %v\n", "Erro: criando relatórios: %v\n"), err)

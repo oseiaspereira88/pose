@@ -99,7 +99,7 @@ type specStatusCount struct {
 
 func collectSpecStatuses(root string) []specStatusCount {
 	var out []specStatusCount
-	base := filepath.Join(root, ".pose", "specs")
+	base := posemodel.InstancePath(root, "specs")
 	_ = filepath.WalkDir(base, func(path string, e os.DirEntry, err error) error {
 		if err != nil || e.IsDir() || e.Name() != "spec.md" {
 			return nil

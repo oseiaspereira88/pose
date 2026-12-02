@@ -101,7 +101,7 @@ type StartFailureHook func(phase string) error
 func startError(code string) error { return fmt.Errorf("start: %s", code) }
 
 func startRecordPath(root, slug string) string {
-	return filepath.Join(root, ".pose", "starts", slug+".json")
+	return filepath.Join(InstancePath(root, "starts"), slug+".json")
 }
 
 // AtomicStartAdopted reads the review policy's capability.

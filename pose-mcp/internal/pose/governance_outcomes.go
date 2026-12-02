@@ -632,7 +632,7 @@ func parseGovernanceTime(value string) (time.Time, bool) {
 
 func readGovernanceHistory(root string) (governanceHistoryRead, error) {
 	result := governanceHistoryRead{}
-	dir := filepath.Join(root, ".pose", "reports", "history")
+	dir := InstancePath(root, "reports/history")
 	entries, err := os.ReadDir(dir)
 	if errors.Is(err, os.ErrNotExist) {
 		return result, nil
@@ -676,7 +676,7 @@ func readGovernanceHistory(root string) (governanceHistoryRead, error) {
 }
 
 func readGovernanceBundles(s Store) ([]ReviewBundle, int, error) {
-	dir := filepath.Join(s.Root, ".pose", "review-bundles")
+	dir := InstancePath(s.Root, "review-bundles")
 	entries, err := os.ReadDir(dir)
 	if errors.Is(err, os.ErrNotExist) {
 		return []ReviewBundle{}, 0, nil
@@ -708,7 +708,7 @@ func readGovernanceBundles(s Store) ([]ReviewBundle, int, error) {
 }
 
 func readGovernanceAttestations(s Store) ([]ReviewAttestation, int, error) {
-	dir := filepath.Join(s.Root, ".pose", "review-attestations")
+	dir := InstancePath(s.Root, "review-attestations")
 	entries, err := os.ReadDir(dir)
 	if errors.Is(err, os.ErrNotExist) {
 		return []ReviewAttestation{}, 0, nil

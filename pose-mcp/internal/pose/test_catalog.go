@@ -67,7 +67,7 @@ func LoadTestCatalogChecked(root string) (*TestCatalog, error) {
 	if err != nil {
 		return nil, nil
 	}
-	matrix, _ := os.ReadFile(filepath.Join(abs, ".pose", "indexes", "validation-matrix.json"))
+	matrix, _ := os.ReadFile(InstancePath(abs, "indexes/validation-matrix.json"))
 	sum := sha256.Sum256(matrix)
 	key := fmt.Sprintf("%s|%s|%x", engineVersion, abs, sum[:8])
 	deadline := time.Now().Add(testCatalogBusyWait)
@@ -147,7 +147,7 @@ func gitTrackedFiles(dir string) ([]string, bool) {
 // module. Such a repository is neither tracked nor a submodule of root (Harne8
 // keeps graphforge this way), yet its tests are the ones root's checks run.
 func nestedModuleRepositories(root string) []string {
-	raw, err := os.ReadFile(filepath.Join(root, ".pose", "indexes", "validation-matrix.json"))
+	raw, err := os.ReadFile(InstancePath(root, "indexes/validation-matrix.json"))
 	if err != nil {
 		return nil
 	}

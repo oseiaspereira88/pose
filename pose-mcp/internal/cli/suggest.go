@@ -49,7 +49,7 @@ func cmdSuggestIn(files posepkg.Files, root string, args []string, stdout, stder
 	if pathHint != "" && !confinedRelativePath(pathHint) {
 		return usageError(stderr, "pose suggest: --path must remain inside project")
 	}
-	raw, err := files.ReadFile(filepath.Join(root, ".pose", "indexes", "task-map.json"))
+	raw, err := files.ReadFile(posepkg.InstancePath(root, "indexes/task-map.json"))
 	if err != nil {
 		fmt.Fprintln(stderr, "pose suggest: task-map missing")
 		return 2

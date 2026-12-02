@@ -656,7 +656,7 @@ func (s Store) PlanReviewDispatch(target, kind, notes, adapter string, reason ..
 	if err != nil {
 		return DispatchPlan{}, err
 	}
-	plan := DispatchPlan{notes: notes, Reason: why, PolicyDigest: directoryDigestIn(s.fsys(), filepath.Join(s.Root, ".pose", "policy")), OriginWorktree: origin, Adapter: adapter, Config: config, Brief: brief, Bundle: bundle, SealedCommit: commit, PriorRuns: 0}
+	plan := DispatchPlan{notes: notes, Reason: why, PolicyDigest: directoryDigestIn(s.fsys(), InstancePath(s.Root, "policy")), OriginWorktree: origin, Adapter: adapter, Config: config, Brief: brief, Bundle: bundle, SealedCommit: commit, PriorRuns: 0}
 	runs, losses, err := s.ReadReviewRuns(bundle.BundleID)
 	if err != nil {
 		return DispatchPlan{}, err
@@ -1838,7 +1838,7 @@ func (s Store) dispatchNoLongerGoverns(plan DispatchPlan) string {
 	if !directoryDigestKnown(plan.PolicyDigest) {
 		return "stale: the dispatch has no readable policy baseline (" + plan.PolicyDigest + ")"
 	}
-	if now := directoryDigestIn(s.fsys(), filepath.Join(s.Root, ".pose", "policy")); now != plan.PolicyDigest {
+	if now := directoryDigestIn(s.fsys(), InstancePath(s.Root, "policy")); now != plan.PolicyDigest {
 		// A run recorded before pose update converted reviewers.json keeps its
 		// baseline while delegation.json is exactly that conversion (D7).
 		if before, ok := s.migratedPolicyBaseline(); !ok || before != plan.PolicyDigest {

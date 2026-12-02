@@ -650,7 +650,7 @@ func collectArtifactGraphInputsWithGapsIn(files posemodel.Files, root string) ([
 		return nil, nil, nil, nil, policy, nil, err
 	}
 	claims := []posemodel.ArtifactClaim{}
-	_, initialSpecsErr := files.Stat(filepath.Join(root, ".pose", "specs"))
+	_, initialSpecsErr := files.Stat(posemodel.InstancePath(root, "specs"))
 	specs, err := store.VisitSpecs(func(full posemodel.Spec) error {
 		parsed, _, err := posemodel.ParseArtifactClaims(full, policy)
 		if err != nil {
@@ -660,7 +660,7 @@ func collectArtifactGraphInputsWithGapsIn(files posemodel.Files, root string) ([
 		return nil
 	})
 	if err != nil {
-		_, currentSpecsErr := files.Stat(filepath.Join(root, ".pose", "specs"))
+		_, currentSpecsErr := files.Stat(posemodel.InstancePath(root, "specs"))
 		// Only an initially absent catalogue is an empty input. A disappearing
 		// directory after callbacks is a failed capture, never partial success.
 		if !errors.Is(initialSpecsErr, os.ErrNotExist) || !errors.Is(currentSpecsErr, os.ErrNotExist) || !errors.Is(err, os.ErrNotExist) || len(claims) != 0 {

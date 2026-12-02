@@ -68,7 +68,7 @@ const (
 )
 
 func startLockPath(root, slug string) string {
-	return filepath.Join(root, ".pose", "starts", "."+slug+".lock")
+	return filepath.Join(InstancePath(root, "starts"), "."+slug+".lock")
 }
 
 // lockStart takes the exclusive per-spec start lock for operation and
@@ -76,7 +76,7 @@ func startLockPath(root, slug string) string {
 // whatever its age: it is reported with its owner's state, and only a lock
 // whose owner is proven dead can be removed, by RecoverStartLock (R6/R7).
 func lockStart(root, slug, operation string) (func(), error) {
-	dir := filepath.Join(root, ".pose", "starts")
+	dir := InstancePath(root, "starts")
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return nil, err
 	}
@@ -215,7 +215,7 @@ func (s Store) RecoverStartLock(slug, ownerDigest string) (*StartLockError, erro
 	if first := inspectStartLock(s.Root, slug); first.State != LockOwnerDead {
 		return first, startError("start-lock-owner-not-dead")
 	}
-	dir, err := os.Open(filepath.Join(s.Root, ".pose", "starts"))
+	dir, err := os.Open(InstancePath(s.Root, "starts"))
 	if err != nil {
 		return nil, err
 	}

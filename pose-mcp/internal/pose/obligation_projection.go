@@ -945,7 +945,7 @@ func (s Store) CurrentObligationSnapshot() ObligationSnapshot {
 		snap.WorktreeDirty = true
 		snap.Limitations = append(snap.Limitations, "governed files under .pose differ from "+shortRevision(snap.SourceRevision)+"; the answer describes the working tree, not the commit")
 	}
-	snap.PolicyDigest = directoryDigestIn(s.fsys(), filepath.Join(s.Root, ".pose", "policy"))
+	snap.PolicyDigest = directoryDigestIn(s.fsys(), InstancePath(s.Root, "policy"))
 	if snap.PolicyDigest == directoryUnavailable {
 		snap.Coherent = false
 		snap.Limitations = append(snap.Limitations, "the policy could not be read whole: whether it changed is unknown")

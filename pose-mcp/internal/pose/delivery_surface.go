@@ -114,7 +114,7 @@ type RoadmapCriterion struct {
 }
 
 func LoadDeliveryPolicyIn(files Files, root string) (DeliveryPolicy, error) {
-	path := filepath.Join(root, ".pose", "policy", "delivery.json")
+	path := InstancePath(root, "policy/delivery.json")
 	raw, err := files.ReadFile(path)
 	if os.IsNotExist(err) {
 		return DeliveryPolicy{}, nil
@@ -126,7 +126,7 @@ func LoadDeliveryPolicyIn(files Files, root string) (DeliveryPolicy, error) {
 	if err := json.Unmarshal(raw, &policy); err != nil || policy.SchemaVersion != DeliveryIntegritySchemaVersion {
 		return DeliveryPolicy{}, fmt.Errorf("pose: invalid delivery policy")
 	}
-	if metadataRaw, readErr := files.ReadFile(filepath.Join(root, ".pose", "indexes", "module-metadata.json")); readErr == nil {
+	if metadataRaw, readErr := files.ReadFile(InstancePath(root, "indexes/module-metadata.json")); readErr == nil {
 		_, modules, decodeErr := DecodeModuleMetadataStrings(metadataRaw)
 		if decodeErr != nil {
 			modules = nil

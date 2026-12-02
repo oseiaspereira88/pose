@@ -18,7 +18,7 @@ type KnowledgeEntry struct {
 	Body        string `json:"body,omitempty"` // omitted on list, present on get
 }
 
-func (s Store) knowledgeDir() string { return filepath.Join(s.Root, ".pose", "knowledge") }
+func (s Store) knowledgeDir() string { return InstancePath(s.Root, "knowledge") }
 
 // ListKnowledge returns all knowledge entries that are not sensitivity: restricted.
 // Body is omitted — use GetKnowledge to fetch the full entry.

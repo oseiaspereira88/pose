@@ -41,7 +41,7 @@ var machineryRoots = []string{".pose/workflows", ".pose/rules", ".pose/templates
 // machineryManifestPath records which machinery paths this engine has already
 // delivered to the instance.
 func machineryManifestPath(target string) string {
-	return filepath.Join(target, ".pose", "state", "machinery-manifest.json")
+	return posemodel.InstancePath(target, "state/machinery-manifest.json")
 }
 
 type machineryManifest struct {

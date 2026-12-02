@@ -32,7 +32,7 @@ type historyRecord struct {
 }
 
 func readHistory(root string, stderr io.Writer) ([]historyRecord, int) {
-	dir := filepath.Join(root, ".pose", "reports", "history")
+	dir := posepkg.InstancePath(root, "reports/history")
 	entries, err := os.ReadDir(dir)
 	if err != nil {
 		return nil, 0
@@ -436,7 +436,7 @@ func cmdStats(root string, args []string, stdout, stderr io.Writer) int {
 	rows := result.Rows
 	if htmlOut {
 		if out == "" {
-			out = filepath.Join(root, ".pose", "reports", "pose-stats.html")
+			out = posepkg.InstancePath(root, "reports/pose-stats.html")
 		}
 		if !confinedOutput(root, out) {
 			return usageError(stderr, "pose stats: --out must remain inside project")
@@ -501,7 +501,7 @@ type specInsights struct {
 func collectSpecInsights(root string) specInsights {
 	result := specInsights{}
 	var leadTotal float64
-	base := filepath.Join(root, ".pose", "specs")
+	base := posepkg.InstancePath(root, "specs")
 	_ = filepath.WalkDir(base, func(path string, e os.DirEntry, err error) error {
 		if err != nil || e.IsDir() || e.Name() != "spec.md" {
 			return nil

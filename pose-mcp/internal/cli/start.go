@@ -257,7 +257,7 @@ func (a *startAttempt) observe(phase string) error {
 }
 
 func startRecordFile(store posemodel.Store, slug string) string {
-	return filepath.Join(store.Root, ".pose", "starts", slug+".json")
+	return filepath.Join(posemodel.InstancePath(store.Root, "starts"), slug+".json")
 }
 
 // startApplyFailure is the result of an apply that returned an error. The

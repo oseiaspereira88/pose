@@ -1148,7 +1148,7 @@ func sourceRedirectPath(root, slug string) string {
 	if !filepath.IsLocal(slug) {
 		return ""
 	}
-	return filepath.Join(root, ".pose", "transfers", "redirects", slug+".json")
+	return filepath.Join(InstancePath(root, "transfers/redirects"), slug+".json")
 }
 
 func sourceRedirectPathExists(root, slug string) bool {
@@ -1157,7 +1157,7 @@ func sourceRedirectPathExists(root, slug string) bool {
 }
 
 func transferOperationDir(root, operationID string) string {
-	return filepath.Join(root, ".pose", "transfers", operationID)
+	return filepath.Join(InstancePath(root, "transfers"), operationID)
 }
 
 func transferPlanFile(root, operationID string) string {
@@ -1180,7 +1180,7 @@ type transferListingEntry struct {
 }
 
 func listTransfers(files Files, root string) transferListing {
-	transfersDir := filepath.Join(root, ".pose", "transfers")
+	transfersDir := InstancePath(root, "transfers")
 	info, err := files.Lstat(transfersDir)
 	if os.IsNotExist(err) {
 		return transferListing{}
@@ -1861,7 +1861,7 @@ func validateTransferReferenceInventory(projects map[string]Store, plan SpecTran
 }
 
 func ensureTransferOperationDir(root, operationID string) error {
-	base := filepath.Join(root, ".pose", "transfers")
+	base := InstancePath(root, "transfers")
 	info, err := os.Lstat(base)
 	if err != nil || !info.IsDir() || info.Mode()&os.ModeSymlink != 0 || !artifactPathWithin(NativeFiles(), root, base) {
 		return specTransferError("path-escape")

@@ -67,7 +67,7 @@ func (s Store) InventoryLegacy() (LegacyInventory, error) {
 	blocked := 0
 	amendmentsFlat := 0
 	for _, sp := range specs {
-		rel, _ := filepath.Rel(filepath.Join(s.Root, ".pose", "specs"), sp.Path)
+		rel, _ := filepath.Rel(InstancePath(s.Root, "specs"), sp.Path)
 		rel = filepath.ToSlash(rel)
 		switch {
 		case !strings.Contains(rel, "/"):
@@ -93,7 +93,7 @@ func (s Store) InventoryLegacy() (LegacyInventory, error) {
 	add("flat-spec-amendment-journals", amendmentsFlat, LegacyNone, "current representation")
 
 	// Review policy: legacy adoption keys and unknown keys.
-	raw, err := os.ReadFile(filepath.Join(s.Root, ".pose", "policy", "review.json"))
+	raw, err := os.ReadFile(InstancePath(s.Root, "policy/review.json"))
 	if err == nil {
 		legacyKeys := 0
 		for _, contract := range reviewContracts {
@@ -173,7 +173,7 @@ func (s Store) InventoryLegacy() (LegacyInventory, error) {
 
 	// Interrupted transfers.
 	interrupted := 0
-	if entries, err := os.ReadDir(filepath.Join(s.Root, ".pose", "transfers")); err == nil {
+	if entries, err := os.ReadDir(InstancePath(s.Root, "transfers")); err == nil {
 		for _, entry := range entries {
 			if !entry.IsDir() || !specTransferIDRE.MatchString(entry.Name()) {
 				continue

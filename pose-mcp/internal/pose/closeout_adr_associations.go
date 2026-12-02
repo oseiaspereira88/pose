@@ -33,7 +33,7 @@ const (
 	closeoutADRSizeLimit      = 1 << 20
 )
 
-func (s Store) adrDir() string { return filepath.Join(s.Root, ".pose", "adr") }
+func (s Store) adrDir() string { return InstancePath(s.Root, "adr") }
 
 // markdownLinkDestinations lists the local link destinations of a Markdown
 // body as CommonMark reads them (ADR

@@ -46,7 +46,7 @@ const (
 func (s Store) CurrentAssessmentBinding(relPath string) (AssessmentBinding, bool) {
 	clean := filepath.ToSlash(filepath.Clean(relPath))
 	binding := AssessmentBinding{EngineVersion: EngineVersion, MatrixDigest: "absent"}
-	if raw, err := s.fsys().ReadFile(filepath.Join(s.Root, ".pose", "indexes", "validation-matrix.json")); err == nil {
+	if raw, err := s.fsys().ReadFile(InstancePath(s.Root, "indexes/validation-matrix.json")); err == nil {
 		binding.MatrixDigest = digestBytes(raw)
 	} else if err != nil && !os.IsNotExist(err) {
 		markGovernanceReadUnknownForProject(s.fsys(), s.Root, s.FederatedProjectID, "assessments", "validation matrix could not be read: "+err.Error())

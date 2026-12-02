@@ -94,7 +94,7 @@ type ProjectState struct {
 	Path           string `json:"path"`
 }
 
-func (s Store) stateDir() string { return filepath.Join(s.Root, ".pose", "state") }
+func (s Store) stateDir() string { return InstancePath(s.Root, "state") }
 
 // StatePath is the artifact path for a root.
 func (s Store) StatePath() string { return filepath.Join(s.stateDir(), "project-state.md") }
@@ -104,7 +104,7 @@ func (s Store) StateHistoryPath() string { return filepath.Join(s.stateDir(), "h
 
 // StatePolicyPath is the staleness policy file for a root.
 func (s Store) StatePolicyPath() string {
-	return filepath.Join(s.Root, ".pose", "policy", "state.json")
+	return InstancePath(s.Root, "policy/state.json")
 }
 
 // HasProjectState reports whether the opt-in artifact exists — projects

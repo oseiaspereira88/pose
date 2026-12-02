@@ -486,7 +486,7 @@ func acquireGovernanceRootLocks(roots []governanceGuardRoot, operation string) (
 			cleanup()
 			return nil, governanceGuardError(ErrGovernanceWriteGuardUnavailable, operation, root.label, err)
 		}
-		transfersDir := filepath.Join(root.path, ".pose", "transfers")
+		transfersDir := InstancePath(root.path, "transfers")
 		if err := ensureGovernanceLockDirectory(root, transfersDir); err != nil {
 			cleanup()
 			return nil, governanceGuardError(ErrGovernanceWriteGuardUnavailable, operation, root.label, err)

@@ -82,13 +82,13 @@ func seedAbsentInstanceConfigIn(files posemodel.Files, dist fs.FS, target string
 
 func seedAbsentInstanceConfigGuardedIn(files posemodel.Files, dist fs.FS, target string, log func(english, portuguese string, a ...any)) bool {
 	idxEntries, _ := fs.ReadDir(dist, ".pose/indexes")
-	_ = files.MkdirAll(filepath.Join(target, ".pose", "indexes"), 0o755)
+	_ = files.MkdirAll(posemodel.InstancePath(target, "indexes"), 0o755)
 	seededComputedIndex := false
 	for _, e := range idxEntries {
 		if e.IsDir() || !strings.HasSuffix(e.Name(), ".json") {
 			continue
 		}
-		dst := filepath.Join(target, ".pose", "indexes", e.Name())
+		dst := filepath.Join(posemodel.InstancePath(target, "indexes"), e.Name())
 		if _, err := files.Stat(dst); err == nil {
 			continue
 		}
@@ -180,7 +180,7 @@ func seedAbsentInstanceConfig(dist fs.FS, target string, log func(english, portu
 // hand-authored or seeded by an earlier install) untouched. Safe to call on
 // every install/update: additive only, per-entry, never destructive.
 func seedModuleMetadataFromDiscoveryIn(files posemodel.Files, target string, log func(english, portuguese string, a ...any)) {
-	path := filepath.Join(target, ".pose", "indexes", "module-metadata.json")
+	path := posemodel.InstancePath(target, "indexes/module-metadata.json")
 	raw, err := files.ReadFile(path)
 	if err != nil {
 		return // no module-metadata.json to merge into (e.g. --skip-mcp-only fixtures)
@@ -532,7 +532,7 @@ func seedModuleMetadataFromDiscovery(target string, log func(english, portuguese
 // that is true: the engine cannot know when a project adopted the contract, but
 // it can know when it first put the policy there.
 func stampChangelogAdoptionIn(files posemodel.Files, target string, now time.Time, log func(english, portuguese string, a ...any)) {
-	path := filepath.Join(target, ".pose", "policy", "changelog.json")
+	path := posemodel.InstancePath(target, "policy/changelog.json")
 	raw, err := files.ReadFile(path)
 	if err != nil {
 		return
@@ -582,7 +582,7 @@ func stampChangelogAdoption(target string, now time.Time, log func(english, port
 // is additive — a date the instance already recorded, in the map or in the
 // legacy field, is never touched, and neither is one deliberately cleared.
 func stampContractAdoptionIn(files posemodel.Files, target string, now time.Time, log func(english, portuguese string, a ...any)) {
-	policyPath := filepath.Join(target, ".pose", "policy", "review.json")
+	policyPath := posemodel.InstancePath(target, "policy/review.json")
 	raw, err := files.ReadFile(policyPath)
 	if err != nil {
 		return
@@ -696,7 +696,7 @@ func migrateInstanceReviewPolicyIn(files posemodel.Files, dist fs.FS, target str
 }
 
 func migrateInstanceReviewPolicyGuardedIn(files posemodel.Files, dist fs.FS, target string, log func(english, portuguese string, a ...any)) {
-	policyPath := filepath.Join(target, ".pose", "policy", "review.json")
+	policyPath := posemodel.InstancePath(target, "policy/review.json")
 	if raw, err := files.ReadFile(policyPath); err == nil {
 		var p map[string]any
 		if err := json.Unmarshal(raw, &p); err != nil {
@@ -764,12 +764,12 @@ func migrateInstanceReviewPolicyGuardedIn(files posemodel.Files, dist fs.FS, tar
 	}
 
 	// Upgrade review-profiles in target if they are schema v1
-	profEntries, _ := files.ReadDir(filepath.Join(target, ".pose", "review-profiles"))
+	profEntries, _ := files.ReadDir(posemodel.InstancePath(target, "review-profiles"))
 	for _, e := range profEntries {
 		if e.IsDir() || !strings.HasSuffix(e.Name(), ".json") {
 			continue
 		}
-		profPath := filepath.Join(target, ".pose", "review-profiles", e.Name())
+		profPath := filepath.Join(posemodel.InstancePath(target, "review-profiles"), e.Name())
 		if raw, err := files.ReadFile(profPath); err == nil {
 			var prof map[string]any
 			if err := json.Unmarshal(raw, &prof); err != nil {
@@ -875,7 +875,7 @@ func migrateDelegationPolicyGuardedIn(files posemodel.Files, target string, log 
 	if !ok {
 		return
 	}
-	legacy := filepath.Join(target, ".pose", "policy", "reviewers.json")
+	legacy := posemodel.InstancePath(target, "policy/reviewers.json")
 	raw, err := files.ReadFile(legacy)
 	if err != nil {
 		updatePhaseFailure(files, log, "delegation policy migration", err)
@@ -892,7 +892,7 @@ func migrateDelegationPolicyGuardedIn(files posemodel.Files, target string, log 
 		updatePhaseFailure(files, log, "delegation policy migration", err)
 		return
 	}
-	dst := filepath.Join(target, ".pose", "policy", "delegation.json")
+	dst := posemodel.InstancePath(target, "policy/delegation.json")
 	if err := files.WriteFile(dst, out, 0o644); err != nil {
 		updatePhaseFailure(files, log, "delegation policy migration", err)
 		return

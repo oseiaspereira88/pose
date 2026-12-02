@@ -54,7 +54,7 @@ func LoadArchivedFragments(root string) []ArchivedFragment {
 }
 
 func LoadArchivedFragmentsIn(files Files, root string) []ArchivedFragment {
-	entries, err := files.ReadDir(filepath.Join(root, ".pose", "releases"))
+	entries, err := files.ReadDir(InstancePath(root, "releases"))
 	if err != nil {
 		return nil
 	}

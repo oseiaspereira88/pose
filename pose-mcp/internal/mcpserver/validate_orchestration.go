@@ -27,7 +27,6 @@ import (
 	"fmt"
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
 	"os"
-	"path/filepath"
 	"strings"
 	"sync"
 	"time"
@@ -145,7 +144,7 @@ func (o *orchestrator) nextID() string {
 var errValidationRequestNotFound = fmt.Errorf("validation request not found")
 
 func (o *orchestrator) request(root, projectID, stackFilter, moduleFilter, changedFrom, changedTo string) (*validationRequest, error) {
-	matrixPath := filepath.Join(root, ".pose", "indexes", "validation-matrix.json")
+	matrixPath := posemodel.InstancePath(root, "indexes/validation-matrix.json")
 	matrixBytes, err := os.ReadFile(matrixPath)
 	if err != nil {
 		return nil, fmt.Errorf("validation matrix not found at %s", matrixPath)

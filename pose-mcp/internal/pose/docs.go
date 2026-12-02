@@ -71,7 +71,7 @@ type DocsManifest struct {
 	Path       string            `json:"-"`
 }
 
-func (s Store) DocsManifestPath() string { return filepath.Join(s.Root, ".pose", "docs.json") }
+func (s Store) DocsManifestPath() string { return InstancePath(s.Root, "docs.json") }
 
 func (s Store) HasDocsManifest() bool {
 	_, err := s.fsys().Stat(s.DocsManifestPath())

@@ -40,7 +40,7 @@ type docsReviewPolicy struct {
 
 func loadDocsReviewPolicy(root string) docsReviewPolicy {
 	policy := docsReviewPolicy{MinHits: 1, Level: "direct", DefaultOwner: "unowned", ReviewDays: 14}
-	raw, err := os.ReadFile(filepath.Join(root, ".pose", "policy", "docs.json"))
+	raw, err := os.ReadFile(pose.InstancePath(root, "policy/docs.json"))
 	if err != nil {
 		return policy
 	}

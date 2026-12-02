@@ -30,8 +30,8 @@ func ValidateName(name string) error {
 	return nil
 }
 
-func (s Store) workflowsDir() string { return filepath.Join(s.Root, ".pose", "workflows") }
-func (s Store) rulesDir() string     { return filepath.Join(s.Root, ".pose", "rules") }
+func (s Store) workflowsDir() string { return InstancePath(s.Root, "workflows") }
+func (s Store) rulesDir() string     { return InstancePath(s.Root, "rules") }
 func (s Store) skillsDir() string    { return filepath.Join(s.Root, ".agents", "skills") }
 
 // GetWorkflow returns one workflow (.pose/workflows/<name>.md), body included.

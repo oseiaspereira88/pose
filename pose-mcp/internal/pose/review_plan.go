@@ -383,7 +383,7 @@ func (s Store) ReviewPlan(ref string) (ReviewPlan, error) {
 	plan.Warnings = s.annotateReviewToolProducerCoverage(plan.Tools, plan.Warnings)
 	for _, c := range plan.Criteria {
 		for _, rule := range c.Rules {
-			path := filepath.Join(s.Root, ".pose", "rules", rule+".md")
+			path := filepath.Join(InstancePath(s.Root, "rules"), rule+".md")
 			if _, statErr := s.fsys().Stat(path); statErr != nil {
 				plan.Warnings = append(plan.Warnings, fmt.Sprintf("uninstalled review rule %q for criterion %s (install via extension)", rule, c.ID))
 			}
@@ -636,7 +636,7 @@ func (s Store) loadReviewRepoEntries() ([]reviewRepoEntry, error) {
 	}
 
 	// 2. Load from .pose/indexes/module-metadata.json if present
-	if raw, err := s.fsys().ReadFile(filepath.Join(s.Root, ".pose", "indexes", "module-metadata.json")); err == nil {
+	if raw, err := s.fsys().ReadFile(InstancePath(s.Root, "indexes/module-metadata.json")); err == nil {
 		var meta struct {
 			Modules map[string]struct {
 				Domain            string `json:"domain"`
@@ -668,7 +668,7 @@ func (s Store) loadReviewRepoEntries() ([]reviewRepoEntry, error) {
 	}
 
 	// 3. Load from .pose/state/components/*.json if present
-	if compFiles, err := GlobIn(s.fsys(), filepath.Join(s.Root, ".pose", "state", "components", "*.json")); err == nil {
+	if compFiles, err := GlobIn(s.fsys(), InstancePath(s.Root, "state/components/*.json")); err == nil {
 		for _, compFile := range compFiles {
 			if raw, err := s.fsys().ReadFile(compFile); err == nil {
 				var comp struct {
@@ -1213,7 +1213,7 @@ func (s Store) annotateReviewToolProducerCoverage(tools []ReviewPlanTool, warnin
 // componentDeclaresNoChecks answers only for the explicit declaration. Anything
 // it cannot read is false, because the conservative answer is to keep asking.
 func (s Store) componentDeclaresNoChecks(component string) bool {
-	raw, err := s.fsys().ReadFile(filepath.Join(s.Root, ".pose", "indexes", "validation-matrix.json"))
+	raw, err := s.fsys().ReadFile(InstancePath(s.Root, "indexes/validation-matrix.json"))
 	if err != nil {
 		return false
 	}

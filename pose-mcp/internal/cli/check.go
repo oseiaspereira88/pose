@@ -308,7 +308,7 @@ func (checker *nativeChecker) checkArtifactContracts() {
 }
 
 func (checker *nativeChecker) checkReviewCloseout() {
-	policyPath := filepath.Join(checker.root, ".pose", "policy", "review.json")
+	policyPath := pose.InstancePath(checker.root, "policy/review.json")
 	store := pose.Store{Root: checker.root, FS: checker.fsys()}
 	var findings []string
 	// The cache is written after the coordinator's final audit: writing it
@@ -350,7 +350,7 @@ func (checker *nativeChecker) checkReviewCloseout() {
 			}
 			refs = append(refs, "spec:"+slug)
 		}
-		roadmapPaths, err := pose.GlobIn(files, filepath.Join(checker.root, ".pose", "roadmaps", "*.md"))
+		roadmapPaths, err := pose.GlobIn(files, pose.InstancePath(checker.root, "roadmaps/*.md"))
 		if err != nil {
 			return fmt.Errorf("cannot enumerate roadmaps: %w", err)
 		}
@@ -439,7 +439,7 @@ func (checker *nativeChecker) checkRequiredStructure() {
 }
 
 func (checker *nativeChecker) checkSchemaVersion() {
-	path := filepath.Join(checker.root, ".pose", "schema-version")
+	path := pose.InstancePath(checker.root, "schema-version")
 	content, err := checker.fsys().ReadFile(path)
 	if err != nil {
 		checker.failOrWarn(checker.message("schema: instance has no .pose/schema-version — run 'pose update'", "schema: instância sem .pose/schema-version — rode 'pose update'"))
@@ -558,7 +558,7 @@ func (checker *nativeChecker) checkIndexGeneration() {
 }
 
 func (checker *nativeChecker) checkValidationMatrix() {
-	path := filepath.Join(checker.root, ".pose", "indexes", "validation-matrix.json")
+	path := pose.InstancePath(checker.root, "indexes/validation-matrix.json")
 	raw, err := checker.fsys().ReadFile(path)
 	if err != nil {
 		return
@@ -701,7 +701,7 @@ func (checker *nativeChecker) validateMatrixCheck(prefix string, check validatio
 }
 
 func (checker *nativeChecker) checkTaskMap() {
-	path := filepath.Join(checker.root, ".pose", "indexes", "task-map.json")
+	path := pose.InstancePath(checker.root, "indexes/task-map.json")
 	raw, err := checker.fsys().ReadFile(path)
 	if err != nil {
 		return
@@ -938,7 +938,7 @@ func (checker *nativeChecker) checkFederatedRoadmapRef(roadmap, milestone, ref s
 }
 
 func (checker *nativeChecker) checkRoadmaps(specs map[string]checkSpec) {
-	paths, _ := pose.GlobIn(checker.fsys(), filepath.Join(checker.root, ".pose", "roadmaps", "*.md"))
+	paths, _ := pose.GlobIn(checker.fsys(), pose.InstancePath(checker.root, "roadmaps/*.md"))
 	roadmaps := map[string]checkRoadmap{}
 	for _, path := range paths {
 		if strings.EqualFold(filepath.Base(path), "README.md") {
@@ -1067,7 +1067,7 @@ func graphHasCycle(edges map[string][]string) bool {
 }
 
 func (checker *nativeChecker) checkChangelogs() {
-	paths, _ := pose.GlobIn(checker.fsys(), filepath.Join(checker.root, ".pose", "changelogs", "unreleased", "*.md"))
+	paths, _ := pose.GlobIn(checker.fsys(), pose.InstancePath(checker.root, "changelogs/unreleased/*.md"))
 	// The third copy of this list used to live here. It is one setting in one
 	// file now (spec pose-changelog-and-dor-policy-types).
 	changelogPolicy := pose.LoadChangelogPolicyIn(checker.fsys(), checker.root)
@@ -1094,7 +1094,7 @@ func (checker *nativeChecker) checkChangelogs() {
 			checker.failOrWarn(fmt.Sprintf(checker.message("changelog: fragment %s has an empty body", "changelog: fragment %s tem corpo vazio"), filepath.Base(path)))
 		}
 	}
-	released, _ := pose.GlobIn(checker.fsys(), filepath.Join(checker.root, ".pose", "changelogs", "*.md"))
+	released, _ := pose.GlobIn(checker.fsys(), pose.InstancePath(checker.root, "changelogs/*.md"))
 	for _, path := range released {
 		raw, err := checker.fsys().ReadFile(path)
 		if err != nil {
@@ -1113,10 +1113,10 @@ func (checker *nativeChecker) checkChangelogs() {
 			}
 		}
 	}
-	policyPath := filepath.Join(checker.root, ".pose", "policy", "changelog.json")
+	policyPath := pose.InstancePath(checker.root, "policy/changelog.json")
 	policyRaw, err := checker.fsys().ReadFile(policyPath)
 	if err != nil {
-		if _, releaseErr := checker.fsys().Stat(filepath.Join(checker.root, ".pose", "release-policy.json")); releaseErr == nil {
+		if _, releaseErr := checker.fsys().Stat(pose.InstancePath(checker.root, "release-policy.json")); releaseErr == nil {
 			checker.failOrWarn("changelog: adopted repository is missing .pose/policy/changelog.json")
 		}
 		return
@@ -1444,9 +1444,9 @@ func (checker *nativeChecker) checkDocs() {
 
 func findSpecFilesIn(files pose.Files, root string) []string {
 	var results []string
-	matches1, _ := pose.GlobIn(files, filepath.Join(root, ".pose", "specs", "*", "spec.md"))
+	matches1, _ := pose.GlobIn(files, pose.InstancePath(root, "specs/*/spec.md"))
 	results = append(results, matches1...)
-	matches2, _ := pose.GlobIn(files, filepath.Join(root, ".pose", "specs", "*.md"))
+	matches2, _ := pose.GlobIn(files, pose.InstancePath(root, "specs/*.md"))
 	for _, m := range matches2 {
 		base := filepath.Base(m)
 		if !strings.EqualFold(base, "README.md") {

@@ -112,7 +112,7 @@ func reviewDestinationFor(purpose string) string {
 func (s Store) delegatedReviewPolicyDigest() string {
 	var material []byte
 	for _, name := range []string{"review.json", "reviewers.json", "delegation.json"} {
-		raw, err := os.ReadFile(filepath.Join(s.Root, ".pose", "policy", name))
+		raw, err := os.ReadFile(filepath.Join(InstancePath(s.Root, "policy"), name))
 		if err != nil && !os.IsNotExist(err) {
 			return ""
 		}

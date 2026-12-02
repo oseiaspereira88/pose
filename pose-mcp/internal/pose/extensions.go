@@ -10,7 +10,6 @@ package pose
 import (
 	"encoding/json"
 	"os"
-	"path/filepath"
 )
 
 // ExtensionInfo is the read-only projection of one installed extension.
@@ -27,7 +26,7 @@ type ExtensionInfo struct {
 // ListExtensions reads .pose/indexes/extensions.lock.json. A missing lock
 // file means no extensions are installed (empty slice, not an error).
 func (s Store) ListExtensions() ([]ExtensionInfo, error) {
-	raw, err := os.ReadFile(filepath.Join(s.Root, ".pose", "indexes", "extensions.lock.json"))
+	raw, err := os.ReadFile(InstancePath(s.Root, "indexes/extensions.lock.json"))
 	if err != nil {
 		if os.IsNotExist(err) {
 			return []ExtensionInfo{}, nil
