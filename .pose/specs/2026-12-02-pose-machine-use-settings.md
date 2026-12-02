@@ -81,4 +81,15 @@ Testes da configuração, da escolha de jobs do validate e dos workers do check.
 ## 7. Final Report
 
 ### Delivered scope
-Rascunho: nada entregue ainda.
+`machine.jobs` (`auto`, `all` ou um número) dimensiona o `pose validate` e limita os workers do `pose check`; o validate diz de onde veio o paralelismo.
+
+### Files and modules changed
+`pose-mcp` (settings, validate, check) e a referência da CLI no site.
+
+### Validation executed
+Testes de `internal/pose` e `internal/cli`. Revisão e fechamento aguardam o lote.
+
+### Residual risks
+`all` pode sobrecarregar uma máquina onde cada check já usa todos os núcleos; o limite de memória por check é heurístico.
+
+### Follow-ups
