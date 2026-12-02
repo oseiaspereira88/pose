@@ -1,0 +1,191 @@
+package cli
+
+import (
+	"bytes"
+	"fmt"
+	"io"
+	"regexp"
+
+	posemodel "github.com/harne8/pose-mcp/internal/pose"
+)
+
+// The index reads every commit carrying a POSE-Spec trailer twice: its
+// name-status for the observed paths and its patch for the change set's
+// digest. Read one at a time that was two Git processes per commit, about
+// 16,000 on pose-dist. These read a chunk of commits per process and give each
+// commit exactly the bytes its own read gives; a chunk whose output does not
+// split cleanly is left to the per-commit reads (spec
+// pose-index-batches-trailer-commit-reads).
+
+const (
+	batchedReadChunk    = 128
+	batchedReadMaxBytes = 64 * 1024 * 1024
+	// batchedCommitMarker cannot occur in a patch or a name-status list: Git
+	// prints a file holding NUL as a binary patch, and paths hold no NUL.
+	batchedCommitMarker = "\x00POSE-COMMIT "
+)
+
+var batchedPatchMarker = regexp.MustCompile("\x00POSE-COMMIT ([0-9a-f]{40}|[0-9a-f]{64})\x00")
+
+type batchedGitOutput func(limit int, args ...string) ([]byte, error)
+
+func batchedGitOutputFor(files posemodel.Files, root string) batchedGitOutput {
+	return func(limit int, args ...string) ([]byte, error) {
+		if files == nil {
+			return gitOutputBounded(root, limit, args...)
+		}
+		return gitOutputBoundedIn(files, root, limit, args...)
+	}
+}
+
+func batchedChunks(shas []string) [][]string {
+	chunks := [][]string{}
+	for start := 0; start < len(shas); start += batchedReadChunk {
+		end := start + batchedReadChunk
+		if end > len(shas) {
+			end = len(shas)
+		}
+		chunks = append(chunks, shas[start:end])
+	}
+	return chunks
+}
+
+// batchedGitStream streams a read into a sink; the governance read view
+// keeps a streamed read's digest, not its bytes, so patches go through it
+// rather than through a capture, whose bytes count against the view's budget.
+type batchedGitStream func(limit int, sink io.Writer, args ...string) error
+
+// batchedCommitPatches returns, for each commit it could read in a chunk, the
+// bytes `git show --binary --no-ext-diff --format= <sha> --` prints. A commit
+// missing from the result is read on its own by the caller.
+func batchedCommitPatches(stream batchedGitStream, shas []string) map[string][]byte {
+	patches := map[string][]byte{}
+	for _, chunk := range batchedChunks(uniqueStrings(shas)) {
+		args := append([]string{"show", "--binary", "--no-ext-diff", "--format=%x00POSE-COMMIT %H%x00"}, chunk...)
+		var buf bytes.Buffer
+		if err := stream(batchedReadMaxBytes, &buf, append(args, "--")...); err != nil {
+			continue
+		}
+		split, err := splitBatchedPatches(buf.Bytes(), chunk)
+		if err != nil {
+			continue
+		}
+		for sha, patch := range split {
+			patches[sha] = patch
+		}
+	}
+	return patches
+}
+
+// splitBatchedPatches splits a batched show, refusing anything but the
+// requested commits in the requested order, each after the blank line Git
+// prints between a commit's format and its patch.
+func splitBatchedPatches(raw []byte, chunk []string) (map[string][]byte, error) {
+	marks := batchedPatchMarker.FindAllSubmatchIndex(raw, -1)
+	if len(marks) != len(chunk) || (len(marks) > 0 && marks[0][0] != 0) {
+		return nil, fmt.Errorf("batched show: %d commit(s) for %d", len(marks), len(chunk))
+	}
+	out := map[string][]byte{}
+	for i, mark := range marks {
+		sha := string(raw[mark[2]:mark[3]])
+		if sha != chunk[i] {
+			return nil, fmt.Errorf("batched show: commit %d is %s, want %s", i, sha, chunk[i])
+		}
+		end := len(raw)
+		if i+1 < len(marks) {
+			end = marks[i+1][0]
+		}
+		body := raw[mark[1]:end]
+		if !bytes.HasPrefix(body, []byte("\n\n")) {
+			return nil, fmt.Errorf("batched show: commit %s lacks the separator", sha)
+		}
+		out[sha] = append([]byte(nil), body[2:]...)
+	}
+	return out, nil
+}
+
+// batchedCommitNameStatus returns, for each commit it could read in a chunk,
+// the bytes `git diff-tree --root --no-commit-id --name-status -z -M -r <sha>
+// --` prints.
+func batchedCommitNameStatus(output batchedGitOutput, shas []string) map[string][]byte {
+	lists := map[string][]byte{}
+	for _, chunk := range batchedChunks(uniqueStrings(shas)) {
+		args := append([]string{"log", "--no-walk=unsorted", "--format=POSE-COMMIT %H", "--name-status", "-z", "-M"}, chunk...)
+		raw, err := output(batchedReadMaxBytes, append(args, "--")...)
+		if err != nil {
+			continue
+		}
+		split, err := splitBatchedNameStatus(raw, chunk)
+		if err != nil {
+			continue
+		}
+		for sha, list := range split {
+			lists[sha] = list
+		}
+	}
+	return lists
+}
+
+var batchedNameStatusHeader = regexp.MustCompile(`^\n?POSE-COMMIT ([0-9a-f]{40}|[0-9a-f]{64})$`)
+var batchedNameStatusToken = regexp.MustCompile(`^[ACDMRTUX][0-9]*$`)
+
+// splitBatchedNameStatus rebuilds each commit's NUL-separated list from a
+// batched log, refusing anything but the requested commits in order and any
+// token that is not a status followed by its path(s).
+func splitBatchedNameStatus(raw []byte, chunk []string) (map[string][]byte, error) {
+	tokens := bytes.Split(raw, []byte{0})
+	out := map[string][]byte{}
+	cur, seen := "", 0
+	for i := 0; i < len(tokens); {
+		token := tokens[i]
+		if m := batchedNameStatusHeader.FindSubmatch(token); m != nil {
+			if seen >= len(chunk) || string(m[1]) != chunk[seen] {
+				return nil, fmt.Errorf("batched name-status: unexpected commit %s", m[1])
+			}
+			cur = chunk[seen]
+			seen++
+			out[cur] = []byte{}
+			i++
+			continue
+		}
+		if len(token) == 0 || (len(token) == 1 && token[0] == '\n') {
+			i++
+			continue
+		}
+		status := bytes.TrimPrefix(token, []byte("\n"))
+		if cur == "" || !batchedNameStatusToken.Match(status) {
+			return nil, fmt.Errorf("batched name-status: unexpected token %q", token)
+		}
+		paths := 1
+		if status[0] == 'R' || status[0] == 'C' {
+			paths = 2
+		}
+		if i+paths >= len(tokens) {
+			return nil, fmt.Errorf("batched name-status: truncated entry")
+		}
+		entry := append([]byte{}, status...)
+		entry = append(entry, 0)
+		for p := 1; p <= paths; p++ {
+			entry = append(entry, tokens[i+p]...)
+			entry = append(entry, 0)
+		}
+		out[cur] = append(out[cur], entry...)
+		i += 1 + paths
+	}
+	if seen != len(chunk) {
+		return nil, fmt.Errorf("batched name-status: %d commit(s) for %d", seen, len(chunk))
+	}
+	return out, nil
+}
+
+func uniqueStrings(in []string) []string {
+	seen := map[string]bool{}
+	out := []string{}
+	for _, s := range in {
+		if !seen[s] {
+			seen[s] = true
+			out = append(out, s)
+		}
+	}
+	return out
+}

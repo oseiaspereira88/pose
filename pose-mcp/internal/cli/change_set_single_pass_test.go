@@ -45,7 +45,9 @@ func TestAStreamedSinglePassKeepsEverySpecsDigest(t *testing.T) {
 	t.Setenv("PATH", shim+string(os.PathListSeparator)+os.Getenv("PATH"))
 	digests, failed := trailerPatchDigests(posemodel.NativeFiles(), repo.root, order, map[string]bool{"alpha": true, "beta": true, "gamma": true})
 	shows, _ := os.ReadFile(count)
-	if len(failed) != 0 || len(shows) != 4 {
+	// One batched read gives the four distinct attributed commits outside the
+	// repeated spec (spec pose-index-batches-trailer-commit-reads).
+	if len(failed) != 0 || len(shows) != 1 {
 		t.Fatalf("failed=%v; %d patch reads for 4 distinct attributed commits outside the repeated spec", failed, len(shows))
 	}
 	if _, ok := digests["gamma"]; ok {

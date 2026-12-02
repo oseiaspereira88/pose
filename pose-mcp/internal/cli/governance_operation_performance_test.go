@@ -69,7 +69,9 @@ func TestGovernanceOperationPerformanceCapturesTrailersOnce(t *testing.T) {
 			// The one commit every spec shares is read for its patch once, not
 			// once per spec (spec pose-index-streams-each-commit-once): N-1
 			// fewer launches than before.
-			wantCalls := map[int]int{1: 13, 3: 25, 6: 43}[count]
+			// The trailer commits' patches and name-status lists are read in
+			// batches (spec pose-index-batches-trailer-commit-reads).
+			wantCalls := map[int]int{1: 13, 3: 23, 6: 38}[count]
 			if calls != wantCalls {
 				t.Fatalf("Git subprocesses=%d want%d", calls, wantCalls)
 			}

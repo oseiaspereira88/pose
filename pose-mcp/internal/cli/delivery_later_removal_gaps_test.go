@@ -13,6 +13,8 @@ import (
 
 // failingGit puts a git on PATH that fails a command naming commit and verb
 // with a recognisable cause, and runs the real git otherwise.
+// failingGit fails every Git call naming commit with a verb that matches the
+// shell pattern verb ("diff-tree|log" names two).
 func failingGit(t *testing.T, verb, commit string) {
 	t.Helper()
 	real, err := exec.LookPath("git")
@@ -20,7 +22,7 @@ func failingGit(t *testing.T, verb, commit string) {
 		t.Fatal(err)
 	}
 	dir := t.TempDir()
-	script := "#!/bin/sh\nverb=no\nhit=no\nfor a in \"$@\"; do\n  [ \"$a\" = '" + verb + "' ] && verb=yes\n  [ \"$a\" = '" + commit + "' ] && hit=yes\ndone\nif [ $verb = yes ] && [ $hit = yes ]; then\n  printf '%s\\n' 'synthetic-history-failure' >&2\n  exit 128\nfi\nexec '" + real + "' \"$@\"\n"
+	script := "#!/bin/sh\nverb=no\nhit=no\nfor a in \"$@\"; do\n  case \"$a\" in " + verb + ") verb=yes;; esac\n  [ \"$a\" = '" + commit + "' ] && hit=yes\ndone\nif [ $verb = yes ] && [ $hit = yes ]; then\n  printf '%s\\n' 'synthetic-history-failure' >&2\n  exit 128\nfi\nexec '" + real + "' \"$@\"\n"
 	if err := os.WriteFile(filepath.Join(dir, "git"), []byte(script), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -104,7 +106,10 @@ func TestLaterRemovalReviewRoundTwo(t *testing.T) {
 		}
 		root := laterRemovalFixture(t)
 		gamma := artifactGit(t, root, "log", "--format=%H", "-n", "1", "--grep", "^POSE-Spec: gamma$")
-		failingGit(t, "diff-tree", gamma)
+		// The index reads name-status lists in batched logs first (spec
+		// pose-index-batches-trailer-commit-reads): a history that cannot be
+		// read fails that read too, and the per-commit read after it.
+		failingGit(t, "diff-tree|log", gamma)
 		if _, err := gitOutputBoundedIn(posemodel.NativeFiles(), root, 4096, "diff-tree", "--root", "--no-commit-id", "--name-status", "-z", "-M", "-r", gamma, "--"); !errors.Is(err, posemodel.ErrGitUnknown) || !strings.Contains(err.Error(), "synthetic-history-failure") {
 			t.Fatalf("failed history must retain typed unknown and its forensic cause: %v", err)
 		}

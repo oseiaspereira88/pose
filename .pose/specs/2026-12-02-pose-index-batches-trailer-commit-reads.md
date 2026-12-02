@@ -1,6 +1,6 @@
 ---
 slug: pose-index-batches-trailer-commit-reads
-status: draft
+status: in-progress
 created_at: 2026-12-02
 completed_at:
 supersedes:
@@ -9,6 +9,8 @@ remediates:
 priority: 3
 components: pose-mcp
 task_type: feature
+surface: standard
+delivers: capability:index-batches-trailer-commit-reads
 ---
 
 # Spec: O `pose index` agrupa as leituras dos commits com trailer
@@ -25,7 +27,7 @@ O `pose index` leva de 4 a 6 min por rodada e essas leituras são o maior custo 
 
 ### Constraints
 
-Rascunho escrito em 2026-12-02 a partir de `pose-check-spawns-fewer-git-processes`, na sequência do modo de gates adiados; a spec é completada (artefatos, alvos de entrega, tarefas, validação) antes do start.
+Cada leitura agrupada só é usada quando se divide exatamente nos commits pedidos, na ordem pedida; qualquer outra coisa volta à leitura individual. Os patches passam pela leitura transmitida da visão de governança (que guarda o digest, não os bytes), porque uma captura agrupada estoura o orçamento da visão. Implementada no modo de gates adiados.
 
 ### Non-goals
 
@@ -33,27 +35,60 @@ O que não está nos requisitos abaixo.
 
 ## 2. Requirements
 
-- R1: Uma leitura agrupada (por exemplo um único `git log --raw`/`--binary` sobre o intervalo) produz, para cada commit com trailer, os mesmos caminhos e conteúdos que as leituras individuais, provado por teste de equivalência com merges, renomeações e binários.
+- R1: Uma leitura agrupada (`git show --binary` com vários commits para os patches, `git log --no-walk=unsorted --name-status` para os caminhos) produz, para cada commit com trailer, os mesmos caminhos e conteúdos que as leituras individuais, provado por teste de equivalência com merges, renomeações e binários.
 - R2: A geração publicada pelo `pose index` é byte a byte igual à de antes.
 - R3: A medição no pose-dist mostra o tempo antes e depois.
 
 ## 3. Technical Plan
 
-Os artefatos e os alvos de entrega são fixados antes do start.
+### Artifacts
+- created: pose-mcp/internal/cli/index_batched_reads.go
+- created: pose-mcp/internal/cli/index_batched_reads_test.go
+- modified: pose-mcp/internal/cli/artifact_integrity.go
+- modified: pose-mcp/internal/cli/change_set_single_pass_test.go
+- modified: pose-mcp/internal/cli/delivery_later_removal_gaps_test.go
+- modified: pose-mcp/internal/cli/governance_operation_performance_test.go
+
+### Delivery targets
+- capability:index-batches-trailer-commit-reads module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/artifact_integrity.go
+
+## 5. Decisions
+- D1: Os commits são marcados por um formato com NUL (`%x00POSE-COMMIT %H%x00`), que não pode aparecer num patch (o Git imprime um arquivo com NUL como patch binário em base85) nem num caminho.
+- D2: Blocos de 128 commits, até 64 MiB por bloco. Um bloco que falha ou não se divide exatamente volta às leituras individuais, com os mesmos limites e erros de antes.
+- D3: As outras leituras restantes (`rev-parse --verify`, `ls-tree`, `rev-list`) ficam fora: não são por commit com trailer.
 
 ## 4. Tasks
 
-- [ ] Completar a spec (artefatos, alvos de entrega, estratégia de validação) e iniciar
-- [ ] Implementar e testar
+- [x] Completar a spec e iniciar
+- [x] Implementar e testar
 - [ ] Revisão e fechamento em lote
 
 ## 6. Validation
 
-A estratégia e o rastreio dos requisitos são escritos antes do start.
+### Strategy
+Teste de equivalência num histórico com commit raiz, binário, renomeação, remoção, merge e um arquivo cujo conteúdo imita o cabeçalho; teste das recusas do divisor; comparação dos índices publicados no pose-dist; medição com um `git` de fachada.
 
----
+### Requirement trace
+- R1 [satisfied] test:TestBatchedCommitReadsEqualTheReadsOneAtATime
+- R2 [satisfied] test:TestBatchedSplitsRefuseAnythingButTheRequestedOrder
+- R3 [satisfied] check:test
+
+### Execution log
+- 2026-12-02: no pose-dist, 414 commits (com merges, renomeações e binários) deram bytes iguais nas duas formas antes da implementação. Depois: `delivery-integrity.json`, `spec-graph.json`, `roadmaps.json` e `releases.json` iguais byte a byte aos do motor anterior; chamadas de Git do `pose index` de 24.224 para 8.544; tempo de 258 s para 146 s. A primeira versão capturava os patches e estourou o orçamento da visão de leitura (`governance read view budget exceeded`); passou a transmiti-los. Três testes mudaram: a passada única lê os patches numa leitura agrupada; a contagem de processos de Git caiu (3 specs: 25 para 23; 6 specs: 43 para 38); a injeção de falha de histórico passou a falhar também o log agrupado, como uma falha real faria. A revisão e o fechamento aguardam o lote.
 
 ## 7. Final Report
 
 ### Delivered scope
-Rascunho: nada entregue ainda.
+O `pose index` lê os patches e os caminhos dos commits com trailer em blocos, com resultado idêntico.
+
+### Files and modules changed
+`pose-mcp/internal/cli` (leitores agrupados e o caminho do índice).
+
+### Validation executed
+Testes de equivalência e de recusa; comparação dos índices publicados e medição no pose-dist. Revisão e fechamento aguardam o lote.
+
+### Residual risks
+Um formato de saída do Git diferente em outra versão faria os blocos voltarem às leituras individuais (mais lento, não errado).
+
+### Follow-ups
+- [open] Reduzir as 2.922 chamadas `rev-parse --verify` e as 1.818 `ls-tree` que restam no `pose index` do pose-dist, agora o maior número de processos. (owner:@pose-maintainers crit:low review:2027-01-15)

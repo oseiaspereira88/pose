@@ -261,6 +261,13 @@ func resolveGitChangeSetWithTrailersAndFiles(files posemodel.Files, root, spec, 
 // patchDigest is the digest trailerPatchDigests already streamed for the
 // trailer commits of captured, which this resolution then does not read again.
 func resolveGitChangeSetWithPatchDigest(files posemodel.Files, root, spec, base, head string, captured []string, patchDigest []byte) (posemodel.ChangeSet, error) {
+	return resolveGitChangeSetPrefetched(files, root, spec, base, head, captured, patchDigest, nil)
+}
+
+// resolveGitChangeSetPrefetched also takes the name-status lists the index
+// already read in chunks for the trailer commits; a commit missing from them
+// is read on its own (spec pose-index-batches-trailer-commit-reads).
+func resolveGitChangeSetPrefetched(files posemodel.Files, root, spec, base, head string, captured []string, patchDigest []byte, nameStatusOf map[string][]byte) (posemodel.ChangeSet, error) {
 	gitOutput := func(limit int, args ...string) ([]byte, error) {
 		if files == nil {
 			return gitOutputBounded(root, limit, args...)
@@ -330,9 +337,13 @@ func resolveGitChangeSetWithPatchDigest(files posemodel.Files, root, spec, base,
 		commits = trailerCommits
 		commitPathLists := make([][]posemodel.ObservedPath, 0, len(commits))
 		for _, sha := range commits {
-			nameStatus, err := gitOutput(4*1024*1024, "diff-tree", "--root", "--no-commit-id", "--name-status", "-z", "-M", "-r", sha, "--")
-			if err != nil {
-				return posemodel.ChangeSet{}, err
+			nameStatus, prefetched := nameStatusOf[sha]
+			if !prefetched || len(nameStatus) > 4*1024*1024 {
+				var err error
+				nameStatus, err = gitOutput(4*1024*1024, "diff-tree", "--root", "--no-commit-id", "--name-status", "-z", "-M", "-r", sha, "--")
+				if err != nil {
+					return posemodel.ChangeSet{}, err
+				}
 			}
 			parsed, err := parseGitNameStatusNUL(nameStatus)
 			if err != nil {
@@ -447,6 +458,19 @@ func trailerPatchDigests(files posemodel.Files, root string, order []posemodel.S
 	}
 	hashes, failed := map[string]hash.Hash{}, map[string]error{}
 	stream := changeSetGitStream(files, root)
+	// Read the patches a chunk of commits at a time; a commit the chunk did
+	// not give back is streamed on its own below, as before (spec
+	// pose-index-batches-trailer-commit-reads).
+	needed := []string{}
+	for _, entry := range order {
+		for _, spec := range entry.Specs {
+			if wanted[spec] && !repeated[spec] {
+				needed = append(needed, entry.SHA)
+				break
+			}
+		}
+	}
+	patches := batchedCommitPatches(stream, needed)
 	for _, entry := range order {
 		writers, specs := []io.Writer{}, []string{}
 		seen := map[string]bool{}
@@ -461,6 +485,10 @@ func trailerPatchDigests(files posemodel.Files, root string, order []posemodel.S
 			writers, specs = append(writers, hashes[spec]), append(specs, spec)
 		}
 		if len(writers) == 0 {
+			continue
+		}
+		if patch, ok := patches[entry.SHA]; ok && len(patch) <= 16*1024*1024 {
+			_, _ = io.MultiWriter(writers...).Write(patch)
 			continue
 		}
 		if err := stream(16*1024*1024, io.MultiWriter(writers...), "show", "--binary", "--no-ext-diff", "--format=", entry.SHA, "--"); err != nil {
@@ -671,13 +699,20 @@ func collectArtifactGraphInputsWithGapsIn(files posemodel.Files, root string) ([
 		wanted[spec.Slug] = len(specTrailers[spec.Slug]) > 0
 	}
 	patchDigests, patchFailures := trailerPatchDigests(files, root, trailerOrder, wanted)
+	trailerCommits := []string{}
+	for _, spec := range specs {
+		if wanted[spec.Slug] {
+			trailerCommits = append(trailerCommits, specTrailers[spec.Slug]...)
+		}
+	}
+	nameStatusOf := batchedCommitNameStatus(batchedGitOutputFor(files, root), trailerCommits)
 	for _, spec := range specs {
 		if len(specTrailers[spec.Slug]) > 0 {
 			if err := patchFailures[spec.Slug]; err != nil {
 				gaps[spec.Slug] = "its trailer change set could not be read: " + err.Error()
 				continue
 			}
-			if set, err := resolveGitChangeSetWithPatchDigest(files, root, spec.Slug, "", "", specTrailers[spec.Slug], patchDigests[spec.Slug]); err == nil {
+			if set, err := resolveGitChangeSetPrefetched(files, root, spec.Slug, "", "", specTrailers[spec.Slug], patchDigests[spec.Slug], nameStatusOf); err == nil {
 				changeSetsMap[set.ID] = set
 			} else {
 				gaps[spec.Slug] = "its trailer change set could not be read: " + err.Error()
