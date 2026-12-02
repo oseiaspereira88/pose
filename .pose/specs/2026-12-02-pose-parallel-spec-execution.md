@@ -83,4 +83,15 @@ Testes do planejador (sobreposição, dependência, máximo, ciclo) e da CLI (co
 ## 7. Final Report
 
 ### Delivered scope
-Rascunho: nada entregue ainda.
+`pose specs parallel-plan` e `pose specs worktree`, com `work.max_parallel_specs`.
+
+### Files and modules changed
+`pose-mcp` (planejador, CLI, settings) e a referência da CLI no site.
+
+### Validation executed
+Testes de `internal/pose` e `internal/cli`. Revisão e fechamento aguardam o lote.
+
+### Residual risks
+O plano é tão bom quanto os artefatos declarados; specs sem artefatos ficam em série.
+
+### Follow-ups
