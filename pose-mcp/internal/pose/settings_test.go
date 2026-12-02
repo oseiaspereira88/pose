@@ -138,7 +138,9 @@ func TestMachineJobsAcceptsAWordOrANumber(t *testing.T) {
 			t.Fatalf("machine.jobs accepted %q", bad)
 		}
 	}
-	for text, want := range map[string]string{"all": `"all"`, "12": "12"} {
+	// In order: the last value written is the number checked below.
+	for _, c := range [][2]string{{"all", `"all"`}, {"12", "12"}} {
+		text, want := c[0], c[1]
 		raw, err := ParseSettingValue(def, text)
 		if err != nil || string(raw) != want {
 			t.Fatalf("%s: %s %v", text, raw, err)
