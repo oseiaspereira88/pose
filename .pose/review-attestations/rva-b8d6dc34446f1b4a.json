@@ -1,0 +1,230 @@
+{
+  "run": {
+    "run_id": "rrn-c5e96cd09bc90b1a",
+    "proof_id": "rrp-a42483920a0360c5365949b1cf5fea621c8e29f3f0f6167123ac9cf9b810a016"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-b8d6dc34446f1b4a",
+  "bundle_id": "rvb-344e31ceb78d8c52",
+  "bundle_digest": "sha256:344e31ceb78d8c52cf8b4589a582796badeaa6a0a6c0ab381639f405320d18d0",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "deferral-confirmation-does-not-check-negative-drafts",
+      "rationale": "The validation head matches the reviewed files, and the signed historical proofs replay. The draft-check fixture disproves unconditional confirmation of deferral."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/writer-coordination-and-atomic-publication-integration",
+      "rationale": "Rendering uses operation-local data and adds no worker or lifecycle mutation."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "rule-n-excludes-unscoped-and-covering-module-evidence"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "deferral-confirmation-does-not-check-negative-drafts"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-provenance-integration",
+      "rationale": "Three actual historical proofs replayed successfully. The twelve restored paths match the base."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/typed-diagnostics-integration",
+      "rationale": "Approving draft-check returned bounded errors identifying the tool and component. The documented claim about negative drafts is reported separately."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-templates-are-immutable-integration",
+      "rationale": "The dispatcher verified both recorded /12 renderings and the /13 rendering. The /11 digest is unchanged. The payload, CLI and MCP admission code match the base."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "rule-n-excludes-unscoped-and-covering-module-evidence"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-ceef7183830010d1",
+      "rationale": "D1 keys the no-rerun rule on validate. D2 limits the scope to reviewer instructions. D4 matches the legacy variant by digest, preserving the recorded label and bytes. The design assessment showed no material delta to map."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "rule-n-excludes-unscoped-and-covering-module-evidence",
+      "rationale": "Both manuals and scaffold copies describe /14's no-rerun rule. The brief's component instruction still differs from the runtime."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "deferral-confirmation-does-not-check-negative-drafts"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "rule-n-excludes-unscoped-and-covering-module-evidence"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-ceef7183830010d1",
+      "rationale": "All 21 attributed paths were compared with the base. Twelve were restored, and the nine changed files contain the renderer, tests, golden or manuals authorized by the spec."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-provenance-integration",
+      "rationale": "The compatibility path still requires matching recorded brief bytes and a valid proof. No writer, evidence collector, or authority policy changes in the subject."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-ceef7183830010d1",
+      "rationale": "A one-line rerun exception would leave citations and fallbacks unspecified. A versioned brief and a digest-selected historical rendering cover those needs without new bundle or plan fields. If the feature later needs enforced matrix outcomes, the instruction-only design would cease to suffice."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" artifact-check --spec pose-review-validate-answered-by-sealed-results --strict",
+      "rationale": "Strict artifact-check exited zero with 21 claims, 27 observed paths and 1,029 reported findings in the checkout's reindexed range."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-ceef7183830010d1",
+      "rationale": "The assessment matched the sealed digest and reported no material deltas across 21 attributed entries."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess discover --no-persist --component pose-mcp",
+      "rationale": "Mapped the Go component without persistence."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "The three unobserved HTTP consumers are outside these changes."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess tech-debt --no-persist",
+      "rationale": "The scanner reported incomplete coverage for two unrelated specs. I inspected the changed production code."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "The review-complete precondition is unmet."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "The review-complete precondition is unmet."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" suggest review --path pose-mcp",
+      "rationale": "Selected the Go, security and documentation rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/spec-surface-reachability",
+      "rationale": "Strict surface-check exited zero for one target with zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "The unscoped tool accepts this sealed pass of an allowed class. The dispatcher accepted the reference in the control draft."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Cites the sealed pose-mcp pass under rule (n)."
+    }
+  ],
+  "evidence_refs": [
+    "deferral-confirmation-does-not-check-negative-drafts",
+    "delegated-run:rrn-c5e96cd09bc90b1a",
+    "integration:pose-mcp/go/delegated-run-provenance-integration",
+    "integration:pose-mcp/go/review-brief-templates-are-immutable-integration",
+    "integration:pose-mcp/go/typed-diagnostics-integration",
+    "integration:pose-mcp/go/writer-coordination-and-atomic-publication-integration",
+    "rule-n-excludes-unscoped-and-covering-module-evidence",
+    "structure:design-ceef7183830010d1"
+  ],
+  "findings": [
+    {
+      "id": "rule-n-excludes-unscoped-and-covering-module-evidence",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_brief.go:194",
+      "action": "Rule (n) requires the passing result's module to be the tool's component. This bundle includes a required unscoped validate, and every sealed result of its accepted classes names pose-mcp, so no result meets that literal instruction. The dispatcher accepted unit:pose-mcp/go/test for that tool and accepted a parent module's result for a nested component fixture. Match the existing scope rule: an unscoped tool accepts any sealed pass of an allowed class, and a scoped tool accepts a module that covers its component.",
+      "disposition": "open"
+    },
+    {
+      "id": "deferral-confirmation-does-not-check-negative-drafts",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_brief.go:194",
+      "action": "Rule (n) says draft-check confirms that delivery-target-declared is unmet. In a milestone fixture over a delivery graph with targets, draft-check refused deferred with decision approved and accepted the same deferral with changes-requested. The content check at review_draft_check.go:128 only runs for approvals. State the approval-only diagnostic limit and distinguish the graph-based condition for milestones and roadmaps.",
+      "disposition": "open"
+    },
+    {
+      "id": "post-review-deferral-loses-precedence-to-a-pass",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_brief.go:194",
+      "action": "Rule (n) only offers review-complete deferral when a sealed pass is missing. Rule (g) instructs reviewers to defer completion-gated tools, and a review profile can add review-complete to validate. Draft-check accepted deferred for a required validate carrying that precondition even with a matching pass present. Give the completion gate precedence in the guidance.",
+      "disposition": "open"
+    },
+    {
+      "id": "missing-match-fallback-leaves-tool-disposition-undefined",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_brief.go:194",
+      "action": "The final fallback tells the reviewer to request changes but gives no tool disposition, although rule (f) still asks for one. The dispatcher accepted a changes-requested fixture with validate marked failed and a rationale that no sealed result matched. Document the missing-evidence disposition and rationale so it does not read as a claim that the matrix ran and failed.",
+      "disposition": "open"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:344e31ceb78d8c52cf8b4589a582796badeaa6a0a6c0ab381639f405320d18d0",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-c5e96cd09bc90b1a",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-02T02:53:46Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-344e31ceb78d8c52",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "Qr7sMYY5V0nHgV0jCdZGbFI1QxNT1FMkd/4w7+bWO1uQv1n9r2VjE3ihw8dm4LojPdocW4GfSiINux0xA4ZBBg=="
+  },
+  "attested_at": "2026-12-02T02:53:46Z",
+  "path": ".pose/review-attestations/rva-b8d6dc34446f1b4a.json"
+}
