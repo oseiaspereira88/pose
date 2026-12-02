@@ -47,7 +47,7 @@ O que não está nos requisitos abaixo.
 - modified: .pose/knowledge/2026-12-02-handoff-pose-instance-layout-and-migration.md
 
 ### Delivery targets
-- governance:instance-layout-decision module:pose-mcp profile:governance-decision entrypoint:.pose/adr/2026-12-02-instance-layout-by-purpose.md
+- governance:instance-layout-decision module:pose-mcp profile:structural-delta entrypoint:.pose/adr/2026-12-02-instance-layout-by-purpose.md
 
 ## 5. Decisions
 - D1: Migrador único acionado pelo `pose update` em planos inequívocos (a terceira estratégia do briefing).
