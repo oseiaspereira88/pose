@@ -599,7 +599,10 @@ func delegatePurposeOne(parent context.Context, root, purpose string, args []str
 		if parent.Err() != nil {
 			return delegateFail(stdout, stderr, f.jsonOut, purpose, 130, errors.New(tr("interrupted before the run started", "interrompido antes de o run começar")))
 		}
-		id, escalationErr := store.EscalateUnavailableDelegation(ref, purpose, err.Error(), time.Now())
+		id, escalationErr := store.EscalateUnavailableDelegationContext(parent, ref, purpose, err.Error(), time.Now())
+		if parent.Err() != nil {
+			return delegateFail(stdout, stderr, f.jsonOut, purpose, 130, errors.New(tr("interrupted before the run started", "interrompido antes de o run começar")))
+		}
 		if escalationErr != nil {
 			return delegateFail(stdout, stderr, f.jsonOut, purpose, 1, fmt.Errorf("%w; escalation could not be recorded: %v", err, escalationErr))
 		}

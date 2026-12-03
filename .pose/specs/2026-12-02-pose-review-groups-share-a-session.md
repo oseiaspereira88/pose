@@ -56,6 +56,7 @@ Uma revisão única que aprove vários escopos; agrupamento automático sem um c
 - modified: pose-mcp/internal/pose/review_run_provenance.go
 - modified: pose-mcp/internal/pose/review_run_continuity.go
 - modified: pose-mcp/internal/pose/module_discovery.go
+- modified: pose-mcp/internal/pose/delegated_review_adoption.go
 - modified: pose-mcp/internal/cli/delegate_rounds_test.go
 - created: .pose/specs/2026-12-02-pose-review-groups-share-a-session.md
 
@@ -107,6 +108,8 @@ Uma revisão única que aprove vários escopos; agrupamento automático sem um c
 
 - D19 (rodada 15 de revisão): o transcript do membro anterior é verificado antes de continuar a sessão dele; a rodada seguinte de um escopo não retoma a sessão do run anterior quando outro escopo a continuou depois (um membro de grupo que avançou a sessão, concluído ou recusado) e diz por quê; um membro interrompido durante a preparação não registra pedido de escalonamento nem planeja o despacho.
 
+- D20 (rodada 16 de revisão): uma continuação de outro escopo interrompida depois de lançada também avançou a sessão, e a rodada seguinte não a retoma; o escalonamento por falta de agente recebe o contexto do despacho e não publica nada quando ele foi cancelado.
+
 ## 4. Tasks
 
 - [x] Completar a spec e iniciar
@@ -126,6 +129,7 @@ Teste de ponta a ponta com o agente falso de rodadas (sessão e resume), teste d
 - R5 [withdrawn: movido para a R5 de pose-batch-review-checks-out-the-batch-head]
 
 ### Execution log
+- 2026-12-03 (rodada 16, contada pelo motor como 15): 2 bloqueios novos, tratados em D20.
 - 2026-12-03 (rodada 15, contada pelo motor como 14): 3 bloqueios novos, concretos, tratados em D19.
 - 2026-12-03 (rodada 14, contada pelo motor como 13): 4 bloqueios novos, 3 corrigidos em D18 e 1 declarado em L8. A primeira tentativa desta rodada foi interrompida pelo sistema por falta de memória antes de publicar; foi retomada depois de liberada a memória.
 - 2026-12-03 (rodada 13, contada pelo motor como 12, primeira depois da D16): 10 achados anteriores superados, 19 parciais; 6 bloqueios novos, concretos, no laço do CLI e nas bordas do dono único, tratados em D17.

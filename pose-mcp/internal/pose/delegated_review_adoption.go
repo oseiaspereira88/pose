@@ -5,6 +5,7 @@ package pose
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -230,6 +231,17 @@ func ValidateDelegationPaths(root string) error {
 // opening a run, consuming a slot or silently weakening an adopted contract.
 // Preview callers must not call it.
 func (s Store) EscalateUnavailableDelegation(target, purpose, reason string, now time.Time) (string, error) {
+	return s.EscalateUnavailableDelegationContext(context.Background(), target, purpose, reason, now)
+}
+
+// EscalateUnavailableDelegationContext is EscalateUnavailableDelegation that
+// publishes nothing once ctx is done: a cancelled dispatch, a review group
+// interrupted while a member prepared, records no maintainer request (spec
+// pose-review-groups-share-a-session, review round 16).
+func (s Store) EscalateUnavailableDelegationContext(ctx context.Context, target, purpose, reason string, now time.Time) (string, error) {
+	if err := ctx.Err(); err != nil {
+		return "", err
+	}
 	required, err := s.DelegatedReviewExecutionRequired(target)
 	if err != nil || !required {
 		return "", err
@@ -248,7 +260,13 @@ func (s Store) EscalateUnavailableDelegation(target, purpose, reason string, now
 		return "", err
 	}
 	if s.PersonRequiredByPlan(m) {
+		if err := ctx.Err(); err != nil {
+			return "", err
+		}
 		return s.EscalateDelegatedReview(r, EscalationPersonRequired, "The plan of "+m.Scope+" reserves its review for a person: who reviews it?", "Bundle "+m.BundleID+" requires mandatory-human review; a delegated run cannot satisfy it.", nil, now)
+	}
+	if err := ctx.Err(); err != nil {
+		return "", err
 	}
 	return s.EscalateDelegatedReview(r, EscalationAgentsUnavailable, "No agent is available for "+purpose+" of "+m.Scope+": how should the review proceed?", strings.TrimSpace(reason), defaultEscalationOptions(), now)
 }

@@ -739,7 +739,10 @@ func (s Store) planReviewThread(plan *DispatchPlan) error {
 					failed = &all[i]
 					break
 				}
-				if r.Status == ReviewRunCompleted && advancedBy == "" {
+				// Completed, or interrupted after its agent started, the
+				// continuation added another scope's review to the session
+				// (review round 16, r15-interrupted-foreign-session).
+				if (r.Status == ReviewRunCompleted || r.Status == ReviewRunInterrupted && reviewRunLaunched(r)) && advancedBy == "" {
 					advancedBy = r.RunID
 				}
 			}

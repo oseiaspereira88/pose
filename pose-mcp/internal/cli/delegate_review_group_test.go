@@ -1,12 +1,15 @@
 package cli
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
 )
@@ -279,5 +282,20 @@ func TestReviewGroupProcessContract(t *testing.T) {
 	}
 	if code, out, errOut := runPoseSplit(t, root, "delegate", "resume", stopped.RunID, "--json"); code == 0 || !strings.Contains(out+errOut, "only the process running the group continues") {
 		t.Fatalf("a continued member was resumed from another process: %d %s %s", code, out, errOut)
+	}
+	// The interrupted beta had already added its review to alpha's session:
+	// alpha's next round opens a new one (review round 16).
+	groupGit(t, root, "commit", "-q", "--allow-empty", "-m", "later")
+	sealBetaOnHead(t, root)
+	next := groupRun(t, root, "spec:alpha", "g7")
+	if next.Thread == nil || next.Thread.Mode != posemodel.ReviewThreadNew || !strings.Contains(next.Thread.Reason, stopped.RunID) {
+		t.Fatalf("alpha resumed a session an interrupted member had used: %+v", next.Thread)
+	}
+
+	// A cancelled escalation publishes nothing (review round 16).
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if id, err := (posemodel.Store{Root: root}).EscalateUnavailableDelegationContext(ctx, "spec:alpha", "review", "no agent", time.Now()); id != "" || !errors.Is(err, context.Canceled) {
+		t.Fatalf("a cancelled escalation published %q: %v", id, err)
 	}
 }
