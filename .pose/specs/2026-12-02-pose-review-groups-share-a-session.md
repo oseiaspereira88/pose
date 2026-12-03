@@ -55,6 +55,7 @@ Uma revisão única que aprove vários escopos; agrupamento automático sem um c
 - modified: pose-mcp/internal/pose/review_rounds.go
 - modified: pose-mcp/internal/pose/review_run_provenance.go
 - modified: pose-mcp/internal/pose/review_run_continuity.go
+- modified: pose-mcp/internal/pose/module_discovery.go
 - modified: pose-mcp/internal/cli/delegate_rounds_test.go
 - created: .pose/specs/2026-12-02-pose-review-groups-share-a-session.md
 
@@ -114,6 +115,7 @@ Teste de ponta a ponta com o agente falso de rodadas (sessão e resume), teste d
 - R5 [withdrawn: movido para a R5 de pose-batch-review-checks-out-the-batch-head]
 
 ### Execution log
+- 2026-12-03: `pose-mcp/internal/pose/module_discovery.go` entrou no change set só por `gofmt` (o arquivo estava fora do formato); nenhuma mudança de comportamento.
 - 2026-12-03 (rodada 10, contada pelo motor como 9): os demais itens são os limites e o follow-up do manual, reconhecidos; 4 bloqueios novos, tratados em D14, com testes de ponta a ponta para os casos sequenciais.
 - 2026-12-03 (rodada 9, contada pelo motor como 8): 3 corrigidos, 2 parciais, 16 não corrigidos (os limites L1–L6 e o follow-up do manual, reconhecidos como tal); 3 bloqueios novos de concorrência, 2 tratados em D13 e 1 declarado em L7.
 - 2026-12-03 (rodada 8, contada pelo motor como 7): 10 achados anteriores corrigidos; os restantes são os limites L1–L6 e o follow-up do manual, reconhecidos como tal; 2 bloqueios novos, tratados em D12.
