@@ -1,0 +1,236 @@
+{
+  "run": {
+    "run_id": "rrn-40ee52f637f874a9",
+    "proof_id": "rrp-804921a77b7889115fdc4c89b7ae23dd9d990a323991a6dc9eebb78ed83174dd"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-a201b2316ce320e0",
+  "bundle_id": "rvb-546b2d1b753c9c28",
+  "bundle_digest": "sha256:546b2d1b753c9c28ad7fa112a30f2a45e5d33393844df26bfa9eb5a0b0e61b44",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-8dc99f93e8b43474",
+      "rationale": "The fake adapter verifies cross-commit reuse and own-scope isolation after ordinary terminal records. Live provider behavior remains unverified. L1–L4 and L8 bound ledger loss, temporary roots, ambiguous launches, reader downgrade, and the concurrent history window. A recovered lost run can erase its continuation link even after the ledger is complete."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "cancel-during-escalation-r16"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegation-surface-integration",
+      "rationale": "Existing commands retain their schemas and grouped output has a separate versioned envelope. Group is optional in run records."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/typed-diagnostics-integration",
+      "rationale": "Slug rejection, malformed proposal inputs, and incompatible multi-member flags are explicit. The group tests cover JSON usage failures and missing members."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-review-capability-integration",
+      "rationale": "The CLI composes independent bundle dispatches through the existing adapters and conclusion paths. Fake-agent tests exercise actual resume argv and checkout replacement."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "cancel-during-escalation-r16"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-provenance-integration",
+      "rationale": "The optional run field leaves current run ID derivation unchanged, and the reader accepts historical grouped IDs. Grouped wire reconstruction uses the recorded thread. Older engines are subject to L4."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "abandoned-foreign-continuation-r16"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-8dc99f93e8b43474",
+      "rationale": "R1 and D3 connect correlated scopes. D1 reuses the checkout path so provider context can carry across commits. D16 makes the immediate predecessor local to the group process. D4 derives the brief section from bound record fields, retaining scope-level evidence. The structural assessment observed all 15 attributed paths and emitted no deltas."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "operator-manual-r16"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "cancel-during-escalation-r16"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "abandoned-foreign-continuation-r16"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-8dc99f93e8b43474",
+      "rationale": "The attributed changes implement R1, R3 and R4. Batch sealing and benchmarks were withdrawn. The module-discovery diff only expands formatting and the release-test adjustment addresses the recorded validation follow-up."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "abandoned-foreign-continuation-r16"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-8dc99f93e8b43474",
+      "rationale": "The smallest sufficient session design passes one predecessor through a foreground loop and reuses the existing resume path. Running each target independently would forfeit reuse. D16 removes historical session retrieval and reservations. Cross-process or detached continuation would invalidate this ownership model and require durable coordination."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-groups-share-a-session --strict",
+      "rationale": "The strict command exited zero and reported 16 claims and repository-wide warnings. It reconstructed cs-8eeb7672c1e2, so the sealed design subject and exact Git diff establish the review scope."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-8dc99f93e8b43474",
+      "rationale": "Observed all 15 attributed paths and no structural deltas."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Read-only Go component inventory."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegation-surface-integration",
+      "rationale": "Ran the no-persist assessment. Its three unobserved consumer notices concern existing HTTP endpoints. The sealed delegation integration is the evidence for the reviewed boundary."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "The command completed and reported two unreadable older specs and one uncovered item. Independently inspected the scoped diff for debt markers."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires a completed review and an attestation."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires a completed review and an attestation."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected the Go backend, security and documentation rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/spec-surface-integration",
+      "rationale": "The strict check found one delivery target and zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "The sealed affected-module build, unit, integration and e2e evidence answers validation."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "The sealed pose-mcp build, unit, integration and e2e evidence answers module validation."
+    }
+  ],
+  "evidence_refs": [
+    "abandoned-foreign-continuation-r16",
+    "cancel-during-escalation-r16",
+    "delegated-run:rrn-40ee52f637f874a9",
+    "integration:pose-mcp/go/delegated-review-capability-integration",
+    "integration:pose-mcp/go/delegated-run-provenance-integration",
+    "integration:pose-mcp/go/delegation-surface-integration",
+    "integration:pose-mcp/go/typed-diagnostics-integration",
+    "operator-manual-r16",
+    "structure:design-8dc99f93e8b43474"
+  ],
+  "findings": [
+    {
+      "id": "cancel-during-escalation-r16",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/delegated_review_escalation.go:87",
+      "action": "Both unavailable-agent paths drop context before acquiring the escalation lock. Cancellation while waiting for that lock, reading existing requests, or waiting for the governance write guard still allows an action journal to be opened. The CLI then returns 130 without the published ID. Carry cancellation through the guarded publication and test cancellation while the escalation is waiting.",
+      "disposition": "open"
+    },
+    {
+      "id": "abandoned-foreign-continuation-r16",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/delegation_release.go:159",
+      "action": "After B launches in A's session, a hard stop followed by release of B's stalled attempt produces a failed record without Thread.From or Group. Once the stale checkout path is clear, A's ordinary round ignores that record and can resume the session B already used. This is a serial recovery path outside L8. Preserve the continuation link in durable recovery metadata and test release followed by A's next round.",
+      "disposition": "open"
+    },
+    {
+      "id": "operator-manual-r16",
+      "severity": "low",
+      "evidence": "file:POSE.md:252",
+      "action": "The root and shipped manuals omit the group commands, process ownership and cold fallbacks. help_catalog.go:359 advertises detach and dry-run alongside multi-member syntax that rejects them. Document the single-member and multi-member forms separately.",
+      "disposition": "open"
+    },
+    {
+      "id": "stale-delivery-report-r16",
+      "severity": "low",
+      "evidence": "file:.pose/specs/2026-12-02-pose-review-groups-share-a-session.md:156",
+      "action": "The report still describes selecting the latest completed group run. The manual follow-up at line 164 still describes a session claim. Update both to reflect the immediate in-process predecessor and current fallbacks.",
+      "disposition": "open"
+    },
+    {
+      "id": "repeat-transcript-read-r16",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_rounds.go:1086",
+      "action": "An invalid transcript is verified twice and may be hashed twice up to 256 MiB each. A repair between checks can erase the diagnostic. Reuse the initial verification result.",
+      "disposition": "open"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:546b2d1b753c9c28ad7fa112a30f2a45e5d33393844df26bfa9eb5a0b0e61b44",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-40ee52f637f874a9",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-03T21:42:09Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-546b2d1b753c9c28",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "BKS8sj4pLeWBBwK6mz2U+r9HcD59HX6ehJvUtkznsUGvmK95cBnTSgD8TcPbthLyhEIDMMNTLFkruCHIwdjOCw=="
+  },
+  "attested_at": "2026-12-03T21:42:09Z",
+  "path": ".pose/review-attestations/rva-a201b2316ce320e0.json"
+}
