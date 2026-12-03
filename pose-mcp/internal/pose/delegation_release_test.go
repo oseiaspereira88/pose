@@ -249,7 +249,12 @@ func TestOneReleaseRunsAtATime(t *testing.T) {
 	held.Close()
 	// A holder that ends releases the lock with it: nothing is left to take over.
 	if _, err := exec.LookPath("flock"); err == nil {
-		holder := exec.Command("flock", lockPath, "sleep", "30")
+		// -o closes the lock before sleep runs: only flock holds it, and
+		// Wait below returns once that holder is gone. Without it the killed
+		// sleep kept the lock for a moment under load and the check below
+		// failed intermittently (spec pose-review-groups-share-a-session,
+		// follow-up of 2026-12-03).
+		holder := exec.Command("flock", "-o", lockPath, "sleep", "30")
 		holder.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 		if err := holder.Start(); err != nil {
 			t.Fatal(err)

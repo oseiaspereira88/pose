@@ -57,6 +57,7 @@ Uma revisão única que aprove vários escopos; agrupamento automático sem um c
 - modified: pose-mcp/internal/pose/review_run_continuity.go
 - modified: pose-mcp/internal/pose/module_discovery.go
 - modified: pose-mcp/internal/pose/delegated_review_adoption.go
+- modified: pose-mcp/internal/pose/delegation_release_test.go
 - modified: pose-mcp/internal/cli/delegate_rounds_test.go
 - created: .pose/specs/2026-12-02-pose-review-groups-share-a-session.md
 
@@ -129,6 +130,7 @@ Teste de ponta a ponta com o agente falso de rodadas (sessão e resume), teste d
 - R5 [withdrawn: movido para a R5 de pose-batch-review-checks-out-the-batch-head]
 
 ### Execution log
+- 2026-12-03: a rodada 17 parou de novo no `validate` por `TestOneReleaseRunsAtATime`. Causa: `flock` repassava o descritor travado ao `sleep` filho, e o teste só esperava o `flock`; sob carga o `sleep` morto segurava a trava por um instante. Corrigido com `flock -o`; 30 execuções seguidas passam.
 - 2026-12-03 (rodada 16, contada pelo motor como 15): 2 bloqueios novos, tratados em D20.
 - 2026-12-03 (rodada 15, contada pelo motor como 14): 3 bloqueios novos, concretos, tratados em D19.
 - 2026-12-03 (rodada 14, contada pelo motor como 13): 4 bloqueios novos, 3 corrigidos em D18 e 1 declarado em L8. A primeira tentativa desta rodada foi interrompida pelo sistema por falta de memória antes de publicar; foi retomada depois de liberada a memória.
@@ -158,5 +160,5 @@ Teste de ponta a ponta com o agente falso de rodadas, testes de unidade das cond
 
 ### Follow-ups
 - [open] If a correlated spec becomes ready after its group was reviewed, let `pose delegate review --group <name> spec:x` continue the group's last session only when that run has ended and no process of the group is running (sequential, single owner in time; D16). (owner:@pose-maintainers crit:low review:2027-01-31)
-- [open] `TestOneReleaseRunsAtATime` (internal/pose/delegation_release_test.go) fails intermittently under the validation matrix's load ("an ended holder's lock still blocks the release") and passes 20 times in isolation; find the timing assumption (2026-12-03). (owner:@pose-maintainers crit:medium review:2026-12-31)
+- [done] `TestOneReleaseRunsAtATime` (internal/pose/delegation_release_test.go) fails intermittently under the validation matrix's load ("an ended holder's lock still blocks the release") and passes 20 times in isolation; find the timing assumption (2026-12-03). (owner:@pose-maintainers crit:medium review:2026-12-31)
 - [open] Document `pose review groups`, `pose delegate review --group`, the session claim and the fresh-session fallbacks in POSE.md and the scaffold manuals, in both locales (review round 7). (owner:@pose-maintainers crit:low review:2026-12-31)
