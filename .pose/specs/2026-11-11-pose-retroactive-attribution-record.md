@@ -11,6 +11,7 @@ components: pose-mcp
 task_type: feature
 surface: minimal
 changelog: none
+delivers: capability:retroactive-attribution-record
 ---
 
 # Spec: Registro de atribuição retroativa para histórico selado
@@ -63,6 +64,9 @@ O que não está nos requisitos abaixo.
 - Apply dispositions in the live delivery graph and scope checks.
 - Register the production records following maintainer signature.
 - Validate the full repository and request independent review.
+
+### Delivery targets
+- capability:retroactive-attribution-record module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/artifact_integrity.go
 
 ## 5. Decisions
 
