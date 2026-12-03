@@ -151,3 +151,20 @@ func TestProposeReviewGroupsRejectsSlugsAndFiltersLinks(t *testing.T) {
 		}
 	}
 }
+
+// Review round 4: the review group stays out of the run's identity, so an
+// engine that drops the field derives the same id (group-run-schema-rollback);
+// a run without provenance was launched only if it left an exit code
+// (group-optional-provenance-launch).
+func TestReviewGroupIdentityAndLaunch(t *testing.T) {
+	run := ReviewRun{SchemaVersion: 1, Scope: "spec:x", BundleID: "rvb-x", Status: ReviewRunCompleted, ExitCode: 0, Group: "g1"}
+	with, _ := identifiedReviewRun(run, []byte("t"))
+	run.Group = ""
+	without, _ := identifiedReviewRun(run, []byte("t"))
+	if with.RunID != without.RunID || with.Group != "g1" {
+		t.Fatalf("the group changed the run id: %s %s", with.RunID, without.RunID)
+	}
+	if reviewRunLaunched(ReviewRun{ExitCode: -1}) || !reviewRunLaunched(ReviewRun{ExitCode: 1}) || reviewRunLaunched(ReviewRun{ExitCode: 0, Provenance: &ReviewRunProvenance{ExecutionState: "not-started"}}) {
+		t.Fatal("launch classification")
+	}
+}

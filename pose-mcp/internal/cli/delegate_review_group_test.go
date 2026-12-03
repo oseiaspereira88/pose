@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
 )
@@ -159,5 +160,35 @@ func TestReviewGroupsReportsFailuresAsJSON(t *testing.T) {
 	code, out := runPose(t, root, "review", "groups", "--json")
 	if code == 0 || !strings.Contains(out, `"schema": "pose.review.groups/v1"`) || !strings.Contains(out, `"error"`) {
 		t.Fatalf("a failure without its document: %d %s", code, out)
+	}
+}
+
+// Review round 4, group-stale-dispatch: a member planned against the group's
+// last run starts a new session when another member completes before it is
+// dispatched.
+func TestReviewGroupMemberDispatchedAfterAnotherCompletesStartsFresh(t *testing.T) {
+	root := groupInstance(t)
+	writeDelegation(t, root, delegationPolicy(roundsAgent("rounder", "other", false)))
+	first := groupRun(t, root, "spec:alpha", "g1")
+	store := posemodel.Store{Root: root}
+	member, err := store.ReviewGroupMemberOf("g1")
+	if err != nil || member.Prior == nil || member.Prior.RunID != first.RunID {
+		t.Fatalf("member: %+v %v", member, err)
+	}
+	plan, err := store.PlanReviewDispatchInGroup("spec:beta", "review", "", "rounder", member, "group review")
+	if err != nil || plan.Thread() == nil || plan.Thread().Mode != posemodel.ReviewThreadContinued {
+		t.Fatalf("plan: %+v %v", plan.Thread(), err)
+	}
+	// Another member of the group completes meanwhile.
+	again := groupRun(t, root, "spec:alpha", "g1")
+	if again.RunID == first.RunID {
+		t.Fatal("no new run")
+	}
+	run, err := store.RunReviewDispatch(plan, time.Now)
+	if err != nil || run.Thread == nil || run.Thread.Mode != posemodel.ReviewThreadNew || !strings.Contains(run.Thread.Reason, "changed after this run was planned") || strings.Contains(run.Output, "RESUMED-") {
+		t.Fatalf("a stale predecessor was resumed: %v %+v %q", err, run.Thread, run.Output)
+	}
+	if code, out := runPose(t, root, "review", "verify", "spec:beta"); strings.Contains(out, "transmitted bytes differ") || strings.Contains(out, "command template differs") {
+		t.Fatalf("the new session's provenance does not verify: %d %s", code, out)
 	}
 }

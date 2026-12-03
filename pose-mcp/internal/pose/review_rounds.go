@@ -1086,8 +1086,12 @@ func reviewGroupSection(group string, thread *ReviewThread, round int) string {
 
 // reviewRunLaunched reports whether the run's agent was started: a run that
 // failed before launch says nothing about the session it would have continued
-// (review round 3, group-r2-refusal-classification). A run recorded before
-// provenance existed counts as launched.
+// (review round 3, group-r2-refusal-classification).
 func reviewRunLaunched(run ReviewRun) bool {
-	return run.Provenance == nil || run.Provenance.ExecutionState != "not-started"
+	if run.Provenance != nil {
+		return run.Provenance.ExecutionState != "not-started"
+	}
+	// Without provenance, an agent that was started left an exit code (review
+	// round 4, group-optional-provenance-launch).
+	return run.ExitCode != -1
 }

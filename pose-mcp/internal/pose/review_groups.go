@@ -295,7 +295,7 @@ func ProposeReviewGroups(specs []Spec, claims []ArtifactClaim, prefix string) ([
 			// other members never reuses it (review round 3,
 			// group-r2-same-minute-collision).
 			sum := sha256.Sum256([]byte(strings.Join(g.Members, "\n")))
-			g.Name = fmt.Sprintf("%s-%x", prefix, sum[:4])
+			g.Name = fmt.Sprintf("%s-%x", prefix, sum[:8])
 			for _, m := range g.Members {
 				g.Commands = append(g.Commands, "pose delegate review spec:"+m+" --group "+g.Name)
 			}

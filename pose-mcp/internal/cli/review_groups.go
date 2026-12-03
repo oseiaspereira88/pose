@@ -95,8 +95,8 @@ func cmdReviewGroups(root string, args []string, stdout, stderr io.Writer) int {
 			out.Field("review_groups."+g.Name+".run", command)
 		}
 	}
-	out.Hint(tr("seal every member's bundle from one validation and one index generation, then run each group's members in order: from the second on, a first round continues the group's session when the agent is the same and the session can be resumed and is free, otherwise it starts a new one and the run says why; the checkout is recreated at each bundle's own commit",
-		"sele o bundle de cada membro a partir de uma validação e uma geração do índice e rode os membros de cada grupo em ordem: a partir do segundo, uma primeira rodada continua a sessão do grupo quando o agente é o mesmo e a sessão pode ser retomada e está livre; senão abre uma nova e o run diz por quê; o checkout é recriado no commit de cada bundle"))
+	out.Hint(tr("seal each member's bundle with validation evidence its own checkout can attribute (until the batch-head review of pose-batch-review-checks-out-the-batch-head, validate after each member's last commit), then run each group's members in order: from the second on, a first round continues the group's session when the agent is the same and the session can be resumed and is free, otherwise it starts a new one and the run says why. A group name is bound to its day and members: the same members on the same day continue the same group; pass another --group name to start a distinct one",
+		"sele o bundle de cada membro com evidência de validação que o próprio checkout consiga atribuir (até a revisão no HEAD do lote, de pose-batch-review-checks-out-the-batch-head, valide depois do último commit de cada membro) e rode os membros de cada grupo em ordem: a partir do segundo, uma primeira rodada continua a sessão do grupo quando o agente é o mesmo e a sessão pode ser retomada e está livre; senão abre uma nova e o run diz por quê. O nome do grupo é ligado ao dia e aos membros: os mesmos membros no mesmo dia continuam o mesmo grupo; passe outro nome em --group para abrir um distinto"))
 	return code
 }
 

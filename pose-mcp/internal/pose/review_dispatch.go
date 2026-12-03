@@ -969,6 +969,22 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 			return finish(ReviewRunFailed, "the run was not started: its attempt could not be handed back: "+err.Error())
 		}
 	}
+	// A group member re-reads the group's last run under the dispatch: a
+	// member that completed after this plan makes its predecessor stale, and
+	// this run starts a new session instead (review round 4,
+	// group-stale-dispatch).
+	if preparedRuntimeDir == "" && plan.predecessor == nil && plan.group != nil && plan.group.Prior != nil && plan.thread.continued() {
+		if member, gerr := s.ReviewGroupMemberOf(plan.group.Group); gerr != nil || member.Prior == nil || member.Prior.RunID != plan.thread.From {
+			why := "the group's last completed run changed after this run was planned"
+			if gerr != nil {
+				why = "the group's runs could not be read again: " + gerr.Error()
+			}
+			if ferr := s.startFreshAfterLostSession(&plan, &run, why); ferr != nil {
+				return finish(ReviewRunFailed, "the run could not start a new session: "+ferr.Error())
+			}
+			safety.Limitations = append(safety.Limitations, "a new session started: "+why)
+		}
+	}
 	tmp, err := preparedRuntimeDir, error(nil)
 	if tmp == "" {
 		source, why := s.runtimeSourceFor(plan, run.AttemptID)
@@ -991,8 +1007,13 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 		}
 		if why != "" && err == nil {
 			// The continued session will not find its checkout where it saw
-			// it; the run says so (R2, R3).
-			safety.Limitations = append(safety.Limitations, "the continued session's checkout moved to "+filepath.Base(tmp)+": "+why)
+			// it; the run says so (R2, R3). When the run started a new session
+			// instead, it says that (review round 4, group-fallback-diagnostic).
+			if plan.thread != nil && plan.thread.Mode == ReviewThreadNew && plan.session == "" && strings.Contains(plan.thread.Reason, "a new session started") {
+				safety.Limitations = append(safety.Limitations, "the checkout moved to "+filepath.Base(tmp)+" and a new session started there: "+why)
+			} else {
+				safety.Limitations = append(safety.Limitations, "the continued session's checkout moved to "+filepath.Base(tmp)+": "+why)
+			}
 		}
 	}
 	if err != nil {
@@ -1818,7 +1839,14 @@ func identifiedReviewRun(run ReviewRun, transcript []byte) (ReviewRun, []byte) {
 		run.EventsDigest = digestBytes(events)
 	}
 	run.eventsBytes = nil // never part of the record or of a copy compared with it
+	// The review group stays out of the identity: an engine that does not know
+	// the field drops it when it reads the record and derives the same id; the
+	// witness, over the record's bytes, still binds it (spec
+	// pose-review-groups-share-a-session, review round 4).
+	group := run.Group
+	run.Group = ""
 	identity, _ := json.Marshal(run)
+	run.Group = group
 	idSum := sha256.Sum256(identity)
 	run.RunID = "rrn-" + hex.EncodeToString(idSum[:])[:16]
 	return run, events
@@ -2039,6 +2067,7 @@ func validateReviewRunRecord(name string, run ReviewRun) error {
 	}
 	unsealed := run
 	unsealed.RunID, unsealed.TranscriptPath, unsealed.SupersededBy, unsealed.Path = "", "", "", ""
+	unsealed.Group = "" // outside the identity, as identifiedReviewRun derives it
 	identity, _ := json.Marshal(unsealed)
 	sum := sha256.Sum256(identity)
 	if run.RunID != "rrn-"+hex.EncodeToString(sum[:])[:16] {
