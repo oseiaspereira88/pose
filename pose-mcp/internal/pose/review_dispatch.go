@@ -232,7 +232,11 @@ type ReviewRun struct {
 	BriefRound    *ReviewBriefRound `json:"brief_round,omitempty"`
 	DraftProblems []string          `json:"draft_problems,omitempty"`
 	Thread        *ReviewThread     `json:"thread,omitempty"`
-	Path          string            `json:"-"`
+	// Group names the review group the run belongs to: bundles reviewed in
+	// one agent session, each run continuing the previous member's (spec
+	// pose-review-groups-share-a-session).
+	Group string `json:"group,omitempty"`
+	Path  string `json:"-"`
 	// eventsDir is where a task run's files are; a review run's are in
 	// reviewRunsDir.
 	eventsDir string
@@ -489,6 +493,9 @@ type DispatchPlan struct {
 	// round after the first relates to the previous round's session.
 	round  int
 	thread *ReviewThread
+	// group is the review group the run joins and the previous member's run
+	// whose session a first round continues.
+	group *ReviewGroupMember
 	// extraChannels are outputs the interruption classifier reads beside the
 	// transcript and the output, each on its own: a task's stderr.
 	extraChannels  []string
@@ -608,6 +615,20 @@ func (s Store) planImplementation(plan *DispatchPlan, lead string) {
 
 // PlanReviewDispatch resolves the bundle, brief and adapter without running.
 func (s Store) PlanReviewDispatch(target, kind, notes, adapter string, reason ...string) (DispatchPlan, error) {
+	return s.planReviewDispatch(target, kind, notes, adapter, nil, reason...)
+}
+
+// PlanReviewDispatchInGroup is PlanReviewDispatch for a member of a review
+// group: a first round continues the session of the previous member's run
+// when that session can be continued (spec pose-review-groups-share-a-session).
+func (s Store) PlanReviewDispatchInGroup(target, kind, notes, adapter string, member *ReviewGroupMember, reason ...string) (DispatchPlan, error) {
+	if member != nil && !reviewGroupNameRE.MatchString(member.Group) {
+		return DispatchPlan{}, fmt.Errorf("pose: review group name %q is not a slug", member.Group)
+	}
+	return s.planReviewDispatch(target, kind, notes, adapter, member, reason...)
+}
+
+func (s Store) planReviewDispatch(target, kind, notes, adapter string, member *ReviewGroupMember, reason ...string) (DispatchPlan, error) {
 	if err := validateReviewNotes(notes); err != nil {
 		return DispatchPlan{}, err
 	}
@@ -683,6 +704,7 @@ func (s Store) PlanReviewDispatch(target, kind, notes, adapter string, reason ..
 		return DispatchPlan{}, err
 	}
 	plan.PriorRuns = currentCount
+	plan.group = member
 	if brief.Kind == ReviewBriefKindReview {
 		if err := s.planReviewThread(&plan); err != nil {
 			return DispatchPlan{}, err
@@ -740,6 +762,9 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 		SealedCommit: plan.SealedCommit, Kind: plan.Brief.Kind, BriefDigest: plan.Brief.Digest, Adapter: plan.Adapter,
 		Vendor: plan.Config.Vendor, Model: plan.Config.Model, Reason: plan.Reason, PolicyDigest: plan.PolicyDigest, StartedAt: now().UTC().Format(time.RFC3339Nano), ExitCode: -1,
 		Label: plan.Label, Purpose: plan.Purpose, Lead: plan.Lead, Events: plan.Config.Events, Routing: plan.Routing, Round: plan.round, Thread: plan.thread, BriefRound: plan.Brief.round}
+	if plan.group != nil {
+		run.Group = plan.group.Group
+	}
 	impl := plan.Implementation()
 	run.IndependenceAchieved = AchievedIndependence(impl.Vendor, impl.Model, plan.Config.Vendor, plan.Config.Model)
 	safety, err := ResolveReviewerContainment(plan.Config)

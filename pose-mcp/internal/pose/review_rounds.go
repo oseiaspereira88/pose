@@ -707,6 +707,9 @@ func (s Store) planReviewThread(plan *DispatchPlan) error {
 	}
 	plan.round = round.Number
 	if round.Number < 2 || round.Prior == nil {
+		if plan.group != nil && plan.group.Prior != nil {
+			return s.planGroupThread(plan)
+		}
 		return nil
 	}
 	policy, _, _, err := s.LoadDelegationPolicy()
@@ -787,6 +790,9 @@ func FailedContinuationReason(run *ReviewRun) string {
 // new session because another agent runs (review round 1, B11).
 func continuationRound(plan *DispatchPlan, prior ReviewRun, handoff bool) {
 	plan.round, plan.thread = prior.Round, prior.Thread
+	if prior.Group != "" {
+		plan.group = &ReviewGroupMember{Group: prior.Group}
+	}
 	if handoff && prior.Round >= 2 {
 		plan.thread = &ReviewThread{Round: prior.Round, Mode: ReviewThreadNew, From: prior.RunID, Reason: "the run was handed off to agent " + plan.Adapter}
 	}
@@ -963,4 +969,61 @@ func previousRoundCheckoutHeld(prior ReviewRun) string {
 		return ""
 	}
 	return dir
+}
+
+// ReviewGroupMember is a bundle's place in a review group: the group's name
+// and the run of the member reviewed before it in the same agent session.
+type ReviewGroupMember struct {
+	Group string
+	Prior *ReviewRun
+}
+
+var reviewGroupNameRE = regexp.MustCompile(`^[a-z0-9][a-z0-9._-]{0,63}$`)
+
+// planGroupThread decides the session of a group member's first round: it
+// continues the session the previous member's run ended with, under the
+// conditions a continued round meets, and only when both bundles were sealed
+// on the same commit, so the checkout the session already read is the one
+// this bundle describes. Otherwise it opens a new session and records why
+// (spec pose-review-groups-share-a-session R3).
+func (s Store) planGroupThread(plan *DispatchPlan) error {
+	prior := *plan.group.Prior
+	round := plan.round
+	if round < 1 {
+		round = 1
+	}
+	thread := &ReviewThread{Round: round, Mode: ReviewThreadNew, From: prior.RunID, Reason: "review group " + plan.group.Group}
+	policy, _, _, err := s.LoadDelegationPolicy()
+	if err != nil {
+		return err
+	}
+	session := ""
+	heldPath := previousRoundCheckoutHeld(prior)
+	switch {
+	case policy.Routing.RoundsMode() == ReviewRoundsColdSession:
+		thread.Reason += ": routing.rounds is cold-session"
+	case prior.Status != ReviewRunCompleted:
+		thread.Reason += ": the previous member's run " + prior.RunID + " did not complete"
+	case prior.BundleID == plan.Bundle.BundleID:
+		thread.Reason += ": the previous member is this bundle"
+	case !strings.EqualFold(prior.Vendor, plan.Config.Vendor):
+		thread.Reason += ": the agent's vendor changed from " + prior.Vendor + " to " + plan.Config.Vendor
+	case prior.Adapter != plan.Adapter:
+		thread.Reason += ": the agent changed from " + prior.Adapter + " to " + plan.Adapter
+	case prior.SealedCommit != plan.SealedCommit:
+		thread.Reason += ": the previous member was sealed on commit " + prior.SealedCommit + ", this bundle on " + plan.SealedCommit
+	case prior.SessionDigest == "" || plan.Config.Resume == nil || len(plan.Config.Resume.Command) == 0:
+		thread.Reason += ": the previous member's session cannot be resumed: it recorded no session or the agent declares no resume"
+	case heldPath != "":
+		thread.Reason += ": the previous member's checkout path " + heldPath + " is still in use or cannot be checked"
+	default:
+		value, rerr := s.readReviewSession(prior.SessionDigest)
+		if rerr != nil {
+			thread.Reason += ": the previous member's session cannot be resumed: " + rerr.Error()
+			break
+		}
+		thread.Mode, session = ReviewThreadContinued, value
+	}
+	plan.thread, plan.session = thread, session
+	return nil
 }

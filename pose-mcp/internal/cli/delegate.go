@@ -60,6 +60,7 @@ func tr(english, portuguese string) string { return cliText(cliLocaleValue(), en
 
 type delegateFlags struct {
 	agent, access, label, lead, reason, noteFile string
+	group                                        string
 	request                                      string
 	to, cd, effort, promptFile, session          string
 	addDirs                                      []string
@@ -192,6 +193,8 @@ func parseDelegateFlags(args []string, extra ...string) (delegateFlags, string) 
 				f.promptFile = value
 			case "--note-file":
 				f.noteFile = value
+			case "--group":
+				f.group = value
 			}
 		}
 	}
@@ -438,12 +441,20 @@ func waitForRoute(ctx context.Context, stderr io.Writer, record *posemodel.Deleg
 }
 
 func cmdDelegatePurpose(root, purpose string, args []string, stdout, stderr io.Writer) int {
-	f, problem := parseDelegateFlags(args, "--reason", "--note-file", "--detach", "--request")
+	f, problem := parseDelegateFlags(args, "--reason", "--note-file", "--detach", "--request", "--group")
 	if problem != "" {
 		return delegateUsage(stdout, stderr, args, purpose, problem)
 	}
 	if len(f.positional) != 1 {
-		return delegateUsage(stdout, stderr, args, purpose, tr("Usage: ", "Uso: ")+"pose delegate "+purpose+" <scope|bundle-id> [--agent auto|<name>] [--label <name>] [--lead <vendor>] [--reason <text>] [--note-file <path>] [--dry-run] [--json]")
+		return delegateUsage(stdout, stderr, args, purpose, tr("Usage: ", "Uso: ")+"pose delegate "+purpose+" <scope|bundle-id> [--agent auto|<name>] [--label <name>] [--lead <vendor>] [--reason <text>] [--note-file <path>] [--group <name>] [--dry-run] [--json]")
+	}
+	if f.group != "" {
+		if purpose != "review" {
+			return delegateUsage(stdout, stderr, args, purpose, tr("--group applies to pose delegate review", "--group vale para pose delegate review"))
+		}
+		if err := posemodel.ValidateReviewGroupName(f.group); err != nil {
+			return delegateFail(stdout, stderr, f.jsonOut, purpose, 2, err)
+		}
 	}
 	// A detached run is this command run again in its own session (R1).
 	if f.detach && !f.dryRun && !delegateSupervised() {
@@ -550,7 +561,23 @@ func cmdDelegatePurpose(root, purpose string, args []string, stdout, stderr io.W
 		}
 		route.Implementation, route.ImplementationFrom = rerouted.Implementation, rerouted.ImplementationFrom
 	}
-	plan, err := store.PlanReviewDispatch(ref, kind, notes, agent, f.reason)
+	var plan posemodel.DispatchPlan
+	if f.group != "" && purpose == "review" {
+		// A member of a review group continues the session of the group's
+		// last completed run (spec pose-review-groups-share-a-session).
+		member, groupErr := store.ReviewGroupMemberOf(f.group)
+		if groupErr != nil {
+			return delegateFail(stdout, stderr, f.jsonOut, purpose, 1, groupErr)
+		}
+		if member.Prior != nil {
+			notes = posemodel.ReviewGroupNote(f.group, *member.Prior) + notes
+		}
+		plan, err = store.PlanReviewDispatchInGroup(ref, kind, notes, agent, member, f.reason)
+	} else if f.group != "" {
+		return delegateUsage(stdout, stderr, args, purpose, tr("--group applies to pose delegate review", "--group vale para pose delegate review"))
+	} else {
+		plan, err = store.PlanReviewDispatch(ref, kind, notes, agent, f.reason)
+	}
 	if errors.Is(err, posemodel.ErrNoReviewerAdapter) {
 		return delegateNoAgentWithBrief(store, ref, kind, notes, f, purpose, stdout, stderr)
 	}

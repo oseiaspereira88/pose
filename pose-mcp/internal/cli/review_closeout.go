@@ -415,7 +415,7 @@ func writeJSON(w io.Writer, value any) int {
 
 func cmdReview(root string, args []string, stdout, stderr io.Writer) int {
 	if len(args) == 0 {
-		fmt.Fprintln(stderr, "Usage: pose review <bundle|brief|attest|auto-attest|verify|record|attribution-supplement> ...")
+		fmt.Fprintln(stderr, "Usage: pose review <bundle|brief|groups|attest|auto-attest|verify|record|attribution-supplement> ...")
 		return 2
 	}
 	if code, handled := routeQualifiedReviewScope(root, args, stdout, stderr); handled {
@@ -434,6 +434,8 @@ func cmdReview(root string, args []string, stdout, stderr io.Writer) int {
 		return cmdReviewConclude(root, args[1:], stdout, stderr)
 	case "draft-check":
 		return cmdReviewDraftCheck(root, args[1:], stdout, stderr)
+	case "groups":
+		return cmdReviewGroups(root, args[1:], stdout, stderr)
 	case "request":
 		return cmdReviewRequest(root, args[1:], stdout, stderr)
 	// The aliases pose-delegation-surface deprecated are removed (spec
@@ -453,7 +455,7 @@ func cmdReview(root string, args []string, stdout, stderr io.Writer) int {
 	case "attribution-supplement":
 		return cmdReviewAttributionSupplement(root, args[1:], stdout, stderr)
 	default:
-		fmt.Fprintln(stderr, "Usage: pose review <bundle|brief|attest|auto-attest|verify|record|attribution-supplement> ...")
+		fmt.Fprintln(stderr, "Usage: pose review <bundle|brief|groups|attest|auto-attest|verify|record|attribution-supplement> ...")
 		return 2
 	}
 }
