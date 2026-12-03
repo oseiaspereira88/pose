@@ -24,7 +24,13 @@ import (
 const (
 	// governanceReadViewMaxStreamedBytes bounds the bytes one operation
 	// streams, and separately the bytes its final audit streams again.
-	governanceReadViewMaxStreamedBytes = 8 * 1024 * 1024 * 1024
+	// Raised from 8 GiB on 2026-12-03: the index streams the patch of every
+	// commit carrying a POSE-Spec trailer, and review-round records attributed
+	// to a spec made pose-dist's total cross 8 GiB. Streamed bytes are hashed,
+	// never retained, so the bound costs time, not memory (spec
+	// pose-index-streamed-budget-follows-history; the structural fix is its
+	// follow-up).
+	governanceReadViewMaxStreamedBytes = 32 * 1024 * 1024 * 1024
 	// governanceReadViewMaxStreamedRead bounds one streamed read.
 	governanceReadViewMaxStreamedRead = 256 * 1024 * 1024
 	governanceStreamStderrLimit       = 64 * 1024
