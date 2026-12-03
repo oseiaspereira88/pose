@@ -969,22 +969,6 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 			return finish(ReviewRunFailed, "the run was not started: its attempt could not be handed back: "+err.Error())
 		}
 	}
-	// A group member re-reads the group's last run under the dispatch: a
-	// member that completed after this plan makes its predecessor stale, and
-	// this run starts a new session instead (review round 4,
-	// group-stale-dispatch).
-	if preparedRuntimeDir == "" && plan.predecessor == nil && plan.group != nil && plan.group.Prior != nil && plan.thread.continued() {
-		if member, gerr := s.ReviewGroupMemberOf(plan.group.Group); gerr != nil || member.Prior == nil || member.Prior.RunID != plan.thread.From {
-			why := "the group's last completed run changed after this run was planned"
-			if gerr != nil {
-				why = "the group's runs could not be read again: " + gerr.Error()
-			}
-			if ferr := s.startFreshAfterLostSession(&plan, &run, why); ferr != nil {
-				return finish(ReviewRunFailed, "the run could not start a new session: "+ferr.Error())
-			}
-			safety.Limitations = append(safety.Limitations, "a new session started: "+why)
-		}
-	}
 	tmp, err := preparedRuntimeDir, error(nil)
 	if tmp == "" {
 		source, why := s.runtimeSourceFor(plan, run.AttemptID)
@@ -1001,6 +985,9 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 			tmp, err = reviewRunRuntimeDir(run.AttemptID)
 			if err == nil && plan.thread.continued() {
 				if ferr := s.startFreshAfterLostSession(&plan, &run, why); ferr != nil {
+					// The replacement directory holds nothing yet (review
+					// round 5, N6).
+					_ = os.Remove(tmp)
 					return finish(ReviewRunFailed, "the run could not start a new session: "+ferr.Error())
 				}
 			}
@@ -1018,6 +1005,33 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 	}
 	if err != nil {
 		return finish(ReviewRunFailed, "runtime directory setup failed: "+err.Error())
+	}
+	// A group member that took the predecessor's path re-reads the group under
+	// that claim: a member that completed, or a continuation of the same
+	// predecessor that failed, after the plan makes the predecessor stale, and
+	// the run starts a new session in the directory it holds (review rounds 4
+	// and 5, group-stale-dispatch, N1).
+	if preparedRuntimeDir == "" && plan.predecessor == nil && plan.group != nil && plan.group.Prior != nil && plan.thread.continued() {
+		why := ""
+		if member, gerr := s.ReviewGroupMemberOf(plan.group.Group); gerr != nil {
+			why = "the group's runs could not be read again: " + gerr.Error()
+		} else if member.Prior == nil || member.Prior.RunID != plan.thread.From {
+			why = "the group's last completed run changed after this run was planned"
+		} else if runs, _, rerr := s.reviewRunRecords(); rerr == nil {
+			for _, r := range runs {
+				if r.Status == ReviewRunFailed && r.Thread.continued() && r.Thread.From == plan.thread.From && reviewRunLaunched(r) {
+					why = "a continuation of the same predecessor failed after this run was planned: run " + r.RunID
+					break
+				}
+			}
+		}
+		if why != "" {
+			if ferr := s.startFreshAfterLostSession(&plan, &run, why); ferr != nil {
+				_ = os.RemoveAll(tmp)
+				return finish(ReviewRunFailed, "the run could not start a new session: "+ferr.Error())
+			}
+			safety.Limitations = append(safety.Limitations, "a new session started: "+why)
+		}
 	}
 	safety.RuntimeID = filepath.Base(tmp)
 	owned, err := os.Lstat(tmp)

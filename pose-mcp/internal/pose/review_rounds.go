@@ -1091,7 +1091,8 @@ func reviewRunLaunched(run ReviewRun) bool {
 	if run.Provenance != nil {
 		return run.Provenance.ExecutionState != "not-started"
 	}
-	// Without provenance, an agent that was started left an exit code (review
-	// round 4, group-optional-provenance-launch).
-	return run.ExitCode != -1
+	// Without provenance the launch cannot be told from a signal's -1: the
+	// run counts as launched, the safe side, since the next member then starts
+	// a new session instead of retrying a refused one (accepted limit L3).
+	return true
 }
