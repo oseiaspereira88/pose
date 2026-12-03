@@ -1,8 +1,13 @@
 package pose
 
 import (
+	stdcontext "context"
+	"errors"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 // Spec pose-review-groups-share-a-session R3: a group member's first round
@@ -228,5 +233,30 @@ func TestReleasedRunKeepsItsContinuation(t *testing.T) {
 	}
 	if plain := abandonmentRun(reserved, &DelegationActiveRun{Purpose: DelegationPurposeReview, StalledAt: "x"}); plain.Thread != nil {
 		t.Fatalf("a released run that continued nothing records a thread: %+v", plain.Thread)
+	}
+}
+
+// Review round 18: a cancelled escalation opens nothing, and a run that starts
+// a new session after its marker was written no longer claims the planned
+// continuation in that marker.
+func TestCancelledEscalationAndRealignedMarker(t *testing.T) {
+	s := Store{Root: t.TempDir()}
+	ctx, cancel := stdcontext.WithCancel(stdcontext.Background())
+	cancel()
+	if id, err := s.EscalateDelegatedReviewContext(ctx, ActionRequest{}, EscalationAgentsUnavailable, "q", "c", nil, time.Now()); id != "" || !errors.Is(err, stdcontext.Canceled) {
+		t.Fatalf("a cancelled escalation opened %q: %v", id, err)
+	}
+	run := ReviewRun{AttemptID: "rat-" + strings.Repeat("7", 64), Scope: "spec:b", BundleID: "rvb-b", Adapter: "sol", Purpose: DelegationPurposeReview, StartedAt: time.Now().UTC().Format(time.RFC3339Nano),
+		Thread: &ReviewThread{Round: 1, Mode: ReviewThreadContinued, From: "rrn-0123456789abcdef"}}
+	stop, _, err := s.markDelegationActive(run, func() {})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer stop()
+	s.setDelegationMarkerContinuation(run.AttemptID, "")
+	dir, _ := s.delegationActiveDir(false)
+	raw, err := os.ReadFile(filepath.Join(dir, run.AttemptID+".json"))
+	if err != nil || strings.Contains(string(raw), "rrn-0123456789abcdef") {
+		t.Fatalf("the marker still claims the planned continuation: %v %s", err, raw)
 	}
 }

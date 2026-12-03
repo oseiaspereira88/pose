@@ -263,12 +263,12 @@ func (s Store) EscalateUnavailableDelegationContext(ctx context.Context, target,
 		if err := ctx.Err(); err != nil {
 			return "", err
 		}
-		return s.EscalateDelegatedReview(r, EscalationPersonRequired, "The plan of "+m.Scope+" reserves its review for a person: who reviews it?", "Bundle "+m.BundleID+" requires mandatory-human review; a delegated run cannot satisfy it.", nil, now)
+		return s.EscalateDelegatedReviewContext(ctx, r, EscalationPersonRequired, "The plan of "+m.Scope+" reserves its review for a person: who reviews it?", "Bundle "+m.BundleID+" requires mandatory-human review; a delegated run cannot satisfy it.", nil, now)
 	}
 	if err := ctx.Err(); err != nil {
 		return "", err
 	}
-	return s.EscalateDelegatedReview(r, EscalationAgentsUnavailable, "No agent is available for "+purpose+" of "+m.Scope+": how should the review proceed?", strings.TrimSpace(reason), defaultEscalationOptions(), now)
+	return s.EscalateDelegatedReviewContext(ctx, r, EscalationAgentsUnavailable, "No agent is available for "+purpose+" of "+m.Scope+": how should the review proceed?", strings.TrimSpace(reason), defaultEscalationOptions(), now)
 }
 
 // ValidateDelegationAdoptionDate is shared by policy readers, including reads

@@ -370,3 +370,37 @@ func (s Store) DelegationActiveMarkerExists(attempt string) bool {
 	_, err = os.Lstat(filepath.Join(dir, attempt+".json"))
 	return err == nil
 }
+
+// setDelegationMarkerContinuation records in the active marker of attempt the
+// run whose session it continues, "" when it starts a new session, so a
+// release after a hard stop never records a continuation the run did not make
+// (spec pose-review-groups-share-a-session, review round 18). The heartbeat may
+// rewrite the marker meanwhile; the write is retried against what it reads.
+func (s Store) setDelegationMarkerContinuation(attemptID, continuesFrom string) {
+	if !validAttemptFileName(attemptID) {
+		return
+	}
+	dir, err := s.delegationActiveDir(false)
+	if err != nil {
+		return
+	}
+	path := filepath.Join(dir, attemptID+".json")
+	for i := 0; i < 5; i++ {
+		raw, err := readLedgerRaw(path)
+		if err != nil {
+			return
+		}
+		var marker DelegationActiveRun
+		if json.Unmarshal(raw, &marker) != nil {
+			return
+		}
+		if marker.ContinuesFrom == continuesFrom {
+			return
+		}
+		marker.ContinuesFrom = continuesFrom
+		next, _ := json.MarshalIndent(marker, "", "  ")
+		if PublishFile(path, append(next, '\n'), 0600, PublishAuthoritative, ExpectBytes(raw, true)) == nil {
+			return
+		}
+	}
+}

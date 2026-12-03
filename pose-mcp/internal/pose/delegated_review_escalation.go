@@ -13,6 +13,7 @@ package pose
 // one already open, so a retry never asks twice.
 
 import (
+	stdcontext "context"
 	"encoding/json"
 	"fmt"
 	"strings"
@@ -54,6 +55,16 @@ func escalationKey(r ActionRequest, cause string) string {
 // nor a concurrent call asks twice; a different question is a new one
 // (review round 1, F04, F10).
 func (s Store) EscalateDelegatedReview(r ActionRequest, cause, question, context string, options []ActionOption, now time.Time) (string, error) {
+	return s.EscalateDelegatedReviewContext(stdcontext.Background(), r, cause, question, context, options, now)
+}
+
+// EscalateDelegatedReviewContext is EscalateDelegatedReview that opens nothing
+// once ctx is done, checked under the escalation lock right before the
+// request is opened (spec pose-review-groups-share-a-session, review round 18).
+func (s Store) EscalateDelegatedReviewContext(ctx stdcontext.Context, r ActionRequest, cause, question, context string, options []ActionOption, now time.Time) (string, error) {
+	if err := ctx.Err(); err != nil {
+		return "", err
+	}
 	key := escalationKey(r, cause)
 	marker := escalationMarker(key, cause)
 	unlock, err := s.lockPrivateName("escalation-locks", digestBytes([]byte(marker)))
@@ -83,6 +94,9 @@ func (s Store) EscalateDelegatedReview(r ActionRequest, cause, question, context
 		if sameEscalation(v, marker, prepared) {
 			return v.Request.ID, nil
 		}
+	}
+	if err := ctx.Err(); err != nil {
+		return "", err
 	}
 	view, err := s.OpenActionRequest(asked, now)
 	if err != nil {
