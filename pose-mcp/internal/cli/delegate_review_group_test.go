@@ -12,25 +12,37 @@ import (
 )
 
 // groupInstance is dispatchInstance with a second in-progress spec, beta,
-// whose bundle is sealed on the same commit as alpha's.
+// implemented in a later commit of its own: each bundle's checkout is its own
+// change set's head, and both are sealed from one validation run (review
+// round 2, N3).
 func groupInstance(t *testing.T) string {
 	t.Helper()
 	root := dispatchInstanceWith(t, func(root string, git func(args ...string) string) {
 		writeCloseoutCLIFile(t, root, ".pose/specs/beta/spec.md", "---\nslug: beta\nstatus: in-progress\ncreated_at: 2026-08-02\ncompleted_at:\n---\n\n# Spec: beta\n\n## 2. Requirements\n- R1: works\n\n## 6. Validation\n\n### Requirement trace\n- R1 [satisfied] test:TestFixture\n")
 		git("add", "-A")
 	})
+	writeCloseoutCLIFile(t, root, "pose-mcp/beta.go", "package posemcp\n")
+	groupGit(t, root, "add", "pose-mcp/beta.go")
+	groupGit(t, root, "commit", "-q", "-m", "beta", "-m", "POSE-Spec: beta")
 	sealBetaOnHead(t, root)
 	return root
 }
 
-// sealBetaOnHead gives beta a change set on the current head and seals it.
+func groupGit(t *testing.T, root string, args ...string) string {
+	t.Helper()
+	out, err := exec.Command("git", append([]string{"-C", root, "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false"}, args...)...).CombinedOutput()
+	if err != nil {
+		t.Fatalf("git %v: %v %s", args, err, out)
+	}
+	return strings.TrimSpace(string(out))
+}
+
+// sealBetaOnHead gives beta a change set ending at the current head and seals
+// both bundles from one validation result at that head; alpha's change set
+// keeps its own, earlier head.
 func sealBetaOnHead(t *testing.T, root string) {
 	t.Helper()
-	out, err := exec.Command("git", "-C", root, "rev-parse", "HEAD").Output()
-	if err != nil {
-		t.Fatal(err)
-	}
-	head := strings.TrimSpace(string(out))
+	head := groupGit(t, root, "rev-parse", "HEAD")
 	graphPath := filepath.Join(root, ".pose", "indexes", "delivery-integrity.json")
 	var graph posemodel.DeliveryIntegrityGraph
 	raw, _ := os.ReadFile(graphPath)
@@ -43,16 +55,18 @@ func sealBetaOnHead(t *testing.T, root string) {
 			sets = append(sets, cs)
 		}
 	}
-	graph.ChangeSets = append(sets, posemodel.ChangeSet{ID: "cs-beta", Spec: "beta", Selector: "range:" + head + ".." + head, Base: head, Head: head, ResolvedBase: head, ResolvedHead: head,
-		Paths: []posemodel.ObservedPath{{Action: "modified", Path: "pose-mcp/lib.go"}}, DiffDigest: "sha256:3333333333333333333333333333333333333333333333333333333333333333"})
-	graph.Reverse["pose-mcp/lib.go"] = []string{"alpha", "beta"}
+	graph.ChangeSets = append(sets, posemodel.ChangeSet{ID: "cs-beta", Spec: "beta", Selector: "trailers:beta", Base: head + "^", Head: head, ResolvedBase: groupGit(t, root, "rev-parse", head+"^"), ResolvedHead: head, Commits: []string{head},
+		Paths: []posemodel.ObservedPath{{Action: "created", Path: "pose-mcp/beta.go"}}, DiffDigest: "sha256:3333333333333333333333333333333333333333333333333333333333333333"})
+	graph.Reverse["pose-mcp/beta.go"] = []string{"beta"}
 	for i := range graph.ValidationResults {
 		graph.ValidationResults[i].GitHead = head
 	}
 	raw, _ = json.Marshal(graph)
 	writeCloseoutCLIFile(t, root, ".pose/indexes/delivery-integrity.json", string(raw))
-	if code, out := runPose(t, root, "review", "bundle", "spec:beta", "--seal"); code != 0 {
-		t.Fatalf("seal beta: %s", out)
+	for _, scope := range []string{"spec:alpha", "spec:beta"} {
+		if code, out := runPose(t, root, "review", "bundle", scope, "--seal"); code != 0 {
+			t.Fatalf("seal %s: %s", scope, out)
+		}
 	}
 }
 
@@ -78,11 +92,18 @@ func TestReviewGroupMembersContinueOneSession(t *testing.T) {
 	}
 	writeDelegation(t, root, delegationPolicy(agent))
 
+	// The dry run shows the session the member would use.
 	first := groupRun(t, root, "spec:alpha", "g1")
+	if code, out, _ := runPoseSplit(t, root, "delegate", "review", "spec:beta", "--agent", "rounder", "--group", "g1", "--dry-run", "--json"); code != 0 || !strings.Contains(out, `"mode": "continued"`) || !strings.Contains(out, "{session}") {
+		t.Fatalf("the dry run hides the continuation: %d %s", code, out)
+	}
 	if first.Group != "g1" || first.Thread != nil || strings.Contains(first.Output, "RESUMED-") {
 		t.Fatalf("the first member: group=%q thread=%+v output=%q", first.Group, first.Thread, first.Output)
 	}
 	second := groupRun(t, root, "spec:beta", "g1")
+	if first.SealedCommit == second.SealedCommit {
+		t.Fatalf("the members share a checkout commit %s; the fixture must give each its own", first.SealedCommit)
+	}
 	if second.Group != "g1" || second.Round != 1 || second.Thread == nil || second.Thread.Mode != posemodel.ReviewThreadContinued || second.Thread.From != first.RunID || !strings.Contains(second.Output, "RESUMED-") {
 		t.Fatalf("the second member did not continue the session: group=%q round=%d thread=%+v output=%q", second.Group, second.Round, second.Thread, second.Output)
 	}
@@ -127,5 +148,16 @@ func TestReviewGroupsProposesTheCommands(t *testing.T) {
 	code, out = runPose(t, root, "review", "groups", "--json")
 	if code != 0 || !strings.Contains(out, `"schema": "pose.review.groups/v1"`) || !strings.Contains(out, `"commands"`) {
 		t.Fatalf("groups --json: %d %s", code, out)
+	}
+}
+
+// Review round 2, N11: a failure that stops the proposal is a JSON document
+// under --json.
+func TestReviewGroupsReportsFailuresAsJSON(t *testing.T) {
+	root := groupInstance(t)
+	writeCloseoutCLIFile(t, root, ".pose/policy/artifacts.json", "{")
+	code, out := runPose(t, root, "review", "groups", "--json")
+	if code == 0 || !strings.Contains(out, `"schema": "pose.review.groups/v1"`) || !strings.Contains(out, `"error"`) {
+		t.Fatalf("a failure without its document: %d %s", code, out)
 	}
 }

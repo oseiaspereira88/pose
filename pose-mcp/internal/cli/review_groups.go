@@ -24,8 +24,7 @@ func cmdReviewGroups(root string, args []string, stdout, stderr io.Writer) int {
 	store := posemodel.Store{Root: root}
 	policy, err := posemodel.LoadArtifactPolicy(root)
 	if err != nil {
-		render(stdout, stderr).Failure("pose review groups: " + err.Error())
-		return 1
+		return reviewGroupsFailure(stdout, stderr, jsonOut, err)
 	}
 	claims := []posemodel.ArtifactClaim{}
 	problems := []string{}
@@ -44,12 +43,15 @@ func cmdReviewGroups(root string, args []string, stdout, stderr io.Writer) int {
 		return nil
 	})
 	if err != nil {
-		render(stdout, stderr).Failure("pose review groups: " + err.Error())
-		return 1
+		return reviewGroupsFailure(stdout, stderr, jsonOut, err)
 	}
 	// Names carry the day they were proposed, so a later proposal never
 	// reopens an earlier batch's session (review round 1, group-reused-names).
-	groups := posemodel.ProposeReviewGroups(specs, claims, "review-"+time.Now().UTC().Format("20060102"))
+	// Names carry the minute they were proposed (review round 2, N8).
+	groups, invalid := posemodel.ProposeReviewGroups(specs, claims, "review-"+time.Now().UTC().Format("20060102t1504"))
+	for _, slug := range invalid {
+		problems = append(problems, "spec "+slug+": the slug is not valid and cannot name a command")
+	}
 	code := 0
 	if len(problems) > 0 {
 		code = 1
@@ -75,7 +77,18 @@ func cmdReviewGroups(root string, args []string, stdout, stderr io.Writer) int {
 	for _, p := range problems {
 		out.Failure("pose review groups: the artifacts of " + p + "; the proposal leaves them out")
 	}
-	out.Hint(tr("seal every member's bundle from one validation and one index generation, then run each group's members in order: from the second on, each continues the group's session",
-		"sele o bundle de cada membro a partir de uma validação e uma geração do índice e rode os membros de cada grupo em ordem: a partir do segundo, cada um continua a sessão do grupo"))
+	out.Hint(tr("seal every member's bundle from one validation and one index generation, then run each group's members in order: from the second on, a first round continues the group's session when the agent is the same and the session can be resumed and is free, otherwise it starts a new one and the run says why; the checkout is recreated at each bundle's own commit",
+		"sele o bundle de cada membro a partir de uma validação e uma geração do índice e rode os membros de cada grupo em ordem: a partir do segundo, uma primeira rodada continua a sessão do grupo quando o agente é o mesmo e a sessão pode ser retomada e está livre; senão abre uma nova e o run diz por quê; o checkout é recriado no commit de cada bundle"))
 	return code
+}
+
+// reviewGroupsFailure reports a failure that stops the proposal, as a
+// pose.review.groups/v1 document under --json (review round 2, N11).
+func reviewGroupsFailure(stdout, stderr io.Writer, jsonOut bool, err error) int {
+	if jsonOut {
+		writeDelegateJSON(stdout, map[string]any{"schema": "pose.review.groups/v1", "groups": []any{}, "error": err.Error()})
+		return 1
+	}
+	render(stdout, stderr).Failure("pose review groups: " + err.Error())
+	return 1
 }

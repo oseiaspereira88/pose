@@ -7,13 +7,12 @@ import (
 
 // Spec pose-review-groups-share-a-session R3: a group member's first round
 // continues the previous member's session only under the conditions of a
-// continued round and on the same sealed commit; otherwise it opens a new
-// session and records why.
+// continued round; otherwise it opens a new session and records why.
 func TestReviewGroupThreadContinuesOnlyAContinuableSession(t *testing.T) {
 	s := Store{Root: t.TempDir()}
-	prior := ReviewRun{RunID: "rrn-prior", BundleID: "rvb-a", Status: ReviewRunCompleted, Vendor: "openai", Adapter: "sol", SealedCommit: "c1", SessionDigest: ""}
+	prior := ReviewRun{RunID: "rrn-prior", BundleID: "rvb-a", Scope: "spec:a", Status: ReviewRunCompleted, Vendor: "openai", Adapter: "sol", SealedCommit: "c1", SessionDigest: ""}
 	base := func() DispatchPlan {
-		p := DispatchPlan{Adapter: "sol", Config: ReviewerAdapter{Vendor: "openai"}, SealedCommit: "c1", Bundle: ReviewBundle{BundleID: "rvb-b"}, round: 1}
+		p := DispatchPlan{Adapter: "sol", Config: ReviewerAdapter{Vendor: "openai"}, SealedCommit: "c1", Bundle: ReviewBundle{BundleID: "rvb-b"}, Brief: ReviewBrief{Scope: "spec:b"}, round: 1}
 		pr := prior
 		p.group = &ReviewGroupMember{Group: "g1", Prior: &pr}
 		return p
@@ -55,7 +54,7 @@ func TestProposeReviewGroupsByCorrelation(t *testing.T) {
 		{Spec: "a", Path: "common.go"}, {Spec: "c", Path: "common.go"}, {Spec: "e", Path: "common.go"}, {Spec: "d", Path: "common.go"},
 		{Spec: "f", Path: "x.go"},
 	}
-	got := ProposeReviewGroups(specs, claims, "group")
+	got, _ := ProposeReviewGroups(specs, claims, "group")
 	members := []string{}
 	for _, g := range got {
 		members = append(members, strings.Join(g.Members, "+"))
@@ -76,7 +75,7 @@ func TestProposeReviewGroupsByCorrelation(t *testing.T) {
 func TestProposeReviewGroupsSmallBatchAndCommands(t *testing.T) {
 	specs := []Spec{{Slug: "a", Status: "in-progress"}, {Slug: "b", Status: "in-progress"}, {Slug: "c", Status: "in-progress"}}
 	claims := []ArtifactClaim{{Spec: "a", Path: "shared.go"}, {Spec: "b", Path: "shared.go"}, {Spec: "a", Path: "a.go"}, {Spec: "b", Path: "b.go"}}
-	got := ProposeReviewGroups(specs, claims, "review-20261202")
+	got, _ := ProposeReviewGroups(specs, claims, "review-20261202")
 	for _, g := range got {
 		for _, l := range g.Links {
 			if strings.Contains(l, "share") {
@@ -106,5 +105,49 @@ func TestReviewGroupHandoffAndSection(t *testing.T) {
 	}
 	if reviewGroupSection("g1", &ReviewThread{Mode: ReviewThreadNew}, 1) != "" || reviewGroupSection("g1", prior.Thread, 2) != "" || reviewGroupSection("", prior.Thread, 1) != "" {
 		t.Fatal("a section was written for a cold start, a later round or no group")
+	}
+}
+
+// Review round 2: a group whose last run cannot be continued starts a new
+// session with the reason (N4); the previous member of the same scope is never
+// continued as a group member (N6).
+func TestReviewGroupThreadUnusableAndSameScope(t *testing.T) {
+	s := Store{Root: t.TempDir()}
+	plan := DispatchPlan{Adapter: "sol", Config: ReviewerAdapter{Vendor: "openai"}, Bundle: ReviewBundle{BundleID: "rvb-b"}, Brief: ReviewBrief{Scope: "spec:x"}, round: 1,
+		group: &ReviewGroupMember{Group: "g1", Unusable: "the group's last run rrn-a cannot be continued: transcript missing"}}
+	if err := s.planGroupThread(&plan); err != nil || plan.thread == nil || plan.thread.Mode != ReviewThreadNew || !strings.Contains(plan.thread.Reason, "transcript missing") {
+		t.Fatalf("unusable group: %v %+v", err, plan.thread)
+	}
+	prior := ReviewRun{RunID: "rrn-a", BundleID: "rvb-a", Scope: "spec:x", Status: ReviewRunCompleted, Vendor: "openai", Adapter: "sol"}
+	plan.group = &ReviewGroupMember{Group: "g1", Prior: &prior}
+	if err := s.planGroupThread(&plan); err != nil || plan.thread.Mode != ReviewThreadNew || !strings.Contains(plan.thread.Reason, "same scope") {
+		t.Fatalf("same scope: %v %+v", err, plan.thread)
+	}
+}
+
+// Review round 2: an invalid slug never reaches a command (N1); a group made
+// by a split lists only the links between its own members (N12).
+func TestProposeReviewGroupsRejectsSlugsAndFiltersLinks(t *testing.T) {
+	specs := []Spec{{Slug: "ok", Status: "in-progress"}, {Slug: "bad; rm -rf /", Status: "in-progress"}}
+	groups, invalid := ProposeReviewGroups(specs, nil, "p")
+	if len(invalid) != 1 || len(groups) != 1 || groups[0].Members[0] != "ok" {
+		t.Fatalf("invalid slug: %+v %v", groups, invalid)
+	}
+	specs = []Spec{{Slug: "s1", Status: "in-progress"}}
+	for _, n := range []string{"s2", "s3", "s4", "s5", "s6", "s7"} {
+		specs = append(specs, Spec{Slug: n, Status: "in-progress", DependsOn: []string{"s1"}})
+	}
+	groups, _ = ProposeReviewGroups(specs, nil, "p")
+	for _, g := range groups {
+		in := map[string]bool{}
+		for _, m := range g.Members {
+			in[m] = true
+		}
+		for _, l := range g.Links {
+			fields := strings.Fields(l)
+			if len(fields) >= 4 && fields[1] == "depends" && (!in[fields[0]] || !in[fields[3]]) {
+				t.Fatalf("group %s lists a link to another group: %q (%+v)", g.Name, l, groups)
+			}
+		}
 	}
 }

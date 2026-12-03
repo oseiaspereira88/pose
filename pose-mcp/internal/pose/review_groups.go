@@ -55,7 +55,10 @@ func (s Store) ReviewGroupMemberOf(group string) (*ReviewGroupMember, error) {
 	})
 	last := members[len(members)-1]
 	if why := s.checkReviewRunTranscript(last); why != "" {
-		return nil, fmt.Errorf("pose: the group's last run %s cannot be continued: %s", last.RunID, why)
+		// Not an error: the member starts a new session and the run records
+		// why (review round 2, N4).
+		member.Unusable = "the group's last run " + last.RunID + " cannot be continued: " + why
+		return member, nil
 	}
 	member.Prior = &last
 	return member, nil
@@ -81,10 +84,17 @@ const ReviewGroupMaxMembers = 6
 // of the specs declare). Components larger than ReviewGroupMaxMembers are
 // split in slug order; every spec is in exactly one group (spec
 // pose-review-groups-share-a-session R1).
-func ProposeReviewGroups(specs []Spec, claims []ArtifactClaim, prefix string) []ReviewGroupProposal {
+// A spec whose slug is not a valid slug is left out and returned in invalid,
+// since its slug goes into a command line (review round 2, N1).
+func ProposeReviewGroups(specs []Spec, claims []ArtifactClaim, prefix string) ([]ReviewGroupProposal, []string) {
 	slugs := []string{}
+	invalid := []string{}
 	open := map[string]bool{}
 	for _, sp := range specs {
+		if sp.Status == "in-progress" && ValidateSlug(sp.Slug) != nil {
+			invalid = append(invalid, fmt.Sprintf("%q", sp.Slug))
+			continue
+		}
 		if sp.Status == "in-progress" && !open[sp.Slug] {
 			open[sp.Slug] = true
 			slugs = append(slugs, sp.Slug)
@@ -124,10 +134,11 @@ func ProposeReviewGroups(specs []Spec, claims []ArtifactClaim, prefix string) []
 		}
 		return parent[s]
 	}
-	links := map[string][]string{}
+	type pairLink struct{ a, b, why string }
+	links := map[string][]pairLink{}
 	link := func(a, b, why string) {
-		links[a] = append(links[a], why)
-		links[b] = append(links[b], why)
+		links[a] = append(links[a], pairLink{a, b, why})
+		links[b] = append(links[b], pairLink{a, b, why})
 		ra, rb := find(a), find(b)
 		if ra < rb {
 			parent[rb] = ra
@@ -225,12 +236,18 @@ func ProposeReviewGroups(specs []Spec, claims []ArtifactClaim, prefix string) []
 			}
 			chunk := members[start:end]
 			proposal := ReviewGroupProposal{Name: fmt.Sprintf("%s-%d", prefix, len(out)+1), Members: append([]string(nil), chunk...), Links: []string{}}
+			// Only links between members of this group explain it; a link to a
+			// spec a split put elsewhere does not (review round 2, N12).
+			in := map[string]bool{}
+			for _, m := range chunk {
+				in[m] = true
+			}
 			why := map[string]bool{}
 			for _, m := range chunk {
 				for _, l := range links[m] {
-					if !why[l] {
-						why[l] = true
-						proposal.Links = append(proposal.Links, l)
+					if in[l.a] && in[l.b] && !why[l.why] {
+						why[l.why] = true
+						proposal.Links = append(proposal.Links, l.why)
 					}
 				}
 			}
@@ -273,7 +290,7 @@ func ProposeReviewGroups(specs []Spec, claims []ArtifactClaim, prefix string) []
 			merged = append(merged, g)
 		}
 	}
-	return merged
+	return merged, invalid
 }
 
 // slugWordsInCommon counts the words two slugs share, leaving out words every

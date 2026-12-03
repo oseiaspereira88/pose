@@ -66,6 +66,8 @@ Uma revisão única que aprove vários escopos; agrupamento automático sem um c
 
 - D4 (rodada 1 de revisão): a seção de grupo é derivada só de campos gravados no run (grupo, thread, rodada), como a seção de handoff, e o verificador de procedência a reproduz; um handoff de um membro que continuou a sessão abre sessão nova; uma sessão já recusada pelo provedor, para este bundle ou para outro membro que continuava o mesmo run, não é tentada de novo; um run do grupo ainda sem fim segura a sessão; o antecessor é escolhido pelo instante de fim, lendo os registros sem verificar todos os transcripts, e só o transcript do escolhido é conferido; os nomes propostos levam a data (`review-AAAAMMDD-N`), para que uma proposta nova não reabra a sessão de um lote antigo; o corte de caminhos comuns é exatamente "mais de um terço das specs abertas".
 
+- D5 (rodada 2 de revisão): o antecessor de um grupo que não pode ser continuado (transcript ausente ou danificado) não bloqueia o membro: ele abre sessão nova e grava o motivo; uma recusa do provedor conta só para o mesmo antecessor; o antecessor do mesmo escopo nunca é continuado como membro de grupo; um run que perde a disputa pelo caminho da sessão depois de planejado falha antes de começar, em vez de retomar a mesma sessão que outro membro usa; o diretório de runtime vem direto do antecessor escolhido; a prévia (`--dry-run`) mostra o modo da sessão e o argv de retomada; a proposta recusa slug inválido, lista só os links entre membros do próprio grupo, nomeia os grupos até o minuto e devolve falhas em JSON.
+
 ## 4. Tasks
 
 - [x] Completar a spec e iniciar
@@ -85,6 +87,7 @@ Teste de ponta a ponta com o agente falso de rodadas (sessão e resume), teste d
 - R5 [withdrawn: movido para a R5 de pose-batch-review-checks-out-the-batch-head]
 
 ### Execution log
+- 2026-12-03 (rodada 2): o Codex contou 10 achados da rodada 1 como corrigidos, 1 superado e 3 parciais, e trouxe 12 novos (8 bloqueios, 4 follow-ups); todos tratados (D5), inclusive os follow-ups. O teste de ponta a ponta agora sela dois membros com commits de checkout diferentes a partir de uma validação. Duas tentativas falharam antes por um defeito do motor (CRLF lido sob o `core.autocrlf` pessoal), corrigido em `pose-worktree-check-ignores-personal-autocrlf`.
 - 2026-12-02 (rodada 1): a revisão do Codex (gpt-6.2-sol) pediu mudanças com 13 bloqueios e 1 follow-up; todos foram tratados (D4), inclusive o follow-up dos nomes reaproveitados. O lote de 2026-12-02 mostrou que cada bundle tem o checkout na cabeça do próprio change set: a R2 passou a dizer o que de fato se compartilha (validação e geração do índice), e o lote revisável virou a spec `pose-batch-review-checks-out-the-batch-head`.
 - 2026-12-02: no pose-dist, `pose review groups` propõe seis grupos para as 25 specs em andamento: desempenho de check e index (5), CI e matriz (3), entrega e lint (4), layout (6), configuração e paralelismo (3), integridade de revisão (3).
 

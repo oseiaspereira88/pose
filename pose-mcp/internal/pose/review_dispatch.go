@@ -534,6 +534,11 @@ type DispatchPlan struct {
 	OnStart func(attempt string) error
 }
 
+// Thread is how the run's session relates to an earlier one: a continued
+// round or group member, or a new session with the reason; nil for a first
+// session with nothing to relate to.
+func (p DispatchPlan) Thread() *ReviewThread { return p.thread }
+
 // Implementation is the identity the plan compares its agent with.
 func (p DispatchPlan) Implementation() ReviewBundleImplementation {
 	switch {
@@ -969,6 +974,13 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 		source, why := s.runtimeSourceFor(plan, run.AttemptID)
 		source = reviewRuntimeSourceHook(source)
 		tmp, err = reviewRunRuntimeDir(source)
+		if err != nil && errors.Is(err, fs.ErrExist) && source != run.AttemptID && plan.predecessor == nil && plan.group != nil && plan.round < 2 {
+			// Another member took the group's session after this one was
+			// planned: resuming it too would run two reviews in one session
+			// (review round 2, N2). Nothing has started; a new dispatch plans
+			// a new session.
+			return finish(ReviewRunFailed, "the review group's session was taken by another member after this run was planned; dispatch again to start a new session")
+		}
 		if err != nil && errors.Is(err, fs.ErrExist) && source != run.AttemptID && plan.predecessor == nil {
 			// The previous round's path was taken after the plan: the round
 			// works in its own directory rather than fail with its attempt
@@ -2260,6 +2272,11 @@ func (s Store) runtimeSourceFor(plan DispatchPlan, attemptID string) (string, st
 	}
 	if !plan.thread.continued() {
 		return attemptID, ""
+	}
+	// A group member's predecessor was already selected and checked by the
+	// plan (review round 2, N7).
+	if plan.group != nil && plan.group.Prior != nil && plan.thread.From == plan.group.Prior.RunID {
+		return runtimeSourceOf(*plan.group.Prior), ""
 	}
 	runs, lost, err := s.ReadReviewRuns("")
 	source := runtimeSourceAmong(plan, attemptID, runs)

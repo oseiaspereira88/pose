@@ -610,10 +610,16 @@ func cmdDelegatePurpose(root, purpose string, args []string, stdout, stderr io.W
 	impl := plan.Implementation()
 	independence := posemodel.AchievedIndependence(impl.Vendor, impl.Model, plan.Config.Vendor, plan.Config.Model)
 	if f.dryRun {
-		argv := redactArgv(posemodel.ReviewerArgv(plan.Config.Command, "{output}", "", plan.Effort, plan.Config.Effort), plan.Config)
+		// The preview shows the session the run will use: a continued round or
+		// group member runs the agent's resume command (review round 2, N9).
+		command := plan.Config.Command
+		if plan.Thread() != nil && plan.Thread().Mode == posemodel.ReviewThreadContinued && plan.Config.Resume != nil {
+			command = plan.Config.Resume.Command
+		}
+		argv := redactArgv(posemodel.ReviewerArgv(command, "{output}", "{session}", plan.Effort, plan.Config.Effort), plan.Config)
 		return delegatePrintPlan(stdout, stderr, f.jsonOut, plan, argv, map[string]any{"scope": plan.Brief.Scope, "bundle": plan.Bundle.BundleID,
 			"brief_digest": plan.Brief.Digest, "prior_runs": plan.PriorRuns, "label": plan.Label, "lead": plan.Lead,
-			"routing": plan.Routing, "independence": independence, "implementation": posemodel.DescribeImplementation(impl)})
+			"routing": plan.Routing, "independence": independence, "implementation": posemodel.DescribeImplementation(impl), "thread": plan.Thread(), "group": f.group})
 	}
 	if delegateSupervised() {
 		plan.OnStart = supervisorHandback()
