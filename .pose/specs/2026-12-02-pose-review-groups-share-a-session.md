@@ -105,6 +105,8 @@ Uma revisão única que aprove vários escopos; agrupamento automático sem um c
 
 - D18 (rodada 14 de revisão): o contexto do sinal do grupo chega à preparação e ao despacho de cada membro, e um membro cujo grupo já foi interrompido não começa; uma continuação que falhou antes de o agente começar não conta como sessão movida; os membros não iniciados por interrupção aparecem também no modo texto. Uma rodada comum do escopo despachada ao mesmo tempo que o processo do grupo fica no limite L8.
 
+- D19 (rodada 15 de revisão): o transcript do membro anterior é verificado antes de continuar a sessão dele; a rodada seguinte de um escopo não retoma a sessão do run anterior quando outro escopo a continuou depois (um membro de grupo que avançou a sessão, concluído ou recusado) e diz por quê; um membro interrompido durante a preparação não registra pedido de escalonamento nem planeja o despacho.
+
 ## 4. Tasks
 
 - [x] Completar a spec e iniciar
@@ -124,6 +126,7 @@ Teste de ponta a ponta com o agente falso de rodadas (sessão e resume), teste d
 - R5 [withdrawn: movido para a R5 de pose-batch-review-checks-out-the-batch-head]
 
 ### Execution log
+- 2026-12-03 (rodada 15, contada pelo motor como 14): 3 bloqueios novos, concretos, tratados em D19.
 - 2026-12-03 (rodada 14, contada pelo motor como 13): 4 bloqueios novos, 3 corrigidos em D18 e 1 declarado em L8. A primeira tentativa desta rodada foi interrompida pelo sistema por falta de memória antes de publicar; foi retomada depois de liberada a memória.
 - 2026-12-03 (rodada 13, contada pelo motor como 12, primeira depois da D16): 10 achados anteriores superados, 19 parciais; 6 bloqueios novos, concretos, no laço do CLI e nas bordas do dono único, tratados em D17.
 - 2026-12-03 (rodada 12, contada pelo motor como 11): 6 bloqueios novos, todos de coordenação entre processos que continuam a mesma sessão (dono da reserva num diretório compartilhado, namespace do fornecedor, recusa sem digest, retomada antes da reserva, diagnósticos). Em vez de corrigir, o mantenedor adotou a D16, que remove essa coordenação.

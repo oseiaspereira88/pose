@@ -724,16 +724,23 @@ func (s Store) planReviewThread(plan *DispatchPlan) error {
 	thread := &ReviewThread{Round: round.Number, Mode: ReviewThreadNew, From: prior.RunID}
 	threshold := policy.Routing.RoundThresholdOf()
 	failed := FailedContinuation(runs, plan.Bundle.BundleID)
-	// A continuation of the same previous run that another scope's group
-	// member published as refused makes that session unusable for this round
-	// too (review round 10, group-r9-own-round-retries-refused-session).
+	// A continuation of the same previous run by another scope, a group
+	// member, moved that session on: refused, it is unusable; completed, it no
+	// longer holds only this scope's review (review rounds 10 and 15).
+	advancedBy := ""
 	if failed == nil {
 		if all, _, aerr := s.reviewRunRecords(); aerr == nil {
 			for i := range all {
 				r := all[i]
-				if r.Status == ReviewRunFailed && r.Thread.continued() && r.Thread.From == prior.RunID && reviewRunLaunched(r) {
+				if !r.Thread.continued() || r.Thread.From != prior.RunID || r.Scope == plan.Brief.Scope {
+					continue
+				}
+				if r.Status == ReviewRunFailed && reviewRunLaunched(r) {
 					failed = &all[i]
 					break
+				}
+				if r.Status == ReviewRunCompleted && advancedBy == "" {
+					advancedBy = r.RunID
 				}
 			}
 		}
@@ -757,6 +764,8 @@ func (s Store) planReviewThread(plan *DispatchPlan) error {
 		thread.Reason = "the previous round's session cannot be resumed: it recorded no session or the agent declares no resume"
 	case failed != nil:
 		thread.Reason = FailedContinuationReason(failed)
+	case advancedBy != "":
+		thread.Reason = "the previous round's session was continued since by run " + advancedBy + " of another scope"
 	case heldPath != "":
 		// The continued session would work where the previous round's run
 		// did; that path is held by a leftover or a live run, so the round
@@ -1071,6 +1080,10 @@ func (s Store) planGroupThread(plan *DispatchPlan) error {
 		thread.Reason += ": the previous member's session cannot be resumed: it recorded no session or the agent declares no resume"
 	case heldPath != "":
 		thread.Reason += ": the previous member's checkout path " + heldPath + " is still in use or cannot be checked"
+	case s.checkReviewRunTranscript(prior) != "":
+		// The predecessor's transcript is verified before its session is
+		// reused (review round 15, group-r14-transcript-integrity).
+		thread.Reason += ": the previous member's transcript does not verify: " + s.checkReviewRunTranscript(prior)
 	default:
 		value, rerr := s.readReviewSession(prior.SessionDigest)
 		if rerr != nil {

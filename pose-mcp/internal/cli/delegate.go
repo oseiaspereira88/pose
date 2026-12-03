@@ -595,6 +595,10 @@ func delegatePurposeOne(parent context.Context, root, purpose string, args []str
 		}
 	}
 	if !f.dryRun && (errors.Is(err, posemodel.ErrNoReviewerAdapter) || errors.As(err, &unavailable)) {
+		// A cancelled member records nothing (review round 15).
+		if parent.Err() != nil {
+			return delegateFail(stdout, stderr, f.jsonOut, purpose, 130, errors.New(tr("interrupted before the run started", "interrompido antes de o run começar")))
+		}
 		id, escalationErr := store.EscalateUnavailableDelegation(ref, purpose, err.Error(), time.Now())
 		if escalationErr != nil {
 			return delegateFail(stdout, stderr, f.jsonOut, purpose, 1, fmt.Errorf("%w; escalation could not be recorded: %v", err, escalationErr))
@@ -644,6 +648,9 @@ func delegatePurposeOne(parent context.Context, root, purpose string, args []str
 				"o bundle, a policy ou os agentes mudaram durante a espera; rode pose delegate de novo")))
 		}
 		route.Implementation, route.ImplementationFrom = rerouted.Implementation, rerouted.ImplementationFrom
+	}
+	if parent.Err() != nil {
+		return delegateFail(stdout, stderr, f.jsonOut, purpose, 130, errors.New(tr("interrupted before the run started", "interrompido antes de o run começar")))
 	}
 	var plan posemodel.DispatchPlan
 	if f.group != "" && purpose == "review" {

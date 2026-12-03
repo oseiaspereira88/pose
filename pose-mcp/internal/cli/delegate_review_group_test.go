@@ -142,12 +142,14 @@ func TestReviewGroupMembersContinueOneSession(t *testing.T) {
 		t.Fatalf("a member run on its own continued a session: %+v %q", alone.Thread, alone.Output)
 	}
 
-	// A later round of a member follows its own scope's thread.
+	// A later round of a member follows its own scope's thread, but beta
+	// advanced alpha's session in the group: alpha's next round opens a new
+	// session and says why (review round 15).
 	groupGit(t, root, "commit", "-q", "--allow-empty", "-m", "later")
 	sealBetaOnHead(t, root)
 	again := groupRun(t, root, "spec:alpha", "g1")
-	if again.Round != 2 || again.Thread == nil || again.Thread.Mode != posemodel.ReviewThreadContinued || again.Thread.From != first.RunID {
-		t.Fatalf("alpha's second round: round=%d thread=%+v", again.Round, again.Thread)
+	if again.Round != 2 || again.Thread == nil || again.Thread.Mode != posemodel.ReviewThreadNew || !strings.Contains(again.Thread.Reason, second.RunID) || strings.Contains(again.Output, "RESUMED-") {
+		t.Fatalf("alpha's second round resumed a session beta advanced: round=%d thread=%+v", again.Round, again.Thread)
 	}
 
 	// A group name that is not a slug, or an empty one, is refused before
