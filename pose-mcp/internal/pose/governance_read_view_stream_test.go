@@ -235,3 +235,21 @@ func TestAStreamedReadWarningIsRetainedAsADigest(t *testing.T) {
 		}
 	}
 }
+
+// Spec pose-index-streamed-budget-follows-history R2: a read past its own
+// limit fails that read and leaves the view complete; its caller falls back.
+func TestAStreamedReadPastItsLimitIsItsOwnFailure(t *testing.T) {
+	root, id := streamTestRepo(t)
+	want, _ := exec.Command("git", append([]string{"-C", root}, streamArgs(id)...)...).Output()
+	base, view := (Store{Root: root}).beginGovernanceReadView()
+	store := base.withGovernanceReadView(view, "stream-limit")
+	var sink bytes.Buffer
+	err := StreamGovernanceRawHistoryGitIn(store.fsys(), context.Background(), root, "stream-limit", int64(len(want)-1), &sink, streamArgs(id)...)
+	if !errors.Is(err, errGovernanceStreamReadLimit) || errors.Is(err, errGovernanceReadViewBudget) {
+		t.Fatalf("a read past its own limit: %v", err)
+	}
+	metadata, _ := view.metadata(store.FederatedProjectID, "", "", view.audit())
+	if strings.Contains(strings.Join(metadata.Limitations, "\n"), "streamed byte budget") {
+		t.Fatalf("a read past its own limit made the view incomplete: %v", metadata.Limitations)
+	}
+}

@@ -36,6 +36,7 @@ A correção estrutural (reaproveitar os digests de patch no índice e não retr
 ## 2. Requirements
 
 - R1: O limite de bytes transmitidos por operação sobe para 32 GiB, com o motivo registrado junto da constante.
+- R2: Uma leitura transmitida que passa do próprio teto é uma falha dessa leitura, gravada e reproduzida na auditoria, e não torna a visão de leitura incompleta; quem chamou cai no próprio caminho de reserva (o lote de patches relê commit a commit).
 
 ## 3. Technical Plan
 
@@ -62,9 +63,10 @@ O `pose index` do pose-dist fecha com o limite novo; a suíte do pacote passa.
 
 ### Requirement trace
 - R1 [satisfied] doc:pose-mcp/internal/pose/governance_read_view_stream.go
+- R2 [satisfied] test:TestAStreamedReadPastItsLimitIsItsOwnFailure
 
 ### Execution log
-- 2026-12-03: `pose index` falhou com o limite de 8 GiB; com 32 GiB, roda (medido na publicação desta spec).
+- 2026-12-03: `pose index` falhou com "streamed byte budget"; subir o total para 32 GiB não bastou. Medido: no momento da falha só ~1 GB tinha sido transmitido (o total de patches com trailer é ~1 GB); quem estourava era um lote de 128 commits com teto de 64 MB, depois que os registros das rodadas de revisão (5 a 10 MB por commit) entraram no mesmo lote. A leitura do lote falhava como "orçamento", o que marcava a visão inteira como incompleta, embora o código já relesse commit a commit. R2 separa as duas coisas.
 
 ## 7. Final Report
 

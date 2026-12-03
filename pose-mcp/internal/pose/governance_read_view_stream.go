@@ -243,7 +243,8 @@ func runGovernanceGitStreamContext(ctx context.Context, files Files, root string
 	cmd.Stderr = &limitedStderr{buf: &stderr, limit: governanceStreamStderrLimit}
 	err := cmd.Run()
 	if out.exceeded {
-		return "", 0, nil, errGovernanceReadViewBudget
+		// Its own limit or the shared budget, as the writer recorded.
+		return "", 0, nil, out.exceededErr
 	}
 	digest := "sha256:" + hex.EncodeToString(out.hash.Sum(nil))
 	if err != nil {
@@ -263,21 +264,35 @@ func runGovernanceGitStreamContext(ctx context.Context, files Files, root string
 }
 
 type governanceStreamWriter struct {
-	mu       sync.Mutex
-	limit    int64
-	written  int64
-	admit    func(int64) bool
-	sink     io.Writer
-	hash     hash.Hash
-	exceeded bool
+	mu    sync.Mutex
+	limit int64
+	// exceededErr is why the writer stopped: its own limit or the shared
+	// budget.
+	exceededErr error
+	written     int64
+	admit       func(int64) bool
+	sink        io.Writer
+	hash        hash.Hash
+	exceeded    bool
 }
 
 func (w *governanceStreamWriter) Write(data []byte) (int, error) {
 	w.mu.Lock()
 	defer w.mu.Unlock()
-	if w.exceeded || int64(len(data)) > w.limit-w.written || w.admit != nil && !w.admit(int64(len(data))) {
-		w.exceeded = true
-		return 0, errGovernanceReadViewBudget
+	if w.exceeded {
+		return 0, w.exceededErr
+	}
+	// A read past its own limit is that read's failure, recorded and replayed
+	// like any other result: its caller falls back (a batched read to one read
+	// per commit). Only the operation's shared budget makes the read view
+	// incomplete (spec pose-index-streamed-budget-follows-history).
+	if int64(len(data)) > w.limit-w.written {
+		w.exceeded, w.exceededErr = true, errGovernanceStreamReadLimit
+		return 0, w.exceededErr
+	}
+	if w.admit != nil && !w.admit(int64(len(data))) {
+		w.exceeded, w.exceededErr = true, errGovernanceReadViewBudget
+		return 0, w.exceededErr
 	}
 	if _, err := w.sink.Write(data); err != nil {
 		return 0, err
@@ -310,3 +325,7 @@ func streamErrorDigest(err error) string {
 	}
 	return digestBytes([]byte(errorText(err)))
 }
+
+// errGovernanceStreamReadLimit is a streamed read that passed its own byte
+// limit: a result of that read, not a loss of the operation's view.
+var errGovernanceStreamReadLimit = errors.New("pose: a streamed Git read exceeded its own byte limit")
