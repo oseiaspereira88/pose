@@ -1,0 +1,287 @@
+{
+  "run": {
+    "run_id": "rrn-0997af69d6231e43",
+    "proof_id": "rrp-4637217c4da1dcc323714ff4572439d5ae24e5e92325370063ab868755bf9abc"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-8b0a2d4b47f053ff",
+  "bundle_id": "rvb-b4f6f56bd62f6c87",
+  "bundle_digest": "sha256:b4f6f56bd62f6c87fac004d084343507cc598cf356c63fb7994003a199859c22",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "ordinary-round-enters-live-group-session"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "interrupt-starts-next-member"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "batch-json-framing"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "missing-fresh-session-reason"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-provenance-integration",
+      "rationale": "The CLI dispatches each member through the existing bundle, adapter, and provenance pipeline. The focused fake-adapter run covers a move between two sealed checkout commits."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "missing-fresh-session-reason"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "batch-json-framing"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "resume-enters-group-session"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-fd8175ac27c90cd7",
+      "rationale": "D1 reuses the round thread and checkout path while R4 binds the scope change to the transmitted brief. D16 moves predecessor selection to the foreground loop to eliminate persistent group discovery and session claims. The design assessment reports no structural deltas. The ownership findings concern remaining entry points that bypass the intended boundary."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "operator-manual"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "batch-preview-misstates-session"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "resume-enters-group-session"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-fd8175ac27c90cd7",
+      "rationale": "The attributed feature covers proposals, CLI dispatch, continuity and run provenance. The module discovery hunk is formatting only. R2 and R5 belong to the separately tracked batch scope."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "resume-enters-group-session"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-fd8175ac27c90cd7",
+      "rationale": "Compared the in-memory predecessor and existing thread contract with cold dispatch per bundle and persistent cross-process claims. Cold dispatch loses the requested reuse. Persistent claims would require ownership and crash recovery for a workflow whose members are already sequential. The smaller in-memory option is sufficient once other entry points respect ownership. A requirement to continue across invocations would invalidate that choice."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" artifact-check --spec pose-review-groups-share-a-session --strict",
+      "rationale": "The strict command completed and reported repository-wide provenance warnings. The sealed implementation subject was checked separately against the design assessment."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-fd8175ac27c90cd7",
+      "rationale": "The assessment reported an observed subject with zero structural deltas."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess discover --no-persist --component pose-mcp",
+      "rationale": "Discovered the mapped Go module without persisting results."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-continuity-integration",
+      "rationale": "The command completed with three unobserved HTTP consumers outside the changed CLI surface."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "failed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess tech-debt --no-persist",
+      "rationale": "The command exited successfully but reported an incomplete scan because two unrelated August 2026 specs were unreadable to the assessor."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires the completed and recorded review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires the completed and recorded review."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" suggest review --path pose-mcp",
+      "rationale": "Selected the Go backend, security, and documentation rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/spec-surface-reachability",
+      "rationale": "The strict check reported one target and zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Answered by the sealed module validation evidence."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "Answered by the sealed pose-mcp validation evidence."
+    }
+  ],
+  "evidence_refs": [
+    "batch-json-framing",
+    "batch-preview-misstates-session",
+    "delegated-run:rrn-0997af69d6231e43",
+    "integration:pose-mcp/go/delegated-run-provenance-integration",
+    "interrupt-starts-next-member",
+    "missing-fresh-session-reason",
+    "operator-manual",
+    "ordinary-round-enters-live-group-session",
+    "resume-enters-group-session",
+    "structure:design-fd8175ac27c90cd7"
+  ],
+  "findings": [
+    {
+      "id": "resume-enters-group-session",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_run_continuity.go:485",
+      "action": "An interrupted member that continued another scope can still be resumed from a separate process. Planning reads its stored provider session and continuationRound preserves the group thread and section (review_rounds.go:806–825). Enforce D16 at the resume entry point and leave an actionable recovery path.",
+      "disposition": "open"
+    },
+    {
+      "id": "ordinary-round-enters-live-group-session",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_rounds.go:773",
+      "action": "An ordinary later round can load the session that an active group just used. The checkout directory protects only simultaneous occupancy. If that round takes and releases the path between group members, the next group member uses its earlier in-memory predecessor and can continue after an intervening review or retry a published refusal. D16 withdrew L5 and L7 on the premise of single process ownership. Preserve own-scope round behavior while enforcing that ownership.",
+      "disposition": "open"
+    },
+    {
+      "id": "interrupt-starts-next-member",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/delegate.go:471",
+      "action": "SIGINT and SIGTERM cancel the current member's context at line 572. The loop then moves to the next member, which creates a new context and can reserve and launch another attempt. Carry cancellation across the group and stop dispatch when the invocation is cancelled.",
+      "disposition": "open"
+    },
+    {
+      "id": "batch-json-framing",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/delegate.go:475",
+      "action": "Multi-member --json emits one indented top-level JSON document per member, including for preflight failures and dry runs. The CLI promises one versioned JSON document at help_catalog.go:356. Return a versioned aggregate or explicitly migrate the machine contract.",
+      "disposition": "open"
+    },
+    {
+      "id": "batch-preview-misstates-session",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/delegate.go:638",
+      "action": "Every member preview exits before setting last at line 672, so later first rounds always receive nil as their group predecessor and print cold-start argv even where live execution would resume. Report conditional continuity or explicitly refuse an exact group dry run.",
+      "disposition": "open"
+    },
+    {
+      "id": "missing-fresh-session-reason",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/delegate.go:478",
+      "action": "When a member fails before returning a run, including targeting a missing bundle, the loop replaces the predecessor with nil. The next first round starts cold with no recorded reason because review_rounds.go:709–713 skips group planning. Preserve the failure context for the next member's R3 reason.",
+      "disposition": "open"
+    },
+    {
+      "id": "operator-manual",
+      "severity": "low",
+      "evidence": "file:POSE.md:252",
+      "action": "Update the root and shipped locale manuals and show the foreground multi-member syntax separately.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The operator and scaffold manuals omit group commands, process ownership and fresh-session behavior. CLI help also places --detach alongside multi-member syntax even though delegate.go:466 refuses the combination.",
+      "review_by": "2026-12-31"
+    },
+    {
+      "id": "stale-delivery-report",
+      "severity": "low",
+      "evidence": "file:.pose/specs/2026-12-02-pose-review-groups-share-a-session.md:140",
+      "action": "Describe the immediate in-process predecessor and remove the obsolete session-claim wording.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The final report still describes finding the last completed group run, and the manual follow-up at line 148 still calls for documenting the removed session claim.",
+      "review_by": "2026-12-31"
+    },
+    {
+      "id": "global-ledger-loss",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_rounds.go:464",
+      "action": "L1 covers the global integrity check blocking planning on a missing witness or reservation. The reader cannot safely assign every such loss to a single scope.",
+      "disposition": "within-limit",
+      "rationale": "L1 covers the global integrity check blocking planning on a missing witness or reservation. The reader cannot safely assign every such loss to a single scope.",
+      "limit": "L1"
+    },
+    {
+      "id": "ambiguous-launch",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_rounds.go:1078",
+      "action": "L3 covers treating failed runs without provenance as launched because prelaunch failure and signals can share the same exit code. A later round can therefore start fresh conservatively.",
+      "disposition": "within-limit",
+      "rationale": "L3 covers treating failed runs without provenance as launched because prelaunch failure and signals can share the same exit code. A later round can therefore start fresh conservatively.",
+      "limit": "L3"
+    },
+    {
+      "id": "older-reader",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_run_provenance.go:545",
+      "action": "L4 covers rollback readers that cannot reconstruct grouped wire bytes or accept historical group-derived IDs. Retain a compatible reader or move those records before rollback.",
+      "disposition": "within-limit",
+      "rationale": "L4 covers rollback readers that cannot reconstruct grouped wire bytes or accept historical group-derived IDs. Retain a compatible reader or move those records before rollback.",
+      "limit": "L4"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:b4f6f56bd62f6c87fac004d084343507cc598cf356c63fb7994003a199859c22",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-0997af69d6231e43",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-03T16:12:17Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-b4f6f56bd62f6c87",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "/QtKT23tQY0EC9txpk4s5gWxGo9UloFhdYkKd/PszeoIZQbQFp1ip3McvJyh37Y0h+/AOlR52+CZBws1UycECg=="
+  },
+  "attested_at": "2026-12-03T16:12:17Z",
+  "path": ".pose/review-attestations/rva-8b0a2d4b47f053ff.json"
+}
