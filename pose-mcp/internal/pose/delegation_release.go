@@ -163,6 +163,14 @@ func abandonmentRun(reserved DelegatedReviewAttempt, marker *DelegationActiveRun
 	if marker != nil {
 		run.Kind, run.Purpose, run.Label, run.Round, run.StartedAt, run.EndedAt = DelegationKindForPurpose(marker.Purpose), marker.Purpose, marker.Label, marker.Round, marker.StartedAt, marker.StalledAt
 		run.Failure = DelegationAbandonedCause + " (stalled at " + marker.StalledAt + "); released by pose delegate cancel"
+		run.Group = marker.Group
+		if marker.ContinuesFrom != "" {
+			round := marker.Round
+			if round < 1 {
+				round = 1
+			}
+			run.Thread = &ReviewThread{Round: round, Mode: ReviewThreadContinued, From: marker.ContinuesFrom}
+		}
 	} else {
 		run.Failure = DelegationAbandonedCause + " (reservation of " + reserved.ReservedAt + " with no marker, left by an earlier engine); released by pose delegate cancel on the operator's confirmation"
 	}

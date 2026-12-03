@@ -58,6 +58,8 @@ Uma revisão única que aprove vários escopos; agrupamento automático sem um c
 - modified: pose-mcp/internal/pose/module_discovery.go
 - modified: pose-mcp/internal/pose/delegated_review_adoption.go
 - modified: pose-mcp/internal/pose/delegation_release_test.go
+- modified: pose-mcp/internal/pose/delegation_active.go
+- modified: pose-mcp/internal/pose/delegation_release.go
 - modified: pose-mcp/internal/cli/delegate_rounds_test.go
 - created: .pose/specs/2026-12-02-pose-review-groups-share-a-session.md
 
@@ -111,6 +113,8 @@ Uma revisão única que aprove vários escopos; agrupamento automático sem um c
 
 - D20 (rodada 16 de revisão): uma continuação de outro escopo interrompida depois de lançada também avançou a sessão, e a rodada seguinte não a retoma; o escalonamento por falta de agente recebe o contexto do despacho e não publica nada quando ele foi cancelado.
 
+- D21 (rodada 17 de revisão): o marcador de um run ativo guarda o run cuja sessão ele continua e o grupo, e a liberação de um run parado grava esse vínculo, para que a rodada seguinte veja que a sessão foi usada; um pedido de escalonamento publicado enquanto o despacho era interrompido é relatado com o seu id, em vez de sumir atrás do código 130.
+
 ## 4. Tasks
 
 - [x] Completar a spec e iniciar
@@ -130,6 +134,7 @@ Teste de ponta a ponta com o agente falso de rodadas (sessão e resume), teste d
 - R5 [withdrawn: movido para a R5 de pose-batch-review-checks-out-the-batch-head]
 
 ### Execution log
+- 2026-12-03 (rodada 17, contada pelo motor como 16): 2 bloqueios novos, tratados em D21.
 - 2026-12-03: a rodada 17 parou de novo no `validate` por `TestOneReleaseRunsAtATime`. Causa: `flock` repassava o descritor travado ao `sleep` filho, e o teste só esperava o `flock`; sob carga o `sleep` morto segurava a trava por um instante. Corrigido com `flock -o`; 30 execuções seguidas passam.
 - 2026-12-03 (rodada 16, contada pelo motor como 15): 2 bloqueios novos, tratados em D20.
 - 2026-12-03 (rodada 15, contada pelo motor como 14): 3 bloqueios novos, concretos, tratados em D19.

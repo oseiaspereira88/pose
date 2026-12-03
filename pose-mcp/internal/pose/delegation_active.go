@@ -59,6 +59,12 @@ type DelegationActiveRun struct {
 	// Round is the review round the run reviews (spec
 	// pose-delegated-review-round-protocol R1).
 	Round int `json:"round,omitempty"`
+	// ContinuesFrom and Group keep, for a release of a stalled run, the run
+	// whose session it continued and its review group: a release records them,
+	// so a later round does not resume a session this run already used (spec
+	// pose-review-groups-share-a-session, review round 17).
+	ContinuesFrom string `json:"continues_from,omitempty"`
+	Group         string `json:"group,omitempty"`
 }
 
 func (s Store) delegationActiveDir(create bool) (string, error) {
@@ -105,8 +111,11 @@ func (s Store) markDelegationActive(run ReviewRun, cancel context.CancelFunc) (s
 		return func(...bool) {}, cancelled, err
 	}
 	every := delegationHeartbeatEvery
-	marker := DelegationActiveRun{SchemaVersion: 1, AttemptID: run.AttemptID, RunToken: hex.EncodeToString(token), Resumes: run.Resumes, Label: run.Label, Purpose: run.Purpose, Agent: run.Adapter, Scope: run.Scope, BundleID: run.BundleID, StartedAt: run.StartedAt, Owner: owner, Round: run.Round,
+	marker := DelegationActiveRun{SchemaVersion: 1, AttemptID: run.AttemptID, RunToken: hex.EncodeToString(token), Resumes: run.Resumes, Label: run.Label, Purpose: run.Purpose, Agent: run.Adapter, Scope: run.Scope, BundleID: run.BundleID, StartedAt: run.StartedAt, Owner: owner, Round: run.Round, Group: run.Group,
 		HeartbeatAt: time.Now().UTC().Format(time.RFC3339Nano), HeartbeatEvery: int(every / time.Second)}
+	if run.Thread.continued() {
+		marker.ContinuesFrom = run.Thread.From
+	}
 	raw, _ := json.MarshalIndent(marker, "", "  ")
 	path := filepath.Join(dir, run.AttemptID+".json")
 	request := cancelRequestPath(dir, marker)

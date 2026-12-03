@@ -215,3 +215,18 @@ func TestProposeReviewGroupsGrowThroughOwnLinks(t *testing.T) {
 		t.Fatalf("the same members got different names: %+v %+v", a, b)
 	}
 }
+
+// Review round 17: the release of a stalled run that continued another run's
+// session records that link and its group, so a later round sees the session
+// was used.
+func TestReleasedRunKeepsItsContinuation(t *testing.T) {
+	reserved := DelegatedReviewAttempt{AttemptID: "rat-x", Scope: "spec:b", BundleID: "rvb-b", Adapter: "sol", ReservedAt: "2026-12-03T00:00:00Z"}
+	marker := &DelegationActiveRun{Purpose: DelegationPurposeReview, Round: 1, StartedAt: "2026-12-03T00:00:01Z", StalledAt: "2026-12-03T00:10:00Z", ContinuesFrom: "rrn-0123456789abcdef", Group: "g1"}
+	run := abandonmentRun(reserved, marker)
+	if run.Group != "g1" || !run.Thread.continued() || run.Thread.From != "rrn-0123456789abcdef" || !reviewRunLaunched(run) {
+		t.Fatalf("the released run lost its continuation: %+v %+v", run.Thread, run)
+	}
+	if plain := abandonmentRun(reserved, &DelegationActiveRun{Purpose: DelegationPurposeReview, StalledAt: "x"}); plain.Thread != nil {
+		t.Fatalf("a released run that continued nothing records a thread: %+v", plain.Thread)
+	}
+}

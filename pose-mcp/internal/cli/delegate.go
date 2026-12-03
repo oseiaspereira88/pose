@@ -600,7 +600,9 @@ func delegatePurposeOne(parent context.Context, root, purpose string, args []str
 			return delegateFail(stdout, stderr, f.jsonOut, purpose, 130, errors.New(tr("interrupted before the run started", "interrompido antes de o run começar")))
 		}
 		id, escalationErr := store.EscalateUnavailableDelegationContext(parent, ref, purpose, err.Error(), time.Now())
-		if parent.Err() != nil {
+		// A request published before the cancellation took effect is
+		// reported, never hidden behind the interruption (review round 17).
+		if parent.Err() != nil && id == "" {
 			return delegateFail(stdout, stderr, f.jsonOut, purpose, 130, errors.New(tr("interrupted before the run started", "interrompido antes de o run começar")))
 		}
 		if escalationErr != nil {
