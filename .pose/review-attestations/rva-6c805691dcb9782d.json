@@ -1,0 +1,289 @@
+{
+  "run": {
+    "run_id": "rrn-f1e96a38abc76644",
+    "proof_id": "rrp-c67810bbcda1b5de9d147bd81fd8ff3e3676a55e40c2cea360f9bac9fdfaa6d8"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-6c805691dcb9782d",
+  "bundle_id": "rvb-225392ef87959e63",
+  "bundle_digest": "sha256:225392ef87959e63d9c6b3a280498c4037aaebb54a7efc8e49f7cd029f8abbf4",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-0f96d284b443997d",
+      "rationale": "Compared D16–D19 with the CLI loop and ledger. Same-process transfer and per-bundle provenance are visible in source. L1–L4 and L8 are explicit residual limits. Fake-agent fixtures establish the modeled provider behavior. Live-provider behavior was not independently exercised."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "r15-cancelled-escalation-publication",
+      "rationale": "The outer context reaches dispatch, but escalation can publish after cancellation during its own preparation."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "r15-interrupted-foreign-session",
+      "rationale": "An ordinary round can reuse a provider session that a foreign interrupted review already entered."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/typed-diagnostics-integration",
+      "rationale": "Read-only CLI probes verified versioned JSON for an unknown group-list argument and a prohibited multi-member preview. The parser bounds group names."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-continuity-integration",
+      "rationale": "The grouped CLI still uses the existing adapter, checkout, attempt, and provenance boundaries. The no-persist integration assessment reported three unobserved HTTP consumers outside the changed paths."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "Reviewed stored thread reasons, CLI JSON, and transcript rejection. The repeated transcript read is tracked as a low follow-up."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-provenance-integration",
+      "rationale": "Examined CLI routing, the optional run Group field, unchanged ungrouped identity derivation, historic grouped IDs, and wire verification. No MCP surface changed. Downgrade limits for grouped records are explicit in L4."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "r15-interrupted-foreign-session",
+      "rationale": "The sealed unit suites cover completed and refused continuations. The interrupted fixture does not test the original scope's subsequent round."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-0f96d284b443997d",
+      "rationale": "Compared D1, D16, and D19 with the serial CLI and provenance code. The immediate predecessor travels in memory to reuse context, while a fresh per-bundle checkout and regenerated wire text preserve separate review subjects. The design assessment reported zero structural deltas requiring mapping."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "r15-operator-manual",
+      "rationale": "Compared CLI help and parser with the root and shipped manuals. The spec's final report also retains the removed history lookup and claim."
+    },
+    {
+      "id": "operability",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-review-expired-session-integration",
+      "rationale": "Examined run reasons and the resume refusal with its fresh-review command. The CLI explains prohibited multi-member flags and identifies an unavailable predecessor. The help synopsis gap is a documentation follow-up."
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "r15-interrupted-foreign-session",
+      "rationale": "R1 proposal and R4 brief behavior have direct source and fixture evidence. The interrupted foreign continuation bypasses R3's own-scope lineage; cancellation also remains incomplete under D19."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-0f96d284b443997d",
+      "rationale": "Compared the attributed paths with the spec and production composition. The change covers explicit group proposal and dispatch, and reuses the existing per-bundle review path. module_discovery.go is formatting-only. Batch sealing and consumption measurement remain in the separate batch spec."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-provenance-integration",
+      "rationale": "Checked slug restrictions, bounded transcript hashing, attempt-scoped runtime paths, inherited provider configuration and separate bundle/provenance inputs. The stale session risk is tracked as a lineage defect."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-0f96d284b443997d",
+      "rationale": "A shell loop of isolated invocations would preserve per-bundle review and lose reusable provider context. D16's sequential loop and immediate in-memory predecessor are sufficient for reuse without a scheduler or shared claim. Independent invocations sharing a provider session would invalidate that ownership design."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-groups-share-a-session --strict",
+      "rationale": "Dispatch engine exited 0. The checkout-wide artifact scan included nonblocking warnings and a broader trailer-derived range than the sealed subject."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-0f96d284b443997d",
+      "rationale": "Observed all 13 attributed subject files and no structural deltas."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Discovered one component without persisting results."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-continuity-integration",
+      "rationale": "Read-only assessment completed. Three unobserved HTTP consumers were outside the changed paths."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Command exited 0 and reported two unreadable out-of-scope specs. The attributed diff adds no TODO, FIXME, stub, or panic markers."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires a recorded review conclusion."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires a recorded review conclusion."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected backend Go, security, and documentation rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/spec-surface-reachability",
+      "rationale": "Strict check exited 0 with one delivery target and zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed component build, e2e, integration and unit results supplied validation evidence."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Sealed pose-mcp results supplied validation evidence."
+    }
+  ],
+  "evidence_refs": [
+    "delegated-run:rrn-f1e96a38abc76644",
+    "integration:pose-mcp/go/delegated-review-expired-session-integration",
+    "integration:pose-mcp/go/delegated-run-continuity-integration",
+    "integration:pose-mcp/go/delegated-run-provenance-integration",
+    "integration:pose-mcp/go/typed-diagnostics-integration",
+    "r15-cancelled-escalation-publication",
+    "r15-interrupted-foreign-session",
+    "r15-operator-manual",
+    "structure:design-0f96d284b443997d",
+    "unit:pose-mcp/go/test-cli-0"
+  ],
+  "findings": [
+    {
+      "id": "r15-interrupted-foreign-session",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_rounds.go:742",
+      "action": "After A completes and B resumes A's session but is interrupted after launch, a subsequent ordinary round for A can reuse the session that already received B's review. The foreign guard handles completed and launched failed runs only. The existing interrupted-B fixture at delegate_review_group_test.go:269–281 demonstrates the missing status, and the completed-B fixture at lines 145–153 supplies the later A round. This serial path falls outside L8. Start fresh when a foreign interrupted continuation already launched and record the reason.",
+      "disposition": "open"
+    },
+    {
+      "id": "r15-cancelled-escalation-publication",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/delegated_review_adoption.go:250",
+      "action": "A group member that loses routing can pass the CLI cancellation guard and receive a signal during the subsequent execution-required check, bundle material preparation or decision-request preparation. EscalateUnavailableDelegation has no context and can still publish a maintainer request via either branch. Carry the group context through this preflight and check it before initiating publication, with a cancellation regression test.",
+      "disposition": "open"
+    },
+    {
+      "id": "r15-operator-manual",
+      "severity": "low",
+      "evidence": "file:POSE.md:252",
+      "action": "The root and shipped English and Portuguese manuals omit group invocation and fresh-session behavior. help_catalog.go:359 combines the multi-member form with --detach and --dry-run, which delegate.go:466–473 rejects. Show the two forms and their options.",
+      "disposition": "open"
+    },
+    {
+      "id": "r15-stale-delivery-report",
+      "severity": "low",
+      "evidence": "file:.pose/specs/2026-12-02-pose-review-groups-share-a-session.md:150",
+      "action": "The report describes choosing the latest completed run from group history, and line 158 asks for documentation of the removed session claim. Describe the immediate in-process predecessor and the fresh-session fallbacks.",
+      "disposition": "open"
+    },
+    {
+      "id": "r15-repeat-transcript-read",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_rounds.go:1086",
+      "action": "The failure branch checks the same transcript twice. A corrupt transcript can cause two bounded hashes of up to 256 MiB each, and a replacement between checks can leave a blank or inconsistent reason. Use the first verification result in the diagnostic.",
+      "disposition": "open"
+    },
+    {
+      "id": "r15-global-ledger-loss",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_rounds.go:464",
+      "action": "L1 covers planning stopping for a missing global witness or reservation because the loss cannot be assigned safely to a scope.",
+      "disposition": "within-limit",
+      "rationale": "L1 covers planning stopping for a missing global witness or reservation because the loss cannot be assigned safely to a scope.",
+      "limit": "L1"
+    },
+    {
+      "id": "r15-temp-root",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:2365",
+      "action": "L2 covers checkout-path exclusion under each process's temporary root. Different roots do not coordinate.",
+      "disposition": "within-limit",
+      "rationale": "L2 covers checkout-path exclusion under each process's temporary root. Different roots do not coordinate.",
+      "limit": "L2"
+    },
+    {
+      "id": "r15-ambiguous-launch",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_rounds.go:1121",
+      "action": "L3 covers treating failure without provenance as launched, so an ambiguous prelaunch failure can cause a fresh session.",
+      "disposition": "within-limit",
+      "rationale": "L3 covers treating failure without provenance as launched, so an ambiguous prelaunch failure can cause a fresh session.",
+      "limit": "L3"
+    },
+    {
+      "id": "r15-older-reader",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_run_provenance.go:545",
+      "action": "L4 covers older engines being unable to reconstruct grouped wire briefs or resolve some legacy grouped run identities.",
+      "disposition": "within-limit",
+      "rationale": "L4 covers older engines being unable to reconstruct grouped wire briefs or resolve some legacy grouped run identities.",
+      "limit": "L4"
+    },
+    {
+      "id": "r15-concurrent-ordinary-round",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_rounds.go:1046",
+      "action": "L8 covers an ordinary continuation occurring after the group observes history and before it launches the next member. The interrupted-run finding concerns a fully published serial run.",
+      "disposition": "within-limit",
+      "rationale": "L8 covers an ordinary continuation occurring after the group observes history and before it launches the next member. The interrupted-run finding concerns a fully published serial run.",
+      "limit": "L8"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:225392ef87959e63d9c6b3a280498c4037aaebb54a7efc8e49f7cd029f8abbf4",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-f1e96a38abc76644",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-03T20:39:38Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-225392ef87959e63",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "ESMWKiB/Em5o9PzdfMQ4cTWmHZ5jl7yZggurK5SKhv3P+yU56Ob9nO7FPUx9RbpP5f7DZK1GRV0awUnJF6GCBg=="
+  },
+  "attested_at": "2026-12-03T20:39:38Z",
+  "path": ".pose/review-attestations/rva-6c805691dcb9782d.json"
+}
