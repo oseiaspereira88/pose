@@ -53,6 +53,7 @@ Uma revisão única que aprove vários escopos; agrupamento automático sem um c
 - modified: pose-mcp/internal/cli/review_closeout.go
 - modified: pose-mcp/internal/pose/review_dispatch.go
 - modified: pose-mcp/internal/pose/review_rounds.go
+- modified: pose-mcp/internal/pose/review_run_provenance.go
 - created: .pose/specs/2026-12-02-pose-review-groups-share-a-session.md
 
 ### Delivery targets
