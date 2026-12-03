@@ -1,0 +1,231 @@
+{
+  "safety": {
+    "schema_version": 1,
+    "profile": "legacy-trusted",
+    "platform": "linux/amd64",
+    "capabilities": {
+      "automatic-expiry": "unavailable",
+      "bounded-capture": "available",
+      "cpu-limit": "unavailable",
+      "credential-filesystem-isolation": "unavailable",
+      "environment-allowlist": "available",
+      "escaped-descendant-termination": "environment-marked",
+      "filesystem-isolation": "unavailable",
+      "memory-limit": "unavailable",
+      "network-isolation": "unavailable",
+      "origin-isolation": "unavailable",
+      "parent-termination": "available",
+      "process-group-termination": "available",
+      "shared-git-isolation": "unavailable"
+    },
+    "limitations": [
+      "trusted local executable required; worktree is not a sandbox",
+      "outside writes, transient writes, shared Git and credential files are not isolated",
+      "no memory/CPU quota; descendants escaping the process group are ended only while they keep the run's sealed-checkout environment entry",
+      "cleanup filesystem calls remain subject to operating-system I/O latency",
+      "legacy compatibility: HOME retained; other ambient credentials excluded"
+    ],
+    "stream_bytes": 8388608,
+    "output_bytes": 65536,
+    "retained_bytes": 16777216,
+    "timeout_ms": 3600000,
+    "max_runs_per_bundle": 3,
+    "retention": "retain-evidence; ttl=0; no automatic deletion",
+    "capture_complete": false,
+    "runtime_id": "pose-review-run-d4beb07e98",
+    "operation": {
+      "schema_version": 1,
+      "operation": "review.dispatch.cleanup",
+      "scope": "spec:pose-review-validate-answered-by-sealed-results",
+      "outcome": "completed",
+      "steps_run": [
+        {
+          "id": "cleanup",
+          "result": "done"
+        }
+      ],
+      "effects": [],
+      "resumable": false
+    }
+  },
+  "provenance": {
+    "execution_state": "not-started",
+    "planned_wire_digest": "sha256:4c284424effccc8abb70d13fefec6e07ba988acd8f941ff278a1b3dcb9f49a90",
+    "wire_bytes": 0,
+    "wire_complete": false,
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "audience": "proj.pose-dist",
+    "worktree_digest": "sha256:9c161dc895f6496d9f800581bef8673cc9123cda65951fa2d23b0cbdbc2bac41",
+    "trust": "executor-attested",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5"
+    },
+    "reviewer": {
+      "principal": "agent:openai/gpt-6-luna",
+      "vendor": "openai",
+      "model": "gpt-6.2-sol"
+    },
+    "config_digest": "sha256:1048f1cff8c6f1a46316348a16f445740ebbde5ae2ca061aa799f6f5b9f8c670",
+    "command_template_digest": "sha256:a8b3a8b1d0a865c41c8b8f4b9df547d110380f68ed2805340cad99431fd4a541",
+    "argv_digest": "",
+    "executable_digest": "",
+    "template_version": "review-brief/15",
+    "wire_digest": "",
+    "notes_digest": "sha256:5a69f5f1343940d37e7d33fd6c9bc817d7bd9df8e6437650263d716a7fd0fd66",
+    "raw_transcript_digest": "",
+    "raw_output_digest": "",
+    "output_source": "",
+    "output_complete": false
+  },
+  "brief_notes": "Implementer notes (Claude Opus 5.5, anthropic). This scope was implemented in the deferred-gates mode the maintainer adopted on 2026-12-02: tests of the touched packages, gofmt and vet ran during implementation; the whole engine suite, the index and `pose check --strict` ran before every push; the full validation matrix ran once for the whole batch, sealed in this bundle's evidence. Hosted CI was not observed.\n\nHow to review:\n- Answer `validate` from the sealed validation results named in the bundle; do not rerun the matrix.\n- Sweep the whole subject and report every finding you can establish in this round, not only the first.\n- Classify each finding as `blocker` (the scope's requirements are not met, or the change breaks a contract or a test) or `follow-up` (an improvement the scope does not promise). Blockers decide the round; follow-ups are recorded for a later spec.\n- Cite evidence by the sealed ids the bundle lists (`unit:`, `integration:`, `structure:design-\u003cid\u003e`), a command you ran in the checkout, or file and line. A requirement id (`R3`) or a structural fact id (`SD-…`) is not evidence.\n- The implementation's own claims in the spec (execution log, final report) are statements to verify, not evidence.\n",
+  "ledger_version": 1,
+  "attempt_id": "rat-d4beb07e988bc789cc4bdb74dd8c8cf905b839814fd43546049374988435838b",
+  "schema_version": 1,
+  "run_id": "rrn-017a4e40f740b46d",
+  "scope": "spec:pose-review-validate-answered-by-sealed-results",
+  "bundle_id": "rvb-f6749421d65955d2",
+  "bundle_digest": "sha256:f6749421d65955d27cc864947fb13e1fa82b5a122be12af24cd86f59c68550fe",
+  "sealed_commit": "bc51599d8e308ab6e8b96168326fd19c9a0eaa78",
+  "kind": "review",
+  "brief_digest": "sha256:26c18c1b6da575f4f23cd17aff85aecf65ca15ec5bdfecb03a15953c091fe5a4",
+  "adapter": "sol-medium",
+  "vendor": "openai",
+  "model": "gpt-6.2-sol",
+  "started_at": "2026-12-03T01:36:58.03040321Z",
+  "ended_at": "2026-12-03T01:37:03.236419991Z",
+  "exit_code": -1,
+  "status": "failed",
+  "failure": "sealed checkout blocked: [no passed structured validation evidence is attributed to the review scope]",
+  "transcript_digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "transcript_path": ".pose/review-runs/rrn-017a4e40f740b46d.transcript",
+  "output": "",
+  "policy_digest": "sha256:699281c074643ca79b923318b54e0fd95fc90d6564666e69742cb567287493a4",
+  "purpose": "review",
+  "lead": "anthropic/claude-opus-5-5",
+  "events": "codex-jsonl",
+  "events_digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "routing": {
+    "requested": "sol-medium",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5",
+      "source": "declared"
+    },
+    "implementation_from": "bundle",
+    "step": "explicit"
+  },
+  "independence_achieved": "different-vendor",
+  "round": 5,
+  "brief_round": {
+    "number": 5,
+    "prior_run_id": "rrn-c5e96cd09bc90b1a",
+    "prior_bundle_id": "rvb-344e31ceb78d8c52",
+    "prior_head": "2bd0c3009cf6006ebff30e51a0c4271cd972815b",
+    "prior_draft_digest": "sha256:69df905e3c1d10de0165a1df7177600302669b2f74483452a632cf49a9d8c948",
+    "open": [
+      {
+        "id": "R1-brief-commands-conflict",
+        "round": 1,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_brief.go",
+        "line": 477,
+        "summary": "The /12 brief still orders reviewers to run each displayed command, displays pose validate, and repeats in rule (g) that required tools must be run. That leaves the instruction that caused unnecessary matrix reruns alongside rule (n). Qualify both generic instructions for /12 and explain how to answer validate when its plan declares no producer or its delivery precondition is unmet.",
+        "carried": "partial",
+        "source": "rrn-211ed9962b0c8786",
+        "origin": "brief-commands-conflict"
+      },
+      {
+        "id": "R2-brief-validate-evidence-conflict",
+        "round": 2,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_brief.go",
+        "line": 170,
+        "summary": "Rule (n) promises to refuse every answer except passed or failed, conflicting with no-producer and no-delivery exceptions. Rule (h) still demands a command for a class-less tool and confines classed tools to passing evidence. Passing rows also omit the explicit module, so custom IDs cannot reliably identify the right result. State the exceptions and citation rules and display the module in the next immutable template.",
+        "carried": "partial",
+        "source": "rrn-0c4e5aafc297eeba",
+        "origin": "brief-validate-evidence-conflict"
+      },
+      {
+        "id": "R3-validate-deferral-infers-missing-milestone-delivery",
+        "round": 3,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_brief.go",
+        "line": 185,
+        "summary": "The brief presents a missing scope delivery declaration as grounds to defer validate. A milestone or roadmap projection never fills Scope.Deliveries, while admission checks the delivery graph for those scopes. Draft-check accepted deferral in a no-delivery spec fixture and refused it for a milestone fixture over this delivery graph. Explain the scope-specific condition and avoid implying that an omitted delivery row establishes it.",
+        "carried": "partial",
+        "source": "rrn-677584f7cf7c522a",
+        "origin": "validate-deferral-infers-missing-milestone-delivery"
+      },
+      {
+        "id": "R3-validate-tool-rows-still-outside-brief-golden",
+        "round": 3,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_brief_versions_test.go",
+        "line": 37,
+        "summary": "The focused test now checks each emitted validate row, but the immutable golden still has no validate row and its tool fixtures have neither preconditions nor a no-producer marker. A later annotation or marker edit can leave the golden unchanged. Cover these branches in the versioned golden fixture.",
+        "carried": "not-fixed",
+        "source": "rrn-677584f7cf7c522a",
+        "origin": "validate-tool-rows-still-outside-brief-golden"
+      },
+      {
+        "id": "R4-rule-n-excludes-unscoped-and-covering-module-evidence",
+        "round": 4,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_brief.go",
+        "line": 194,
+        "summary": "Rule (n) requires the passing result's module to be the tool's component. This bundle includes a required unscoped validate, and every sealed result of its accepted classes names pose-mcp, so no result meets that literal instruction. The dispatcher accepted unit:pose-mcp/go/test for that tool and accepted a parent module's result for a nested component fixture. Match the existing scope rule: an unscoped tool accepts any sealed pass of an allowed class, and a scoped tool accepts a module that covers its component.",
+        "source": "rrn-c5e96cd09bc90b1a",
+        "origin": "rule-n-excludes-unscoped-and-covering-module-evidence"
+      },
+      {
+        "id": "R4-deferral-confirmation-does-not-check-negative-drafts",
+        "round": 4,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_brief.go",
+        "line": 194,
+        "summary": "Rule (n) says draft-check confirms that delivery-target-declared is unmet. In a milestone fixture over a delivery graph with targets, draft-check refused deferred with decision approved and accepted the same deferral with changes-requested. The content check at review_draft_check.go:128 only runs for approvals. State the approval-only diagnostic limit and distinguish the graph-based condition for milestones and roadmaps.",
+        "source": "rrn-c5e96cd09bc90b1a",
+        "origin": "deferral-confirmation-does-not-check-negative-drafts"
+      },
+      {
+        "id": "R4-post-review-deferral-loses-precedence-to-a-pass",
+        "round": 4,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_brief.go",
+        "line": 194,
+        "summary": "Rule (n) only offers review-complete deferral when a sealed pass is missing. Rule (g) instructs reviewers to defer completion-gated tools, and a review profile can add review-complete to validate. Draft-check accepted deferred for a required validate carrying that precondition even with a matching pass present. Give the completion gate precedence in the guidance.",
+        "source": "rrn-c5e96cd09bc90b1a",
+        "origin": "post-review-deferral-loses-precedence-to-a-pass"
+      },
+      {
+        "id": "R4-missing-match-fallback-leaves-tool-disposition-undefined",
+        "round": 4,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_brief.go",
+        "line": 194,
+        "summary": "The final fallback tells the reviewer to request changes but gives no tool disposition, although rule (f) still asks for one. The dispatcher accepted a changes-requested fixture with validate marked failed and a rationale that no sealed result matched. Document the missing-evidence disposition and rationale so it does not read as a claim that the matrix ran and failed.",
+        "source": "rrn-c5e96cd09bc90b1a",
+        "origin": "missing-match-fallback-leaves-tool-disposition-undefined"
+      }
+    ]
+  },
+  "thread": {
+    "round": 5,
+    "mode": "new",
+    "from": "rrn-c5e96cd09bc90b1a",
+    "reason": "round 5 reached the round threshold 5"
+  },
+  "group": "group-7"
+}

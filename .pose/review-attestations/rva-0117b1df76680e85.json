@@ -1,0 +1,297 @@
+{
+  "run": {
+    "run_id": "rrn-501228626210a34b",
+    "proof_id": "rrp-768a33b8bc983cf0128d8d486a8e881be959fd3525df0dc2f3af40fc92d4c735"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-0117b1df76680e85",
+  "bundle_id": "rvb-9f463d31de53de99",
+  "bundle_digest": "sha256:9f463d31de53de9929a8688d6d663f294b3a6846cee31e90295c80041533a2d4",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "group-shared-evidence"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "group-concurrent-resume"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "group-handoff"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "group-empty-name"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "group-handoff"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "group-artifact-errors"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "group-handoff"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "group-expired-session"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-2384cf436a725344",
+      "rationale": "D1 reuses ReviewThread, the adapter resume command and checkout recreation to preserve context between scopes. D2 keeps dispatch explicit and each bundle separately sealed. D3 uses dependency and artifact relationships to select related members. The design assessment observed all nine implementation files and reported no structural deltas to map."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "group-help-commit"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "group-global-transcripts"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "group-batch-comparison"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-2384cf436a725344",
+      "rationale": "I compared the nine attributed implementation paths and spec artifacts. The changes are confined to proposals, dispatch lineage, help and focused tests for the approved capability."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "group-note-authority"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-2384cf436a725344",
+      "rationale": "An explicit loop of existing single-scope dispatch commands plus a reuse hint is sufficient for the stated workflow. Manual grouping alone would miss R1, while a new scheduler or shared attestation would add unnecessary lifecycle and authority. This choice depends on preserving safe single-session ownership and would need revisiting if concurrent group members became a requirement."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-groups-share-a-session --strict",
+      "rationale": "Exit 0 with 1,070 findings and no strict errors. The command selected cs-042a55751a03, so sealed bundle metadata was used to verify the reviewed range."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-2384cf436a725344",
+      "rationale": "The command observed all nine implementation paths and reported zero structural deltas."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "The assessment found one Go component."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "The read-only scan evaluated 70 contracts and reported three existing HTTP endpoints without a detected consumer. The sealed CLI/MCP operation result supplies the component integration evidence."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "The command reported incomplete coverage for two out-of-scope specs. The changed files were inspected directly."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires an attested review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires an attested review."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected the backend Go, security and documentation rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/spec-surface-integration",
+      "rationale": "Exit 0 with one target and zero findings. The sealed spec-surface integration result supports the composition check."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "The sealed pose-mcp build answers the root validation tool for the affected component."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "The sealed component unit result belongs to pose-mcp."
+    }
+  ],
+  "evidence_refs": [
+    "delegated-run:rrn-501228626210a34b",
+    "group-artifact-errors",
+    "group-batch-comparison",
+    "group-concurrent-resume",
+    "group-empty-name",
+    "group-expired-session",
+    "group-global-transcripts",
+    "group-handoff",
+    "group-help-commit",
+    "group-note-authority",
+    "group-shared-evidence",
+    "structure:design-2384cf436a725344"
+  ],
+  "findings": [
+    {
+      "id": "group-handoff",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/pose/review_rounds.go:796",
+      "action": "A handoff of an interrupted grouped round one keeps the continued thread. Dispatch then selects the new adapter's resume command with an empty session and dereferences nil when the adapter supports only fresh starts.",
+      "disposition": "open"
+    },
+    {
+      "id": "group-concurrent-resume",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:970",
+      "action": "If two member plans find the prior runtime path free, the losing exclusive mkdir falls back to a different checkout while leaving the same provider session selected. Both members can resume that session concurrently, and the losing run's brief says it is reviewing at the same path.",
+      "disposition": "open"
+    },
+    {
+      "id": "group-expired-session",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_rounds.go:1013",
+      "action": "A readable local session record does not prove the provider can resume it. After a provider rejects the session, the next grouped attempt selects the same completed predecessor and retries the expired session instead of starting fresh and recording why.",
+      "disposition": "open"
+    },
+    {
+      "id": "group-global-transcripts",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_groups.go:25",
+      "action": "Predecessor selection verifies all run transcripts before filtering by group. An unrelated damaged transcript or the global 512 MiB verification budget blocks even the first member of a new group.",
+      "disposition": "open"
+    },
+    {
+      "id": "group-note-authority",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/delegate.go:572",
+      "action": "The continuation warning goes inside the untrusted implementer-notes fence and is also added on cold starts and later rounds that did not use the group predecessor. It also consumes the implementer's note byte budget. Render it as engine-authored brief content from the selected lineage.",
+      "disposition": "open"
+    },
+    {
+      "id": "group-shared-evidence",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/delegate_review_group_test.go:46",
+      "action": "The 24 bundles in the December 2 batch share the sealed build evidence head but have 24 distinct checkout commits. The R2 test fabricates change sets and rewrites validation heads, so it does not establish a common commit or index generation for separately attributed production bundles. Reconcile R2 with D1 and demonstrate the intended sealing workflow.",
+      "disposition": "open"
+    },
+    {
+      "id": "group-batch-comparison",
+      "severity": "medium",
+      "evidence": "file:.pose/specs/2026-12-02-pose-review-groups-share-a-session.md:82",
+      "action": "R5 requires a comparison of time and consumption against separate reviews. The validation trace defers the measurement and supplies neither a grouped result nor a per-spec baseline.",
+      "disposition": "open"
+    },
+    {
+      "id": "group-latest-order",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_groups.go:43",
+      "action": "Lexical RFC3339Nano sorting can select the wrong last completed run. An exact-second end ending in Z sorts after a later end within that same second with a fractional part.",
+      "disposition": "open"
+    },
+    {
+      "id": "group-empty-name",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/delegate.go:197",
+      "action": "An explicitly empty --group value is accepted as if the flag were absent. Validate supplied names before assigning them so an empty group cannot silently launch an ungrouped review.",
+      "disposition": "open"
+    },
+    {
+      "id": "group-artifact-errors",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_groups.go:35",
+      "action": "Malformed artifact declarations are silently discarded, so the command returns successful proposals whose correlation is computed from incomplete inputs. Report the scoped parse failure.",
+      "disposition": "open"
+    },
+    {
+      "id": "group-help-commit",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/help_catalog.go:338",
+      "action": "Both help locales describe a shared sealed commit as a resume prerequisite. D1 and the implementation allow resuming across commits. Explain the checkout change and distinguish it from the shared-validation preparation.",
+      "disposition": "open"
+    },
+    {
+      "id": "group-reused-names",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_groups.go:263",
+      "action": "Group numbers are reused by later proposals, while predecessor lookup uses the name across all history. Following a fresh proposal can reopen an unrelated older batch's session. Use a batch namespace or make the reuse behavior explicit.",
+      "disposition": "open"
+    },
+    {
+      "id": "group-small-batch-cutoff",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_groups.go:107",
+      "action": "With two to five open specs, the minimum cutoff of two can count an artifact shared by more than one third of the specs as a primary correlation edge, contrary to D3.",
+      "disposition": "open"
+    },
+    {
+      "id": "group-json-commands",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_groups.go:45",
+      "action": "The JSON variant returns names, members and links but omits the per-member commands promised by R1. Include the executable command in the structured output.",
+      "disposition": "open"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:9f463d31de53de9929a8688d6d663f294b3a6846cee31e90295c80041533a2d4",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-501228626210a34b",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-03T01:43:39Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-9f463d31de53de99",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "VYaVE+CwrPlKQbixkHm7J3TPL6nJs7F0Snj1MDNAwuzvHOtDyPKBZ8OC66VOxtu287pLVNy9E1WRupZ/quiTCA=="
+  },
+  "attested_at": "2026-12-03T01:43:39Z",
+  "path": ".pose/review-attestations/rva-0117b1df76680e85.json"
+}
