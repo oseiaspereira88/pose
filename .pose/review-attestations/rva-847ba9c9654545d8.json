@@ -1,0 +1,282 @@
+{
+  "run": {
+    "run_id": "rrn-79b5e8caeb2ca6d0",
+    "proof_id": "rrp-b6fadac550c01f728a1725ec08fcac810018db448c956550df7301db8d68bfcb"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-847ba9c9654545d8",
+  "bundle_id": "rvb-407fef914d0dc39e",
+  "bundle_digest": "sha256:407fef914d0dc39ec29f3969cbd33891465b92bfdcd80a2ca23261fd34a29227",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "N1",
+      "rationale": "Checked the sealed L1–L5 assumptions against ledger admission, launch classification, temp paths, and reader behavior. Local exclusion holds with a shared TMPDIR, and the targeted tests use a fake provider. L5's lineage-only premise fails when the prior attempt was refused."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "N1",
+      "rationale": "Exclusive mkdir prevents simultaneous resume in one TMPDIR, but cleanup releases the claim before refusal publication."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-provenance-integration",
+      "rationale": "Inspected group field and ID migration, brief reconstruction and the cold command transition. L4 bounds older-reader behavior."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "Focused race tests exercised JSON failures and invalid group names. The CLI bounds names and emits a versioned error object for invalid proposal inputs."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-continuity-integration",
+      "rationale": "Traced CLI dispatch through resume selection and signed-record reconstruction. Integration assessment warnings name unchanged HTTP endpoints."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "N4",
+      "rationale": "Cleanup can claim success while owned resources remain."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-provenance-integration",
+      "rationale": "Examined existing ungrouped dispatch, group record identity, and provenance reconstruction. Group membership is optional, current readers accept earlier grouped IDs, and L4 states the rollback boundary."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N1",
+      "rationale": "The post-cleanup publication gap allows a provider refusal to be retried."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-cfd26ee94938c2f0",
+      "rationale": "Compared D1–D4 with the dispatch and provenance code. Reusing the thread and checkout lets a reviewer retain context even when the next sealed bundle points to a new commit. Reconstructing the engine-authored warning from run metadata keeps its evidence boundary auditable. The structural report emitted no deltas requiring mapping."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "N3",
+      "rationale": "The same-day reuse help matches the implementation but disagrees with the minute-level D5 decision."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N4",
+      "rationale": "A cleanup failure can be hidden by the successful cleanup result, giving the operator no prompt to clear the retained path."
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N2",
+      "rationale": "Focused tests cover simple R1 proposals, R3 separate-commit reuse and R4 brief behavior. The oversized graph case disproves R1, and N1 also affects R3."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-cfd26ee94938c2f0",
+      "rationale": "The structural observation matched all eleven sealed implementation paths. Reviewed R1, R3 and R4 against those paths and confirmed that batch checkout and measurement remain in the separate spec named by R2 and R5."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/sealed-checkout-child-evidence-integration",
+      "rationale": "Traced bounded slug validation, shell-safe suggested arguments, predecessor witness and transcript checks, sealed checkout verification, and the engine-authored scope boundary. Each conclusion remains tied to its own bundle."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-cfd26ee94938c2f0",
+      "rationale": "Compared reuse of the existing provider resume and runtime directory with a new batch orchestrator. The existing dispatch plus explicit group selection supplies the needed feature with no scheduler or shared attestation. A common claim through publication is sufficient for N1 under L2. Multi-host dispatch would invalidate the directory-only design."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" artifact-check --spec pose-review-groups-share-a-session --strict",
+      "rationale": "Strict command exited zero but reported repository-wide warnings and an expanded historical change set. Subject attribution was checked separately against the sealed design result."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-cfd26ee94938c2f0",
+      "rationale": "Observed eleven attributed implementation paths and zero structural deltas."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess discover --no-persist --component pose-mcp",
+      "rationale": "Discovered the Go component without persisting assessment data."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-continuity-integration",
+      "rationale": "The live assessment completed and reported three unobserved consumers on unchanged HTTP endpoints. The cited sealed result exercises delegated provider continuity."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess tech-debt --no-persist",
+      "rationale": "Command completed. Two unrelated spec sources could not be parsed, so its scan is incomplete."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires the completed review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires the completed review."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" suggest review --path pose-mcp",
+      "rationale": "Selected the review workflow and Go, security and documentation rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/spec-surface-reachability",
+      "rationale": "Strict command reported one delivery target and zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed build for the only affected component."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed build for pose-mcp."
+    }
+  ],
+  "evidence_refs": [
+    "N1",
+    "N2",
+    "N3",
+    "N4",
+    "delegated-run:rrn-79b5e8caeb2ca6d0",
+    "integration:pose-mcp/go/delegated-run-continuity-integration",
+    "integration:pose-mcp/go/delegated-run-provenance-integration",
+    "integration:pose-mcp/go/sealed-checkout-child-evidence-integration",
+    "structure:design-cfd26ee94938c2f0",
+    "unit:pose-mcp/go/test-cli-0"
+  ],
+  "findings": [
+    {
+      "id": "N1",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:1014",
+      "action": "A delayed member can retry a provider-refused session. The previous dispatcher releases the runtime directory in finish before recording failure (826–839). A waiter can acquire it and complete both ledger reads before the refusal is published, then launch the same resume command (1160–1164). This disputes L5 for failed continuations: the effect is a second call to a refused session and can fail another scope, beyond a lineage lag. Keep the claim through publication or publish refusal under the claim.",
+      "disposition": "open"
+    },
+    {
+      "id": "N2",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_groups.go:240",
+      "action": "Splitting a connected component by slug order can emit a group with no correlation. Six alphabetically earlier specs with distinct names and artifacts that each depend only on zebra form one six-member group with zero links, while zebra becomes a singleton. The repair at 269–289 cannot attach zebra to the full group. Partition oversized components using their correlation edges.",
+      "disposition": "open"
+    },
+    {
+      "id": "N3",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_groups.go:69",
+      "action": "D5 specifies minute-level names. The CLI passes a day-only prefix and the membership digest at review_groups.go:297–298 stays identical on every same-day proposal with those members. A separate same-day batch can reopen the earlier session. Include the minute or explicitly revise the spec and test the intended reuse policy.",
+      "disposition": "open"
+    },
+    {
+      "id": "N4",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:990",
+      "action": "The fallback attempts to remove its replacement directory but discards removal errors, both here and at 1030. Since no cleanup callback has been registered, finish reports cleanup completed at 808 even if removal failed and the path remains. Register owned-directory cleanup before fallible preparation and propagate its result.",
+      "disposition": "open"
+    },
+    {
+      "id": "N5",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:692",
+      "action": "L1 covers the global history check rejecting planning for a foreign predecessor with a missing witness or reservation. The failure preserves the ordinary round ledger's conservative treatment of loss.",
+      "disposition": "within-limit",
+      "rationale": "L1 covers the global history check rejecting planning for a foreign predecessor with a missing witness or reservation. The failure preserves the ordinary round ledger's conservative treatment of loss.",
+      "limit": "L1"
+    },
+    {
+      "id": "N6",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:2391",
+      "action": "L2 covers exclusion by basename under the process TMPDIR. Cross-root dispatchers take different directories and are outside the declared shared-root contract.",
+      "disposition": "within-limit",
+      "rationale": "L2 covers exclusion by basename under the process TMPDIR. Cross-root dispatchers take different directories and are outside the declared shared-root contract.",
+      "limit": "L2"
+    },
+    {
+      "id": "N7",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_rounds.go:1097",
+      "action": "L3 covers conservative classification when provenance is absent. A prelaunch failure is counted as launched, so a later member can start cold even though the original session survived.",
+      "disposition": "within-limit",
+      "rationale": "L3 covers conservative classification when provenance is absent. A prelaunch failure is counted as launched, so a later member can start cold even though the original session survived.",
+      "limit": "L3"
+    },
+    {
+      "id": "N8",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_run_provenance.go:258",
+      "action": "L4 covers rollback to readers that omit Group when hashing a signed record, deriving a legacy grouped ID or reconstructing the continuation brief. Grouped records require a compatible engine or relocation on rollback.",
+      "disposition": "within-limit",
+      "rationale": "L4 covers rollback to readers that omit Group when hashing a signed record, deriving a legacy grouped ID or reconstructing the continuation brief. Grouped records require a compatible engine or relocation on rollback.",
+      "limit": "L4"
+    },
+    {
+      "id": "N9",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:826",
+      "action": "L5 covers a successful prior member releasing the runtime path before publishing completion. A later run can continue the idle provider session and record lineage one member behind. The refusal case is tracked separately as N1.",
+      "disposition": "within-limit",
+      "rationale": "L5 covers a successful prior member releasing the runtime path before publishing completion. A later run can continue the idle provider session and record lineage one member behind. The refusal case is tracked separately as N1.",
+      "limit": "L5"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:407fef914d0dc39ec29f3969cbd33891465b92bfdcd80a2ca23261fd34a29227",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-79b5e8caeb2ca6d0",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-03T07:34:55Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-407fef914d0dc39e",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "UvUowULvsk0ZgbZuIXrPcYRE8ZMSG1WnCjRbB3aXgHq6uDKlluqjVn6CCE/DCxY6gV/VpEIAPvoPkbQVWHtcBQ=="
+  },
+  "attested_at": "2026-12-03T07:34:55Z",
+  "path": ".pose/review-attestations/rva-847ba9c9654545d8.json"
+}
