@@ -236,49 +236,42 @@ func ProposeReviewGroups(specs []Spec, claims []ArtifactClaim, prefix string) ([
 	sort.Strings(roots)
 	out := []ReviewGroupProposal{}
 	for _, r := range roots {
-		// A component larger than a group is split in the order of a walk over
-		// its links, so each part is a connected stretch of it rather than a
-		// run of slugs with no link between them (review round 6, N2).
+		// Each group grows from an unassigned member through its own links,
+		// up to the size of a group, so no group is a set of specs with no
+		// link between them; a member stranded by full neighbours stays alone
+		// (review rounds 6 and 7).
 		members := components[r]
-		if len(members) > ReviewGroupMaxMembers {
-			adjacent := map[string][]string{}
-			for _, m := range members {
-				for _, l := range links[m] {
-					other := l.a
-					if other == m {
-						other = l.b
-					}
-					adjacent[m] = append(adjacent[m], other)
+		adjacent := map[string][]string{}
+		for _, m := range members {
+			for _, l := range links[m] {
+				other := l.a
+				if other == m {
+					other = l.b
 				}
-				sort.Strings(adjacent[m])
+				adjacent[m] = append(adjacent[m], other)
 			}
-			walked, seen := []string{}, map[string]bool{}
-			for _, start := range members {
-				if seen[start] {
-					continue
-				}
-				queue := []string{start}
-				seen[start] = true
-				for len(queue) > 0 {
-					m := queue[0]
-					queue = queue[1:]
-					walked = append(walked, m)
-					for _, next := range adjacent[m] {
-						if !seen[next] {
-							seen[next] = true
-							queue = append(queue, next)
-						}
-					}
-				}
-			}
-			members = walked
+			sort.Strings(adjacent[m])
 		}
-		for start := 0; start < len(members); start += ReviewGroupMaxMembers {
-			end := start + ReviewGroupMaxMembers
-			if end > len(members) {
-				end = len(members)
+		assigned := map[string]bool{}
+		chunks := [][]string{}
+		for _, seed := range members {
+			if assigned[seed] {
+				continue
 			}
-			chunk := members[start:end]
+			chunk := []string{seed}
+			assigned[seed] = true
+			for i := 0; i < len(chunk) && len(chunk) < ReviewGroupMaxMembers; i++ {
+				for _, next := range adjacent[chunk[i]] {
+					if !assigned[next] && len(chunk) < ReviewGroupMaxMembers {
+						assigned[next] = true
+						chunk = append(chunk, next)
+					}
+				}
+			}
+			chunks = append(chunks, chunk)
+		}
+		for _, chunk := range chunks {
+			sort.Strings(chunk)
 			proposal := ReviewGroupProposal{Name: fmt.Sprintf("%s-%d", prefix, len(out)+1), Members: append([]string(nil), chunk...), Links: []string{}}
 			// Only links between members of this group explain it; a link to a
 			// spec a split put elsewhere does not (review round 2, N12).
@@ -330,6 +323,7 @@ func ProposeReviewGroups(specs []Spec, claims []ArtifactClaim, prefix string) ([
 			// The name is bound to the membership: another proposal with
 			// other members never reuses it (review round 3,
 			// group-r2-same-minute-collision).
+			sort.Strings(g.Members)
 			sum := sha256.Sum256([]byte(strings.Join(g.Members, "\n")))
 			g.Name = fmt.Sprintf("%s-%x", prefix, sum[:8])
 			for _, m := range g.Members {

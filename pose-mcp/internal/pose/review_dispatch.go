@@ -1007,35 +1007,46 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 	if err != nil {
 		return finish(ReviewRunFailed, "runtime directory setup failed: "+err.Error())
 	}
-	// A group member that took the predecessor's path re-reads the group under
-	// that claim: a member that completed, or a continuation of the same
-	// predecessor that failed, after the plan makes the predecessor stale, and
-	// the run starts a new session in the directory it holds (review rounds 4
-	// and 5, group-stale-dispatch, N1).
-	if preparedRuntimeDir == "" && plan.predecessor == nil && plan.group != nil && plan.group.Prior != nil && plan.thread.continued() {
+	// A group member's first round that continues another scope's session
+	// claims that session first, then reads the group's history under the
+	// claim, failing closed on what it cannot read; the claim is released
+	// only once this run's record is published (review rounds 4 to 7). A
+	// later round of the member's own scope follows its own thread and is
+	// left alone.
+	if preparedRuntimeDir == "" && plan.predecessor == nil && plan.group != nil && plan.group.Prior != nil && plan.round < 2 && plan.thread.continued() && plan.thread.From == plan.group.Prior.RunID {
 		why := ""
-		if member, gerr := s.ReviewGroupMemberOf(plan.group.Group); gerr != nil {
-			why = "the group's runs could not be read again: " + gerr.Error()
-		} else if member.Prior == nil || member.Prior.RunID != plan.thread.From {
-			why = "the group's last completed run changed after this run was planned"
-		} else if runs, _, rerr := s.reviewRunRecords(); rerr == nil {
-			for _, r := range runs {
-				if r.Status == ReviewRunFailed && r.Thread.continued() && r.Thread.From == plan.thread.From && reviewRunLaunched(r) {
-					why = "a continuation of the same predecessor failed after this run was planned: run " + r.RunID
-					break
+		release, held, cerr := claimReviewSession(plan.thread.From)
+		switch {
+		case cerr != nil:
+			why = "the session claim could not be taken: " + cerr.Error()
+		case held:
+			why = "another run continuing run " + plan.thread.From + " has not published its record yet"
+		}
+		if why == "" {
+			if member, gerr := s.ReviewGroupMemberOf(plan.group.Group); gerr != nil {
+				why = "the group's runs could not be read again: " + gerr.Error()
+			} else if member.Prior == nil || member.Prior.RunID != plan.thread.From {
+				why = "the group's last completed run changed after this run was planned"
+			} else if runs, lost, rerr := s.reviewRunRecords(); rerr != nil || len(lost) > 0 {
+				why = "the review run history could not be read completely under the session claim"
+			} else {
+				for _, r := range runs {
+					if r.Status == ReviewRunFailed && r.Thread.continued() && r.Thread.From == plan.thread.From && reviewRunLaunched(r) {
+						why = "a continuation of the same predecessor failed: run " + r.RunID
+						break
+					}
 				}
 			}
-		}
-		// The session is claimed exclusively until this run's record is
-		// published: a run that continues the same predecessor and has not
-		// published yet, a refused one included, holds it (review round 6,
-		// N1).
-		if why == "" {
-			release, held := claimReviewSession(plan.thread.From)
-			if held {
-				why = "another run continuing run " + plan.thread.From + " has not published its record yet"
+			if why != "" {
+				release()
 			} else {
-				defer release()
+				// Released only when this run's record is published; an
+				// unconfirmed publication keeps the claim (accepted limit L6).
+				defer func() {
+					if resultErr == nil && result.Path != "" {
+						release()
+					}
+				}()
 			}
 		}
 		if why != "" {
@@ -2624,15 +2635,20 @@ func removeEmptyRuntimeDir(dir string) func() error {
 // directory (accepted limit L2). held reports another holder; release drops
 // the claim once the run's record is published. A claim a crashed process
 // left behind keeps later members on new sessions (accepted limit L6).
-func claimReviewSession(predecessor string) (release func(), held bool) {
+func claimReviewSession(predecessor string) (release func(), held bool, err error) {
 	if !regexp.MustCompile(`^rrn-[0-9a-f]{16}$`).MatchString(predecessor) {
-		return func() {}, false
+		return func() {}, false, fmt.Errorf("%q is not a run id", predecessor)
 	}
 	path := filepath.Join(os.TempDir(), "pose-review-session-"+predecessor+".claim")
 	f, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
+	if errors.Is(err, fs.ErrExist) {
+		return func() {}, true, nil
+	}
 	if err != nil {
-		return func() {}, errors.Is(err, fs.ErrExist)
+		// Any other failure is not a claim: the run starts a new session
+		// (review round 7, session-claim-fails-open).
+		return func() {}, false, err
 	}
 	_ = f.Close()
-	return func() { _ = os.Remove(path) }, false
+	return func() { _ = os.Remove(path) }, false, nil
 }

@@ -125,8 +125,15 @@ func TestReviewGroupMembersContinueOneSession(t *testing.T) {
 	sealBetaOnHead(t, root)
 	// beta's new bundle is its scope's round 2: the scope's own thread
 	// decides, as without a group.
-	third := groupRun(t, root, "spec:beta", "g2")
-	if third.Round != 2 || third.Thread == nil || third.Thread.From != second.RunID {
+	// The group's latest run is then alpha's second round; beta's second round
+	// still follows its own scope's thread (review round 7,
+	// later-round-uses-group-head).
+	alphaAgain := groupRun(t, root, "spec:alpha", "g1")
+	if alphaAgain.Round != 2 || alphaAgain.Thread == nil || alphaAgain.Thread.From != first.RunID {
+		t.Fatalf("alpha's second round: round=%d thread=%+v", alphaAgain.Round, alphaAgain.Thread)
+	}
+	third := groupRun(t, root, "spec:beta", "g1")
+	if third.Round != 2 || third.Thread == nil || third.Thread.Mode != posemodel.ReviewThreadContinued || third.Thread.From != second.RunID {
 		t.Fatalf("a later round of a member did not follow its own scope's thread: round=%d thread=%+v", third.Round, third.Thread)
 	}
 	// A group name that is not a slug, or an empty one, is refused before

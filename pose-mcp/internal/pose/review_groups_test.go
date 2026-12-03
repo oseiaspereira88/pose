@@ -1,6 +1,7 @@
 package pose
 
 import (
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -197,20 +198,53 @@ func TestProposeReviewGroupsSplitsAlongLinksAndNamesByMembers(t *testing.T) {
 // until its record is published.
 func TestReviewSessionClaimIsExclusive(t *testing.T) {
 	t.Setenv("TMPDIR", t.TempDir())
-	release, held := claimReviewSession("rrn-0123456789abcdef")
-	if held {
-		t.Fatal("a free session was reported held")
+	release, held, err := claimReviewSession("rrn-0123456789abcdef")
+	if held || err != nil {
+		t.Fatal("a free session was not claimed")
 	}
-	if _, again := claimReviewSession("rrn-0123456789abcdef"); !again {
+	if _, again, _ := claimReviewSession("rrn-0123456789abcdef"); !again {
 		t.Fatal("a claimed session was taken twice")
 	}
 	release()
-	release2, held := claimReviewSession("rrn-0123456789abcdef")
-	if held {
+	release2, held, err := claimReviewSession("rrn-0123456789abcdef")
+	if held || err != nil {
 		t.Fatal("a released session stayed held")
 	}
 	release2()
-	if _, held := claimReviewSession("not-a-run"); held {
+	if _, _, err := claimReviewSession("not-a-run"); err == nil {
 		t.Fatal("an invalid run id was claimed")
+	}
+	// A claim that cannot be created is not a claim (review round 7).
+	t.Setenv("TMPDIR", filepath.Join(t.TempDir(), "missing"))
+	if _, held, err := claimReviewSession("rrn-0123456789abcdef"); held || err == nil {
+		t.Fatal("a failed claim was taken for a claim")
+	}
+}
+
+// Review round 7: with seven leaves of one centre, no group is a set of
+// unlinked leaves, and the name depends on the members, not their order.
+func TestProposeReviewGroupsGrowThroughOwnLinks(t *testing.T) {
+	specs := []Spec{{Slug: "zz", Status: "in-progress"}}
+	for _, n := range []string{"a1", "a2", "a3", "a4", "a5", "a6", "a7"} {
+		specs = append(specs, Spec{Slug: n, Status: "in-progress", DependsOn: []string{"zz"}})
+	}
+	groups, _ := ProposeReviewGroups(specs, nil, "d")
+	for _, g := range groups {
+		if len(g.Members) > 1 && len(g.Links) == 0 {
+			t.Fatalf("a group of unlinked members: %+v", groups)
+		}
+	}
+	star := []Spec{{Slug: "aa", Status: "in-progress"}}
+	chain := []Spec{{Slug: "aa", Status: "in-progress"}}
+	prev := "aa"
+	for _, n := range []string{"bb", "cc", "dd", "ee", "ff"} {
+		star = append(star, Spec{Slug: n, Status: "in-progress", DependsOn: []string{"aa"}})
+		chain = append(chain, Spec{Slug: n, Status: "in-progress", DependsOn: []string{prev}})
+		prev = n
+	}
+	a, _ := ProposeReviewGroups(star, nil, "d")
+	b, _ := ProposeReviewGroups(chain, nil, "d")
+	if len(a) != 1 || len(b) != 1 || a[0].Name != b[0].Name {
+		t.Fatalf("the same members got different names: %+v %+v", a, b)
 	}
 }
