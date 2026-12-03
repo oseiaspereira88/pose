@@ -67,6 +67,7 @@ Uma revisão única que aprove vários escopos; agrupamento automático sem um c
 - L4: Um motor anterior a esta spec não lê registros de runs de grupo: descarta o campo, recusa os ids gravados com ele (antes de 2026-12-03) e não reproduz a seção de grupo do brief. Aceito porque voltar o motor para trás de um formato de registro não é operação suportada; quem volta precisa manter esta versão ou mover os registros de grupo.
 - L5: Entre a limpeza do diretório de runtime de um membro que terminou e a publicação do seu registro, outro membro pode tomar o caminho e continuar a sessão com o antecessor anterior; a sessão não é usada ao mesmo tempo (o primeiro já terminou), só a linhagem gravada fica um membro atrás. Aceito porque a releitura sob a posse do diretório fecha o caso comum e o restante não mistura revisões numa sessão viva.
 - L6: Uma reserva de sessão deixada por um processo que caiu antes de publicar o registro faz os membros seguintes abrirem sessões novas, até que alguém remova o arquivo de reserva na raiz temporária. Aceito porque é o lado seguro: perde-se a reutilização, nunca se divide uma sessão viva.
+- L7: A coordenação por reserva de sessão cobre a primeira rodada de um membro que continua outro escopo e a retomada desse membro; uma rodada seguinte do próprio escopo que continua a sessão de um run que também é antecessor no grupo não toma a reserva, e um despacho concorrente desses dois caminhos pode repetir uma sessão recusada pouco antes. Aceito porque o fluxo de grupo é sequencial por desenho (um `pose delegate review` por membro, em ordem) e as rodadas de um escopo começam depois da conclusão dos membros; despachos concorrentes que tocam a mesma sessão por caminhos diferentes ficam fora do contrato.
 
 ## 5. Decisions
 - D1: A continuação de grupo reusa a maquinaria do encadeamento de rodadas (`ReviewThread`, retomada pelo comando de resume do agente, checkout no caminho do run anterior). Como numa rodada continuada, o checkout é recriado no mesmo caminho no commit do bundle novo, que pode diferir do que a sessão leu: cada bundle tem como commit de checkout a cabeça do próprio change set, então exigir o mesmo commit impediria quase toda continuação (medido ao selar o lote de 2026-12-02). A nota de grupo avisa e pede para reler o que for citado.
@@ -89,6 +90,8 @@ Uma revisão única que aprove vários escopos; agrupamento automático sem um c
 
 - D12 (rodada 8 de revisão): a retomada de um membro interrompido que continuava a sessão do grupo também toma a reserva da sessão e a mantém até publicar; como uma retomada não troca de sessão, uma sessão reservada por outro run recusa a retomada até ele publicar; a sessão nova guarda o motivo exato (inclusive o antecessor que ficou inutilizável) e diz em que diretório começou.
 
+- D13 (rodada 9 de revisão): a retomada de um membro cuja sessão outro run reserva é recusada no planejamento, antes de reservar a continuação, e pode ser retomada quando a reserva sai; sob a reserva, a retomada para se outra continuação do mesmo antecessor já foi publicada como recusada pelo provedor. Rodadas seguintes do próprio escopo concorrendo com membros de grupo pela mesma sessão ficam no limite L7.
+
 ## 4. Tasks
 
 - [x] Completar a spec e iniciar
@@ -108,6 +111,7 @@ Teste de ponta a ponta com o agente falso de rodadas (sessão e resume), teste d
 - R5 [withdrawn: movido para a R5 de pose-batch-review-checks-out-the-batch-head]
 
 ### Execution log
+- 2026-12-03 (rodada 9, contada pelo motor como 8): 3 corrigidos, 2 parciais, 16 não corrigidos (os limites L1–L6 e o follow-up do manual, reconhecidos como tal); 3 bloqueios novos de concorrência, 2 tratados em D13 e 1 declarado em L7.
 - 2026-12-03 (rodada 8, contada pelo motor como 7): 10 achados anteriores corrigidos; os restantes são os limites L1–L6 e o follow-up do manual, reconhecidos como tal; 2 bloqueios novos, tratados em D12.
 - 2026-12-03 (rodada 7, contada pelo motor como 6): os limites L1–L6 foram aceitos como follow-ups; 6 bloqueios novos (ordem da reserva da sessão, divisão de grupos, nome) tratados em D11; a cobertura do manual ficou como follow-up.
 - 2026-12-03 (rodada 6, contada pelo motor como 5): 3 achados anteriores corrigidos, 3 parciais, 7 superados; os limites L1–L5 foram aceitos como follow-ups; 4 bloqueios novos, tratados em D10.

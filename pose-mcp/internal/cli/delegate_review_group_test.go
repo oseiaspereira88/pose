@@ -229,4 +229,14 @@ func TestReviewGroupResumeClaimsTheSession(t *testing.T) {
 	if code == 0 || !strings.Contains(out+errOut, "held by another run of the group") {
 		t.Fatalf("a resume ran on a held session: %d %s %s", code, out, errOut)
 	}
+	// The refusal reserved nothing: once the claim is gone the member resumes
+	// (review round 9, group-r8-resume-consumes-retry).
+	if err := os.Remove(claim); err != nil {
+		t.Fatal(err)
+	}
+	code, out, errOut = runPoseSplit(t, root, "delegate", "resume", stopped["run"].(string), "--json")
+	var resumed map[string]any
+	if json.Unmarshal([]byte(out), &resumed) != nil || resumed["status"] != "completed" {
+		t.Fatalf("the member could not resume after the claim was released: %d %s %s", code, out, errOut)
+	}
 }

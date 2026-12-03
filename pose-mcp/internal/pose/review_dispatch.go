@@ -1019,6 +1019,20 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 		case held:
 			return finish(ReviewRunFailed, "the session this run continues is held by another run of the group that has not published its record; resume again after it does")
 		}
+		// A continuation of the same predecessor that another run published as
+		// refused makes the session unusable: the resume stops instead of
+		// calling it again (review round 9, group-r8-resume-retries-refused-session).
+		if runs, lost, rerr := s.reviewRunRecords(); rerr != nil || len(lost) > 0 {
+			release()
+			return finish(ReviewRunFailed, "the review run history could not be read completely under the session claim")
+		} else {
+			for _, r := range runs {
+				if r.Status == ReviewRunFailed && r.Thread.continued() && r.Thread.From == plan.thread.From && reviewRunLaunched(r) && r.AttemptID != plan.predecessor.AttemptID {
+					release()
+					return finish(ReviewRunFailed, "the session this run continues was refused for run "+r.RunID+"; start a new review of the bundle")
+				}
+			}
+		}
 		defer func() {
 			if resultErr == nil && result.Path != "" {
 				release()
@@ -2673,4 +2687,14 @@ func claimReviewSession(predecessor string) (release func(), held bool, err erro
 	}
 	_ = f.Close()
 	return func() { _ = os.Remove(path) }, false, nil
+}
+
+// reviewSessionClaimHeld reports whether another run holds the claim of the
+// session that predecessor ended with.
+func reviewSessionClaimHeld(predecessor string) bool {
+	if !regexp.MustCompile(`^rrn-[0-9a-f]{16}$`).MatchString(predecessor) {
+		return false
+	}
+	_, err := os.Lstat(filepath.Join(os.TempDir(), "pose-review-session-"+predecessor+".claim"))
+	return err == nil
 }
