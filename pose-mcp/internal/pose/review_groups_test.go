@@ -168,3 +168,49 @@ func TestReviewGroupIdentityAndLaunch(t *testing.T) {
 		t.Fatal("launch classification")
 	}
 }
+
+// Review round 6: a component larger than a group is split along its links,
+// so no part is a set of specs with no link between them (N2); the same
+// members on the same day get the same name, other members another (N3).
+func TestProposeReviewGroupsSplitsAlongLinksAndNamesByMembers(t *testing.T) {
+	specs := []Spec{{Slug: "zebra", Status: "in-progress"}}
+	for _, n := range []string{"a1", "a2", "a3", "a4", "a5", "a6"} {
+		specs = append(specs, Spec{Slug: n, Status: "in-progress", DependsOn: []string{"zebra"}})
+	}
+	groups, _ := ProposeReviewGroups(specs, nil, "d")
+	for _, g := range groups {
+		if len(g.Members) > 1 && len(g.Links) == 0 {
+			t.Fatalf("a group with no link between its members: %+v", groups)
+		}
+	}
+	same, _ := ProposeReviewGroups(specs, nil, "d")
+	if groups[0].Name != same[0].Name {
+		t.Fatalf("the same members got another name: %s %s", groups[0].Name, same[0].Name)
+	}
+	other, _ := ProposeReviewGroups(specs[:3], nil, "d")
+	if other[0].Name == groups[0].Name {
+		t.Fatalf("other members got the same name %s", other[0].Name)
+	}
+}
+
+// Review round 6, N1: the session a run continues is claimed exclusively
+// until its record is published.
+func TestReviewSessionClaimIsExclusive(t *testing.T) {
+	t.Setenv("TMPDIR", t.TempDir())
+	release, held := claimReviewSession("rrn-0123456789abcdef")
+	if held {
+		t.Fatal("a free session was reported held")
+	}
+	if _, again := claimReviewSession("rrn-0123456789abcdef"); !again {
+		t.Fatal("a claimed session was taken twice")
+	}
+	release()
+	release2, held := claimReviewSession("rrn-0123456789abcdef")
+	if held {
+		t.Fatal("a released session stayed held")
+	}
+	release2()
+	if _, held := claimReviewSession("not-a-run"); held {
+		t.Fatal("an invalid run id was claimed")
+	}
+}

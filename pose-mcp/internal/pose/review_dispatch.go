@@ -985,9 +985,10 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 			tmp, err = reviewRunRuntimeDir(run.AttemptID)
 			if err == nil && plan.thread.continued() {
 				if ferr := s.startFreshAfterLostSession(&plan, &run, why); ferr != nil {
-					// The replacement directory holds nothing yet (review
-					// round 5, N6).
-					_ = os.Remove(tmp)
+					// The replacement directory holds nothing yet; its removal
+					// is the run's cleanup, reported with the run (review
+					// rounds 5 and 6, N6/N4).
+					cleanup = removeEmptyRuntimeDir(tmp)
 					return finish(ReviewRunFailed, "the run could not start a new session: "+ferr.Error())
 				}
 			}
@@ -1025,9 +1026,21 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 				}
 			}
 		}
+		// The session is claimed exclusively until this run's record is
+		// published: a run that continues the same predecessor and has not
+		// published yet, a refused one included, holds it (review round 6,
+		// N1).
+		if why == "" {
+			release, held := claimReviewSession(plan.thread.From)
+			if held {
+				why = "another run continuing run " + plan.thread.From + " has not published its record yet"
+			} else {
+				defer release()
+			}
+		}
 		if why != "" {
 			if ferr := s.startFreshAfterLostSession(&plan, &run, why); ferr != nil {
-				_ = os.RemoveAll(tmp)
+				cleanup = removeEmptyRuntimeDir(tmp)
 				return finish(ReviewRunFailed, "the run could not start a new session: "+ferr.Error())
 			}
 			safety.Limitations = append(safety.Limitations, "a new session started: "+why)
@@ -2593,4 +2606,33 @@ func (s Store) startFreshAfterLostSession(plan *DispatchPlan, run *ReviewRun, wh
 	}
 	plan.provenance, run.Provenance, run.Thread = provenance, provenance, plan.thread
 	return nil
+}
+
+// removeEmptyRuntimeDir is the cleanup of a runtime directory a run created
+// and never used: its error, other than its absence, is the cleanup's result.
+func removeEmptyRuntimeDir(dir string) func() error {
+	return func() error {
+		if err := os.Remove(dir); err != nil && !errors.Is(err, fs.ErrNotExist) {
+			return fmt.Errorf("the unused runtime directory %s could not be removed: %w", dir, err)
+		}
+		return nil
+	}
+}
+
+// claimReviewSession takes the exclusive claim of the session a run
+// continues, named by the run that ended it, in the machine's temporary
+// directory (accepted limit L2). held reports another holder; release drops
+// the claim once the run's record is published. A claim a crashed process
+// left behind keeps later members on new sessions (accepted limit L6).
+func claimReviewSession(predecessor string) (release func(), held bool) {
+	if !regexp.MustCompile(`^rrn-[0-9a-f]{16}$`).MatchString(predecessor) {
+		return func() {}, false
+	}
+	path := filepath.Join(os.TempDir(), "pose-review-session-"+predecessor+".claim")
+	f, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
+	if err != nil {
+		return func() {}, errors.Is(err, fs.ErrExist)
+	}
+	_ = f.Close()
+	return func() { _ = os.Remove(path) }, false
 }

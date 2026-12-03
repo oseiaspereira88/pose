@@ -236,7 +236,43 @@ func ProposeReviewGroups(specs []Spec, claims []ArtifactClaim, prefix string) ([
 	sort.Strings(roots)
 	out := []ReviewGroupProposal{}
 	for _, r := range roots {
+		// A component larger than a group is split in the order of a walk over
+		// its links, so each part is a connected stretch of it rather than a
+		// run of slugs with no link between them (review round 6, N2).
 		members := components[r]
+		if len(members) > ReviewGroupMaxMembers {
+			adjacent := map[string][]string{}
+			for _, m := range members {
+				for _, l := range links[m] {
+					other := l.a
+					if other == m {
+						other = l.b
+					}
+					adjacent[m] = append(adjacent[m], other)
+				}
+				sort.Strings(adjacent[m])
+			}
+			walked, seen := []string{}, map[string]bool{}
+			for _, start := range members {
+				if seen[start] {
+					continue
+				}
+				queue := []string{start}
+				seen[start] = true
+				for len(queue) > 0 {
+					m := queue[0]
+					queue = queue[1:]
+					walked = append(walked, m)
+					for _, next := range adjacent[m] {
+						if !seen[next] {
+							seen[next] = true
+							queue = append(queue, next)
+						}
+					}
+				}
+			}
+			members = walked
+		}
 		for start := 0; start < len(members); start += ReviewGroupMaxMembers {
 			end := start + ReviewGroupMaxMembers
 			if end > len(members) {
