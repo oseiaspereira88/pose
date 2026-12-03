@@ -1,0 +1,253 @@
+{
+  "run": {
+    "run_id": "rrn-874681d8ee820053",
+    "proof_id": "rrp-2fd6adb5a77021f4a97a31cfafab02b2f8fb1c9a48172dea76cb3c5ac6ce1fb1"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-ed471457983809d9",
+  "bundle_id": "rvb-e94f56a3abac0460",
+  "bundle_digest": "sha256:e94f56a3abac0460749cf9fbefa499d3452fe7dff5db8c83bd164b098b77afa9",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "group-runtime-root"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "group-runtime-root"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "group-run-schema-rollback"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "group-ledger-fallback"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "group-ledger-fallback"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "group-fallback-diagnostic"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "group-run-schema-rollback"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "group-stale-dispatch"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-aa5b1b6688d2acef",
+      "rationale": "D1, D2 and D6 reuse the round thread, resume argv and provenanced brief to carry reviewer context while each invocation still runs its own bundle. The design assessment observed all 11 entries and returned no structural delta IDs."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "group-sealing-hint"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "group-sealing-hint"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "group-ledger-fallback"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-aa5b1b6688d2acef",
+      "rationale": "Compared the 11 attributed code entries with the spec's R1, R3 and R4 and checked the explicit transfer of R2 and R5. Proposal, CLI dispatch, lineage, provenance and tests are within scope."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-provenance-integration",
+      "rationale": "Reviewed slug and path validation, per-bundle preflight, resume-argv redaction, selected-predecessor checks and proof re-rendering. The group section tells the reviewer to re-read citations and judge only the current bundle. Existing evidence and execution authority still come from that bundle."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-aa5b1b6688d2acef",
+      "rationale": "Compared D1–D3 with a manually named group alone. A name alone would omit the requested correlation proposal. An advisory command and reuse of the existing round and brief primitives cover the requested behavior without an execution orchestrator or config schema for groups. Reassess if the grouping must coordinate multiple dispatch hosts or run unattended."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-groups-share-a-session --strict",
+      "rationale": "Strict check exited 0. Its live attribution reported cs-0ab6298849c2 with 12 claims and 198 observed paths. Reviewed the 11 entries of the sealed subject separately."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-aa5b1b6688d2acef",
+      "rationale": "Observed 11 entries and zero structural deltas."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Discovered pose-mcp."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-provenance-integration",
+      "rationale": "The assessment reported three HTTP provider declarations without a repository consumer. The cited sealed integration exercises the review-run boundary."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Command completed and reported incomplete scan coverage for two other specs."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires a recorded independent review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires a recorded independent review."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected Go backend, security and documentation-style rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "Strict surface check reported one target and zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed build result for the affected module."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed build result for pose-mcp."
+    }
+  ],
+  "evidence_refs": [
+    "delegated-run:rrn-874681d8ee820053",
+    "group-fallback-diagnostic",
+    "group-ledger-fallback",
+    "group-run-schema-rollback",
+    "group-runtime-root",
+    "group-sealing-hint",
+    "group-stale-dispatch",
+    "integration:pose-mcp/go/delegated-run-provenance-integration",
+    "structure:design-aa5b1b6688d2acef"
+  ],
+  "findings": [
+    {
+      "id": "group-ledger-fallback",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:692",
+      "action": "An unreadable witness or missing attempt reservation on the selected predecessor should make this member start fresh. Group selection sets Unusable, then ordinary brief and dispatch planning reject the same global ledger losses before planGroupThread can take the fresh-session path. Preserve fail-closed round checks for losses that can affect the current scope and allow the scoped fallback for a known different scope.",
+      "disposition": "open"
+    },
+    {
+      "id": "group-optional-provenance-launch",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_rounds.go:1092",
+      "action": "Current runs under a supported policy without provenance also have nil Provenance. A prelaunch setup failure on a continued run then counts as a provider refusal and the next member abandons a viable session. Record whether the adapter started independently of optional provenance.",
+      "disposition": "open"
+    },
+    {
+      "id": "group-runtime-root",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:2341",
+      "action": "Session exclusion uses a runtime basename under the current process's temp directory. Dispatches sharing a repository and provider session with different temp roots can both take their local directory and resume the same session, or recreate the checkout at a different path than the brief claims. Bind continuation to a verified original runtime root and a common session claim.",
+      "disposition": "open"
+    },
+    {
+      "id": "group-stale-dispatch",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:2279",
+      "action": "Dispatch trusts the predecessor selected at planning time. If another member completes after that selection and releases the runtime path before the delayed member takes it, the delayed member still resumes the older predecessor with stale lineage. Revalidate the latest completed predecessor and refusal state under the dispatch claim.",
+      "disposition": "open"
+    },
+    {
+      "id": "group-proposal-identity",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_groups.go:298",
+      "action": "The UTC day and member-set digest distinguish ordinary same-day membership changes. A fresh same-day batch with identical membership still inherits the prior batch's group, and 32-bit digests also permit different memberships to collide. Give later batches distinct identities or document how to request a distinct one.",
+      "disposition": "open"
+    },
+    {
+      "id": "group-sealing-hint",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_groups.go:98",
+      "action": "The operational hint tells users to seal all members from one validation and index generation. D6 moves this workflow to the separate batch-head spec because the current checkout preflight cannot attribute shared validation to the earlier per-scope checkouts. Explain how to seal each group member with evidence available in its own checkout.",
+      "disposition": "open"
+    },
+    {
+      "id": "group-fallback-diagnostic",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:995",
+      "action": "After the contention fallback updates the thread to a new session, the safety report still says the continued session's checkout moved. Report that a new session started because the prior path was occupied.",
+      "disposition": "open"
+    },
+    {
+      "id": "group-run-schema-rollback",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:238",
+      "action": "The optional group field changes the content-derived run ID under the existing schema version. The baseline engine drops Group when decoding, reconstructs a different ID and rejects the run at its identity check (baseline review_dispatch.go:1995–1998). This can block reviews across the repository after rollback. Define the reader migration or compatibility contract for grouped records.",
+      "disposition": "open"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:e94f56a3abac0460749cf9fbefa499d3452fe7dff5db8c83bd164b098b77afa9",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-874681d8ee820053",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-03T04:56:28Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-e94f56a3abac0460",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "5lLpMMnVu9ITrncZNoBeyWkXhyzI3B7bR/qLZUgcz7c6QXA1/hPkPfWC3I+f868mlvRS9CzaNczKvBusAEaYDg=="
+  },
+  "attested_at": "2026-12-03T04:56:28Z",
+  "path": ".pose/review-attestations/rva-ed471457983809d9.json"
+}
