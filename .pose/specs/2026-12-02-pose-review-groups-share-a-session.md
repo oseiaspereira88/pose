@@ -70,6 +70,7 @@ Uma revisão única que aprove vários escopos; agrupamento automático sem um c
 - L5: (retirado pela D16: não há mais reserva de sessão entre processos, e só o processo do grupo continua a sessão.. Aceito porque o caso deixou de existir.)
 - L6: (retirado pela D16: não há mais arquivo de reserva de sessão.. Aceito porque o caso deixou de existir.)
 - L7: (retirado pela D16: nenhum outro processo entra na sessão de um grupo.. Aceito porque o caso deixou de existir.)
+- L8: A checagem de que outro run continuou a sessão do membro anterior lê o histórico no planejamento do membro; uma rodada comum do mesmo escopo despachada em paralelo ao processo do grupo, entre essa leitura e o lançamento, não é vista. Aceito porque a D16 entrega a sessão de um grupo a um único processo, e despachar ao mesmo tempo, por fora, uma rodada que continua essa sessão é uso fora do contrato; o caso sequencial é coberto.
 
 ## 5. Decisions
 - D1: A continuação de grupo reusa a maquinaria do encadeamento de rodadas (`ReviewThread`, retomada pelo comando de resume do agente, checkout no caminho do run anterior). Como numa rodada continuada, o checkout é recriado no mesmo caminho no commit do bundle novo, que pode diferir do que a sessão leu: cada bundle tem como commit de checkout a cabeça do próprio change set, então exigir o mesmo commit impediria quase toda continuação (medido ao selar o lote de 2026-12-02). A nota de grupo avisa e pede para reler o que for citado.
@@ -102,6 +103,8 @@ Uma revisão única que aprove vários escopos; agrupamento automático sem um c
 
 - D17 (rodada 13 de revisão): a retomada de um membro que continuou a sessão do grupo é recusada fora do processo do grupo, com o comando que revisa o escopo de novo numa sessão própria; um membro não continua a sessão do anterior se outro run a continuou depois (uma rodada do próprio escopo, uma continuação recusada); um sinal interrompe o grupo inteiro e os membros seguintes saem como não iniciados; com `--json`, um único documento `pose.delegate.group/v1` relata todos os membros; o `--dry-run` de grupo mostra um membro, porque a continuidade depende do resultado real; quando o membro anterior não produziu run, o seguinte grava o motivo.
 
+- D18 (rodada 14 de revisão): o contexto do sinal do grupo chega à preparação e ao despacho de cada membro, e um membro cujo grupo já foi interrompido não começa; uma continuação que falhou antes de o agente começar não conta como sessão movida; os membros não iniciados por interrupção aparecem também no modo texto. Uma rodada comum do escopo despachada ao mesmo tempo que o processo do grupo fica no limite L8.
+
 ## 4. Tasks
 
 - [x] Completar a spec e iniciar
@@ -121,6 +124,7 @@ Teste de ponta a ponta com o agente falso de rodadas (sessão e resume), teste d
 - R5 [withdrawn: movido para a R5 de pose-batch-review-checks-out-the-batch-head]
 
 ### Execution log
+- 2026-12-03 (rodada 14, contada pelo motor como 13): 4 bloqueios novos, 3 corrigidos em D18 e 1 declarado em L8. A primeira tentativa desta rodada foi interrompida pelo sistema por falta de memória antes de publicar; foi retomada depois de liberada a memória.
 - 2026-12-03 (rodada 13, contada pelo motor como 12, primeira depois da D16): 10 achados anteriores superados, 19 parciais; 6 bloqueios novos, concretos, no laço do CLI e nas bordas do dono único, tratados em D17.
 - 2026-12-03 (rodada 12, contada pelo motor como 11): 6 bloqueios novos, todos de coordenação entre processos que continuam a mesma sessão (dono da reserva num diretório compartilhado, namespace do fornecedor, recusa sem digest, retomada antes da reserva, diagnósticos). Em vez de corrigir, o mantenedor adotou a D16, que remove essa coordenação.
 - 2026-12-03 (rodada 11, contada pelo motor como 10): 4 bloqueios novos, tratados em D15. Uma tentativa anterior da rodada falhou no `validate` por `TestOneReleaseRunsAtATime`, que passa 20 vezes isolado e falha sob a carga da matriz (follow-up).

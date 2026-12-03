@@ -1036,7 +1036,9 @@ func (s Store) planGroupThread(plan *DispatchPlan) error {
 	continuedBy := ""
 	if runs, _, rerr := s.reviewRunRecords(); rerr == nil {
 		for _, r := range runs {
-			if r.Thread.continued() && r.Thread.From == prior.RunID && r.RunID != prior.RunID {
+			// A continuation that failed before its agent started never moved
+			// the session (review round 14, N3).
+			if r.Thread.continued() && r.Thread.From == prior.RunID && r.RunID != prior.RunID && (r.Status != ReviewRunFailed || reviewRunLaunched(r)) {
 				continuedBy = r.RunID
 				break
 			}

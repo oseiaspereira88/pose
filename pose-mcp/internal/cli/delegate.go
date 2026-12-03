@@ -478,7 +478,7 @@ func cmdDelegatePurpose(root, purpose string, args []string, stdout, stderr io.W
 	if f.detach && !f.dryRun && !delegateSupervised() {
 		return detachDelegateRun(root, purpose, args, f, stdout, stderr)
 	}
-	return delegatePurposeOne(root, purpose, args, f, f.positional[0], nil, "", nil, stdout, stderr)
+	return delegatePurposeOne(context.Background(), root, purpose, args, f, f.positional[0], nil, "", nil, stdout, stderr)
 }
 
 // delegateReviewGroup runs a review group's members in order in this process:
@@ -494,6 +494,9 @@ func delegateReviewGroup(root, purpose string, args []string, f delegateFlags, s
 	for _, member := range f.positional {
 		if ctx.Err() != nil {
 			members = append(members, map[string]any{"scope": member, "status": "not-started", "reason": "the group was interrupted"})
+			if !f.jsonOut {
+				render(stdout, stderr).Failure(tr("pose delegate review: the group was interrupted; "+member+" did not start", "pose delegate review: o grupo foi interrompido; "+member+" não começou"))
+			}
 			if code == 0 {
 				code = 130
 			}
@@ -507,7 +510,7 @@ func delegateReviewGroup(root, purpose string, args []string, f delegateFlags, s
 		if f.jsonOut {
 			out = &captured
 		}
-		c := delegatePurposeOne(root, purpose, args, one, member, prior, note, &last, out, stderr)
+		c := delegatePurposeOne(ctx, root, purpose, args, one, member, prior, note, &last, out, stderr)
 		if c != 0 && code == 0 {
 			code = c
 		}
@@ -536,7 +539,7 @@ func delegateReviewGroup(root, purpose string, args []string, f delegateFlags, s
 // delegatePurposeOne dispatches one scope or bundle. A review group's member
 // after the first is given the run of the member before it, whose session its
 // first round continues when it can; last receives the run.
-func delegatePurposeOne(root, purpose string, args []string, f delegateFlags, target string, groupPrior *posemodel.ReviewRun, groupNote string, last *posemodel.ReviewRun, stdout, stderr io.Writer) int {
+func delegatePurposeOne(parent context.Context, root, purpose string, args []string, f delegateFlags, target string, groupPrior *posemodel.ReviewRun, groupNote string, last *posemodel.ReviewRun, stdout, stderr io.Writer) int {
 	// R3: the review-path purposes read only.
 	if f.access != "" && f.access != posemodel.DelegationAccessRead {
 		return delegateUsage(stdout, stderr, args, purpose, tr("runs with read access only; --access "+f.access+" is for pose delegate task",
@@ -554,6 +557,9 @@ func delegatePurposeOne(root, purpose string, args []string, f delegateFlags, ta
 			return delegateFail(stdout, stderr, f.jsonOut, purpose, 1, err)
 		}
 		notes = string(raw)
+	}
+	if parent.Err() != nil {
+		return delegateFail(stdout, stderr, f.jsonOut, purpose, 130, errors.New(tr("interrupted before the run started", "interrompido antes de o run começar")))
 	}
 	store := cliGovernedStore(root)
 	ref := target
@@ -612,7 +618,9 @@ func delegatePurposeOne(root, purpose string, args []string, f delegateFlags, ta
 		}
 		return delegateFail(stdout, stderr, f.jsonOut, purpose, code, err)
 	}
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	// A group's signal reaches its member, preflight included (review round
+	// 14, N2).
+	ctx, stop := signal.NotifyContext(parent, os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	if !f.dryRun && route != nil && route.Step == posemodel.DelegationStepWait {
 		// A detached run hands its attempt back when it starts; one that would
