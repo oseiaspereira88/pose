@@ -1,0 +1,309 @@
+{
+  "safety": {
+    "schema_version": 1,
+    "profile": "legacy-trusted",
+    "platform": "linux/amd64",
+    "capabilities": {
+      "automatic-expiry": "unavailable",
+      "bounded-capture": "available",
+      "cpu-limit": "unavailable",
+      "credential-filesystem-isolation": "unavailable",
+      "environment-allowlist": "available",
+      "escaped-descendant-termination": "environment-marked",
+      "filesystem-isolation": "unavailable",
+      "memory-limit": "unavailable",
+      "network-isolation": "unavailable",
+      "origin-isolation": "unavailable",
+      "parent-termination": "available",
+      "process-group-termination": "available",
+      "shared-git-isolation": "unavailable"
+    },
+    "limitations": [
+      "trusted local executable required; worktree is not a sandbox",
+      "outside writes, transient writes, shared Git and credential files are not isolated",
+      "no memory/CPU quota; the review run shim ends every process left in the run's subtree, including one in its own session",
+      "cleanup filesystem calls remain subject to operating-system I/O latency",
+      "legacy compatibility: HOME retained; other ambient credentials excluded"
+    ],
+    "stream_bytes": 8388608,
+    "output_bytes": 65536,
+    "retained_bytes": 16777216,
+    "timeout_ms": 3600000,
+    "max_runs_per_bundle": 3,
+    "retention": "retain-evidence; ttl=0; no automatic deletion",
+    "capture_complete": true,
+    "runtime_id": "pose-review-run-7da8a5e6cf",
+    "operation": {
+      "schema_version": 1,
+      "operation": "review.dispatch.cleanup",
+      "scope": "spec:pose-review-groups-share-a-session",
+      "outcome": "completed",
+      "steps_run": [
+        {
+          "id": "cleanup",
+          "result": "done"
+        }
+      ],
+      "effects": [],
+      "resumable": false
+    }
+  },
+  "provenance": {
+    "execution_state": "started",
+    "planned_wire_digest": "sha256:5384d454c79f11cd554306d51d40db7b8edd90ad91ab2afffd74c3fda075cde0",
+    "wire_bytes": 41474,
+    "wire_complete": true,
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "audience": "proj.pose-dist",
+    "worktree_digest": "sha256:9c161dc895f6496d9f800581bef8673cc9123cda65951fa2d23b0cbdbc2bac41",
+    "trust": "executor-attested",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5"
+    },
+    "reviewer": {
+      "principal": "agent:openai/gpt-6-luna",
+      "vendor": "openai",
+      "model": "gpt-6.2-sol"
+    },
+    "config_digest": "sha256:1048f1cff8c6f1a46316348a16f445740ebbde5ae2ca061aa799f6f5b9f8c670",
+    "command_template_digest": "sha256:a8b3a8b1d0a865c41c8b8f4b9df547d110380f68ed2805340cad99431fd4a541",
+    "argv_digest": "sha256:ce737c954185787f5b6a2759fc4b823b184947b41edae55e2b32883b7ebcc3e7",
+    "executable_digest": "sha256:0e0c66f50074965a40cbd12f625b0a35963baf41bbd8c201a93e32fddbe2e073",
+    "template_version": "review-brief/15",
+    "wire_digest": "sha256:5384d454c79f11cd554306d51d40db7b8edd90ad91ab2afffd74c3fda075cde0",
+    "notes_digest": "sha256:c34dac5bde8116614b94b73e8f025a7b1d1bc7c81dbf731922b76eb5fe30705a",
+    "raw_transcript_digest": "sha256:85820c138fa5fa38f48493dc5275eb3e1824ab4653602bce586ce3e7f5c4926b",
+    "raw_output_digest": "sha256:3a0b2d417996238cadec8bf1dec99fa5f7acce02c12a9dd82362340b07da1aa8",
+    "output_source": "file",
+    "output_complete": true
+  },
+  "session_digest": "sha256:4b894585a25e333d8b73944fc36ce26a0362bc5e8ab7073048abf0a5cee3da22",
+  "tree_digest": "sha256:c431634d9e75dae297e7633cd62935abc6b4c28ea905782f38e11211873cc4d1",
+  "brief_notes": "Implementer notes (Claude Opus 5.5, anthropic). This scope was implemented in the deferred-gates mode the maintainer adopted on 2026-12-02: tests of the touched packages, gofmt and vet ran during implementation; the whole engine suite, the index and `pose check --strict` ran before every push; the full validation matrix ran once for the whole batch, sealed in this bundle's evidence. Hosted CI was not observed.\n\nHow to review:\n- Answer `validate` from the sealed validation results named in the bundle; do not rerun the matrix.\n- Sweep the whole subject and report every finding you can establish in this round, not only the first.\n- Classify each finding as `blocker` (the scope's requirements are not met, or the change breaks a contract or a test) or `follow-up` (an improvement the scope does not promise). Blockers decide the round; follow-ups are recorded for a later spec.\n- Cite evidence by the sealed ids the bundle lists (`unit:`, `integration:`, `structure:design-\u003cid\u003e`), a command you ran in the checkout, or file and line. A requirement id (`R3`) or a structural fact id (`SD-…`) is not evidence.\n- The implementation's own claims in the spec (execution log, final report) are statements to verify, not evidence.\n- Never write into the sealed checkout: a changed file there fails the run. A script or test that writes (the spec-archive-study `build-inventory.py`, generators, `go generate`) runs in a copy under a temporary directory, or not at all.\n",
+  "ledger_version": 1,
+  "attempt_id": "rat-7da8a5e6cf1c051414df448d4788f6c7e3aa2665e6b4290cbe51a15df36d9062",
+  "schema_version": 1,
+  "run_id": "rrn-e195fbc0a0de4370",
+  "scope": "spec:pose-review-groups-share-a-session",
+  "bundle_id": "rvb-b5f4b2d9175d62ca",
+  "bundle_digest": "sha256:b5f4b2d9175d62cab11c52e8c0751f15604aff55a38e6397e61db41eaf1fcd20",
+  "sealed_commit": "28c0e714c20fc610f82ac6f554c54ef5c6ef5259",
+  "kind": "review",
+  "brief_digest": "sha256:40dc555346dbeeb81c7546d67c1a0381be8d7e98dabf0148be15b4ab4bc38fa6",
+  "adapter": "sol-medium",
+  "vendor": "openai",
+  "model": "gpt-6.2-sol",
+  "started_at": "2026-12-03T06:51:32.317794387Z",
+  "ended_at": "2026-12-03T06:57:17.345155158Z",
+  "exit_code": 0,
+  "status": "completed",
+  "transcript_digest": "sha256:c6f2b396c8d0942603e307c615b926e26c572a4147a4dbeefa53d69c30e7ce64",
+  "transcript_path": ".pose/review-runs/rrn-e195fbc0a0de4370.transcript",
+  "output": "decision: changes-requested\n\nThe dispatch still has a race between checking the predecessor and claiming the session. Different temporary roots can also let two dispatchers resume the same provider session.\n\n| Finding | Severity | Location | Defect |\n|---|---|---|---|\n| N1 | Medium | `pose-mcp/internal/pose/review_dispatch.go:976` | The lineage check precedes the runtime claim, and cleanup releases the path before publication. The check also misses a newly recorded refusal when the latest completed run ID stays the same. |\n| N2 | Medium | `pose-mcp/internal/pose/review_dispatch.go:2377` | Dispatchers with different `TMPDIR` roots can both resume the same session and use different checkout paths. |\n| N3 | Medium | `pose-mcp/internal/pose/review_dispatch.go:692` | A witness or reservation loss attributable to the predecessor's scope blocks the next member before it can start fresh. |\n| N4 | Medium | `pose-mcp/internal/pose/review_rounds.go:1096` | With provenance disabled, exit code `-1` also covers a started process killed by a signal. A failed continuation can therefore be retried. |\n| N5 | Medium | `pose-mcp/internal/pose/review_run_provenance.go:258` | A baseline reader cannot verify the canonical proof of a signed grouped run, including a fresh first member. It also rejects older grouped IDs derived with the group field. |\n| N6 | Low | `pose-mcp/internal/pose/review_dispatch.go:1001` | If rebuilding provenance fails after contention, the fallback leaves its new runtime directory behind and reports cleanup as done. |\n\nThe draft records the result and evidence for all 15 criteria and accounts for all 14 prior findings. The Go, security, documentation and delivery-evidence rules informed the review.\n\nThe strict surface check found one target and zero findings. The artifact check exited 0 with warnings and displayed an earlier attributed change set. The read-only sandbox blocked the focused Go test before it ran. Both validation dispositions use the sealed build result and passed the checker in a hypothetical approval. The checker also accepted this changes-requested draft.\n\n```pose-draft\n{\n  \"schema\": \"pose.review.draft/v1\",\n  \"decision\": \"changes-requested\",\n  \"prior_findings\": [\n    {\"id\":\"R1-group-concurrent-resume\",\"status\":\"partial\",\"evidence\":\"review_dispatch.go:992–1005 switches a mkdir loser to a fresh session within one temp root. The cross-root gap remains at review_dispatch.go:2377.\"},\n    {\"id\":\"R1-group-reused-names\",\"status\":\"fixed\",\"evidence\":\"review_groups.go:297–300 (internal/pose) binds names to membership and review_groups.go:69,98 (internal/cli) gives the UTC day and explains how to choose a distinct same-day group.\"},\n    {\"id\":\"R2-group-r2-mixed-round-race\",\"status\":\"partial\",\"evidence\":\"review_dispatch.go:993–1005 resets the thread for either kind of dispatch on shared-root contention. review_dispatch.go:2377 leaves processes with different temp roots uncoordinated.\"},\n    {\"id\":\"R2-group-r2-refusal-classification\",\"status\":\"fixed\",\"evidence\":\"review_dispatch.go:770,1294–1299,1374–1375 and review_rounds.go:1090–1096 separate a run that never started from an ordinary nonzero provider exit. Signal termination remains a separate launch-detection gap.\"},\n    {\"id\":\"R2-group-r2-unwitnessed-predecessor\",\"status\":\"fixed\",\"evidence\":\"review_groups.go:56–67,331–349 (internal/pose) checks the selected witness, named reservation losses and transcript before returning a predecessor. The separate ledger fallback issue remains.\"},\n    {\"id\":\"R2-group-r2-same-minute-collision\",\"status\":\"fixed\",\"evidence\":\"review_groups.go:297–298 (internal/pose) binds the identifier to a 64-bit membership digest, independently of the proposal time or ordinal.\"},\n    {\"id\":\"R3-group-ledger-fallback\",\"status\":\"not-fixed\",\"evidence\":\"review_dispatch.go:688–693 still rejects global losses, including a different scope's predecessor, before the scoped fallback. D8(a) documents this behavior and the brief supplies no accepted limit.\"},\n    {\"id\":\"R3-group-optional-provenance-launch\",\"status\":\"partial\",\"evidence\":\"review_rounds.go:1096 correctly recognizes ordinary exits and prelaunch failures, but review_dispatch.go:1375 can also produce -1 for a started process killed by a signal.\"},\n    {\"id\":\"R3-group-runtime-root\",\"status\":\"not-fixed\",\"evidence\":\"review_dispatch.go:2373–2389 still derives the path from the current process's temporary directory, and D8(b) describes that constraint without a sealed accepted limit.\"},\n    {\"id\":\"R3-group-stale-dispatch\",\"status\":\"partial\",\"evidence\":\"review_dispatch.go:976–992 rereads history before claiming the path and ignores intervening refusals. Cleanup at 826 precedes run publication at 839.\"},\n    {\"id\":\"R3-group-proposal-identity\",\"status\":\"fixed\",\"evidence\":\"review_groups.go:297–298 (internal/pose) expands the digest to 64 bits. review_groups.go:98 (internal/cli) documents same-day reuse and the distinct --group escape hatch.\"},\n    {\"id\":\"R3-group-sealing-hint\",\"status\":\"fixed\",\"evidence\":\"review_groups.go:98–99 (internal/cli) directs operators to validate after each member's last commit with evidence attributable to its checkout.\"},\n    {\"id\":\"R3-group-fallback-diagnostic\",\"status\":\"fixed\",\"evidence\":\"review_dispatch.go:1000–1013 reports the occupied path and states that a new session started.\"},\n    {\"id\":\"R3-group-run-schema-rollback\",\"status\":\"partial\",\"evidence\":\"review_dispatch.go:1842–1849,2068–2082 fixes the new run ID and lets the new reader accept legacy IDs. The baseline reader still rejects legacy IDs and cannot reproduce a signed grouped record digest or continued brief.\"}\n  ],\n  \"findings\": [\n    {\"id\":\"N1\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/pose/review_dispatch.go\",\"line\":976,\"summary\":\"The predecessor reread runs before the runtime directory claim, and the winning run releases that directory at cleanup before publishing its result. A delayed member can take the directory and resume a stale predecessor. Even if a failed continuation has already published, comparing only the latest completed run ID misses the refusal. Hold a common claim through publication and revalidate completion and refusal state under it.\"},\n    {\"id\":\"N2\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/pose/review_dispatch.go\",\"line\":2377,\"summary\":\"The runtime claim is rooted in the dispatcher's TMPDIR. Two dispatchers over one ledger and provider session can take different directories and both resume, and the brief can promise an unchanged path while the checkout moves. Bind reuse to the original runtime root and a shared session claim, or fall back when that root cannot be established.\"},\n    {\"id\":\"N3\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/pose/review_dispatch.go\",\"line\":692,\"summary\":\"A missing witness or attempt reservation belonging to the prior member still aborts ordinary planning. The selected predecessor's Unusable reason at review_groups.go:59 cannot drive a fresh run. Preserve fail-closed behavior for current-scope or unattributable loss and support the scoped fallback for an attributable foreign predecessor.\"},\n    {\"id\":\"N4\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/pose/review_rounds.go\",\"line\":1096,\"summary\":\"With optional provenance absent, the launch classifier treats exit code -1 as proof the adapter never started. A started process terminated by a signal also yields -1 at review_dispatch.go:1375. If the run is classified failed, a later member may retry the same continuation. Record successful launch independently of provenance and exit status.\"},\n    {\"id\":\"N5\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/pose/review_run_provenance.go\",\"line\":258,\"summary\":\"A baseline reader drops Group when recomputing the canonical signed-record digest, so it rejects the proof even for a grouped first run that started fresh. The baseline also rejects older grouped IDs derived with Group. D8 describes only the continued-brief verification limitation. Define a rollback contract for signed and legacy grouped records and exercise it across reader versions.\"},\n    {\"id\":\"N6\",\"severity\":\"low\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/pose/review_dispatch.go\",\"line\":1001,\"summary\":\"Contention fallback creates the replacement directory before rebuilding provenance. If policy reload or provenance preparation fails, finish has neither a prepared directory nor a cleanup callback. The attempt leaves an empty runtime directory and reports cleanup as done. Register ownership cleanup before any fallible preparation or defer allocation until preparation succeeds.\"}\n  ],\n  \"criteria\": [\n    {\"id\":\"assumption-integrity\",\"disposition\":\"finding\",\"evidence\":\"N2\",\"rationale\":\"The claim uses a basename under the current temp root. D8 records the shared-root assumption, and the sealed brief has no accepted limit.\"},\n    {\"id\":\"backend-concurrency\",\"disposition\":\"finding\",\"evidence\":\"N1\"},\n    {\"id\":\"backend-contracts\",\"disposition\":\"finding\",\"evidence\":\"N5\"},\n    {\"id\":\"backend-input-errors\",\"disposition\":\"finding\",\"evidence\":\"N3\"},\n    {\"id\":\"backend-integration-impact\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/delegated-run-continuity-integration\",\"rationale\":\"The group planner uses the existing adapter command, session capture and continuation machinery. The surface check identifies the CLI entrypoint, and the native fake-adapter fixture exercises separate checkout commits.\"},\n    {\"id\":\"backend-observability\",\"disposition\":\"finding\",\"evidence\":\"N6\"},\n    {\"id\":\"compatibility\",\"disposition\":\"finding\",\"evidence\":\"N5\"},\n    {\"id\":\"correctness\",\"disposition\":\"finding\",\"evidence\":\"N1\"},\n    {\"id\":\"design-causality\",\"disposition\":\"passed\",\"evidence\":\"structure:design-2d8d358e4a9d1142\",\"rationale\":\"D1 and D2 address repeated cold reads by reusing ReviewThread and adapter resume while preserving one checkout and bundle per scope. R4's note is appended at dispatch and reconstructed in provenance at review_run_provenance.go:544–547. The design assessment observed all eleven paths and emitted no structural deltas. Session ownership still needs the lifecycle correction in N1.\"},\n    {\"id\":\"documentation\",\"disposition\":\"finding\",\"evidence\":\"N5\"},\n    {\"id\":\"operability\",\"disposition\":\"finding\",\"evidence\":\"N6\"},\n    {\"id\":\"requirements\",\"disposition\":\"finding\",\"evidence\":\"N1\"},\n    {\"id\":\"scope\",\"disposition\":\"passed\",\"evidence\":\"structure:design-2d8d358e4a9d1142\",\"rationale\":\"The attributed feature paths add a proposal command and explicit grouping atop per-bundle dispatch. The spec withdraws shared validation and batch measurement to the separate batch-head scope.\"},\n    {\"id\":\"security\",\"disposition\":\"finding\",\"evidence\":\"N2\"},\n    {\"id\":\"solution-proportionality\",\"disposition\":\"passed\",\"evidence\":\"structure:design-2d8d358e4a9d1142\",\"rationale\":\"A group label and a verified predecessor use the existing per-bundle dispatcher and brief verifier. Manual sequencing alone supplies no recorded lineage. A batch runner or shared attestation would add unnecessary authority and lifecycle machinery. This is sufficient in shape only if session ownership and publication can be coordinated for all supported dispatchers.\"}\n  ],\n  \"tools\": [\n    {\"id\":\"artifact-check\",\"disposition\":\"passed\",\"evidence\":\"command:pose artifact-check --spec pose-review-groups-share-a-session --strict\",\"rationale\":\"Exited 0. It printed warnings and displayed an earlier attributed set, cs-f948a02ad670, rather than the sealed cs-7bc40daef4d0.\"},\n    {\"id\":\"assess-design\",\"disposition\":\"passed\",\"evidence\":\"structure:design-2d8d358e4a9d1142\",\"rationale\":\"Observed eleven files and no structural deltas.\"},\n    {\"id\":\"assess-discover\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"command:pose assess discover --no-persist --component pose-mcp\",\"rationale\":\"Discovered the backend component.\"},\n    {\"id\":\"assess-integrate\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/delegated-run-continuity-integration\",\"rationale\":\"Assessment ran without persistence. The three unobserved HTTP consumers are outside the changed CLI/session path.\"},\n    {\"id\":\"assess-tech-debt\",\"disposition\":\"passed\",\"evidence\":\"command:pose assess tech-debt --no-persist\",\"rationale\":\"The command returned successfully and reported an incomplete scan for two unrelated specs.\"},\n    {\"id\":\"closeout-check\",\"disposition\":\"deferred\",\"evidence\":\"\",\"rationale\":\"Requires a completed review and recorded conclusion.\"},\n    {\"id\":\"review-check\",\"disposition\":\"deferred\",\"evidence\":\"\",\"rationale\":\"Requires a completed review and recorded conclusion.\"},\n    {\"id\":\"suggest-review\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"command:pose suggest review --path pose-mcp\",\"rationale\":\"Selected backend Go, security and documentation rules.\"},\n    {\"id\":\"surface-check\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/spec-surface-integration\",\"rationale\":\"The strict surface check found one target and zero findings.\"},\n    {\"id\":\"validate\",\"disposition\":\"passed\",\"evidence\":\"build:pose-mcp/go/build\",\"rationale\":\"Answered from the sealed matrix.\"},\n    {\"id\":\"validate\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"build:pose-mcp/go/build\",\"rationale\":\"Answered from the sealed pose-mcp matrix.\"}\n  ],\n  \"sweep\": \"Reviewed all eleven attributed files and the spec. Followed grouping and argument parsing, ledger and witness selection, group and same-scope resume, runtime ownership, cancellation, cleanup and publication, handoff, brief reconstruction, signing and rollback, and test coverage. Ran the proposal CLI and plan assessments. The focused Go test attempt was blocked by the read-only build directory.\"\n}\n```",
+  "policy_digest": "sha256:699281c074643ca79b923318b54e0fd95fc90d6564666e69742cb567287493a4",
+  "purpose": "review",
+  "lead": "anthropic/claude-opus-5-5",
+  "env_removed": [
+    "CLAUDE_CODE_BRIDGE_SESSION_ID",
+    "CLAUDE_CODE_CHILD_SESSION",
+    "CLAUDE_CODE_EXECPATH",
+    "CLAUDE_CODE_MESSAGING_SOCKET",
+    "CLAUDE_CODE_MESSAGING_TOKEN",
+    "CLAUDE_CODE_SESSION_ATTENDED",
+    "CLAUDE_EFFORT",
+    "CLAUDE_PID"
+  ],
+  "events": "codex-jsonl",
+  "events_digest": "sha256:c999de0959d13d4033e2afcbff113ec0063996e0226287d38dbd0f28104eec0c",
+  "routing": {
+    "requested": "sol-medium",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5",
+      "source": "declared"
+    },
+    "implementation_from": "bundle",
+    "step": "explicit"
+  },
+  "independence_achieved": "different-vendor",
+  "round": 4,
+  "brief_round": {
+    "number": 4,
+    "prior_run_id": "rrn-874681d8ee820053",
+    "prior_bundle_id": "rvb-e94f56a3abac0460",
+    "prior_head": "4b05ec03ebdbe4b7aea1e98e2e31f902ae99ea97",
+    "prior_draft_digest": "sha256:06a15c6119626fc531ffeff5ed2e8cda16281573acea6c4d0bc04148dea9d9f6",
+    "open": [
+      {
+        "id": "R1-group-concurrent-resume",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_dispatch.go",
+        "line": 970,
+        "summary": "If two member plans find the prior runtime path free, the losing exclusive mkdir falls back to a different checkout while leaving the same provider session selected. Both members can resume that session concurrently, and the losing run's brief says it is reviewing at the same path.",
+        "carried": "partial",
+        "source": "rrn-501228626210a34b",
+        "origin": "group-concurrent-resume"
+      },
+      {
+        "id": "R1-group-reused-names",
+        "round": 1,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_groups.go",
+        "line": 263,
+        "summary": "Group numbers are reused by later proposals, while predecessor lookup uses the name across all history. Following a fresh proposal can reopen an unrelated older batch's session. Use a batch namespace or make the reuse behavior explicit.",
+        "carried": "partial",
+        "source": "rrn-501228626210a34b",
+        "origin": "group-reused-names"
+      },
+      {
+        "id": "R2-group-r2-mixed-round-race",
+        "round": 2,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_dispatch.go",
+        "line": 984,
+        "summary": "A group member and a later round of the predecessor's scope can plan the same provider session. If the group member takes the runtime path first, the later round falls back to its own path and still runs the resume command for that session. Coordinate session ownership across both paths before dispatch.",
+        "carried": "partial",
+        "source": "rrn-5a10c6d72899fed1",
+        "origin": "group-r2-mixed-round-race"
+      },
+      {
+        "id": "R2-group-r2-refusal-classification",
+        "round": 2,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_rounds.go",
+        "line": 1036,
+        "summary": "Any failed run with a continued thread is classified as a provider refusal. The failure at review_dispatch.go:982 occurs before the provider starts and still records that thread. If the predecessor remains the last completed run, this suppresses reuse of a viable session. Distinguish prelaunch failures from failed provider continuations.",
+        "carried": "partial",
+        "source": "rrn-5a10c6d72899fed1",
+        "origin": "group-r2-refusal-classification"
+      },
+      {
+        "id": "R2-group-r2-unwitnessed-predecessor",
+        "round": 2,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_groups.go",
+        "line": 29,
+        "summary": "Selection discards ledger losses and uses all parsed records, including ones whose run witness or attempt reservation failed verification. A matching transcript hash alone cannot establish session lineage. Validate the selected record and reservation before reuse, and open a fresh session with the scoped reason if verification fails.",
+        "carried": "partial",
+        "source": "rrn-5a10c6d72899fed1",
+        "origin": "group-r2-unwitnessed-predecessor"
+      },
+      {
+        "id": "R2-group-r2-same-minute-collision",
+        "round": 2,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/review_groups.go",
+        "line": 51,
+        "summary": "Different proposals in one UTC minute reuse names by ordinal. If membership changes in that minute, running the new proposal can resume an unrelated batch's session. Bind generated names to the proposal's membership or give each proposal its own namespace.",
+        "carried": "partial",
+        "source": "rrn-5a10c6d72899fed1",
+        "origin": "group-r2-same-minute-collision"
+      },
+      {
+        "id": "R3-group-ledger-fallback",
+        "round": 3,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_dispatch.go",
+        "line": 692,
+        "summary": "An unreadable witness or missing attempt reservation on the selected predecessor should make this member start fresh. Group selection sets Unusable, then ordinary brief and dispatch planning reject the same global ledger losses before planGroupThread can take the fresh-session path. Preserve fail-closed round checks for losses that can affect the current scope and allow the scoped fallback for a known different scope.",
+        "source": "rrn-874681d8ee820053",
+        "origin": "group-ledger-fallback"
+      },
+      {
+        "id": "R3-group-optional-provenance-launch",
+        "round": 3,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_rounds.go",
+        "line": 1092,
+        "summary": "Current runs under a supported policy without provenance also have nil Provenance. A prelaunch setup failure on a continued run then counts as a provider refusal and the next member abandons a viable session. Record whether the adapter started independently of optional provenance.",
+        "source": "rrn-874681d8ee820053",
+        "origin": "group-optional-provenance-launch"
+      },
+      {
+        "id": "R3-group-runtime-root",
+        "round": 3,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_dispatch.go",
+        "line": 2341,
+        "summary": "Session exclusion uses a runtime basename under the current process's temp directory. Dispatches sharing a repository and provider session with different temp roots can both take their local directory and resume the same session, or recreate the checkout at a different path than the brief claims. Bind continuation to a verified original runtime root and a common session claim.",
+        "source": "rrn-874681d8ee820053",
+        "origin": "group-runtime-root"
+      },
+      {
+        "id": "R3-group-stale-dispatch",
+        "round": 3,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_dispatch.go",
+        "line": 2279,
+        "summary": "Dispatch trusts the predecessor selected at planning time. If another member completes after that selection and releases the runtime path before the delayed member takes it, the delayed member still resumes the older predecessor with stale lineage. Revalidate the latest completed predecessor and refusal state under the dispatch claim.",
+        "source": "rrn-874681d8ee820053",
+        "origin": "group-stale-dispatch"
+      },
+      {
+        "id": "R3-group-proposal-identity",
+        "round": 3,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_groups.go",
+        "line": 298,
+        "summary": "The UTC day and member-set digest distinguish ordinary same-day membership changes. A fresh same-day batch with identical membership still inherits the prior batch's group, and 32-bit digests also permit different memberships to collide. Give later batches distinct identities or document how to request a distinct one.",
+        "source": "rrn-874681d8ee820053",
+        "origin": "group-proposal-identity"
+      },
+      {
+        "id": "R3-group-sealing-hint",
+        "round": 3,
+        "severity": "low",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/review_groups.go",
+        "line": 98,
+        "summary": "The operational hint tells users to seal all members from one validation and index generation. D6 moves this workflow to the separate batch-head spec because the current checkout preflight cannot attribute shared validation to the earlier per-scope checkouts. Explain how to seal each group member with evidence available in its own checkout.",
+        "source": "rrn-874681d8ee820053",
+        "origin": "group-sealing-hint"
+      },
+      {
+        "id": "R3-group-fallback-diagnostic",
+        "round": 3,
+        "severity": "low",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_dispatch.go",
+        "line": 995,
+        "summary": "After the contention fallback updates the thread to a new session, the safety report still says the continued session's checkout moved. Report that a new session started because the prior path was occupied.",
+        "source": "rrn-874681d8ee820053",
+        "origin": "group-fallback-diagnostic"
+      },
+      {
+        "id": "R3-group-run-schema-rollback",
+        "round": 3,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_dispatch.go",
+        "line": 238,
+        "summary": "The optional group field changes the content-derived run ID under the existing schema version. The baseline engine drops Group when decoding, reconstructs a different ID and rejects the run at its identity check (baseline review_dispatch.go:1995–1998). This can block reviews across the repository after rollback. Define the reader migration or compatibility contract for grouped records.",
+        "source": "rrn-874681d8ee820053",
+        "origin": "group-run-schema-rollback"
+      }
+    ]
+  },
+  "thread": {
+    "round": 4,
+    "mode": "new",
+    "from": "rrn-874681d8ee820053",
+    "reason": "the previous round's session cannot be resumed: lstat /var/tmp/closeout/pose-dist/.pose/review-private: no such file or directory"
+  }
+}

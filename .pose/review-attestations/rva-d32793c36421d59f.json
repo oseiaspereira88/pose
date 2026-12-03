@@ -1,0 +1,239 @@
+{
+  "run": {
+    "run_id": "rrn-e195fbc0a0de4370",
+    "proof_id": "rrp-4172ad07b68acb1257a1c4d08919b987de7ea11f60f419288fb33729c9a8d824"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-d32793c36421d59f",
+  "bundle_id": "rvb-b5f4b2d9175d62ca",
+  "bundle_digest": "sha256:b5f4b2d9175d62cab11c52e8c0751f15604aff55a38e6397e61db41eaf1fcd20",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "N2",
+      "rationale": "The claim uses a basename under the current temp root. D8 records the shared-root assumption, and the sealed brief has no accepted limit."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "N5"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N3"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-continuity-integration",
+      "rationale": "The group planner uses the existing adapter command, session capture and continuation machinery. The surface check identifies the CLI entrypoint, and the native fake-adapter fixture exercises separate checkout commits."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "N6"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "N5"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-2d8d358e4a9d1142",
+      "rationale": "D1 and D2 address repeated cold reads by reusing ReviewThread and adapter resume while preserving one checkout and bundle per scope. R4's note is appended at dispatch and reconstructed in provenance at review_run_provenance.go:544–547. The design assessment observed all eleven paths and emitted no structural deltas. Session ownership still needs the lifecycle correction in N1."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "N5"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N6"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-2d8d358e4a9d1142",
+      "rationale": "The attributed feature paths add a proposal command and explicit grouping atop per-bundle dispatch. The spec withdraws shared validation and batch measurement to the separate batch-head scope."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "N2"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-2d8d358e4a9d1142",
+      "rationale": "A group label and a verified predecessor use the existing per-bundle dispatcher and brief verifier. Manual sequencing alone supplies no recorded lineage. A batch runner or shared attestation would add unnecessary authority and lifecycle machinery. This is sufficient in shape only if session ownership and publication can be coordinated for all supported dispatchers."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-groups-share-a-session --strict",
+      "rationale": "Exited 0. It printed warnings and displayed an earlier attributed set, cs-f948a02ad670, rather than the sealed cs-7bc40daef4d0."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-2d8d358e4a9d1142",
+      "rationale": "Observed eleven files and no structural deltas."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Discovered the backend component."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-continuity-integration",
+      "rationale": "Assessment ran without persistence. The three unobserved HTTP consumers are outside the changed CLI/session path."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "The command returned successfully and reported an incomplete scan for two unrelated specs."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires a completed review and recorded conclusion."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires a completed review and recorded conclusion."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected backend Go, security and documentation rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/spec-surface-integration",
+      "rationale": "The strict surface check found one target and zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Answered from the sealed matrix."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Answered from the sealed pose-mcp matrix."
+    }
+  ],
+  "evidence_refs": [
+    "N1",
+    "N2",
+    "N3",
+    "N5",
+    "N6",
+    "delegated-run:rrn-e195fbc0a0de4370",
+    "integration:pose-mcp/go/delegated-run-continuity-integration",
+    "structure:design-2d8d358e4a9d1142"
+  ],
+  "findings": [
+    {
+      "id": "N1",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:976",
+      "action": "The predecessor reread runs before the runtime directory claim, and the winning run releases that directory at cleanup before publishing its result. A delayed member can take the directory and resume a stale predecessor. Even if a failed continuation has already published, comparing only the latest completed run ID misses the refusal. Hold a common claim through publication and revalidate completion and refusal state under it.",
+      "disposition": "open"
+    },
+    {
+      "id": "N2",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:2377",
+      "action": "The runtime claim is rooted in the dispatcher's TMPDIR. Two dispatchers over one ledger and provider session can take different directories and both resume, and the brief can promise an unchanged path while the checkout moves. Bind reuse to the original runtime root and a shared session claim, or fall back when that root cannot be established.",
+      "disposition": "open"
+    },
+    {
+      "id": "N3",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:692",
+      "action": "A missing witness or attempt reservation belonging to the prior member still aborts ordinary planning. The selected predecessor's Unusable reason at review_groups.go:59 cannot drive a fresh run. Preserve fail-closed behavior for current-scope or unattributable loss and support the scoped fallback for an attributable foreign predecessor.",
+      "disposition": "open"
+    },
+    {
+      "id": "N4",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_rounds.go:1096",
+      "action": "With optional provenance absent, the launch classifier treats exit code -1 as proof the adapter never started. A started process terminated by a signal also yields -1 at review_dispatch.go:1375. If the run is classified failed, a later member may retry the same continuation. Record successful launch independently of provenance and exit status.",
+      "disposition": "open"
+    },
+    {
+      "id": "N5",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_run_provenance.go:258",
+      "action": "A baseline reader drops Group when recomputing the canonical signed-record digest, so it rejects the proof even for a grouped first run that started fresh. The baseline also rejects older grouped IDs derived with Group. D8 describes only the continued-brief verification limitation. Define a rollback contract for signed and legacy grouped records and exercise it across reader versions.",
+      "disposition": "open"
+    },
+    {
+      "id": "N6",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:1001",
+      "action": "Contention fallback creates the replacement directory before rebuilding provenance. If policy reload or provenance preparation fails, finish has neither a prepared directory nor a cleanup callback. The attempt leaves an empty runtime directory and reports cleanup as done. Register ownership cleanup before any fallible preparation or defer allocation until preparation succeeds.",
+      "disposition": "open"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:b5f4b2d9175d62cab11c52e8c0751f15604aff55a38e6397e61db41eaf1fcd20",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-e195fbc0a0de4370",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-03T06:57:19Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-b5f4b2d9175d62ca",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "jSQyOMtxB+iNpv9+5JVt0OZWgWh6IMu52FxDL5RuIpZrVIIz6Oikb4XBw2M5NcF1qShn7TJKviWD4FVs5nimDw=="
+  },
+  "attested_at": "2026-12-03T06:57:19Z",
+  "path": ".pose/review-attestations/rva-d32793c36421d59f.json"
+}
