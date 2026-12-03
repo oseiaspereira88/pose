@@ -1,0 +1,28 @@
+package pose
+import("fmt";"os";"path/filepath";"strings";"testing")
+type archiveResearchFiles struct{Files; reads int}
+func(f *archiveResearchFiles) ReadFile(p string)([]byte,error){if strings.Contains(p,"/specs/"){f.reads++};return f.Files.ReadFile(p)}
+func TestArchiveResearchCost(t *testing.T){
+ for _,n:=range []int{1,8,32}{
+ root:=t.TempDir();dir:=filepath.Join(root,".pose","specs");if err:=os.MkdirAll(dir,0755);err!=nil{t.Fatal(err)}
+ for i:=0;i<n;i++{status:="done";if i==0{status="in-progress"};p:=filepath.Join(dir,fmt.Sprintf("s%03d.md",i));if err:=os.WriteFile(p,[]byte(fmt.Sprintf("---\nslug: s%03d\nstatus: %s\n---\n## Intent\nbody\n",i,status)),0644);err!=nil{t.Fatal(err)}}
+ files:=&archiveResearchFiles{Files:NativeFiles()};s:=Store{Root:root,FS:files}
+ for i:=0;i<n;i++{if _,err:=s.GetSpec(fmt.Sprintf("s%03d",i));err!=nil{t.Fatal(err)}}
+ t.Logf("N=%d direct_GetSpec_N_reads=%d",n,files.reads);if files.reads!=n*(n+1){t.Fatalf("unexpected direct cost: %d",files.reads)}
+ files.reads=0;s=s.withSpecSnapshot();for i:=0;i<n;i++{if _,err:=s.GetSpec(fmt.Sprintf("s%03d",i));err!=nil{t.Fatal(err)}}
+ t.Logf("N=%d snapshot_GetSpec_N_reads=%d",n,files.reads);if files.reads!=2*n{t.Fatalf("unexpected snapshot cost: %d",files.reads)}
+ files.reads=0;active,err:=(Store{Root:root,FS:files}).ListSpecs("in-progress","");if err!=nil||len(active)!=1{t.Fatal(active,err)}
+ t.Logf("N=%d filtered_ListSpecs_reads=%d returned=%d",n,files.reads,len(active));if files.reads!=n{t.Fatal(files.reads)}
+ }
+}
+func TestArchiveResearchMoveLosesHistory(t *testing.T){
+ root:=t.TempDir();dir:=filepath.Join(root,".pose","specs");os.MkdirAll(dir,0755)
+ raw:=[]byte("---\nslug: prior\nstatus: done\n---\n## 7. Final Report\n### Follow-ups\n- [open] F1: historical debt (owner:@maintainer crit:medium review:2026-12-01)\n")
+ from:=filepath.Join(dir,"prior.md");os.WriteFile(from,raw,0644);s:=Store{Root:root}
+ if _,err:=s.GetSpec("prior");err!=nil{t.Fatal(err)};before:=ReadSpecFollowups(root);if len(before.Items)!=1{t.Fatalf("before: %+v",before)}
+ archive:=filepath.Join(root,".pose","archive","specs");os.MkdirAll(archive,0755);if err:=os.Rename(from,filepath.Join(archive,"prior.md"));err!=nil{t.Fatal(err)}
+ _,err:=s.GetSpec("prior");if err==nil{t.Fatal("archive unexpectedly visible")};after:=ReadSpecFollowups(root);if len(after.Items)!=0{t.Fatal(after)}
+ t.Logf("move-only: GetSpec=%v followups=%d->%d coverage_losses_after=%d",err,len(before.Items),len(after.Items),len(after.Coverage.Losses))
+ os.WriteFile(from,raw,0644);os.WriteFile(filepath.Join(dir,"2026-11-17-prior.md"),raw,0644)
+ _,err=s.GetSpec("prior");if _,ok:=err.(SpecIdentityConflictError);!ok{t.Fatalf("duplicate not rejected: %v",err)};t.Logf("duplicate=%v",err)
+}

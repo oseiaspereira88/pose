@@ -1,0 +1,64 @@
+File: pose-docprof2
+Build ID: beff6c8e8c240a4b888e3a426c8c51215ecc4dff
+Type: cpu
+Time: 2026-11-17 11:14:20 -03
+Duration: 300s, Total samples = 384.29s (128.10%)
+Showing nodes accounting for 109.26s, 28.43% of 384.29s total
+Dropped 1377 nodes (cum <= 1.92s)
+Showing top 55 nodes out of 261
+      flat  flat%   sum%        cum   cum%
+     0.02s 0.0052% 0.0052%    275.78s 71.76%  github.com/harne8/pose-mcp/internal/pose.Store.federatedAcceptance
+         0     0% 0.0052%    256.67s 66.79%  github.com/harne8/pose-mcp/internal/pose.Store.closeoutReviewsOwed
+         0     0% 0.0052%    253.15s 65.87%  github.com/harne8/pose-mcp/internal/pose.Store.CloseoutReviewsOwed.func1
+     0.02s 0.0052%  0.01%    250.59s 65.21%  github.com/harne8/pose-mcp/internal/pose.Store.getCloseoutState
+         0     0%  0.01%    248.40s 64.64%  github.com/harne8/pose-mcp/internal/pose.Store.withReviewOperationView
+         0     0%  0.01%    242.77s 63.17%  github.com/harne8/pose-mcp/internal/pose.Store.WithReviewOperationView
+         0     0%  0.01%    237.70s 61.85%  github.com/harne8/pose-mcp/internal/pose.Store.CloseoutReviewsOwed
+         0     0%  0.01%    236.14s 61.45%  github.com/harne8/pose-mcp/internal/pose.Store.closedByReceipt
+         0     0%  0.01%    234.46s 61.01%  github.com/harne8/pose-mcp/internal/pose.Store.closeoutTerminalWithDependencies
+         0     0%  0.01%    233.23s 60.69%  github.com/harne8/pose-mcp/internal/cli.diagnoseCloseoutReviewPolicy
+         0     0%  0.01%    228.03s 59.34%  github.com/harne8/pose-mcp/internal/cli.runDoctorDiagnostics
+         0     0%  0.01%    222.79s 57.97%  github.com/harne8/pose-mcp/internal/cli.cmdDoctor
+         0     0%  0.01%    221.33s 57.59%  github.com/harne8/pose-mcp/internal/pose.Store.localScopeClosed
+         0     0%  0.01%    219.80s 57.20%  github.com/harne8/pose-mcp/internal/pose.Store.FederatedMilestoneAcceptance (inline)
+         0     0%  0.01%    219.80s 57.20%  github.com/harne8/pose-mcp/internal/pose.Store.milestoneAcceptance
+         0     0%  0.01%    217.12s 56.50%  github.com/harne8/pose-mcp/internal/cli.mainCommand
+     0.03s 0.0078% 0.018%    210.95s 54.89%  github.com/harne8/pose-mcp/internal/pose.Store.GetSpec
+         0     0% 0.018%    210.73s 54.84%  github.com/harne8/pose-mcp/internal/pose.ArtifactResolver.Resolve (inline)
+     0.01s 0.0026% 0.021%    210.73s 54.84%  github.com/harne8/pose-mcp/internal/pose.ArtifactResolver.resolve
+         0     0% 0.021%    209.47s 54.51%  github.com/harne8/pose-mcp/internal/cli.mainWithUsage
+     0.29s 0.075% 0.096%    209.12s 54.42%  github.com/harne8/pose-mcp/internal/pose.Store.ListSpecs
+         0     0% 0.096%    208.56s 54.27%  github.com/harne8/pose-mcp/internal/pose.Store.FederatedRoadmapAcceptance
+     0.67s  0.17%  0.27%    206.88s 53.83%  github.com/harne8/pose-mcp/internal/pose.Store.listSpecs
+         0     0%  0.27%    200.82s 52.26%  github.com/harne8/pose-mcp/internal/cli.Main (inline)
+         0     0%  0.27%    200.82s 52.26%  main.main
+         0     0%  0.27%    185.90s 48.37%  runtime.main
+         0     0%  0.27%    124.86s 32.49%  github.com/harne8/pose-mcp/internal/pose.federatedOwnershipConflicts
+     0.07s 0.018%  0.29%    101.28s 26.36%  runtime.systemstack
+     0.71s  0.18%  0.47%     92.86s 24.16%  github.com/harne8/pose-mcp/internal/pose.parseSpecFile
+         0     0%  0.47%     90.33s 23.51%  runtime.gcBgMarkWorker
+         0     0%  0.47%     90.22s 23.48%  runtime.gcBgMarkWorker.func2
+     0.50s  0.13%   0.6%     90.21s 23.47%  runtime.gcDrain
+     0.32s 0.083%  0.69%     86.96s 22.63%  github.com/harne8/pose-mcp/internal/pose.(*governanceReadView).statInfo
+         0     0%  0.69%     82.96s 21.59%  github.com/harne8/pose-mcp/internal/pose.Store.VerifyReviewBundle
+         0     0%  0.69%     81.47s 21.20%  github.com/harne8/pose-mcp/internal/pose.Store.proportionalReviewVerification
+         0     0%  0.69%     81.47s 21.20%  github.com/harne8/pose-mcp/internal/pose.Store.proportionalReviewVerificationOf
+         0     0%  0.69%     81.47s 21.20%  github.com/harne8/pose-mcp/internal/pose.Store.verifyReviewBundle
+         0     0%  0.69%     81.22s 21.14%  github.com/harne8/pose-mcp/internal/pose.Store.computeReviewVerification
+         0     0%  0.69%     81.01s 21.08%  github.com/harne8/pose-mcp/internal/pose.Store.reviewCheck
+         0     0%  0.69%        81s 21.08%  github.com/harne8/pose-mcp/internal/pose.Store.ReviewCheck.func1
+         0     0%  0.69%        81s 21.08%  github.com/harne8/pose-mcp/internal/pose.Store.reviewCheckWithAssurance
+         0     0%  0.69%     80.99s 21.08%  github.com/harne8/pose-mcp/internal/pose.Store.ReviewCheck
+         0     0%  0.69%     80.99s 21.08%  github.com/harne8/pose-mcp/internal/pose.withGovernanceReviewReadView[go.shape.308b623e18898fd4602e24ea1749d5c89d9029044c2193c5497ec5a88b69efea]
+         0     0%  0.69%     77.60s 20.19%  github.com/harne8/pose-mcp/internal/pose.Store.prepareReviewBundle
+         0     0%  0.69%     76.94s 20.02%  github.com/harne8/pose-mcp/internal/pose.Store.PrepareReviewBundle (inline)
+         0     0%  0.69%     63.64s 16.56%  runtime.gcDrainMarkWorkerIdle (inline)
+     0.03s 0.0078%  0.69%     62.28s 16.21%  github.com/harne8/pose-mcp/internal/pose.(*governanceReadViewFiles).Stat
+    59.11s 15.38% 16.08%     59.11s 15.38%  runtime.memmove
+         0     0% 16.08%     57.82s 15.05%  github.com/harne8/pose-mcp/internal/pose.ArtifactResolver.ValidateGraph
+     0.01s 0.0026% 16.08%     57.82s 15.05%  github.com/harne8/pose-mcp/internal/pose.ArtifactResolver.ValidateGraph.func1
+         0     0% 16.08%     57.38s 14.93%  github.com/harne8/pose-mcp/internal/pose.(*governanceReadViewFiles).ReadFile
+    18.32s  4.77% 20.85%     55.74s 14.50%  internal/filepathlite.Clean
+     0.16s 0.042% 20.89%     53.48s 13.92%  path/filepath.Clean (inline)
+    28.76s  7.48% 28.37%     50.43s 13.12%  runtime.scanObject
+     0.23s  0.06% 28.43%     50.23s 13.07%  github.com/harne8/pose-mcp/internal/pose.(*governanceReadView).readStatLocked

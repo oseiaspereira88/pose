@@ -1,0 +1,81 @@
+{
+  "phase": "planning-complete",
+  "research_attempt": "tat-0a4405d339e581826f7fbbd0e53d5481",
+  "research_run": "trn-3392256ca49c72ee",
+  "research_state": "completed",
+  "opus_r1_attempt": "tat-b7d54bc94f3b236130ea9d8c3e453317",
+  "opus_r1_run": "trn-ccab58d4555f852c",
+  "opus_r1_decision": "changes-requested",
+  "opus_attempt": "tat-08ef71624ea7e7aa869adffe8458bab6",
+  "opus_agent": "claude-opus-5-5",
+  "opus_purpose": "task planning; not implementation attestation",
+  "initial_global_check": {
+    "exit_code": 1,
+    "errors": 500,
+    "causes": [
+      "stale specs/federated-material index inputs",
+      "19 observed attribution errors in older specs"
+    ],
+    "complete_log_retained": false
+  },
+  "next_actions": [
+    "Resolve readiness details and approve proposed architecture before functional start",
+    "Implement regression harness then catalogue/discovery; qualify archive deployment gates",
+    "Handle old attribution debt in its canonical scope"
+  ],
+  "index_session_id": 9754,
+  "index_state_at_checkpoint": "r2 was current; r3 subject changes need fresh publication",
+  "planning_checks": {
+    "lint_strict_ready": "6/6 pass",
+    "integrity": "pass",
+    "expanded_candidates": 4713,
+    "links": 196,
+    "bound_lint_strict_ready": "6/6 pass with 0482cbc2",
+    "preexisting_attribution": "19 findings for six old specs match HEAD exactly",
+    "artifact_claim_path_candidates": 677
+  },
+  "index_verify": {
+    "name": "index-verify",
+    "argv": [
+      "pose",
+      "index",
+      "--verify"
+    ],
+    "engine_revision": "0482cbc265c018799f6ba5b350337404ac5bab9e",
+    "exit_code": 0,
+    "wall_seconds": 9.129,
+    "limit_seconds": 600,
+    "timed_out": false,
+    "stdout": "index-verify-r2.stdout.txt",
+    "stderr": "index-verify-r2.stderr.txt"
+  },
+  "final_check_session_id": null,
+  "final_check_state_at_checkpoint": "terminal: index/verify pass; global exactly 19 baseline errors",
+  "opus_wait_session_id": 56160,
+  "opus_r2_attempt": "tat-414bf8184e0bc5ccef407fcf2c2f9b6d",
+  "opus_r2_run": "trn-20466a2bd2d97216",
+  "opus_r2_decision": "changes-requested",
+  "latest_completed_global_check": {
+    "name": "global-check",
+    "argv": [
+      "pose",
+      "check",
+      "--strict"
+    ],
+    "engine_revision": "0482cbc265c018799f6ba5b350337404ac5bab9e",
+    "exit_code": 1,
+    "wall_seconds": 189.091,
+    "limit_seconds": 1800,
+    "timed_out": false,
+    "stdout": "global-check-r2.stdout.txt",
+    "stderr": "global-check-r2.stderr.txt"
+  },
+  "opus_r4_run": "trn-518301625764ebab",
+  "opus_r4_decision": "changes-requested",
+  "opus_r5_run": "trn-3dd8f37945434585",
+  "opus_r5_decision": "changes-requested",
+  "opus_run": "trn-069ee7b0252c76dd",
+  "opus_decision": "approved for planning; final delta scope, see opus-r6.md",
+  "planning_complete": true,
+  "functional_features_delivered": false
+}

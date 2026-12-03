@@ -1,0 +1,44 @@
+File: pose-docprof
+Build ID: 29b263e70fb76488ecfbb363377b19eac3b18348
+Type: cpu
+Time: 2026-11-17 10:48:06 -03
+Duration: 300s, Total samples = 296.98s (98.99%)
+Showing nodes accounting for 0.80s, 0.27% of 296.98s total
+Dropped 1411 nodes (cum <= 1.48s)
+Showing top 35 nodes out of 376
+      flat  flat%   sum%        cum   cum%
+         0     0%     0%    183.34s 61.73%  github.com/harne8/pose-mcp/internal/pose.Store.CloseoutReviewsOwed
+         0     0%     0%    181.12s 60.99%  github.com/harne8/pose-mcp/internal/cli.diagnoseCloseoutReviewPolicy
+     0.01s 0.0034% 0.0034%    179.64s 60.49%  github.com/harne8/pose-mcp/internal/pose.Store.federatedAcceptance
+         0     0% 0.0034%    179.11s 60.31%  github.com/harne8/pose-mcp/internal/cli.runDoctorDiagnostics
+         0     0% 0.0034%    177.07s 59.62%  github.com/harne8/pose-mcp/internal/cli.cmdDoctor
+         0     0% 0.0034%    175.51s 59.10%  github.com/harne8/pose-mcp/internal/pose.Store.getCloseoutState
+         0     0% 0.0034%    174.97s 58.92%  github.com/harne8/pose-mcp/internal/cli.mainCommand
+         0     0% 0.0034%    172.50s 58.08%  github.com/harne8/pose-mcp/internal/cli.mainWithUsage
+         0     0% 0.0034%    170.34s 57.36%  github.com/harne8/pose-mcp/internal/cli.Main (inline)
+         0     0% 0.0034%    170.34s 57.36%  main.main
+         0     0% 0.0034%    165.72s 55.80%  runtime.main
+         0     0% 0.0034%    164.68s 55.45%  github.com/harne8/pose-mcp/internal/pose.withGovernanceReviewReadView[go.shape.308b623e18898fd4602e24ea1749d5c89d9029044c2193c5497ec5a88b69efea]
+         0     0% 0.0034%    164.54s 55.40%  github.com/harne8/pose-mcp/internal/pose.Store.ReviewCheck
+         0     0% 0.0034%    162.58s 54.74%  github.com/harne8/pose-mcp/internal/pose.Store.closedByReceipt
+         0     0% 0.0034%    161.76s 54.47%  github.com/harne8/pose-mcp/internal/pose.Store.closeoutTerminalWithDependencies
+         0     0% 0.0034%    154.71s 52.09%  github.com/harne8/pose-mcp/internal/pose.Store.VerifyReviewBundle
+         0     0% 0.0034%    151.52s 51.02%  github.com/harne8/pose-mcp/internal/pose.Store.reviewCheck
+         0     0% 0.0034%    151.47s 51.00%  github.com/harne8/pose-mcp/internal/pose.Store.reviewCheckWithAssurance
+         0     0% 0.0034%    151.42s 50.99%  github.com/harne8/pose-mcp/internal/pose.Store.ReviewCheck.func1
+         0     0% 0.0034%    150.03s 50.52%  github.com/harne8/pose-mcp/internal/pose.Store.proportionalReviewVerification
+         0     0% 0.0034%    150.03s 50.52%  github.com/harne8/pose-mcp/internal/pose.Store.proportionalReviewVerificationOf
+         0     0% 0.0034%    150.03s 50.52%  github.com/harne8/pose-mcp/internal/pose.Store.verifyReviewBundle
+         0     0% 0.0034%    149.47s 50.33%  github.com/harne8/pose-mcp/internal/pose.Store.computeReviewVerification
+         0     0% 0.0034%    142.60s 48.02%  github.com/harne8/pose-mcp/internal/pose.withGovernanceReviewReadViewAttempt[go.shape.308b623e18898fd4602e24ea1749d5c89d9029044c2193c5497ec5a88b69efea]
+         0     0% 0.0034%    141.48s 47.64%  github.com/harne8/pose-mcp/internal/pose.Store.PrepareReviewBundle (inline)
+         0     0% 0.0034%    141.48s 47.64%  github.com/harne8/pose-mcp/internal/pose.Store.prepareReviewBundle
+         0     0% 0.0034%    126.38s 42.56%  github.com/harne8/pose-mcp/internal/pose.Store.milestoneAcceptance
+         0     0% 0.0034%    126.27s 42.52%  github.com/harne8/pose-mcp/internal/pose.Store.FederatedMilestoneAcceptance (inline)
+         0     0% 0.0034%     93.74s 31.56%  github.com/harne8/pose-mcp/internal/pose.Store.GetSpec
+     0.22s 0.074% 0.077%     93.36s 31.44%  github.com/harne8/pose-mcp/internal/pose.Store.ListSpecs
+         0     0% 0.077%     92.92s 31.29%  github.com/harne8/pose-mcp/internal/pose.Store.localScopeClosed
+     0.45s  0.15%  0.23%     91.46s 30.80%  github.com/harne8/pose-mcp/internal/pose.Store.listSpecs
+     0.10s 0.034%  0.26%     88.04s 29.65%  runtime.systemstack
+     0.01s 0.0034%  0.27%     79.28s 26.70%  runtime.gcBgMarkWorker
+     0.01s 0.0034%  0.27%     79.13s 26.64%  runtime.gcBgMarkWorker.func2

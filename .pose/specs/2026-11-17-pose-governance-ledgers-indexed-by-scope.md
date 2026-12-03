@@ -1,0 +1,113 @@
+---
+slug: pose-governance-ledgers-indexed-by-scope
+status: draft
+created_at: 2026-11-17
+completed_at:
+supersedes:
+depends_on: pose-spec-catalogue-indexed-by-identity, pose-review-ledger-is-read-once-per-operation, pose-index-generation-integrity
+priority: 1
+components: pose-mcp
+task_type: feature
+---
+
+# Spec: Ledgers de governança consultados por escopo e identidade
+
+## 1. Intent
+
+### Goal
+Encontrar bundles, atestações e runs por escopo/ID sem reparsear todos os registros em cada verificação.
+
+### Business value
+O corpus pose-dist tem 1.752 arquivos de bundles, 1.671 de atestações e 402 de runs, somando cerca de 218 MiB. CurrentReviewBundle prepara o escopo e busca no ledger inteiro; arquivar apenas specs não elimina esse custo.
+Consulte a [investigação de escalabilidade](../reports/2026-11-17-spec-archive-and-input-scaling.md) para medições, limitações e inventário.
+
+### Constraints
+Preserve os gates e os registros imutáveis existentes. Esta spec planeja funcionalidade futura; não há implementação nem aprovação de entrega implícita no draft. Submeta a [ADR proposta](../adr/2026-11-17-separate-active-spec-discovery-from-historical-artifact-resolution.md) e os contratos da spec à revisão antes do start funcional.
+
+### Non-goals
+Não reduza o rigor dos verifiers, não use status done como prova, não conceda autoridade por descoberta e não apague evidência. Não altere a policy de outro projeto nem o experimento anterior sem o tratar explicitamente no change set.
+
+## 2. Requirements
+
+- R1: When a verifier requests a scope or bundle identity, the ledger reader shall select candidates through a bounded derived index and verify their canonical records before accepting proof.
+- R2: When an index omits a record, is stale, conflicts with the inventory or cannot establish completeness, the reader shall use an audited bounded fallback or return explicit coverage loss, never a clean truncated history.
+- R3: When a scope has rejecting, failed, superseded or interrupted attempts, the selected history shall retain the same disclosure, rerun limits, findings and continuity as the complete reader.
+- R4: When records are appended concurrently, the reader shall bind the consumed ledger generation and audit relevant inventory changes before certifying the result.
+- R5: When cached results are reused, the engine shall isolate project, revision, producer and authorization context, bound bytes and return independent mutable values.
+- R6: When rebuilding or removing a derived index, the engine shall leave immutable runs, transcripts, witnesses, bundles and attestations byte-for-byte unchanged.
+
+- R7: Before functional start, the baseline shall use the current engine with its operation-scoped ledger memo and record distinct-filter header decodes, copies, source reads and end-to-end verdicts for N at least 8 and 32 and K=1,8,32; the candidate shall bound each record header decode to one per operation capture plus selected payload verification, without hiding capture or audit cost.
+- R8: When any optional persistent ledger index is reused across operations, the engine shall replay the complete existing source closure before accepting cached parses and shall treat a new operation as new authorization and freshness evaluation.
+
+## 3. Technical Plan
+
+### Affected areas
+ReadReviewBundles, headers, CurrentReviewBundle, ReadReviewAttestations e ReadReviewRuns; replay/outcomes/doctor que têm scans próprios devem usar a seleção qualificada ou declarar a razão para o scan global.
+
+### Approach
+Construa projeções scope→bundles e bundle→attestations/runs com ordenação e critérios de latest idênticos aos atuais. Não armazene só a aprovação mais recente. Conserve a auditoria de inventário que demonstra completude; não faça o índice dizer que não há rejeições sem prova. Só inclua persistência se o baseline justificar; nesse caso, estenda a geração de forma versionada e publique com descriptor/CAS após replay do closure. Separe índice de seleção, payload imutável e verificação criptográfica; lookup rápido não é aprovação.
+
+### Proposed contract: ledger-selection/v1
+A entrega principal é um índice reverso em memória por operação, não um segundo store autoritativo persistente. Preserve os contratos done pose-review-ledger-is-read-once-per-operation (memo por produtor/raiz/filtro), pose-federated-source-proof-is-computed-once-per-operation (prova por identidade/pin) e pose-index-material-is-kept-per-repository-state (replay de closure entre operações). Esta spec acrescenta seleção entre filtros diferentes e redução de decodificação/cópia; não promete reduzir releitura obrigatória de bytes para provar frescor.
+
+Limites: use no máximo 10.000 entradas por coleção e os limites de input/retido da operação pai, sem elevar tetos dos readers atuais. Guarde IDs, ordenação, owners atribuídos e perdas não atribuídas; o payload canônico e as assinaturas são sempre verificados. Enumeração parcial, índice desconhecido e orçamento esgotado são coverage loss/unavailable existentes, nunca coleção vazia. Persistência, se incluída, usa geração verificada e replay completo de bytes e diretórios antes do reuso; mtime/HEAD não substituem replay. Sem prova de benefício adicional no baseline com memo, entregue apenas o índice por operação.
+
+### Non-functional acceptance
+Para N registros e K filtros distintos, decodifique os N cabeçalhos no máximo uma vez na captura por produtor/projeto/operação; repetições do mesmo filtro não ampliam computação. Contabilize seleção, payloads, deep copies e auditoria separadamente. Fixe o baseline do motor atual antes de implementar e não derive alvo só do volume de bytes da pasta.
+
+### Artifacts
+- created: pose-mcp/internal/pose/review_ledger_index.go
+- created: pose-mcp/internal/pose/review_ledger_index_test.go
+- modified: pose-mcp/internal/pose/review_bundle.go
+- modified: pose-mcp/internal/pose/review_dispatch.go
+- modified: pose-mcp/internal/pose/review_operation_view.go
+- modified: pose-mcp/internal/pose/index_generation.go
+- modified: .pose/indexes/validation-matrix.json
+
+### API/contract changes
+Adote o contrato versionado da ADR proposta antes da implementação. Fixe schemas, erros, limites e comportamento legado antes do start funcional, usando os contratos propostos nesta spec; atualize help, catálogo MCP, goldens e scaffolds que a implementação efetivamente afetar antes de selar o sujeito.
+
+### Technical risks
+A auditoria de completude pode continuar O(N) em metadados por operação. O ganho pretendido é parar o parse/cópia O(Q×N); não prometer ausência de toda varredura.
+
+## 4. Tasks
+
+- [x] Investigar problema e produzir proposta inicial.
+- [ ] Revisar a ADR proposta e completar contratos de implementação.
+- [ ] Executar assessment do módulo e ready-check antes do start.
+- [ ] Implementar com teste de regressão que falha no comportamento anterior.
+- [ ] Executar matriz aplicável, equivalência semântica e verificação de segurança.
+- [ ] Selar o sujeito e obter revisão independente Opus 5.5 via pose delegate.
+- [ ] Fechar pelo gate POSE e registrar fragmento de changelog.
+
+## 5. Decisions
+
+### Decision D1
+- Date: 2026-11-17
+- Context: a exploração autorizada deve produzir specs executáveis sem fingir que o contrato proposto já foi adotado.
+- Decision: manter a spec draft até a qualificação dos contratos e dependências; usar a ADR proposta como base da revisão.
+- Rationale: memo por filtro já foi entregue; a nova entrega deve reduzir o parse entre filtros distintos e preservar os custos de frescor que continuam obrigatórios.
+- Consequences: não migrar nem ocultar artefatos nos projetos reais nesta fase.
+
+## 6. Validation
+
+### Strategy
+Compare o leitor antigo com o novo em sequência de aprovação/rejeição, continuidade, recibos, legado sem reserva e história parcialmente ilegível. Acrescente registros no meio da leitura; remova ou adultere índices e arquivos; teste duplicatas e symlinks. Conte leituras de payload: múltiplas consultas ao mesmo escopo não podem parsear repetidamente payloads de escopos alheios. Verificações globais de história mantêm cobertura global.
+
+### Deterministic checks
+Execute `pose lint-spec pose-governance-ledgers-indexed-by-scope --strict --ready-check` para o planejamento. Antes de modificar código, execute `pose assess discover --if-stale --component pose-mcp`. Na implementação, execute `pose validate --strict --module pose-mcp --jobs 1`, `pose assess integrate`, `pose artifact-check --spec pose-governance-ledgers-indexed-by-scope --strict` e os casos de equivalência acima. A revisão de entrega exige preflight verde e bundle selado; uma task editorial de Opus não substitui esse gate.
+
+### Known gaps
+O ready-check atesta estrutura documental, não aprovação da ADR, cumprimento das dependências nem prontidão funcional. Não execute start enquanto os contratos propostos e os gates explícitos não tiverem sido qualificados.
+Os testes de implementação são critérios futuros e ainda não foram executados. O relatório registra as medidas exploratórias e as falhas preexistentes; não as confunda com qualificação da feature.
+
+## 7. Final Report
+
+### Delivered scope
+Planejamento inicial; implementação pendente.
+
+### Residual risks
+A implementação e a qualificação permanecem pendentes; os riscos específicos estão em Technical risks.
+
+### Follow-ups
+Nenhum follow-up adicional nesta fase; o trabalho pendente está nos requisitos e tarefas desta spec.

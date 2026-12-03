@@ -1,0 +1,46 @@
+[
+  {
+    "name": "index",
+    "argv": [
+      "pose",
+      "index"
+    ],
+    "engine_revision": "0482cbc265c018799f6ba5b350337404ac5bab9e",
+    "exit_code": 0,
+    "wall_seconds": 270.901,
+    "limit_seconds": 600,
+    "timed_out": false,
+    "stdout": "index-final.stdout.txt",
+    "stderr": "index-final.stderr.txt"
+  },
+  {
+    "name": "index-verify",
+    "argv": [
+      "pose",
+      "index",
+      "--verify"
+    ],
+    "engine_revision": "0482cbc265c018799f6ba5b350337404ac5bab9e",
+    "exit_code": 0,
+    "wall_seconds": 9.079,
+    "limit_seconds": 600,
+    "timed_out": false,
+    "stdout": "index-verify-final.stdout.txt",
+    "stderr": "index-verify-final.stderr.txt"
+  },
+  {
+    "name": "global-check",
+    "argv": [
+      "pose",
+      "check",
+      "--strict"
+    ],
+    "engine_revision": "0482cbc265c018799f6ba5b350337404ac5bab9e",
+    "exit_code": 1,
+    "wall_seconds": 187.347,
+    "limit_seconds": 1800,
+    "timed_out": false,
+    "stdout": "global-check-final.stdout.txt",
+    "stderr": "global-check-final.stderr.txt"
+  }
+]

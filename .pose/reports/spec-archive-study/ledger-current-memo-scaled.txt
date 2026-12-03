@@ -1,0 +1,13 @@
+=== RUN   TestArchiveResearchLedgerBaselineScaled
+    archive_ledger_scaled_baseline_test.go:28: current memo scaled: N=1 valid attestations K=1 distinct filters queried twice; header decodes=1, expected N*K=1
+    archive_ledger_scaled_baseline_test.go:28: current memo scaled: N=1 valid attestations K=8 distinct filters queried twice; header decodes=8, expected N*K=8
+    archive_ledger_scaled_baseline_test.go:28: current memo scaled: N=1 valid attestations K=32 distinct filters queried twice; header decodes=32, expected N*K=32
+    archive_ledger_scaled_baseline_test.go:28: current memo scaled: N=8 valid attestations K=1 distinct filters queried twice; header decodes=8, expected N*K=8
+    archive_ledger_scaled_baseline_test.go:28: current memo scaled: N=8 valid attestations K=8 distinct filters queried twice; header decodes=64, expected N*K=64
+    archive_ledger_scaled_baseline_test.go:28: current memo scaled: N=8 valid attestations K=32 distinct filters queried twice; header decodes=256, expected N*K=256
+    archive_ledger_scaled_baseline_test.go:28: current memo scaled: N=32 valid attestations K=1 distinct filters queried twice; header decodes=32, expected N*K=32
+    archive_ledger_scaled_baseline_test.go:28: current memo scaled: N=32 valid attestations K=8 distinct filters queried twice; header decodes=256, expected N*K=256
+    archive_ledger_scaled_baseline_test.go:28: current memo scaled: N=32 valid attestations K=32 distinct filters queried twice; header decodes=1024, expected N*K=1024
+--- PASS: TestArchiveResearchLedgerBaselineScaled (0.47s)
+PASS
+ok  	github.com/harne8/pose-mcp/internal/pose	0.472s

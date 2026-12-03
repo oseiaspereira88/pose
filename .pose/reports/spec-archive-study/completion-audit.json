@@ -1,0 +1,116 @@
+{
+  "scope": "Research, architecture proposal and draft specification authoring; not implementation or closeout",
+  "requested_deliverables": [
+    {
+      "item": "Code inventory and historical requirements",
+      "evidence": [
+        "inventory-expanded.tsv",
+        "inventory-expanded-metadata.json",
+        "spec-links.tsv",
+        "spec-path-claims.tsv"
+      ],
+      "limits": "4713 search candidates, not 4713 distinct reachable consumers; classifications and source anchors in report"
+    },
+    {
+      "item": "Measured current costs and destructive-in-clone negative experiment",
+      "evidence": [
+        "measurements.jsonl",
+        "measurements.md",
+        "mcp-summary.json"
+      ],
+      "limits": "90 second censorship preserved; faster missing-history failure is not equivalent performance gain"
+    },
+    {
+      "item": "Options and recommendation",
+      "evidence": [
+        "../2026-11-17-spec-archive-and-input-scaling.md"
+      ],
+      "limits": "No causal production speedup claimed for unimplemented archive"
+    },
+    {
+      "item": "Public contracts, migration, compatibility, immutable historical evidence",
+      "evidence": [
+        "../../adr/2026-11-17-separate-active-spec-discovery-from-historical-artifact-resolution.md"
+      ],
+      "limits": "ADR remains Proposed; adoption requires future qualification"
+    },
+    {
+      "item": "Other cumulative artifact classes",
+      "evidence": [
+        "../2026-11-17-spec-archive-and-input-scaling.md"
+      ],
+      "limits": "No retention expiry or deletion authorized"
+    },
+    {
+      "item": "Ordered specs, dependencies and regression harness",
+      "result": "five new drafts plus reused existing regression spec; no implementation marked done"
+    },
+    {
+      "item": "Maintainer choices",
+      "evidence": [
+        "../2026-11-17-spec-archive-and-input-scaling.md"
+      ],
+      "limits": "Decisions not fabricated on behalf of maintainer"
+    }
+  ],
+  "preservation": "validate-planning.py verifies prior Go experiment and old CPU profiles byte hashes",
+  "review": "Claude Opus 5.5 via native pose delegate task; planning review is not governed implementation attestation",
+  "status": "Research and draft authoring complete; implementation remains future",
+  "planning_validation": "6/6 strict ready-check lints pass; source/links/claims/preserved inputs integrity pass",
+  "native_validation": [
+    {
+      "name": "index",
+      "argv": [
+        "pose",
+        "index"
+      ],
+      "engine_revision": "0482cbc265c018799f6ba5b350337404ac5bab9e",
+      "exit_code": 0,
+      "wall_seconds": 270.901,
+      "limit_seconds": 600,
+      "timed_out": false,
+      "stdout": "index-final.stdout.txt",
+      "stderr": "index-final.stderr.txt"
+    },
+    {
+      "name": "index-verify",
+      "argv": [
+        "pose",
+        "index",
+        "--verify"
+      ],
+      "engine_revision": "0482cbc265c018799f6ba5b350337404ac5bab9e",
+      "exit_code": 0,
+      "wall_seconds": 9.079,
+      "limit_seconds": 600,
+      "timed_out": false,
+      "stdout": "index-verify-final.stdout.txt",
+      "stderr": "index-verify-final.stderr.txt"
+    },
+    {
+      "name": "global-check",
+      "argv": [
+        "pose",
+        "check",
+        "--strict"
+      ],
+      "engine_revision": "0482cbc265c018799f6ba5b350337404ac5bab9e",
+      "exit_code": 1,
+      "wall_seconds": 187.347,
+      "limit_seconds": 1800,
+      "timed_out": false,
+      "stdout": "global-check-final.stdout.txt",
+      "stderr": "global-check-final.stderr.txt"
+    }
+  ],
+  "global_limitation": "Exactly 19 old attribution errors matching committed baseline; global gate remains failed",
+  "independent_validation": {
+    "agent": "claude-opus-5-5",
+    "run": "trn-069ee7b0252c76dd",
+    "decision": "approved for final planning corrections",
+    "scope": "limited delta review; earlier full reviews preserved",
+    "implementation_attestation": false
+  },
+  "subject_hashes_unchanged": true,
+  "next_actions": "readiness-next-actions.md"
+}
