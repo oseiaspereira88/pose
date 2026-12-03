@@ -87,4 +87,7 @@ Teste de ponta a ponta com o agente falso de rodadas (sessão e resume), teste d
 ## 7. Final Report
 
 ### Delivered scope
-Implementado; revisão e fechamento no lote.
+`pose review groups` propõe grupos de specs correlatas; `pose delegate review --group` grava o grupo no run e continua a sessão do último run concluído do grupo na primeira rodada de cada membro, sob as condições de uma rodada continuada e com o mesmo commit selado.
+
+### Validation
+Teste de ponta a ponta com o agente falso de rodadas, testes de unidade das condições de continuação e da proposta de grupos.
