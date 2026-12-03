@@ -45,6 +45,8 @@ O que não está nos requisitos abaixo.
 - modified: pose-mcp/internal/cli/check.go
 - created: pose-mcp/internal/cli/trailer_patch_digest_cache.go
 - created: pose-mcp/internal/cli/trailer_patch_digest_cache_test.go
+- modified: pose-mcp/internal/cli/governance_operation_performance_test.go
+- modified: pose-mcp/internal/pose/engine_reads_raw_history_test.go
 
 ### Delivery targets
 - capability:trailer-patch-digest-reuse module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/artifact_integrity.go
@@ -75,4 +77,10 @@ Teste com repositório temporário e um `git` de fachada que conta as leituras d
 ## 7. Final Report
 
 ### Delivered scope
-Rascunho: nada entregue ainda.
+`checkDeliveryContracts` caiu de 67 s para cerca de 18 s no pose-dist, com os mesmos achados. Duas causas foram localizadas e removidas: a releitura dos patches de todos os commits com trailer a cada execução (47 s), agora reaproveitada por lista ordenada de commits num cache local, e um `rev-list` descartado por spec.
+
+### Validation
+Teste do cache com um `git` de fachada; orçamento de subprocessos do coletor reduzido em um por spec; `pose check --strict --timings` antes e depois, com os mesmos 77 avisos.
+
+### Residual
+Restam ~8 s de resolução dos change sets e ~8 s da extensão do grafo de superfícies.
