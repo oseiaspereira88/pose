@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
-  "input_digest": "sha256:ae10bbddaee6bf461896d292f3facb93e8a7ff787f2fdb2e225e04b9458cecbd",
-  "provenance_digest": "sha256:182f0e828c1ca4abb928196677ed0500237a305511fb0c97fea00817c17b57bc",
+  "input_digest": "sha256:b78774fbe37a7c0bff768cc6262764bf1f8c343cd1af972b7312ef1fc6713193",
+  "provenance_digest": "sha256:fe4af98fe6580c6a584f7b399a1ce0c5798a69eb0a7786897a4807b982dd1eda",
   "implied_edges": [
     "changes"
   ],
@@ -35882,6 +35882,13 @@
       }
     },
     {
+      "id": "artifact:.pose/specs/2026-12-03-pose-worktree-check-ignores-personal-autocrlf.md",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/specs/2026-12-03-pose-worktree-check-ignores-personal-autocrlf.md"
+      }
+    },
+    {
       "id": "artifact:.pose/specs/pose-action-runtime-currency-gate/spec.md",
       "type": "artifact",
       "attributes": {
@@ -45598,6 +45605,13 @@
       }
     },
     {
+      "id": "artifact:pose-mcp/internal/pose/worktree_autocrlf_test.go",
+      "type": "artifact",
+      "attributes": {
+        "path": "pose-mcp/internal/pose/worktree_autocrlf_test.go"
+      }
+    },
+    {
       "id": "artifact:pose-mcp/internal/pose/writer_publication.go",
       "type": "artifact",
       "attributes": {
@@ -49892,6 +49906,14 @@
       }
     },
     {
+      "id": "change-set:cs-00b8351c617d",
+      "type": "change-set",
+      "attributes": {
+        "diff_digest": "sha256:46b56e3c998be53b69b5c2e5be6df94d4d3e7b2ea777e464ca0ad6004bc704b4",
+        "selector": "trailers:pose-worktree-check-ignores-personal-autocrlf"
+      }
+    },
+    {
       "id": "change-set:cs-00c44f16b352",
       "type": "change-set",
       "attributes": {
@@ -53764,14 +53786,6 @@
       }
     },
     {
-      "id": "change-set:cs-b806b9564876",
-      "type": "change-set",
-      "attributes": {
-        "diff_digest": "sha256:5ad12b88b950dd1a6363c86a9b056a39f99527406dd13385efd615585c8fa43a",
-        "selector": "trailers:pose-review-groups-share-a-session"
-      }
-    },
-    {
       "id": "change-set:cs-b8704890b27d",
       "type": "change-set",
       "attributes": {
@@ -55209,6 +55223,14 @@
       "attributes": {
         "diff_digest": "sha256:3ef30ed907d4a574f542e615796a805f35db4e0c7ae0a202f325879ce49959ed",
         "selector": "trailers:pose-review-bundle-component-discovery-and-governance-paths"
+      }
+    },
+    {
+      "id": "change-set:cs-fddff4c659c0",
+      "type": "change-set",
+      "attributes": {
+        "diff_digest": "sha256:a67155565454bab5ab6ac299a8e97cb4f9a2bc2cf31d4b5991db6f5e97848caa",
+        "selector": "trailers:pose-review-groups-share-a-session"
       }
     },
     {
@@ -57589,6 +57611,14 @@
     },
     {
       "id": "delivery:capability:vue-rule-extension",
+      "type": "capability",
+      "attributes": {
+        "module": "pose-mcp",
+        "profile": "composed-capability"
+      }
+    },
+    {
+      "id": "delivery:capability:worktree-check-ignores-personal-autocrlf",
       "type": "capability",
       "attributes": {
         "module": "pose-mcp",
@@ -64419,6 +64449,13 @@
       "type": "spec",
       "attributes": {
         "status": "done"
+      }
+    },
+    {
+      "id": "spec:pose-worktree-check-ignores-personal-autocrlf",
+      "type": "spec",
+      "attributes": {
+        "status": "in-progress"
       }
     },
     {
@@ -76487,6 +76524,11 @@
     {
       "from": "artifact:.pose/specs/2026-12-02-pose-review-groups-share-a-session.md",
       "to": "delivery:capability:review-groups-share-a-session",
+      "type": "implemented-by"
+    },
+    {
+      "from": "artifact:.pose/specs/2026-12-03-pose-worktree-check-ignores-personal-autocrlf.md",
+      "to": "delivery:capability:worktree-check-ignores-personal-autocrlf",
       "type": "implemented-by"
     },
     {
@@ -95936,6 +95978,11 @@
     },
     {
       "from": "artifact:pose-mcp/internal/pose/git_snapshot_integrity.go",
+      "to": "delivery:capability:worktree-check-ignores-personal-autocrlf",
+      "type": "implemented-by"
+    },
+    {
+      "from": "artifact:pose-mcp/internal/pose/git_snapshot_integrity.go",
       "to": "delivery:governance:git-status-leaves-the-git-directory-alone",
       "type": "implemented-by"
     },
@@ -101620,6 +101667,11 @@
       "type": "implemented-by"
     },
     {
+      "from": "artifact:pose-mcp/internal/pose/worktree_autocrlf_test.go",
+      "to": "delivery:capability:worktree-check-ignores-personal-autocrlf",
+      "type": "implemented-by"
+    },
+    {
       "from": "artifact:pose-mcp/internal/pose/writer_publication.go",
       "to": "delivery:capability:delegation-marker-stop-joins-heartbeat",
       "type": "implemented-by"
@@ -106865,11 +106917,6 @@
       "type": "composes"
     },
     {
-      "from": "delivery:capability:fresh-install-declares-instance-layout",
-      "to": "validation-set:cf62b73b2f38838b",
-      "type": "validated-by"
-    },
-    {
       "from": "delivery:capability:fresh-install-health",
       "to": "entrypoint:pose-mcp/cmd/pose/main.go",
       "type": "composes"
@@ -108538,6 +108585,11 @@
       "from": "delivery:capability:vue-rule-extension",
       "to": "validation-set:cf62b73b2f38838b",
       "type": "validated-by"
+    },
+    {
+      "from": "delivery:capability:worktree-check-ignores-personal-autocrlf",
+      "to": "entrypoint:pose-mcp/internal/pose/review_dispatch.go",
+      "type": "composes"
     },
     {
       "from": "delivery:capability:worktree-runtime-qos",
@@ -110906,11 +110958,6 @@
     },
     {
       "from": "entrypoint:pose-mcp/internal/cli/index.go",
-      "to": "validation-set:cf62b73b2f38838b",
-      "type": "validated-by"
-    },
-    {
-      "from": "entrypoint:pose-mcp/internal/cli/install.go",
       "to": "validation-set:cf62b73b2f38838b",
       "type": "validated-by"
     },
@@ -144751,7 +144798,7 @@
     },
     {
       "from": "spec:pose-review-groups-share-a-session",
-      "to": "change-set:cs-b806b9564876",
+      "to": "change-set:cs-fddff4c659c0",
       "type": "observed-by"
     },
     {
@@ -153817,6 +153864,31 @@
     {
       "from": "spec:pose-workflow-event-ref-contract",
       "to": "change-set:cs-9fa006f6985c",
+      "type": "observed-by"
+    },
+    {
+      "from": "spec:pose-worktree-check-ignores-personal-autocrlf",
+      "to": "artifact:.pose/specs/2026-12-03-pose-worktree-check-ignores-personal-autocrlf.md",
+      "type": "declares"
+    },
+    {
+      "from": "spec:pose-worktree-check-ignores-personal-autocrlf",
+      "to": "artifact:pose-mcp/internal/pose/git_snapshot_integrity.go",
+      "type": "declares"
+    },
+    {
+      "from": "spec:pose-worktree-check-ignores-personal-autocrlf",
+      "to": "artifact:pose-mcp/internal/pose/worktree_autocrlf_test.go",
+      "type": "declares"
+    },
+    {
+      "from": "spec:pose-worktree-check-ignores-personal-autocrlf",
+      "to": "delivery:capability:worktree-check-ignores-personal-autocrlf",
+      "type": "delivers"
+    },
+    {
+      "from": "spec:pose-worktree-check-ignores-personal-autocrlf",
+      "to": "change-set:cs-00b8351c617d",
       "type": "observed-by"
     },
     {
@@ -192463,6 +192535,21 @@
       "path": "pose-mcp/internal/version/workflow_event_ref_test.go"
     },
     {
+      "spec": "pose-worktree-check-ignores-personal-autocrlf",
+      "action": "created",
+      "path": ".pose/specs/2026-12-03-pose-worktree-check-ignores-personal-autocrlf.md"
+    },
+    {
+      "spec": "pose-worktree-check-ignores-personal-autocrlf",
+      "action": "created",
+      "path": "pose-mcp/internal/pose/worktree_autocrlf_test.go"
+    },
+    {
+      "spec": "pose-worktree-check-ignores-personal-autocrlf",
+      "action": "modified",
+      "path": "pose-mcp/internal/pose/git_snapshot_integrity.go"
+    },
+    {
       "spec": "pose-worktree-runtime-qos-and-measurement",
       "action": "created",
       "path": ".pose/changelogs/unreleased/pose-worktree-runtime-qos-and-measurement.md"
@@ -193759,7 +193846,7 @@
         }
       ],
       "diff_digest": "sha256:60df3069a33822eb6f04b25c7efe7ffa179b66f0222f8c9055b98e66045f3884",
-      "material_digest": "sha256:a30b1e8aafcc71c9c462dd23671af03145b3bbd2c39aee6ec8c3e97035e38866",
+      "material_digest": "sha256:8eb14c4ed83ffbb81b9d72c53c7e36b8fdd147f85be2deac34807b60607cfce4",
       "material_inputs": {
         "names": [
           ".pose/adr/2026-10-18-git-state-that-cannot-be-read-is-unknown-and-a-worktree-is-judged-by-its-content.md",
@@ -194309,6 +194396,42 @@
           "pose-mcp/internal/scaffold/dist/POSE.md",
           "pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md",
           "pose-mcp/internal/scaffold/manual_locale_parity_test.go"
+        ]
+      }
+    },
+    {
+      "id": "cs-00b8351c617d",
+      "spec": "pose-worktree-check-ignores-personal-autocrlf",
+      "selector": "trailers:pose-worktree-check-ignores-personal-autocrlf",
+      "base": "20d5895b1bd53323c6978dddf83c19e8846aff58^",
+      "head": "20d5895b1bd53323c6978dddf83c19e8846aff58",
+      "resolved_base": "07da78d249de2f6710256c43a45c81bdca63c1d4",
+      "resolved_head": "20d5895b1bd53323c6978dddf83c19e8846aff58",
+      "commits": [
+        "20d5895b1bd53323c6978dddf83c19e8846aff58"
+      ],
+      "paths": [
+        {
+          "action": "created",
+          "path": ".pose/specs/2026-12-03-pose-worktree-check-ignores-personal-autocrlf.md"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/pose/worktree_autocrlf_test.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/git_snapshot_integrity.go"
+        }
+      ],
+      "diff_digest": "sha256:46b56e3c998be53b69b5c2e5be6df94d4d3e7b2ea777e464ca0ad6004bc704b4",
+      "material_digest": "sha256:91d7a85b37acf66ad44c6398c5123d7b8f55e5602313bfd2a2f8fa251ed15984",
+      "material_inputs": {
+        "names": [
+          ".pose/indexes/validation-matrix.json",
+          ".pose/specs/2026-12-03-pose-worktree-check-ignores-personal-autocrlf.md",
+          "pose-mcp/internal/pose/git_snapshot_integrity.go",
+          "pose-mcp/internal/pose/worktree_autocrlf_test.go"
         ]
       }
     },
@@ -195917,7 +196040,7 @@
         }
       ],
       "diff_digest": "sha256:53aad92ad458e0d39af87b695b3ac42dba6c00e338703528f34324c600ff5581",
-      "material_digest": "sha256:14df86fa25cda231a8b97f017b2dc88ebb7fcf4422329b6b0632ce5cbbd96bdb",
+      "material_digest": "sha256:c640a977015be6d447b9a8037a83918f51181a3383d555dc6f8f5d6ce222a24d",
       "material_inputs": {
         "names": [
           ".pose/adr/2026-10-22-update-preview-records-the-shared-execution-in-an-operation-scoped-view.md",
@@ -196370,7 +196493,7 @@
         }
       ],
       "diff_digest": "sha256:eb7b2ae52f2eb7d260b50b4b05690e9b6c90ffffb8b1042ac9b8f3c1662909cf",
-      "material_digest": "sha256:e3042b41e54e5639f6b927638517c3ca2b388083a5234f44e74e0ab4582a787e",
+      "material_digest": "sha256:2f538509aca87cd632f8833ad998eed4eb697803f962da671fcf515be0a46fdf",
       "material_inputs": {
         "names": [
           ".pose/adr/2026-11-20-materialize-review-gitlinks-from-the-sealed-local-origin.md",
@@ -205406,7 +205529,7 @@
         }
       ],
       "diff_digest": "sha256:81b79af64d04586629d450293f8da1ddc9de839cc71dd9afe9c506ec696c1742",
-      "material_digest": "sha256:b966a1554eaaae4975c8884ad633b9239deabeb80faf9714e6629c65816da37f",
+      "material_digest": "sha256:d3661a7ee5ea5c2257c73c0ead48bcab6572fde08ee55feddf86cb8eb642e1af",
       "material_inputs": {
         "names": [
           ".pose/indexes/delivery-integrity.json",
@@ -234004,7 +234127,7 @@
         }
       ],
       "diff_digest": "sha256:c058681364d93e68c9474d5ce4150c108e9e69b13cb822168f8340ecb8737ddc",
-      "material_digest": "sha256:51b6f6091ef9fa7e7e11f3e14d870127e92d1099e37abad9c251b607f33b73be",
+      "material_digest": "sha256:f753171bcff63d7ffa45bb700a1627b04d12e998ec321c7de9aea6712358a2d1",
       "material_inputs": {
         "names": [
           ".pose/assessments/README.md",
@@ -236028,7 +236151,7 @@
         }
       ],
       "diff_digest": "sha256:6008067f5d10d3f3e43e3d4ddf7342d335005a4bb1b3a682c4015162d067db98",
-      "material_digest": "sha256:70ddc67fb8db595865ad338f103f653ccd3fd94a290d3e3345d4a3da1a84ad05",
+      "material_digest": "sha256:637db4f4766923d4711313f1fe61f25b4e944f387d3e3403169adf16648cd786",
       "material_inputs": {
         "names": [
           ".pose/assessments/README.md",
@@ -237527,7 +237650,7 @@
         }
       ],
       "diff_digest": "sha256:49fbe764a8699e18197ed0d38986d639bdd32e3275aa93c44b2a6f4498da7d88",
-      "material_digest": "sha256:c9e99fd0db5d37532d2d5ae27f2d32d0597837966215ac88683f7a6cf0907aef",
+      "material_digest": "sha256:081fb2ff8f4248fd37f08197d07cb838dbc2363d2b4020fc1eee8e11a55833a2",
       "material_inputs": {
         "names": [
           ".pose/assessments/README.md",
@@ -262113,7 +262236,7 @@
         }
       ],
       "diff_digest": "sha256:975d5607ac252f3a952dbb30e996f07c1970ab6a216ac358f082a8c0f6ee2d1c",
-      "material_digest": "sha256:46a28ac46d4658c1c94f9395b0d9aa28015b566c92ef433e70d3a83a972dbef1",
+      "material_digest": "sha256:993978a12980c1518dbd8e12a288e3a9dfd1bd7e69fb1eb3edbf779b1b75fa1b",
       "material_inputs": {
         "names": [
           ".pose/indexes/delivery-integrity.json",
@@ -268029,7 +268152,7 @@
         }
       ],
       "diff_digest": "sha256:12b7dbffdcdc262292b3d1ef37beeefba8e7a79f92779b6e53adcc6a948288f0",
-      "material_digest": "sha256:e90280c3e6004983009e51b4e1c31b28061d0a011db5f4ddbd85addaf9bc5562",
+      "material_digest": "sha256:86536a7eef5dea0e4c8721df932b5d41896ddf1820f844e82943e4beb455cd87",
       "material_inputs": {
         "names": [
           ".pose/adr/2026-10-31-review-reads-raw-history-and-roots-diff-from-the-empty-tree.md",
@@ -280848,7 +280971,7 @@
         }
       ],
       "diff_digest": "sha256:cbc2e4103f05831970cc23e82ef099387d221de66e49d32f94cee8f60bd02c51",
-      "material_digest": "sha256:95f89de33e84056c5024ff9da1262f493365c04fc128507b30919504ff8da1e3",
+      "material_digest": "sha256:78ba54e588b4dc5dfbfb621934ec6343e4b8e74254d7cf5c0c0085e4c194d3a9",
       "material_inputs": {
         "names": [
           ".pose/changelogs/unreleased/pose-git-status-leaves-the-git-directory-alone.md",
@@ -289202,968 +289325,6 @@
         }
       ],
       "diff_digest": "sha256:ee9db403c733ac84cbc53be52927be1616c6dbcc2afbcdde471bab0e3baa30ce"
-    },
-    {
-      "id": "cs-b806b9564876",
-      "spec": "pose-review-groups-share-a-session",
-      "selector": "trailers:pose-review-groups-share-a-session",
-      "base": "9255002da6eac3a84c586588ea91398484d3bf74^",
-      "head": "cabc17ab273c4548524d7aff09a45804827a566d",
-      "resolved_base": "0bc55b2f7d6a4f462dee9314fc1a186dbcf8b4ac",
-      "resolved_head": "cabc17ab273c4548524d7aff09a45804827a566d",
-      "commits": [
-        "9255002da6eac3a84c586588ea91398484d3bf74",
-        "e9b0cb90015778680b198096a0c0bd7ec4872980",
-        "37ba3655d8d7b477fb618c594e3e9ec3a81e64d1",
-        "c58fc522006d4c9c957d424ceef4c89b9fd09883",
-        "6e18fb08b8cd0bacfae107dc267774519539f62f",
-        "b86971ec6cc22ae3826f6aff56b78e079515cd30",
-        "6198fa71583e334e0f205e6fcb50561a27464284",
-        "9a1f0c98d65c8a297cde1961fa8b58d11176e35e",
-        "d1581c761137c4e046fb2bc4f6ae413d16749974",
-        "448f5b3bd7b653aa0bc7353f220d997ba72da8eb",
-        "b3a4eacc64d5030f84c8294535a94087981e71c7",
-        "cabc17ab273c4548524d7aff09a45804827a566d"
-      ],
-      "paths": [
-        {
-          "action": "created",
-          "path": ".pose/review-attempts/00cd698b780643c4162edf2a/000001.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-attempts/00cd698b780643c4162edf2a/000001.result.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-attempts/0644c0f4cf4badd18bfe8704/000001.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-attempts/0644c0f4cf4badd18bfe8704/000001.result.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-attempts/09fb5811b352f8368e2734a5/000001.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-attempts/09fb5811b352f8368e2734a5/000001.result.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-attempts/0c51ed121255cf3075be628b/000001.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-attempts/0c51ed121255cf3075be628b/000001.result.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-attempts/12e83b6cbc5a6226dae7936f/000001.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-attempts/12e83b6cbc5a6226dae7936f/000001.result.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-attempts/1905212073d3292fb89b29d9/000001.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-attempts/1905212073d3292fb89b29d9/000001.result.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-attempts/32b43c4687533496d359f6e3/000001.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-attempts/32b43c4687533496d359f6e3/000001.result.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-attempts/37c1b265d46aeb51efe600bb/000001.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-attempts/37c1b265d46aeb51efe600bb/000001.result.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-attempts/3acddc184f1ba5b439c822ac/000001.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-attempts/3acddc184f1ba5b439c822ac/000001.result.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-attempts/48c3143875187e2bc95414d8/000001.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-attempts/48c3143875187e2bc95414d8/000001.result.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-attempts/4b9c216ed76209b2eb7cf4d6/000001.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-attempts/4b9c216ed76209b2eb7cf4d6/000001.result.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-attempts/57a6d001822b6c4e846554b3/000001.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-attempts/57a6d001822b6c4e846554b3/000001.result.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-attempts/6687a9fd0a62ab585fd8ebdb/000001.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-attempts/6687a9fd0a62ab585fd8ebdb/000001.result.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-attempts/6e3e5f433302e3c2946f780a/000001.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-attempts/6e3e5f433302e3c2946f780a/000001.result.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-attempts/70b2f7c24dd592ec64780eab/000001.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-attempts/70b2f7c24dd592ec64780eab/000001.result.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-attempts/813414be592b7d0b66e248da/000001.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-attempts/813414be592b7d0b66e248da/000001.result.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-attempts/840252192627958151742c7f/000001.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-attempts/840252192627958151742c7f/000001.result.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-attempts/8bb50959cbb9b0797869cc97/000001.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-attempts/8bb50959cbb9b0797869cc97/000001.result.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-attempts/8fae3ac433752597f82f5636/000001.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-attempts/8fae3ac433752597f82f5636/000001.result.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-attempts/c74f18361d1a41989abd4264/000001.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-attempts/c74f18361d1a41989abd4264/000001.result.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-attempts/d4afb5cc3e0791c8127604c3/000001.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-attempts/d4afb5cc3e0791c8127604c3/000001.result.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-attempts/dac78e320f06b9c7f25f1fef/000001.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-attempts/dac78e320f06b9c7f25f1fef/000001.result.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-attempts/e6531fd5dad32b2f3aef840f/000001.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-attempts/e6531fd5dad32b2f3aef840f/000001.result.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-attempts/f063a9a760336bb45a88e8a9/000001.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-attempts/f063a9a760336bb45a88e8a9/000001.result.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-attestations/rva-0117b1df76680e85.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-bundles/rvb-0e0797745625f0dd.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-bundles/rvb-1abccf17cc9bcdde.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-bundles/rvb-24661f54eb4b2c7f.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-bundles/rvb-2482d196142b065b.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-bundles/rvb-31f81531bfe2bae8.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-bundles/rvb-32cc207960f30ec8.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-bundles/rvb-38a8cf71d127c118.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-bundles/rvb-3b45b92bbdd559b5.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-bundles/rvb-3ba2572b5e9d93f7.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-bundles/rvb-7970c30f6dab077c.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-bundles/rvb-85bdefb2b1166d3f.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-bundles/rvb-8e275bc2196b99ec.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-bundles/rvb-8fd52849d48ff825.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-bundles/rvb-941a40b67705d4c5.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-bundles/rvb-9ae34bee00fd65e7.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-bundles/rvb-9c25ace36ef1912b.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-bundles/rvb-9f463d31de53de99.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-bundles/rvb-ac591cc0c9ed8040.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-bundles/rvb-b26c3d472655a77b.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-bundles/rvb-b7742c6e9ecc3a64.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-bundles/rvb-e8648cfaf9cfbe56.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-bundles/rvb-efb828fc9cccd9b1.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-bundles/rvb-f6749421d65955d2.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-bundles/rvb-f7d7b8f358bc49e4.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-conclusions/rrn-501228626210a34b.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-run-ledger/rrn-017a4e40f740b46d.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-run-ledger/rrn-083ba70c202c60f3.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-run-ledger/rrn-0b582e6034b3ab2e.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-run-ledger/rrn-201c9f15b8011951.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-run-ledger/rrn-20486292de5a773b.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-run-ledger/rrn-273e404b419890c7.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-run-ledger/rrn-29ef3076eea267d3.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-run-ledger/rrn-35c739d274172582.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-run-ledger/rrn-38fc95069cc92cf0.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-run-ledger/rrn-501228626210a34b.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-run-ledger/rrn-5cca431a3904c7fc.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-run-ledger/rrn-7e611c5dabbb471e.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-run-ledger/rrn-863d3b9561056af9.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-run-ledger/rrn-8e11dc5daf1d38b8.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-run-ledger/rrn-9e46c42ed342b674.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-run-ledger/rrn-9ee31d9abe074572.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-run-ledger/rrn-aaba90c31a9b7343.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-run-ledger/rrn-bd97f0d1dfa2cc70.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-run-ledger/rrn-be861e76a65f46bd.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-run-ledger/rrn-d8f58597ccd5916c.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-run-ledger/rrn-f21cefd5a5ef7281.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-run-ledger/rrn-f844e25533e5c2d1.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-run-ledger/rrn-fb917862aa12ae6d.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-run-ledger/rrn-fc35b644cb699dd8.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-run-proofs/rrn-501228626210a34b/rrp-768a33b8bc983cf0128d8d486a8e881be959fd3525df0dc2f3af40fc92d4c735.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-runs/rrn-017a4e40f740b46d.events.ndjson"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-runs/rrn-017a4e40f740b46d.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-runs/rrn-017a4e40f740b46d.transcript"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-runs/rrn-083ba70c202c60f3.events.ndjson"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-runs/rrn-083ba70c202c60f3.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-runs/rrn-083ba70c202c60f3.transcript"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-runs/rrn-0b582e6034b3ab2e.events.ndjson"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-runs/rrn-0b582e6034b3ab2e.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-runs/rrn-0b582e6034b3ab2e.transcript"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-runs/rrn-201c9f15b8011951.events.ndjson"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-runs/rrn-201c9f15b8011951.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-runs/rrn-201c9f15b8011951.transcript"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-runs/rrn-20486292de5a773b.events.ndjson"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-runs/rrn-20486292de5a773b.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-runs/rrn-20486292de5a773b.transcript"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-runs/rrn-273e404b419890c7.events.ndjson"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-runs/rrn-273e404b419890c7.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-runs/rrn-273e404b419890c7.transcript"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-runs/rrn-29ef3076eea267d3.events.ndjson"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-runs/rrn-29ef3076eea267d3.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-runs/rrn-29ef3076eea267d3.transcript"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-runs/rrn-35c739d274172582.events.ndjson"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-runs/rrn-35c739d274172582.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-runs/rrn-35c739d274172582.transcript"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-runs/rrn-38fc95069cc92cf0.events.ndjson"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-runs/rrn-38fc95069cc92cf0.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-runs/rrn-38fc95069cc92cf0.transcript"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-runs/rrn-501228626210a34b.events.ndjson"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-runs/rrn-501228626210a34b.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-runs/rrn-501228626210a34b.transcript"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-runs/rrn-5cca431a3904c7fc.events.ndjson"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-runs/rrn-5cca431a3904c7fc.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-runs/rrn-5cca431a3904c7fc.transcript"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-runs/rrn-7e611c5dabbb471e.events.ndjson"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-runs/rrn-7e611c5dabbb471e.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-runs/rrn-7e611c5dabbb471e.transcript"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-runs/rrn-863d3b9561056af9.events.ndjson"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-runs/rrn-863d3b9561056af9.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-runs/rrn-863d3b9561056af9.transcript"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-runs/rrn-8e11dc5daf1d38b8.events.ndjson"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-runs/rrn-8e11dc5daf1d38b8.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-runs/rrn-8e11dc5daf1d38b8.transcript"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-runs/rrn-9e46c42ed342b674.events.ndjson"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-runs/rrn-9e46c42ed342b674.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-runs/rrn-9e46c42ed342b674.transcript"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-runs/rrn-9ee31d9abe074572.events.ndjson"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-runs/rrn-9ee31d9abe074572.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-runs/rrn-9ee31d9abe074572.transcript"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-runs/rrn-aaba90c31a9b7343.events.ndjson"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-runs/rrn-aaba90c31a9b7343.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-runs/rrn-aaba90c31a9b7343.transcript"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-runs/rrn-bd97f0d1dfa2cc70.events.ndjson"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-runs/rrn-bd97f0d1dfa2cc70.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-runs/rrn-bd97f0d1dfa2cc70.transcript"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-runs/rrn-be861e76a65f46bd.events.ndjson"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-runs/rrn-be861e76a65f46bd.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-runs/rrn-be861e76a65f46bd.transcript"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-runs/rrn-d8f58597ccd5916c.events.ndjson"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-runs/rrn-d8f58597ccd5916c.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-runs/rrn-d8f58597ccd5916c.transcript"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-runs/rrn-f21cefd5a5ef7281.events.ndjson"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-runs/rrn-f21cefd5a5ef7281.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-runs/rrn-f21cefd5a5ef7281.transcript"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-runs/rrn-f844e25533e5c2d1.events.ndjson"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-runs/rrn-f844e25533e5c2d1.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-runs/rrn-f844e25533e5c2d1.transcript"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-runs/rrn-fb917862aa12ae6d.events.ndjson"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-runs/rrn-fb917862aa12ae6d.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-runs/rrn-fb917862aa12ae6d.transcript"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-runs/rrn-fc35b644cb699dd8.events.ndjson"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-runs/rrn-fc35b644cb699dd8.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/review-runs/rrn-fc35b644cb699dd8.transcript"
-        },
-        {
-          "action": "created",
-          "path": ".pose/specs/2026-12-02-pose-review-groups-share-a-session.md"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/cli/delegate_review_group_test.go"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/cli/review_groups.go"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/pose/review_groups.go"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/pose/review_groups_test.go"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/indexes/delivery-integrity.json"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/indexes/generation.json"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/indexes/spec-graph.json"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/results/delivery-validation.json"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/delegate.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/help_catalog.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/review_closeout.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/pose/review_dispatch.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/pose/review_rounds.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/pose/review_run_provenance.go"
-        }
-      ],
-      "diff_digest": "sha256:5ad12b88b950dd1a6363c86a9b056a39f99527406dd13385efd615585c8fa43a",
-      "material_digest": "sha256:af9d34160f4c0edc75e4541e84ef63a5f188dc58d457090617bda7c0b5656256",
-      "material_inputs": {
-        "names": [
-          ".pose/indexes/delivery-integrity.json",
-          ".pose/indexes/generation.json",
-          ".pose/indexes/spec-graph.json",
-          ".pose/indexes/validation-matrix.json",
-          ".pose/results/delivery-validation.json",
-          ".pose/review-attempts/00cd698b780643c4162edf2a/000001.json",
-          ".pose/review-attempts/00cd698b780643c4162edf2a/000001.result.json",
-          ".pose/review-attempts/0644c0f4cf4badd18bfe8704/000001.json",
-          ".pose/review-attempts/0644c0f4cf4badd18bfe8704/000001.result.json",
-          ".pose/review-attempts/09fb5811b352f8368e2734a5/000001.json",
-          ".pose/review-attempts/09fb5811b352f8368e2734a5/000001.result.json",
-          ".pose/review-attempts/0c51ed121255cf3075be628b/000001.json",
-          ".pose/review-attempts/0c51ed121255cf3075be628b/000001.result.json",
-          ".pose/review-attempts/12e83b6cbc5a6226dae7936f/000001.json",
-          ".pose/review-attempts/12e83b6cbc5a6226dae7936f/000001.result.json",
-          ".pose/review-attempts/1905212073d3292fb89b29d9/000001.json",
-          ".pose/review-attempts/1905212073d3292fb89b29d9/000001.result.json",
-          ".pose/review-attempts/32b43c4687533496d359f6e3/000001.json",
-          ".pose/review-attempts/32b43c4687533496d359f6e3/000001.result.json",
-          ".pose/review-attempts/37c1b265d46aeb51efe600bb/000001.json",
-          ".pose/review-attempts/37c1b265d46aeb51efe600bb/000001.result.json",
-          ".pose/review-attempts/3acddc184f1ba5b439c822ac/000001.json",
-          ".pose/review-attempts/3acddc184f1ba5b439c822ac/000001.result.json",
-          ".pose/review-attempts/48c3143875187e2bc95414d8/000001.json",
-          ".pose/review-attempts/48c3143875187e2bc95414d8/000001.result.json",
-          ".pose/review-attempts/4b9c216ed76209b2eb7cf4d6/000001.json",
-          ".pose/review-attempts/4b9c216ed76209b2eb7cf4d6/000001.result.json",
-          ".pose/review-attempts/57a6d001822b6c4e846554b3/000001.json",
-          ".pose/review-attempts/57a6d001822b6c4e846554b3/000001.result.json",
-          ".pose/review-attempts/6687a9fd0a62ab585fd8ebdb/000001.json",
-          ".pose/review-attempts/6687a9fd0a62ab585fd8ebdb/000001.result.json",
-          ".pose/review-attempts/6e3e5f433302e3c2946f780a/000001.json",
-          ".pose/review-attempts/6e3e5f433302e3c2946f780a/000001.result.json",
-          ".pose/review-attempts/70b2f7c24dd592ec64780eab/000001.json",
-          ".pose/review-attempts/70b2f7c24dd592ec64780eab/000001.result.json",
-          ".pose/review-attempts/813414be592b7d0b66e248da/000001.json",
-          ".pose/review-attempts/813414be592b7d0b66e248da/000001.result.json",
-          ".pose/review-attempts/840252192627958151742c7f/000001.json",
-          ".pose/review-attempts/840252192627958151742c7f/000001.result.json",
-          ".pose/review-attempts/8bb50959cbb9b0797869cc97/000001.json",
-          ".pose/review-attempts/8bb50959cbb9b0797869cc97/000001.result.json",
-          ".pose/review-attempts/8fae3ac433752597f82f5636/000001.json",
-          ".pose/review-attempts/8fae3ac433752597f82f5636/000001.result.json",
-          ".pose/review-attempts/c74f18361d1a41989abd4264/000001.json",
-          ".pose/review-attempts/c74f18361d1a41989abd4264/000001.result.json",
-          ".pose/review-attempts/d4afb5cc3e0791c8127604c3/000001.json",
-          ".pose/review-attempts/d4afb5cc3e0791c8127604c3/000001.result.json",
-          ".pose/review-attempts/dac78e320f06b9c7f25f1fef/000001.json",
-          ".pose/review-attempts/dac78e320f06b9c7f25f1fef/000001.result.json",
-          ".pose/review-attempts/e6531fd5dad32b2f3aef840f/000001.json",
-          ".pose/review-attempts/e6531fd5dad32b2f3aef840f/000001.result.json",
-          ".pose/review-attempts/f063a9a760336bb45a88e8a9/000001.json",
-          ".pose/review-attempts/f063a9a760336bb45a88e8a9/000001.result.json",
-          ".pose/review-attestations/rva-0117b1df76680e85.json",
-          ".pose/review-bundles/rvb-0e0797745625f0dd.json",
-          ".pose/review-bundles/rvb-1abccf17cc9bcdde.json",
-          ".pose/review-bundles/rvb-24661f54eb4b2c7f.json",
-          ".pose/review-bundles/rvb-2482d196142b065b.json",
-          ".pose/review-bundles/rvb-31f81531bfe2bae8.json",
-          ".pose/review-bundles/rvb-32cc207960f30ec8.json",
-          ".pose/review-bundles/rvb-38a8cf71d127c118.json",
-          ".pose/review-bundles/rvb-3b45b92bbdd559b5.json",
-          ".pose/review-bundles/rvb-3ba2572b5e9d93f7.json",
-          ".pose/review-bundles/rvb-7970c30f6dab077c.json",
-          ".pose/review-bundles/rvb-85bdefb2b1166d3f.json",
-          ".pose/review-bundles/rvb-8e275bc2196b99ec.json",
-          ".pose/review-bundles/rvb-8fd52849d48ff825.json",
-          ".pose/review-bundles/rvb-941a40b67705d4c5.json",
-          ".pose/review-bundles/rvb-9ae34bee00fd65e7.json",
-          ".pose/review-bundles/rvb-9c25ace36ef1912b.json",
-          ".pose/review-bundles/rvb-9f463d31de53de99.json",
-          ".pose/review-bundles/rvb-ac591cc0c9ed8040.json",
-          ".pose/review-bundles/rvb-b26c3d472655a77b.json",
-          ".pose/review-bundles/rvb-b7742c6e9ecc3a64.json",
-          ".pose/review-bundles/rvb-e8648cfaf9cfbe56.json",
-          ".pose/review-bundles/rvb-efb828fc9cccd9b1.json",
-          ".pose/review-bundles/rvb-f6749421d65955d2.json",
-          ".pose/review-bundles/rvb-f7d7b8f358bc49e4.json",
-          ".pose/review-conclusions/rrn-501228626210a34b.json",
-          ".pose/review-run-ledger/rrn-017a4e40f740b46d.json",
-          ".pose/review-run-ledger/rrn-083ba70c202c60f3.json",
-          ".pose/review-run-ledger/rrn-0b582e6034b3ab2e.json",
-          ".pose/review-run-ledger/rrn-201c9f15b8011951.json",
-          ".pose/review-run-ledger/rrn-20486292de5a773b.json",
-          ".pose/review-run-ledger/rrn-273e404b419890c7.json",
-          ".pose/review-run-ledger/rrn-29ef3076eea267d3.json",
-          ".pose/review-run-ledger/rrn-35c739d274172582.json",
-          ".pose/review-run-ledger/rrn-38fc95069cc92cf0.json",
-          ".pose/review-run-ledger/rrn-501228626210a34b.json",
-          ".pose/review-run-ledger/rrn-5cca431a3904c7fc.json",
-          ".pose/review-run-ledger/rrn-7e611c5dabbb471e.json",
-          ".pose/review-run-ledger/rrn-863d3b9561056af9.json",
-          ".pose/review-run-ledger/rrn-8e11dc5daf1d38b8.json",
-          ".pose/review-run-ledger/rrn-9e46c42ed342b674.json",
-          ".pose/review-run-ledger/rrn-9ee31d9abe074572.json",
-          ".pose/review-run-ledger/rrn-aaba90c31a9b7343.json",
-          ".pose/review-run-ledger/rrn-bd97f0d1dfa2cc70.json",
-          ".pose/review-run-ledger/rrn-be861e76a65f46bd.json",
-          ".pose/review-run-ledger/rrn-d8f58597ccd5916c.json",
-          ".pose/review-run-ledger/rrn-f21cefd5a5ef7281.json",
-          ".pose/review-run-ledger/rrn-f844e25533e5c2d1.json",
-          ".pose/review-run-ledger/rrn-fb917862aa12ae6d.json",
-          ".pose/review-run-ledger/rrn-fc35b644cb699dd8.json",
-          ".pose/review-run-proofs/rrn-501228626210a34b/rrp-768a33b8bc983cf0128d8d486a8e881be959fd3525df0dc2f3af40fc92d4c735.json",
-          ".pose/review-runs/rrn-017a4e40f740b46d.events.ndjson",
-          ".pose/review-runs/rrn-017a4e40f740b46d.json",
-          ".pose/review-runs/rrn-017a4e40f740b46d.transcript",
-          ".pose/review-runs/rrn-083ba70c202c60f3.events.ndjson",
-          ".pose/review-runs/rrn-083ba70c202c60f3.json",
-          ".pose/review-runs/rrn-083ba70c202c60f3.transcript",
-          ".pose/review-runs/rrn-0b582e6034b3ab2e.events.ndjson",
-          ".pose/review-runs/rrn-0b582e6034b3ab2e.json",
-          ".pose/review-runs/rrn-0b582e6034b3ab2e.transcript",
-          ".pose/review-runs/rrn-201c9f15b8011951.events.ndjson",
-          ".pose/review-runs/rrn-201c9f15b8011951.json",
-          ".pose/review-runs/rrn-201c9f15b8011951.transcript",
-          ".pose/review-runs/rrn-20486292de5a773b.events.ndjson",
-          ".pose/review-runs/rrn-20486292de5a773b.json",
-          ".pose/review-runs/rrn-20486292de5a773b.transcript",
-          ".pose/review-runs/rrn-273e404b419890c7.events.ndjson",
-          ".pose/review-runs/rrn-273e404b419890c7.json",
-          ".pose/review-runs/rrn-273e404b419890c7.transcript",
-          ".pose/review-runs/rrn-29ef3076eea267d3.events.ndjson",
-          ".pose/review-runs/rrn-29ef3076eea267d3.json",
-          ".pose/review-runs/rrn-29ef3076eea267d3.transcript",
-          ".pose/review-runs/rrn-35c739d274172582.events.ndjson",
-          ".pose/review-runs/rrn-35c739d274172582.json",
-          ".pose/review-runs/rrn-35c739d274172582.transcript",
-          ".pose/review-runs/rrn-38fc95069cc92cf0.events.ndjson",
-          ".pose/review-runs/rrn-38fc95069cc92cf0.json",
-          ".pose/review-runs/rrn-38fc95069cc92cf0.transcript",
-          ".pose/review-runs/rrn-501228626210a34b.events.ndjson",
-          ".pose/review-runs/rrn-501228626210a34b.json",
-          ".pose/review-runs/rrn-501228626210a34b.transcript",
-          ".pose/review-runs/rrn-5cca431a3904c7fc.events.ndjson",
-          ".pose/review-runs/rrn-5cca431a3904c7fc.json",
-          ".pose/review-runs/rrn-5cca431a3904c7fc.transcript",
-          ".pose/review-runs/rrn-7e611c5dabbb471e.events.ndjson",
-          ".pose/review-runs/rrn-7e611c5dabbb471e.json",
-          ".pose/review-runs/rrn-7e611c5dabbb471e.transcript",
-          ".pose/review-runs/rrn-863d3b9561056af9.events.ndjson",
-          ".pose/review-runs/rrn-863d3b9561056af9.json",
-          ".pose/review-runs/rrn-863d3b9561056af9.transcript",
-          ".pose/review-runs/rrn-8e11dc5daf1d38b8.events.ndjson",
-          ".pose/review-runs/rrn-8e11dc5daf1d38b8.json",
-          ".pose/review-runs/rrn-8e11dc5daf1d38b8.transcript",
-          ".pose/review-runs/rrn-9e46c42ed342b674.events.ndjson",
-          ".pose/review-runs/rrn-9e46c42ed342b674.json",
-          ".pose/review-runs/rrn-9e46c42ed342b674.transcript",
-          ".pose/review-runs/rrn-9ee31d9abe074572.events.ndjson",
-          ".pose/review-runs/rrn-9ee31d9abe074572.json",
-          ".pose/review-runs/rrn-9ee31d9abe074572.transcript",
-          ".pose/review-runs/rrn-aaba90c31a9b7343.events.ndjson",
-          ".pose/review-runs/rrn-aaba90c31a9b7343.json",
-          ".pose/review-runs/rrn-aaba90c31a9b7343.transcript",
-          ".pose/review-runs/rrn-bd97f0d1dfa2cc70.events.ndjson",
-          ".pose/review-runs/rrn-bd97f0d1dfa2cc70.json",
-          ".pose/review-runs/rrn-bd97f0d1dfa2cc70.transcript",
-          ".pose/review-runs/rrn-be861e76a65f46bd.events.ndjson",
-          ".pose/review-runs/rrn-be861e76a65f46bd.json",
-          ".pose/review-runs/rrn-be861e76a65f46bd.transcript",
-          ".pose/review-runs/rrn-d8f58597ccd5916c.events.ndjson",
-          ".pose/review-runs/rrn-d8f58597ccd5916c.json",
-          ".pose/review-runs/rrn-d8f58597ccd5916c.transcript",
-          ".pose/review-runs/rrn-f21cefd5a5ef7281.events.ndjson",
-          ".pose/review-runs/rrn-f21cefd5a5ef7281.json",
-          ".pose/review-runs/rrn-f21cefd5a5ef7281.transcript",
-          ".pose/review-runs/rrn-f844e25533e5c2d1.events.ndjson",
-          ".pose/review-runs/rrn-f844e25533e5c2d1.json",
-          ".pose/review-runs/rrn-f844e25533e5c2d1.transcript",
-          ".pose/review-runs/rrn-fb917862aa12ae6d.events.ndjson",
-          ".pose/review-runs/rrn-fb917862aa12ae6d.json",
-          ".pose/review-runs/rrn-fb917862aa12ae6d.transcript",
-          ".pose/review-runs/rrn-fc35b644cb699dd8.events.ndjson",
-          ".pose/review-runs/rrn-fc35b644cb699dd8.json",
-          ".pose/review-runs/rrn-fc35b644cb699dd8.transcript",
-          ".pose/specs/2026-12-02-pose-review-groups-share-a-session.md",
-          "pose-mcp/internal/cli/delegate.go",
-          "pose-mcp/internal/cli/delegate_review_group_test.go",
-          "pose-mcp/internal/cli/help_catalog.go",
-          "pose-mcp/internal/cli/review_closeout.go",
-          "pose-mcp/internal/cli/review_groups.go",
-          "pose-mcp/internal/pose/review_dispatch.go",
-          "pose-mcp/internal/pose/review_groups.go",
-          "pose-mcp/internal/pose/review_groups_test.go",
-          "pose-mcp/internal/pose/review_rounds.go",
-          "pose-mcp/internal/pose/review_run_provenance.go"
-        ]
-      }
     },
     {
       "id": "cs-b8704890b27d",
@@ -299743,7 +298904,7 @@
         }
       ],
       "diff_digest": "sha256:9e818c5e47479a84550da00c0ec6140f4bad01d1b9b2941cd93ff87f2c7a2667",
-      "material_digest": "sha256:c74356eecb7385daec8153caef9277df6ee9e1ceae2876a88a1199be5930d98b",
+      "material_digest": "sha256:392606a1393e28499a52a3d145c90af20b7ecd1cb51310eb7e6ae7b7d5b2c82c",
       "material_inputs": {
         "names": [
           ".pose/indexes/delivery-integrity.json",
@@ -303209,7 +302370,7 @@
         }
       ],
       "diff_digest": "sha256:daf12e251f07d7c8c474fd51b370c71efc95222eb474f5c638ff7b7530c89aba",
-      "material_digest": "sha256:03f3e6a880078629f4da38282fcbfb71c777483b74b430e2b693d9f14e097797",
+      "material_digest": "sha256:26ab291a4d5b75337e24ff38c51e6ad51b7f6f063fca03cb07d68a3bdc3d17a9",
       "material_inputs": {
         "names": [
           ".pose/adr/2026-11-03-governance-reads-use-bounded-operation-scoped-views.md",
@@ -324268,6 +323429,969 @@
       }
     },
     {
+      "id": "cs-fddff4c659c0",
+      "spec": "pose-review-groups-share-a-session",
+      "selector": "trailers:pose-review-groups-share-a-session",
+      "base": "9255002da6eac3a84c586588ea91398484d3bf74^",
+      "head": "07da78d249de2f6710256c43a45c81bdca63c1d4",
+      "resolved_base": "0bc55b2f7d6a4f462dee9314fc1a186dbcf8b4ac",
+      "resolved_head": "07da78d249de2f6710256c43a45c81bdca63c1d4",
+      "commits": [
+        "9255002da6eac3a84c586588ea91398484d3bf74",
+        "e9b0cb90015778680b198096a0c0bd7ec4872980",
+        "37ba3655d8d7b477fb618c594e3e9ec3a81e64d1",
+        "c58fc522006d4c9c957d424ceef4c89b9fd09883",
+        "6e18fb08b8cd0bacfae107dc267774519539f62f",
+        "b86971ec6cc22ae3826f6aff56b78e079515cd30",
+        "6198fa71583e334e0f205e6fcb50561a27464284",
+        "9a1f0c98d65c8a297cde1961fa8b58d11176e35e",
+        "d1581c761137c4e046fb2bc4f6ae413d16749974",
+        "448f5b3bd7b653aa0bc7353f220d997ba72da8eb",
+        "b3a4eacc64d5030f84c8294535a94087981e71c7",
+        "cabc17ab273c4548524d7aff09a45804827a566d",
+        "07da78d249de2f6710256c43a45c81bdca63c1d4"
+      ],
+      "paths": [
+        {
+          "action": "created",
+          "path": ".pose/review-attempts/00cd698b780643c4162edf2a/000001.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-attempts/00cd698b780643c4162edf2a/000001.result.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-attempts/0644c0f4cf4badd18bfe8704/000001.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-attempts/0644c0f4cf4badd18bfe8704/000001.result.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-attempts/09fb5811b352f8368e2734a5/000001.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-attempts/09fb5811b352f8368e2734a5/000001.result.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-attempts/0c51ed121255cf3075be628b/000001.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-attempts/0c51ed121255cf3075be628b/000001.result.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-attempts/12e83b6cbc5a6226dae7936f/000001.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-attempts/12e83b6cbc5a6226dae7936f/000001.result.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-attempts/1905212073d3292fb89b29d9/000001.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-attempts/1905212073d3292fb89b29d9/000001.result.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-attempts/32b43c4687533496d359f6e3/000001.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-attempts/32b43c4687533496d359f6e3/000001.result.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-attempts/37c1b265d46aeb51efe600bb/000001.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-attempts/37c1b265d46aeb51efe600bb/000001.result.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-attempts/3acddc184f1ba5b439c822ac/000001.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-attempts/3acddc184f1ba5b439c822ac/000001.result.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-attempts/48c3143875187e2bc95414d8/000001.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-attempts/48c3143875187e2bc95414d8/000001.result.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-attempts/4b9c216ed76209b2eb7cf4d6/000001.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-attempts/4b9c216ed76209b2eb7cf4d6/000001.result.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-attempts/57a6d001822b6c4e846554b3/000001.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-attempts/57a6d001822b6c4e846554b3/000001.result.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-attempts/6687a9fd0a62ab585fd8ebdb/000001.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-attempts/6687a9fd0a62ab585fd8ebdb/000001.result.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-attempts/6e3e5f433302e3c2946f780a/000001.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-attempts/6e3e5f433302e3c2946f780a/000001.result.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-attempts/70b2f7c24dd592ec64780eab/000001.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-attempts/70b2f7c24dd592ec64780eab/000001.result.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-attempts/813414be592b7d0b66e248da/000001.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-attempts/813414be592b7d0b66e248da/000001.result.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-attempts/840252192627958151742c7f/000001.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-attempts/840252192627958151742c7f/000001.result.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-attempts/8bb50959cbb9b0797869cc97/000001.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-attempts/8bb50959cbb9b0797869cc97/000001.result.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-attempts/8fae3ac433752597f82f5636/000001.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-attempts/8fae3ac433752597f82f5636/000001.result.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-attempts/c74f18361d1a41989abd4264/000001.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-attempts/c74f18361d1a41989abd4264/000001.result.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-attempts/d4afb5cc3e0791c8127604c3/000001.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-attempts/d4afb5cc3e0791c8127604c3/000001.result.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-attempts/dac78e320f06b9c7f25f1fef/000001.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-attempts/dac78e320f06b9c7f25f1fef/000001.result.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-attempts/e6531fd5dad32b2f3aef840f/000001.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-attempts/e6531fd5dad32b2f3aef840f/000001.result.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-attempts/f063a9a760336bb45a88e8a9/000001.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-attempts/f063a9a760336bb45a88e8a9/000001.result.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-attestations/rva-0117b1df76680e85.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-bundles/rvb-0e0797745625f0dd.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-bundles/rvb-1abccf17cc9bcdde.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-bundles/rvb-24661f54eb4b2c7f.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-bundles/rvb-2482d196142b065b.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-bundles/rvb-31f81531bfe2bae8.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-bundles/rvb-32cc207960f30ec8.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-bundles/rvb-38a8cf71d127c118.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-bundles/rvb-3b45b92bbdd559b5.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-bundles/rvb-3ba2572b5e9d93f7.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-bundles/rvb-7970c30f6dab077c.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-bundles/rvb-85bdefb2b1166d3f.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-bundles/rvb-8e275bc2196b99ec.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-bundles/rvb-8fd52849d48ff825.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-bundles/rvb-941a40b67705d4c5.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-bundles/rvb-9ae34bee00fd65e7.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-bundles/rvb-9c25ace36ef1912b.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-bundles/rvb-9f463d31de53de99.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-bundles/rvb-ac591cc0c9ed8040.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-bundles/rvb-b26c3d472655a77b.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-bundles/rvb-b7742c6e9ecc3a64.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-bundles/rvb-e8648cfaf9cfbe56.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-bundles/rvb-efb828fc9cccd9b1.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-bundles/rvb-f6749421d65955d2.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-bundles/rvb-f7d7b8f358bc49e4.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-conclusions/rrn-501228626210a34b.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-run-ledger/rrn-017a4e40f740b46d.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-run-ledger/rrn-083ba70c202c60f3.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-run-ledger/rrn-0b582e6034b3ab2e.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-run-ledger/rrn-201c9f15b8011951.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-run-ledger/rrn-20486292de5a773b.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-run-ledger/rrn-273e404b419890c7.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-run-ledger/rrn-29ef3076eea267d3.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-run-ledger/rrn-35c739d274172582.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-run-ledger/rrn-38fc95069cc92cf0.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-run-ledger/rrn-501228626210a34b.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-run-ledger/rrn-5cca431a3904c7fc.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-run-ledger/rrn-7e611c5dabbb471e.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-run-ledger/rrn-863d3b9561056af9.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-run-ledger/rrn-8e11dc5daf1d38b8.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-run-ledger/rrn-9e46c42ed342b674.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-run-ledger/rrn-9ee31d9abe074572.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-run-ledger/rrn-aaba90c31a9b7343.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-run-ledger/rrn-bd97f0d1dfa2cc70.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-run-ledger/rrn-be861e76a65f46bd.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-run-ledger/rrn-d8f58597ccd5916c.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-run-ledger/rrn-f21cefd5a5ef7281.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-run-ledger/rrn-f844e25533e5c2d1.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-run-ledger/rrn-fb917862aa12ae6d.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-run-ledger/rrn-fc35b644cb699dd8.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-run-proofs/rrn-501228626210a34b/rrp-768a33b8bc983cf0128d8d486a8e881be959fd3525df0dc2f3af40fc92d4c735.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-runs/rrn-017a4e40f740b46d.events.ndjson"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-runs/rrn-017a4e40f740b46d.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-runs/rrn-017a4e40f740b46d.transcript"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-runs/rrn-083ba70c202c60f3.events.ndjson"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-runs/rrn-083ba70c202c60f3.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-runs/rrn-083ba70c202c60f3.transcript"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-runs/rrn-0b582e6034b3ab2e.events.ndjson"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-runs/rrn-0b582e6034b3ab2e.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-runs/rrn-0b582e6034b3ab2e.transcript"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-runs/rrn-201c9f15b8011951.events.ndjson"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-runs/rrn-201c9f15b8011951.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-runs/rrn-201c9f15b8011951.transcript"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-runs/rrn-20486292de5a773b.events.ndjson"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-runs/rrn-20486292de5a773b.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-runs/rrn-20486292de5a773b.transcript"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-runs/rrn-273e404b419890c7.events.ndjson"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-runs/rrn-273e404b419890c7.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-runs/rrn-273e404b419890c7.transcript"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-runs/rrn-29ef3076eea267d3.events.ndjson"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-runs/rrn-29ef3076eea267d3.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-runs/rrn-29ef3076eea267d3.transcript"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-runs/rrn-35c739d274172582.events.ndjson"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-runs/rrn-35c739d274172582.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-runs/rrn-35c739d274172582.transcript"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-runs/rrn-38fc95069cc92cf0.events.ndjson"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-runs/rrn-38fc95069cc92cf0.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-runs/rrn-38fc95069cc92cf0.transcript"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-runs/rrn-501228626210a34b.events.ndjson"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-runs/rrn-501228626210a34b.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-runs/rrn-501228626210a34b.transcript"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-runs/rrn-5cca431a3904c7fc.events.ndjson"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-runs/rrn-5cca431a3904c7fc.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-runs/rrn-5cca431a3904c7fc.transcript"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-runs/rrn-7e611c5dabbb471e.events.ndjson"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-runs/rrn-7e611c5dabbb471e.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-runs/rrn-7e611c5dabbb471e.transcript"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-runs/rrn-863d3b9561056af9.events.ndjson"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-runs/rrn-863d3b9561056af9.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-runs/rrn-863d3b9561056af9.transcript"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-runs/rrn-8e11dc5daf1d38b8.events.ndjson"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-runs/rrn-8e11dc5daf1d38b8.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-runs/rrn-8e11dc5daf1d38b8.transcript"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-runs/rrn-9e46c42ed342b674.events.ndjson"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-runs/rrn-9e46c42ed342b674.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-runs/rrn-9e46c42ed342b674.transcript"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-runs/rrn-9ee31d9abe074572.events.ndjson"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-runs/rrn-9ee31d9abe074572.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-runs/rrn-9ee31d9abe074572.transcript"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-runs/rrn-aaba90c31a9b7343.events.ndjson"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-runs/rrn-aaba90c31a9b7343.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-runs/rrn-aaba90c31a9b7343.transcript"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-runs/rrn-bd97f0d1dfa2cc70.events.ndjson"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-runs/rrn-bd97f0d1dfa2cc70.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-runs/rrn-bd97f0d1dfa2cc70.transcript"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-runs/rrn-be861e76a65f46bd.events.ndjson"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-runs/rrn-be861e76a65f46bd.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-runs/rrn-be861e76a65f46bd.transcript"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-runs/rrn-d8f58597ccd5916c.events.ndjson"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-runs/rrn-d8f58597ccd5916c.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-runs/rrn-d8f58597ccd5916c.transcript"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-runs/rrn-f21cefd5a5ef7281.events.ndjson"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-runs/rrn-f21cefd5a5ef7281.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-runs/rrn-f21cefd5a5ef7281.transcript"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-runs/rrn-f844e25533e5c2d1.events.ndjson"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-runs/rrn-f844e25533e5c2d1.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-runs/rrn-f844e25533e5c2d1.transcript"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-runs/rrn-fb917862aa12ae6d.events.ndjson"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-runs/rrn-fb917862aa12ae6d.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-runs/rrn-fb917862aa12ae6d.transcript"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-runs/rrn-fc35b644cb699dd8.events.ndjson"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-runs/rrn-fc35b644cb699dd8.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/review-runs/rrn-fc35b644cb699dd8.transcript"
+        },
+        {
+          "action": "created",
+          "path": ".pose/specs/2026-12-02-pose-review-groups-share-a-session.md"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/cli/delegate_review_group_test.go"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/cli/review_groups.go"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/pose/review_groups.go"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/pose/review_groups_test.go"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/indexes/delivery-integrity.json"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/indexes/generation.json"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/indexes/spec-graph.json"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/results/delivery-validation.json"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/delegate.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/help_catalog.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/review_closeout.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/review_dispatch.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/review_rounds.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/review_run_provenance.go"
+        }
+      ],
+      "diff_digest": "sha256:a67155565454bab5ab6ac299a8e97cb4f9a2bc2cf31d4b5991db6f5e97848caa",
+      "material_digest": "sha256:af9d34160f4c0edc75e4541e84ef63a5f188dc58d457090617bda7c0b5656256",
+      "material_inputs": {
+        "names": [
+          ".pose/indexes/delivery-integrity.json",
+          ".pose/indexes/generation.json",
+          ".pose/indexes/spec-graph.json",
+          ".pose/indexes/validation-matrix.json",
+          ".pose/results/delivery-validation.json",
+          ".pose/review-attempts/00cd698b780643c4162edf2a/000001.json",
+          ".pose/review-attempts/00cd698b780643c4162edf2a/000001.result.json",
+          ".pose/review-attempts/0644c0f4cf4badd18bfe8704/000001.json",
+          ".pose/review-attempts/0644c0f4cf4badd18bfe8704/000001.result.json",
+          ".pose/review-attempts/09fb5811b352f8368e2734a5/000001.json",
+          ".pose/review-attempts/09fb5811b352f8368e2734a5/000001.result.json",
+          ".pose/review-attempts/0c51ed121255cf3075be628b/000001.json",
+          ".pose/review-attempts/0c51ed121255cf3075be628b/000001.result.json",
+          ".pose/review-attempts/12e83b6cbc5a6226dae7936f/000001.json",
+          ".pose/review-attempts/12e83b6cbc5a6226dae7936f/000001.result.json",
+          ".pose/review-attempts/1905212073d3292fb89b29d9/000001.json",
+          ".pose/review-attempts/1905212073d3292fb89b29d9/000001.result.json",
+          ".pose/review-attempts/32b43c4687533496d359f6e3/000001.json",
+          ".pose/review-attempts/32b43c4687533496d359f6e3/000001.result.json",
+          ".pose/review-attempts/37c1b265d46aeb51efe600bb/000001.json",
+          ".pose/review-attempts/37c1b265d46aeb51efe600bb/000001.result.json",
+          ".pose/review-attempts/3acddc184f1ba5b439c822ac/000001.json",
+          ".pose/review-attempts/3acddc184f1ba5b439c822ac/000001.result.json",
+          ".pose/review-attempts/48c3143875187e2bc95414d8/000001.json",
+          ".pose/review-attempts/48c3143875187e2bc95414d8/000001.result.json",
+          ".pose/review-attempts/4b9c216ed76209b2eb7cf4d6/000001.json",
+          ".pose/review-attempts/4b9c216ed76209b2eb7cf4d6/000001.result.json",
+          ".pose/review-attempts/57a6d001822b6c4e846554b3/000001.json",
+          ".pose/review-attempts/57a6d001822b6c4e846554b3/000001.result.json",
+          ".pose/review-attempts/6687a9fd0a62ab585fd8ebdb/000001.json",
+          ".pose/review-attempts/6687a9fd0a62ab585fd8ebdb/000001.result.json",
+          ".pose/review-attempts/6e3e5f433302e3c2946f780a/000001.json",
+          ".pose/review-attempts/6e3e5f433302e3c2946f780a/000001.result.json",
+          ".pose/review-attempts/70b2f7c24dd592ec64780eab/000001.json",
+          ".pose/review-attempts/70b2f7c24dd592ec64780eab/000001.result.json",
+          ".pose/review-attempts/813414be592b7d0b66e248da/000001.json",
+          ".pose/review-attempts/813414be592b7d0b66e248da/000001.result.json",
+          ".pose/review-attempts/840252192627958151742c7f/000001.json",
+          ".pose/review-attempts/840252192627958151742c7f/000001.result.json",
+          ".pose/review-attempts/8bb50959cbb9b0797869cc97/000001.json",
+          ".pose/review-attempts/8bb50959cbb9b0797869cc97/000001.result.json",
+          ".pose/review-attempts/8fae3ac433752597f82f5636/000001.json",
+          ".pose/review-attempts/8fae3ac433752597f82f5636/000001.result.json",
+          ".pose/review-attempts/c74f18361d1a41989abd4264/000001.json",
+          ".pose/review-attempts/c74f18361d1a41989abd4264/000001.result.json",
+          ".pose/review-attempts/d4afb5cc3e0791c8127604c3/000001.json",
+          ".pose/review-attempts/d4afb5cc3e0791c8127604c3/000001.result.json",
+          ".pose/review-attempts/dac78e320f06b9c7f25f1fef/000001.json",
+          ".pose/review-attempts/dac78e320f06b9c7f25f1fef/000001.result.json",
+          ".pose/review-attempts/e6531fd5dad32b2f3aef840f/000001.json",
+          ".pose/review-attempts/e6531fd5dad32b2f3aef840f/000001.result.json",
+          ".pose/review-attempts/f063a9a760336bb45a88e8a9/000001.json",
+          ".pose/review-attempts/f063a9a760336bb45a88e8a9/000001.result.json",
+          ".pose/review-attestations/rva-0117b1df76680e85.json",
+          ".pose/review-bundles/rvb-0e0797745625f0dd.json",
+          ".pose/review-bundles/rvb-1abccf17cc9bcdde.json",
+          ".pose/review-bundles/rvb-24661f54eb4b2c7f.json",
+          ".pose/review-bundles/rvb-2482d196142b065b.json",
+          ".pose/review-bundles/rvb-31f81531bfe2bae8.json",
+          ".pose/review-bundles/rvb-32cc207960f30ec8.json",
+          ".pose/review-bundles/rvb-38a8cf71d127c118.json",
+          ".pose/review-bundles/rvb-3b45b92bbdd559b5.json",
+          ".pose/review-bundles/rvb-3ba2572b5e9d93f7.json",
+          ".pose/review-bundles/rvb-7970c30f6dab077c.json",
+          ".pose/review-bundles/rvb-85bdefb2b1166d3f.json",
+          ".pose/review-bundles/rvb-8e275bc2196b99ec.json",
+          ".pose/review-bundles/rvb-8fd52849d48ff825.json",
+          ".pose/review-bundles/rvb-941a40b67705d4c5.json",
+          ".pose/review-bundles/rvb-9ae34bee00fd65e7.json",
+          ".pose/review-bundles/rvb-9c25ace36ef1912b.json",
+          ".pose/review-bundles/rvb-9f463d31de53de99.json",
+          ".pose/review-bundles/rvb-ac591cc0c9ed8040.json",
+          ".pose/review-bundles/rvb-b26c3d472655a77b.json",
+          ".pose/review-bundles/rvb-b7742c6e9ecc3a64.json",
+          ".pose/review-bundles/rvb-e8648cfaf9cfbe56.json",
+          ".pose/review-bundles/rvb-efb828fc9cccd9b1.json",
+          ".pose/review-bundles/rvb-f6749421d65955d2.json",
+          ".pose/review-bundles/rvb-f7d7b8f358bc49e4.json",
+          ".pose/review-conclusions/rrn-501228626210a34b.json",
+          ".pose/review-run-ledger/rrn-017a4e40f740b46d.json",
+          ".pose/review-run-ledger/rrn-083ba70c202c60f3.json",
+          ".pose/review-run-ledger/rrn-0b582e6034b3ab2e.json",
+          ".pose/review-run-ledger/rrn-201c9f15b8011951.json",
+          ".pose/review-run-ledger/rrn-20486292de5a773b.json",
+          ".pose/review-run-ledger/rrn-273e404b419890c7.json",
+          ".pose/review-run-ledger/rrn-29ef3076eea267d3.json",
+          ".pose/review-run-ledger/rrn-35c739d274172582.json",
+          ".pose/review-run-ledger/rrn-38fc95069cc92cf0.json",
+          ".pose/review-run-ledger/rrn-501228626210a34b.json",
+          ".pose/review-run-ledger/rrn-5cca431a3904c7fc.json",
+          ".pose/review-run-ledger/rrn-7e611c5dabbb471e.json",
+          ".pose/review-run-ledger/rrn-863d3b9561056af9.json",
+          ".pose/review-run-ledger/rrn-8e11dc5daf1d38b8.json",
+          ".pose/review-run-ledger/rrn-9e46c42ed342b674.json",
+          ".pose/review-run-ledger/rrn-9ee31d9abe074572.json",
+          ".pose/review-run-ledger/rrn-aaba90c31a9b7343.json",
+          ".pose/review-run-ledger/rrn-bd97f0d1dfa2cc70.json",
+          ".pose/review-run-ledger/rrn-be861e76a65f46bd.json",
+          ".pose/review-run-ledger/rrn-d8f58597ccd5916c.json",
+          ".pose/review-run-ledger/rrn-f21cefd5a5ef7281.json",
+          ".pose/review-run-ledger/rrn-f844e25533e5c2d1.json",
+          ".pose/review-run-ledger/rrn-fb917862aa12ae6d.json",
+          ".pose/review-run-ledger/rrn-fc35b644cb699dd8.json",
+          ".pose/review-run-proofs/rrn-501228626210a34b/rrp-768a33b8bc983cf0128d8d486a8e881be959fd3525df0dc2f3af40fc92d4c735.json",
+          ".pose/review-runs/rrn-017a4e40f740b46d.events.ndjson",
+          ".pose/review-runs/rrn-017a4e40f740b46d.json",
+          ".pose/review-runs/rrn-017a4e40f740b46d.transcript",
+          ".pose/review-runs/rrn-083ba70c202c60f3.events.ndjson",
+          ".pose/review-runs/rrn-083ba70c202c60f3.json",
+          ".pose/review-runs/rrn-083ba70c202c60f3.transcript",
+          ".pose/review-runs/rrn-0b582e6034b3ab2e.events.ndjson",
+          ".pose/review-runs/rrn-0b582e6034b3ab2e.json",
+          ".pose/review-runs/rrn-0b582e6034b3ab2e.transcript",
+          ".pose/review-runs/rrn-201c9f15b8011951.events.ndjson",
+          ".pose/review-runs/rrn-201c9f15b8011951.json",
+          ".pose/review-runs/rrn-201c9f15b8011951.transcript",
+          ".pose/review-runs/rrn-20486292de5a773b.events.ndjson",
+          ".pose/review-runs/rrn-20486292de5a773b.json",
+          ".pose/review-runs/rrn-20486292de5a773b.transcript",
+          ".pose/review-runs/rrn-273e404b419890c7.events.ndjson",
+          ".pose/review-runs/rrn-273e404b419890c7.json",
+          ".pose/review-runs/rrn-273e404b419890c7.transcript",
+          ".pose/review-runs/rrn-29ef3076eea267d3.events.ndjson",
+          ".pose/review-runs/rrn-29ef3076eea267d3.json",
+          ".pose/review-runs/rrn-29ef3076eea267d3.transcript",
+          ".pose/review-runs/rrn-35c739d274172582.events.ndjson",
+          ".pose/review-runs/rrn-35c739d274172582.json",
+          ".pose/review-runs/rrn-35c739d274172582.transcript",
+          ".pose/review-runs/rrn-38fc95069cc92cf0.events.ndjson",
+          ".pose/review-runs/rrn-38fc95069cc92cf0.json",
+          ".pose/review-runs/rrn-38fc95069cc92cf0.transcript",
+          ".pose/review-runs/rrn-501228626210a34b.events.ndjson",
+          ".pose/review-runs/rrn-501228626210a34b.json",
+          ".pose/review-runs/rrn-501228626210a34b.transcript",
+          ".pose/review-runs/rrn-5cca431a3904c7fc.events.ndjson",
+          ".pose/review-runs/rrn-5cca431a3904c7fc.json",
+          ".pose/review-runs/rrn-5cca431a3904c7fc.transcript",
+          ".pose/review-runs/rrn-7e611c5dabbb471e.events.ndjson",
+          ".pose/review-runs/rrn-7e611c5dabbb471e.json",
+          ".pose/review-runs/rrn-7e611c5dabbb471e.transcript",
+          ".pose/review-runs/rrn-863d3b9561056af9.events.ndjson",
+          ".pose/review-runs/rrn-863d3b9561056af9.json",
+          ".pose/review-runs/rrn-863d3b9561056af9.transcript",
+          ".pose/review-runs/rrn-8e11dc5daf1d38b8.events.ndjson",
+          ".pose/review-runs/rrn-8e11dc5daf1d38b8.json",
+          ".pose/review-runs/rrn-8e11dc5daf1d38b8.transcript",
+          ".pose/review-runs/rrn-9e46c42ed342b674.events.ndjson",
+          ".pose/review-runs/rrn-9e46c42ed342b674.json",
+          ".pose/review-runs/rrn-9e46c42ed342b674.transcript",
+          ".pose/review-runs/rrn-9ee31d9abe074572.events.ndjson",
+          ".pose/review-runs/rrn-9ee31d9abe074572.json",
+          ".pose/review-runs/rrn-9ee31d9abe074572.transcript",
+          ".pose/review-runs/rrn-aaba90c31a9b7343.events.ndjson",
+          ".pose/review-runs/rrn-aaba90c31a9b7343.json",
+          ".pose/review-runs/rrn-aaba90c31a9b7343.transcript",
+          ".pose/review-runs/rrn-bd97f0d1dfa2cc70.events.ndjson",
+          ".pose/review-runs/rrn-bd97f0d1dfa2cc70.json",
+          ".pose/review-runs/rrn-bd97f0d1dfa2cc70.transcript",
+          ".pose/review-runs/rrn-be861e76a65f46bd.events.ndjson",
+          ".pose/review-runs/rrn-be861e76a65f46bd.json",
+          ".pose/review-runs/rrn-be861e76a65f46bd.transcript",
+          ".pose/review-runs/rrn-d8f58597ccd5916c.events.ndjson",
+          ".pose/review-runs/rrn-d8f58597ccd5916c.json",
+          ".pose/review-runs/rrn-d8f58597ccd5916c.transcript",
+          ".pose/review-runs/rrn-f21cefd5a5ef7281.events.ndjson",
+          ".pose/review-runs/rrn-f21cefd5a5ef7281.json",
+          ".pose/review-runs/rrn-f21cefd5a5ef7281.transcript",
+          ".pose/review-runs/rrn-f844e25533e5c2d1.events.ndjson",
+          ".pose/review-runs/rrn-f844e25533e5c2d1.json",
+          ".pose/review-runs/rrn-f844e25533e5c2d1.transcript",
+          ".pose/review-runs/rrn-fb917862aa12ae6d.events.ndjson",
+          ".pose/review-runs/rrn-fb917862aa12ae6d.json",
+          ".pose/review-runs/rrn-fb917862aa12ae6d.transcript",
+          ".pose/review-runs/rrn-fc35b644cb699dd8.events.ndjson",
+          ".pose/review-runs/rrn-fc35b644cb699dd8.json",
+          ".pose/review-runs/rrn-fc35b644cb699dd8.transcript",
+          ".pose/specs/2026-12-02-pose-review-groups-share-a-session.md",
+          "pose-mcp/internal/cli/delegate.go",
+          "pose-mcp/internal/cli/delegate_review_group_test.go",
+          "pose-mcp/internal/cli/help_catalog.go",
+          "pose-mcp/internal/cli/review_closeout.go",
+          "pose-mcp/internal/cli/review_groups.go",
+          "pose-mcp/internal/pose/review_dispatch.go",
+          "pose-mcp/internal/pose/review_groups.go",
+          "pose-mcp/internal/pose/review_groups_test.go",
+          "pose-mcp/internal/pose/review_rounds.go",
+          "pose-mcp/internal/pose/review_run_provenance.go"
+        ]
+      }
+    },
+    {
       "id": "cs-fe03c635c8a7",
       "spec": "pose-dependabot-runtime-repair",
       "selector": "trailers:pose-dependabot-runtime-repair",
@@ -329483,6 +329607,9 @@
     ],
     ".pose/specs/2026-12-02-pose-review-groups-share-a-session.md": [
       "pose-review-groups-share-a-session"
+    ],
+    ".pose/specs/2026-12-03-pose-worktree-check-ignores-personal-autocrlf.md": [
+      "pose-worktree-check-ignores-personal-autocrlf"
     ],
     ".pose/specs/pose-action-runtime-currency-gate/spec.md": [
       "pose-action-runtime-currency-gate"
@@ -334797,7 +334924,8 @@
       "pose-review-dispatch-materializes-sealed-gitlinks",
       "pose-roadmap-reviews-findings",
       "pose-update-dry-run-reports-the-whole-update",
-      "pose-validate-reads-leave-the-index-alone"
+      "pose-validate-reads-leave-the-index-alone",
+      "pose-worktree-check-ignores-personal-autocrlf"
     ],
     "pose-mcp/internal/pose/git_snapshot_integrity_test.go": [
       "pose-git-and-dispatch-snapshot-integrity",
@@ -336597,6 +336725,9 @@
     ],
     "pose-mcp/internal/pose/update_preview_release_test.go": [
       "pose-update-dry-run-reports-the-whole-update"
+    ],
+    "pose-mcp/internal/pose/worktree_autocrlf_test.go": [
+      "pose-worktree-check-ignores-personal-autocrlf"
     ],
     "pose-mcp/internal/pose/writer_publication.go": [
       "pose-delegation-marker-stop-joins-heartbeat",
@@ -339575,6 +339706,15 @@
       "remediation": "backfill an explicit claim or add an exact reviewed exclusion"
     },
     {
+      "id": "dif-6045a524526c",
+      "code": "unconsumed-capability",
+      "severity": "error",
+      "spec": "pose-worktree-check-ignores-personal-autocrlf",
+      "path": "capability:worktree-check-ignores-personal-autocrlf",
+      "message": "required current evidence is missing: integration",
+      "remediation": "run registered checks with the required evidenceClass against the current provenance digest"
+    },
+    {
       "id": "dif-60516491f9c9",
       "code": "existence",
       "severity": "error",
@@ -340104,6 +340244,15 @@
       "spec": "pose-changed-scope-validation",
       "message": "spec has no structured Artifacts section",
       "remediation": "add a machine-parseable ### Artifacts section"
+    },
+    {
+      "id": "dif-755b147e01c0",
+      "code": "unconsumed-capability",
+      "severity": "error",
+      "spec": "pose-instance-layout-docs-and-scaffold",
+      "path": "capability:fresh-install-declares-instance-layout",
+      "message": "required current evidence is missing: integration",
+      "remediation": "run registered checks with the required evidenceClass against the current provenance digest"
     },
     {
       "id": "dif-760687884b2d",
@@ -340681,6 +340830,16 @@
       "path": "pose-mcp/internal/cli/governance_stats.go",
       "message": "declared artifact action is absent from the attributed Git change sets",
       "remediation": "no Git change sets are attributed to spec pose-condition-response-and-work-metrics (ensure commits carry 'POSE-Spec: pose-condition-response-and-work-metrics' trailer or generate report with pose report)"
+    },
+    {
+      "id": "dif-955edeb7b8cc",
+      "code": "stale-evidence",
+      "severity": "error",
+      "spec": "pose-worktree-check-ignores-personal-autocrlf",
+      "path": "capability:worktree-check-ignores-personal-autocrlf",
+      "change_set": "pose-mcp/go/abm-atomic-start-integration",
+      "message": "passed integration evidence is bound to a different scoped provenance digest",
+      "remediation": "rerun the registered validation check for this delivery scope"
     },
     {
       "id": "dif-95d189633ebd",
@@ -342008,6 +342167,16 @@
       "path": "pose-mcp/internal/cli/check.go",
       "message": "declared artifact action is absent from the attributed Git change sets",
       "remediation": "correct the action or record the exact attributed revisions"
+    },
+    {
+      "id": "dif-cca1fbda879f",
+      "code": "stale-evidence",
+      "severity": "error",
+      "spec": "pose-instance-layout-docs-and-scaffold",
+      "path": "capability:fresh-install-declares-instance-layout",
+      "change_set": "pose-mcp/go/abm-atomic-start-integration",
+      "message": "passed integration evidence is bound to a different scoped provenance digest",
+      "remediation": "rerun the registered validation check for this delivery scope"
     },
     {
       "id": "dif-cd3498609749",
@@ -345896,6 +346065,15 @@
       "entrypoint": "pose-mcp/cmd/pose/main.go"
     },
     {
+      "spec": "pose-worktree-check-ignores-personal-autocrlf",
+      "ref": "capability:worktree-check-ignores-personal-autocrlf",
+      "kind": "capability",
+      "id": "worktree-check-ignores-personal-autocrlf",
+      "module": "pose-mcp",
+      "profile": "composed-capability",
+      "entrypoint": "pose-mcp/internal/pose/review_dispatch.go"
+    },
+    {
       "spec": "pose-worktree-runtime-qos-and-measurement",
       "ref": "capability:worktree-runtime-qos",
       "kind": "capability",
@@ -347903,7 +348081,7 @@
       "entrypoint": "pose-mcp/cmd/pose/main.go"
     },
     {
-      "spec": "pose-state-attention",
+      "spec": "pose-attention-federated-parity",
       "ref": "surface:state-attention",
       "kind": "surface",
       "id": "state-attention",
@@ -347912,7 +348090,7 @@
       "entrypoint": "pose-mcp/cmd/pose/main.go"
     },
     {
-      "spec": "pose-attention-federated-parity",
+      "spec": "pose-state-attention",
       "ref": "surface:state-attention",
       "kind": "surface",
       "id": "state-attention",
@@ -353983,8 +354161,7 @@
       "artifact:pose-mcp/internal/pose/project_file.go",
       "artifact:tests/journeys/install-and-upgrade.sh",
       "delivery:capability:fresh-install-declares-instance-layout",
-      "entrypoint:pose-mcp/internal/cli/install.go",
-      "validation-set:cf62b73b2f38838b"
+      "entrypoint:pose-mcp/internal/cli/install.go"
     ],
     "capability:fresh-install-health": [
       "spec:pose-fresh-install-doctor-is-clean",
@@ -357759,6 +357936,14 @@
       "delivery:capability:vue-rule-extension",
       "entrypoint:pose-mcp/cmd/pose/main.go",
       "validation-set:cf62b73b2f38838b"
+    ],
+    "capability:worktree-check-ignores-personal-autocrlf": [
+      "spec:pose-worktree-check-ignores-personal-autocrlf",
+      "artifact:.pose/specs/2026-12-03-pose-worktree-check-ignores-personal-autocrlf.md",
+      "artifact:pose-mcp/internal/pose/worktree_autocrlf_test.go",
+      "artifact:pose-mcp/internal/pose/git_snapshot_integrity.go",
+      "delivery:capability:worktree-check-ignores-personal-autocrlf",
+      "entrypoint:pose-mcp/internal/pose/review_dispatch.go"
     ],
     "capability:worktree-runtime-qos": [
       "spec:pose-worktree-runtime-qos-and-measurement",
@@ -361903,12 +362088,25 @@
       "validation-set:973d31731542984c"
     ],
     "surface:state-attention": [
-      "spec:pose-attention-federated-parity",
-      "artifact:.pose/specs/2026-10-05-pose-attention-federated-parity.md",
-      "artifact:.pose/indexes/validation-matrix.json",
+      "spec:pose-state-attention",
+      "artifact:.pose/specs/2026-10-04-pose-state-attention.md",
       "artifact:pose-mcp/internal/cli/state_attention.go",
       "artifact:pose-mcp/internal/cli/state_attention_test.go",
-      "artifact:.pose/changelogs/v7.0.0/pose-attention-federated-parity.md",
+      "artifact:pose-mcp/internal/mcpserver/obligations_test.go",
+      "artifact:pose-mcp/internal/pose/attention.go",
+      "artifact:.pose/indexes/validation-matrix.json",
+      "artifact:POSE.md",
+      "artifact:docs-site/docs/mcp.md",
+      "artifact:docs-site/docs/obligations.md",
+      "artifact:locales/pt-BR/POSE.md",
+      "artifact:pose-mcp/internal/cli/state.go",
+      "artifact:pose-mcp/internal/mcpserver/catalog.go",
+      "artifact:pose-mcp/internal/mcpserver/server.go",
+      "artifact:pose-mcp/internal/mcpserver/server_test.go",
+      "artifact:pose-mcp/internal/mcpserver/testdata/tool-catalog.golden.json",
+      "artifact:pose-mcp/internal/scaffold/dist/POSE.md",
+      "artifact:pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md",
+      "artifact:.pose/changelogs/v7.0.0/pose-state-attention.md",
       "delivery:surface:state-attention",
       "entrypoint:pose-mcp/cmd/pose/main.go",
       "validation-set:973d31731542984c"
