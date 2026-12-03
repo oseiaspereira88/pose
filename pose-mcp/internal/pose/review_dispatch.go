@@ -974,19 +974,20 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 		source, why := s.runtimeSourceFor(plan, run.AttemptID)
 		source = reviewRuntimeSourceHook(source)
 		tmp, err = reviewRunRuntimeDir(source)
-		if err != nil && errors.Is(err, fs.ErrExist) && source != run.AttemptID && plan.predecessor == nil && plan.group != nil && plan.round < 2 {
-			// Another member took the group's session after this one was
-			// planned: resuming it too would run two reviews in one session
-			// (review round 2, N2). Nothing has started; a new dispatch plans
-			// a new session.
-			return finish(ReviewRunFailed, "the review group's session was taken by another member after this run was planned; dispatch again to start a new session")
-		}
 		if err != nil && errors.Is(err, fs.ErrExist) && source != run.AttemptID && plan.predecessor == nil {
 			// The previous round's path was taken after the plan: the round
 			// works in its own directory rather than fail with its attempt
-			// reserved (R3).
+			// reserved (R3). Whoever took the path may be resuming the same
+			// session, so this run starts a new one instead of sharing it
+			// (spec pose-review-groups-share-a-session, review rounds 2 and
+			// 3): the thread, the brief and the provenance say so.
 			why = "the previous round's checkout path " + filepath.Join(os.TempDir(), source) + " was taken after the round was planned"
 			tmp, err = reviewRunRuntimeDir(run.AttemptID)
+			if err == nil && plan.thread.continued() {
+				if ferr := s.startFreshAfterLostSession(&plan, &run, why); ferr != nil {
+					return finish(ReviewRunFailed, "the run could not start a new session: "+ferr.Error())
+				}
+			}
 		}
 		if why != "" && err == nil {
 			// The continued session will not find its checkout where it saw
@@ -2511,4 +2512,35 @@ func materialEntriesAt(root string, b ReviewBundle) []ReviewBundleSubjectEntry {
 		}
 	}
 	return out
+}
+
+// startFreshAfterLostSession turns a planned continuation into a new session
+// when the continued session's checkout path was taken after the plan: the
+// thread records why, the group section leaves the brief, and the provenance
+// is prepared again for the command of a new session.
+func (s Store) startFreshAfterLostSession(plan *DispatchPlan, run *ReviewRun, why string) error {
+	from := ""
+	if plan.thread != nil {
+		from = plan.thread.From
+	}
+	round := plan.round
+	if round < 1 {
+		round = 1
+	}
+	plan.thread = &ReviewThread{Round: round, Mode: ReviewThreadNew, From: from, Reason: why + "; a new session started in its own directory"}
+	plan.session = ""
+	if plan.groupSection != "" {
+		plan.Brief.Text = strings.TrimSuffix(plan.Brief.Text, plan.groupSection)
+		plan.groupSection = ""
+	}
+	policy, _, err := s.LoadReviewersPolicyFor(plan.Brief.Kind)
+	if err != nil {
+		return err
+	}
+	provenance, err := s.prepareRunProvenance(*plan, policy)
+	if err != nil {
+		return err
+	}
+	plan.provenance, run.Provenance, run.Thread = provenance, provenance, plan.thread
+	return nil
 }

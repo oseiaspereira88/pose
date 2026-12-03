@@ -616,7 +616,11 @@ func cmdDelegatePurpose(root, purpose string, args []string, stdout, stderr io.W
 		if plan.Thread() != nil && plan.Thread().Mode == posemodel.ReviewThreadContinued && plan.Config.Resume != nil {
 			command = plan.Config.Resume.Command
 		}
-		argv := redactArgv(posemodel.ReviewerArgv(command, "{output}", "{session}", plan.Effort, plan.Config.Effort), plan.Config)
+		session := ""
+		if plan.Thread() != nil && plan.Thread().Mode == posemodel.ReviewThreadContinued {
+			session = "{session}"
+		}
+		argv := redactArgv(posemodel.ReviewerArgv(command, "{output}", session, plan.Effort, plan.Config.Effort), plan.Config)
 		return delegatePrintPlan(stdout, stderr, f.jsonOut, plan, argv, map[string]any{"scope": plan.Brief.Scope, "bundle": plan.Bundle.BundleID,
 			"brief_digest": plan.Brief.Digest, "prior_runs": plan.PriorRuns, "label": plan.Label, "lead": plan.Lead,
 			"routing": plan.Routing, "independence": independence, "implementation": posemodel.DescribeImplementation(impl), "thread": plan.Thread(), "group": f.group})

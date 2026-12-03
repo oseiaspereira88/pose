@@ -36,7 +36,7 @@ Uma revisão única que aprove vários escopos; agrupamento automático sem um c
 ## 2. Requirements
 
 - R1: `pose review groups` propõe grupos das specs em andamento por correlação (`depends_on`, artefatos declarados em comum, afinidade de artefatos e de nome para quem ficaria sozinho), com no máximo seis membros e o comando que roda cada membro.
-- R2: Os membros de um grupo são selados a partir de uma única execução de validação e de uma única geração do índice; cada bundle mantém o commit de checkout do próprio change set.
+- R2: (retirado: selar os membros a partir de uma única validação e de uma geração do índice, com evidência atribuível a cada checkout, é a R1 e a R2 de `pose-batch-review-checks-out-the-batch-head`.)
 - R3: `pose delegate review <escopo> --group <nome>` grava o grupo no run; a partir do segundo membro, a primeira rodada continua a sessão do último run concluído do grupo quando o agente e o fornecedor são os mesmos e a sessão pode ser retomada; senão abre uma sessão nova e grava o motivo. Rodadas seguintes de um membro seguem o encadeamento do próprio escopo.
 - R4: O brief de um membro que continua a sessão traz, como texto do motor (não como nota do implementador), que é outro escopo, julgado só pelas próprias evidências, e que o checkout pode estar em outro commit; uma sessão nova, uma rodada seguinte ou um handoff não recebem essa seção.
 - R5: (retirado: a medição de tempo e consumo do lote é a R5 de `pose-batch-review-checks-out-the-batch-head`, onde o lote passa a ser revisável.)
@@ -54,6 +54,7 @@ Uma revisão única que aprove vários escopos; agrupamento automático sem um c
 - modified: pose-mcp/internal/pose/review_dispatch.go
 - modified: pose-mcp/internal/pose/review_rounds.go
 - modified: pose-mcp/internal/pose/review_run_provenance.go
+- modified: pose-mcp/internal/cli/delegate_rounds_test.go
 - created: .pose/specs/2026-12-02-pose-review-groups-share-a-session.md
 
 ### Delivery targets
@@ -68,6 +69,8 @@ Uma revisão única que aprove vários escopos; agrupamento automático sem um c
 
 - D5 (rodada 2 de revisão): o antecessor de um grupo que não pode ser continuado (transcript ausente ou danificado) não bloqueia o membro: ele abre sessão nova e grava o motivo; uma recusa do provedor conta só para o mesmo antecessor; o antecessor do mesmo escopo nunca é continuado como membro de grupo; um run que perde a disputa pelo caminho da sessão depois de planejado falha antes de começar, em vez de retomar a mesma sessão que outro membro usa; o diretório de runtime vem direto do antecessor escolhido; a prévia (`--dry-run`) mostra o modo da sessão e o argv de retomada; a proposta recusa slug inválido, lista só os links entre membros do próprio grupo, nomeia os grupos até o minuto e devolve falhas em JSON.
 
+- D6 (rodada 3 de revisão): um run continuado que perde o caminho da sessão depois de planejado, membro de grupo ou rodada seguinte, segue no próprio diretório com uma sessão nova (thread, brief e procedência refeitos), sem falhar (R3 de `pose-review-resume-runtime-dir-followups`) e sem dividir a sessão com quem tomou o caminho; uma falha anterior ao lançamento do agente não conta como recusa do provedor; o antecessor só é continuado se o próprio registro concordar com a testemunha e nenhum achado do ledger o citar; specs com artefatos malformados saem da proposta; o nome do grupo leva o digest dos membros; a prévia usa o marcador de sessão só quando há continuação; erros de uso com `--json` saem em JSON. A R2 passou para a spec do lote: sem o checkout no HEAD do lote, nenhum caminho de produção atribui a validação compartilhada a checkouts diferentes.
+
 ## 4. Tasks
 
 - [x] Completar a spec e iniciar
@@ -81,12 +84,13 @@ Teste de ponta a ponta com o agente falso de rodadas (sessão e resume), teste d
 
 ### Requirement trace
 - R1 [satisfied] test:TestProposeReviewGroupsSmallBatchAndCommands
-- R2 [satisfied] test:TestReviewGroupMembersContinueOneSession
+- R2 [withdrawn: movido para as R1 e R2 de pose-batch-review-checks-out-the-batch-head]
 - R3 [satisfied] test:TestReviewGroupThreadContinuesOnlyAContinuableSession
 - R4 [satisfied] test:TestReviewGroupHandoffAndSection
 - R5 [withdrawn: movido para a R5 de pose-batch-review-checks-out-the-batch-head]
 
 ### Execution log
+- 2026-12-03 (rodada 3, contada pelo motor como 2 porque os registros da rodada 2 ficaram no clone refeito): 9 achados anteriores corrigidos, 4 parciais, 1 superado; 9 novos (7 bloqueios, 2 follow-ups), tratados em D6.
 - 2026-12-03 (rodada 2): o Codex contou 10 achados da rodada 1 como corrigidos, 1 superado e 3 parciais, e trouxe 12 novos (8 bloqueios, 4 follow-ups); todos tratados (D5), inclusive os follow-ups. O teste de ponta a ponta agora sela dois membros com commits de checkout diferentes a partir de uma validação. Duas tentativas falharam antes por um defeito do motor (CRLF lido sob o `core.autocrlf` pessoal), corrigido em `pose-worktree-check-ignores-personal-autocrlf`.
 - 2026-12-02 (rodada 1): a revisão do Codex (gpt-6.2-sol) pediu mudanças com 13 bloqueios e 1 follow-up; todos foram tratados (D4), inclusive o follow-up dos nomes reaproveitados. O lote de 2026-12-02 mostrou que cada bundle tem o checkout na cabeça do próprio change set: a R2 passou a dizer o que de fato se compartilha (validação e geração do índice), e o lote revisável virou a spec `pose-batch-review-checks-out-the-batch-head`.
 - 2026-12-02: no pose-dist, `pose review groups` propõe seis grupos para as 25 specs em andamento: desempenho de check e index (5), CI e matriz (3), entrega e lint (4), layout (6), configuração e paralelismo (3), integridade de revisão (3).

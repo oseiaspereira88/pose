@@ -768,7 +768,7 @@ func (s Store) planReviewThread(plan *DispatchPlan) error {
 // pose-delegated-review-expired-session R1, D1).
 func FailedContinuation(runs []ReviewRun, bundleID string) *ReviewRun {
 	for i := range runs {
-		if runs[i].BundleID == bundleID && runs[i].Status == ReviewRunFailed && runs[i].Thread.continued() {
+		if runs[i].BundleID == bundleID && runs[i].Status == ReviewRunFailed && runs[i].Thread.continued() && reviewRunLaunched(runs[i]) {
 			return &runs[i]
 		}
 	}
@@ -1033,7 +1033,7 @@ func (s Store) planGroupThread(plan *DispatchPlan) error {
 	var refused *ReviewRun
 	for i := range runs {
 		r := runs[i]
-		if r.Status == ReviewRunFailed && r.Thread.continued() && r.Thread.From == prior.RunID {
+		if r.Status == ReviewRunFailed && r.Thread.continued() && r.Thread.From == prior.RunID && reviewRunLaunched(r) {
 			refused = &runs[i]
 			break
 		}
@@ -1082,4 +1082,12 @@ func reviewGroupSection(group string, thread *ReviewThread, round int) string {
 		return ""
 	}
 	return fmt.Sprintf("\n## Review group\n\nThis run continues, in review group %s, the session of run %s, which reviewed another bundle. This bundle has its own scope, and its checkout, at the same path, may be at another commit: read again from the current checkout anything you cite. Judge this bundle only on its own subject, evidence and requirements: nothing concluded for the earlier scope counts as evidence here, and a finding that applies to both is reported here again with this bundle's evidence.\n", group, thread.From)
+}
+
+// reviewRunLaunched reports whether the run's agent was started: a run that
+// failed before launch says nothing about the session it would have continued
+// (review round 3, group-r2-refusal-classification). A run recorded before
+// provenance existed counts as launched.
+func reviewRunLaunched(run ReviewRun) bool {
+	return run.Provenance == nil || run.Provenance.ExecutionState != "not-started"
 }

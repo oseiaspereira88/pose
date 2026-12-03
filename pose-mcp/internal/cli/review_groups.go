@@ -14,10 +14,18 @@ import (
 func cmdReviewGroups(root string, args []string, stdout, stderr io.Writer) int {
 	jsonOut := false
 	for _, a := range args {
-		switch a {
-		case "--json":
+		if a == "--json" {
 			jsonOut = true
-		default:
+		}
+	}
+	for _, a := range args {
+		if a != "--json" {
+			// A machine caller gets its document for a usage error too
+			// (review round 3, group-r2-json-usage).
+			if jsonOut {
+				writeDelegateJSON(stdout, map[string]any{"schema": "pose.review.groups/v1", "groups": []any{}, "error": "unknown argument " + a, "usage": "pose review groups [--json]"})
+				return 2
+			}
 			return usageError(stderr, tr("Usage: pose review groups [--json]", "Uso: pose review groups [--json]"))
 		}
 	}
@@ -28,6 +36,7 @@ func cmdReviewGroups(root string, args []string, stdout, stderr io.Writer) int {
 	}
 	claims := []posemodel.ArtifactClaim{}
 	problems := []string{}
+	excluded := map[string]bool{}
 	specs, err := store.VisitSpecs(func(full posemodel.Spec) error {
 		if full.Status != "in-progress" {
 			return nil
@@ -35,8 +44,10 @@ func cmdReviewGroups(root string, args []string, stdout, stderr io.Writer) int {
 		parsed, _, perr := posemodel.ParseArtifactClaims(full, policy)
 		if perr != nil {
 			// Correlation from incomplete inputs is reported, not silently
-			// computed (review round 1, group-artifact-errors).
+			// computed, and the spec is left out of every group (review
+			// rounds 1 and 3, group-artifact-errors).
 			problems = append(problems, "spec:"+full.Slug+": "+perr.Error())
+			excluded[full.Slug] = true
 			return nil
 		}
 		claims = append(claims, parsed...)
@@ -47,8 +58,15 @@ func cmdReviewGroups(root string, args []string, stdout, stderr io.Writer) int {
 	}
 	// Names carry the day they were proposed, so a later proposal never
 	// reopens an earlier batch's session (review round 1, group-reused-names).
-	// Names carry the minute they were proposed (review round 2, N8).
-	groups, invalid := posemodel.ProposeReviewGroups(specs, claims, "review-"+time.Now().UTC().Format("20060102t1504"))
+	kept := specs[:0:0]
+	for _, sp := range specs {
+		if !excluded[sp.Slug] {
+			kept = append(kept, sp)
+		}
+	}
+	// Names carry the day and a digest of the membership (review rounds 2
+	// and 3).
+	groups, invalid := posemodel.ProposeReviewGroups(kept, claims, "review-"+time.Now().UTC().Format("20060102"))
 	for _, slug := range invalid {
 		problems = append(problems, "spec "+slug+": the slug is not valid and cannot name a command")
 	}
@@ -61,9 +79,12 @@ func cmdReviewGroups(root string, args []string, stdout, stderr io.Writer) int {
 		return code
 	}
 	out := render(stdout, stderr)
+	for _, p := range problems {
+		out.Failure("pose review groups: " + p + "; the proposal leaves it out")
+	}
 	if len(groups) == 0 {
 		out.Hint(tr("no in-progress spec to group", "nenhuma spec em andamento para agrupar"))
-		return 0
+		return code
 	}
 	for _, g := range groups {
 		out.Field("review_groups."+g.Name, strings.Join(g.Members, " "))
@@ -73,9 +94,6 @@ func cmdReviewGroups(root string, args []string, stdout, stderr io.Writer) int {
 		for _, command := range g.Commands {
 			out.Field("review_groups."+g.Name+".run", command)
 		}
-	}
-	for _, p := range problems {
-		out.Failure("pose review groups: the artifacts of " + p + "; the proposal leaves them out")
 	}
 	out.Hint(tr("seal every member's bundle from one validation and one index generation, then run each group's members in order: from the second on, a first round continues the group's session when the agent is the same and the session can be resumed and is free, otherwise it starts a new one and the run says why; the checkout is recreated at each bundle's own commit",
 		"sele o bundle de cada membro a partir de uma validação e uma geração do índice e rode os membros de cada grupo em ordem: a partir do segundo, uma primeira rodada continua a sessão do grupo quando o agente é o mesmo e a sessão pode ser retomada e está livre; senão abre uma nova e o run diz por quê; o checkout é recriado no commit de cada bundle"))

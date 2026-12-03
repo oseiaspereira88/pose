@@ -288,4 +288,12 @@ func TestReviewRoundsKeepTheCheckoutPathOfTheirThread(t *testing.T) {
 	if err != nil || fourth.Status != posemodel.ReviewRunCompleted || fourth.Safety == nil || !strings.Contains(strings.Join(fourth.Safety.Limitations, ";"), "checkout moved") {
 		t.Fatalf("a path taken after the plan: %v status=%s limits=%v", err, fourth.Status, fourth.Safety)
 	}
+	// Spec pose-review-groups-share-a-session, review round 3: whoever took
+	// the path may be resuming the same session, so the run starts a new one.
+	if fourth.Thread == nil || fourth.Thread.Mode != posemodel.ReviewThreadNew || !strings.Contains(fourth.Thread.Reason, "new session") || strings.Contains(fourth.Output, "RESUMED-") {
+		t.Fatalf("a run that lost its session's path still resumed it: %+v %q", fourth.Thread, fourth.Output)
+	}
+	if code, out := runPose(t, root, "review", "verify", "spec:alpha"); strings.Contains(out, "brief/template/notes/transmitted bytes differ") || strings.Contains(out, "command template differs") {
+		t.Fatalf("the new session's provenance does not verify: %d %s", code, out)
+	}
 }

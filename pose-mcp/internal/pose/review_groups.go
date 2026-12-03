@@ -1,6 +1,7 @@
 package pose
 
 import (
+	"crypto/sha256"
 	"fmt"
 	"sort"
 	"strings"
@@ -54,6 +55,13 @@ func (s Store) ReviewGroupMemberOf(group string) (*ReviewGroupMember, error) {
 		return members[i].RunID < members[j].RunID
 	})
 	last := members[len(members)-1]
+	// The record must stand (its witness and attempt reservation verify)
+	// before its session is reused (review round 3,
+	// group-r2-unwitnessed-predecessor).
+	if why := s.groupPredecessorVerified(last); why != "" {
+		member.Unusable = "the group's last run " + last.RunID + " does not verify: " + why
+		return member, nil
+	}
 	if why := s.checkReviewRunTranscript(last); why != "" {
 		// Not an error: the member starts a new session and the run records
 		// why (review round 2, N4).
@@ -283,7 +291,11 @@ func ProposeReviewGroups(specs []Spec, claims []ArtifactClaim, prefix string) ([
 	for _, g := range out {
 		g.Commands = nil
 		if len(g.Members) > 0 {
-			g.Name = fmt.Sprintf("%s-%d", prefix, len(merged)+1)
+			// The name is bound to the membership: another proposal with
+			// other members never reuses it (review round 3,
+			// group-r2-same-minute-collision).
+			sum := sha256.Sum256([]byte(strings.Join(g.Members, "\n")))
+			g.Name = fmt.Sprintf("%s-%x", prefix, sum[:4])
 			for _, m := range g.Members {
 				g.Commands = append(g.Commands, "pose delegate review spec:"+m+" --group "+g.Name)
 			}
@@ -311,4 +323,30 @@ func slugWordsInCommon(a, b string) int {
 		}
 	}
 	return n
+}
+
+// groupPredecessorVerified checks the selected run alone: its record agrees
+// with its witness, and no ledger finding names it or its attempt. Other
+// runs' losses do not concern it (review rounds 1 and 3).
+func (s Store) groupPredecessorVerified(run ReviewRun) string {
+	all, err := s.readReviewRunsMemo()
+	if err != nil {
+		return "the review runs could not be read: " + err.Error()
+	}
+	witnessed := false
+	for _, w := range all.witnessed {
+		if w.RunID == run.RunID {
+			witnessed = true
+			break
+		}
+	}
+	if !witnessed {
+		return "its record and witness do not agree"
+	}
+	for _, finding := range all.lost {
+		if strings.Contains(finding, run.RunID) || run.AttemptID != "" && strings.Contains(finding, run.AttemptID) {
+			return finding
+		}
+	}
+	return ""
 }
