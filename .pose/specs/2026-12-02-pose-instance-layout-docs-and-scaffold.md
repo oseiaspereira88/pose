@@ -66,7 +66,7 @@ O que não está nos requisitos abaixo.
 ## 4. Tasks
 
 - [x] Completar a spec e iniciar
-- [ ] Implementar e testar (R3 entregue atrás da trava; R1, R2 e R4 pendentes)
+- [x] Implementar e testar (R3 atrás da trava; R1, R2 e R4 seguem para pose-instance-layout-switch)
 - [ ] Revisão e fechamento em lote
 
 ## 6. Validation
@@ -75,7 +75,10 @@ O que não está nos requisitos abaixo.
 Instalação nova com um binário de prontidão (`-ldflags -X ...layoutV2ReadinessOverride=ready`) e as jornadas de instalação; teste da fronteira de I/O.
 
 ### Requirement trace
+- R1 [deferred-integration: o README da instância entra com a virada do layout, spec pose-instance-layout-switch]
+- R2 [deferred-integration: a documentação troca de layout junto com a migração do próprio pose-dist, spec pose-instance-layout-switch]
 - R3 [satisfied] test:TestLayoutPathLandsEitherSpellingOnTheCanonicalPath
+- R4 [deferred-integration: o gate de documentação para caminhos .pose inexistentes entra com a virada, spec pose-instance-layout-switch]
 
 ### Execution log
 - 2026-12-02: com o binário de prontidão, `pose install` num repositório vazio declara `layout_version: 2`, grava nas famílias certas e passa no `check --strict` e no `doctor`. As jornadas 1 (instalação nova) e 1b (spec de onboarding iniciada, revisada, atestada e fechada, índice, `check --strict` e lint) passam no layout 2; a jornada 2 recebe HTTP 403 da API do GitHub ao listar releases. Corrigidos no caminho: a trava de escrita de governança cria e verifica o diretório da família (`execution/`) e deixava de verificar a pasta de transferências no layout 2 (lia `.pose/transfers` direto); o `doctor` lia caminhos do layout 1 com `os.Stat`; o fechamento classificava os arquivos gerados pelo vocabulário do layout 1 sem normalizar; o script das jornadas procurava as specs só em `.pose/specs`.
@@ -83,4 +86,7 @@ Instalação nova com um binário de prontidão (`-ldflags -X ...layoutV2Readine
 ## 7. Final Report
 
 ### Delivered scope
-Rascunho: nada entregue ainda.
+Uma instalação nova declara o layout antes da primeira escrita sob `.pose/` (layout 2 atrás da trava de prontidão); a fronteira de I/O leva qualquer grafia ao caminho canônico do layout 2; a trava de escrita de governança, o `doctor`, o classificador de arquivos gerados do fechamento e o script das jornadas funcionam no layout 2. O README, a troca da documentação e o gate de caminhos inexistentes seguem com a virada do layout (`pose-instance-layout-switch`).
+
+### Validation
+Com o binário de prontidão, as jornadas 1 e 1b (instalação nova; spec de onboarding revisada, atestada e fechada) passam no layout 2; teste da fronteira de I/O.
