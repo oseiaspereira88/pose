@@ -220,3 +220,62 @@ func TestReviewGroupRefusalsAndUncompletedMembers(t *testing.T) {
 		t.Fatalf("a member after a failed one gave no reason: %+v", next.Thread)
 	}
 }
+
+// Review round 13: one JSON document reports a group; a group dry run is
+// refused; a member whose predecessor produced no run says so; a member does
+// not continue a session another run continued since; a member that continued
+// the group's session is not resumed from another process.
+func TestReviewGroupProcessContract(t *testing.T) {
+	root := groupInstance(t)
+	writeDelegation(t, root, delegationPolicy(roundsAgent("rounder", "other", false)))
+	code, out, errOut := runPoseSplit(t, root, "delegate", "review", "--agent", "rounder", "--group", "g5", "--reason", "group review", "--json", "spec:missing", "spec:beta")
+	var doc struct {
+		Schema  string           `json:"schema"`
+		Members []map[string]any `json:"members"`
+	}
+	if err := json.Unmarshal([]byte(out), &doc); err != nil || doc.Schema != "pose.delegate.group/v1" || len(doc.Members) != 2 || code == 0 {
+		t.Fatalf("the group document: %v %d %s %s", err, code, out, errOut)
+	}
+	runs, _ := posemodel.Store{Root: root}.ListReviewRuns("")
+	var beta posemodel.ReviewRun
+	for _, r := range runs {
+		if r.Group == "g5" && r.Scope == "spec:beta" {
+			beta = r
+		}
+	}
+	if beta.Thread == nil || !strings.Contains(beta.Thread.Reason, "produced no run") {
+		t.Fatalf("a member after one with no run gave no reason: %+v", beta.Thread)
+	}
+	if code, out, errOut := runPoseSplit(t, root, "delegate", "review", "--agent", "rounder", "--group", "g5", "--dry-run", "spec:alpha", "spec:beta"); code == 0 || !strings.Contains(out+errOut, "previews one member") {
+		t.Fatalf("a group dry run ran: %d %s %s", code, out, errOut)
+	}
+
+	// Another run continued alpha's session since: beta does not continue it.
+	root = groupInstance(t)
+	writeDelegation(t, root, delegationPolicy(roundsAgent("rounder", "other", false)))
+	alpha := groupRun(t, root, "spec:alpha", "g6")
+	groupGit(t, root, "commit", "-q", "--allow-empty", "-m", "later")
+	sealBetaOnHead(t, root)
+	if next := groupRun(t, root, "spec:alpha", "g6"); next.Thread == nil || next.Thread.From != alpha.RunID {
+		t.Fatalf("alpha's own round: %+v", next.Thread)
+	}
+	plan, err := posemodel.Store{Root: root}.PlanReviewDispatchInGroup("spec:beta", "review", "", "rounder", &posemodel.ReviewGroupMember{Group: "g6", Prior: &alpha}, "group review")
+	if err != nil || plan.Thread() == nil || plan.Thread().Mode != posemodel.ReviewThreadNew || !strings.Contains(plan.Thread().Reason, "was continued since") {
+		t.Fatalf("a member continued a session another run had moved on: %v %+v", err, plan.Thread())
+	}
+
+	// A member that continued the group's session is not resumed elsewhere.
+	root = groupInstance(t)
+	marker := filepath.Join(t.TempDir(), "stopped")
+	limited := strings.Replace(roundsAgent("rounder", "other", false), `"session": {`, `"limit": {"exit_codes": [75]}, "session": {`, 1)
+	limited = strings.ReplaceAll(limited, `[ -n \"$1\" ] \u0026\u0026 echo RESUMED-$1;`, `[ -n \"$1\" ] \u0026\u0026 [ ! -e `+marker+` ] \u0026\u0026 touch `+marker+` \u0026\u0026 echo partial \u0026\u0026 exit 75;`)
+	writeDelegation(t, root, delegationPolicy(limited))
+	members, _ := runGroup(t, root, "rounder", "g7", "spec:alpha", "spec:beta")
+	stopped := members["spec:beta"]
+	if stopped.Status != posemodel.ReviewRunInterrupted {
+		t.Fatalf("the continued member did not stop: %+v", stopped)
+	}
+	if code, out, errOut := runPoseSplit(t, root, "delegate", "resume", stopped.RunID, "--json"); code == 0 || !strings.Contains(out+errOut, "only the process running the group continues") {
+		t.Fatalf("a continued member was resumed from another process: %d %s %s", code, out, errOut)
+	}
+}

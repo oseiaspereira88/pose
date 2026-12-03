@@ -707,7 +707,7 @@ func (s Store) planReviewThread(plan *DispatchPlan) error {
 	}
 	plan.round = round.Number
 	if round.Number < 2 || round.Prior == nil {
-		if plan.group != nil && plan.group.Prior != nil {
+		if plan.group != nil && (plan.group.Prior != nil || plan.group.Note != "") {
 			return s.planGroupThread(plan)
 		}
 		return nil
@@ -1005,6 +1005,9 @@ func previousRoundCheckoutHeld(prior ReviewRun) string {
 type ReviewGroupMember struct {
 	Group string
 	Prior *ReviewRun
+	// Note says why a member after the first has no predecessor: the member
+	// before it produced no run (review round 13).
+	Note string
 }
 
 var reviewGroupNameRE = regexp.MustCompile(`^[a-z0-9][a-z0-9._-]{0,63}$`)
@@ -1020,8 +1023,27 @@ func (s Store) planGroupThread(plan *DispatchPlan) error {
 	if round < 1 {
 		round = 1
 	}
+	if plan.group.Prior == nil {
+		plan.thread = &ReviewThread{Round: round, Mode: ReviewThreadNew, Reason: "review group " + plan.group.Group + ": " + plan.group.Note}
+		return nil
+	}
 	prior := *plan.group.Prior
 	thread := &ReviewThread{Round: round, Mode: ReviewThreadNew, From: prior.RunID, Reason: "review group " + plan.group.Group}
+	// Another run that continued the predecessor's session since (an ordinary
+	// round of its scope, a refused continuation) moved that session on: the
+	// member does not continue it (review round 13,
+	// ordinary-round-enters-live-group-session).
+	continuedBy := ""
+	if runs, _, rerr := s.reviewRunRecords(); rerr == nil {
+		for _, r := range runs {
+			if r.Thread.continued() && r.Thread.From == prior.RunID && r.RunID != prior.RunID {
+				continuedBy = r.RunID
+				break
+			}
+		}
+	} else {
+		continuedBy = "unknown (the run history could not be read: " + rerr.Error() + ")"
+	}
 	policy, _, _, err := s.LoadDelegationPolicy()
 	if err != nil {
 		return err
@@ -1035,6 +1057,8 @@ func (s Store) planGroupThread(plan *DispatchPlan) error {
 		thread.Reason += ": the previous member reviewed this same scope"
 	case prior.Status != ReviewRunCompleted:
 		thread.Reason += ": the previous member's run " + prior.RunID + " did not complete"
+	case continuedBy != "":
+		thread.Reason += ": the session of run " + prior.RunID + " was continued since by run " + continuedBy
 	case prior.BundleID == plan.Bundle.BundleID:
 		thread.Reason += ": the previous member is this bundle"
 	case !strings.EqualFold(prior.Vendor, plan.Config.Vendor):
