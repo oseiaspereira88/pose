@@ -199,3 +199,34 @@ func TestReviewGroupMemberDispatchedAfterAnotherCompletesStartsFresh(t *testing.
 		t.Fatalf("the new session's provenance does not verify: %d %s", code, out)
 	}
 }
+
+// Review round 8, group-r7-resume-publication-gap: the resume of an
+// interrupted member that continued the group's session claims that session,
+// and a session another run holds refuses the resume.
+func TestReviewGroupResumeClaimsTheSession(t *testing.T) {
+	root := groupInstance(t)
+	tmp := t.TempDir()
+	t.Setenv("TMPDIR", tmp)
+	marker := filepath.Join(t.TempDir(), "stopped")
+	agent := strings.Replace(roundsAgent("rounder", "other", false), `"session": {`, `"limit": {"exit_codes": [75]}, "session": {`, 1)
+	agent = strings.ReplaceAll(agent, `[ -n \"$1\" ] \u0026\u0026 echo RESUMED-$1;`, `[ -n \"$1\" ] \u0026\u0026 [ ! -e `+marker+` ] \u0026\u0026 touch `+marker+` \u0026\u0026 echo partial \u0026\u0026 exit 75;`)
+	if !strings.Contains(agent, marker) {
+		t.Fatal("the limited agent was not built")
+	}
+	writeDelegation(t, root, delegationPolicy(agent))
+	first := groupRun(t, root, "spec:alpha", "g1")
+	code, out, errOut := runPoseSplit(t, root, "delegate", "review", "spec:beta", "--agent", "rounder", "--group", "g1", "--json", "--reason", "group review")
+	var stopped map[string]any
+	if json.Unmarshal([]byte(out), &stopped) != nil || stopped["status"] != "interrupted" {
+		t.Fatalf("the member did not stop: %d %s %s", code, out, errOut)
+	}
+	// Another run holds the group's session.
+	claim := filepath.Join(tmp, "pose-review-session-"+first.RunID+".claim")
+	if err := os.WriteFile(claim, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	code, out, errOut = runPoseSplit(t, root, "delegate", "resume", stopped["run"].(string), "--json")
+	if code == 0 || !strings.Contains(out+errOut, "held by another run of the group") {
+		t.Fatalf("a resume ran on a held session: %d %s %s", code, out, errOut)
+	}
+}

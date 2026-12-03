@@ -87,6 +87,8 @@ Uma revisão única que aprove vários escopos; agrupamento automático sem um c
 
 - D11 (rodada 7 de revisão): o membro toma a reserva da sessão antes de reler o histórico do grupo, relê sob a reserva e falha fechado (sessão nova) se o histórico não for lido por completo; libera a reserva só quando o próprio registro é publicado, e uma publicação não confirmada mantém a reserva (L6); qualquer falha ao criar a reserva que não seja "já existe" leva a sessão nova; a guarda vale só para a primeira rodada que continua outro escopo, e uma rodada seguinte do membro segue o próprio encadeamento; cada grupo proposto cresce a partir de um membro pelas próprias ligações, e o nome usa os membros ordenados.
 
+- D12 (rodada 8 de revisão): a retomada de um membro interrompido que continuava a sessão do grupo também toma a reserva da sessão e a mantém até publicar; como uma retomada não troca de sessão, uma sessão reservada por outro run recusa a retomada até ele publicar; a sessão nova guarda o motivo exato (inclusive o antecessor que ficou inutilizável) e diz em que diretório começou.
+
 ## 4. Tasks
 
 - [x] Completar a spec e iniciar
@@ -106,6 +108,7 @@ Teste de ponta a ponta com o agente falso de rodadas (sessão e resume), teste d
 - R5 [withdrawn: movido para a R5 de pose-batch-review-checks-out-the-batch-head]
 
 ### Execution log
+- 2026-12-03 (rodada 8, contada pelo motor como 7): 10 achados anteriores corrigidos; os restantes são os limites L1–L6 e o follow-up do manual, reconhecidos como tal; 2 bloqueios novos, tratados em D12.
 - 2026-12-03 (rodada 7, contada pelo motor como 6): os limites L1–L6 foram aceitos como follow-ups; 6 bloqueios novos (ordem da reserva da sessão, divisão de grupos, nome) tratados em D11; a cobertura do manual ficou como follow-up.
 - 2026-12-03 (rodada 6, contada pelo motor como 5): 3 achados anteriores corrigidos, 3 parciais, 7 superados; os limites L1–L5 foram aceitos como follow-ups; 4 bloqueios novos, tratados em D10.
 - 2026-12-03 (rodada 5, contada pelo motor como 4): 7 achados anteriores corrigidos, 5 parciais, 2 não corrigidos (limites da D8 sem selagem no brief); 6 novos, tratados em D9 e nos limites L1–L5. Uma regressão da rodada 4 (ids de runs de grupo já gravados) foi corrigida antes desta rodada.

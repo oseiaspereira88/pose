@@ -984,7 +984,7 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 			why = "the previous round's checkout path " + filepath.Join(os.TempDir(), source) + " was taken after the round was planned"
 			tmp, err = reviewRunRuntimeDir(run.AttemptID)
 			if err == nil && plan.thread.continued() {
-				if ferr := s.startFreshAfterLostSession(&plan, &run, why); ferr != nil {
+				if ferr := s.startFreshAfterLostSession(&plan, &run, why, "in its own directory"); ferr != nil {
 					// The replacement directory holds nothing yet; its removal
 					// is the run's cleanup, reported with the run (review
 					// rounds 5 and 6, N6/N4).
@@ -1007,6 +1007,24 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 	if err != nil {
 		return finish(ReviewRunFailed, "runtime directory setup failed: "+err.Error())
 	}
+	// A resumed first round of a group member that continued another scope's
+	// session claims that session too: it cannot change session, so a session
+	// another run holds refuses the resume until that run publishes (review
+	// round 8, group-r7-resume-publication-gap).
+	if plan.predecessor != nil && !plan.handoff && plan.group != nil && plan.round < 2 && plan.thread.continued() && plan.thread.From != "" {
+		release, held, cerr := claimReviewSession(plan.thread.From)
+		switch {
+		case cerr != nil:
+			return finish(ReviewRunFailed, "the resumed run could not claim its session: "+cerr.Error())
+		case held:
+			return finish(ReviewRunFailed, "the session this run continues is held by another run of the group that has not published its record; resume again after it does")
+		}
+		defer func() {
+			if resultErr == nil && result.Path != "" {
+				release()
+			}
+		}()
+	}
 	// A group member's first round that continues another scope's session
 	// claims that session first, then reads the group's history under the
 	// claim, failing closed on what it cannot read; the claim is released
@@ -1025,6 +1043,10 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 		if why == "" {
 			if member, gerr := s.ReviewGroupMemberOf(plan.group.Group); gerr != nil {
 				why = "the group's runs could not be read again: " + gerr.Error()
+			} else if member.Prior == nil && member.Unusable != "" {
+				// The predecessor itself became unusable: its reason, not a
+				// change of predecessor (review round 8).
+				why = member.Unusable
 			} else if member.Prior == nil || member.Prior.RunID != plan.thread.From {
 				why = "the group's last completed run changed after this run was planned"
 			} else if runs, lost, rerr := s.reviewRunRecords(); rerr != nil || len(lost) > 0 {
@@ -1050,7 +1072,7 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 			}
 		}
 		if why != "" {
-			if ferr := s.startFreshAfterLostSession(&plan, &run, why); ferr != nil {
+			if ferr := s.startFreshAfterLostSession(&plan, &run, why, "in the predecessor's directory, which this run holds"); ferr != nil {
 				cleanup = removeEmptyRuntimeDir(tmp)
 				return finish(ReviewRunFailed, "the run could not start a new session: "+ferr.Error())
 			}
@@ -2592,7 +2614,7 @@ func materialEntriesAt(root string, b ReviewBundle) []ReviewBundleSubjectEntry {
 // when the continued session's checkout path was taken after the plan: the
 // thread records why, the group section leaves the brief, and the provenance
 // is prepared again for the command of a new session.
-func (s Store) startFreshAfterLostSession(plan *DispatchPlan, run *ReviewRun, why string) error {
+func (s Store) startFreshAfterLostSession(plan *DispatchPlan, run *ReviewRun, why, where string) error {
 	from := ""
 	if plan.thread != nil {
 		from = plan.thread.From
@@ -2601,7 +2623,7 @@ func (s Store) startFreshAfterLostSession(plan *DispatchPlan, run *ReviewRun, wh
 	if round < 1 {
 		round = 1
 	}
-	plan.thread = &ReviewThread{Round: round, Mode: ReviewThreadNew, From: from, Reason: why + "; a new session started in its own directory"}
+	plan.thread = &ReviewThread{Round: round, Mode: ReviewThreadNew, From: from, Reason: why + "; a new session started " + where}
 	plan.session = ""
 	if plan.groupSection != "" {
 		plan.Brief.Text = strings.TrimSuffix(plan.Brief.Text, plan.groupSection)
