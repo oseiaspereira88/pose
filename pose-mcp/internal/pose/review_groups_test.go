@@ -198,25 +198,25 @@ func TestProposeReviewGroupsSplitsAlongLinksAndNamesByMembers(t *testing.T) {
 // until its record is published.
 func TestReviewSessionClaimIsExclusive(t *testing.T) {
 	t.Setenv("TMPDIR", t.TempDir())
-	release, held, err := claimReviewSession("rrn-0123456789abcdef")
+	release, held, err := claimReviewSession("sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef")
 	if held || err != nil {
 		t.Fatal("a free session was not claimed")
 	}
-	if _, again, _ := claimReviewSession("rrn-0123456789abcdef"); !again {
+	if _, again, _ := claimReviewSession("sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"); !again {
 		t.Fatal("a claimed session was taken twice")
 	}
 	release()
-	release2, held, err := claimReviewSession("rrn-0123456789abcdef")
+	release2, held, err := claimReviewSession("sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef")
 	if held || err != nil {
 		t.Fatal("a released session stayed held")
 	}
 	release2()
-	if _, _, err := claimReviewSession("not-a-run"); err == nil {
+	if _, _, err := claimReviewSession("not-a-digest"); err == nil {
 		t.Fatal("an invalid run id was claimed")
 	}
 	// A claim that cannot be created is not a claim (review round 7).
 	t.Setenv("TMPDIR", filepath.Join(t.TempDir(), "missing"))
-	if _, held, err := claimReviewSession("rrn-0123456789abcdef"); held || err == nil {
+	if _, held, err := claimReviewSession("sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"); held || err == nil {
 		t.Fatal("a failed claim was taken for a claim")
 	}
 }

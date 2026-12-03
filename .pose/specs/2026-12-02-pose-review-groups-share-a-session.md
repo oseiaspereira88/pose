@@ -96,6 +96,8 @@ Uma revisão única que aprove vários escopos; agrupamento automático sem um c
 
 - D14 (rodada 10 de revisão): a retomada de um membro toma a reserva da sessão logo depois de replanejar, antes da reserva única de continuação, e relê as recusas sob ela; a checagem de disputa no planejamento vem depois das respostas de continuação existente ou pendente; um grupo com runs mas nenhum concluído dá o motivo da sessão nova; uma rodada seguinte de um escopo não retoma a sessão do run anterior se outra continuação dele, de qualquer escopo, foi recusada pelo provedor.
 
+- D15 (rodada 11 de revisão): a reserva passa a ter a identidade estável da sessão do provedor (o digest da sessão), não o id do run anterior, e cobre todos os runs que continuam a mesma sessão ao longo de uma cadeia; as recusas são procuradas pela mesma sessão; a retomada que perde a disputa pela reserva replaneja e devolve a continuação pendente ou já gravada; a prévia e o planejamento da retomada consideram a reserva e as recusas publicadas.
+
 ## 4. Tasks
 
 - [x] Completar a spec e iniciar
@@ -115,6 +117,7 @@ Teste de ponta a ponta com o agente falso de rodadas (sessão e resume), teste d
 - R5 [withdrawn: movido para a R5 de pose-batch-review-checks-out-the-batch-head]
 
 ### Execution log
+- 2026-12-03 (rodada 11, contada pelo motor como 10): 4 bloqueios novos, tratados em D15. Uma tentativa anterior da rodada falhou no `validate` por `TestOneReleaseRunsAtATime`, que passa 20 vezes isolado e falha sob a carga da matriz (follow-up).
 - 2026-12-03: `pose-mcp/internal/pose/module_discovery.go` entrou no change set só por `gofmt` (o arquivo estava fora do formato); nenhuma mudança de comportamento.
 - 2026-12-03 (rodada 10, contada pelo motor como 9): os demais itens são os limites e o follow-up do manual, reconhecidos; 4 bloqueios novos, tratados em D14, com testes de ponta a ponta para os casos sequenciais.
 - 2026-12-03 (rodada 9, contada pelo motor como 8): 3 corrigidos, 2 parciais, 16 não corrigidos (os limites L1–L6 e o follow-up do manual, reconhecidos como tal); 3 bloqueios novos de concorrência, 2 tratados em D13 e 1 declarado em L7.
@@ -137,4 +140,5 @@ Teste de ponta a ponta com o agente falso de rodadas (sessão e resume), teste d
 Teste de ponta a ponta com o agente falso de rodadas, testes de unidade das condições de continuação e da proposta de grupos.
 
 ### Follow-ups
+- [open] `TestOneReleaseRunsAtATime` (internal/pose/delegation_release_test.go) fails intermittently under the validation matrix's load ("an ended holder's lock still blocks the release") and passes 20 times in isolation; find the timing assumption (2026-12-03). (owner:@pose-maintainers crit:medium review:2026-12-31)
 - [open] Document `pose review groups`, `pose delegate review --group`, the session claim and the fresh-session fallbacks in POSE.md and the scaffold manuals, in both locales (review round 7). (owner:@pose-maintainers crit:low review:2026-12-31)

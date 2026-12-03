@@ -887,11 +887,22 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 		// resume with nothing recorded, so it can be resumed later (review
 		// rounds 9 and 10).
 		if !fresh.handoff && plan.group != nil && plan.round < 2 && plan.thread.continued() && plan.thread.From != "" {
-			release, held, cerr := claimReviewSession(plan.thread.From)
+			release, held, cerr := claimReviewSession(fresh.predecessor.SessionDigest)
 			if cerr != nil {
 				return ReviewRun{}, fmt.Errorf("pose: the resumed run could not claim its session: %w", cerr)
 			}
 			if held {
+				// The holder may be another resume of this same run: its
+				// pending or recorded continuation is the answer (review round
+				// 11, group-r10-repeat-resume-race).
+				if again, rerr := s.replanContinuation(parent, plan); rerr == nil {
+					if again.PendingContinuation != nil {
+						return ReviewRun{}, again.PendingContinuation
+					}
+					if again.Existing != nil {
+						return existingReviewDispatchResult(*again.Existing)
+					}
+				}
 				return ReviewRun{}, fmt.Errorf("pose: the session run %s continues is held by another run of the group that has not published its record; resume again after it does", fresh.predecessor.RunID)
 			}
 			defer func() {
@@ -902,10 +913,8 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 			if runs, lost, rerr := s.reviewRunRecords(); rerr != nil || len(lost) > 0 {
 				return ReviewRun{}, fmt.Errorf("pose: the review run history could not be read completely under the session claim")
 			} else {
-				for _, r := range runs {
-					if r.Status == ReviewRunFailed && r.Thread.continued() && r.Thread.From == plan.thread.From && reviewRunLaunched(r) && r.AttemptID != fresh.predecessor.AttemptID {
-						return ReviewRun{}, fmt.Errorf("pose: the session run %s continues was refused for run %s; start a new review of the bundle", fresh.predecessor.RunID, r.RunID)
-					}
+				if r := refusedSessionContinuation(runs, fresh.predecessor.SessionDigest, plan.thread.From, fresh.predecessor.AttemptID); r != nil {
+					return ReviewRun{}, fmt.Errorf("pose: the session run %s continues was refused for run %s; start a new review of the bundle", fresh.predecessor.RunID, r.RunID)
 				}
 			}
 		}
@@ -1046,7 +1055,7 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 	// left alone.
 	if preparedRuntimeDir == "" && plan.predecessor == nil && plan.group != nil && plan.group.Prior != nil && plan.round < 2 && plan.thread.continued() && plan.thread.From == plan.group.Prior.RunID {
 		why := ""
-		release, held, cerr := claimReviewSession(plan.thread.From)
+		release, held, cerr := claimReviewSession(plan.group.Prior.SessionDigest)
 		switch {
 		case cerr != nil:
 			why = "the session claim could not be taken: " + cerr.Error()
@@ -1064,13 +1073,8 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 				why = "the group's last completed run changed after this run was planned"
 			} else if runs, lost, rerr := s.reviewRunRecords(); rerr != nil || len(lost) > 0 {
 				why = "the review run history could not be read completely under the session claim"
-			} else {
-				for _, r := range runs {
-					if r.Status == ReviewRunFailed && r.Thread.continued() && r.Thread.From == plan.thread.From && reviewRunLaunched(r) {
-						why = "a continuation of the same predecessor failed: run " + r.RunID
-						break
-					}
-				}
+			} else if r := refusedSessionContinuation(runs, plan.group.Prior.SessionDigest, plan.thread.From, ""); r != nil {
+				why = "a continuation of the same session failed: run " + r.RunID
 			}
 			if why != "" {
 				release()
@@ -2665,16 +2669,18 @@ func removeEmptyRuntimeDir(dir string) func() error {
 	}
 }
 
-// claimReviewSession takes the exclusive claim of the session a run
-// continues, named by the run that ended it, in the machine's temporary
-// directory (accepted limit L2). held reports another holder; release drops
-// the claim once the run's record is published. A claim a crashed process
-// left behind keeps later members on new sessions (accepted limit L6).
-func claimReviewSession(predecessor string) (release func(), held bool, err error) {
-	if !regexp.MustCompile(`^rrn-[0-9a-f]{16}$`).MatchString(predecessor) {
-		return func() {}, false, fmt.Errorf("%q is not a run id", predecessor)
+// claimReviewSession takes the exclusive claim of a provider session, named
+// by the session's own digest, so every run that continues it along a chain of
+// runs takes the same claim (review round 11, group-r10-claim-follows-run-id),
+// in the machine's temporary directory (accepted limit L2). held reports
+// another holder; release drops the claim once the run's record is published.
+// A claim a crashed process left behind keeps later members on new sessions
+// (accepted limit L6).
+func claimReviewSession(session string) (release func(), held bool, err error) {
+	path, ok := reviewSessionClaimPath(session)
+	if !ok {
+		return func() {}, false, fmt.Errorf("%q is not a session digest", session)
 	}
-	path := filepath.Join(os.TempDir(), "pose-review-session-"+predecessor+".claim")
 	f, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
 	if errors.Is(err, fs.ErrExist) {
 		return func() {}, true, nil
@@ -2688,12 +2694,36 @@ func claimReviewSession(predecessor string) (release func(), held bool, err erro
 	return func() { _ = os.Remove(path) }, false, nil
 }
 
-// reviewSessionClaimHeld reports whether another run holds the claim of the
-// session that predecessor ended with.
-func reviewSessionClaimHeld(predecessor string) bool {
-	if !regexp.MustCompile(`^rrn-[0-9a-f]{16}$`).MatchString(predecessor) {
+// reviewSessionClaimHeld reports whether another run holds the claim of a
+// provider session.
+func reviewSessionClaimHeld(session string) bool {
+	path, ok := reviewSessionClaimPath(session)
+	if !ok {
 		return false
 	}
-	_, err := os.Lstat(filepath.Join(os.TempDir(), "pose-review-session-"+predecessor+".claim"))
+	_, err := os.Lstat(path)
 	return err == nil
+}
+
+func reviewSessionClaimPath(session string) (string, bool) {
+	if !regexp.MustCompile(`^sha256:[0-9a-f]{64}$`).MatchString(session) {
+		return "", false
+	}
+	return filepath.Join(os.TempDir(), "pose-review-session-"+strings.TrimPrefix(session, "sha256:")[:32]+".claim"), true
+}
+
+// refusedSessionContinuation is a published, launched continuation that
+// failed on the provider session given, or that continued the run from, other
+// than those of the attempt excluded: the session is then not continued again.
+func refusedSessionContinuation(runs []ReviewRun, session, from, excludeAttempt string) *ReviewRun {
+	for i := range runs {
+		r := runs[i]
+		if r.Status != ReviewRunFailed || !r.Thread.continued() || !reviewRunLaunched(r) || excludeAttempt != "" && r.AttemptID == excludeAttempt {
+			continue
+		}
+		if session != "" && r.SessionDigest == session || from != "" && r.Thread.From == from {
+			return &runs[i]
+		}
+	}
+	return nil
 }

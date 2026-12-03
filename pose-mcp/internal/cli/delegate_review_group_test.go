@@ -221,7 +221,7 @@ func TestReviewGroupResumeClaimsTheSession(t *testing.T) {
 		t.Fatalf("the member did not stop: %d %s %s", code, out, errOut)
 	}
 	// Another run holds the group's session.
-	claim := filepath.Join(tmp, "pose-review-session-"+first.RunID+".claim")
+	claim := filepath.Join(tmp, "pose-review-session-"+strings.TrimPrefix(first.SessionDigest, "sha256:")[:32]+".claim")
 	if err := os.WriteFile(claim, nil, 0o600); err != nil {
 		t.Fatal(err)
 	}

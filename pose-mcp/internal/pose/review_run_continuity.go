@@ -435,8 +435,17 @@ func (s Store) PlanReviewResumeContext(ctx context.Context, id string) (Dispatch
 	// A new launch of a resumed group member whose session another run holds
 	// is refused here, after an existing or pending continuation has
 	// answered, and before anything is reserved (review rounds 9 and 10).
-	if plan.group != nil && plan.round < 2 && plan.thread.continued() && reviewSessionClaimHeld(plan.thread.From) {
-		return DispatchPlan{}, fmt.Errorf("pose: the session run %s continues is held by another run of the group that has not published its record; resume again after it does", prior.RunID)
+	if plan.group != nil && plan.round < 2 && plan.thread.continued() {
+		if reviewSessionClaimHeld(prior.SessionDigest) {
+			return DispatchPlan{}, fmt.Errorf("pose: the session run %s continues is held by another run of the group that has not published its record; resume again after it does", prior.RunID)
+		}
+		// A session another continuation saw refused is not offered for a
+		// resume (review round 11, group-r10-refused-resume-advertised).
+		if all, _, rerr := s.reviewRunRecords(); rerr == nil {
+			if r := refusedSessionContinuation(all, prior.SessionDigest, plan.thread.From, prior.AttemptID); r != nil {
+				return DispatchPlan{}, fmt.Errorf("pose: the session run %s continues was refused for run %s; start a new review of the bundle", prior.RunID, r.RunID)
+			}
+		}
 	}
 	// Only a continuation still to start needs the attempt's runtime
 	// directory free; a repeated resume returns the recorded one.

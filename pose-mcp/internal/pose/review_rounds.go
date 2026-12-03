@@ -1057,6 +1057,9 @@ func (s Store) planGroupThread(plan *DispatchPlan) error {
 		thread.Reason += ": routing.rounds is cold-session"
 	case prior.Scope == plan.Brief.Scope:
 		thread.Reason += ": the previous member reviewed this same scope"
+	case reviewSessionClaimHeld(prior.SessionDigest):
+		// The preview tells what the dispatch will find (review round 11).
+		thread.Reason += ": another run holds the group's session and has not published its record"
 	case refused != nil:
 		thread.Reason += ": " + FailedContinuationReason(refused)
 	case prior.Status != ReviewRunCompleted:
