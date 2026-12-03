@@ -49,8 +49,22 @@ Run `bash scripts/test-engine-go.sh inventory`, the local verifier and
 matrix coverage tests, and the hosted suite. The inventory command should
 report equal union and total counts. Each executed shard should use 10m.
 
+### Requirement trace
+
+- R1 [satisfied] doc:scripts/test-engine-go.sh
+- R2 [satisfied] doc:scripts/test-engine-go.sh
+- R3 [satisfied] doc:.github/workflows/ci.yml
+
+### Execution log
+
+- 2026-12-02: `bash scripts/test-engine-go.sh inventory` reports `internal/pose inventory: 899 + 898 = 1797 tests, fuzz targets and examples`, the two Go-selected halves equal to the complete inventory. The hosted CI (`.github/workflows/ci.yml`), the local verifier (`scripts/verify.sh`) and the validation matrix call the same runner; the matrix now runs it in the finer `rest`, `cli-K-of-N` and `pose-K-of-N` slices added by `pose-cli-main-takes-working-directory`, which the runner checks the same way.
+
 ## 7. Final Report
 
 ### Delivered scope
 
-Validation and CI pending.
+`scripts/test-engine-go.sh` runs every package outside `internal/pose` and two disjoint halves of it, compares Go's selection with the complete inventory and refuses an overlap or an omission; CI, the local verifier and the matrix call it.
+
+### Validation
+
+The inventory check (1,797 tests split 899 + 898) and the engine suite through the runner. Hosted CI was not observed for this spec.
