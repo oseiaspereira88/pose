@@ -2067,10 +2067,17 @@ func validateReviewRunRecord(name string, run ReviewRun) error {
 	}
 	unsealed := run
 	unsealed.RunID, unsealed.TranscriptPath, unsealed.SupersededBy, unsealed.Path = "", "", "", ""
-	unsealed.Group = "" // outside the identity, as identifiedReviewRun derives it
-	identity, _ := json.Marshal(unsealed)
-	sum := sha256.Sum256(identity)
-	if run.RunID != "rrn-"+hex.EncodeToString(sum[:])[:16] {
+	// The group is outside the identity, as identifiedReviewRun derives it;
+	// a grouped run recorded before that rule (2026-12-02/03) derived its id
+	// with the group and is still accepted.
+	derived := func(r ReviewRun) string {
+		identity, _ := json.Marshal(r)
+		sum := sha256.Sum256(identity)
+		return "rrn-" + hex.EncodeToString(sum[:])[:16]
+	}
+	legacy := derived(unsealed)
+	unsealed.Group = ""
+	if run.RunID != derived(unsealed) && (run.Group == "" || run.RunID != legacy) {
 		return fmt.Errorf("the identity of the run is not derived from its content")
 	}
 	return nil
