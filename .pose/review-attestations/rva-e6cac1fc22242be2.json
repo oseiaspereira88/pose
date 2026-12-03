@@ -1,0 +1,310 @@
+{
+  "run": {
+    "run_id": "rrn-82755cae9b1ebd40",
+    "proof_id": "rrp-4ce6542b8f05a34eff0e4ed47c97f664cea0b924296b32d852875ff7617dbb32"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-e6cac1fc22242be2",
+  "bundle_id": "rvb-89dd700e5fb37775",
+  "bundle_digest": "sha256:89dd700e5fb377758a5d01b04bec907bcb521bd312761ab5462d699265614271",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-18d23e92c9f312e4",
+      "rationale": "Verified how TMPDIR, the witness ledger and provenance drive the guard. L1–L7 delimit the covered interleavings and reader versions. The focused run used a fake provider, so same-account session durability with a live provider remains unverified."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "group-r9-late-claim-consumes-retry",
+      "rationale": "The test passes for a preexisting claim. RunReviewDispatchContext still has a race between replan and the late claim."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "group-r9-repeat-resume-blocked",
+      "rationale": "The new precheck can break idempotent replay and change the pending outcome of delegate resume."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-review-capability-integration",
+      "rationale": "Checked group-name validation at delegate.go:196–200 and JSON usage and policy failures at cli/review_groups.go:14–36 and :103–111."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "The change uses existing adapter and bundle contracts. assess integrate reported three unrelated HTTP consumer gaps for existing endpoints."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "group-r9-no-completed-member-reason",
+      "rationale": "The new run omits why it starts fresh when previous members exist but none completed."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "group-r9-repeat-resume-blocked",
+      "rationale": "The new record field is optional and the new reader accepts historical grouped IDs. The group precheck still breaks the replay contract for an already recorded continuation."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "group-r9-own-round-retries-refused-session",
+      "rationale": "The ordinary-round path can relaunch a session whose refusal is already published."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-18d23e92c9f312e4",
+      "rationale": "D1 and D2 reuse the existing ReviewThread, provider resume command and sealed runtime path across member scopes. The engine appends the R4 context warning and hashes the transmitted bytes. D3 puts correlation into a read-only proposal. assess design observed all 12 scoped files and emitted no structural deltas."
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/help-lists-every-command-integration",
+      "rationale": "CLI help and the spec describe both entry points. The manual, scaffold and generic usage discrepancy is captured in the owned low-severity documentation follow-up."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "group-r9-late-claim-consumes-retry",
+      "rationale": "The execution refusal tells the operator to retry after release even when this ordering makes retry return the terminal failure."
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "group-r9-no-completed-member-reason",
+      "rationale": "The focused group cases exercise the R1 proposal and R4 brief. The no-completed-predecessor branch omits the R3 fallback reason."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-18d23e92c9f312e4",
+      "rationale": "Compared all 12 scoped paths and the spec with the cited revision. The code implements proposal and per-bundle continuation. The batch evidence and measurement work was withdrawn to the other spec."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-adapter-containment-integration",
+      "rationale": "Reviewed validated slugs, fixed claim filenames, exclusive creation, runtime path custody, witness checks, sealed checkout and provenance replay. The group section instructs the agent to use only the current bundle's evidence."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-18d23e92c9f312e4",
+      "rationale": "An explicit group name and the existing single-run dispatch are sufficient to reuse a reviewer session. A batch runner or shared attestation would add lifecycle and evidence coupling. A plain unlocked predecessor lookup cannot cover publication contention. The local claim/runtime design would cease to coordinate dispatch across machines or temporary roots."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" artifact-check --spec pose-review-groups-share-a-session --strict",
+      "rationale": "Strict exited 0. It reported 13 claims and 259 observed paths for the checkout's broader cs-c04232ef3395. The sealed 12-path subject was checked separately against 9d881ca0."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-18d23e92c9f312e4",
+      "rationale": "Read-only design assessment observed 12 scoped files and zero structural deltas."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess discover --no-persist --component pose-mcp",
+      "rationale": "Discovered pose-mcp without persistence."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "Read-only assessment evaluated 70 contracts and reported three preexisting unobserved HTTP consumers outside the scoped files."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess tech-debt --no-persist",
+      "rationale": "Command ran without persistence. The scan could not completely read two unrelated specs; reviewed the scoped diff directly for debt markers."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires a recorded review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires a recorded review."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" suggest review --path pose-mcp",
+      "rationale": "Selected the Go backend, security and documentation rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/spec-surface-reachability",
+      "rationale": "Strict check reported one target, 244 results and zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Answered from sealed build evidence as required by rule (n). An approval-form draft-check confirmed the reference."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Answered from sealed pose-mcp unit evidence as required by rule (n). An approval-form draft-check confirmed the reference."
+    }
+  ],
+  "evidence_refs": [
+    "delegated-run:rrn-82755cae9b1ebd40",
+    "group-r9-late-claim-consumes-retry",
+    "group-r9-no-completed-member-reason",
+    "group-r9-own-round-retries-refused-session",
+    "group-r9-repeat-resume-blocked",
+    "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+    "integration:pose-mcp/go/delegated-adapter-containment-integration",
+    "integration:pose-mcp/go/delegated-review-capability-integration",
+    "integration:pose-mcp/go/help-lists-every-command-integration",
+    "structure:design-18d23e92c9f312e4"
+  ],
+  "findings": [
+    {
+      "id": "group-r9-late-claim-consumes-retry",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:1015",
+      "action": "A group sibling can take the session claim after resume's execution replan at line 855, then clean up its runtime path while still publishing. Resume takes the freed path at line 882 and commits its one-time continuation at line 892. EEXIST at line 1015 then publishes a terminal failure at lines 1019–1020, so retry replays the failure. Acquire the session claim before reserving the continuation and cover this interleaving.",
+      "disposition": "open"
+    },
+    {
+      "id": "group-r9-repeat-resume-blocked",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_run_continuity.go:419",
+      "action": "The group claim precheck precedes the existing-result and pending-continuation lookup at lines 425–439. A duplicate while its own continuation holds the group claim gets a sibling-busy error instead of the pending result. If the continuation published another interruption and a sibling subsequently holds the same predecessor, repeating the original resume also loses its recorded result. Resolve existing and pending continuations before testing new-launch contention.",
+      "disposition": "open"
+    },
+    {
+      "id": "group-r9-no-completed-member-reason",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_groups.go:41",
+      "action": "If an earlier group member failed or was interrupted and no member has completed, selection returns neither a predecessor nor an unusable reason. review_rounds.go:709–713 then starts a fresh first round with no thread explaining the fallback, contrary to R3. Distinguish a group with previous runs but no completed predecessor from an unused group.",
+      "disposition": "open"
+    },
+    {
+      "id": "group-r9-own-round-retries-refused-session",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_rounds.go:726",
+      "action": "A group member can refuse the session it continued from A. After that failure is published, A's next round still selects A's previous run and checks failures only in A's new bundle, then can resume the refused session at lines 754–759. This sequential path is outside L7's concurrent exception. Preserve A's own-scope predecessor and check published refusals of that predecessor before reuse under D4.",
+      "disposition": "open"
+    },
+    {
+      "id": "group-r9-operator-docs",
+      "severity": "low",
+      "evidence": "file:POSE.md:252",
+      "action": "Document grouping and recovery in both shipped locales and show --group only in review usage.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The operating manual and shipped locale manuals omit the group commands, same-day reuse, fresh-session fallbacks and abandoned-claim recovery. Generic usage in delegate.go:452 advertises --group for adjudicate and smoke, which line 456 refuses.",
+      "review_by": "2026-12-31"
+    },
+    {
+      "id": "group-r9-limit-1",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_rounds.go:464",
+      "action": "L1 covers incomplete global records blocking group round planning because a missing witness or reservation cannot safely be attributed to a single scope.",
+      "disposition": "within-limit",
+      "rationale": "L1 covers incomplete global records blocking group round planning because a missing witness or reservation cannot safely be attributed to a single scope.",
+      "limit": "L1"
+    },
+    {
+      "id": "group-r9-limit-2",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:2678",
+      "action": "L2 covers dispatchers with different temporary roots taking different session claim files and runtime directories.",
+      "disposition": "within-limit",
+      "rationale": "L2 covers dispatchers with different temporary roots taking different session claim files and runtime directories.",
+      "limit": "L2"
+    },
+    {
+      "id": "group-r9-limit-3",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_rounds.go:1093",
+      "action": "L3 covers conservative classification of a failure without provenance as launched, which can force a fresh session after a prelaunch failure.",
+      "disposition": "within-limit",
+      "rationale": "L3 covers conservative classification of a failure without provenance as launched, which can force a fresh session after a prelaunch failure.",
+      "limit": "L3"
+    },
+    {
+      "id": "group-r9-limit-4",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_run_provenance.go:545",
+      "action": "L4 covers rollback readers that omit grouped brief bytes or reject older grouped run IDs. Grouped history requires a compatible reader or relocation.",
+      "disposition": "within-limit",
+      "rationale": "L4 covers rollback readers that omit grouped brief bytes or reject older grouped run IDs. Grouped history requires a compatible reader or relocation.",
+      "limit": "L4"
+    },
+    {
+      "id": "group-r9-limit-5",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:826",
+      "action": "L5 covers a successful ordinary round releasing its path before its record becomes visible. A later group member can continue the idle session and record the preceding head.",
+      "disposition": "within-limit",
+      "rationale": "L5 covers a successful ordinary round releasing its path before its record becomes visible. A later group member can continue the idle session and record the preceding head.",
+      "limit": "L5"
+    },
+    {
+      "id": "group-r9-limit-6",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:2680",
+      "action": "L6 covers a claim abandoned by a crashed process. Later members start fresh on EEXIST until the abandoned claim is removed.",
+      "disposition": "within-limit",
+      "rationale": "L6 covers a claim abandoned by a crashed process. Later members start fresh on EEXIST until the abandoned claim is removed.",
+      "limit": "L6"
+    },
+    {
+      "id": "group-r9-limit-7",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:1048",
+      "action": "L7 covers the concurrent own-scope later round and cross-scope group member: the own-scope round skips the group session claim, so a group member can retry a refusal before the own-scope record is published.",
+      "disposition": "within-limit",
+      "rationale": "L7 covers the concurrent own-scope later round and cross-scope group member: the own-scope round skips the group session claim, so a group member can retry a refusal before the own-scope record is published.",
+      "limit": "L7"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:89dd700e5fb377758a5d01b04bec907bcb521bd312761ab5462d699265614271",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-82755cae9b1ebd40",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-03T10:38:37Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-89dd700e5fb37775",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "qlRZ+dDIONIzrvZr3svRdJblBic3/yMD5IrUsBht3oMELI0DvEhXdHxzLRLcEmvyOPKFuP51Kf/o2qKaufsBDQ=="
+  },
+  "attested_at": "2026-12-03T10:38:37Z",
+  "path": ".pose/review-attestations/rva-e6cac1fc22242be2.json"
+}
