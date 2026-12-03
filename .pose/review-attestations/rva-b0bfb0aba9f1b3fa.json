@@ -1,0 +1,313 @@
+{
+  "run": {
+    "run_id": "rrn-8a80b50a1fafab0d",
+    "proof_id": "rrp-5f7c551e2cebb3e046bd7e702fdd00097b092f2ff5de28783c5a19fb8efc3e10"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-b0bfb0aba9f1b3fa",
+  "bundle_id": "rvb-fb3c365e8a09c99d",
+  "bundle_digest": "sha256:fb3c365e8a09c99defa08300ab1f9174c3187c50e97b64c063860949ad49dd00",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "claim-after-ledger-read",
+      "rationale": "Exclusive create only serializes current holders. The code assumes a pre-claim ledger read also observes holders that released before acquisition. Fake-agent reuse on distinct commits is verified; actual provider expiry was not observed live. L1–L6 are bounded as documented in findings."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "claim-after-ledger-read",
+      "rationale": "The release/read interleaving remains, with separate claim creation and publication failure cases."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "Reviewed additive CLI flags, versioned JSON and the optional group run field. The reader accepts grouped legacy IDs and the provenance verifier reconstructs the section. The scope's round behavior has a separate R3 defect."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "session-claim-fails-open",
+      "rationale": "Group and spec name validation and proposal JSON errors are exercised. Non-contention claim errors remain silent."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-continuity-integration",
+      "rationale": "Reviewed grouped planning through the existing dispatch, provider resume and run ledger. Focused fake-agent tests passed across separate checkout commits. Integration assessment reported three unrelated unobserved HTTP consumers."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "session-claim-fails-open",
+      "rationale": "Contention and cleanup failures are surfaced. Unexpected claim creation errors have no diagnostic."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-provenance-integration",
+      "rationale": "The group field is optional, old ungrouped records keep their IDs, and the new reader accepts early grouped IDs. Help and routing are additive, and the MCP surface has no new contract. Older engines have the rollback limits in L4."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "later-round-uses-group-head",
+      "rationale": "A populated group can override the member's own later-round thread. Group partitioning, naming, and refusal handling also have defects."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-74dcd35be78d7b9b",
+      "rationale": "D1 and D4 reuse ReviewThread and replay engine-owned brief text, which reuse reviewer context while preserving bundle attribution across commits. D10's reservation targets the gap left by runtime cleanup. The assessed structure reports no structural deltas. The implementation still places the decisive reads before that reservation."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "review-groups-manual-coverage",
+      "rationale": "CLI help exposes both entry points, while POSE.md and the shipped scaffold omit this workflow and claim recovery."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "session-claim-fails-open",
+      "rationale": "The run explains contention and fallback in normal cases but suppresses unexpected reservation errors, so operators cannot tell when the guard failed."
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "disconnected-traversal-chunk",
+      "rationale": "R1 is incomplete for oversized components and D10 names. R3 is incomplete under concurrency and for populated groups on later rounds. R4's engine-authored section and suppression on cold starts, later rounds and handoff were checked against tests and verifier code. R2 and R5 were withdrawn."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-subject-capabilities-integration",
+      "rationale": "The 11 sealed implementation files cover opt-in grouping, dispatch, provenance, help and tests. Bundle sealing, pooled validation and batch metrics stay outside this feature. The structural assessment matched the sealed patch and tree."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "session-claim-fails-open",
+      "rationale": "Slug validation, runtime confinement and bundle-scoped proof remain in place. An unexpected claim error silently bypasses session exclusion."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-74dcd35be78d7b9b",
+      "rationale": "D1 and D2 reuse existing per-bundle dispatch instead of adding a batch executor, a second ledger or shared attestations. A directory-only lock is smaller but ends before publication; a single claim with reads inside it suffices for the specified scope. Cross-root execution or provider sessions shared across runtime roots would invalidate the local claim assumption."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-groups-share-a-session --strict",
+      "rationale": "Exit 0. Live artifact attribution expanded to cs-708e812f7117 (228 observed paths); the sealed design assessment independently identified the 11-file patch."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-74dcd35be78d7b9b",
+      "rationale": "Engine reported observed status, all 11 files and zero structural deltas."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Completed without persisting."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "Ran assess integrate --no-persist, exit 0. Three unobserved HTTP consumers are outside the changed surface."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Exit 0. Scan incomplete for two unrelated spec sources; inspected the changed paths independently."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires a completed and recorded review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires a completed and recorded review."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected the Go backend, security and documentation rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/spec-surface-reachability",
+      "rationale": "Strict command exited 0 with one target and zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Answered from the sealed pose-mcp validation evidence. The bundle also seals unit, integration and e2e passes."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Answered from the sealed pose-mcp validation evidence. The bundle also seals unit, integration and e2e passes."
+    }
+  ],
+  "evidence_refs": [
+    "claim-after-ledger-read",
+    "delegated-run:rrn-8a80b50a1fafab0d",
+    "disconnected-traversal-chunk",
+    "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+    "integration:pose-mcp/go/delegated-run-continuity-integration",
+    "integration:pose-mcp/go/delegated-run-provenance-integration",
+    "integration:pose-mcp/go/review-subject-capabilities-integration",
+    "later-round-uses-group-head",
+    "review-groups-manual-coverage",
+    "session-claim-fails-open",
+    "structure:design-74dcd35be78d7b9b"
+  ],
+  "findings": [
+    {
+      "id": "claim-after-ledger-read",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:1034",
+      "action": "The dispatcher reads completion and failure state at lines 1017–1027 before acquiring the session claim. A previous member can finish cleanup, let the waiter read the old ledger, publish its refusal, and release the claim before line 1034. The waiter then acquires the claim and launches the refused continuation. L5 only covers stale lineage after success. Acquire the claim before a fresh ledger read and reject unreadable history.",
+      "disposition": "open"
+    },
+    {
+      "id": "session-claim-fails-open",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:2634",
+      "action": "Any claim creation error other than EEXIST is returned as an acquired claim with a no-op release, so temporary-file exhaustion, for example, silently launches a continuation without D10's publication guard. Distinguish contention from acquisition failure and record a bounded fresh-session or failure reason.",
+      "disposition": "open"
+    },
+    {
+      "id": "unpublished-refusal-releases-claim",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:1038",
+      "action": "The deferred release removes the claim even when finish cannot publish a provider refusal. A waiter admitted before the publication failure can acquire the claim after release. The dispatch reads at lines 1017–1027 ignore ledger loss for the unseen continuation, so a missing refusal can be retried. Keep the claim when publication is unconfirmed or otherwise fail closed on incomplete publication. L6 covers retaining a claim after a crash, not releasing an unconfirmed one.",
+      "disposition": "open"
+    },
+    {
+      "id": "later-round-uses-group-head",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:1015",
+      "action": "This guard runs on later rounds whenever the CLI found a completed group predecessor. The scope's own round may correctly plan to resume its own previous run, then be switched to cold at line 1019 because another scope is the group's latest member. Limit this head comparison to cross-scope continuations. The CLI test at delegate_review_group_test.go:128 uses an empty group and misses the populated-group path.",
+      "disposition": "open"
+    },
+    {
+      "id": "disconnected-traversal-chunk",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_groups.go:276",
+      "action": "The traversal is global, so the second chunk can still consist entirely of unrelated leaves. With seven distinct leaves a1–a7 each depending only on zz, the second group is [a6, a7] with zero links and singleton repair skips it. Build each bounded group by growing through its own links and handle stranded leaves individually.",
+      "disposition": "open"
+    },
+    {
+      "id": "group-digest-depends-on-order",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_groups.go:333",
+      "action": "D10 promises that the same members on the same day have the same group name. A seven-node star rooted at aa and a chain aa→cc→bb→dd→ee→ff→gg yield the same first six members with bb and cc swapped in traversal order. Hash sorted membership independently of command order.",
+      "disposition": "open"
+    },
+    {
+      "id": "review-groups-manual-coverage",
+      "severity": "low",
+      "evidence": "file:POSE.md:252",
+      "action": "The operating manual and scaffold omit review groups and --group from the command reference, and omit the reservation and fresh-session behavior from the delegation section. The CLI help lists the commands, but the documented workflow lacks the operating details needed to interpret same-day reuse and recover from a stale claim.",
+      "disposition": "open"
+    },
+    {
+      "id": "global-ledger-loss-limit",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_rounds.go:464",
+      "action": "L1 covers global record or witness loss blocking round planning even when the selected predecessor is outside the member's scope. The ledger cannot safely attribute every loss to one scope.",
+      "disposition": "within-limit",
+      "rationale": "L1 covers global record or witness loss blocking round planning even when the selected predecessor is outside the member's scope. The ledger cannot safely attribute every loss to one scope.",
+      "limit": "L1"
+    },
+    {
+      "id": "shared-temp-root-limit",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:2404",
+      "action": "L2 covers dispatchers configured with different temporary roots. Both runtime directories and session claim files use the process's temporary root, so cross-root coordination is outside the contract.",
+      "disposition": "within-limit",
+      "rationale": "L2 covers dispatchers configured with different temporary roots. Both runtime directories and session claim files use the process's temporary root, so cross-root coordination is outside the contract.",
+      "limit": "L2"
+    },
+    {
+      "id": "launch-classification-limit",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_rounds.go:1094",
+      "action": "L3 covers conservatively treating an unprovenanced failure as launched and possibly starting cold after a prelaunch failure. That avoids retrying a session on insufficient launch evidence.",
+      "disposition": "within-limit",
+      "rationale": "L3 covers conservatively treating an unprovenanced failure as launched and possibly starting cold after a prelaunch failure. That avoids retrying a session on insufficient launch evidence.",
+      "limit": "L3"
+    },
+    {
+      "id": "legacy-reader-limit",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_run_provenance.go:545",
+      "action": "L4 covers rollback to engines that cannot reproduce the group section for wire verification or read legacy group-derived run IDs. Grouped records require a compatible reader or relocation on rollback.",
+      "disposition": "within-limit",
+      "rationale": "L4 covers rollback to engines that cannot reproduce the group section for wire verification or read legacy group-derived run IDs. Grouped records require a compatible reader or relocation on rollback.",
+      "limit": "L4"
+    },
+    {
+      "id": "successful-lineage-gap-limit",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:826",
+      "action": "L5 covers only stale lineage when the earlier member succeeded and its provider execution already ended, so reusing the idle session does not overlap execution. A provider refusal is tracked separately.",
+      "disposition": "within-limit",
+      "rationale": "L5 covers only stale lineage when the earlier member succeeded and its provider execution already ended, so reusing the idle session does not overlap execution. A provider refusal is tracked separately.",
+      "limit": "L5"
+    },
+    {
+      "id": "abandoned-session-claim-limit",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:2632",
+      "action": "L6 covers an exclusive claim left after a crash. EEXIST sends subsequent members to fresh sessions until the abandoned file is removed.",
+      "disposition": "within-limit",
+      "rationale": "L6 covers an exclusive claim left after a crash. EEXIST sends subsequent members to fresh sessions until the abandoned file is removed.",
+      "limit": "L6"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:fb3c365e8a09c99defa08300ab1f9174c3187c50e97b64c063860949ad49dd00",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-8a80b50a1fafab0d",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-03T08:15:15Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-fb3c365e8a09c99d",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "9tK2TCgYE37kAn3WgpbntSe18mFjDDJJfkC0C56x9HmWyYZejpCvMsaDgdSJ4PyGVtdb+Q0fcKtzICGf3gL9CA=="
+  },
+  "attested_at": "2026-12-03T08:15:15Z",
+  "path": ".pose/review-attestations/rva-b0bfb0aba9f1b3fa.json"
+}
