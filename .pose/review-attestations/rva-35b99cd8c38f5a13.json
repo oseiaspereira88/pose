@@ -1,0 +1,263 @@
+{
+  "run": {
+    "run_id": "rrn-5a10c6d72899fed1",
+    "proof_id": "rrp-7bc19b46afffa0dd9202149f5a27119f0055c30a8f7df1005deec2e4f1cdefbf"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-35b99cd8c38f5a13",
+  "bundle_id": "rvb-648661d8f6bf20fe",
+  "bundle_digest": "sha256:648661d8f6bf20fed6c13d43beb2c3fc769eaa38e106fd3cd15f30e87a01e88f",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "group-r2-evidence-materialization",
+      "rationale": "Distinct checkout heads and shared sealed build evidence are observable. Shared evidence being usable inside each checkout is unresolved. The fixture supplies the state that production still needs to produce."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "group-r2-mixed-round-race"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "group-r2-json-usage"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "group-r2-empty-error-success"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "group-r2-evidence-materialization"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "group-r2-refusal-classification"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "I compared the existing CLI, MCP tool dispatch and run serialization. Group selection is opt-in, the stored group field is omitted when empty and the existing MCP tool shapes are preserved."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "group-r2-command-with-bad-artifacts"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-4f8b20b8bd0b6dd2",
+      "rationale": "I traced D1 and D2 through the session reader, runtime path and brief reconstruction. Reusing the provider session retains the prior reading, while each bundle keeps its own brief and proof inputs. The assessment observed all ten subject files and reported no mappable structural deltas."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "group-r2-evidence-materialization",
+      "rationale": "The group help describes separate checkouts and assumes every member can use one validation and index generation. The production batch records contradict that prerequisite."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "group-r2-empty-error-success"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "group-r2-evidence-materialization"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-4f8b20b8bd0b6dd2",
+      "rationale": "I matched the ten attributed files to the spec and inspected the CLI and core changes. They cover opt-in grouping and per-bundle dispatch and leave the withdrawn measurement to the batch spec."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "group-r2-unwitnessed-predecessor"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-4f8b20b8bd0b6dd2",
+      "rationale": "I compared reusing the existing review thread with a separate batch runner. A group tag and per-member commands are sufficient, preserve individual bundles, and avoid introducing a scheduler. The choice depends on providers supporting same-session resume and all dispatch paths enforcing exclusive ownership."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-groups-share-a-session --strict",
+      "rationale": "The dispatching engine exited 0 with warnings."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-4f8b20b8bd0b6dd2",
+      "rationale": "Observed all ten attributed files and no structural deltas."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Observed the Go component with persistence disabled."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-review-capability-integration",
+      "rationale": "The assessment examined 70 contracts. Its three unobserved HTTP consumers were outside this change. The sealed integration exercises the delegated-review capability."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "The command exited 0. It reported an incomplete repository-wide scan due to two unrelated unreadable spec records."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires a completed review and its recorded conclusion."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires a completed review and its recorded conclusion."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected Go backend, security and documentation rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/spec-surface-integration",
+      "rationale": "The dispatching engine reported one target, 244 results and zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Answered by sealed validation evidence."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Answered by sealed pose-mcp validation evidence."
+    }
+  ],
+  "evidence_refs": [
+    "delegated-run:rrn-5a10c6d72899fed1",
+    "group-r2-command-with-bad-artifacts",
+    "group-r2-empty-error-success",
+    "group-r2-evidence-materialization",
+    "group-r2-json-usage",
+    "group-r2-mixed-round-race",
+    "group-r2-refusal-classification",
+    "group-r2-unwitnessed-predecessor",
+    "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+    "structure:design-4f8b20b8bd0b6dd2"
+  ],
+  "findings": [
+    {
+      "id": "group-r2-evidence-materialization",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/delegate_review_group_test.go:58",
+      "action": "R2 still lacks a working production path for a shared validation and index generation with separate checkout commits. The test injects change sets and rewrites GitHead before sealing. Two real batch runs with distinct checkout commits and shared sealed build evidence failed because the child checkout could not attribute any passing validation to its scope. Reconcile the checkout and evidence policy and exercise production sealing and child preflight.",
+      "disposition": "open"
+    },
+    {
+      "id": "group-r2-mixed-round-race",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:984",
+      "action": "A group member and a later round of the predecessor's scope can plan the same provider session. If the group member takes the runtime path first, the later round falls back to its own path and still runs the resume command for that session. Coordinate session ownership across both paths before dispatch.",
+      "disposition": "open"
+    },
+    {
+      "id": "group-r2-refusal-classification",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_rounds.go:1036",
+      "action": "Any failed run with a continued thread is classified as a provider refusal. The failure at review_dispatch.go:982 occurs before the provider starts and still records that thread. If the predecessor remains the last completed run, this suppresses reuse of a viable session. Distinguish prelaunch failures from failed provider continuations.",
+      "disposition": "open"
+    },
+    {
+      "id": "group-r2-unwitnessed-predecessor",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_groups.go:29",
+      "action": "Selection discards ledger losses and uses all parsed records, including ones whose run witness or attempt reservation failed verification. A matching transcript hash alone cannot establish session lineage. Validate the selected record and reservation before reuse, and open a fresh session with the scoped reason if verification fails.",
+      "disposition": "open"
+    },
+    {
+      "id": "group-r2-command-with-bad-artifacts",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_groups.go:51",
+      "action": "A spec with malformed artifact declarations still participates in grouping and receives a runnable command. The CLI fixture returned that command alongside the parse error. Exclude that spec before computing correlations and commands.",
+      "disposition": "open"
+    },
+    {
+      "id": "group-r2-empty-error-success",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_groups.go:66",
+      "action": "If an invalid slug is the only in-progress spec, text mode exits 0 and says there is nothing to group. The same fixture returns exit 1 with the problem in JSON. Report the problems before the empty-result return and preserve the failure exit code.",
+      "disposition": "open"
+    },
+    {
+      "id": "group-r2-json-usage",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_groups.go:21",
+      "action": "An invalid option with --json produces only a text usage error, contrary to D5. The disposable CLI probe returned exit 2 with empty stdout. Return the versioned JSON error document for machine-mode argument failures.",
+      "disposition": "open"
+    },
+    {
+      "id": "group-r2-same-minute-collision",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_groups.go:51",
+      "action": "Different proposals in one UTC minute reuse names by ordinal. If membership changes in that minute, running the new proposal can resume an unrelated batch's session. Bind generated names to the proposal's membership or give each proposal its own namespace.",
+      "disposition": "open"
+    },
+    {
+      "id": "group-r2-fresh-preview-argv",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/delegate.go:619",
+      "action": "Dry-run expands a session placeholder for fresh commands to a literal marker, while execution expands it to an empty string. Use the session marker only when the plan actually resumes a session.",
+      "disposition": "open"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:648661d8f6bf20fed6c13d43beb2c3fc769eaa38e106fd3cd15f30e87a01e88f",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-5a10c6d72899fed1",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-03T04:16:35Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-648661d8f6bf20fe",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "VFEFBlGR0CrT2+NjipfQO+xX3oARj3QsTtJ+Bn1ORXtDOjIltIF4vm1UAVMpr8GadZ0Aduiad34kLrQ4LIM5Cw=="
+  },
+  "attested_at": "2026-12-03T04:16:35Z",
+  "path": ".pose/review-attestations/rva-35b99cd8c38f5a13.json"
+}
