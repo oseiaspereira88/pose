@@ -55,7 +55,7 @@ func TestProposeReviewGroupsByCorrelation(t *testing.T) {
 		{Spec: "a", Path: "common.go"}, {Spec: "c", Path: "common.go"}, {Spec: "e", Path: "common.go"}, {Spec: "d", Path: "common.go"},
 		{Spec: "f", Path: "x.go"},
 	}
-	got := ProposeReviewGroups(specs, claims)
+	got := ProposeReviewGroups(specs, claims, "group")
 	members := []string{}
 	for _, g := range got {
 		members = append(members, strings.Join(g.Members, "+"))
@@ -67,5 +67,44 @@ func TestProposeReviewGroupsByCorrelation(t *testing.T) {
 	}
 	if !strings.Contains(strings.Join(got[1].Links, ";"), "c depends on d") || !strings.Contains(strings.Join(got[0].Links, ";"), "share 2 of 2") {
 		t.Fatalf("links: %+v", got)
+	}
+}
+
+// Review round 1: with a handful of open specs, a path more than a third of
+// them declare links nothing (group-small-batch-cutoff); each proposal carries
+// the command of each member (group-json-commands).
+func TestProposeReviewGroupsSmallBatchAndCommands(t *testing.T) {
+	specs := []Spec{{Slug: "a", Status: "in-progress"}, {Slug: "b", Status: "in-progress"}, {Slug: "c", Status: "in-progress"}}
+	claims := []ArtifactClaim{{Spec: "a", Path: "shared.go"}, {Spec: "b", Path: "shared.go"}, {Spec: "a", Path: "a.go"}, {Spec: "b", Path: "b.go"}}
+	got := ProposeReviewGroups(specs, claims, "review-20261202")
+	for _, g := range got {
+		for _, l := range g.Links {
+			if strings.Contains(l, "share") {
+				t.Fatalf("a path two of three specs declare linked them: %+v", got)
+			}
+		}
+		if len(g.Commands) != len(g.Members) || !strings.HasPrefix(g.Name, "review-20261202-") || !strings.Contains(g.Commands[0], "--group "+g.Name) {
+			t.Fatalf("proposal without its commands or name: %+v", g)
+		}
+	}
+}
+
+// Review round 1: a handoff of a group member that continued the session
+// opens a new session (group-handoff); the brief section exists only for a
+// first round that continues the group's session (group-note-authority).
+func TestReviewGroupHandoffAndSection(t *testing.T) {
+	prior := ReviewRun{RunID: "rrn-b", Group: "g1", Round: 1, Thread: &ReviewThread{Round: 1, Mode: ReviewThreadContinued, From: "rrn-a"}}
+	plan := DispatchPlan{Adapter: "other", Brief: ReviewBrief{Text: "brief"}}
+	continuationRound(&plan, prior, true)
+	if plan.thread == nil || plan.thread.Mode != ReviewThreadNew || plan.groupSection != "" || plan.Brief.Text != "brief" {
+		t.Fatalf("a handoff kept the group session: %+v %q", plan.thread, plan.Brief.Text)
+	}
+	resumed := DispatchPlan{Adapter: "sol", Brief: ReviewBrief{Text: "brief"}}
+	continuationRound(&resumed, prior, false)
+	if !resumed.thread.continued() || !strings.HasSuffix(resumed.Brief.Text, reviewGroupSection("g1", prior.Thread, 1)) {
+		t.Fatalf("a resumed member lost its group section: %q", resumed.Brief.Text)
+	}
+	if reviewGroupSection("g1", &ReviewThread{Mode: ReviewThreadNew}, 1) != "" || reviewGroupSection("g1", prior.Thread, 2) != "" || reviewGroupSection("", prior.Thread, 1) != "" {
+		t.Fatal("a section was written for a cold start, a later round or no group")
 	}
 }

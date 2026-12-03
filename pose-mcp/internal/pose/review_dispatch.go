@@ -494,8 +494,10 @@ type DispatchPlan struct {
 	round  int
 	thread *ReviewThread
 	// group is the review group the run joins and the previous member's run
-	// whose session a first round continues.
-	group *ReviewGroupMember
+	// whose session a first round continues; groupSection is what the brief
+	// says about that continuation.
+	group        *ReviewGroupMember
+	groupSection string
 	// extraChannels are outputs the interruption classifier reads beside the
 	// transcript and the output, each on its own: a task's stderr.
 	extraChannels  []string
@@ -1575,6 +1577,13 @@ func (s Store) checkDispatchOrigin(plan DispatchPlan) error {
 		generated, ok := strings.CutSuffix(text, plan.handoffSection)
 		if !ok || plan.handoffSection == "" {
 			return fmt.Errorf("dispatch input conflict: handoff section changed")
+		}
+		text = generated
+	}
+	if plan.groupSection != "" {
+		generated, ok := strings.CutSuffix(text, plan.groupSection)
+		if !ok {
+			return fmt.Errorf("dispatch input conflict: review group section changed")
 		}
 		text = generated
 	}

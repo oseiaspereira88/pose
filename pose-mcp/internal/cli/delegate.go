@@ -194,6 +194,9 @@ func parseDelegateFlags(args []string, extra ...string) (delegateFlags, string) 
 			case "--note-file":
 				f.noteFile = value
 			case "--group":
+				if err := posemodel.ValidateReviewGroupName(value); err != nil {
+					return f, tr("--group takes a slug: lowercase letters, digits, '.', '_' and '-' (64 at most)", "--group recebe um slug: letras minúsculas, dígitos, '.', '_' e '-' (no máximo 64)")
+				}
 				f.group = value
 			}
 		}
@@ -568,9 +571,6 @@ func cmdDelegatePurpose(root, purpose string, args []string, stdout, stderr io.W
 		member, groupErr := store.ReviewGroupMemberOf(f.group)
 		if groupErr != nil {
 			return delegateFail(stdout, stderr, f.jsonOut, purpose, 1, groupErr)
-		}
-		if member.Prior != nil {
-			notes = posemodel.ReviewGroupNote(f.group, *member.Prior) + notes
 		}
 		plan, err = store.PlanReviewDispatchInGroup(ref, kind, notes, agent, member, f.reason)
 	} else if f.group != "" {

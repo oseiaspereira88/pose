@@ -793,8 +793,22 @@ func continuationRound(plan *DispatchPlan, prior ReviewRun, handoff bool) {
 	if prior.Group != "" {
 		plan.group = &ReviewGroupMember{Group: prior.Group}
 	}
-	if handoff && prior.Round >= 2 {
-		plan.thread = &ReviewThread{Round: prior.Round, Mode: ReviewThreadNew, From: prior.RunID, Reason: "the run was handed off to agent " + plan.Adapter}
+	// A handoff is another agent: it cannot continue the session of the
+	// thread, a round's or a review group's (spec
+	// pose-review-groups-share-a-session, review round 1, group-handoff).
+	if handoff && (prior.Round >= 2 || prior.Thread.continued()) {
+		round := prior.Round
+		if round < 1 {
+			round = 1
+		}
+		plan.thread = &ReviewThread{Round: round, Mode: ReviewThreadNew, From: prior.RunID, Reason: "the run was handed off to agent " + plan.Adapter}
+	}
+	// A resumed group member is sent the group section it was sent first.
+	if !handoff {
+		if section := reviewGroupSection(prior.Group, plan.thread, prior.Round); section != "" {
+			plan.groupSection = section
+			plan.Brief.Text += section
+		}
 	}
 }
 
@@ -999,9 +1013,38 @@ func (s Store) planGroupThread(plan *DispatchPlan) error {
 	}
 	session := ""
 	heldPath := previousRoundCheckoutHeld(prior)
+	runs, _, err := s.reviewRunRecords()
+	if err != nil {
+		return err
+	}
+	// A session the provider already refused, for this bundle or for another
+	// member continuing the same run, is not retried (review round 1,
+	// group-expired-session); a member of the group still running holds the
+	// session (group-concurrent-resume).
+	var refused *ReviewRun
+	if failed := FailedContinuation(runs, plan.Bundle.BundleID); failed != nil {
+		refused = failed
+	}
+	live := ""
+	for i := range runs {
+		r := runs[i]
+		if r.Group != plan.group.Group {
+			continue
+		}
+		if r.Status == ReviewRunFailed && r.Thread.continued() && r.Thread.From == prior.RunID && refused == nil {
+			refused = &runs[i]
+		}
+		if r.EndedAt == "" && r.RunID != prior.RunID {
+			live = r.RunID
+		}
+	}
 	switch {
 	case policy.Routing.RoundsMode() == ReviewRoundsColdSession:
 		thread.Reason += ": routing.rounds is cold-session"
+	case live != "":
+		thread.Reason += ": run " + live + " of the group has not ended and holds its session"
+	case refused != nil:
+		thread.Reason += ": " + FailedContinuationReason(refused)
 	case prior.Status != ReviewRunCompleted:
 		thread.Reason += ": the previous member's run " + prior.RunID + " did not complete"
 	case prior.BundleID == plan.Bundle.BundleID:
@@ -1023,5 +1066,20 @@ func (s Store) planGroupThread(plan *DispatchPlan) error {
 		thread.Mode, session = ReviewThreadContinued, value
 	}
 	plan.thread, plan.session = thread, session
+	if section := reviewGroupSection(plan.group.Group, thread, round); section != "" {
+		plan.groupSection = section
+		plan.Brief.Text += section
+	}
 	return nil
+}
+
+// reviewGroupSection is the part of the brief the engine adds to a group
+// member's first round that continues the group's session, derived from the
+// run's recorded group, thread and round only, so a verifier renders the same
+// bytes (review round 1, group-note-authority).
+func reviewGroupSection(group string, thread *ReviewThread, round int) string {
+	if group == "" || !thread.continued() || round >= 2 {
+		return ""
+	}
+	return fmt.Sprintf("\n## Review group\n\nThis run continues, in review group %s, the session of run %s, which reviewed another bundle. This bundle has its own scope, and its checkout, at the same path, may be at another commit: read again from the current checkout anything you cite. Judge this bundle only on its own subject, evidence and requirements: nothing concluded for the earlier scope counts as evidence here, and a finding that applies to both is reported here again with this bundle's evidence.\n", group, thread.From)
 }

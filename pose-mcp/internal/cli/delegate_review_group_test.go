@@ -72,7 +72,11 @@ func groupRun(t *testing.T, root, scope, group string) posemodel.ReviewRun {
 // its own scope's thread.
 func TestReviewGroupMembersContinueOneSession(t *testing.T) {
 	root := groupInstance(t)
-	writeDelegation(t, root, delegationPolicy(roundsAgent("rounder", "other", false)))
+	agent := strings.Replace(roundsAgent("rounder", "other", false), `in=$(cat); echo \"session: rounds-sess-01\";`, `in=$(cat); echo \"session: rounds-sess-01\"; printf '%s' \"$in\" | grep -q '## Review group' \u0026\u0026 echo GROUP-SECTION;`, -1)
+	if !strings.Contains(agent, "GROUP-SECTION") {
+		t.Fatal("the group agent was not built")
+	}
+	writeDelegation(t, root, delegationPolicy(agent))
 
 	first := groupRun(t, root, "spec:alpha", "g1")
 	if first.Group != "g1" || first.Thread != nil || strings.Contains(first.Output, "RESUMED-") {
@@ -82,8 +86,10 @@ func TestReviewGroupMembersContinueOneSession(t *testing.T) {
 	if second.Group != "g1" || second.Round != 1 || second.Thread == nil || second.Thread.Mode != posemodel.ReviewThreadContinued || second.Thread.From != first.RunID || !strings.Contains(second.Output, "RESUMED-") {
 		t.Fatalf("the second member did not continue the session: group=%q round=%d thread=%+v output=%q", second.Group, second.Round, second.Thread, second.Output)
 	}
-	if !strings.Contains(second.BriefNotes, "Review group g1") || !strings.Contains(second.BriefNotes, first.BundleID) {
-		t.Fatalf("the second member was not told it continues a group: %q", second.BriefNotes)
+	// The group section is engine-authored brief text, not an implementer
+	// note (review round 1, group-note-authority): the agent read it on stdin.
+	if strings.Contains(second.BriefNotes, "Review group") || !strings.Contains(second.Output, "GROUP-SECTION") || strings.Contains(first.Output, "GROUP-SECTION") {
+		t.Fatalf("the group section: notes=%q first=%q second=%q", second.BriefNotes, first.Output, second.Output)
 	}
 	if code, out := runPose(t, root, "review", "verify", "spec:beta"); !strings.Contains(out, "continued session from "+first.RunID) {
 		t.Fatalf("verify does not show the group lineage: %d %s", code, out)
@@ -101,9 +107,12 @@ func TestReviewGroupMembersContinueOneSession(t *testing.T) {
 	if third.Round != 2 || third.Thread == nil || third.Thread.From != second.RunID {
 		t.Fatalf("a later round of a member did not follow its own scope's thread: round=%d thread=%+v", third.Round, third.Thread)
 	}
-	// A group name that is not a slug is refused before anything runs.
-	if code, out, _ := runPoseSplit(t, root, "delegate", "review", "spec:alpha", "--agent", "rounder", "--group", "Not A Slug", "--json"); code == 0 || !strings.Contains(out, "not a slug") {
-		t.Fatalf("a bad group name ran: %d %s", code, out)
+	// A group name that is not a slug, or an empty one, is refused before
+	// anything runs (review round 1, group-empty-name).
+	for _, name := range []string{"Not A Slug", ""} {
+		if code, out, errOut := runPoseSplit(t, root, "delegate", "review", "spec:alpha", "--agent", "rounder", "--group="+name, "--json"); code == 0 || !strings.Contains(out+errOut, "--group takes a slug") {
+			t.Fatalf("group %q ran: %d %s %s", name, code, out, errOut)
+		}
 	}
 }
 
@@ -112,11 +121,11 @@ func TestReviewGroupMembersContinueOneSession(t *testing.T) {
 func TestReviewGroupsProposesTheCommands(t *testing.T) {
 	root := groupInstance(t)
 	code, out := runPose(t, root, "review", "groups")
-	if code != 0 || !strings.Contains(out, "pose delegate review spec:alpha --group group-") || !strings.Contains(out, "pose delegate review spec:beta --group group-") {
+	if code != 0 || !strings.Contains(out, "pose delegate review spec:alpha --group review-") || !strings.Contains(out, "pose delegate review spec:beta --group review-") {
 		t.Fatalf("groups: %d %s", code, out)
 	}
 	code, out = runPose(t, root, "review", "groups", "--json")
-	if code != 0 || !strings.Contains(out, `"schema": "pose.review.groups/v1"`) {
+	if code != 0 || !strings.Contains(out, `"schema": "pose.review.groups/v1"`) || !strings.Contains(out, `"commands"`) {
 		t.Fatalf("groups --json: %d %s", code, out)
 	}
 }

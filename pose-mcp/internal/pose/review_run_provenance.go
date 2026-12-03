@@ -541,6 +541,9 @@ func (s Store) verifyRunProof(proof ReviewRunProof, run ReviewRun, now time.Time
 		}
 		brief.Text += section
 	}
+	if e == nil && run.HandsOffFrom == "" {
+		brief.Text += reviewGroupSection(run.Group, run.Thread, run.Round)
+	}
 	if e != nil || brief.Digest != run.BriefDigest || p.PlannedWireDigest != digestBytes([]byte(brief.Text)) || p.TemplateVersion != brief.TemplateVersion || p.NotesDigest != digestBytes([]byte(run.BriefNotes)) {
 		return fail("brief/template/notes/transmitted bytes differ")
 	}

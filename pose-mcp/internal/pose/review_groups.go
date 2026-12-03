@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"sort"
 	"strings"
+	"time"
 )
 
 // ValidateReviewGroupName refuses a review group name that is not a slug.
@@ -22,12 +23,12 @@ func (s Store) ReviewGroupMemberOf(group string) (*ReviewGroupMember, error) {
 	if !reviewGroupNameRE.MatchString(group) {
 		return nil, fmt.Errorf("pose: review group name %q is not a slug", group)
 	}
-	runs, lost, err := s.ReadReviewRuns("")
+	// The records are read without verifying every run's transcript: only
+	// the chosen predecessor's is checked, so an unrelated damaged run never
+	// blocks a group (review round 1, group-global-transcripts).
+	runs, _, err := s.reviewRunRecords()
 	if err != nil {
 		return nil, err
-	}
-	if len(lost) > 0 {
-		return nil, fmt.Errorf("pose: review history incomplete: %v", lost)
 	}
 	members := []ReviewRun{}
 	for _, run := range runs {
@@ -39,30 +40,35 @@ func (s Store) ReviewGroupMemberOf(group string) (*ReviewGroupMember, error) {
 	if len(members) == 0 {
 		return member, nil
 	}
+	// Ordered by the instant each run ended, not by its spelling: RFC 3339
+	// with and without a fraction do not sort as text (review round 1,
+	// group-latest-order).
+	ended := func(r ReviewRun) time.Time {
+		at, _ := time.Parse(time.RFC3339Nano, r.EndedAt)
+		return at
+	}
 	sort.SliceStable(members, func(i, j int) bool {
-		if members[i].EndedAt != members[j].EndedAt {
-			return members[i].EndedAt < members[j].EndedAt
+		if a, b := ended(members[i]), ended(members[j]); !a.Equal(b) {
+			return a.Before(b)
 		}
 		return members[i].RunID < members[j].RunID
 	})
 	last := members[len(members)-1]
+	if why := s.checkReviewRunTranscript(last); why != "" {
+		return nil, fmt.Errorf("pose: the group's last run %s cannot be continued: %s", last.RunID, why)
+	}
 	member.Prior = &last
 	return member, nil
 }
 
-// ReviewGroupNote is what the brief of a group member says before the
-// implementer's notes: the session already reviewed another bundle, and this
-// one is judged on its own subject and evidence.
-func ReviewGroupNote(group string, prior ReviewRun) string {
-	return fmt.Sprintf("Review group %s: earlier in this session you reviewed %s (bundle %s, run %s, checkout at commit %s). This is another bundle with its own scope, and its checkout, at the same path, may be at another commit: read again from the current checkout anything you cite. Judge it only on its own subject, evidence and requirements: nothing concluded for the earlier scope counts as evidence here, and a finding that applies to both is reported here again with this bundle's evidence.\n\n", group, prior.Scope, prior.BundleID, prior.RunID, prior.SealedCommit)
-}
-
 // ReviewGroupProposal is one proposed group of in-progress specs reviewed in
-// one agent session, with the links that put each member in it.
+// one agent session, with the links that put each member in it and the
+// command that runs each member, in order.
 type ReviewGroupProposal struct {
-	Name    string   `json:"name"`
-	Members []string `json:"members"`
-	Links   []string `json:"links"`
+	Name     string   `json:"name"`
+	Members  []string `json:"members"`
+	Links    []string `json:"links"`
+	Commands []string `json:"commands"`
 }
 
 // ReviewGroupMaxMembers bounds a proposed group, so one session's context
@@ -75,7 +81,7 @@ const ReviewGroupMaxMembers = 6
 // of the specs declare). Components larger than ReviewGroupMaxMembers are
 // split in slug order; every spec is in exactly one group (spec
 // pose-review-groups-share-a-session R1).
-func ProposeReviewGroups(specs []Spec, claims []ArtifactClaim) []ReviewGroupProposal {
+func ProposeReviewGroups(specs []Spec, claims []ArtifactClaim, prefix string) []ReviewGroupProposal {
 	slugs := []string{}
 	open := map[string]bool{}
 	for _, sp := range specs {
@@ -104,10 +110,9 @@ func ProposeReviewGroups(specs []Spec, claims []ArtifactClaim) []ReviewGroupProp
 			}
 		}
 	}
-	common := len(slugs) / 3
-	if common < 2 {
-		common = 2
-	}
+	// A path more than a third of the open specs declare links nothing
+	// (D3), whatever their number (review round 1, group-small-batch-cutoff).
+	isCommon := func(p string) bool { return frequency[p]*3 > len(slugs) }
 	parent := map[string]string{}
 	for _, s := range slugs {
 		parent[s] = s
@@ -145,7 +150,7 @@ func ProposeReviewGroups(specs []Spec, claims []ArtifactClaim) []ReviewGroupProp
 			shared, union := 0, 0
 			seen := map[string]bool{}
 			for p := range declared[a] {
-				if frequency[p] > common {
+				if isCommon(p) {
 					continue
 				}
 				seen[p] = true
@@ -155,7 +160,7 @@ func ProposeReviewGroups(specs []Spec, claims []ArtifactClaim) []ReviewGroupProp
 				}
 			}
 			for p := range declared[b] {
-				if frequency[p] <= common && !seen[p] {
+				if !isCommon(p) && !seen[p] {
 					union++
 				}
 			}
@@ -219,7 +224,7 @@ func ProposeReviewGroups(specs []Spec, claims []ArtifactClaim) []ReviewGroupProp
 				end = len(members)
 			}
 			chunk := members[start:end]
-			proposal := ReviewGroupProposal{Name: fmt.Sprintf("group-%d", len(out)+1), Members: append([]string(nil), chunk...), Links: []string{}}
+			proposal := ReviewGroupProposal{Name: fmt.Sprintf("%s-%d", prefix, len(out)+1), Members: append([]string(nil), chunk...), Links: []string{}}
 			why := map[string]bool{}
 			for _, m := range chunk {
 				for _, l := range links[m] {
@@ -259,8 +264,12 @@ func ProposeReviewGroups(specs []Spec, claims []ArtifactClaim) []ReviewGroupProp
 		}
 	}
 	for _, g := range out {
+		g.Commands = nil
 		if len(g.Members) > 0 {
-			g.Name = fmt.Sprintf("group-%d", len(merged)+1)
+			g.Name = fmt.Sprintf("%s-%d", prefix, len(merged)+1)
+			for _, m := range g.Members {
+				g.Commands = append(g.Commands, "pose delegate review spec:"+m+" --group "+g.Name)
+			}
 			merged = append(merged, g)
 		}
 	}
