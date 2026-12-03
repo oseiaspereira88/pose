@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"sort"
 	"strings"
-	"time"
 )
 
 // ValidateReviewGroupName refuses a review group name that is not a slug.
@@ -16,75 +15,9 @@ func ValidateReviewGroupName(group string) error {
 	return nil
 }
 
-// ReviewGroupMemberOf returns the place of the next bundle of a review group:
-// the group's last completed review run, whose session the next member's
-// first round continues, or no prior for the group's first member (spec
-// pose-review-groups-share-a-session R3).
-func (s Store) ReviewGroupMemberOf(group string) (*ReviewGroupMember, error) {
-	if !reviewGroupNameRE.MatchString(group) {
-		return nil, fmt.Errorf("pose: review group name %q is not a slug", group)
-	}
-	// The records are read without verifying every run's transcript: only
-	// the chosen predecessor's is checked, so an unrelated damaged run never
-	// blocks a group (review round 1, group-global-transcripts).
-	runs, _, err := s.reviewRunRecords()
-	if err != nil {
-		return nil, err
-	}
-	members := []ReviewRun{}
-	earlier := 0
-	for _, run := range runs {
-		if run.Group != group || run.Kind != ReviewBriefKindReview {
-			continue
-		}
-		earlier++
-		if run.Status == ReviewRunCompleted && run.SupersededBy == "" {
-			members = append(members, run)
-		}
-	}
-	member := &ReviewGroupMember{Group: group}
-	if len(members) == 0 {
-		if earlier > 0 {
-			// The group has runs but none completed: the member starts a new
-			// session and says why (review round 10).
-			member.Unusable = fmt.Sprintf("none of the group's %d earlier runs completed", earlier)
-		}
-		return member, nil
-	}
-	// Ordered by the instant each run ended, not by its spelling: RFC 3339
-	// with and without a fraction do not sort as text (review round 1,
-	// group-latest-order).
-	ended := func(r ReviewRun) time.Time {
-		at, _ := time.Parse(time.RFC3339Nano, r.EndedAt)
-		return at
-	}
-	sort.SliceStable(members, func(i, j int) bool {
-		if a, b := ended(members[i]), ended(members[j]); !a.Equal(b) {
-			return a.Before(b)
-		}
-		return members[i].RunID < members[j].RunID
-	})
-	last := members[len(members)-1]
-	// The record must stand (its witness and attempt reservation verify)
-	// before its session is reused (review round 3,
-	// group-r2-unwitnessed-predecessor).
-	if why := s.groupPredecessorVerified(last); why != "" {
-		member.Unusable = "the group's last run " + last.RunID + " does not verify: " + why
-		return member, nil
-	}
-	if why := s.checkReviewRunTranscript(last); why != "" {
-		// Not an error: the member starts a new session and the run records
-		// why (review round 2, N4).
-		member.Unusable = "the group's last run " + last.RunID + " cannot be continued: " + why
-		return member, nil
-	}
-	member.Prior = &last
-	return member, nil
-}
-
 // ReviewGroupProposal is one proposed group of in-progress specs reviewed in
 // one agent session, with the links that put each member in it and the
-// command that runs each member, in order.
+// command that runs the group, its members in order, in one process.
 type ReviewGroupProposal struct {
 	Name     string   `json:"name"`
 	Members  []string `json:"members"`
@@ -336,9 +269,13 @@ func ProposeReviewGroups(specs []Spec, claims []ArtifactClaim, prefix string) ([
 			sort.Strings(g.Members)
 			sum := sha256.Sum256([]byte(strings.Join(g.Members, "\n")))
 			g.Name = fmt.Sprintf("%s-%x", prefix, sum[:8])
+			// One command runs the whole group in one process, its members in
+			// order (D16).
+			scopes := make([]string, 0, len(g.Members))
 			for _, m := range g.Members {
-				g.Commands = append(g.Commands, "pose delegate review spec:"+m+" --group "+g.Name)
+				scopes = append(scopes, "spec:"+m)
 			}
+			g.Commands = []string{"pose delegate review --group " + g.Name + " " + strings.Join(scopes, " ")}
 			merged = append(merged, g)
 		}
 	}
@@ -363,30 +300,4 @@ func slugWordsInCommon(a, b string) int {
 		}
 	}
 	return n
-}
-
-// groupPredecessorVerified checks the selected run alone: its record agrees
-// with its witness, and no ledger finding names it or its attempt. Other
-// runs' losses do not concern it (review rounds 1 and 3).
-func (s Store) groupPredecessorVerified(run ReviewRun) string {
-	all, err := s.readReviewRunsMemo()
-	if err != nil {
-		return "the review runs could not be read: " + err.Error()
-	}
-	witnessed := false
-	for _, w := range all.witnessed {
-		if w.RunID == run.RunID {
-			witnessed = true
-			break
-		}
-	}
-	if !witnessed {
-		return "its record and witness do not agree"
-	}
-	for _, finding := range all.lost {
-		if strings.Contains(finding, run.RunID) || run.AttemptID != "" && strings.Contains(finding, run.AttemptID) {
-			return finding
-		}
-	}
-	return ""
 }

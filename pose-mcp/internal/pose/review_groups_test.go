@@ -1,7 +1,6 @@
 package pose
 
 import (
-	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -83,7 +82,7 @@ func TestProposeReviewGroupsSmallBatchAndCommands(t *testing.T) {
 				t.Fatalf("a path two of three specs declare linked them: %+v", got)
 			}
 		}
-		if len(g.Commands) != len(g.Members) || !strings.HasPrefix(g.Name, "review-20261202-") || !strings.Contains(g.Commands[0], "--group "+g.Name) {
+		if len(g.Commands) != 1 || !strings.HasPrefix(g.Name, "review-20261202-") || !strings.Contains(g.Commands[0], "--group "+g.Name) || !strings.Contains(g.Commands[0], "spec:"+g.Members[0]) {
 			t.Fatalf("proposal without its commands or name: %+v", g)
 		}
 	}
@@ -109,18 +108,13 @@ func TestReviewGroupHandoffAndSection(t *testing.T) {
 	}
 }
 
-// Review round 2: a group whose last run cannot be continued starts a new
-// session with the reason (N4); the previous member of the same scope is never
-// continued as a group member (N6).
-func TestReviewGroupThreadUnusableAndSameScope(t *testing.T) {
+// Review round 2, N6: the previous member of the same scope is never
+// continued as a group member.
+func TestReviewGroupThreadSameScope(t *testing.T) {
 	s := Store{Root: t.TempDir()}
-	plan := DispatchPlan{Adapter: "sol", Config: ReviewerAdapter{Vendor: "openai"}, Bundle: ReviewBundle{BundleID: "rvb-b"}, Brief: ReviewBrief{Scope: "spec:x"}, round: 1,
-		group: &ReviewGroupMember{Group: "g1", Unusable: "the group's last run rrn-a cannot be continued: transcript missing"}}
-	if err := s.planGroupThread(&plan); err != nil || plan.thread == nil || plan.thread.Mode != ReviewThreadNew || !strings.Contains(plan.thread.Reason, "transcript missing") {
-		t.Fatalf("unusable group: %v %+v", err, plan.thread)
-	}
 	prior := ReviewRun{RunID: "rrn-a", BundleID: "rvb-a", Scope: "spec:x", Status: ReviewRunCompleted, Vendor: "openai", Adapter: "sol"}
-	plan.group = &ReviewGroupMember{Group: "g1", Prior: &prior}
+	plan := DispatchPlan{Adapter: "sol", Config: ReviewerAdapter{Vendor: "openai"}, Bundle: ReviewBundle{BundleID: "rvb-b"}, Brief: ReviewBrief{Scope: "spec:x"}, round: 1,
+		group: &ReviewGroupMember{Group: "g1", Prior: &prior}}
 	if err := s.planGroupThread(&plan); err != nil || plan.thread.Mode != ReviewThreadNew || !strings.Contains(plan.thread.Reason, "same scope") {
 		t.Fatalf("same scope: %v %+v", err, plan.thread)
 	}
@@ -191,33 +185,6 @@ func TestProposeReviewGroupsSplitsAlongLinksAndNamesByMembers(t *testing.T) {
 	other, _ := ProposeReviewGroups(specs[:3], nil, "d")
 	if other[0].Name == groups[0].Name {
 		t.Fatalf("other members got the same name %s", other[0].Name)
-	}
-}
-
-// Review round 6, N1: the session a run continues is claimed exclusively
-// until its record is published.
-func TestReviewSessionClaimIsExclusive(t *testing.T) {
-	t.Setenv("TMPDIR", t.TempDir())
-	release, held, err := claimReviewSession("sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef")
-	if held || err != nil {
-		t.Fatal("a free session was not claimed")
-	}
-	if _, again, _ := claimReviewSession("sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"); !again {
-		t.Fatal("a claimed session was taken twice")
-	}
-	release()
-	release2, held, err := claimReviewSession("sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef")
-	if held || err != nil {
-		t.Fatal("a released session stayed held")
-	}
-	release2()
-	if _, _, err := claimReviewSession("not-a-digest"); err == nil {
-		t.Fatal("an invalid run id was claimed")
-	}
-	// A claim that cannot be created is not a claim (review round 7).
-	t.Setenv("TMPDIR", filepath.Join(t.TempDir(), "missing"))
-	if _, held, err := claimReviewSession("sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"); held || err == nil {
-		t.Fatal("a failed claim was taken for a claim")
 	}
 }
 

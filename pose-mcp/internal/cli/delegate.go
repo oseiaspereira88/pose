@@ -448,8 +448,8 @@ func cmdDelegatePurpose(root, purpose string, args []string, stdout, stderr io.W
 	if problem != "" {
 		return delegateUsage(stdout, stderr, args, purpose, problem)
 	}
-	if len(f.positional) != 1 {
-		return delegateUsage(stdout, stderr, args, purpose, tr("Usage: ", "Uso: ")+"pose delegate "+purpose+" <scope|bundle-id> [--agent auto|<name>] [--label <name>] [--lead <vendor>] [--reason <text>] [--note-file <path>] [--group <name>] [--dry-run] [--json]")
+	if len(f.positional) != 1 && !(f.group != "" && len(f.positional) > 1) {
+		return delegateUsage(stdout, stderr, args, purpose, tr("Usage: ", "Uso: ")+"pose delegate "+purpose+" <scope|bundle-id> [--agent auto|<name>] [--label <name>] [--lead <vendor>] [--reason <text>] [--note-file <path>] [--dry-run] [--json] | pose delegate review --group <name> <scope|bundle-id>... [--agent <name>]")
 	}
 	if f.group != "" {
 		if purpose != "review" {
@@ -459,10 +459,41 @@ func cmdDelegatePurpose(root, purpose string, args []string, stdout, stderr io.W
 			return delegateFail(stdout, stderr, f.jsonOut, purpose, 2, err)
 		}
 	}
+	// A review group is run by this one process, its members in order: only
+	// this process continues the group's session, from the member it just ran
+	// (spec pose-review-groups-share-a-session, D16).
+	if f.group != "" && len(f.positional) > 1 {
+		if f.detach || f.request != "" {
+			return delegateUsage(stdout, stderr, args, purpose, tr("a review group runs in the foreground, without --detach or --request", "um grupo de review roda em primeiro plano, sem --detach nem --request"))
+		}
+		code := 0
+		var prior *posemodel.ReviewRun
+		for _, member := range f.positional {
+			var last posemodel.ReviewRun
+			one := f
+			one.positional = []string{member}
+			if c := delegatePurposeOne(root, purpose, args, one, member, prior, &last, stdout, stderr); c != 0 && code == 0 {
+				code = c
+			}
+			prior = nil
+			if last.RunID != "" {
+				copy := last
+				prior = &copy
+			}
+		}
+		return code
+	}
 	// A detached run is this command run again in its own session (R1).
 	if f.detach && !f.dryRun && !delegateSupervised() {
 		return detachDelegateRun(root, purpose, args, f, stdout, stderr)
 	}
+	return delegatePurposeOne(root, purpose, args, f, f.positional[0], nil, nil, stdout, stderr)
+}
+
+// delegatePurposeOne dispatches one scope or bundle. A review group's member
+// after the first is given the run of the member before it, whose session its
+// first round continues when it can; last receives the run.
+func delegatePurposeOne(root, purpose string, args []string, f delegateFlags, target string, groupPrior *posemodel.ReviewRun, last *posemodel.ReviewRun, stdout, stderr io.Writer) int {
 	// R3: the review-path purposes read only.
 	if f.access != "" && f.access != posemodel.DelegationAccessRead {
 		return delegateUsage(stdout, stderr, args, purpose, tr("runs with read access only; --access "+f.access+" is for pose delegate task",
@@ -482,7 +513,6 @@ func cmdDelegatePurpose(root, purpose string, args []string, stdout, stderr io.W
 		notes = string(raw)
 	}
 	store := cliGovernedStore(root)
-	target := f.positional[0]
 	ref := target
 	if !strings.HasPrefix(target, "rvb-") {
 		resolved, err := resolveReviewBundleScope(store, target)
@@ -566,13 +596,9 @@ func cmdDelegatePurpose(root, purpose string, args []string, stdout, stderr io.W
 	}
 	var plan posemodel.DispatchPlan
 	if f.group != "" && purpose == "review" {
-		// A member of a review group continues the session of the group's
-		// last completed run (spec pose-review-groups-share-a-session).
-		member, groupErr := store.ReviewGroupMemberOf(f.group)
-		if groupErr != nil {
-			return delegateFail(stdout, stderr, f.jsonOut, purpose, 1, groupErr)
-		}
-		plan, err = store.PlanReviewDispatchInGroup(ref, kind, notes, agent, member, f.reason)
+		// A member records its group; only the process running the group
+		// passes the member before it, whose session it may continue (D16).
+		plan, err = store.PlanReviewDispatchInGroup(ref, kind, notes, agent, &posemodel.ReviewGroupMember{Group: f.group, Prior: groupPrior}, f.reason)
 	} else if f.group != "" {
 		return delegateUsage(stdout, stderr, args, purpose, tr("--group applies to pose delegate review", "--group vale para pose delegate review"))
 	} else {
@@ -642,8 +668,11 @@ func cmdDelegatePurpose(root, purpose string, args []string, stdout, stderr io.W
 		delegateFulfilRequest(store, *request, run, err, stdout, stderr)
 	}
 	delegateTerminalHook(store, run, err, stdout, stderr, purpose)
+	if last != nil {
+		*last = run
+	}
 	code = delegatePrintRun(stdout, stderr, f.jsonOut, purpose, run, err, delegateRunNextActions(store, run, err)...)
-	if err == nil && !f.jsonOut && !delegateSupervised() {
+	if err == nil && !f.jsonOut && !delegateSupervised() && groupPrior == nil && last == nil {
 		if next, chose := offerDelegateChoices(root, run, stdout, stderr); chose {
 			return next
 		}

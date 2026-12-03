@@ -7,7 +7,6 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-	"time"
 
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
 )
@@ -81,63 +80,78 @@ func groupRun(t *testing.T, root, scope, group string) posemodel.ReviewRun {
 	return runRecord(t, root, doc["run"].(string))
 }
 
-// Spec pose-review-groups-share-a-session R3: the first member of a group
-// opens a session; the next member's first round continues it, told that it
-// reviews another scope on its own evidence; a later round of a member follows
-// its own scope's thread.
-func TestReviewGroupMembersContinueOneSession(t *testing.T) {
-	root := groupInstance(t)
+// runGroup runs a review group's members in order in one process and returns
+// each member's last run, by scope.
+func runGroup(t *testing.T, root, agent, group string, scopes ...string) (map[string]posemodel.ReviewRun, int) {
+	t.Helper()
+	args := append([]string{"delegate", "review", "--agent", agent, "--group", group, "--reason", "group review", "--json"}, scopes...)
+	code, _, _ := runPoseSplit(t, root, args...)
+	runs, _ := posemodel.Store{Root: root}.ListReviewRuns("")
+	out := map[string]posemodel.ReviewRun{}
+	for _, r := range runs {
+		if r.Group == group && (out[r.Scope].RunID == "" || r.StartedAt > out[r.Scope].StartedAt) {
+			out[r.Scope] = r
+		}
+	}
+	return out, code
+}
+
+func groupSectionAgent(t *testing.T) string {
+	t.Helper()
 	agent := strings.Replace(roundsAgent("rounder", "other", false), `in=$(cat); echo \"session: rounds-sess-01\";`, `in=$(cat); echo \"session: rounds-sess-01\"; printf '%s' \"$in\" | grep -q '## Review group' \u0026\u0026 echo GROUP-SECTION;`, -1)
 	if !strings.Contains(agent, "GROUP-SECTION") {
 		t.Fatal("the group agent was not built")
 	}
-	writeDelegation(t, root, delegationPolicy(agent))
+	return agent
+}
 
-	// The dry run shows the session the member would use.
-	first := groupRun(t, root, "spec:alpha", "g1")
-	if code, out, _ := runPoseSplit(t, root, "delegate", "review", "spec:beta", "--agent", "rounder", "--group", "g1", "--dry-run", "--json"); code != 0 || !strings.Contains(out, `"mode": "continued"`) || !strings.Contains(out, "{session}") {
-		t.Fatalf("the dry run hides the continuation: %d %s", code, out)
+// Spec pose-review-groups-share-a-session R3, D16: one process runs a group's
+// members in order; the first opens a session, the next continues it and is
+// told, as engine text, that it reviews another scope; a member run on its own
+// records its group and opens its own session; a later round of a member
+// follows its own scope's thread.
+func TestReviewGroupMembersContinueOneSession(t *testing.T) {
+	root := groupInstance(t)
+	writeDelegation(t, root, delegationPolicy(groupSectionAgent(t)))
+
+	runs, code := runGroup(t, root, "rounder", "g1", "spec:alpha", "spec:beta")
+	first, second := runs["spec:alpha"], runs["spec:beta"]
+	if code != 0 || first.Status != posemodel.ReviewRunCompleted || second.Status != posemodel.ReviewRunCompleted {
+		t.Fatalf("the group run: %d %+v %+v", code, first, second)
 	}
-	if first.Group != "g1" || first.Thread != nil || strings.Contains(first.Output, "RESUMED-") {
+	if first.Group != "g1" || first.Thread != nil || strings.Contains(first.Output, "RESUMED-") || strings.Contains(first.Output, "GROUP-SECTION") {
 		t.Fatalf("the first member: group=%q thread=%+v output=%q", first.Group, first.Thread, first.Output)
 	}
-	second := groupRun(t, root, "spec:beta", "g1")
 	if first.SealedCommit == second.SealedCommit {
 		t.Fatalf("the members share a checkout commit %s; the fixture must give each its own", first.SealedCommit)
 	}
 	if second.Group != "g1" || second.Round != 1 || second.Thread == nil || second.Thread.Mode != posemodel.ReviewThreadContinued || second.Thread.From != first.RunID || !strings.Contains(second.Output, "RESUMED-") {
 		t.Fatalf("the second member did not continue the session: group=%q round=%d thread=%+v output=%q", second.Group, second.Round, second.Thread, second.Output)
 	}
-	// The group section is engine-authored brief text, not an implementer
-	// note (review round 1, group-note-authority): the agent read it on stdin.
-	if strings.Contains(second.BriefNotes, "Review group") || !strings.Contains(second.Output, "GROUP-SECTION") || strings.Contains(first.Output, "GROUP-SECTION") {
-		t.Fatalf("the group section: notes=%q first=%q second=%q", second.BriefNotes, first.Output, second.Output)
+	if strings.Contains(second.BriefNotes, "Review group") || !strings.Contains(second.Output, "GROUP-SECTION") {
+		t.Fatalf("the group section: notes=%q output=%q", second.BriefNotes, second.Output)
 	}
 	if code, out := runPose(t, root, "review", "verify", "spec:beta"); !strings.Contains(out, "continued session from "+first.RunID) {
 		t.Fatalf("verify does not show the group lineage: %d %s", code, out)
 	}
 
-	// Another commit: the checkout the session read is not this bundle's.
-	out, err := exec.Command("git", "-C", root, "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", "commit", "-q", "--allow-empty", "-m", "later").CombinedOutput()
-	if err != nil {
-		t.Fatalf("commit: %v %s", err, out)
+	// A member run on its own records its group and never continues the
+	// group's session (D16).
+	alone := groupRun(t, root, "spec:beta", "g1")
+	if alone.Group != "g1" || alone.Thread != nil || strings.Contains(alone.Output, "RESUMED-") {
+		t.Fatalf("a member run on its own continued a session: %+v %q", alone.Thread, alone.Output)
 	}
+
+	// A later round of a member follows its own scope's thread.
+	groupGit(t, root, "commit", "-q", "--allow-empty", "-m", "later")
 	sealBetaOnHead(t, root)
-	// beta's new bundle is its scope's round 2: the scope's own thread
-	// decides, as without a group.
-	// The group's latest run is then alpha's second round; beta's second round
-	// still follows its own scope's thread (review round 7,
-	// later-round-uses-group-head).
-	alphaAgain := groupRun(t, root, "spec:alpha", "g1")
-	if alphaAgain.Round != 2 || alphaAgain.Thread == nil || alphaAgain.Thread.From != first.RunID {
-		t.Fatalf("alpha's second round: round=%d thread=%+v", alphaAgain.Round, alphaAgain.Thread)
+	again := groupRun(t, root, "spec:alpha", "g1")
+	if again.Round != 2 || again.Thread == nil || again.Thread.Mode != posemodel.ReviewThreadContinued || again.Thread.From != first.RunID {
+		t.Fatalf("alpha's second round: round=%d thread=%+v", again.Round, again.Thread)
 	}
-	third := groupRun(t, root, "spec:beta", "g1")
-	if third.Round != 2 || third.Thread == nil || third.Thread.Mode != posemodel.ReviewThreadContinued || third.Thread.From != second.RunID {
-		t.Fatalf("a later round of a member did not follow its own scope's thread: round=%d thread=%+v", third.Round, third.Thread)
-	}
+
 	// A group name that is not a slug, or an empty one, is refused before
-	// anything runs (review round 1, group-empty-name).
+	// anything runs.
 	for _, name := range []string{"Not A Slug", ""} {
 		if code, out, errOut := runPoseSplit(t, root, "delegate", "review", "spec:alpha", "--agent", "rounder", "--group="+name, "--json"); code == 0 || !strings.Contains(out+errOut, "--group takes a slug") {
 			t.Fatalf("group %q ran: %d %s %s", name, code, out, errOut)
@@ -146,11 +160,11 @@ func TestReviewGroupMembersContinueOneSession(t *testing.T) {
 }
 
 // R1: pose review groups proposes the in-progress specs' groups with the
-// command that runs each member.
+// command that runs each group.
 func TestReviewGroupsProposesTheCommands(t *testing.T) {
 	root := groupInstance(t)
 	code, out := runPose(t, root, "review", "groups")
-	if code != 0 || !strings.Contains(out, "pose delegate review spec:alpha --group review-") || !strings.Contains(out, "pose delegate review spec:beta --group review-") {
+	if code != 0 || !strings.Contains(out, "pose delegate review --group review-") || !strings.Contains(out, "spec:alpha") || !strings.Contains(out, "spec:beta") {
 		t.Fatalf("groups: %d %s", code, out)
 	}
 	code, out = runPose(t, root, "review", "groups", "--json")
@@ -170,82 +184,10 @@ func TestReviewGroupsReportsFailuresAsJSON(t *testing.T) {
 	}
 }
 
-// Review round 4, group-stale-dispatch: a member planned against the group's
-// last run starts a new session when another member completes before it is
-// dispatched.
-func TestReviewGroupMemberDispatchedAfterAnotherCompletesStartsFresh(t *testing.T) {
-	root := groupInstance(t)
-	writeDelegation(t, root, delegationPolicy(roundsAgent("rounder", "other", false)))
-	first := groupRun(t, root, "spec:alpha", "g1")
-	store := posemodel.Store{Root: root}
-	member, err := store.ReviewGroupMemberOf("g1")
-	if err != nil || member.Prior == nil || member.Prior.RunID != first.RunID {
-		t.Fatalf("member: %+v %v", member, err)
-	}
-	plan, err := store.PlanReviewDispatchInGroup("spec:beta", "review", "", "rounder", member, "group review")
-	if err != nil || plan.Thread() == nil || plan.Thread().Mode != posemodel.ReviewThreadContinued {
-		t.Fatalf("plan: %+v %v", plan.Thread(), err)
-	}
-	// Another member of the group completes meanwhile.
-	again := groupRun(t, root, "spec:alpha", "g1")
-	if again.RunID == first.RunID {
-		t.Fatal("no new run")
-	}
-	run, err := store.RunReviewDispatch(plan, time.Now)
-	if err != nil || run.Thread == nil || run.Thread.Mode != posemodel.ReviewThreadNew || !strings.Contains(run.Thread.Reason, "changed after this run was planned") || strings.Contains(run.Output, "RESUMED-") {
-		t.Fatalf("a stale predecessor was resumed: %v %+v %q", err, run.Thread, run.Output)
-	}
-	if code, out := runPose(t, root, "review", "verify", "spec:beta"); strings.Contains(out, "transmitted bytes differ") || strings.Contains(out, "command template differs") {
-		t.Fatalf("the new session's provenance does not verify: %d %s", code, out)
-	}
-}
-
-// Review round 8, group-r7-resume-publication-gap: the resume of an
-// interrupted member that continued the group's session claims that session,
-// and a session another run holds refuses the resume.
-func TestReviewGroupResumeClaimsTheSession(t *testing.T) {
-	root := groupInstance(t)
-	tmp := t.TempDir()
-	t.Setenv("TMPDIR", tmp)
-	marker := filepath.Join(t.TempDir(), "stopped")
-	agent := strings.Replace(roundsAgent("rounder", "other", false), `"session": {`, `"limit": {"exit_codes": [75]}, "session": {`, 1)
-	agent = strings.ReplaceAll(agent, `[ -n \"$1\" ] \u0026\u0026 echo RESUMED-$1;`, `[ -n \"$1\" ] \u0026\u0026 [ ! -e `+marker+` ] \u0026\u0026 touch `+marker+` \u0026\u0026 echo partial \u0026\u0026 exit 75;`)
-	if !strings.Contains(agent, marker) {
-		t.Fatal("the limited agent was not built")
-	}
-	writeDelegation(t, root, delegationPolicy(agent))
-	first := groupRun(t, root, "spec:alpha", "g1")
-	code, out, errOut := runPoseSplit(t, root, "delegate", "review", "spec:beta", "--agent", "rounder", "--group", "g1", "--json", "--reason", "group review")
-	var stopped map[string]any
-	if json.Unmarshal([]byte(out), &stopped) != nil || stopped["status"] != "interrupted" {
-		t.Fatalf("the member did not stop: %d %s %s", code, out, errOut)
-	}
-	// Another run holds the group's session.
-	claim := filepath.Join(tmp, "pose-review-session-"+strings.TrimPrefix(first.SessionDigest, "sha256:")[:32]+".claim")
-	if err := os.WriteFile(claim, nil, 0o600); err != nil {
-		t.Fatal(err)
-	}
-	code, out, errOut = runPoseSplit(t, root, "delegate", "resume", stopped["run"].(string), "--json")
-	if code == 0 || !strings.Contains(out+errOut, "held by another run of the group") {
-		t.Fatalf("a resume ran on a held session: %d %s %s", code, out, errOut)
-	}
-	// The refusal reserved nothing: once the claim is gone the member resumes
-	// (review round 9, group-r8-resume-consumes-retry).
-	if err := os.Remove(claim); err != nil {
-		t.Fatal(err)
-	}
-	code, out, errOut = runPoseSplit(t, root, "delegate", "resume", stopped["run"].(string), "--json")
-	var resumed map[string]any
-	if json.Unmarshal([]byte(out), &resumed) != nil || resumed["status"] != "completed" {
-		t.Fatalf("the member could not resume after the claim was released: %d %s %s", code, out, errOut)
-	}
-}
-
-// Review round 10: a later round of a scope does not resume a session a group
-// member saw refused (group-r9-own-round-retries-refused-session), and a member
-// of a group whose earlier runs never completed says why it starts a new
-// session (group-r9-no-completed-member-reason).
-func TestReviewGroupRefusalsAndUncompletedGroups(t *testing.T) {
+// A later round of a scope does not resume a session a group member saw
+// refused (review round 10), and a member after one that did not complete
+// says why it starts a new session.
+func TestReviewGroupRefusalsAndUncompletedMembers(t *testing.T) {
 	root := groupInstance(t)
 	marker := filepath.Join(t.TempDir(), "refused")
 	agent := strings.ReplaceAll(roundsAgent("rounder", "other", false), `[ -n \"$1\" ] \u0026\u0026 echo RESUMED-$1;`, `[ -n \"$1\" ] \u0026\u0026 [ ! -e `+marker+` ] \u0026\u0026 touch `+marker+` \u0026\u0026 exit 1; [ -n \"$1\" ] \u0026\u0026 echo RESUMED-$1;`)
@@ -253,28 +195,28 @@ func TestReviewGroupRefusalsAndUncompletedGroups(t *testing.T) {
 		t.Fatal("the refusing agent was not built")
 	}
 	writeDelegation(t, root, delegationPolicy(agent))
-	first := groupRun(t, root, "spec:alpha", "g1")
-	code, out, errOut := runPoseSplit(t, root, "delegate", "review", "spec:beta", "--agent", "rounder", "--group", "g1", "--json", "--reason", "group review")
-	var refused map[string]any
-	if json.Unmarshal([]byte(out), &refused) != nil || refused["status"] != "failed" {
-		t.Fatalf("the continued member was not refused: %d %s %s", code, out, errOut)
+	runs, _ := runGroup(t, root, "rounder", "g1", "spec:alpha", "spec:beta")
+	refused := runs["spec:beta"]
+	if refused.Status != posemodel.ReviewRunFailed || refused.Thread == nil || refused.Thread.Mode != posemodel.ReviewThreadContinued {
+		t.Fatalf("the continued member was not refused: %+v", refused)
 	}
 	groupGit(t, root, "commit", "-q", "--allow-empty", "-m", "later")
 	sealBetaOnHead(t, root)
 	second := groupRun(t, root, "spec:alpha", "g1")
-	if second.Round != 2 || second.Thread == nil || second.Thread.Mode != posemodel.ReviewThreadNew || !strings.Contains(second.Thread.Reason, refused["run"].(string)) || strings.Contains(second.Output, "RESUMED-") {
-		t.Fatalf("alpha's next round resumed a refused session: round=%d thread=%+v output=%q (first %s)", second.Round, second.Thread, second.Output, first.RunID)
+	if second.Round != 2 || second.Thread == nil || second.Thread.Mode != posemodel.ReviewThreadNew || !strings.Contains(second.Thread.Reason, refused.RunID) || strings.Contains(second.Output, "RESUMED-") {
+		t.Fatalf("alpha's next round resumed a refused session: round=%d thread=%+v output=%q", second.Round, second.Thread, second.Output)
 	}
 
-	// A group whose only run failed: the next member says why it is cold.
+	// The first member fails: the next one says why it starts a new session.
 	root = groupInstance(t)
-	failing := strings.Replace(roundsAgent("failer", "other", false), `in=$(cat);`, `in=$(cat); exit 1;`, -1)
-	writeDelegation(t, root, delegationPolicy(failing, roundsAgent("rounder", "other", false)))
-	if code, out, errOut := runPoseSplit(t, root, "delegate", "review", "spec:alpha", "--agent", "failer", "--group", "g3", "--json", "--reason", "group review"); code == 0 {
-		t.Fatalf("the failing member passed: %s %s", out, errOut)
+	failing := strings.Replace(roundsAgent("rounder", "other", false), `in=$(cat);`, `in=$(cat); printf '%s' \"$in\" | grep -q 'review of spec:alpha' \u0026\u0026 exit 1;`, -1)
+	writeDelegation(t, root, delegationPolicy(failing))
+	runs, _ = runGroup(t, root, "rounder", "g3", "spec:alpha", "spec:beta")
+	if runs["spec:alpha"].Status != posemodel.ReviewRunFailed {
+		t.Fatalf("the first member did not fail: %+v", runs["spec:alpha"])
 	}
-	next := groupRun(t, root, "spec:beta", "g3")
-	if next.Thread == nil || next.Thread.Mode != posemodel.ReviewThreadNew || !strings.Contains(next.Thread.Reason, "none of the group's") {
-		t.Fatalf("a member after an uncompleted group gave no reason: %+v", next.Thread)
+	next := runs["spec:beta"]
+	if next.Thread == nil || next.Thread.Mode != posemodel.ReviewThreadNew || !strings.Contains(next.Thread.Reason, "did not complete") {
+		t.Fatalf("a member after a failed one gave no reason: %+v", next.Thread)
 	}
 }

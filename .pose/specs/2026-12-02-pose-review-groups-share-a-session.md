@@ -37,7 +37,7 @@ Uma revisão única que aprove vários escopos; agrupamento automático sem um c
 
 - R1: `pose review groups` propõe grupos das specs em andamento por correlação (`depends_on`, artefatos declarados em comum, afinidade de artefatos e de nome para quem ficaria sozinho), com no máximo seis membros e o comando que roda cada membro.
 - R2: (retirado: selar os membros a partir de uma única validação e de uma geração do índice, com evidência atribuível a cada checkout, é a R1 e a R2 de `pose-batch-review-checks-out-the-batch-head`.)
-- R3: `pose delegate review <escopo> --group <nome>` grava o grupo no run; a partir do segundo membro, a primeira rodada continua a sessão do último run concluído do grupo quando o agente e o fornecedor são os mesmos e a sessão pode ser retomada; senão abre uma sessão nova e grava o motivo. Rodadas seguintes de um membro seguem o encadeamento do próprio escopo.
+- R3: `pose delegate review --group <nome> <escopo>...` roda os membros em ordem num único processo e grava o grupo em cada run; a partir do segundo membro, a primeira rodada continua a sessão do membro anterior desse mesmo processo quando o agente e o fornecedor são os mesmos e a sessão pode ser retomada, e senão abre uma sessão nova e grava o motivo. Um membro rodado sozinho com `--group` registra o grupo e abre a própria sessão. Rodadas seguintes de um membro seguem o encadeamento do próprio escopo.
 - R4: O brief de um membro que continua a sessão traz, como texto do motor (não como nota do implementador), que é outro escopo, julgado só pelas próprias evidências, e que o checkout pode estar em outro commit; uma sessão nova, uma rodada seguinte ou um handoff não recebem essa seção.
 - R5: (retirado: a medição de tempo e consumo do lote é a R5 de `pose-batch-review-checks-out-the-batch-head`, onde o lote passa a ser revisável.)
 
@@ -64,12 +64,12 @@ Uma revisão única que aprove vários escopos; agrupamento automático sem um c
 
 ### Accepted limits
 - L1: Uma perda global no ledger de runs (testemunha ilegível, reserva de tentativa ausente) bloqueia o planejamento de qualquer revisão, inclusive de um membro de grupo cujo antecessor é de outro escopo. Aceito porque é o comportamento fail-closed que as rodadas já têm: uma perda pode afetar qualquer escopo e não é atribuída com segurança.
-- L2: Despachos que compartilham uma sessão do provedor precisam compartilhar o diretório temporário da máquina (`TMPDIR`): a exclusão é pelo caminho do runtime nesse diretório, e processos com raízes diferentes não são coordenados. Aceito porque o motor roda os despachos de uma instância na mesma máquina e no mesmo ambiente; um despacho em outra raiz é configuração fora do contrato.
+- L2: A exclusão do caminho do checkout de uma sessão continuada usa o diretório temporário do processo (`TMPDIR`); dois processos com raízes diferentes não são coordenados. Aceito porque, desde a D16, só o processo que roda o grupo continua a sessão dele, e as rodadas de um escopo já tinham essa mesma regra.
 - L3: Sem procedência, um run que falhou conta como lançado, porque um sinal e uma falha antes do lançamento deixam o mesmo código -1. Aceito porque é o lado seguro: o próximo membro abre sessão nova em vez de repetir uma continuação que pode ter sido recusada.
 - L4: Um motor anterior a esta spec não lê registros de runs de grupo: descarta o campo, recusa os ids gravados com ele (antes de 2026-12-03) e não reproduz a seção de grupo do brief. Aceito porque voltar o motor para trás de um formato de registro não é operação suportada; quem volta precisa manter esta versão ou mover os registros de grupo.
-- L5: Entre a limpeza do diretório de runtime de um membro que terminou e a publicação do seu registro, outro membro pode tomar o caminho e continuar a sessão com o antecessor anterior; a sessão não é usada ao mesmo tempo (o primeiro já terminou), só a linhagem gravada fica um membro atrás. Aceito porque a releitura sob a posse do diretório fecha o caso comum e o restante não mistura revisões numa sessão viva.
-- L6: Uma reserva de sessão deixada por um processo que caiu antes de publicar o registro faz os membros seguintes abrirem sessões novas, até que alguém remova o arquivo de reserva na raiz temporária. Aceito porque é o lado seguro: perde-se a reutilização, nunca se divide uma sessão viva.
-- L7: A coordenação por reserva de sessão cobre a primeira rodada de um membro que continua outro escopo e a retomada desse membro; uma rodada seguinte do próprio escopo que continua a sessão de um run que também é antecessor no grupo não toma a reserva, e um despacho concorrente desses dois caminhos pode repetir uma sessão recusada pouco antes. Aceito porque o fluxo de grupo é sequencial por desenho (um `pose delegate review` por membro, em ordem) e as rodadas de um escopo começam depois da conclusão dos membros; despachos concorrentes que tocam a mesma sessão por caminhos diferentes ficam fora do contrato.
+- L5: (retirado pela D16: não há mais reserva de sessão entre processos, e só o processo do grupo continua a sessão.)
+- L6: (retirado pela D16: não há mais arquivo de reserva de sessão.)
+- L7: (retirado pela D16: nenhum outro processo entra na sessão de um grupo.)
 
 ## 5. Decisions
 - D1: A continuação de grupo reusa a maquinaria do encadeamento de rodadas (`ReviewThread`, retomada pelo comando de resume do agente, checkout no caminho do run anterior). Como numa rodada continuada, o checkout é recriado no mesmo caminho no commit do bundle novo, que pode diferir do que a sessão leu: cada bundle tem como commit de checkout a cabeça do próprio change set, então exigir o mesmo commit impediria quase toda continuação (medido ao selar o lote de 2026-12-02). A nota de grupo avisa e pede para reler o que for citado.
@@ -98,6 +98,8 @@ Uma revisão única que aprove vários escopos; agrupamento automático sem um c
 
 - D15 (rodada 11 de revisão): a reserva passa a ter a identidade estável da sessão do provedor (o digest da sessão), não o id do run anterior, e cobre todos os runs que continuam a mesma sessão ao longo de uma cadeia; as recusas são procuradas pela mesma sessão; a retomada que perde a disputa pela reserva replaneja e devolve a continuação pendente ou já gravada; a prévia e o planejamento da retomada consideram a reserva e as recusas publicadas.
 
+- D16 (decisão do mantenedor, 2026-12-03, depois de 12 rodadas sem convergência): um único processo é dono da sessão de um grupo. Só o `pose delegate review --group <nome> <escopo>...` em execução passa a sessão de um membro ao seguinte, a partir do run que acabou de rodar, em memória; um membro avulso, a retomada de um membro interrompido e qualquer outro processo não entram na sessão do grupo. Com isso saem do motor a reserva de sessão entre processos, a releitura do grupo e das recusas no despacho, a busca do antecessor no histórico e a checagem de disputa na retomada (D5 em parte, D7 em parte, D9 a D15); ficam a seção de grupo no brief (D4), o grupo fora da identidade do run (D7), a sessão nova de quem perde o caminho do checkout (D6) e a recusa vista por outra continuação do mesmo run, que vale para as rodadas (D14). A concorrência continua entre grupos e entre specs fora de grupo; dentro de um grupo os membros já eram sequenciais, porque uma sessão revisa um bundle por vez.
+
 ## 4. Tasks
 
 - [x] Completar a spec e iniciar
@@ -117,6 +119,7 @@ Teste de ponta a ponta com o agente falso de rodadas (sessão e resume), teste d
 - R5 [withdrawn: movido para a R5 de pose-batch-review-checks-out-the-batch-head]
 
 ### Execution log
+- 2026-12-03 (rodada 12, contada pelo motor como 11): 6 bloqueios novos, todos de coordenação entre processos que continuam a mesma sessão (dono da reserva num diretório compartilhado, namespace do fornecedor, recusa sem digest, retomada antes da reserva, diagnósticos). Em vez de corrigir, o mantenedor adotou a D16, que remove essa coordenação.
 - 2026-12-03 (rodada 11, contada pelo motor como 10): 4 bloqueios novos, tratados em D15. Uma tentativa anterior da rodada falhou no `validate` por `TestOneReleaseRunsAtATime`, que passa 20 vezes isolado e falha sob a carga da matriz (follow-up).
 - 2026-12-03: `pose-mcp/internal/pose/module_discovery.go` entrou no change set só por `gofmt` (o arquivo estava fora do formato); nenhuma mudança de comportamento.
 - 2026-12-03 (rodada 10, contada pelo motor como 9): os demais itens são os limites e o follow-up do manual, reconhecidos; 4 bloqueios novos, tratados em D14, com testes de ponta a ponta para os casos sequenciais.
@@ -140,5 +143,6 @@ Teste de ponta a ponta com o agente falso de rodadas (sessão e resume), teste d
 Teste de ponta a ponta com o agente falso de rodadas, testes de unidade das condições de continuação e da proposta de grupos.
 
 ### Follow-ups
+- [open] If a correlated spec becomes ready after its group was reviewed, let `pose delegate review --group <name> spec:x` continue the group's last session only when that run has ended and no process of the group is running (sequential, single owner in time; D16). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] `TestOneReleaseRunsAtATime` (internal/pose/delegation_release_test.go) fails intermittently under the validation matrix's load ("an ended holder's lock still blocks the release") and passes 20 times in isolation; find the timing assumption (2026-12-03). (owner:@pose-maintainers crit:medium review:2026-12-31)
 - [open] Document `pose review groups`, `pose delegate review --group`, the session claim and the fresh-session fallbacks in POSE.md and the scaffold manuals, in both locales (review round 7). (owner:@pose-maintainers crit:low review:2026-12-31)

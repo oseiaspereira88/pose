@@ -707,7 +707,7 @@ func (s Store) planReviewThread(plan *DispatchPlan) error {
 	}
 	plan.round = round.Number
 	if round.Number < 2 || round.Prior == nil {
-		if plan.group != nil && (plan.group.Prior != nil || plan.group.Unusable != "") {
+		if plan.group != nil && plan.group.Prior != nil {
 			return s.planGroupThread(plan)
 		}
 		return nil
@@ -1000,12 +1000,11 @@ func previousRoundCheckoutHeld(prior ReviewRun) string {
 }
 
 // ReviewGroupMember is a bundle's place in a review group: the group's name
-// and the run of the member reviewed before it in the same agent session, or
-// why the group's last run cannot be continued.
+// and, when the process running the group has just run the member before it,
+// that run, whose session this member's first round may continue.
 type ReviewGroupMember struct {
-	Group    string
-	Prior    *ReviewRun
-	Unusable string
+	Group string
+	Prior *ReviewRun
 }
 
 var reviewGroupNameRE = regexp.MustCompile(`^[a-z0-9][a-z0-9._-]{0,63}$`)
@@ -1021,12 +1020,6 @@ func (s Store) planGroupThread(plan *DispatchPlan) error {
 	if round < 1 {
 		round = 1
 	}
-	if plan.group.Prior == nil {
-		// The group's last run cannot be continued: the member starts a new
-		// session and says why (review round 2, N4).
-		plan.thread = &ReviewThread{Round: round, Mode: ReviewThreadNew, Reason: "review group " + plan.group.Group + ": " + plan.group.Unusable}
-		return nil
-	}
 	prior := *plan.group.Prior
 	thread := &ReviewThread{Round: round, Mode: ReviewThreadNew, From: prior.RunID, Reason: "review group " + plan.group.Group}
 	policy, _, _, err := s.LoadDelegationPolicy()
@@ -1035,33 +1028,11 @@ func (s Store) planGroupThread(plan *DispatchPlan) error {
 	}
 	session := ""
 	heldPath := previousRoundCheckoutHeld(prior)
-	runs, _, err := s.reviewRunRecords()
-	if err != nil {
-		return err
-	}
-	// A session the provider already refused when a run continued this very
-	// predecessor, for this bundle or another member, is not retried (review
-	// round 1, group-expired-session; round 2, N5). A member still running
-	// from that session holds the predecessor's checkout path, which the held
-	// path below finds.
-	var refused *ReviewRun
-	for i := range runs {
-		r := runs[i]
-		if r.Status == ReviewRunFailed && r.Thread.continued() && r.Thread.From == prior.RunID && reviewRunLaunched(r) {
-			refused = &runs[i]
-			break
-		}
-	}
 	switch {
 	case policy.Routing.RoundsMode() == ReviewRoundsColdSession:
 		thread.Reason += ": routing.rounds is cold-session"
 	case prior.Scope == plan.Brief.Scope:
 		thread.Reason += ": the previous member reviewed this same scope"
-	case reviewSessionClaimHeld(prior.SessionDigest):
-		// The preview tells what the dispatch will find (review round 11).
-		thread.Reason += ": another run holds the group's session and has not published its record"
-	case refused != nil:
-		thread.Reason += ": " + FailedContinuationReason(refused)
 	case prior.Status != ReviewRunCompleted:
 		thread.Reason += ": the previous member's run " + prior.RunID + " did not complete"
 	case prior.BundleID == plan.Bundle.BundleID:
