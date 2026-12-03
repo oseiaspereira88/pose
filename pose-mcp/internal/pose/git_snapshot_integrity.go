@@ -412,7 +412,11 @@ func gitMaterializedChangesForIn(files Files, root, commit string, matters func(
 		if e != nil {
 			return nil, &GitSnapshotError{"read " + path, e}
 		}
-		cmd := gitCommand("-C", root, "hash-object", "--stdin", "--path="+path)
+		// The project's attributes decide the conversion, never the person's
+		// own core.autocrlf: with "input" a file committed with CRLF would
+		// hash as changed in a fresh checkout (spec
+		// pose-worktree-check-ignores-personal-autocrlf).
+		cmd := gitCommand("-c", "core.autocrlf=false", "-c", "core.safecrlf=false", "-C", root, "hash-object", "--stdin", "--path="+path)
 		if fields[0] == "120000" {
 			cmd = gitCommand("-C", root, "hash-object", "--stdin", "--no-filters")
 		}

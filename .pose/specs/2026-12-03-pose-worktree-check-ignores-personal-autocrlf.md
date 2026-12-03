@@ -1,0 +1,76 @@
+---
+slug: pose-worktree-check-ignores-personal-autocrlf
+status: in-progress
+created_at: 2026-12-03
+completed_at:
+supersedes:
+depends_on:
+remediates:
+priority: 5
+components: pose-mcp
+task_type: bugfix
+surface: standard
+delivers: capability:worktree-check-ignores-personal-autocrlf
+---
+
+# Spec: A verificação do checkout selado ignora o core.autocrlf pessoal
+
+## 1. Intent
+
+### Goal
+
+A verificação de que um checkout não divergiu do commit compara os arquivos com a conversão que o projeto declara, nunca com a configuração pessoal de quem roda o motor.
+
+### Business value
+
+Na rodada 2 da revisão de `pose-review-groups-share-a-session` (2026-12-03), dois runs delegados falharam com "the run changed files in the sealed worktree" em três `.tsv` commitados com CRLF, sem que o revisor tivesse mudado nada: com `core.autocrlf=input` na configuração global, `git hash-object --path` converte CRLF em LF e o hash deixa de ser o do blob.
+
+### Constraints
+
+As conversões que o projeto declara em `.gitattributes` continuam valendo.
+
+### Non-goals
+
+O que não está nos requisitos abaixo.
+
+## 2. Requirements
+
+- R1: Um arquivo commitado com CRLF não diverge num checkout limpo quando a configuração pessoal tem `core.autocrlf=input`, e uma mudança real nesse arquivo continua sendo achada.
+
+## 3. Technical Plan
+
+### Artifacts
+- modified: pose-mcp/internal/pose/git_snapshot_integrity.go
+- created: pose-mcp/internal/pose/worktree_autocrlf_test.go
+- created: .pose/specs/2026-12-03-pose-worktree-check-ignores-personal-autocrlf.md
+
+### Delivery targets
+- capability:worktree-check-ignores-personal-autocrlf module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/pose/review_dispatch.go
+
+## 5. Decisions
+- D1: O `hash-object` da comparação roda com `-c core.autocrlf=false -c core.safecrlf=false`: a configuração pessoal sai, os atributos do projeto ficam.
+
+## 4. Tasks
+
+- [x] Completar a spec e iniciar
+- [x] Implementar e testar
+- [ ] Revisão e fechamento em lote
+
+## 6. Validation
+
+### Strategy
+Teste com repositório temporário e configuração global isolada (`GIT_CONFIG_GLOBAL`); o teste falha sem a correção.
+
+### Requirement trace
+- R1 [satisfied] test:TestWorktreeDivergenceIgnoresPersonalAutocrlf
+
+### Execution log
+- 2026-12-03: reproduzido no clone de fechamento (os `.tsv` de `.pose/reports/spec-archive-study/` divergiam num worktree recém-criado); o teste falha sem a correção e passa com ela.
+
+## 7. Final Report
+
+### Delivered scope
+A comparação do checkout selado ignora o `core.autocrlf` pessoal.
+
+### Validation
+Teste de unidade; a revisão delegada que falhava volta a rodar.
