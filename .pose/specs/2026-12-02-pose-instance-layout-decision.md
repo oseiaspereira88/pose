@@ -44,7 +44,6 @@ O que não está nos requisitos abaixo.
 
 ### Artifacts
 - created: .pose/adr/2026-12-02-instance-layout-by-purpose.md
-- modified: .pose/knowledge/2026-12-02-handoff-pose-instance-layout-and-migration.md
 
 ### Delivery targets
 - governance:instance-layout-decision module:pose-mcp profile:structural-delta entrypoint:.pose/adr/2026-12-02-instance-layout-by-purpose.md
