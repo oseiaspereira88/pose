@@ -982,10 +982,10 @@ var reviewGroupNameRE = regexp.MustCompile(`^[a-z0-9][a-z0-9._-]{0,63}$`)
 
 // planGroupThread decides the session of a group member's first round: it
 // continues the session the previous member's run ended with, under the
-// conditions a continued round meets, and only when both bundles were sealed
-// on the same commit, so the checkout the session already read is the one
-// this bundle describes. Otherwise it opens a new session and records why
-// (spec pose-review-groups-share-a-session R3).
+// conditions a continued round meets. As in a continued round, the checkout
+// is recreated at the same path at this bundle's commit, which may differ
+// from the one the session read; the group note says so. Otherwise it opens
+// a new session and records why (spec pose-review-groups-share-a-session R3).
 func (s Store) planGroupThread(plan *DispatchPlan) error {
 	prior := *plan.group.Prior
 	round := plan.round
@@ -1010,8 +1010,6 @@ func (s Store) planGroupThread(plan *DispatchPlan) error {
 		thread.Reason += ": the agent's vendor changed from " + prior.Vendor + " to " + plan.Config.Vendor
 	case prior.Adapter != plan.Adapter:
 		thread.Reason += ": the agent changed from " + prior.Adapter + " to " + plan.Adapter
-	case prior.SealedCommit != plan.SealedCommit:
-		thread.Reason += ": the previous member was sealed on commit " + prior.SealedCommit + ", this bundle on " + plan.SealedCommit
 	case prior.SessionDigest == "" || plan.Config.Resume == nil || len(plan.Config.Resume.Command) == 0:
 		thread.Reason += ": the previous member's session cannot be resumed: it recorded no session or the agent declares no resume"
 	case heldPath != "":

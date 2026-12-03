@@ -26,7 +26,6 @@ func TestReviewGroupThreadContinuesOnlyAContinuableSession(t *testing.T) {
 		"same bundle":   {func(p *DispatchPlan) { p.Bundle.BundleID = "rvb-a" }, "is this bundle"},
 		"other vendor":  {func(p *DispatchPlan) { p.Config.Vendor = "anthropic" }, "vendor changed"},
 		"other agent":   {func(p *DispatchPlan) { p.Adapter = "other" }, "agent changed"},
-		"other commit":  {func(p *DispatchPlan) { p.SealedCommit = "c2" }, "sealed on commit c1"},
 		"no session":    {func(p *DispatchPlan) {}, "cannot be resumed"},
 	} {
 		plan := base()

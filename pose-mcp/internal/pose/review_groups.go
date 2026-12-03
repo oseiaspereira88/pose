@@ -54,7 +54,7 @@ func (s Store) ReviewGroupMemberOf(group string) (*ReviewGroupMember, error) {
 // implementer's notes: the session already reviewed another bundle, and this
 // one is judged on its own subject and evidence.
 func ReviewGroupNote(group string, prior ReviewRun) string {
-	return fmt.Sprintf("Review group %s: earlier in this session you reviewed %s (bundle %s, run %s). This is another bundle with its own scope. Judge it only on its own subject, evidence and requirements: nothing concluded for the earlier scope counts as evidence here, and a finding that applies to both is reported here again with this bundle's evidence.\n\n", group, prior.Scope, prior.BundleID, prior.RunID)
+	return fmt.Sprintf("Review group %s: earlier in this session you reviewed %s (bundle %s, run %s, checkout at commit %s). This is another bundle with its own scope, and its checkout, at the same path, may be at another commit: read again from the current checkout anything you cite. Judge it only on its own subject, evidence and requirements: nothing concluded for the earlier scope counts as evidence here, and a finding that applies to both is reported here again with this bundle's evidence.\n\n", group, prior.Scope, prior.BundleID, prior.RunID, prior.SealedCommit)
 }
 
 // ReviewGroupProposal is one proposed group of in-progress specs reviewed in
