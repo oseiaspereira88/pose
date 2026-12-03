@@ -724,6 +724,20 @@ func (s Store) planReviewThread(plan *DispatchPlan) error {
 	thread := &ReviewThread{Round: round.Number, Mode: ReviewThreadNew, From: prior.RunID}
 	threshold := policy.Routing.RoundThresholdOf()
 	failed := FailedContinuation(runs, plan.Bundle.BundleID)
+	// A continuation of the same previous run that another scope's group
+	// member published as refused makes that session unusable for this round
+	// too (review round 10, group-r9-own-round-retries-refused-session).
+	if failed == nil {
+		if all, _, aerr := s.reviewRunRecords(); aerr == nil {
+			for i := range all {
+				r := all[i]
+				if r.Status == ReviewRunFailed && r.Thread.continued() && r.Thread.From == prior.RunID && reviewRunLaunched(r) {
+					failed = &all[i]
+					break
+				}
+			}
+		}
+	}
 	session := ""
 	// Evaluated once, so the reason names the path that was held (review
 	// round 1, N6).

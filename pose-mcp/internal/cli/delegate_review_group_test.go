@@ -240,3 +240,41 @@ func TestReviewGroupResumeClaimsTheSession(t *testing.T) {
 		t.Fatalf("the member could not resume after the claim was released: %d %s %s", code, out, errOut)
 	}
 }
+
+// Review round 10: a later round of a scope does not resume a session a group
+// member saw refused (group-r9-own-round-retries-refused-session), and a member
+// of a group whose earlier runs never completed says why it starts a new
+// session (group-r9-no-completed-member-reason).
+func TestReviewGroupRefusalsAndUncompletedGroups(t *testing.T) {
+	root := groupInstance(t)
+	marker := filepath.Join(t.TempDir(), "refused")
+	agent := strings.ReplaceAll(roundsAgent("rounder", "other", false), `[ -n \"$1\" ] \u0026\u0026 echo RESUMED-$1;`, `[ -n \"$1\" ] \u0026\u0026 [ ! -e `+marker+` ] \u0026\u0026 touch `+marker+` \u0026\u0026 exit 1; [ -n \"$1\" ] \u0026\u0026 echo RESUMED-$1;`)
+	if !strings.Contains(agent, marker) {
+		t.Fatal("the refusing agent was not built")
+	}
+	writeDelegation(t, root, delegationPolicy(agent))
+	first := groupRun(t, root, "spec:alpha", "g1")
+	code, out, errOut := runPoseSplit(t, root, "delegate", "review", "spec:beta", "--agent", "rounder", "--group", "g1", "--json", "--reason", "group review")
+	var refused map[string]any
+	if json.Unmarshal([]byte(out), &refused) != nil || refused["status"] != "failed" {
+		t.Fatalf("the continued member was not refused: %d %s %s", code, out, errOut)
+	}
+	groupGit(t, root, "commit", "-q", "--allow-empty", "-m", "later")
+	sealBetaOnHead(t, root)
+	second := groupRun(t, root, "spec:alpha", "g1")
+	if second.Round != 2 || second.Thread == nil || second.Thread.Mode != posemodel.ReviewThreadNew || !strings.Contains(second.Thread.Reason, refused["run"].(string)) || strings.Contains(second.Output, "RESUMED-") {
+		t.Fatalf("alpha's next round resumed a refused session: round=%d thread=%+v output=%q (first %s)", second.Round, second.Thread, second.Output, first.RunID)
+	}
+
+	// A group whose only run failed: the next member says why it is cold.
+	root = groupInstance(t)
+	failing := strings.Replace(roundsAgent("failer", "other", false), `in=$(cat);`, `in=$(cat); exit 1;`, -1)
+	writeDelegation(t, root, delegationPolicy(failing, roundsAgent("rounder", "other", false)))
+	if code, out, errOut := runPoseSplit(t, root, "delegate", "review", "spec:alpha", "--agent", "failer", "--group", "g3", "--json", "--reason", "group review"); code == 0 {
+		t.Fatalf("the failing member passed: %s %s", out, errOut)
+	}
+	next := groupRun(t, root, "spec:beta", "g3")
+	if next.Thread == nil || next.Thread.Mode != posemodel.ReviewThreadNew || !strings.Contains(next.Thread.Reason, "none of the group's") {
+		t.Fatalf("a member after an uncompleted group gave no reason: %+v", next.Thread)
+	}
+}

@@ -32,13 +32,23 @@ func (s Store) ReviewGroupMemberOf(group string) (*ReviewGroupMember, error) {
 		return nil, err
 	}
 	members := []ReviewRun{}
+	earlier := 0
 	for _, run := range runs {
-		if run.Group == group && run.Kind == ReviewBriefKindReview && run.Status == ReviewRunCompleted && run.SupersededBy == "" {
+		if run.Group != group || run.Kind != ReviewBriefKindReview {
+			continue
+		}
+		earlier++
+		if run.Status == ReviewRunCompleted && run.SupersededBy == "" {
 			members = append(members, run)
 		}
 	}
 	member := &ReviewGroupMember{Group: group}
 	if len(members) == 0 {
+		if earlier > 0 {
+			// The group has runs but none completed: the member starts a new
+			// session and says why (review round 10).
+			member.Unusable = fmt.Sprintf("none of the group's %d earlier runs completed", earlier)
+		}
 		return member, nil
 	}
 	// Ordered by the instant each run ended, not by its spelling: RFC 3339

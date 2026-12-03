@@ -816,7 +816,11 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 		}
 	}()
 	transcript := []byte{}
+	// recordAttempted says the run reached its record: a session claim is then
+	// released only once that record is published.
+	recordAttempted := false
 	finish := func(status, failure string) (ReviewRun, error) {
+		recordAttempted = true
 		if cleanup == nil && preparedRuntimeDir != "" {
 			// The continuation took its directory before the claim and fails
 			// before it owns its cleanup: nothing is in it yet (review round
@@ -878,6 +882,33 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 		// predecessor stays resumable, and one that lost the race to another
 		// resume is told the continuation is pending (spec
 		// pose-review-resume-runtime-dir-followups R1).
+		// A resumed group member claims its session before anything of the
+		// continuation is reserved: a session another run holds refuses the
+		// resume with nothing recorded, so it can be resumed later (review
+		// rounds 9 and 10).
+		if !fresh.handoff && plan.group != nil && plan.round < 2 && plan.thread.continued() && plan.thread.From != "" {
+			release, held, cerr := claimReviewSession(plan.thread.From)
+			if cerr != nil {
+				return ReviewRun{}, fmt.Errorf("pose: the resumed run could not claim its session: %w", cerr)
+			}
+			if held {
+				return ReviewRun{}, fmt.Errorf("pose: the session run %s continues is held by another run of the group that has not published its record; resume again after it does", fresh.predecessor.RunID)
+			}
+			defer func() {
+				if !recordAttempted || resultErr == nil && result.Path != "" {
+					release()
+				}
+			}()
+			if runs, lost, rerr := s.reviewRunRecords(); rerr != nil || len(lost) > 0 {
+				return ReviewRun{}, fmt.Errorf("pose: the review run history could not be read completely under the session claim")
+			} else {
+				for _, r := range runs {
+					if r.Status == ReviewRunFailed && r.Thread.continued() && r.Thread.From == plan.thread.From && reviewRunLaunched(r) && r.AttemptID != fresh.predecessor.AttemptID {
+						return ReviewRun{}, fmt.Errorf("pose: the session run %s continues was refused for run %s; start a new review of the bundle", fresh.predecessor.RunID, r.RunID)
+					}
+				}
+			}
+		}
 		beforeContinuationTake()
 		dir, err := s.takeContinuationRuntimeDir(parent, plan)
 		var recorded *continuationRecorded
@@ -1006,38 +1037,6 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 	}
 	if err != nil {
 		return finish(ReviewRunFailed, "runtime directory setup failed: "+err.Error())
-	}
-	// A resumed first round of a group member that continued another scope's
-	// session claims that session too: it cannot change session, so a session
-	// another run holds refuses the resume until that run publishes (review
-	// round 8, group-r7-resume-publication-gap).
-	if plan.predecessor != nil && !plan.handoff && plan.group != nil && plan.round < 2 && plan.thread.continued() && plan.thread.From != "" {
-		release, held, cerr := claimReviewSession(plan.thread.From)
-		switch {
-		case cerr != nil:
-			return finish(ReviewRunFailed, "the resumed run could not claim its session: "+cerr.Error())
-		case held:
-			return finish(ReviewRunFailed, "the session this run continues is held by another run of the group that has not published its record; resume again after it does")
-		}
-		// A continuation of the same predecessor that another run published as
-		// refused makes the session unusable: the resume stops instead of
-		// calling it again (review round 9, group-r8-resume-retries-refused-session).
-		if runs, lost, rerr := s.reviewRunRecords(); rerr != nil || len(lost) > 0 {
-			release()
-			return finish(ReviewRunFailed, "the review run history could not be read completely under the session claim")
-		} else {
-			for _, r := range runs {
-				if r.Status == ReviewRunFailed && r.Thread.continued() && r.Thread.From == plan.thread.From && reviewRunLaunched(r) && r.AttemptID != plan.predecessor.AttemptID {
-					release()
-					return finish(ReviewRunFailed, "the session this run continues was refused for run "+r.RunID+"; start a new review of the bundle")
-				}
-			}
-		}
-		defer func() {
-			if resultErr == nil && result.Path != "" {
-				release()
-			}
-		}()
 	}
 	// A group member's first round that continues another scope's session
 	// claims that session first, then reads the group's history under the

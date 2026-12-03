@@ -315,12 +315,20 @@ func captureModuleDiscoveryGit(files Files, dir, producer string, args ...string
 	if bounded, ok := files.(interface{ GovernanceReadViewRootFor(string) string }); ok {
 		root := bounded.GovernanceReadViewRootFor(dir)
 		realRoot, err := files.EvalSymlinks(root)
-		if err != nil { return nil, err }
+		if err != nil {
+			return nil, err
+		}
 		realDir, err := files.EvalSymlinks(dir)
-		if err != nil { return nil, err }
-		if !pathWithin(realRoot, realDir) { return nil, errGovernanceReadViewOutsideRoot }
+		if err != nil {
+			return nil, err
+		}
+		if !pathWithin(realRoot, realDir) {
+			return nil, errGovernanceReadViewOutsideRoot
+		}
 		rel, err := filepath.Rel(root, dir)
-		if err != nil { return nil, err }
+		if err != nil {
+			return nil, err
+		}
 		if rel != "." {
 			return captureGovernanceGit(files, root, producer, append([]string{"-C", rel}, args...)...)
 		}

@@ -413,12 +413,6 @@ func (s Store) PlanReviewResumeContext(ctx context.Context, id string) (Dispatch
 	}
 	plan := DispatchPlan{predecessor: prior, notes: prior.BriefNotes, Reason: prior.Reason, PolicyDigest: prior.PolicyDigest, OriginWorktree: origin, Adapter: prior.Adapter, Config: config, Brief: brief, Bundle: bundle, SealedCommit: prior.SealedCommit}
 	continuationRound(&plan, *prior, false)
-	// A resumed group member whose session another run holds is refused
-	// before anything is reserved, so it can be resumed once that run
-	// publishes (review round 9, group-r8-resume-consumes-retry).
-	if plan.group != nil && plan.round < 2 && plan.thread.continued() && reviewSessionClaimHeld(plan.thread.From) {
-		return DispatchPlan{}, fmt.Errorf("pose: the session run %s continues is held by another run of the group that has not published its record; resume again after it does", prior.RunID)
-	}
 	if e = s.checkDispatchOrigin(plan); e != nil {
 		return DispatchPlan{}, e
 	}
@@ -437,6 +431,12 @@ func (s Store) PlanReviewResumeContext(ctx context.Context, id string) (Dispatch
 		}
 		plan.Existing = existing
 		return plan, nil
+	}
+	// A new launch of a resumed group member whose session another run holds
+	// is refused here, after an existing or pending continuation has
+	// answered, and before anything is reserved (review rounds 9 and 10).
+	if plan.group != nil && plan.round < 2 && plan.thread.continued() && reviewSessionClaimHeld(plan.thread.From) {
+		return DispatchPlan{}, fmt.Errorf("pose: the session run %s continues is held by another run of the group that has not published its record; resume again after it does", prior.RunID)
 	}
 	// Only a continuation still to start needs the attempt's runtime
 	// directory free; a repeated resume returns the recorded one.
