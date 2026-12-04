@@ -126,3 +126,29 @@ func TestRunContinuityExclusiveClaimAndRewrittenPredecessor(t *testing.T) {
 		t.Fatal("private material in public run")
 	}
 }
+
+// A Claude run that fails after its stream reports a rejected usage limit is
+// interrupted by the limit, with the stream's reset instant, although the
+// Claude profiles declare no limit pattern (observed 2026-12-04: the batch
+// review's Sonnet runs were recorded as failed).
+func TestRunContinuityReadsTheClaudeRateLimitEvent(t *testing.T) {
+	s := Store{Root: t.TempDir()}
+	a := ReviewerAdapter{Command: []string{"claude"}, Vendor: "anthropic", Model: "claude-sonnet-5-5", Events: "claude-stream-json",
+		Session: &ReviewerSession{Pattern: `(?m)^\{"type"\s*:\s*"system"\s*,\s*"subtype"\s*:\s*"init"[^\n]*"session_id"\s*:\s*"([^"\r\n]+)"`},
+		Resume:  &ReviewerResume{Command: []string{"claude", "--resume", "{session}"}}}
+	text := []byte(`{"type":"system","subtype":"init","session_id":"sess-1"}
+{"type":"rate_limit_event","rate_limit_info":{"status":"rejected","resetsAt":1796413800,"rateLimitType":"five_hour"}}
+{"type":"result","is_error":true,"result":"limit"}
+`)
+	run := ReviewRun{ExitCode: 1}
+	status, _, e := s.classifyReviewInterruption(&run, DispatchPlan{Config: a}, text, errors.New("exit status 1"), nil)
+	if e != nil || status != ReviewRunInterrupted || run.Interruption == nil || run.Interruption.Cause != "usage-limit" || run.Interruption.ResetAt == "" {
+		t.Fatalf("a Claude usage limit was not an interruption: %s %+v %v", status, run.Interruption, e)
+	}
+	// Without the rejected event, the failure stays a failure.
+	plain := ReviewRun{ExitCode: 1}
+	status, _, e = s.classifyReviewInterruption(&plain, DispatchPlan{Config: a}, []byte(`{"type":"system","subtype":"init","session_id":"sess-2"}`+"\n"), errors.New("exit status 1"), nil)
+	if e != nil || status != ReviewRunFailed {
+		t.Fatalf("an ordinary failure was reclassified: %s %v", status, e)
+	}
+}

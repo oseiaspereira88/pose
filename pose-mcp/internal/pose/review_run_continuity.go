@@ -242,6 +242,18 @@ func (s Store) classifyReviewInterruption(run *ReviewRun, plan DispatchPlan, tra
 			}
 		}
 	}
+	// A failed command whose own event stream reports a rejected usage
+	// limit was interrupted by it, whether or not the profile declares limit
+	// patterns: the Claude stream says so in a rate_limit_event, which the
+	// event parser already reads (the Claude profiles declare none).
+	eventReset := ""
+	if !limit && runErr != nil && plan.Config.Events != "" {
+		for _, event := range NormalizeDelegationEvents(plan.Config.Events, transcript, "") {
+			if event.Kind == DelegationEventUsageLimit {
+				limit, eventReset = true, event.ResetAt
+			}
+		}
+	}
 	if limit {
 		cause = "usage-limit"
 	}
@@ -261,6 +273,9 @@ func (s Store) classifyReviewInterruption(run *ReviewRun, plan DispatchPlan, tra
 		reset, e := captureReviewChannels(resetPattern(plan.Config), channels...)
 		if e != nil {
 			return "", "", e
+		}
+		if reset == "" {
+			reset = eventReset
 		}
 		if reset != "" {
 			t, e := time.Parse(time.RFC3339Nano, reset)
