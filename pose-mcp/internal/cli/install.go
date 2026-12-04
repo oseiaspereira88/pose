@@ -164,12 +164,12 @@ func cmdInstallIn(files posemodel.Files, args []string, stdout, stderr io.Writer
 	preExistingFailure := false
 	_, poseDirErr := files.Stat(filepath.Join(target, ".pose"))
 	// An instance is established by its markers, not by the directory: an
-	// empty or interrupted .pose/ without a project file or schema version
+	// empty or interrupted instance directory without a project file or schema version
 	// is still a fresh install (batch review F7).
 	freshInstance := errors.Is(poseDirErr, os.ErrNotExist)
 	if poseDirErr == nil {
-		_, projectErr := files.Stat(filepath.Join(target, ".pose", "project.json"))
-		_, schemaErr := files.Stat(filepath.Join(target, ".pose", "schema-version"))
+		_, projectErr := files.Stat(posemodel.InstancePath(target, "project.json"))
+		_, schemaErr := files.Stat(posemodel.InstancePath(target, "schema-version"))
 		freshInstance = errors.Is(projectErr, os.ErrNotExist) && errors.Is(schemaErr, os.ErrNotExist)
 	}
 	if poseDirErr == nil {
