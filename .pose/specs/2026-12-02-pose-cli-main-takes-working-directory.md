@@ -70,6 +70,7 @@ Rodar as 9 fatias juntas; conferir que cada pacote é coberto exatamente uma vez
 - R3 [satisfied] check:test-pose-0
 
 ### Execution log
+- 2026-12-04 (revisão em lote, run rrn-8f0d93162e8e2e1b): F1 — `inherit_errexit` e o status de cada substituição propagam falhas de inventário; F2 — cada exclusão é resolvida uma vez, falha na consulta para o run, e toda exclusão tem de ser aplicada; F3 — o modo de fatia é casado inteiro, com decimais limitados, e modos como `cli-0-of-2-of-4` ou `pose-1-of-9999` saem com 2; F4 — as fatias voltam ao prazo de 10 minutos de cada processo. F5 e F6 ficam como follow-ups.
 - 2026-12-02: as 9 fatias rodaram juntas em 143 s (rest 15 s; cli 74–83 s; pose 131–143 s). Inventário: `internal/cli` 348+347+347+347 = 1.389 testes; `internal/pose` 446+446+446+445 = 1.783. `cli-4-of-4`, `pose-x-of-2`, `cli-0-of-0` e um modo desconhecido saem com 2. Para comparação, `go test ./...` inteiro levava ~470 s, e a check `test` serial era a mais longa da matriz. A revisão e o fechamento aguardam o lote.
 
 ## 7. Final Report
@@ -87,4 +88,6 @@ As nove fatias juntas; o inventário de cobertura; os modos inválidos. Revisão
 Um teste que dependa de outro rodar antes no mesmo processo pode passar a falhar numa fatia; nenhum falhou.
 
 ### Follow-ups
+- [open] Check the combined slice indices the validation matrix configures, so a duplicated mode paired with a missing one fails before a green matrix (batch review F5). (owner:@pose-maintainers crit:low review:2026-12-31)
+- [open] Trace each requirement to invalid-mode results, the combined inventories and the measured runs (batch review F6). (owner:@pose-maintainers crit:low review:2026-12-31)
 - [open] Fazer o `Main` da CLI receber o diretório de trabalho e reduzir o `t.Setenv` e o estado global dos testes de `internal/cli`, para eles poderem usar `t.Parallel()` (follow-up de `pose-cli-test-wall-time`, adiado por esta spec). (owner:@pose-maintainers crit:low review:2027-01-31)

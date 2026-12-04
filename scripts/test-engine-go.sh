@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
+# A failure inside a command substitution stops the run too (batch review F1).
+shopt -s inherit_errexit
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 cd "$ROOT/pose-mcp"
@@ -24,11 +26,15 @@ shard_package="" shard_k="" shard_n=""
 case "$mode" in
   all|other|rest|pose-0|pose-1|inventory) ;;
   pose-*-of-*|cli-*-of-*)
-    shard_package="${mode%%-*}"
-    rest="${mode#*-}"
-    shard_k="${rest%%-of-*}"
-    shard_n="${rest##*-of-}"
-    if ! [[ "$shard_k" =~ ^[0-9]+$ && "$shard_n" =~ ^[1-9][0-9]*$ ]] || [ "$shard_k" -ge "$shard_n" ]; then
+    # The whole mode is matched, with bounded decimals (batch review F3).
+    if [[ "$mode" =~ ^(pose|cli)-(0|[1-9][0-9]{0,2})-of-([1-9][0-9]{0,2})$ ]]; then
+      shard_package="${BASH_REMATCH[1]}"
+      shard_k="$((10#${BASH_REMATCH[2]}))"
+      shard_n="$((10#${BASH_REMATCH[3]}))"
+      if [ "$shard_k" -ge "$shard_n" ]; then
+        mode=invalid
+      fi
+    else
       mode=invalid
     fi
     ;;
@@ -40,20 +46,32 @@ if [ "$mode" = invalid ]; then
 fi
 
 run_packages_except() {
-  local listed package skip
-  local -a kept=()
-  listed="$(go list ./...)"
+  local listed package skip excluded resolved applied
+  local -a kept=() exclusions=()
+  listed="$(go list ./...)" || return 1
+  # Each exclusion is resolved once; a lookup that fails stops the run, and
+  # every exclusion must be applied (batch review F2).
+  for excluded in "$@"; do
+    resolved="$(go list "$excluded")" || return 1
+    exclusions+=("$resolved")
+  done
+  applied=0
   while IFS= read -r package; do
     skip=no
-    for excluded in "$@"; do
-      if [ "$package" = "$(go list "$excluded")" ]; then
+    for excluded in "${exclusions[@]}"; do
+      if [ "$package" = "$excluded" ]; then
         skip=yes
+        applied=$((applied + 1))
       fi
     done
     if [ "$skip" = no ]; then
       kept+=("$package")
     fi
   done <<< "$listed"
+  if [ "$applied" -ne "${#exclusions[@]}" ]; then
+    printf '%s\n' 'test-engine-go: an excluded package is not in the Go package inventory' >&2
+    return 1
+  fi
   if [ "${#kept[@]}" -eq 0 ] || [ "${#kept[@]}" -eq "$(printf '%s\n' "$listed" | wc -l)" ]; then
     printf '%s\n' 'test-engine-go: the Go package inventory did not contain the expected package split' >&2
     return 1
@@ -71,7 +89,7 @@ slice_pattern() {
   local package="$1" k="$2" n="$3" all selected test_name pattern
   local i=0
   local -a mine=()
-  all="$(list_names '^(Test|Fuzz|Example)' "$package")"
+  all="$(list_names '^(Test|Fuzz|Example)' "$package")" || return 1
   if [ -z "$all" ]; then
     printf 'test-engine-go: %s lists no tests\n' "$package" >&2
     return 1
@@ -87,7 +105,7 @@ slice_pattern() {
     return 1
   fi
   pattern="^($(IFS='|'; printf '%s' "${mine[*]}"))$"
-  selected="$(list_names "$pattern" "$package")"
+  selected="$(list_names "$pattern" "$package")" || return 1
   if [ "$selected" != "$(printf '%s\n' "${mine[@]}" | sort)" ]; then
     printf 'test-engine-go: Go selects other tests than slice %s of %s of %s\n' "$k" "$n" "$package" >&2
     return 1
@@ -100,7 +118,7 @@ prepare_pose_shards() {
   local all selected0 selected1 combined test_name
   local i=0
   local -a first=() second=()
-  all="$(list_names '^(Test|Fuzz|Example)' ./internal/pose)"
+  all="$(list_names '^(Test|Fuzz|Example)' ./internal/pose)" || return 1
   while IFS= read -r test_name; do
     if [ "$((i % 2))" -eq 0 ]; then
       first+=("$test_name")
@@ -115,8 +133,8 @@ prepare_pose_shards() {
   fi
   pose_pattern_0="^($(IFS='|'; printf '%s' "${first[*]}"))$"
   pose_pattern_1="^($(IFS='|'; printf '%s' "${second[*]}"))$"
-  selected0="$(list_names "$pose_pattern_0" ./internal/pose)"
-  selected1="$(list_names "$pose_pattern_1" ./internal/pose)"
+  selected0="$(list_names "$pose_pattern_0" ./internal/pose)" || return 1
+  selected1="$(list_names "$pose_pattern_1" ./internal/pose)" || return 1
   combined="$(printf '%s\n%s\n' "$selected0" "$selected1" | sort)"
   if [ "$combined" != "$all" ]; then
     printf '%s\n' 'test-engine-go: the Go-selected shards overlap or omit a test' >&2
@@ -136,8 +154,9 @@ case "$mode" in
     ;;
 esac
 if [ -n "$shard_package" ]; then
-  pattern="$(slice_pattern "./internal/$shard_package" "$shard_k" "$shard_n")"
-  go test -timeout 20m -count=1 -run "$pattern" "./internal/$shard_package"
+  pattern="$(slice_pattern "./internal/$shard_package" "$shard_k" "$shard_n")" || exit 1
+  # The per-process bound of the other lanes (batch review F4).
+  go test -timeout 10m -count=1 -run "$pattern" "./internal/$shard_package"
   exit 0
 fi
 
