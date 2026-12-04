@@ -639,6 +639,11 @@ func delegatePurposeOne(parent context.Context, root, purpose string, args []str
 				"todos os agentes estão limitados até "+route.WaitUntil+"; um run destacado não espera um reset: rode sem --detach, ou depois do reset")))
 		}
 		if err := waitForRoute(ctx, stderr, route, agent); err != nil {
+			// An interruption during the wait is reported like any other
+			// interruption before dispatch (review round 22).
+			if ctx.Err() != nil {
+				return delegateFail(stdout, stderr, f.jsonOut, purpose, 130, errors.New(tr("interrupted before the run started", "interrompido antes de o run começar")))
+			}
 			return delegateFail(stdout, stderr, f.jsonOut, purpose, 1, err)
 		}
 		// The bundle or the policy may have changed during the wait: route

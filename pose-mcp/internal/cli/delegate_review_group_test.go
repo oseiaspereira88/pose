@@ -83,6 +83,17 @@ func groupRun(t *testing.T, root, scope, group string) posemodel.ReviewRun {
 	return runRecord(t, root, doc["run"].(string))
 }
 
+// ordinaryRun reviews a scope without a group, as rounds of a scope run.
+func ordinaryRun(t *testing.T, root, scope string) posemodel.ReviewRun {
+	t.Helper()
+	code, out, errOut := runPoseSplit(t, root, "delegate", "review", scope, "--agent", "rounder", "--json", "--reason", "next round")
+	var doc map[string]any
+	if json.Unmarshal([]byte(out), &doc) != nil || doc["status"] != "completed" {
+		t.Fatalf("run %s: %d %s %s", scope, code, out, errOut)
+	}
+	return runRecord(t, root, doc["run"].(string))
+}
+
 // runGroup runs a review group's members in order in one process and returns
 // each member's last run, by scope.
 func runGroup(t *testing.T, root, agent, group string, scopes ...string) (map[string]posemodel.ReviewRun, int) {
@@ -150,9 +161,16 @@ func TestReviewGroupMembersContinueOneSession(t *testing.T) {
 	// session and says why (review round 15).
 	groupGit(t, root, "commit", "-q", "--allow-empty", "-m", "later")
 	sealBetaOnHead(t, root)
-	again := groupRun(t, root, "spec:alpha", "g1")
+	again := ordinaryRun(t, root, "spec:alpha")
 	if again.Round != 2 || again.Thread == nil || again.Thread.Mode != posemodel.ReviewThreadNew || !strings.Contains(again.Thread.Reason, second.RunID) || strings.Contains(again.Output, "RESUMED-") {
 		t.Fatalf("alpha's second round resumed a session beta advanced: round=%d thread=%+v", again.Round, again.Thread)
+	}
+	// A member run on its own with --group opens its own session in a later
+	// round too (review round 22).
+	groupGit(t, root, "commit", "-q", "--allow-empty", "-m", "later still")
+	sealBetaOnHead(t, root)
+	if alone := groupRun(t, root, "spec:beta", "g1"); alone.Thread == nil || alone.Thread.Mode != posemodel.ReviewThreadNew || !strings.Contains(alone.Thread.Reason, "on its own") || strings.Contains(alone.Output, "RESUMED-") {
+		t.Fatalf("a member run on its own resumed a session: %+v %q", alone.Thread, alone.Output)
 	}
 
 	// A group name that is not a slug, or an empty one, is refused before
@@ -215,7 +233,7 @@ func TestReviewGroupRefusalsAndUncompletedMembers(t *testing.T) {
 	}
 	groupGit(t, root, "commit", "-q", "--allow-empty", "-m", "later")
 	sealBetaOnHead(t, root)
-	second := groupRun(t, root, "spec:alpha", "g1")
+	second := ordinaryRun(t, root, "spec:alpha")
 	if second.Round != 2 || second.Thread == nil || second.Thread.Mode != posemodel.ReviewThreadNew || !strings.Contains(second.Thread.Reason, refused.RunID) || strings.Contains(second.Output, "RESUMED-") {
 		t.Fatalf("alpha's next round resumed a refused session: round=%d thread=%+v output=%q", second.Round, second.Thread, second.Output)
 	}
@@ -269,7 +287,7 @@ func TestReviewGroupProcessContract(t *testing.T) {
 	alpha := groupRun(t, root, "spec:alpha", "g6")
 	groupGit(t, root, "commit", "-q", "--allow-empty", "-m", "later")
 	sealBetaOnHead(t, root)
-	if next := groupRun(t, root, "spec:alpha", "g6"); next.Thread == nil || next.Thread.From != alpha.RunID {
+	if next := ordinaryRun(t, root, "spec:alpha"); next.Thread == nil || next.Thread.From != alpha.RunID {
 		t.Fatalf("alpha's own round: %+v", next.Thread)
 	}
 	plan, err := posemodel.Store{Root: root}.PlanReviewDispatchInGroup("spec:beta", "review", "", "rounder", &posemodel.ReviewGroupMember{Group: "g6", Prior: &alpha}, "group review")
@@ -295,7 +313,7 @@ func TestReviewGroupProcessContract(t *testing.T) {
 	// alpha's next round opens a new one (review round 16).
 	groupGit(t, root, "commit", "-q", "--allow-empty", "-m", "later")
 	sealBetaOnHead(t, root)
-	next := groupRun(t, root, "spec:alpha", "g7")
+	next := ordinaryRun(t, root, "spec:alpha")
 	if next.Thread == nil || next.Thread.Mode != posemodel.ReviewThreadNew || !strings.Contains(next.Thread.Reason, stopped.RunID) {
 		t.Fatalf("alpha resumed a session an interrupted member had used: %+v", next.Thread)
 	}

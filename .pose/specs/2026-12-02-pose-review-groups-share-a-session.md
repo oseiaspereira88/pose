@@ -37,7 +37,7 @@ Uma revisão única que aprove vários escopos; agrupamento automático sem um c
 
 - R1: `pose review groups` propõe grupos das specs em andamento por correlação (`depends_on`, artefatos declarados em comum, afinidade de artefatos e de nome para quem ficaria sozinho), com no máximo seis membros e o comando que roda cada membro.
 - R2: (retirado: selar os membros a partir de uma única validação e de uma geração do índice, com evidência atribuível a cada checkout, é a R1 e a R2 de `pose-batch-review-checks-out-the-batch-head`.)
-- R3: `pose delegate review --group <nome> <escopo>...` roda os membros em ordem num único processo e grava o grupo em cada run; a partir do segundo membro, a primeira rodada continua a sessão do membro anterior desse mesmo processo quando o agente e o fornecedor são os mesmos e a sessão pode ser retomada, e senão abre uma sessão nova e grava o motivo. Um membro rodado sozinho com `--group` registra o grupo e abre a própria sessão. Rodadas seguintes de um membro seguem o encadeamento do próprio escopo.
+- R3: `pose delegate review --group <nome> <escopo>...` roda os membros em ordem num único processo e grava o grupo em cada run; a partir do segundo membro, a primeira rodada continua a sessão do membro anterior desse mesmo processo quando o agente e o fornecedor são os mesmos e a sessão pode ser retomada, e senão abre uma sessão nova e grava o motivo. Um membro rodado sozinho com `--group` registra o grupo e abre a própria sessão em qualquer rodada. Revisado sem `--group`, um escopo segue o encadeamento das próprias rodadas, como sempre.
 - R4: O brief de um membro que continua a sessão traz, como texto do motor (não como nota do implementador), que é outro escopo, julgado só pelas próprias evidências, e que o checkout pode estar em outro commit; uma sessão nova, uma rodada seguinte ou um handoff não recebem essa seção.
 - R5: (retirado: a medição de tempo e consumo do lote é a R5 de `pose-batch-review-checks-out-the-batch-head`, onde o lote passa a ser revisável.)
 
@@ -125,6 +125,8 @@ Uma revisão única que aprove vários escopos; agrupamento automático sem um c
 
 - D25 (rodada 21 de revisão): `pose review groups` resolve a identidade do projeto pelo resolvedor compartilhado (binding de roots, arquivo do projeto ou nome derivado) e para com o erro, inclusive no documento JSON, quando ela não pode ser resolvida.
 
+- D26 (rodada 22 de revisão): um membro rodado sozinho com `--group` abre a própria sessão também da segunda rodada em diante, porque a sessão de um escopo que passou por um grupo pode ter sido avançada pelo processo do grupo; o encadeamento comum das rodadas continua para revisões sem `--group`. Uma interrupção durante a espera de cota sai com o código e o diagnóstico das demais interrupções antes do despacho.
+
 ## 4. Tasks
 
 - [x] Completar a spec e iniciar
@@ -144,6 +146,7 @@ Teste de ponta a ponta com o agente falso de rodadas (sessão e resume), teste d
 - R5 [withdrawn: movido para a R5 de pose-batch-review-checks-out-the-batch-head]
 
 ### Execution log
+- 2026-12-03 (rodada 22, contada pelo motor como 21): 1 bloqueio novo e 1 follow-up, tratados em D26.
 - 2026-12-03 (rodada 21, contada pelo motor como 20): 8 achados anteriores corrigidos; 1 bloqueio novo, tratado em D25.
 - 2026-12-03 (rodada 20, contada pelo motor como 19): 2 bloqueios novos, tratados em D24.
 - 2026-12-03 (rodada 19, contada pelo motor como 18): 3 bloqueios novos, tratados em D23. Antes desta rodada, o `pose index` voltou a fechar com a spec `pose-index-streamed-budget-follows-history`.

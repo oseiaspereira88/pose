@@ -712,6 +712,14 @@ func (s Store) planReviewThread(plan *DispatchPlan) error {
 		}
 		return nil
 	}
+	// A group member run on its own opens its own session in every round:
+	// only the process running a group continues sessions, and a session of a
+	// scope that took part in a group may have been advanced by it (D16;
+	// review round 22).
+	if plan.group != nil && plan.group.Prior == nil && plan.group.Note == "" {
+		plan.thread = &ReviewThread{Round: round.Number, Mode: ReviewThreadNew, From: round.Prior.RunID, Reason: "review group " + plan.group.Group + ": a member run on its own opens its own session"}
+		return nil
+	}
 	policy, _, _, err := s.LoadDelegationPolicy()
 	if err != nil {
 		return err
