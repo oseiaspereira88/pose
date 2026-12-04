@@ -587,7 +587,10 @@ func lintOneSpecWith(r *cliout.Renderer, fields bool, specPath string, requiredO
 		}
 		// A trace the closeout will refuse is refused here, before a review
 		// round is spent on it (spec pose-ready-check-refuses-duplicate-trace).
-		readyTrace := posepkg.ParseRequirementTrace(text)
+		// The raw document, as the closeout reads it: the parser strips
+		// comments itself, and stripping them twice can assemble a comment
+		// that hides an entry the closeout sees (batch review B1).
+		readyTrace := posepkg.ParseRequirementTrace(string(raw))
 		for _, msg := range readyTrace.Errors {
 			lint.finding(cliout.StateError, "requirement-trace", fmt.Sprintf(cliText(locale, "requirement trace: %s", "requirement trace: %s"), msg))
 			failures++

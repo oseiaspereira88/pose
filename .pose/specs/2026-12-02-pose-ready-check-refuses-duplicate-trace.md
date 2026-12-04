@@ -66,6 +66,7 @@ Teste com trace duplicado, órfão e disposição inválida, e com trace limpo; 
 - R2 [satisfied] test:TestReadyCheckRefusesWhatTheCloseoutRefuses
 
 ### Execution log
+- 2026-12-04 (revisão em lote, run rrn-fcb1c2509d704f0a): B1 — a prontidão passa ao parser o documento cru, como o fechamento, porque remover comentários duas vezes podia montar um que escondia uma entrada; B2 — o teste compara a prontidão com o portão real do fechamento (`RequirementTraceCloseoutBlockers`), inclusive com um trace malformado e o caso do comentário montado, que reprova sem a correção.
 - 2026-12-02: reproduzido no pose-dist: um trace duplicado passava no `--ready-check` e falhava no lint comum. Depois da mudança, `lint-spec --all --ready-check` dá o mesmo resultado de antes (nenhuma spec existente passa a reprovar). A revisão e o fechamento aguardam o lote.
 
 ## 7. Final Report
