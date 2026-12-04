@@ -5,7 +5,10 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
+	"syscall"
 	"testing"
+	"time"
 )
 
 func writeSettingsFile(t *testing.T, root, body string) {
@@ -186,5 +189,84 @@ func TestDeferredReviewModeFollowsItsSetting(t *testing.T) {
 	settings := ProjectSettings{SchemaVersion: 1}.WithValue(SettingReviewDeferredMode, json.RawMessage(`"sometimes"`))
 	if _, err := settings.Resolve(SettingReviewDeferredMode); err == nil {
 		t.Fatal("an unknown review mode was accepted")
+	}
+}
+
+// Batch review of pose-settings-and-deferred-gates-mode: a quoted integer and
+// a duplicate key are refused; only a regular file inside the project is
+// read; concurrent changes of different keys both stand.
+func TestSettingsFileIsReadStrictlyAndUpdatedWithoutLosingChanges(t *testing.T) {
+	root := t.TempDir()
+	path := SettingsPath(root)
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	write := func(body string) {
+		t.Helper()
+		if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write(`{"schema_version":1,"values":{"gates.batch_ceiling":"5"}}`)
+	if settings, err := LoadProjectSettings(root); err == nil {
+		if _, err := settings.Resolve(SettingGatesBatchCeiling); err == nil {
+			t.Fatal("a quoted integer was accepted")
+		}
+	}
+	write(`{"schema_version":1,"values":{"gates.mode":"bogus","gates.mode":"full"}}`)
+	if _, err := LoadProjectSettings(root); err == nil {
+		t.Fatal("a duplicate key was accepted")
+	}
+	write(strings.Repeat(" ", settingsMaxBytes+1))
+	if _, err := LoadProjectSettings(root); err == nil {
+		t.Fatal("an oversized settings file was read")
+	}
+	os.Remove(path)
+	if err := syscall.Mkfifo(path, 0o644); err == nil {
+		done := make(chan error, 1)
+		go func() { _, err := LoadProjectSettings(root); done <- err }()
+		select {
+		case err := <-done:
+			if err == nil {
+				t.Fatal("a FIFO was read as settings")
+			}
+		case <-time.After(5 * time.Second):
+			t.Fatal("a FIFO blocked the settings read")
+		}
+		os.Remove(path)
+	}
+	// A policy directory that leads out of the project is refused.
+	outsideRoot := t.TempDir()
+	linked := t.TempDir()
+	os.MkdirAll(filepath.Join(linked, ".pose"), 0o755)
+	if err := os.Symlink(outsideRoot, filepath.Join(linked, ".pose", "policy")); err != nil {
+		t.Fatal(err)
+	}
+	if err := UpdateProjectSettings(linked, func(s ProjectSettings) ProjectSettings {
+		return s.WithValue(SettingGatesMode, json.RawMessage(`"deferred"`))
+	}); err == nil {
+		t.Fatal("settings were written through a link out of the project")
+	}
+	if entries, _ := os.ReadDir(outsideRoot); len(entries) != 0 {
+		t.Fatalf("a file was written outside the project: %v", entries)
+	}
+	// Two changes of different keys at once both stand.
+	var wg sync.WaitGroup
+	for _, change := range []struct {
+		key   string
+		value json.RawMessage
+	}{{SettingGatesMode, json.RawMessage(`"deferred"`)}, {SettingGatesBatchCeiling, json.RawMessage(`7`)}} {
+		wg.Add(1)
+		go func(key string, value json.RawMessage) {
+			defer wg.Done()
+			if err := UpdateProjectSettings(root, func(s ProjectSettings) ProjectSettings { return s.WithValue(key, value) }); err != nil {
+				t.Error(err)
+			}
+		}(change.key, change.value)
+	}
+	wg.Wait()
+	settings, err := LoadProjectSettings(root)
+	if err != nil || settings.Values[SettingGatesMode] == nil || settings.Values[SettingGatesBatchCeiling] == nil {
+		t.Fatalf("a concurrent change was lost: %+v %v", settings.Values, err)
 	}
 }

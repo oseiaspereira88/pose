@@ -128,12 +128,56 @@ func SettingsPath(root string) string {
 // LoadProjectSettingsIn reads the settings file; an absent file is empty
 // settings, every value its default.
 func LoadProjectSettingsIn(files Files, root string) (ProjectSettings, error) {
-	raw, err := FilesOrNative(files).ReadFile(SettingsPath(root))
-	if errors.Is(err, fs.ErrNotExist) {
+	raw, exists, err := readSettingsRaw(files, root)
+	if err != nil {
+		return ProjectSettings{}, err
+	}
+	if !exists {
 		return ProjectSettings{SchemaVersion: 1}, nil
 	}
+	return decodeProjectSettings(raw)
+}
+
+// settingsMaxBytes bounds the settings file read.
+const settingsMaxBytes = 1 << 20
+
+// readSettingsRaw reads the settings file inside the project: its directory
+// stays inside the root, and only a regular file of bounded size is read
+// (batch review settings-path-escape, settings-unbounded-read).
+func readSettingsRaw(files Files, root string) ([]byte, bool, error) {
+	files = FilesOrNative(files)
+	if err := ValidateArtifactPathIn(files, root, InstanceRel(root, "policy"), true); err != nil {
+		if _, statErr := files.Lstat(InstancePath(root, "policy")); errors.Is(statErr, fs.ErrNotExist) {
+			return nil, false, nil
+		}
+		return nil, false, fmt.Errorf("pose: the settings directory is not inside the project: %w", err)
+	}
+	path := SettingsPath(root)
+	info, err := files.Lstat(path)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, false, nil
+	}
 	if err != nil {
-		return ProjectSettings{}, fmt.Errorf("pose: read %s: %w", SettingsPolicyFile, err)
+		return nil, false, fmt.Errorf("pose: read %s: %w", SettingsPolicyFile, err)
+	}
+	if !info.Mode().IsRegular() || info.Size() > settingsMaxBytes {
+		return nil, false, fmt.Errorf("pose: %s is not a regular file of at most %d bytes", SettingsPolicyFile, settingsMaxBytes)
+	}
+	raw, err := files.ReadFile(path)
+	if err != nil {
+		return nil, false, fmt.Errorf("pose: read %s: %w", SettingsPolicyFile, err)
+	}
+	if len(raw) > settingsMaxBytes {
+		return nil, false, fmt.Errorf("pose: %s exceeds %d bytes", SettingsPolicyFile, settingsMaxBytes)
+	}
+	return raw, true, nil
+}
+
+func decodeProjectSettings(raw []byte) (ProjectSettings, error) {
+	// A key given twice is refused: the last would silently win (batch
+	// review settings-duplicate-key).
+	if key := duplicateJSONKey(raw); key != "" {
+		return ProjectSettings{}, fmt.Errorf("pose: %s gives %q more than once", SettingsPolicyFile, key)
 	}
 	var settings ProjectSettings
 	if err := DecodeStrictJSON(raw, &settings); err != nil {
@@ -196,6 +240,11 @@ func settingText(def SettingDefinition, raw json.RawMessage) (string, error) {
 			return "", fmt.Errorf("pose: %s in %s is not a string", def.Key, SettingsPolicyFile)
 		}
 	case SettingKindInt:
+		// An integer is a JSON number, never a string holding one (batch
+		// review settings-quoted-integer).
+		if trimmed := bytes.TrimSpace(raw); len(trimmed) == 0 || trimmed[0] == '"' {
+			return "", fmt.Errorf("pose: %s in %s is not a number", def.Key, SettingsPolicyFile)
+		}
 		var n json.Number
 		dec := json.NewDecoder(bytes.NewReader(raw))
 		dec.UseNumber()
@@ -287,6 +336,88 @@ func (settings ProjectSettings) WithValue(key string, raw json.RawMessage) Proje
 		settings.SchemaVersion = 1
 	}
 	return settings
+}
+
+// UpdateProjectSettings changes the settings file by change, publishing only
+// over the bytes it read and reading again when another writer got there
+// first, so concurrent changes of different keys both stand (batch review
+// settings-lost-update).
+func UpdateProjectSettings(root string, change func(ProjectSettings) ProjectSettings) error {
+	for attempt := 0; attempt < 8; attempt++ {
+		raw, exists, err := readSettingsRaw(nil, root)
+		if err != nil {
+			return err
+		}
+		settings := ProjectSettings{SchemaVersion: 1}
+		if exists {
+			if settings, err = decodeProjectSettings(raw); err != nil {
+				return err
+			}
+		}
+		next := change(settings)
+		if next.SchemaVersion == 0 {
+			next.SchemaVersion = 1
+		}
+		data, err := json.MarshalIndent(next, "", "  ")
+		if err != nil {
+			return err
+		}
+		if err := os.MkdirAll(InstancePath(root, "policy"), 0o755); err != nil {
+			return err
+		}
+		if err := ValidateArtifactPathIn(NativeFiles(), root, InstanceRel(root, "policy"), true); err != nil {
+			return fmt.Errorf("pose: the settings directory is not inside the project: %w", err)
+		}
+		err = PublishFile(SettingsPath(root), append(data, '\n'), 0o644, PublishAuthoritative, ExpectBytes(raw, exists))
+		if errors.Is(err, ErrPublishConflict) {
+			continue
+		}
+		return err
+	}
+	return fmt.Errorf("pose: %s kept changing while it was updated; try again", SettingsPolicyFile)
+}
+
+// duplicateJSONKey returns a key an object of raw gives twice, or "".
+func duplicateJSONKey(raw []byte) string {
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	var walk func() string
+	walk = func() string {
+		tok, err := dec.Token()
+		if err != nil {
+			return ""
+		}
+		switch d := tok.(type) {
+		case json.Delim:
+			switch d {
+			case '{':
+				seen := map[string]bool{}
+				for dec.More() {
+					keyTok, err := dec.Token()
+					if err != nil {
+						return ""
+					}
+					key, _ := keyTok.(string)
+					if seen[key] {
+						return key
+					}
+					seen[key] = true
+					if dup := walk(); dup != "" {
+						return dup
+					}
+				}
+				_, _ = dec.Token()
+			case '[':
+				for dec.More() {
+					if dup := walk(); dup != "" {
+						return dup
+					}
+				}
+				_, _ = dec.Token()
+			}
+		}
+		return ""
+	}
+	return walk()
 }
 
 // WriteProjectSettings writes the settings file atomically.

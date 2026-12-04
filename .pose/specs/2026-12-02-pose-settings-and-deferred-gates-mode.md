@@ -111,6 +111,7 @@ Unit tests of the registry and the file; CLI tests of list/get/set/unset, previe
 - R5 [satisfied] test:TestCheckReportsSettingsAndTheDeferredBatch
 
 ### Execution log
+- 2026-12-04 (revisão em lote, run rrn-400d938cb2d604ef): set e unset publicam só sobre os bytes lidos e leem de novo num conflito (`UpdateProjectSettings`); um inteiro guardado como string é recusado; uma chave repetida é recusada; o diretório da política tem de estar dentro do projeto, e só um arquivo regular de até 1 MiB é lido; a referência descreve o teto como limiar de aviso. A leitura mista de arquivos em `checkSettings` fica como follow-up.
 - 2026-12-02: spec written; implemented under D3. The whole `pose-mcp` suite passed but for the strict-JSON guard, which required `DecodeStrictJSON`; fixed and its test passes. The command prints through `cliout` (the print guard) and is listed in help and the manuals. `gates.mode` set to `deferred` in this repository with the built engine. Review and closeout wait for the batch.
 
 ## 7. Final Report
@@ -128,3 +129,4 @@ Testes de `internal/pose` e `internal/cli`; a suíte inteira do `pose-mcp` antes
 O aviso de lote vencido é só aviso: um projeto pode ficar muito tempo no modo adiado.
 
 ### Follow-ups
+- [open] checkSettings counts the waiting specs through the same Files view it reads the settings with (batch review settings-mixed-file-view). (owner:@pose-maintainers crit:low review:2026-12-31)

@@ -97,7 +97,11 @@ func cmdSettings(root string, args []string, stdout, stderr io.Writer) int {
 		}
 		result := map[string]any{"key": def.Key, "before": before.Value, "after": after.Value, "source": after.Source, "applied": apply}
 		if apply {
-			if err := posemodel.WriteProjectSettings(root, next); err != nil {
+			// The change is applied to the file as it is when written, so a
+			// concurrent change of another key stands.
+			if err := posemodel.UpdateProjectSettings(root, func(current posemodel.ProjectSettings) posemodel.ProjectSettings {
+				return current.WithValue(def.Key, raw)
+			}); err != nil {
 				out.Failure(fmt.Sprintf("pose settings: %v", err))
 				return 1
 			}
