@@ -103,11 +103,13 @@ O journal vale tanto para a migração quanto para o arquivamento de specs.
 A verificação histórica resolve por ele qualquer caminho gravado num
 registro selado, e nenhum registro selado é reescrito. A precedência de
 busca de um caminho gravado é:
-1. a grafia do layout da instância, quando o caminho é do vocabulário do
-   layout 1 e existe no layout atual;
-2. o próprio caminho gravado, quando ele ainda existe;
-3. a cadeia do journal, cujo fim tem de ter o digest que o journal
-   registra; um diretório movido inteiro vale para os arquivos dentro dele.
+1. o próprio caminho gravado, quando ainda existe e o layout não o grafa
+   em outro lugar;
+2. a cadeia do journal, cujo fim tem de ter o digest que o journal
+   registra, o mesmo em todos os saltos de arquivo; um diretório movido
+   inteiro vale para os arquivos dentro dele;
+3. a grafia do layout da instância, para um caminho do vocabulário do
+   layout 1 que nenhuma entrada do journal nomeia.
 
 Um caminho que o journal move para dois lugares é recusado
 (`ErrRelocationConflict`), e um destino cujo conteúdo não tem o digest
