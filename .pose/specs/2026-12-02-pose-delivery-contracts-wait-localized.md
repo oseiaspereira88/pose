@@ -47,6 +47,7 @@ O que não está nos requisitos abaixo.
 - created: pose-mcp/internal/cli/trailer_patch_digest_cache_test.go
 - modified: pose-mcp/internal/cli/governance_operation_performance_test.go
 - modified: pose-mcp/internal/pose/engine_reads_raw_history_test.go
+- created: .pose/reports/2026-12-04-delivery-contracts-timing.md
 
 ### Delivery targets
 - capability:trailer-patch-digest-reuse module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/artifact_integrity.go
@@ -72,7 +73,7 @@ Teste com repositório temporário e um `git` de fachada que conta as leituras d
 
 ### Requirement trace
 - R1 [satisfied] test:TestTrailerPatchDigestsAreReusedForTheSameCommitList
-- R2 [satisfied] test:TestTrailerPatchDigestsAreReusedForTheSameCommitList
+- R2 [satisfied] report:.pose/reports/2026-12-04-delivery-contracts-timing.md
 
 ### Execution log
 - 2026-12-04 (revisão em lote, run rrn-a71a032ffcff2f12): F1–F5 tratados em D3 e na L1, com teste de entrada adulterada, arquivo grande demais, FIFO e diretório de cache que é link; F6 fica como follow-up; a evidência reproduzível de tempo e paridade da R2 (F7) é a medição com o motor anterior e o atual no mesmo clone.
