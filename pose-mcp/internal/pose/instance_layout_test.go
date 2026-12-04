@@ -2,6 +2,7 @@ package pose
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -185,5 +186,62 @@ func TestLayoutPathLandsEitherSpellingOnTheCanonicalPath(t *testing.T) {
 	v1 := t.TempDir()
 	if got := layoutPath(filepath.Join(v1, ".pose", "index", "validation-matrix.json")); got != filepath.Join(v1, ".pose", "index", "validation-matrix.json") {
 		t.Errorf("a layout-1 path moved: %s", got)
+	}
+}
+
+// Spec pose-instance-cache-family, batch review F1, F2: the cache is a real
+// directory of the instance, and an empty or partial ignore rule is replaced
+// by the whole one.
+func TestTheInstanceCacheIsOwnedAndWhollyIgnored(t *testing.T) {
+	root := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(root, ".pose"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	outside := t.TempDir()
+	if err := os.Symlink(outside, filepath.Join(root, ".pose", "cache")); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := EnsureInstanceCache(root); err == nil {
+		t.Fatal("a cache linked out of the instance was accepted")
+	}
+	if err := os.Remove(filepath.Join(root, ".pose", "cache")); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(root, ".pose", "cache"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, ".pose", "cache", ".gitignore"), nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	dir, err := EnsureInstanceCache(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if raw, _ := os.ReadFile(filepath.Join(dir, ".gitignore")); !cacheIgnoresEverything(raw) {
+		t.Fatalf("an empty ignore rule was kept: %q", raw)
+	}
+}
+
+// Batch review F4: the delivery results the index reads are never in the
+// disposable cache, in either layout.
+func TestDeliveryResultsAreNeverInTheCache(t *testing.T) {
+	for _, layout := range []int{LayoutVersion1, LayoutVersion2} {
+		root := t.TempDir()
+		project := fmt.Sprintf(`{"schema_version":1,"project_id":"p","name":"p","layout_version":%d}`, layout)
+		write := func(path, body string) {
+			t.Helper()
+			if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
+				t.Fatal(err)
+			}
+		}
+		write(filepath.Join(root, ".pose", "project.json"), project)
+		ForgetInstanceLayoutVersion(root)
+		write(InstancePath(root, "policy/delivery.json"), `{"schema_version":1,"enabled":true,"adopted_at":"2026-08-03","results_path":".pose/cache/results.json"}`)
+		if _, err := LoadDeliveryPolicy(root); err == nil || !strings.Contains(err.Error(), "instance cache") {
+			t.Fatalf("layout %d: a results path in the cache was accepted: %v", layout, err)
+		}
 	}
 }

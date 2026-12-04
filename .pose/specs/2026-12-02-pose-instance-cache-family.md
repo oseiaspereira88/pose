@@ -51,6 +51,10 @@ O que não está nos requisitos abaixo.
 - modified: pose-mcp/internal/pose/instance_layout_test.go
 - modified: pose-mcp/internal/pose/relocation_journal.go
 - modified: pose-mcp/internal/pose/testdata/pose_path_literals.json
+- modified: pose-mcp/internal/pose/delivery_surface.go
+- modified: pose-mcp/internal/cli/extension.go
+- modified: pose-mcp/internal/cli/help_catalog.go
+- created: pose-mcp/internal/cli/instance_cache_journey_test.go
 
 ### Delivery targets
 - capability:instance-cache-family module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/pose/instance_layout.go
@@ -71,12 +75,13 @@ O que não está nos requisitos abaixo.
 Teste da pasta fora do `git status`; a medição de `pose-closeout-verdict-reused-by-input-digest` (apagar o cache leva ao resultado do oráculo); a resolução das entradas editáveis para `governance/` no layout 2.
 
 ### Requirement trace
-- R1 [satisfied] test:TestTheInstanceCacheIsUntracked
+- R1 [satisfied] test:TestTheInstanceCacheIsUntracked test:TestTheInstanceCacheIsOwnedAndWhollyIgnored
 - R2 [satisfied] test:TestInstancePathsFollowTheDeclaredLayout
-- R3 [satisfied] check:test
-- R4 [satisfied] test:TestInstancePathsFollowTheDeclaredLayout
+- R3 [satisfied] test:TestDeletingTheCacheChangesNoIndexOrCheck
+- R4 [satisfied] test:TestInstancePathsFollowTheDeclaredLayout test:TestDeliveryResultsAreNeverInTheCache
 
 ### Execution log
+- 2026-12-04 (revisão em lote, run rrn-a847b2a881c0d592): F1 — a regra de ignore do cache é conferida, e uma vazia ou parcial é substituída por inteiro, publicada por renomeação antes de qualquer escrita; F2 — o cache é um diretório real da instância, e um link para fora dela é recusado; F3 — o lock de extensões é lido e gravado onde o layout da instância o guarda; F4 — a política de entrega recusa `results_path` no cache, nos dois layouts; F5 — teste de jornada apaga o cache e compara o índice e o veredito do check antes e depois. F6 e F7: F7 tratado (ajuda), F6 fica como follow-up.
 - 2026-12-02: as leituras de `validation-matrix.json` e `module-metadata.json` que restavam como literais (validate carry, wizard, entradas do índice) passaram pelo resolvedor; a trava caiu para 351 literais. A revisão e o fechamento aguardam o lote.
 
 ## 7. Final Report
@@ -94,3 +99,4 @@ Testes do resolvedor e da pasta de cache. Revisão e fechamento aguardam o lote.
 Nenhum conhecido.
 
 ### Follow-ups
+- [open] Surface a bounded diagnostic when the closeout verdict cache cannot be initialized, keeping the verdict independent of it (batch review F6). (owner:@pose-maintainers crit:low review:2026-12-31)

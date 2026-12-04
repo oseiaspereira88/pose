@@ -155,16 +155,69 @@ func mapLayoutV2(v1 string) string {
 // pose-instance-cache-family).
 func EnsureInstanceCache(root string) (string, error) {
 	dir := InstancePath(root, "cache")
-	if err := os.MkdirAll(dir, 0o755); err != nil {
+	// The cache is a real directory inside the instance, never a link out
+	// of it (batch review F2).
+	if err := os.MkdirAll(filepath.Dir(dir), 0o755); err != nil {
 		return "", err
 	}
+	if err := os.Mkdir(dir, 0o755); err != nil && !os.IsExist(err) {
+		return "", err
+	}
+	info, err := os.Lstat(dir)
+	if err != nil {
+		return "", err
+	}
+	if !info.IsDir() || info.Mode()&os.ModeSymlink != 0 {
+		return "", fmt.Errorf("pose: the instance cache %s is not a directory of the instance", dir)
+	}
+	instance, err := filepath.EvalSymlinks(filepath.Join(root, ".pose"))
+	if err != nil {
+		return "", err
+	}
+	resolved, err := filepath.EvalSymlinks(dir)
+	if err != nil {
+		return "", err
+	}
+	if rel, err := filepath.Rel(instance, resolved); err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+		return "", fmt.Errorf("pose: the instance cache %s resolves outside the instance", dir)
+	}
+	// The ignore rule is verified, and published whole before anything is
+	// written beside it: an empty or partial rule is replaced (batch review
+	// F1).
 	ignore := filepath.Join(dir, ".gitignore")
-	if _, err := os.Lstat(ignore); os.IsNotExist(err) {
-		if err := os.WriteFile(ignore, []byte("*\n"), 0o644); err != nil {
-			return "", err
-		}
+	raw, err := os.ReadFile(ignore)
+	switch {
+	case err == nil && cacheIgnoresEverything(raw):
+		return dir, nil
+	case err != nil && !os.IsNotExist(err):
+		return "", fmt.Errorf("pose: the instance cache's ignore rule cannot be read: %w", err)
+	}
+	tmp, err := os.CreateTemp(dir, ".gitignore-*")
+	if err != nil {
+		return "", err
+	}
+	defer os.Remove(tmp.Name())
+	if _, err := tmp.Write([]byte("*\n")); err != nil {
+		tmp.Close()
+		return "", err
+	}
+	if err := tmp.Close(); err != nil {
+		return "", err
+	}
+	if err := os.Rename(tmp.Name(), ignore); err != nil {
+		return "", err
 	}
 	return dir, nil
+}
+
+// cacheIgnoresEverything reports whether an ignore file ignores every entry.
+func cacheIgnoresEverything(raw []byte) bool {
+	for _, line := range strings.Split(string(raw), "\n") {
+		if strings.TrimSpace(line) == "*" {
+			return true
+		}
+	}
+	return false
 }
 
 // LayoutV1Path maps a project-relative layout-2 path back to the layout-1

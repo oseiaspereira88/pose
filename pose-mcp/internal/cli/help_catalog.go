@@ -558,7 +558,7 @@ var commandHelpCatalog = map[string]CommandHelp{
 		DescriptionPtBR: "Instala, verifica, lista e desinstala extensões modulares do POSE a partir de diretórios locais, registros ou pacotes.",
 		Subcommands: []SubcommandHelp{
 			{"install", "pose extension install <dir> [--target <dir>] [--allow-unsigned]", "Install a modular extension into the project", "Instala uma extensão modular no projeto"},
-			{"list", "pose extension list [--json]", "List all currently installed extensions in .pose/policy/extensions.lock.json", "Lista todas as extensões instaladas no projeto"},
+			{"list", "pose extension list [--json]", "List all currently installed extensions, recorded in the instance's extensions lock (.pose/indexes/extensions.lock.json, or .pose/governance/extensions.lock.json in layout 2)", "Lista todas as extensões instaladas no projeto"},
 			{"remove", "pose extension remove <id>", "Uninstall and remove an extension's installed files", "Desinstala e remove os arquivos de uma extensão"},
 			{"verify", "pose extension verify <dir> [--allow-unsigned]", "Verify extension manifest schema, file digests, and signatures", "Verifica o manifesto, hashes e assinaturas de uma extensão"},
 		},

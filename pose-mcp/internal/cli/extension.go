@@ -21,6 +21,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	posemodel "github.com/harne8/pose-mcp/internal/pose"
 	"io"
 	"os"
 	"os/exec"
@@ -214,7 +215,9 @@ type extensionLock struct {
 }
 
 func extensionLockPath(root string) string {
-	return filepath.Join(root, ".pose", "indexes", "extensions.lock.json")
+	// Where the instance's layout keeps the lock, for list, install and
+	// remove alike (spec pose-instance-cache-family, batch review F3).
+	return posemodel.InstancePath(root, "indexes/extensions.lock.json")
 }
 
 func loadExtensionLock(root string) (*extensionLock, error) {
