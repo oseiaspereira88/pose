@@ -164,6 +164,18 @@ concentrada num ponto por família, a mudança de caminhos fica localizada.
   sucesso. A métrica é a direção dos imports e o tempo de um agente
   localizar a regra e rodar o primeiro teste relevante.
 
+## Estado atual
+
+Em 2026-12-04: proposta registrada; nenhuma extração de pacote começou. As
+specs do roadmap de arquitetura estão em rascunho e não são pré-requisito
+do layout da instância.
+
+## Próximas verificações
+
+- `pose knowledge-check --strict`.
+- Medir de novo o acoplamento antes da primeira extração (spec
+  `pose-capability-package-pilot-settings`).
+
 ## Próximo owner
 
 `@pose-maintainers`. Retome pelo piloto `settings/`. Localize com

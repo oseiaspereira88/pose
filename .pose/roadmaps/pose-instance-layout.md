@@ -12,7 +12,7 @@ depends_on:
 Proposta do briefing `knowledge:pose-instance-layout-and-migration` (consolidado em 2026-12-02).
 
 ## Milestone: layout-decided
-- after: 
+- after:
 - target_start:
 - target_due:
 - specs: pose-instance-layout-decision, pose-review-private-placement

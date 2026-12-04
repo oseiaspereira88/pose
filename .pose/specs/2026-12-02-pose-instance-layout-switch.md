@@ -39,6 +39,8 @@ O que não está nos requisitos abaixo.
 - R4: `.pose/README.md` existe no scaffold e descreve cada família e três percursos comuns.
 - R5: O gate de documentação acusa caminho de `.pose/` inexistente.
 - R6: Uma cópia do Harne8 migra pelo `pose update` e passa nos gates.
+- R7: A migração publica, com `layout_version: 2`, `schema_version: 2` no `project.json` e `2` em `.pose/schema-version`; o motor lê os dois esquemas, e um motor anterior recusa a instância migrada (barreira da ADR `instance-layout-by-purpose`, seção 5).
+- R8: `review-private/` e `private-evidence/` ficam onde estão: o plano do migrador os lista como entradas que ficam, e não os recusa como desconhecidos.
 
 ## 3. Technical Plan
 

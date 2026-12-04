@@ -157,14 +157,14 @@ duas vezes.
 5. `pose-spec-archive-preserves-reference-history`: reancorada no layout e
    no journal únicos, ligada por padrão.
 
-## Decisões em aberto
+## Decisões tomadas
 
-- Sigilo de `review-private`: fica em `evidence/` com regra de acesso, ou
-  numa família própria fora do Git.
-- Se `reports/` (547 arquivos, 8,8 MiB) entra em `knowledge/` ou ganha
-  retenção própria.
-- Se o journal de realocação fica em `project/` ou em `evidence/`. Ele é
-  prova, mas precisa ser lido antes de resolver qualquer outra família.
+A ADR `instance-layout-by-purpose` decidiu o que este briefing deixava em
+aberto: `reports/` vai para `knowledge/reports`; o journal de realocação fica
+em `project/relocations/`, porque é lido antes de qualquer outra família; e
+`review-private/` fica onde está até a spec `pose-review-private-placement`.
+A barreira para motores anteriores e a precedência de busca do journal estão
+na seção 5 e na seção 4 da ADR.
 
 ## Riscos
 
@@ -176,9 +176,24 @@ duas vezes.
   no inventário como consumidores do contrato e mudam na mesma spec.
 - **Interrupção no meio da migração:** recusa segura, retomada
   idempotente, e a `layout_version` só é publicada no fim.
-- **Escopo:** a migração toca quase todo leitor do motor. Executá-la depois
-  da divisão por capacidade (briefing de arquitetura) concentra os
-  caminhos num ponto por família e reduz o diff.
+- **Escopo:** a migração toca quase todo leitor do motor. O resolvedor de
+  caminhos já concentra os caminhos num ponto; a divisão por capacidade
+  (briefing de arquitetura) não é pré-requisito da migração, só reduz o
+  diff de quem vier depois. A sequência única é a do roadmap
+  `pose-instance-layout`.
+
+## Estado atual
+
+Em 2026-12-04: a ADR está proposta e revisada no lote; resolvedor, journal,
+cache, migrador e documentação estão implementados e em revisão; a virada
+(`pose-instance-layout-switch`) espera o fim da revisão em lote.
+
+## Próximas verificações
+
+- `pose knowledge-check --strict` e `pose check --strict`.
+- Rodar o inventário de novo antes da virada:
+  `python3 -I .pose/reports/2026-12-04-instance-layout-inventory.py . pose-dist=. harne8=<raiz> fresh=<raiz>`.
+- Conferir a barreira com um motor anterior numa cópia migrada.
 
 ## Próximo owner
 

@@ -44,6 +44,12 @@ O que não está nos requisitos abaixo.
 
 ### Artifacts
 - created: .pose/adr/2026-12-02-instance-layout-by-purpose.md
+- created: .pose/reports/2026-12-04-instance-layout-inventory.md
+- created: .pose/reports/2026-12-04-instance-layout-inventory.py
+- modified: .pose/knowledge/2026-12-02-handoff-pose-instance-layout-and-migration.md
+- modified: .pose/knowledge/2026-12-02-handoff-pose-dist-architecture-and-capability-map.md
+- modified: .pose/roadmaps/pose-instance-layout.md
+- modified: .pose/specs/2026-12-02-pose-instance-layout-switch.md
 
 ### Delivery targets
 - governance:instance-layout-decision module:pose-mcp profile:structural-delta entrypoint:.pose/adr/2026-12-02-instance-layout-by-purpose.md
@@ -66,11 +72,12 @@ Inventário de `.pose/` no pose-dist, no Harne8 e no scaffold de uma instalaçã
 
 ### Requirement trace
 - R1 [satisfied] report:.pose/adr/2026-12-02-instance-layout-by-purpose.md
-- R2 [satisfied] report:.pose/adr/2026-12-02-instance-layout-by-purpose.md
+- R2 [satisfied] report:.pose/reports/2026-12-04-instance-layout-inventory.md
 - R3 [satisfied] report:.pose/adr/2026-12-02-instance-layout-by-purpose.md
 - R4 [satisfied] report:.pose/adr/2026-12-02-instance-layout-by-purpose.md
 
 ### Execution log
+- 2026-12-04 (revisão em lote, run rrn-65649a4c9ac0494d): a ADR compara as três estratégias de migração (F1); o inventário medido das três instâncias, com família, autoridade, sigilo, retenção e leitores e escritores por entrada, é gerado por script em `.pose/reports/` (F2); `task-map.json`, `private-evidence/` e o tratamento provisório de `review-private/` estão explícitos (F3); a precedência de busca e a recusa por conflito ou digest estão na seção 4 (F4); a barreira para motores anteriores (`schema_version` 2 no `project.json` e em `.pose/schema-version`) está na seção 5 e virou a R7 de `pose-instance-layout-switch` (F5); os handoffs dão uma só sequência e ganharam Estado atual e Próximas verificações (F6, F9); o espaço sobrando no roadmap saiu (F8).
 - 2026-12-02: inventário das três instâncias (pose-dist 37 diretórios, Harne8 34 mais arquivos na raiz como `docs.json`, `audit-redaction.yaml`, `docs-review.jsonl`, e uma instalação nova com 7). Todos os itens têm destino na ADR; `review-private` e a retenção de `indexes/generations/` ficam com decisão explícita. A revisão e o fechamento aguardam o lote.
 
 ## 7. Final Report
@@ -88,3 +95,4 @@ Inventário das três instâncias contra o mapa. Revisão e fechamento aguardam 
 O mapa pode não cobrir diretórios de instâncias que este inventário não viu; o migrador recusa o que não reconhece.
 
 ### Follow-ups
+- [open] Attribute the engine modularization roadmap and its handoff to their own scope, linking it from the layout ADR for inventory context (batch review F7). (owner:@pose-maintainers crit:low review:2026-12-31)

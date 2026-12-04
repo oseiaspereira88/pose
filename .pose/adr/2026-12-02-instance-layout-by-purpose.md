@@ -66,12 +66,16 @@ Ficam na raiz de `.pose/`, como ponto fixo de descoberta:
 | `docs.json`, `audit-redaction.yaml` (raiz, Harne8) | `governance/` |
 | `starts/`, `actions/`, `investigations/`, `transfers/`, `closeout-plans/`, `review-attempts/`, `review-continuations/`, `delegate-runs/` | `execution/<mesmo nome>/` |
 | `review-bundles/`, `review-attestations/`, `review-conclusions/`, `review-runs/`, `review-run-ledger/`, `review-run-proofs/`, `review-attribution-supplements/`, `review-ledgers/`, `reviews/`, `review-closeouts/`, `adjudications/`, `events/`, `docs-review.jsonl`, `parity/` | `evidence/` (ver item 3) |
-| `review-private/` | decidido em `pose-review-private-placement` |
+| `review-private/` | fica onde está até `pose-review-private-placement` decidir; o migrador o lista como entrada que fica e não o move (no Harne8 são 47 mil arquivos e 6,8 GB, ignorados pelo Git) |
+| `private-evidence/` (ignorado pelo Git, ex.: `legacy-cleanup/`) | fica onde está, como `review-private/`, até a mesma spec decidir; não é versionado e nada do motor o lê |
 | `releases/`, `public/`, resultados de validação citados por selos | `delivery/` |
 | `knowledge/`, `reports/`, `feedback/`, `contributions/`, `state/` | `knowledge/<mesmo nome>/` |
 | `indexes/` (conjunto publicado e `generation.json`) | `index/` |
+| `indexes/task-map.json` (gerado pelo `pose index` e entregue pelo scaffold, fora da geração publicada) | `index/task-map.json`, movido com o diretório; continua fora da geração até uma spec o incluir |
 | `indexes/generations/` (histórico de gerações) | `cache/index-generations/`, depois de confirmado que nenhum leitor fixado precisa de gerações antigas; senão fica em `index/` com retenção |
 | `results/` não citados por selo, memos do runtime, veredito reaproveitado, `bin/` (Harne8) | `cache/` |
+
+O inventário medido das três instâncias (pose-dist, Harne8 e uma instalação nova de 2026-12-04), com arquivos, bytes, família, autoridade, sigilo, retenção e os leitores e escritores do motor de cada entrada, está em [`.pose/reports/2026-12-04-instance-layout-inventory.md`](../reports/2026-12-04-instance-layout-inventory.md), gerado pelo script ao lado dele.
 
 ### 3. Evidência por escopo e bundle
 
@@ -97,9 +101,31 @@ Toda realocação do motor grava uma entrada no journal
 
 O journal vale tanto para a migração quanto para o arquivamento de specs.
 A verificação histórica resolve por ele qualquer caminho gravado num
-registro selado, e nenhum registro selado é reescrito.
+registro selado, e nenhum registro selado é reescrito. A precedência de
+busca de um caminho gravado é:
+1. a grafia do layout da instância, quando o caminho é do vocabulário do
+   layout 1 e existe no layout atual;
+2. o próprio caminho gravado, quando ele ainda existe;
+3. a cadeia do journal, cujo fim tem de ter o digest que o journal
+   registra; um diretório movido inteiro vale para os arquivos dentro dele.
+
+Um caminho que o journal move para dois lugares é recusado
+(`ErrRelocationConflict`), e um destino cujo conteúdo não tem o digest
+registrado também; nunca se cai em outra grafia depois de uma recusa.
 
 ### 5. Migração
+
+Três estratégias foram comparadas:
+
+| Estratégia | Custo | Cobertura | Risco |
+|---|---|---|---|
+| Só instalações novas nascem no layout 2 | nenhum código de migração | nenhuma instância existente (pose-dist, Harne8 e as adotantes ficam no layout 1 para sempre) | dois layouts para manter indefinidamente em todo leitor |
+| Migração explícita (`pose migrate layout`) | o migrador, sua prévia e retomada | as instâncias cujo operador roda o comando | instâncias esquecidas no layout 1; leitores dos dois layouts sem prazo |
+| Migração explícita, também invocada pelo `pose update` quando inequívoca | o migrador mais a integração com o update | toda instância que atualiza o motor | uma migração automática que pare no meio; mitigado por plano com digest, retomada e recusa diante de conflito |
+
+Escolhida a terceira: tem a cobertura de que o resolvedor precisa para um dia
+deixar de ler o layout 1, com o mesmo migrador da segunda.
+
 
 - **Migrador único**, `pose migrate layout --dry-run | --apply | --resume`,
   com plano versionado, digest das entradas e etapas retomáveis.
@@ -108,6 +134,15 @@ registro selado, e nenhum registro selado é reescrito.
   árvore suja, worktrees em outra versão, MCP residente.
 - **A `layout_version: 2`** só é publicada depois de verificado o estado
   migrado, inclusive a verificação histórica.
+- **Barreira para motores anteriores.** Um motor já distribuído ignora
+  `layout_version`, mas recusa um `.pose/project.json` com `schema_version`
+  diferente de 1 (a identidade do projeto não resolve) e o `pose check`
+  recusa um `.pose/schema-version` maior que o seu. A migração publica,
+  junto com `layout_version: 2`, `schema_version: 2` no `project.json` e
+  `2` em `.pose/schema-version`; o motor novo lê os dois esquemas. Assim o
+  motor anterior para antes de ler ou gravar caminhos do layout 1 numa
+  instância migrada. A implementação é da spec
+  `pose-instance-layout-switch`, antes de a migração automática ser ligada.
 - **Instalações novas** nascem na versão 2.
 
 ### 6. Compatibilidade
