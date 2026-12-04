@@ -31,12 +31,12 @@ func TestReadClosureHoldsUntilAReadChanges(t *testing.T) {
 			{Kind: "git", Root: root, Args: []string{"status", "--porcelain=v1", "-z", "--untracked-files=all"}, Limit: 1 << 20},
 		}
 		for i := range items {
-			items[i].Digest = replayReadClosureItem(items[i])
+			items[i].Digest = NewReadClosureReplayer(root).replay(items[i])
 		}
 		return ReadClosure{Items: items}
 	}
 	closure := capture()
-	if !NewReadClosureReplayer().Holds(closure) {
+	if !NewReadClosureReplayer(root).Holds(closure) {
 		t.Fatal("an unchanged closure does not hold")
 	}
 	for name, change := range map[string]func(){
@@ -47,15 +47,27 @@ func TestReadClosureHoldsUntilAReadChanges(t *testing.T) {
 	} {
 		closure := capture()
 		change()
-		if NewReadClosureReplayer().Holds(closure) {
+		if NewReadClosureReplayer(root).Holds(closure) {
 			t.Fatalf("%s: a changed read still holds", name)
 		}
 	}
-	if NewReadClosureReplayer().Holds(ReadClosure{}) {
+	if NewReadClosureReplayer(root).Holds(ReadClosure{}) {
 		t.Fatal("an empty closure holds")
 	}
-	if NewReadClosureReplayer().Holds(ReadClosure{Items: []ReadClosureItem{{Kind: "unknown-kind", Digest: "unreplayable"}}}) {
+	if NewReadClosureReplayer(root).Holds(ReadClosure{Items: []ReadClosureItem{{Kind: "unknown-kind", Digest: "unreplayable"}}}) {
 		t.Fatal("an item that cannot be repeated holds")
+	}
+	// Batch review replay-authority: a read outside the authorized roots,
+	// or a Git command that is not a read, never holds, whatever it records.
+	closure = capture()
+	if NewReadClosureReplayer(t.TempDir()).Holds(closure) {
+		t.Fatal("a closure outside the authorized roots held")
+	}
+	for _, args := range [][]string{{"config", "core.pager", "x"}, {"-c", "core.sshCommand=x", "status"}, {"log", "--output=/tmp/x"}} {
+		item := ReadClosureItem{Kind: "git", Root: root, Args: args, Limit: 1 << 20, Digest: "x"}
+		if NewReadClosureReplayer(root).authorized(item) {
+			t.Fatalf("a non-read Git command was authorized: %v", args)
+		}
 	}
 }
 

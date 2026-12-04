@@ -2,6 +2,7 @@ package cli
 
 import (
 	"os"
+	"strings"
 	"testing"
 
 	"github.com/harne8/pose-mcp/internal/pose"
@@ -10,6 +11,9 @@ import (
 // Spec pose-closeout-verdict-reused-by-input-digest: the cache round-trips,
 // shares items between scopes and is ignored under another context.
 func TestCloseoutVerdictCacheRoundTripsAndBindsItsContext(t *testing.T) {
+	// The authentication key lives in the user's configuration directory.
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	t.Setenv("HOME", t.TempDir())
 	root := t.TempDir()
 	shared := pose.ReadClosureItem{Kind: "file", Path: "/x", Digest: "d1"}
 	cache := loadCloseoutVerdictCache(root, "ctx")
@@ -24,6 +28,23 @@ func TestCloseoutVerdictCacheRoundTripsAndBindsItsContext(t *testing.T) {
 	}
 	if other := loadCloseoutVerdictCache(root, "another"); len(other.Scopes) != 0 {
 		t.Fatal("a cache of another context was used")
+	}
+	// A well-formed record edited in the checkout is not authenticated, and
+	// is a miss (batch review cache-authority).
+	raw, _ := os.ReadFile(closeoutVerdictCachePath(root))
+	if err := os.WriteFile(closeoutVerdictCachePath(root), []byte(strings.Replace(string(raw), `"spec:b"`, `"spec:forged"`, 1)), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if forged := loadCloseoutVerdictCache(root, "ctx"); len(forged.Scopes) != 0 {
+		t.Fatal("an edited record was trusted")
+	}
+	// An empty context, from an unreadable input, neither reuses nor
+	// publishes (batch review context-on-error).
+	empty := loadCloseoutVerdictCache(root, "")
+	empty.record("spec:z", pose.ReadClosure{Items: []pose.ReadClosureItem{shared}})
+	empty.save(root)
+	if after, _ := os.ReadFile(closeoutVerdictCachePath(root)); strings.Contains(string(after), "spec:z") {
+		t.Fatal("a cache without a context was published")
 	}
 	if err := os.WriteFile(closeoutVerdictCachePath(root), []byte(`{"schema_version":1,"context":"ctx","items":[],"scopes":{"spec:a":{"items":[3]}}}`), 0o600); err != nil {
 		t.Fatal(err)

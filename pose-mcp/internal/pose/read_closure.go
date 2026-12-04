@@ -13,6 +13,7 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"time"
 )
 
 // A read closure is every input an operation read through its governance read
@@ -69,7 +70,7 @@ func (s Store) ReadClosure() (ReadClosure, bool) {
 	if state := view.operation.git; state != nil {
 		state.mu.Lock()
 		for _, g := range state.observations {
-			closure.Items = append(closure.Items, ReadClosureItem{Kind: "git", Root: g.root, Args: append([]string(nil), g.args...), Limit: g.maxOutputBytes, Digest: readClosureGitDigest(g.stdout, g.err)})
+			closure.Items = append(closure.Items, ReadClosureItem{Kind: "git", Root: g.root, Args: append([]string(nil), g.args...), Limit: g.maxOutputBytes, Digest: readClosureGitDigest(g.stdout, g.stderr, g.err)})
 		}
 		for _, st := range state.streams {
 			closure.Items = append(closure.Items, ReadClosureItem{Kind: "git-stream", Root: st.root, Args: append([]string(nil), st.args...), Limit: st.maxBytes, Digest: st.digest + "\x00" + st.errText})
@@ -117,12 +118,16 @@ func readClosureFileDigest(raw []byte, err error) string {
 	return hex.EncodeToString(sum[:])
 }
 
-func readClosureGitDigest(stdout []byte, err error) string {
+// readClosureGitDigest binds a Git read's stdout, stderr and the identity of
+// its error, as the audit compares them (batch review lossy-observations).
+func readClosureGitDigest(stdout, stderr []byte, err error) string {
 	sum := sha256.Sum256(stdout)
+	errSum := sha256.Sum256(stderr)
+	digest := hex.EncodeToString(sum[:]) + ":" + hex.EncodeToString(errSum[:8])
 	if err != nil {
-		return hex.EncodeToString(sum[:]) + "\x00error"
+		digest += ":" + errorText(err)
 	}
-	return hex.EncodeToString(sum[:])
+	return digest
 }
 
 // readClosureInfoDigest keeps what a stat answers for a verdict: whether the
@@ -137,10 +142,12 @@ func readClosureInfoDigest(info fs.FileInfo, err error) string {
 	if info == nil {
 		return "none"
 	}
+	// Type, permissions, size and modification time, as the audit compares
+	// them (batch review lossy-observations).
 	if info.Mode().IsRegular() {
-		return fmt.Sprintf("%v:%d", info.Mode().Type(), info.Size())
+		return fmt.Sprintf("%v:%o:%d:%d", info.Mode().Type(), info.Mode().Perm(), info.Size(), info.ModTime().UnixNano())
 	}
-	return fmt.Sprint(info.Mode().Type())
+	return fmt.Sprintf("%v:%o", info.Mode().Type(), info.Mode().Perm())
 }
 
 func readClosureObservation(o *governanceReadObservation) (ReadClosureItem, bool) {
@@ -169,16 +176,44 @@ func readClosureObservation(o *governanceReadObservation) (ReadClosureItem, bool
 }
 
 // ReadClosureReplayer repeats the reads of closures on the native
-// filesystem, each distinct read once, so many closures sharing the same
-// ledgers cost one read of each.
+// filesystem, each distinct read once even when closures are checked in
+// parallel, so many closures sharing the same ledgers cost one read of each.
+// It repeats only reads inside its authorized roots and only read-only Git
+// commands, under per-read and aggregate bounds (batch review replay-authority,
+// duplicate-replay, read-bounds).
 type ReadClosureReplayer struct {
 	mu      sync.Mutex
-	answers map[string]string
+	roots   []string
+	answers map[string]*readClosureAnswer
+	budget  int64
 }
 
-// NewReadClosureReplayer returns a replayer with no answers yet.
-func NewReadClosureReplayer() *ReadClosureReplayer {
-	return &ReadClosureReplayer{answers: map[string]string{}}
+type readClosureAnswer struct {
+	once   sync.Once
+	answer string
+}
+
+const (
+	// readClosureReplayMaxFile bounds one replayed file read.
+	readClosureReplayMaxFile = 64 << 20
+	// readClosureReplayMaxEntries bounds one replayed directory listing.
+	readClosureReplayMaxEntries = 100000
+	// readClosureReplayBudget bounds every replayed read together.
+	readClosureReplayBudget = 2 << 30
+	// readClosureReplayTimeout bounds one replayed Git command.
+	readClosureReplayTimeout = 2 * time.Minute
+)
+
+// NewReadClosureReplayer returns a replayer with no answers yet that repeats
+// reads only inside roots.
+func NewReadClosureReplayer(roots ...string) *ReadClosureReplayer {
+	clean := []string{}
+	for _, root := range roots {
+		if abs, err := filepath.Abs(root); err == nil {
+			clean = append(clean, filepath.Clean(abs))
+		}
+	}
+	return &ReadClosureReplayer{answers: map[string]*readClosureAnswer{}, roots: clean, budget: readClosureReplayBudget}
 }
 
 // Holds reports whether every read of closure returns now what it returned
@@ -188,6 +223,9 @@ func (r *ReadClosureReplayer) Holds(closure ReadClosure) bool {
 		return false
 	}
 	for _, item := range closure.Items {
+		if !r.authorized(item) {
+			return false
+		}
 		if answer := r.answer(item); answer == readClosureUnreplayable || answer != item.Digest {
 			return false
 		}
@@ -195,27 +233,102 @@ func (r *ReadClosureReplayer) Holds(closure ReadClosure) bool {
 	return true
 }
 
+// within reports whether p is one of the authorized roots or inside one.
+func (r *ReadClosureReplayer) within(p string) bool {
+	if p == "" || !filepath.IsAbs(p) {
+		return false
+	}
+	p = filepath.Clean(p)
+	for _, root := range r.roots {
+		if p == root || strings.HasPrefix(p, root+string(filepath.Separator)) {
+			return true
+		}
+	}
+	return false
+}
+
+// readClosureGitCommands are the Git commands a replay may run: each only
+// reads.
+var readClosureGitCommands = map[string]bool{"show": true, "log": true, "rev-parse": true, "ls-tree": true, "cat-file": true, "status": true, "diff": true, "diff-tree": true, "rev-list": true, "for-each-ref": true, "merge-base": true, "ls-files": true, "show-ref": true, "symbolic-ref": true, "describe": true, "name-rev": true, "var": true, "grep": true, "count-objects": true}
+
+// readClosureGitConfigPrefixes are the configuration a replayed command may
+// set for itself: rendering only.
+var readClosureGitConfigPrefixes = []string{"diff.", "log.", "color.", "advice.", "core.quotepath", "core.autocrlf", "core.safecrlf"}
+
+func (r *ReadClosureReplayer) authorized(item ReadClosureItem) bool {
+	switch item.Kind {
+	case "git", "git-stream":
+		if !r.within(item.Root) {
+			return false
+		}
+		args := item.Args
+		for len(args) >= 2 && args[0] == "-c" {
+			key := strings.ToLower(strings.SplitN(args[1], "=", 2)[0])
+			ok := false
+			for _, prefix := range readClosureGitConfigPrefixes {
+				ok = ok || strings.HasPrefix(key, prefix)
+			}
+			if !ok {
+				return false
+			}
+			args = args[2:]
+		}
+		if len(args) == 0 || !readClosureGitCommands[args[0]] {
+			return false
+		}
+		for _, a := range args[1:] {
+			if strings.HasPrefix(a, "--output") || strings.HasPrefix(a, "--exec") || strings.HasPrefix(a, "--upload") || strings.HasPrefix(a, "--receive") || a == "-o" {
+				return false
+			}
+		}
+		return true
+	default:
+		return r.within(item.Path)
+	}
+}
+
 func (r *ReadClosureReplayer) answer(item ReadClosureItem) string {
 	key := readClosureKey(item)
 	r.mu.Lock()
-	if answer, ok := r.answers[key]; ok {
-		r.mu.Unlock()
-		return answer
+	entry, ok := r.answers[key]
+	if !ok {
+		entry = &readClosureAnswer{}
+		r.answers[key] = entry
 	}
 	r.mu.Unlock()
-	answer := replayReadClosureItem(item)
-	r.mu.Lock()
-	r.answers[key] = answer
-	r.mu.Unlock()
-	return answer
+	entry.once.Do(func() { entry.answer = r.replay(item) })
+	return entry.answer
 }
 
-func replayReadClosureItem(item ReadClosureItem) string {
+// charge takes n bytes from the aggregate budget; false when it is spent.
+func (r *ReadClosureReplayer) charge(n int64) bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if n > r.budget {
+		r.budget = 0
+		return false
+	}
+	r.budget -= n
+	return true
+}
+
+func (r *ReadClosureReplayer) replay(item ReadClosureItem) string {
 	switch item.Kind {
 	case "file":
+		limit := int64(readClosureReplayMaxFile)
+		if item.Limit > 0 && item.Limit < limit {
+			limit = item.Limit
+		}
+		info, err := os.Stat(item.Path)
+		if err != nil {
+			return readClosureFileDigest(nil, err)
+		}
+		if !info.Mode().IsRegular() || info.Size() > limit || !r.charge(info.Size()) {
+			return readClosureUnreplayable
+		}
 		raw, err := os.ReadFile(item.Path)
-		if err == nil && item.Limit > 0 && int64(len(raw)) > item.Limit {
-			return "error"
+		if err == nil && int64(len(raw)) > limit {
+			return readClosureUnreplayable
 		}
 		return readClosureFileDigest(raw, err)
 	case "stat":
@@ -225,13 +338,22 @@ func replayReadClosureItem(item ReadClosureItem) string {
 		info, err := os.Lstat(item.Path)
 		return readClosureInfoDigest(info, err)
 	case "directory":
-		entries, err := os.ReadDir(item.Path)
+		dir, err := os.Open(item.Path)
 		if err != nil {
 			if errors.Is(err, fs.ErrNotExist) {
 				return "missing"
 			}
 			return "error"
 		}
+		entries, err := dir.ReadDir(readClosureReplayMaxEntries + 1)
+		dir.Close()
+		if err != nil && !errors.Is(err, io.EOF) {
+			return "error"
+		}
+		if len(entries) > readClosureReplayMaxEntries {
+			return readClosureUnreplayable
+		}
+		sort.Slice(entries, func(i, j int) bool { return entries[i].Name() < entries[j].Name() })
 		return strings.Join(dirEntryIdentities(entries), "\x00")
 	case "root-eval-symlinks", "eval-symlinks", "eval-parent-symlinks":
 		real, err := filepath.EvalSymlinks(item.Path)
@@ -252,10 +374,20 @@ func replayReadClosureItem(item ReadClosureItem) string {
 		}
 		return target
 	case "git":
-		stdout, err := runGovernanceGitCommandContext(context.Background(), NativeFiles(), item.Root, item.Args, item.Limit)
-		return readClosureGitDigest(stdout, err)
+		ctx, cancel := context.WithTimeout(context.Background(), readClosureReplayTimeout)
+		defer cancel()
+		stdout, stderr, err := runGovernanceGitCommandOutputAdmittedContext(ctx, NativeFiles(), item.Root, item.Args, item.Limit, r.charge)
+		if ctx.Err() != nil || errors.Is(err, errGovernanceReadViewBudget) {
+			return readClosureUnreplayable
+		}
+		return readClosureGitDigest(stdout, stderr, err)
 	case "git-stream":
-		digest, _, _, err := runGovernanceGitStreamContext(context.Background(), NativeFiles(), item.Root, item.Args, item.Limit, func(int64) bool { return true }, io.Discard)
+		ctx, cancel := context.WithTimeout(context.Background(), readClosureReplayTimeout)
+		defer cancel()
+		digest, _, _, err := runGovernanceGitStreamContext(ctx, NativeFiles(), item.Root, item.Args, item.Limit, r.charge, io.Discard)
+		if ctx.Err() != nil || errors.Is(err, errGovernanceReadViewBudget) {
+			return readClosureUnreplayable
+		}
 		return digest + "\x00" + streamErrorDigest(err)
 	}
 	return readClosureUnreplayable

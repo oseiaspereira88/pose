@@ -347,12 +347,15 @@ func (checker *nativeChecker) checkReviewCloseout() {
 	// The cache is written after the coordinator's final audit: writing it
 	// inside the operation would change an input the audit repeats.
 	var saveCache *closeoutVerdictCache
+	// Published only after the coordinator's own audit succeeded (batch
+	// review coordinator-closure).
+	var viewErr error
 	defer func() {
-		if saveCache != nil {
+		if saveCache != nil && viewErr == nil {
 			saveCache.save(checker.root)
 		}
 	}()
-	viewErr := store.WithReviewCoordinator(func(store pose.Store) error {
+	viewErr = store.WithReviewCoordinator(func(store pose.Store) error {
 		files := pose.FilesOrNative(store.FS)
 		raw, err := files.ReadFile(policyPath)
 		if os.IsNotExist(err) {
@@ -399,7 +402,9 @@ func (checker *nativeChecker) checkReviewCloseout() {
 		// pose-closeout-verdict-reused-by-input-digest).
 		var cache *closeoutVerdictCache
 		defer func() { saveCache = cache }()
-		replayer := pose.NewReadClosureReplayer()
+		// Only reads inside the project are replayed (batch review
+		// replay-authority).
+		replayer := pose.NewReadClosureReplayer(checker.root)
 		if !checker.noReuse && pose.IsNativeFiles(checker.files) {
 			cache = loadCloseoutVerdictCache(checker.root, closeoutVerdictContext(checker.root))
 		}
