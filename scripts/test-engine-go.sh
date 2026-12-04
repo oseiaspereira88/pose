@@ -18,9 +18,13 @@ export LC_ALL=C
 # A slice takes every N-th test name in sorted order, starting at K; the
 # validation matrix runs the slices as separate checks, so they run at once
 # (spec pose-cli-main-takes-working-directory).
-mode="${1:-all}"
-if [ "$#" -gt 1 ]; then
+# An omitted mode is all; an explicitly empty one is refused (batch review F3).
+if [ "$#" -eq 0 ]; then
+  mode=all
+elif [ "$#" -gt 1 ] || [ -z "$1" ]; then
   mode=invalid
+else
+  mode="$1"
 fi
 shard_package="" shard_k="" shard_n=""
 case "$mode" in
@@ -163,9 +167,16 @@ fi
 prepare_pose_shards
 case "$mode" in
   all)
-    run_packages_except ./internal/pose
-    go test -timeout 10m -count=1 -run "$pose_pattern_0" ./internal/pose
-    go test -timeout 10m -count=1 -run "$pose_pattern_1" ./internal/pose
+    # Every lane runs, and the run fails if any lane failed, so one failure
+    # does not hide another (batch review F1).
+    failed=0
+    run_packages_except ./internal/pose || failed=1
+    go test -timeout 10m -count=1 -run "$pose_pattern_0" ./internal/pose || failed=1
+    go test -timeout 10m -count=1 -run "$pose_pattern_1" ./internal/pose || failed=1
+    if [ "$failed" -ne 0 ]; then
+      printf '%s\n' 'test-engine-go: at least one lane failed' >&2
+      exit 1
+    fi
     ;;
   pose-0) go test -timeout 10m -count=1 -run "$pose_pattern_0" ./internal/pose ;;
   pose-1) go test -timeout 10m -count=1 -run "$pose_pattern_1" ./internal/pose ;;

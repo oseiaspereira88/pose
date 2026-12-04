@@ -55,7 +55,11 @@ report equal union and total counts. Each executed shard should use 10m.
 - R2 [satisfied] doc:scripts/test-engine-go.sh
 - R3 [satisfied] doc:.github/workflows/ci.yml
 
+### Accepted limits
+- L-win: O padrão `-run` de cada metade de `internal/pose` passa de 32.767 caracteres, o limite de linha de comando nativo do Windows. Aceito porque o runner é um script bash executado só em Linux, tanto no CI (`ubuntu-latest`) quanto na matriz de validação. A metade é conferida pelo próprio Go com `go test -list` (revisão em lote, rodada 3, F2).
+
 ### Execution log
+- 2026-12-04 (revisão em lote, rodada 3, run rrn-f519d4e5bb98b936): F1 — o modo padrão roda todas as lanes e falha no fim se alguma falhou; F3 — modo vazio explícito sai com 2; F2 aceito como L-win; F4 e F5 já estão nos follow-ups.
 - 2026-12-04 (revisão em lote, run rrn-7ad92d9173e2c863): F1–F4 corrigidos em `scripts/test-engine-go.sh` (commit da spec `pose-cli-main-takes-working-directory`, que divide o script): fatias com o prazo de 10 minutos por processo, falhas de inventário e de exclusão propagadas, modo casado inteiro com decimais limitados. F5 e F6 ficam como follow-ups.
 
 - 2026-12-02: `bash scripts/test-engine-go.sh inventory` reports `internal/pose inventory: 899 + 898 = 1797 tests, fuzz targets and examples`, the two Go-selected halves equal to the complete inventory. The hosted CI (`.github/workflows/ci.yml`), the local verifier (`scripts/verify.sh`) and the validation matrix call the same runner; the matrix now runs it in the finer `rest`, `cli-K-of-N` and `pose-K-of-N` slices added by `pose-cli-main-takes-working-directory`, which the runner checks the same way.
