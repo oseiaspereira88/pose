@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"fmt"
 	"io"
 	"strings"
 	"time"
@@ -66,7 +67,16 @@ func cmdReviewGroups(root string, args []string, stdout, stderr io.Writer) int {
 	}
 	// Names carry the day and a digest of the membership (review rounds 2
 	// and 3).
-	local, _, _ := posemodel.ReadProjectFile(root)
+	// The repository's identity comes from the shared resolver (a root
+	// binding, the declared project file, or the derived name); an identity
+	// that cannot be resolved stops the proposal (review round 21).
+	_, local, idErr := posemodel.EnvironmentArtifactResolver(root, "")
+	if idErr == nil && local == "" {
+		local, idErr = posemodel.ResolveDefaultProjectID(root)
+	}
+	if idErr != nil {
+		return reviewGroupsFailure(stdout, stderr, jsonOut, fmt.Errorf("the project identity cannot be resolved: %w", idErr))
+	}
 	groups, invalid := posemodel.ProposeReviewGroups(kept, claims, "review-"+time.Now().UTC().Format("20060102"), local)
 	for _, slug := range invalid {
 		problems = append(problems, "spec "+slug+": the slug is not valid and cannot name a command")

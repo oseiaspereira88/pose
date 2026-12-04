@@ -187,6 +187,14 @@ func TestReviewGroupsReportsFailuresAsJSON(t *testing.T) {
 	if code == 0 || !strings.Contains(out, `"schema": "pose.review.groups/v1"`) || !strings.Contains(out, `"error"`) {
 		t.Fatalf("a failure without its document: %d %s", code, out)
 	}
+	// A malformed project identity is reported, never a silent proposal
+	// without this project's qualified dependencies (review round 21).
+	root = groupInstance(t)
+	writeCloseoutCLIFile(t, root, ".pose/project.json", "{")
+	code, out = runPose(t, root, "review", "groups", "--json")
+	if code == 0 || !strings.Contains(out, "project identity cannot be resolved") {
+		t.Fatalf("a malformed identity passed: %d %s", code, out)
+	}
 }
 
 // A later round of a scope does not resume a session a group member saw
