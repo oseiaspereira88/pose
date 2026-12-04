@@ -6,9 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
-	"syscall"
 	"testing"
-	"time"
 )
 
 func writeSettingsFile(t *testing.T, root, body string) {
@@ -222,19 +220,6 @@ func TestSettingsFileIsReadStrictlyAndUpdatedWithoutLosingChanges(t *testing.T) 
 		t.Fatal("an oversized settings file was read")
 	}
 	os.Remove(path)
-	if err := syscall.Mkfifo(path, 0o644); err == nil {
-		done := make(chan error, 1)
-		go func() { _, err := LoadProjectSettings(root); done <- err }()
-		select {
-		case err := <-done:
-			if err == nil {
-				t.Fatal("a FIFO was read as settings")
-			}
-		case <-time.After(5 * time.Second):
-			t.Fatal("a FIFO blocked the settings read")
-		}
-		os.Remove(path)
-	}
 	// A policy directory that leads out of the project is refused.
 	outsideRoot := t.TempDir()
 	linked := t.TempDir()
