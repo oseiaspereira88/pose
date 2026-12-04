@@ -63,7 +63,7 @@ func TestSpecsParallelPlanReadsTheSetting(t *testing.T) {
 		code := cmdSpecsParallelPlan(root, args, &out, &errOut)
 		return code, out.String() + errOut.String()
 	}
-	if code, out := run(); code != 0 || !strings.Contains(out, "2 batch(es), at most 1 at once (setting work.max_parallel_specs)") {
+	if code, out := run(); code != 0 || !strings.Contains(out, "2 batch(es), at most 1 at once (default)") {
 		t.Fatalf("default %d: %s", code, out)
 	}
 	os.MkdirAll(filepath.Join(root, ".pose", "policy"), 0o755)
@@ -76,5 +76,32 @@ func TestSpecsParallelPlanReadsTheSetting(t *testing.T) {
 	}
 	if code, _ := run("--max", "0"); code != 2 {
 		t.Fatal("--max 0 accepted")
+	}
+}
+
+// Batch review F6, F7, F8: a base that looks like an option is refused, a
+// base that does not hold the spec is refused, and the list form takes
+// nothing else.
+func TestSpecsWorktreeValidatesItsBase(t *testing.T) {
+	root := newGitRepo(t)
+	if out, err := exec.Command("git", "-C", root, "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", "commit", "-q", "--allow-empty", "-m", "base").CombinedOutput(); err != nil {
+		t.Fatalf("%v %s", err, out)
+	}
+	dir := filepath.Join(root, ".pose", "specs")
+	os.MkdirAll(dir, 0o755)
+	os.WriteFile(filepath.Join(dir, "2026-12-02-a.md"), []byte("---\nslug: a\nstatus: draft\ncreated_at: 2026-12-02\n---\n\n# Spec\n"), 0o644)
+	run := func(args ...string) (int, string) {
+		var out, errOut bytes.Buffer
+		code := cmdSpecsWorktree(root, args, &out, &errOut)
+		return code, out.String() + errOut.String()
+	}
+	if code, out := run("a", "--base", "--orphan"); code == 0 || !strings.Contains(out, "not an option") {
+		t.Fatalf("an option-like base was accepted: %d %s", code, out)
+	}
+	if code, out := run("a"); code == 0 || !strings.Contains(out, "does not hold the spec") {
+		t.Fatalf("a base without the uncommitted spec was accepted: %d %s", code, out)
+	}
+	if code, out := run("--list", "--apply"); code != 2 {
+		t.Fatalf("the list form took --apply: %d %s", code, out)
 	}
 }

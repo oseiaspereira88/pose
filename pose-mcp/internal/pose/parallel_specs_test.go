@@ -68,3 +68,74 @@ func TestParallelSpecPlanEndsOnADependencyCycle(t *testing.T) {
 		t.Fatalf("%v %v", plan.Batches, err)
 	}
 }
+
+// Batch review F1, F2, F5, F12: typed dependencies link, a prerequisite
+// outside the plan that is not done blocks, a repeated slug is planned once,
+// and a cycle's member, not its dependent, is placed alone.
+func TestParallelPlanReadsDependenciesAndCycles(t *testing.T) {
+	root := t.TempDir()
+	write := func(slug, status, deps string) {
+		dir := filepath.Join(root, ".pose", "specs")
+		os.MkdirAll(dir, 0o755)
+		body := "---\nslug: " + slug + "\nstatus: " + status + "\ncreated_at: 2026-12-02\ncomponents: c-" + slug + "\ndepends_on: " + deps + "\n---\n\n# Spec\n"
+		if err := os.WriteFile(filepath.Join(dir, "2026-12-02-"+slug+".md"), []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write("a", "draft", "spec:b")
+	write("b", "draft", "")
+	write("pre", "in-progress", "")
+	write("waits", "draft", "pre")
+	store := Store{Root: root}
+	plan, err := store.ParallelSpecPlan([]string{"a", "b", "a", "waits"}, 4)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(plan.Footprints) != 3 {
+		t.Fatalf("a repeated slug was planned twice: %+v", plan.Footprints)
+	}
+	if len(plan.Batches) != 2 || plan.Batches[0][0] != "b" || plan.Batches[1][0] != "a" {
+		t.Fatalf("spec:b did not order a after b: %v", plan.Batches)
+	}
+	if deps := plan.Blocked["waits"]; len(deps) != 1 || deps[0] != "pre" {
+		t.Fatalf("a prerequisite in progress outside the plan did not block: %v", plan.Blocked)
+	}
+	for _, batch := range plan.Batches {
+		for _, slug := range batch {
+			if slug == "waits" {
+				t.Fatal("a blocked spec was scheduled")
+			}
+		}
+	}
+	// A depends on B; B and C depend on each other: B or C is placed first,
+	// never A.
+	write("x", "draft", "y")
+	write("y", "draft", "z")
+	write("z", "draft", "y")
+	plan, err = store.ParallelSpecPlan([]string{"x", "y", "z"}, 4)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if plan.Batches[0][0] == "x" || len(plan.Cycles) == 0 {
+		t.Fatalf("the cycle's dependent was placed first: %v %v", plan.Batches, plan.Cycles)
+	}
+}
+
+// Batch review F3, F4: an unreadable footprint conflicts with every other;
+// components compare without case, and a declared path inside a spec's
+// component conflicts with it.
+func TestFootprintsConflictWhereTheyMayOverlap(t *testing.T) {
+	byComponent := SpecFootprint{Slug: "a", Components: []string{"Pose-MCP"}}
+	if !footprintsConflict(byComponent, SpecFootprint{Slug: "b", Components: []string{"pose-mcp"}}) {
+		t.Fatal("components differing only in case did not conflict")
+	}
+	if !footprintsConflict(byComponent, SpecFootprint{Slug: "c", Components: []string{"docs"}, Paths: []string{"pose-mcp/internal/x.go"}, ByArtifacts: true}) {
+		t.Fatal("a declared path inside the component did not conflict")
+	}
+	if footprintsConflict(byComponent, SpecFootprint{Slug: "d", Components: []string{"docs"}, Paths: []string{"docs/x.md"}, ByArtifacts: true}) {
+		t.Fatal("disjoint footprints conflicted")
+	}
+	if !footprintsConflict(SpecFootprint{Slug: "e", Paths: []string{"x"}, ByArtifacts: true, Unreadable: "bad line"}, SpecFootprint{Slug: "f", Paths: []string{"y"}, ByArtifacts: true}) {
+		t.Fatal("an unreadable footprint did not conflict")
+	}
+}

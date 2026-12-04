@@ -1,6 +1,7 @@
 package pose
 
 import (
+	"fmt"
 	"path"
 	"sort"
 	"strconv"
@@ -19,6 +20,9 @@ type SpecFootprint struct {
 	DependsOn   []string `json:"depends_on,omitempty"`
 	Priority    *int     `json:"priority,omitempty"`
 	CreatedAt   string   `json:"created_at,omitempty"`
+	// Unreadable says why the declared artifacts could not be read; such a
+	// footprint conflicts with every other.
+	Unreadable string `json:"unreadable,omitempty"`
 }
 
 // ParallelSpecPlan groups specs into batches that may be implemented at the
@@ -27,13 +31,35 @@ type ParallelSpecPlan struct {
 	Max        int             `json:"max_parallel_specs"`
 	Batches    [][]string      `json:"batches"`
 	Footprints []SpecFootprint `json:"footprints"`
+	// Blocked are the selected specs that wait for a prerequisite outside
+	// the plan that is not done, with that prerequisite (batch review F2).
+	Blocked map[string][]string `json:"blocked,omitempty"`
+	// Cycles names the specs placed alone because their dependencies form a
+	// cycle the plan cannot order (batch review F12).
+	Cycles []string `json:"cycles,omitempty"`
+}
+
+// localSpecDependencies reads depends_on with the shared reference grammar:
+// a bare slug, spec:<slug> or xref:<this project>/spec:<slug> name a local
+// spec; other references are not local prerequisites (batch review F1).
+func localSpecDependencies(deps []string, local string) []string {
+	out := []string{}
+	for _, dep := range deps {
+		ref, err := ParseArtifactRef(strings.TrimSpace(dep))
+		if err != nil || ref.Kind != "spec" || ref.Project != "" && ref.Project != local {
+			continue
+		}
+		out = append(out, ref.Slug)
+	}
+	return uniqueSorted(out)
 }
 
 // ParallelSpecPlan plans the given specs, or every draft and ready spec when
 // none is given, into batches of at most max specs (R2). Two specs share a
 // batch only when neither depends on the other and their footprints do not
 // overlap (R4); a spec waits for the batch after the one that holds a spec it
-// depends on.
+// depends on, and a spec whose prerequisite outside the plan is not done is
+// blocked, never scheduled.
 func (s Store) ParallelSpecPlan(slugs []string, max int) (ParallelSpecPlan, error) {
 	if max < 1 {
 		max = 1
@@ -49,23 +75,45 @@ func (s Store) ParallelSpecPlan(slugs []string, max int) (ParallelSpecPlan, erro
 			slugs = append(slugs, spec.Slug)
 		}
 	}
+	// A slug selected twice is planned once (batch review F5).
+	seen := map[string]bool{}
 	for _, slug := range slugs {
+		if seen[slug] {
+			continue
+		}
+		seen[slug] = true
 		spec, err := s.GetSpec(slug)
 		if err != nil {
 			return ParallelSpecPlan{}, err
 		}
 		specs = append(specs, *spec)
 	}
-	policy, _ := LoadArtifactPolicy(s.Root)
+	policy, err := LoadArtifactPolicy(s.Root)
+	if err != nil {
+		return ParallelSpecPlan{}, fmt.Errorf("pose: the artifact policy cannot be read: %w", err)
+	}
+	local, _ := ResolveDefaultProjectID(s.Root)
+	statuses := map[string]string{}
+	if all, err := s.ListSpecs("", ""); err == nil {
+		for _, spec := range all {
+			statuses[spec.Slug] = spec.Status
+		}
+	} else {
+		return ParallelSpecPlan{}, err
+	}
 	footprints := make([]SpecFootprint, 0, len(specs))
 	for _, spec := range specs {
-		fp := SpecFootprint{Slug: spec.Slug, Components: spec.Components, DependsOn: spec.DependsOn, Priority: spec.Priority, CreatedAt: spec.CreatedAt}
-		if claims, _, err := ParseArtifactClaims(spec, policy); err == nil {
-			for _, claim := range claims {
-				for _, p := range []string{claim.Path, claim.OldPath, claim.NewPath} {
-					if p != "" {
-						fp.Paths = append(fp.Paths, path.Clean(p))
-					}
+		fp := SpecFootprint{Slug: spec.Slug, Components: spec.Components, DependsOn: localSpecDependencies(spec.DependsOn, local), Priority: spec.Priority, CreatedAt: spec.CreatedAt}
+		// A declaration that cannot be read is no footprint at all: the spec
+		// conflicts with every other (batch review F3).
+		claims, _, err := ParseArtifactClaims(spec, policy)
+		if err != nil {
+			fp.Unreadable = err.Error()
+		}
+		for _, claim := range claims {
+			for _, p := range []string{claim.Path, claim.OldPath, claim.NewPath} {
+				if p != "" {
+					fp.Paths = append(fp.Paths, path.Clean(p))
 				}
 			}
 		}
@@ -84,12 +132,41 @@ func (s Store) ParallelSpecPlan(slugs []string, max int) (ParallelSpecPlan, erro
 		return a.Slug < b.Slug
 	})
 	plan := ParallelSpecPlan{Max: max, Footprints: footprints, Batches: [][]string{}}
-	placed := map[string]bool{}
 	inPlan := map[string]bool{}
 	for _, fp := range footprints {
 		inPlan[fp.Slug] = true
 	}
-	remaining := append([]SpecFootprint(nil), footprints...)
+	// A prerequisite outside the plan that is not done blocks its
+	// dependents, and so does a blocked prerequisite inside it.
+	blocked := map[string][]string{}
+	for changed := true; changed; {
+		changed = false
+		for _, fp := range footprints {
+			for _, dep := range fp.DependsOn {
+				reason := ""
+				switch {
+				case !inPlan[dep] && statuses[dep] != "done":
+					reason = dep
+				case inPlan[dep] && len(blocked[dep]) > 0:
+					reason = dep
+				}
+				if reason != "" && !slicesContain(blocked[fp.Slug], reason) {
+					blocked[fp.Slug] = append(blocked[fp.Slug], reason)
+					changed = true
+				}
+			}
+		}
+	}
+	if len(blocked) > 0 {
+		plan.Blocked = blocked
+	}
+	placed := map[string]bool{}
+	remaining := []SpecFootprint{}
+	for _, fp := range footprints {
+		if len(blocked[fp.Slug]) == 0 {
+			remaining = append(remaining, fp)
+		}
+	}
 	for len(remaining) > 0 {
 		batch := []SpecFootprint{}
 		next := []SpecFootprint{}
@@ -112,9 +189,12 @@ func (s Store) ParallelSpecPlan(slugs []string, max int) (ParallelSpecPlan, erro
 			}
 		}
 		if len(batch) == 0 {
-			// A dependency cycle among the planned specs: place the first
-			// alone so the plan always ends.
-			batch, next = next[:1], next[1:]
+			// A dependency cycle among the planned specs: place one of its
+			// members alone, never a dependent outside it, and say so.
+			at := cycleMember(next, inPlan, placed)
+			batch = []SpecFootprint{next[at]}
+			next = append(append([]SpecFootprint(nil), next[:at]...), next[at+1:]...)
+			plan.Cycles = append(plan.Cycles, batch[0].Slug)
 		}
 		names := []string{}
 		for _, fp := range batch {
@@ -125,6 +205,51 @@ func (s Store) ParallelSpecPlan(slugs []string, max int) (ParallelSpecPlan, erro
 		remaining = next
 	}
 	return plan, nil
+}
+
+// cycleMember returns the index, in order, of the first remaining spec that
+// lies on a cycle of unplaced dependencies.
+func cycleMember(remaining []SpecFootprint, inPlan, placed map[string]bool) int {
+	deps := map[string][]string{}
+	for _, fp := range remaining {
+		for _, dep := range fp.DependsOn {
+			if inPlan[dep] && !placed[dep] {
+				deps[fp.Slug] = append(deps[fp.Slug], dep)
+			}
+		}
+	}
+	onCycle := func(start string) bool {
+		seen := map[string]bool{}
+		stack := append([]string(nil), deps[start]...)
+		for len(stack) > 0 {
+			n := stack[len(stack)-1]
+			stack = stack[:len(stack)-1]
+			if n == start {
+				return true
+			}
+			if seen[n] {
+				continue
+			}
+			seen[n] = true
+			stack = append(stack, deps[n]...)
+		}
+		return false
+	}
+	for i, fp := range remaining {
+		if onCycle(fp.Slug) {
+			return i
+		}
+	}
+	return 0
+}
+
+func slicesContain(list []string, v string) bool {
+	for _, x := range list {
+		if x == v {
+			return true
+		}
+	}
+	return false
 }
 
 func priorityRank(p *int) int {
@@ -138,6 +263,9 @@ func priorityRank(p *int) int {
 // one depends on the other, they declare overlapping paths, or either has no
 // declared paths and they share a component (or either names none).
 func footprintsConflict(a, b SpecFootprint) bool {
+	if a.Unreadable != "" || b.Unreadable != "" {
+		return true
+	}
 	for _, dep := range a.DependsOn {
 		if dep == b.Slug {
 			return true
@@ -158,15 +286,30 @@ func footprintsConflict(a, b SpecFootprint) bool {
 		}
 		return false
 	}
-	if len(a.Components) == 0 || len(b.Components) == 0 {
-		return true
-	}
-	for _, ca := range a.Components {
-		for _, cb := range b.Components {
-			if ca == cb {
-				return true
+	// A spec judged by its components: tags compare without case, and a
+	// declared path of the other spec inside one of its components overlaps
+	// it (batch review F4).
+	byComponents := func(x, y SpecFootprint) bool {
+		if len(x.Components) == 0 {
+			return true
+		}
+		for _, cx := range x.Components {
+			cx = strings.ToLower(strings.Trim(path.Clean(cx), "/"))
+			for _, cy := range y.Components {
+				if strings.EqualFold(cx, strings.Trim(path.Clean(cy), "/")) {
+					return true
+				}
+			}
+			for _, p := range y.Paths {
+				if pathsOverlap(strings.ToLower(p), cx) {
+					return true
+				}
 			}
 		}
+		return false
+	}
+	if !a.ByArtifacts && byComponents(a, b) || !b.ByArtifacts && byComponents(b, a) {
+		return true
 	}
 	return false
 }
@@ -177,17 +320,28 @@ func pathsOverlap(a, b string) bool {
 
 // MaxParallelSpecs resolves work.max_parallel_specs, 1 when unreadable.
 func MaxParallelSpecs(root string) int {
+	n, _, _ := MaxParallelSpecsChoice(root)
+	return n
+}
+
+// MaxParallelSpecsChoice resolves work.max_parallel_specs with where it came
+// from, and why a stored value was set aside (batch review F10).
+func MaxParallelSpecsChoice(root string) (n int, source, problem string) {
 	settings, err := LoadProjectSettings(root)
 	if err != nil {
-		return 1
+		return 1, "default", "the settings file cannot be read: " + err.Error()
 	}
 	value, err := settings.Resolve(SettingMaxParallelSpecs)
 	if err != nil {
-		return 1
+		return 1, "default", err.Error()
 	}
-	n, err := strconv.Atoi(value.Value)
+	source = "setting work.max_parallel_specs"
+	if value.Source == "default" {
+		source = "default"
+	}
+	n, err = strconv.Atoi(strings.TrimSpace(value.Value))
 	if err != nil || n < 1 {
-		return 1
+		return 1, "default", "work.max_parallel_specs is not a positive integer"
 	}
-	return n
+	return n, source, ""
 }
