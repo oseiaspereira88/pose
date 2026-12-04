@@ -2566,8 +2566,9 @@ func (s Store) startFreshAfterLostSession(plan *DispatchPlan, run *ReviewRun, wh
 		return err
 	}
 	plan.provenance, run.Provenance, run.Thread = provenance, provenance, plan.thread
-	s.setDelegationMarkerContinuation(run.AttemptID, "")
-	return nil
+	// The new session is launched only once the active marker no longer
+	// claims the continuation (review round 19).
+	return s.setDelegationMarkerContinuation(run.AttemptID, "")
 }
 
 // removeEmptyRuntimeDir is the cleanup of a runtime directory a run created

@@ -1,6 +1,7 @@
 package pose
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -541,7 +542,21 @@ func (s Store) OpenActionRequest(r ActionRequest, now time.Time) (ActionRequestV
 // OpenActionRequestAuthorized accepts proof for retirement of the predecessor.
 // Creation of a question alone does not grant authority over its predecessor.
 func (s Store) OpenActionRequestAuthorized(r ActionRequest, authority *ActionResolution, now time.Time) (ActionRequestView, error) {
+	return s.openActionRequestContext(context.Background(), r, authority, now)
+}
+
+// OpenActionRequestContext is OpenActionRequest that opens nothing once ctx
+// is done, checked under the governance write guard right before the journal
+// is created (spec pose-review-groups-share-a-session, review round 19).
+func (s Store) OpenActionRequestContext(ctx context.Context, r ActionRequest, now time.Time) (ActionRequestView, error) {
+	return s.openActionRequestContext(ctx, r, nil, now)
+}
+
+func (s Store) openActionRequestContext(ctx context.Context, r ActionRequest, authority *ActionResolution, now time.Time) (ActionRequestView, error) {
 	var result ActionRequestView
+	if err := ctx.Err(); err != nil {
+		return result, err
+	}
 	prepared, err := s.PrepareActionRequest(r, now)
 	if err != nil {
 		return result, err
@@ -568,6 +583,9 @@ func (s Store) OpenActionRequestAuthorized(r ActionRequest, authority *ActionRes
 			return err
 		}
 		if err := requireSameGovernanceProjectSet("action.request.open", lockedProjects, observedProjects); err != nil {
+			return err
+		}
+		if err := ctx.Err(); err != nil {
 			return err
 		}
 		result, err = guarded.openActionRequestAuthorized(r, authority, now)

@@ -95,10 +95,7 @@ func (s Store) EscalateDelegatedReviewContext(ctx stdcontext.Context, r ActionRe
 			return v.Request.ID, nil
 		}
 	}
-	if err := ctx.Err(); err != nil {
-		return "", err
-	}
-	view, err := s.OpenActionRequest(asked, now)
+	view, err := s.OpenActionRequestContext(ctx, asked, now)
 	if err != nil {
 		return "", fmt.Errorf("pose: the %s escalation of %s cannot be opened: %w", cause, key, err)
 	}

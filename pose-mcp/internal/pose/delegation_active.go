@@ -11,6 +11,7 @@ package pose
 // attempt stays consumed: cancelling never returns budget.
 
 import (
+	"bytes"
 	"context"
 	"crypto/rand"
 	"encoding/hex"
@@ -181,6 +182,11 @@ var delegationHeartbeatEvery = 10 * time.Second
 // by compare-and-swap: a marker already recorded stalled, or replaced by
 // another run, is left as it is.
 func beatDelegationMarker(path, token string) {
+	// The heartbeat and a change of the marker's continuation are serialized:
+	// a check-then-rename of one never restores what the other wrote (review
+	// round 19).
+	delegationMarkerMu.Lock()
+	defer delegationMarkerMu.Unlock()
 	raw, err := readLedgerRaw(path)
 	if err != nil {
 		return
@@ -376,31 +382,40 @@ func (s Store) DelegationActiveMarkerExists(attempt string) bool {
 // release after a hard stop never records a continuation the run did not make
 // (spec pose-review-groups-share-a-session, review round 18). The heartbeat may
 // rewrite the marker meanwhile; the write is retried against what it reads.
-func (s Store) setDelegationMarkerContinuation(attemptID, continuesFrom string) {
+func (s Store) setDelegationMarkerContinuation(attemptID, continuesFrom string) error {
 	if !validAttemptFileName(attemptID) {
-		return
+		return fmt.Errorf("pose: attempt %q cannot name an active marker", attemptID)
 	}
 	dir, err := s.delegationActiveDir(false)
 	if err != nil {
-		return
+		return err
 	}
 	path := filepath.Join(dir, attemptID+".json")
-	for i := 0; i < 5; i++ {
-		raw, err := readLedgerRaw(path)
-		if err != nil {
-			return
-		}
-		var marker DelegationActiveRun
-		if json.Unmarshal(raw, &marker) != nil {
-			return
-		}
-		if marker.ContinuesFrom == continuesFrom {
-			return
-		}
-		marker.ContinuesFrom = continuesFrom
-		next, _ := json.MarshalIndent(marker, "", "  ")
-		if PublishFile(path, append(next, '\n'), 0600, PublishAuthoritative, ExpectBytes(raw, true)) == nil {
-			return
-		}
+	delegationMarkerMu.Lock()
+	defer delegationMarkerMu.Unlock()
+	raw, err := readLedgerRaw(path)
+	if err != nil {
+		return err
 	}
+	var marker DelegationActiveRun
+	if err := json.Unmarshal(raw, &marker); err != nil {
+		return err
+	}
+	if marker.ContinuesFrom == continuesFrom {
+		return nil
+	}
+	marker.ContinuesFrom = continuesFrom
+	next, _ := json.MarshalIndent(marker, "", "  ")
+	if err := PublishFile(path, append(next, '\n'), 0600, PublishAuthoritative, ExpectBytes(raw, true)); err != nil {
+		return err
+	}
+	// Confirmed before the run goes on (review round 19).
+	again, err := readLedgerRaw(path)
+	if err != nil || !bytes.Equal(again, append(next, '\n')) {
+		return fmt.Errorf("pose: the active marker of %s did not keep its new continuation", attemptID)
+	}
+	return nil
 }
+
+// delegationMarkerMu serializes the writes of active markers in this process.
+var delegationMarkerMu sync.Mutex

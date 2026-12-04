@@ -61,6 +61,7 @@ Uma revisão única que aprove vários escopos; agrupamento automático sem um c
 - modified: pose-mcp/internal/pose/delegation_active.go
 - modified: pose-mcp/internal/pose/delegation_release.go
 - modified: pose-mcp/internal/pose/delegated_review_escalation.go
+- modified: pose-mcp/internal/pose/action_request.go
 - modified: pose-mcp/internal/cli/delegate_rounds_test.go
 - created: .pose/specs/2026-12-02-pose-review-groups-share-a-session.md
 
@@ -118,6 +119,8 @@ Uma revisão única que aprove vários escopos; agrupamento automático sem um c
 
 - D22 (rodada 18 de revisão): o escalonamento confere o cancelamento já na entrada e de novo sob a trava, logo antes de abrir o pedido; quando um run troca para sessão nova depois de escrever o marcador ativo, o marcador deixa de registrar a continuação planejada, para que uma liberação depois de uma parada forçada não grave um vínculo falso.
 
+- D23 (rodada 19 de revisão): o cancelamento chega à borda da gravação protegida do pedido de escalonamento (`OpenActionRequestContext`, conferido sob a guarda de escrita, logo antes de criar o diário); as escritas do marcador ativo (heartbeat e troca de continuação) são serializadas no processo, e a troca é confirmada antes de lançar a sessão nova, ou o run não começa; `depends_on: spec:<slug>` liga as specs como o slug simples.
+
 ## 4. Tasks
 
 - [x] Completar a spec e iniciar
@@ -137,6 +140,7 @@ Teste de ponta a ponta com o agente falso de rodadas (sessão e resume), teste d
 - R5 [withdrawn: movido para a R5 de pose-batch-review-checks-out-the-batch-head]
 
 ### Execution log
+- 2026-12-03 (rodada 19, contada pelo motor como 18): 3 bloqueios novos, tratados em D23. Antes desta rodada, o `pose index` voltou a fechar com a spec `pose-index-streamed-budget-follows-history`.
 - 2026-12-03 (rodada 18, contada pelo motor como 17): 2 bloqueios novos, tratados em D22.
 - 2026-12-03 (rodada 17, contada pelo motor como 16): 2 bloqueios novos, tratados em D21.
 - 2026-12-03: a rodada 17 parou de novo no `validate` por `TestOneReleaseRunsAtATime`. Causa: `flock` repassava o descritor travado ao `sleep` filho, e o teste só esperava o `flock`; sob carga o `sleep` morto segurava a trava por um instante. Corrigido com `flock -o`; 30 execuções seguidas passam.

@@ -102,6 +102,9 @@ func ProposeReviewGroups(specs []Spec, claims []ArtifactClaim, prefix string) ([
 			continue
 		}
 		for _, dep := range sp.DependsOn {
+			// A typed reference names a local spec as spec:<slug> (review
+			// round 19).
+			dep = strings.TrimPrefix(strings.TrimSpace(dep), "spec:")
 			if open[dep] && dep != sp.Slug {
 				link(sp.Slug, dep, sp.Slug+" depends on "+dep)
 			}

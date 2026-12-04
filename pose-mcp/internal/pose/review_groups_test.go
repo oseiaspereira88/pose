@@ -253,10 +253,23 @@ func TestCancelledEscalationAndRealignedMarker(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer stop()
-	s.setDelegationMarkerContinuation(run.AttemptID, "")
+	if err := s.setDelegationMarkerContinuation(run.AttemptID, ""); err != nil {
+		t.Fatal(err)
+	}
 	dir, _ := s.delegationActiveDir(false)
 	raw, err := os.ReadFile(filepath.Join(dir, run.AttemptID+".json"))
 	if err != nil || strings.Contains(string(raw), "rrn-0123456789abcdef") {
 		t.Fatalf("the marker still claims the planned continuation: %v %s", err, raw)
+	}
+}
+
+// Review round 19: depends_on written as a typed reference links the specs
+// like the bare slug does.
+func TestProposeReviewGroupsReadsTypedDependencies(t *testing.T) {
+	for _, dep := range []string{"bravo", "spec:bravo"} {
+		groups, _ := ProposeReviewGroups([]Spec{{Slug: "alpha", Status: "in-progress", DependsOn: []string{dep}}, {Slug: "bravo", Status: "in-progress"}}, nil, "d")
+		if len(groups) != 1 || len(groups[0].Members) != 2 {
+			t.Fatalf("depends_on %q: %+v", dep, groups)
+		}
 	}
 }
