@@ -698,16 +698,17 @@ func (s Store) planReviewDispatch(target, kind, notes, adapter string, member *R
 	basis, batchSection := "", ""
 	var batchCommits []ReviewBatchCommit
 	var batchTouched []string
-	if s.batchHead {
-		head, commits, touched, berr := batchHeadCheckout(s.Root, bundle)
+	if s.batchHead != nil {
+		// Recorded even when the batch head is the bundle's own commit, so the
+		// last member of a batch is audited as part of it (review round 1,
+		// F11).
+		batch, berr := batchHeadCheckout(s.batchHead, s.Root, bundle)
 		if berr != nil {
 			return DispatchPlan{}, berr
 		}
-		if head != "" {
-			commit, basis, batchCommits, batchTouched = head, CheckoutBasisBatchHead, commits, touched
-			batchSection = reviewBatchSection(basis, commit, commits, touched)
-			brief.Text += batchSection
-		}
+		commit, basis, batchCommits, batchTouched = batch.commit, CheckoutBasisBatchHead, batch.commits, batch.touched
+		batchSection = reviewBatchSection(basis, commit, batchCommits, batchTouched)
+		brief.Text += batchSection
 	}
 	origin, err := dispatchWorktreeIdentity(s.Root)
 	if err != nil {
@@ -1108,7 +1109,7 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 		metadata:          filepath.Join(tmp, reviewGitlinkMetadataDir),
 		maxCommittedBytes: gitSnapshotCeilingBytes - committedWorktreeBytes,
 	}
-	gitlinkErr := gitlinks.materialize(s.Root, worktree, plan.SealedCommit, plan.Bundle.Payload.Subject.Entries)
+	gitlinkErr := gitlinks.materialize(s.Root, worktree, plan.SealedCommit, plan.materialBundle(s.Root).Payload.Subject.Entries)
 	ownership.inventoryBytes = gitSnapshotBudget(committedWorktreeBytes + gitlinks.committedBytes)
 	ownership.gitlinkMetadata = gitlinks.metadataOwned
 	ownership.gitlinkMetadataBytes = gitSnapshotBudget(gitlinks.committedBytes)
@@ -1133,7 +1134,7 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 	if err := verifyDispatchWorktreeFor(worktree, plan.SealedCommit, submodules); err != nil {
 		return finish(ReviewRunFailed, err.Error())
 	}
-	if err := verifyBundleMaterialization(worktree, plan.Bundle); err != nil {
+	if err := verifyBundleMaterialization(worktree, plan.materialBundle(s.Root)); err != nil {
 		return finish(ReviewRunFailed, err.Error())
 	}
 	if plan.Purpose == DelegationPurposeReview && plan.Config.Events == DelegationEventsClaudeStreamJSON {
@@ -1661,10 +1662,10 @@ func (s Store) checkDispatchOrigin(plan DispatchPlan) error {
 		return fmt.Errorf("dispatch input conflict: bundle payload no longer matches its sealed digest")
 	}
 	// Inspect types and bytes before a freshness reader can follow an input.
-	if err := verifyBundleMaterialization(s.Root, plan.Bundle); err != nil {
+	if err := verifyBundleMaterialization(s.Root, plan.materialBundle(s.Root)); err != nil {
 		return err
 	}
-	if mismatch := sourceMaterializationDiffers(s.Root, plan.SealedCommit, materialEntriesFor(s.Root, plan.Bundle, plan.SealedCommit, plan.checkoutBasis)); mismatch != "" {
+	if mismatch := sourceMaterializationDiffers(s.Root, plan.SealedCommit, materialEntriesFor(s.Root, plan.Bundle, plan.SealedCommit, plan.checkoutBasis, plan.batchTouched)); mismatch != "" {
 		return fmt.Errorf("source materialization differs: %s", mismatch)
 	}
 	if reason := s.dispatchNoLongerGoverns(plan); reason != "" {
@@ -1981,7 +1982,7 @@ func (s Store) dispatchNoLongerGoverns(plan DispatchPlan) string {
 			return "stale: the revision of the source could not be read: " + headErr.Error()
 		}
 	}
-	if mismatch := sourceMaterializationDiffers(s.Root, plan.SealedCommit, materialEntriesFor(s.Root, plan.Bundle, plan.SealedCommit, plan.checkoutBasis)); mismatch != "" {
+	if mismatch := sourceMaterializationDiffers(s.Root, plan.SealedCommit, materialEntriesFor(s.Root, plan.Bundle, plan.SealedCommit, plan.checkoutBasis, plan.batchTouched)); mismatch != "" {
 		return "stale: the source file " + mismatch + " differs from what the sealed commit records"
 	}
 	return ""
@@ -2058,10 +2059,10 @@ func (s Store) ReviewRunStillGoverns(run ReviewRun) string {
 	if err != nil {
 		return "the bundle of the run can no longer be read: " + err.Error()
 	}
-	if err := verifyBundleMaterialization(s.Root, bundle); err != nil {
+	if err := verifyBundleMaterialization(s.Root, batchMaterialBundle(s.Root, bundle, run.SealedCommit, run.CheckoutBasis, run.BatchTouched)); err != nil {
 		return "persisted review inputs no longer materialize: " + err.Error()
 	}
-	return s.dispatchNoLongerGoverns(DispatchPlan{Bundle: bundle, Brief: ReviewBrief{Scope: run.Scope}, SealedCommit: run.SealedCommit, checkoutBasis: run.CheckoutBasis,
+	return s.dispatchNoLongerGoverns(DispatchPlan{Bundle: bundle, Brief: ReviewBrief{Scope: run.Scope}, SealedCommit: run.SealedCommit, checkoutBasis: run.CheckoutBasis, batchTouched: run.BatchTouched,
 		PolicyDigest: run.PolicyDigest})
 }
 
@@ -2621,4 +2622,11 @@ func removeEmptyRuntimeDir(dir string) func() error {
 		}
 		return nil
 	}
+}
+
+// materialBundle is the bundle the run's trees are compared with: for a
+// batch-head run, without the entries the batch moved past (review round 1,
+// F1).
+func (plan DispatchPlan) materialBundle(root string) ReviewBundle {
+	return batchMaterialBundle(root, plan.Bundle, plan.SealedCommit, plan.checkoutBasis, plan.batchTouched)
 }

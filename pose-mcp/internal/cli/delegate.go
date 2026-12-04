@@ -69,9 +69,11 @@ type delegateFlags struct {
 	dryRun, jsonOut, active, wait, detach        bool
 	verbose, noFollow                            bool
 	batchHead                                    bool
-	lines                                        int
-	waitMax, timeout, refresh                    time.Duration
-	positional                                   []string
+	// batchCommit is the batch head a group pinned for all its members.
+	batchCommit               string
+	lines                     int
+	waitMax, timeout, refresh time.Duration
+	positional                []string
 }
 
 // parseDelegateFlags reads the common flags and the extra ones a subcommand
@@ -455,6 +457,11 @@ func cmdDelegatePurpose(root, purpose string, args []string, stdout, stderr io.W
 	if len(f.positional) != 1 && !(f.group != "" && len(f.positional) > 1) {
 		return delegateUsage(stdout, stderr, args, purpose, tr("Usage: ", "Uso: ")+"pose delegate "+purpose+" <scope|bundle-id> [--agent auto|<name>] [--label <name>] [--lead <vendor>] [--reason <text>] [--note-file <path>] [--dry-run] [--json] | pose delegate review --group <name> <scope|bundle-id>... [--agent <name>]")
 	}
+	// --batch-head is refused for other purposes before any routing, wait or
+	// escalation (review round 1, F13).
+	if f.batchHead && purpose != "review" {
+		return delegateUsage(stdout, stderr, args, purpose, tr("--batch-head applies to pose delegate review", "--batch-head vale para pose delegate review"))
+	}
 	if f.group != "" {
 		if purpose != "review" {
 			return delegateUsage(stdout, stderr, args, purpose, tr("--group applies to pose delegate review", "--group vale para pose delegate review"))
@@ -494,6 +501,21 @@ func delegateReviewGroup(root, purpose string, args []string, f delegateFlags, s
 	var prior *posemodel.ReviewRun
 	note := ""
 	members := []map[string]any{}
+	// A batch group pins one batch head and checks every member against it
+	// before any member starts (review round 1, F2).
+	if f.batchHead {
+		head, err := posemodel.ResolveBatchHead(ctx, root)
+		if err != nil {
+			return delegateFail(stdout, stderr, f.jsonOut, purpose, 1, err)
+		}
+		store := cliGovernedStore(root)
+		for _, member := range f.positional {
+			if err := store.CheckBatchHead(ctx, member, head); err != nil {
+				return delegateFail(stdout, stderr, f.jsonOut, purpose, 1, fmt.Errorf("%s: %w", member, err))
+			}
+		}
+		f.batchCommit = head
+	}
 	for _, member := range f.positional {
 		if ctx.Err() != nil {
 			members = append(members, map[string]any{"scope": member, "status": "not-started", "reason": "the group was interrupted"})
@@ -570,6 +592,12 @@ func delegatePurposeOne(parent context.Context, root, purpose string, args []str
 		return delegateFail(stdout, stderr, f.jsonOut, purpose, 130, errors.New(tr("interrupted before the run started", "interrompido antes de o run começar")))
 	}
 	store := cliGovernedStore(root)
+	if f.batchHead {
+		// The run checks out at the batch head, where the batch's validation
+		// lives; the no-agent brief is the same (spec
+		// pose-batch-review-checks-out-the-batch-head; review round 1, F14).
+		store = store.WithBatchHead(parent, f.batchCommit)
+	}
 	ref := target
 	if !strings.HasPrefix(target, "rvb-") {
 		resolved, err := resolveReviewBundleScope(store, target)
@@ -671,14 +699,6 @@ func delegatePurposeOne(parent context.Context, root, purpose string, args []str
 		return delegateFail(stdout, stderr, f.jsonOut, purpose, 130, errors.New(tr("interrupted before the run started", "interrompido antes de o run começar")))
 	}
 	var plan posemodel.DispatchPlan
-	if f.batchHead {
-		if purpose != "review" {
-			return delegateUsage(stdout, stderr, args, purpose, tr("--batch-head applies to pose delegate review", "--batch-head vale para pose delegate review"))
-		}
-		// The run checks out at the batch head, where the batch's validation
-		// lives (spec pose-batch-review-checks-out-the-batch-head).
-		store = store.WithBatchHead()
-	}
 	if f.group != "" && purpose == "review" {
 		// A member records its group; only the process running the group
 		// passes the member before it, whose session it may continue (D16).

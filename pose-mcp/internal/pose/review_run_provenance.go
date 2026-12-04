@@ -827,7 +827,7 @@ func (s Store) runProofContextConflict(run ReviewRun) string {
 	if bundle.BundleDigest != run.BundleDigest || bundle.Payload.Scope.Ref != run.Scope || !runCheckoutMatches(s.Root, bundle, run.SealedCommit, run.CheckoutBasis) {
 		return "run names conflicting sealed inputs"
 	}
-	return s.dispatchNoLongerGoverns(DispatchPlan{Bundle: bundle, Brief: ReviewBrief{Scope: run.Scope}, SealedCommit: run.SealedCommit, checkoutBasis: run.CheckoutBasis, PolicyDigest: run.PolicyDigest})
+	return s.dispatchNoLongerGoverns(DispatchPlan{Bundle: bundle, Brief: ReviewBrief{Scope: run.Scope}, SealedCommit: run.SealedCommit, checkoutBasis: run.CheckoutBasis, batchTouched: run.BatchTouched, PolicyDigest: run.PolicyDigest})
 }
 
 func (s Store) provenanceAttemptLineage(run ReviewRun, runs []ReviewRun) error {

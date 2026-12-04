@@ -70,3 +70,79 @@ func TestDelegateReviewRefusesABatchHeadOffTheBranch(t *testing.T) {
 		t.Fatalf("a batch head off the branch was used: %d %s %s", code, out, errOut)
 	}
 }
+
+func batchRun(t *testing.T, root, scope string) (posemodel.ReviewRun, int, string) {
+	t.Helper()
+	code, out, errOut := runPoseSplit(t, root, "delegate", "review", scope, "--agent", "rounder", "--batch-head", "--json", "--reason", "batch review")
+	var doc map[string]any
+	if json.Unmarshal([]byte(out), &doc) != nil || doc["status"] != "completed" {
+		return posemodel.ReviewRun{}, code, out + errOut
+	}
+	return runRecord(t, root, doc["run"].(string)), code, out
+}
+
+// Review round 1, F1: a subject entry another spec changed after alpha's
+// change set does not stop the batch run. Sealed at the batch head, as a batch
+// seals, the bundle holds the content the checkout shows; the older bundle,
+// named by id, holds the change set's content, and the run names the entry
+// whose checkout content differs from it.
+func TestBatchHeadRunsPastLaterSubjectEdits(t *testing.T) {
+	root := groupInstance(t)
+	writeDelegation(t, root, delegationPolicy(roundsAgent("rounder", "other", false)))
+	older, _ := posemodel.Store{Root: root}.CurrentReviewBundle("spec:alpha")
+	writeCloseoutCLIFile(t, root, "pose-mcp/lib.go", "package posemcp\n\n// edited by beta\n")
+	groupGit(t, root, "add", "pose-mcp/lib.go")
+	groupGit(t, root, "commit", "-q", "-m", "beta touches alpha's file", "-m", "POSE-Spec: beta")
+	head := groupGit(t, root, "rev-parse", "HEAD")
+
+	// The older bundle, by id: the entry is named as changed later.
+	code, out, errOut := runPoseSplit(t, root, "delegate", "review", older.BundleID, "--agent", "rounder", "--batch-head", "--json", "--reason", "batch review")
+	var doc map[string]any
+	if json.Unmarshal([]byte(out), &doc) == nil && doc["status"] == "completed" {
+		run := runRecord(t, root, doc["run"].(string))
+		if strings.Join(run.BatchTouched, ",") != "pose-mcp/lib.go" || run.SealedCommit != head {
+			t.Fatalf("the changed entry is not named: %+v", run)
+		}
+	} else if !strings.Contains(out+errOut, "superseded by current semantic inputs") {
+		t.Fatalf("the older bundle neither ran nor was refused as stale: %d %s %s", code, out, errOut)
+	}
+
+	// Sealed again at the batch head, as the batch does: the run goes on.
+	sealBetaOnHead(t, root)
+	run, code, out := batchRun(t, root, "spec:alpha")
+	if run.RunID == "" || run.SealedCommit != head || len(run.BatchCommits) != 2 || run.BatchCommits[1].Commit != head {
+		t.Fatalf("the batch run stopped: %d %s %+v", code, out, run)
+	}
+}
+
+// Review round 1, F11: a batch run at the bundle's own commit is recorded as
+// part of the batch, with nothing in between.
+func TestBatchHeadAtTheBundlesOwnCommitIsRecorded(t *testing.T) {
+	root := groupInstance(t)
+	writeDelegation(t, root, delegationPolicy(roundsAgent("rounder", "other", false)))
+	run, code, out := batchRun(t, root, "spec:beta")
+	if run.RunID == "" || run.CheckoutBasis != posemodel.CheckoutBasisBatchHead || len(run.BatchCommits) != 0 {
+		t.Fatalf("a batch run at its own commit: %d %s %+v", code, out, run)
+	}
+}
+
+// Review round 1, F2: a group pins one batch head and checks every member
+// before any starts.
+func TestBatchHeadGroupChecksEveryMemberFirst(t *testing.T) {
+	root := groupInstance(t)
+	writeDelegation(t, root, delegationPolicy(roundsAgent("rounder", "other", false)))
+	alpha, _ := posemodel.Store{Root: root}.CurrentReviewBundle("spec:alpha")
+	// HEAD descends from alpha's bundle but not from beta's.
+	groupGit(t, root, "reset", "-q", "--soft", alpha.CheckoutCommit())
+	groupGit(t, root, "commit", "-q", "--allow-empty", "-m", "elsewhere")
+	code, out, errOut := runPoseSplit(t, root, "delegate", "review", "--agent", "rounder", "--group", "b1", "--batch-head", "--reason", "batch", "--json", "spec:alpha", "spec:beta")
+	if code == 0 || !strings.Contains(out+errOut, "spec:beta") || !strings.Contains(out+errOut, "does not descend") {
+		t.Fatalf("the group did not refuse up front: %d %s %s", code, out, errOut)
+	}
+	runs, _ := posemodel.Store{Root: root}.ListReviewRuns("")
+	for _, r := range runs {
+		if r.Group == "b1" {
+			t.Fatalf("a member started before the group was checked: %+v", r)
+		}
+	}
+}

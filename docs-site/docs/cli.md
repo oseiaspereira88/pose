@@ -590,6 +590,20 @@ detected. `pose review dispatch`, `resume` and `status` were removed;
 bundle's criteria, identity requirements and verification gates; dispatch
 does not itself approve or close the spec.
 
+In the deferred gate mode, specs that waited are reviewed as a batch at the
+batch head: `pose delegate review <scope> --batch-head` (or
+`--group <name> --batch-head <scope>...`) makes the worktree at the
+repository's HEAD instead of the sealed commit, when HEAD descends from it.
+That is where the batch's one validation and index live, so each scope's
+evidence is found there. The run records the commits of other specs in
+between and the subject entries whose content differs, and the brief lists
+them as data. A group pins one HEAD and checks every member against it before
+any run starts. `review.deferred_mode` (`auto`, `batch`, `per-spec`) and
+`review.batch_grouping` (`auto`, `accumulation`) choose how the waiting specs
+are reviewed; `pose settings` shows the proposal, and under `auto` the agent
+asks the person to accept it before dispatching. Validate and seal every
+member at the batch head first.
+
 #### Development branch: dispatch snapshot integrity
 
 **Unreleased, in progress as of 2026-10-20.** The following describes pending

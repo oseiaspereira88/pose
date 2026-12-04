@@ -35,7 +35,7 @@ Despacho automático das revisões (`pose-flow-automated-dispatch`). Mudar a ide
 
 ## 2. Requirements
 
-- R1: `pose delegate review --batch-head` (sozinho ou com `--group`) faz o checkout do run no HEAD do repositório quando ele descende do commit de checkout do bundle; o run grava a base do checkout, os commits de outras specs entre os dois e as entradas do assunto que eles mudaram, e o brief os lista. Um HEAD fora do ramo é recusado antes de qualquer run.
+- R1: `pose delegate review --batch-head` (sozinho ou com `--group`) faz o checkout do run no HEAD do repositório quando ele descende do commit de checkout do bundle; o run grava a base do checkout, os commits de outras specs entre os dois e as entradas do assunto que eles mudaram, e o brief os lista. Um HEAD fora do ramo é recusado antes de qualquer run; um grupo fixa um HEAD e confere todos os membros contra ele antes de iniciar o primeiro. Um run em lote no próprio commit do bundle também é gravado como do lote.
 - R2: A evidência da validação do lote, no HEAD, é a que o bundle preparado no checkout do run encontra; a regra de atribuição de evidência ao escopo não muda.
 - R3: `pose settings` registra `review.deferred_mode` (`batch`, `per-spec`, `auto`; padrão `auto`): em `auto`, o motor propõe o modo pelo tamanho do lote e o agente pede o aceite do usuário antes de despachar.
 - R4: `pose settings` registra `review.batch_grouping` (`accumulation`, `auto`; padrão `auto`): em `accumulation`, o lote é o que acumulou até o teto, em grupos de no máximo seis, em ordem; em `auto`, os grupos vêm de `pose review groups`, julgados pelo agente.
@@ -59,12 +59,15 @@ O checkout do lote é escolhido pelo run (`Store.WithBatchHead`, `batchHeadCheck
 - modified: pose-mcp/internal/cli/delegate.go
 - modified: pose-mcp/internal/cli/settings_cmd.go
 - modified: pose-mcp/internal/cli/help_catalog.go
+- created: pose-mcp/internal/pose/review_batch_head_test.go
+- modified: docs-site/docs/cli.md
 
 ### Delivery targets
 - capability:batch-review-checks-out-the-batch-head module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/delegate.go
 
 ### Accepted limits
-- L1: Num run em lote, uma entrada do assunto que um commit posterior de outra spec mudou aparece no checkout com o conteúdo posterior; ela sai da comparação de materialização e o brief a nomeia. Aceito porque o assunto selado continua sendo o conteúdo do change set, e o revisor é avisado de que a árvore mostra uma versão mais nova.
+- L1: Num run em lote, uma entrada do assunto cujo conteúdo no HEAD do lote difere do selado aparece no checkout com o conteúdo do HEAD; ela é verificada pelos objetos do commit do bundle, sai da comparação com as árvores e o brief a nomeia. Aceito porque o selo lê o conteúdo da árvore de trabalho, então um bundle selado no HEAD do lote, como o lote sela, já guarda esse conteúdo, e um bundle mais antigo é recusado como substituído antes de despachar.
+- L3: Um submódulo cujo gitlink um commit posterior mudou fica fora da materialização de gitlinks do checkout do lote. Aceito porque é o mesmo caso da L1 para um gitlink, e o checkout mostra o gitlink do HEAD do lote.
 - L2: A lista de commits do brief é limitada a 400; o run grava todos. Aceito porque um lote maior que isso já passou do teto do modo adiado.
 
 ## 5. Decisions
@@ -72,6 +75,8 @@ O checkout do lote é escolhido pelo run (`Store.WithBatchHead`, `batchHeadCheck
 - D1: O checkout do lote é do run, não do bundle. A identidade do bundle é o conteúdo, e a verificação de um escopo casa o bundle selado com o preparado por esse conteúdo; gravar o HEAD do lote no bundle mudaria essa identidade ou a deixaria dependente de uma ref. No run, ele é como a sessão: diz onde e como a revisão foi feita, e a procedência o liga. Os bundles já selados do lote servem sem novo selo.
 - D2: Um run em lote é aceito para o bundle quando o commit dele descende do commit de checkout do bundle; os commits no meio ficam gravados no run e são conferidos pela ancestralidade, não por classe de caminho como no checkout administrativo.
 - D3: A proposta de `auto` é pelo tamanho: dois ou mais specs esperando compartilham a validação do HEAD do lote, então o motor propõe o lote; com um, por spec. A correlação entra na formação dos grupos (`review.batch_grouping`), não na escolha do modo.
+
+- D4 (rodada 1 de revisão): cada entrada do assunto tem de guardar o conteúdo selado no commit do bundle ou no HEAD do lote, lido dos objetos do Git; as que diferem no HEAD ficam fora das comparações com as árvores (origem, checkout, gitlinks e verificação posterior) e são gravadas no run. O histórico é lido com enquadramento por NUL, o parser de trailers do motor e teto de 2.000 commits, sob o contexto do processo; um commit compartilhado com outra spec é mantido. O texto do repositório vai ao brief como JSON dentro de um bloco rotulado como dados, com assuntos cortados em fronteira de caractere. No modo de acúmulo, o motor materializa os grupos até o teto; sem specs esperando, não há proposta.
 
 ## 4. Tasks
 
@@ -93,6 +98,7 @@ Teste de ponta a ponta com o agente falso de rodadas num repositório em que o H
 - R5 [deferred-integration: medido na revisão em lote das specs em andamento, que usa este caminho]
 
 ### Execution log
+- 2026-12-04 (rodada 1): 11 bloqueios e 3 follow-ups, todos tratados em D4, exceto a R5, que é o próprio lote.
 - 2026-12-04: implementação e testes; os testes de recusa e de réplica reprovam sem a correção.
 
 ## 7. Final Report

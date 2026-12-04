@@ -343,6 +343,25 @@ type DeferredReviewMode struct {
 	NeedsAcceptance bool   `json:"needs_acceptance"`
 	Reason          string `json:"reason"`
 	Grouping        string `json:"grouping"`
+	// Groups, under accumulation, are the waiting specs in the order they
+	// accumulated, up to the ceiling, in groups of at most six; the caller
+	// dispatches them (review round 1, F7).
+	Groups [][]string `json:"groups,omitempty"`
+}
+
+// accumulationGroups cuts the specs, in accumulation order, up to ceiling,
+// into groups of at most ReviewGroupMaxMembers.
+func accumulationGroups(ordered []string, ceiling int) [][]string {
+	if ceiling > 0 && len(ordered) > ceiling {
+		ordered = ordered[:ceiling]
+	}
+	groups := [][]string{}
+	for len(ordered) > 0 {
+		n := min(ReviewGroupMaxMembers, len(ordered))
+		groups = append(groups, append([]string(nil), ordered[:n]...))
+		ordered = ordered[n:]
+	}
+	return groups
 }
 
 // proposeDeferredReviewMode resolves review.deferred_mode for the waiting
@@ -391,8 +410,17 @@ func (s Store) DeferredGates(settings ProjectSettings) (DeferredGatesStatus, err
 	if err != nil {
 		return status, err
 	}
+	// Accumulation order: the oldest spec first, by creation date, then slug.
+	sort.SliceStable(specs, func(i, j int) bool {
+		if specs[i].CreatedAt != specs[j].CreatedAt {
+			return specs[i].CreatedAt < specs[j].CreatedAt
+		}
+		return specs[i].Slug < specs[j].Slug
+	})
+	ordered := []string{}
 	for _, spec := range specs {
 		status.Waiting = append(status.Waiting, spec.Slug)
+		ordered = append(ordered, spec.Slug)
 	}
 	sort.Strings(status.Waiting)
 	status.Due = len(status.Waiting) > status.Ceiling
@@ -404,7 +432,14 @@ func (s Store) DeferredGates(settings ProjectSettings) (DeferredGatesStatus, err
 	if err != nil {
 		return status, err
 	}
+	// Nothing waits: there is no review to propose (review round 1, F10).
+	if len(status.Waiting) == 0 {
+		return status, nil
+	}
 	status.Review = proposeDeferredReviewMode(reviewMode.Value, grouping.Value, len(status.Waiting))
+	if status.Review.Mode == ReviewModeBatch && grouping.Value == BatchGroupingAccumulate {
+		status.Review.Groups = accumulationGroups(ordered, status.Ceiling)
+	}
 	return status, nil
 }
 

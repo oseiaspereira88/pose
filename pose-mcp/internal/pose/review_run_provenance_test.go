@@ -567,7 +567,7 @@ func TestRunProvenanceReplaysTheBatchHeadSection(t *testing.T) {
 	git("add", "-A")
 	git("commit", "-q", "--allow-empty", "-m", "another spec", "-m", "POSE-Spec: frontend")
 	head := git("rev-parse", "HEAD")
-	plan, e := f.store.WithBatchHead().PlanReviewDispatch(f.bundle.BundleID, "review", "fixture labelled notes", "fake", "a batch review")
+	plan, e := f.store.WithBatchHead(context.Background(), "").PlanReviewDispatch(f.bundle.BundleID, "review", "fixture labelled notes", "fake", "a batch review")
 	if e != nil {
 		t.Fatal(e)
 	}

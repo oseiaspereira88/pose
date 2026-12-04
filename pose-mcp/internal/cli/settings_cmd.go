@@ -165,7 +165,13 @@ func deferredGatesLine(gates posemodel.DeferredGatesStatus) string {
 			if r.Grouping == posemodel.BatchGroupingAuto {
 				line += ": group with pose review groups, then pose delegate review --batch-head --group <name> <scope>..."
 			} else {
-				line += ": pose delegate review --batch-head --group <name> on the waiting specs, at most six per group, in order"
+				for i, g := range r.Groups {
+					scopes := make([]string, 0, len(g))
+					for _, slug := range g {
+						scopes = append(scopes, "spec:"+slug)
+					}
+					line += fmt.Sprintf("; group %d: pose delegate review --batch-head --group <name> %s", i+1, strings.Join(scopes, " "))
+				}
 			}
 		}
 		if r.NeedsAcceptance {
