@@ -676,8 +676,31 @@ func gitCommandContext(ctx context.Context, args ...string) *exec.Cmd {
 	// An engine read never takes the optional index lock nor rewrites the
 	// index's stat cache: a concurrent reader would see .git change under
 	// it (spec pose-validate-reads-leave-the-index-alone R1).
-	cmd.Env = append(env, "GIT_NO_REPLACE_OBJECTS=1", "GIT_GRAFT_FILE="+os.DevNull, "GIT_OPTIONAL_LOCKS=0")
+	// Nor does it fetch: a missing object fails instead of being imported
+	// from a promisor remote (spec pose-review-dispatch-materializes-sealed-gitlinks,
+	// batch review F1).
+	cmd.Env = append(env, "GIT_NO_REPLACE_OBJECTS=1", "GIT_GRAFT_FILE="+os.DevNull, "GIT_OPTIONAL_LOCKS=0", "GIT_NO_LAZY_FETCH=1")
 	return cmd
+}
+
+// gitTreeInventory counts the entries an `ls-tree -r -l -z` listing checks
+// out (files and the directories that hold them) and its deepest path, as
+// the cleanup inventory counts them.
+func gitTreeInventory(listing []byte) (entries int64, depth int) {
+	dirs := map[string]bool{}
+	for _, record := range bytes.Split(listing, []byte{0}) {
+		i := bytes.IndexByte(record, '\t')
+		if i < 0 {
+			continue
+		}
+		path := string(record[i+1:])
+		entries++
+		depth = max(depth, strings.Count(path, "/"))
+		for dir := filepath.ToSlash(filepath.Dir(path)); dir != "." && dir != "/" && !dirs[dir]; dir = filepath.ToSlash(filepath.Dir(dir)) {
+			dirs[dir] = true
+		}
+	}
+	return entries + int64(len(dirs)), depth
 }
 
 const (

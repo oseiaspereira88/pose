@@ -14,14 +14,20 @@ import (
 const reviewGitlinkMetadataDir = "gitlinks"
 
 type reviewGitlinkSetup struct {
-	ctx                context.Context
-	cancel             context.CancelFunc
-	hooks              string
-	metadata           string
-	metadataOwned      os.FileInfo
-	maxCommittedBytes  int64
-	count              int
-	committedBytes     int64
+	ctx               context.Context
+	cancel            context.CancelFunc
+	hooks             string
+	metadata          string
+	metadataOwned     os.FileInfo
+	maxCommittedBytes int64
+	maxEntries        int64
+	count             int
+	committedBytes    int64
+	entries           int64
+	// metadataBytes bounds what the private stores hold beside the blobs:
+	// each pin's commit object, its trees and Git's own files (batch review
+	// F5).
+	metadataBytes      int64
 	captureOverflow    bool
 	terminationFailure bool
 }
@@ -40,11 +46,36 @@ func (s *reviewGitlinkSetup) materialize(origin, worktree, commit string, entrie
 		if err != nil || name != path || pin == "" || digestBytes([]byte(pin)) != entry.Digest {
 			return fmt.Errorf("sealed gitlink %q does not match the subject", path)
 		}
-		if err := s.checkout(origin, worktree, path, pin); err != nil {
+		if err := s.checkout(origin, worktree, path, pin, path); err != nil {
 			return err
 		}
 	}
 	return nil
+}
+
+// reviewGitlinkMaxCommitBytes bounds a pinned commit object a review fetches.
+const reviewGitlinkMaxCommitBytes = 1 << 20
+
+// identity is dispatchWorktreeIdentity under the setup's deadline, capture
+// limits and process-group checks (batch review F3).
+func (s *reviewGitlinkSetup) identity(root string) error {
+	top, err := s.git(64<<10, "-C", root, "rev-parse", "--show-toplevel")
+	if err != nil {
+		return err
+	}
+	abs, err := filepath.Abs(root)
+	if err != nil {
+		return err
+	}
+	if abs, err = filepath.EvalSymlinks(abs); err != nil {
+		return err
+	}
+	topPath, err := filepath.EvalSymlinks(strings.TrimSpace(string(top)))
+	if err != nil || abs != topPath {
+		return fmt.Errorf("dispatch origin conflict: Git selected a different worktree")
+	}
+	_, err = s.git(64<<10, "-C", root, "rev-parse", "--absolute-git-dir")
+	return err
 }
 
 func reviewGitlinkRecord(record []byte) (pin, path string, size int64, err error) {
@@ -69,7 +100,7 @@ func reviewGitlinkRecord(record []byte) (pin, path string, size int64, err error
 	return fields[2], path, 0, nil
 }
 
-func (s *reviewGitlinkSetup) checkout(origin, worktree, path, pin string) error {
+func (s *reviewGitlinkSetup) checkout(origin, worktree, path, pin, within string) error {
 	source, err := dispatchInputPath(origin, path)
 	if err != nil {
 		return err
@@ -78,7 +109,7 @@ func (s *reviewGitlinkSetup) checkout(origin, worktree, path, pin string) error 
 	if err != nil {
 		return err
 	}
-	if _, err := dispatchWorktreeIdentity(source); err != nil {
+	if err := s.identity(source); err != nil {
 		return err
 	}
 	children, err := os.ReadDir(target)
@@ -110,6 +141,27 @@ func (s *reviewGitlinkSetup) checkout(origin, worktree, path, pin string) error 
 			nested = append(nested, nestedGitlink{path: nestedPath, pin: nestedPin})
 		}
 	}
+	// The whole checkout stays within the cleanup's entry and depth bounds,
+	// checked before anything is written (batch review F4).
+	entries, depth := gitTreeInventory(raw)
+	if s.entries+entries+2 > s.maxEntries {
+		return fmt.Errorf("sealed gitlink %q exceeds the cleanup entry bound", path)
+	}
+	if strings.Count(within, "/")+1+depth > reviewCleanupMaxDepth {
+		return fmt.Errorf("sealed gitlink %q exceeds the cleanup depth bound", path)
+	}
+	size, err := s.git(64, "-C", source, "cat-file", "-s", pin)
+	if err != nil {
+		return fmt.Errorf("read the commit of sealed gitlink %q: %w", path, err)
+	}
+	commitBytes, err := strconv.ParseInt(strings.TrimSpace(string(size)), 10, 64)
+	if err != nil || commitBytes > reviewGitlinkMaxCommitBytes {
+		return fmt.Errorf("the commit of sealed gitlink %q exceeds %d bytes", path, reviewGitlinkMaxCommitBytes)
+	}
+	s.entries += entries + 2
+	// Trees are no larger than their listing; Git's own files are bounded
+	// by a fixed allowance per private store.
+	s.metadataBytes += commitBytes + int64(len(raw)) + 256<<10
 	s.committedBytes += treeBytes
 	if s.metadataOwned == nil {
 		if err := os.Mkdir(s.metadata, 0700); err != nil {
@@ -145,7 +197,7 @@ func (s *reviewGitlinkSetup) checkout(origin, worktree, path, pin string) error 
 		return fmt.Errorf("check out sealed gitlink %q: %w", path, err)
 	}
 	for _, child := range nested {
-		if err := s.checkout(source, target, child.path, child.pin); err != nil {
+		if err := s.checkout(source, target, child.path, child.pin, within+"/"+child.path); err != nil {
 			return err
 		}
 	}
@@ -165,6 +217,9 @@ func (s *reviewGitlinkSetup) git(limit int64, args ...string) ([]byte, error) {
 		"GIT_CONFIG_NOSYSTEM=1", "GIT_CONFIG_GLOBAL="+os.DevNull, "GIT_ALLOW_PROTOCOL=file",
 		"GIT_TERMINAL_PROMPT=0", "GIT_ATTR_NOSYSTEM=1", "GIT_OPTIONAL_LOCKS=0",
 		"GIT_NO_REPLACE_OBJECTS=1", "GIT_GRAFT_FILE="+os.DevNull,
+		// A missing object fails; nothing is fetched lazily from a promisor
+		// remote into the source (batch review F1).
+		"GIT_NO_LAZY_FETCH=1",
 	)
 	cmd := reviewSetupCommand(s.ctx, command)
 	output := &reviewBoundedCapture{limit: limit, cancel: s.cancel}

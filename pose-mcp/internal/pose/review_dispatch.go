@@ -1103,16 +1103,22 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 			submodules[reviewBundleEntryPath(entry)] = true
 		}
 	}
-	committedWorktreeBytes := ownership.inventoryBytes - gitSnapshotMarginBytes
+	if len(submodules) > 0 && !ownership.committedKnown {
+		return finish(ReviewRunFailed, "sealed gitlink setup failed: the checked-out tree's size is unknown")
+	}
+	committedWorktreeBytes := ownership.committedBytes
 	gitlinks := reviewGitlinkSetup{
 		ctx: setupCtx, cancel: stopSetup, hooks: hooks,
 		metadata:          filepath.Join(tmp, reviewGitlinkMetadataDir),
 		maxCommittedBytes: gitSnapshotCeilingBytes - committedWorktreeBytes,
+		// The cleanup's entry bound, less the checkout and a margin for
+		// what Git writes beside the tree (batch review F4).
+		maxEntries: reviewCleanupMaxEntries - ownership.committedEntries - 1024,
 	}
 	gitlinkErr := gitlinks.materialize(s.Root, worktree, plan.SealedCommit, plan.materialBundle(s.Root).Payload.Subject.Entries)
 	ownership.inventoryBytes = gitSnapshotBudget(committedWorktreeBytes + gitlinks.committedBytes)
 	ownership.gitlinkMetadata = gitlinks.metadataOwned
-	ownership.gitlinkMetadataBytes = gitSnapshotBudget(gitlinks.committedBytes)
+	ownership.gitlinkMetadataBytes = gitSnapshotBudget(gitlinks.committedBytes + gitlinks.metadataBytes)
 	if gitlinkErr != nil {
 		terminationFailed = gitlinks.terminationFailure
 		safety.ExecutionCause = executionCause(setupCtx)

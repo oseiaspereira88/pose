@@ -291,11 +291,36 @@ func TestReviewGitlinkSetupChecksAvailabilityAndSizeBeforeFetch(t *testing.T) {
 		{strings.Repeat("0", len(pin)), "read local tree for sealed gitlink"},
 		{pin, "exceeds the snapshot byte ceiling"},
 	} {
-		if err := setup.checkout(origin, worktree, "child", tt.pin); err == nil || !strings.Contains(err.Error(), tt.want) {
+		if err := setup.checkout(origin, worktree, "child", tt.pin, "child"); err == nil || !strings.Contains(err.Error(), tt.want) {
 			t.Fatalf("expected %q, got %v", tt.want, err)
 		}
 		if _, err := os.Lstat(setup.metadata); !os.IsNotExist(err) || setup.committedBytes != 0 {
 			t.Fatalf("failed preflight began transferring objects: %v", err)
 		}
+	}
+	// The cleanup's entry bound is checked before anything is written
+	// (batch review F4).
+	setup.maxCommittedBytes, setup.maxEntries = 1<<30, 1
+	if err := setup.checkout(origin, worktree, "child", pin, "child"); err == nil || !strings.Contains(err.Error(), "exceeds the cleanup entry bound") {
+		t.Fatalf("an entry bound overflow was not refused first: %v", err)
+	}
+	if _, err := os.Lstat(setup.metadata); !os.IsNotExist(err) {
+		t.Fatalf("a refused gitlink began transferring objects: %v", err)
+	}
+	// So is the depth bound.
+	setup.maxEntries = 1 << 20
+	if err := setup.checkout(origin, worktree, "child", pin, strings.Repeat("d/", reviewCleanupMaxDepth)+"child"); err == nil || !strings.Contains(err.Error(), "exceeds the cleanup depth bound") {
+		t.Fatalf("a depth overflow was not refused first: %v", err)
+	}
+}
+
+// Batch review F1: no engine Git command fetches a missing object lazily.
+func TestEngineGitNeverFetchesLazily(t *testing.T) {
+	if !strings.Contains(strings.Join(gitCommand("status").Env, "\n"), "GIT_NO_LAZY_FETCH=1") {
+		t.Fatal("an engine git command may fetch lazily")
+	}
+	setup := reviewGitlinkSetup{ctx: t.Context(), cancel: func() {}, hooks: t.TempDir()}
+	if _, err := setup.git(1<<10, "-C", t.TempDir(), "var", "GIT_EDITOR"); err != nil && strings.Contains(err.Error(), "lazy") {
+		t.Fatal(err)
 	}
 }

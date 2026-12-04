@@ -67,6 +67,8 @@ Use the validated origin's local submodule and stage a standalone detached check
 
 Use local shallow object transfer with private Git administration and stable relative markers. The ADR records the trust boundary and lifecycle.
 
+Batch review of 2026-12-04 (run rrn-f3ecb55ef61135a1): every engine and setup Git command runs with `GIT_NO_LAZY_FETCH=1`, so a missing object fails without fetching from a promisor remote (F1); the checkout tree's exact size and entry count are kept at capture, and a gitlink is never added to a tree of unknown size (F2); the source identity is read by the setup's bounded runner (F3); aggregate entries and depth are checked against the cleanup's bounds before any write (F4); the private store budget includes the pinned commit object, refused above 1 MiB, its trees and Git's own files (F5). Keeping the setup's stderr apart from the tree output is left as a follow-up (F6).
+
 ## 6. Validation
 
 Run the CLI regression against the parent first. It must reach sealing and fail before the adapter with the empty submodule identity error. After the fix, assert the exact scoped revision and nested payload, absence of unrelated checkouts, skipped hooks, unchanged origin and worktree cleanup. Exercise repeat dispatch for a stable tree digest and hidden-worktree changes for rejection before execution. Run existing dispatch, containment and snapshot tests, then CI and the native Harne8 review.
@@ -75,8 +77,12 @@ Run the CLI regression against the parent first. It must reach sealing and fail 
 
 - R1 [satisfied] test:TestReviewDispatchMaterializesSealedGitlinks
 - R2 [satisfied] test:TestReviewDispatchMaterializesSealedGitlinks
-- R3 [satisfied] test:TestReviewDispatchMaterializesSealedGitlinks test:TestReviewCleanupCoversLargePrivateGitlinkStore test:TestReviewGitlinkSetupChecksAvailabilityAndSizeBeforeFetch
+- R3 [satisfied] test:TestReviewDispatchMaterializesSealedGitlinks test:TestReviewCleanupCoversLargePrivateGitlinkStore test:TestReviewGitlinkSetupChecksAvailabilityAndSizeBeforeFetch test:TestEngineGitNeverFetchesLazily
 
 ## 7. Final Report
 
 The CLI fixture reached the empty gitlink identity error on the parent commit and passed after local materialization. Harne8 reached its real Opus review and confirmed cleanup on the adopted engine fixture. The focused engine review reproduced retained private metadata above 128 MiB. The correction checks tree sizes before transfer and inventories the private Git stores separately. Candidate qualification is pending.
+
+### Follow-ups
+
+- [open] Keep the gitlink setup's stderr apart from the NUL-delimited tree output and return bounded, sanitized failure categories (batch review F6). (owner:@pose-maintainers crit:low review:2026-12-31)

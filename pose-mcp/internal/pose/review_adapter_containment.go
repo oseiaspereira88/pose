@@ -463,6 +463,12 @@ type reviewCleanupOwnership struct {
 	inventoryBytes       int64
 	gitlinkMetadata      os.FileInfo
 	gitlinkMetadataBytes int64
+	// committedBytes and committedEntries are the exact size and entry count
+	// of the checked-out tree, known only when its listing was read; a
+	// gitlink is never added to a tree of unknown size (batch review F2, F4).
+	committedBytes   int64
+	committedEntries int64
+	committedKnown   bool
 }
 
 func (s Store) captureReviewCleanupOwnership(runtime *os.Root, worktree string, marker []byte) (*reviewCleanupOwnership, error) {
@@ -489,7 +495,10 @@ func (s Store) captureReviewCleanupOwnership(runtime *os.Root, worktree string, 
 	if head, err := registry.ReadFile(filepath.Join(name, "HEAD")); err == nil {
 		if commit := strings.TrimSpace(string(head)); !strings.HasPrefix(commit, "ref:") && commit != "" {
 			if listing, err := listCommittedTree(s.Root, commit); err == nil {
-				o.inventoryBytes = gitSnapshotBudget(gitCommittedTreeBytes(listing))
+				o.committedBytes = gitCommittedTreeBytes(listing)
+				o.committedEntries, _ = gitTreeInventory(listing)
+				o.committedKnown = true
+				o.inventoryBytes = gitSnapshotBudget(o.committedBytes)
 			}
 		}
 	}
@@ -587,7 +596,7 @@ func (s Store) cleanupReviewResources(tmp string, owned os.FileInfo, worktree st
 			if o.inventoryBytes > limit {
 				limit = o.inventoryBytes
 			}
-			e = removeReviewOwnedContents(tree, 100000, limit)
+			e = removeReviewOwnedContents(tree, reviewCleanupMaxEntries, limit)
 			tree.Close()
 			if e != nil {
 				return e
@@ -643,7 +652,7 @@ func removeReviewGitlinkMetadata(root *os.Root, owned os.FileInfo, limit int64) 
 	if err != nil || !os.SameFile(owned, info) {
 		return fmt.Errorf("private gitlink metadata identity changed")
 	}
-	if err := removeReviewOwnedContents(dir, 100000, limit); err != nil {
+	if err := removeReviewOwnedContents(dir, reviewCleanupMaxEntries, limit); err != nil {
 		return err
 	}
 	info, err = root.Lstat(reviewGitlinkMetadataDir)
@@ -716,6 +725,13 @@ func removeReviewGoBuildLeftovers(root *os.Root) error {
 // reviewRuntimeMaxEntries is the runtime inventory's own entry bound.
 const reviewRuntimeMaxEntries = 4096
 
+// reviewCleanupMaxEntries and reviewCleanupMaxDepth bound what a worktree or
+// private store cleanup removes.
+const (
+	reviewCleanupMaxEntries = 100000
+	reviewCleanupMaxDepth   = 128
+)
+
 func removeReviewOwnedContents(root *os.Root, maxFiles int, maxBytes int64) error {
 	paths := []string{}
 	var total int64
@@ -726,7 +742,7 @@ func removeReviewOwnedContents(root *os.Root, maxFiles int, maxBytes int64) erro
 		if path == "." {
 			return nil
 		}
-		if len(paths) >= maxFiles || strings.Count(path, "/") > 128 {
+		if len(paths) >= maxFiles || strings.Count(path, "/") > reviewCleanupMaxDepth {
 			return fmt.Errorf("cleanup inventory exceeds coverage")
 		}
 		info, err := d.Info()
