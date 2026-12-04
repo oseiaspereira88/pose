@@ -161,7 +161,7 @@ func LoadDeliveryPolicyIn(files Files, root string) (DeliveryPolicy, error) {
 		}
 		// The results the index reads as validation input are evidence,
 		// never in the disposable cache (batch review F4).
-		if cache := InstanceRel(root, "cache"); policy.ResultsPath == cache || strings.HasPrefix(policy.ResultsPath, cache+"/") || strings.HasPrefix(LayoutV1Path(policy.ResultsPath), ".pose/cache/") {
+		if cache := InstanceRel(root, "cache"); policy.ResultsPath == cache || strings.HasPrefix(policy.ResultsPath, cache+"/") {
 			return DeliveryPolicy{}, fmt.Errorf("pose: invalid delivery results path: %s is in the instance cache, which holds nothing authoritative", policy.ResultsPath)
 		}
 	}
