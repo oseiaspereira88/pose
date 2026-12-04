@@ -37,7 +37,11 @@ const ReviewGroupMaxMembers = 6
 // pose-review-groups-share-a-session R1).
 // A spec whose slug is not a valid slug is left out and returned in invalid,
 // since its slug goes into a command line (review round 2, N1).
-func ProposeReviewGroups(specs []Spec, claims []ArtifactClaim, prefix string) ([]ReviewGroupProposal, []string) {
+func ProposeReviewGroups(specs []Spec, claims []ArtifactClaim, prefix string, localProject ...string) ([]ReviewGroupProposal, []string) {
+	local := ""
+	if len(localProject) > 0 {
+		local = localProject[0]
+	}
 	slugs := []string{}
 	invalid := []string{}
 	open := map[string]bool{}
@@ -102,9 +106,15 @@ func ProposeReviewGroups(specs []Spec, claims []ArtifactClaim, prefix string) ([
 			continue
 		}
 		for _, dep := range sp.DependsOn {
-			// A typed reference names a local spec as spec:<slug> (review
-			// round 19).
-			dep = strings.TrimPrefix(strings.TrimSpace(dep), "spec:")
+			// A dependency is read with the shared reference grammar: a
+			// bare slug, spec:<slug>, or xref:<project>/spec:<slug> of this
+			// project; another project's spec never links (review rounds 19
+			// and 20).
+			ref, rerr := ParseArtifactRef(strings.TrimSpace(dep))
+			if rerr != nil || ref.Kind != "spec" || ref.Project != "" && ref.Project != local {
+				continue
+			}
+			dep = ref.Slug
 			if open[dep] && dep != sp.Slug {
 				link(sp.Slug, dep, sp.Slug+" depends on "+dep)
 			}

@@ -263,13 +263,20 @@ func TestCancelledEscalationAndRealignedMarker(t *testing.T) {
 	}
 }
 
-// Review round 19: depends_on written as a typed reference links the specs
-// like the bare slug does.
+// Review rounds 19 and 20: depends_on written as a typed or qualified
+// reference to this project links the specs like the bare slug does.
 func TestProposeReviewGroupsReadsTypedDependencies(t *testing.T) {
-	for _, dep := range []string{"bravo", "spec:bravo"} {
-		groups, _ := ProposeReviewGroups([]Spec{{Slug: "alpha", Status: "in-progress", DependsOn: []string{dep}}, {Slug: "bravo", Status: "in-progress"}}, nil, "d")
+	for _, dep := range []string{"bravo", "spec:bravo", "xref:proj.local/spec:bravo"} {
+		groups, _ := ProposeReviewGroups([]Spec{{Slug: "alpha", Status: "in-progress", DependsOn: []string{dep}}, {Slug: "bravo", Status: "in-progress"}}, nil, "d", "proj.local")
 		if len(groups) != 1 || len(groups[0].Members) != 2 {
 			t.Fatalf("depends_on %q: %+v", dep, groups)
+		}
+	}
+	// The same slug in another project is not this project's spec (round 20).
+	groups, _ := ProposeReviewGroups([]Spec{{Slug: "alpha", Status: "in-progress", DependsOn: []string{"xref:proj.other/spec:bravo"}}, {Slug: "bravo", Status: "in-progress"}}, nil, "d", "proj.local")
+	for _, g := range groups {
+		if len(g.Members) == 2 {
+			t.Fatalf("a foreign dependency linked local specs: %+v", groups)
 		}
 	}
 }

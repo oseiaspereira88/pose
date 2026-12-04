@@ -121,6 +121,8 @@ Uma revisão única que aprove vários escopos; agrupamento automático sem um c
 
 - D23 (rodada 19 de revisão): o cancelamento chega à borda da gravação protegida do pedido de escalonamento (`OpenActionRequestContext`, conferido sob a guarda de escrita, logo antes de criar o diário); as escritas do marcador ativo (heartbeat e troca de continuação) são serializadas no processo, e a troca é confirmada antes de lançar a sessão nova, ou o run não começa; `depends_on: spec:<slug>` liga as specs como o slug simples.
 
+- D24 (rodada 20 de revisão): o cancelamento é conferido no último ponto antes de o diário do pedido existir (`openPreparedActionContext`, logo antes do `CreateExclusive`); a proposta lê `depends_on` pela gramática compartilhada de referências, ligando `xref:<projeto local>/spec:<slug>` como o slug simples e nunca uma spec de outro projeto.
+
 ## 4. Tasks
 
 - [x] Completar a spec e iniciar
@@ -140,6 +142,7 @@ Teste de ponta a ponta com o agente falso de rodadas (sessão e resume), teste d
 - R5 [withdrawn: movido para a R5 de pose-batch-review-checks-out-the-batch-head]
 
 ### Execution log
+- 2026-12-03 (rodada 20, contada pelo motor como 19): 2 bloqueios novos, tratados em D24.
 - 2026-12-03 (rodada 19, contada pelo motor como 18): 3 bloqueios novos, tratados em D23. Antes desta rodada, o `pose index` voltou a fechar com a spec `pose-index-streamed-budget-follows-history`.
 - 2026-12-03 (rodada 18, contada pelo motor como 17): 2 bloqueios novos, tratados em D22.
 - 2026-12-03 (rodada 17, contada pelo motor como 16): 2 bloqueios novos, tratados em D21.

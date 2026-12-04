@@ -66,7 +66,8 @@ func cmdReviewGroups(root string, args []string, stdout, stderr io.Writer) int {
 	}
 	// Names carry the day and a digest of the membership (review rounds 2
 	// and 3).
-	groups, invalid := posemodel.ProposeReviewGroups(kept, claims, "review-"+time.Now().UTC().Format("20060102"))
+	local, _, _ := posemodel.ReadProjectFile(root)
+	groups, invalid := posemodel.ProposeReviewGroups(kept, claims, "review-"+time.Now().UTC().Format("20060102"), local)
 	for _, slug := range invalid {
 		problems = append(problems, "spec "+slug+": the slug is not valid and cannot name a command")
 	}

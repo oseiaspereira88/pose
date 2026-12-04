@@ -585,27 +585,35 @@ func (s Store) openActionRequestContext(ctx context.Context, r ActionRequest, au
 		if err := requireSameGovernanceProjectSet("action.request.open", lockedProjects, observedProjects); err != nil {
 			return err
 		}
-		if err := ctx.Err(); err != nil {
-			return err
-		}
-		result, err = guarded.openActionRequestAuthorized(r, authority, now)
+		result, err = guarded.openActionRequestAuthorizedContext(ctx, r, authority, now)
 		return err
 	})
 	return result, err
 }
 
 func (s Store) openActionRequestAuthorized(r ActionRequest, authority *ActionResolution, now time.Time) (ActionRequestView, error) {
+	return s.openActionRequestAuthorizedContext(context.Background(), r, authority, now)
+}
+
+func (s Store) openActionRequestAuthorizedContext(ctx context.Context, r ActionRequest, authority *ActionResolution, now time.Time) (ActionRequestView, error) {
 	prepared, err := s.PrepareActionRequest(r, now)
 	if err != nil {
 		return ActionRequestView{}, err
 	}
 	if prepared.Supersedes != "" {
+		if err := ctx.Err(); err != nil {
+			return ActionRequestView{}, err
+		}
 		return s.openSupersession(prepared, authority, now)
 	}
-	return s.openPreparedAction(prepared)
+	return s.openPreparedActionContext(ctx, prepared)
 }
 
 func (s Store) openPreparedAction(prepared ActionRequest) (ActionRequestView, error) {
+	return s.openPreparedActionContext(context.Background(), prepared)
+}
+
+func (s Store) openPreparedActionContext(ctx context.Context, prepared ActionRequest) (ActionRequestView, error) {
 	if existing, err := s.loadActionRequestBase(prepared.ID); err == nil {
 		if existing.Request.RequestDigest != prepared.RequestDigest {
 			return ActionRequestView{}, fmt.Errorf("%w: request identity collision", ErrActionIdempotencyConflict)
@@ -620,6 +628,11 @@ func (s Store) openPreparedAction(prepared ActionRequest) (ActionRequestView, er
 	event := ActionEvent{SchemaVersion: ActionRequestSchemaVersion, Seq: 1, Type: ActionEventOpened, At: prepared.RequestedAt, Request: &prepared, Actor: prepared.RequestedBy.Principal, Execution: prepared.RequestedBy.Execution, RequestDigest: prepared.RequestDigest}
 	line, err := json.Marshal(event)
 	if err != nil {
+		return ActionRequestView{}, err
+	}
+	// The last point before the journal exists: a cancelled caller opens
+	// nothing (spec pose-review-groups-share-a-session, review round 20).
+	if err := ctx.Err(); err != nil {
 		return ActionRequestView{}, err
 	}
 	if err := s.fsys().CreateExclusive(actionJournalPath(s.Root, prepared.ID), append(line, '\n'), 0644, true); err != nil {
