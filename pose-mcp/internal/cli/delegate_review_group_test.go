@@ -351,6 +351,18 @@ func TestReviewGroupLaterRoundsStayInTheirInvocation(t *testing.T) {
 	if code, out := runPose(t, root, "review", "verify", "spec:beta"); !strings.Contains(out, "continued session from "+alpha.RunID) || strings.Contains(out, "differ") {
 		t.Fatalf("the later-round member does not verify: %d %s", code, out)
 	}
+	// A transcript lost from an unrelated run of the continued scope does not
+	// invalidate the member's proof (review round 25).
+	if lostT := before["spec:alpha"].TranscriptPath; lostT != "" {
+		if err := os.Remove(filepath.Join(root, filepath.FromSlash(lostT))); err != nil {
+			t.Fatal(err)
+		}
+		if code, out := runPose(t, root, "review", "verify", "spec:beta"); !strings.Contains(out, "continued session from "+alpha.RunID) || strings.Contains(out, "differ") || strings.Contains(out, "cannot be read") {
+			t.Fatalf("a foreign transcript loss invalidated the member: %d %s", code, out)
+		}
+	} else {
+		t.Fatal("the earlier alpha run recorded no transcript")
+	}
 	// An ordinary next round of the last member does not resume the group's
 	// session (review round 24).
 	groupGit(t, root, "commit", "-q", "--allow-empty", "-m", "third round")

@@ -1153,9 +1153,28 @@ func (s Store) crossScopeContinuation(run ReviewRun) (bool, error) {
 	if !run.Thread.continued() || run.Thread.From == "" {
 		return false, nil
 	}
-	from, err := s.LoadProvenanceReviewRun(run.Thread.From)
+	scope, err := s.reviewRunScope(run.Thread.From)
 	if err != nil {
 		return false, err
 	}
-	return from.Scope != run.Scope, nil
+	return scope != run.Scope, nil
+}
+
+// reviewRunScope reads only the scope recorded for a run: choosing the group
+// section needs no lineage of that scope, so a transcript lost elsewhere in
+// it does not invalidate the continuing run's proof (review round 25).
+func (s Store) reviewRunScope(id string) (string, error) {
+	all, lost, err := s.reviewRunRecords()
+	if err != nil {
+		return "", err
+	}
+	for _, r := range all {
+		if r.RunID == id {
+			return r.Scope, nil
+		}
+	}
+	if len(lost) > 0 {
+		return "", fmt.Errorf("%w: %v", errReviewRunHistoryIncomplete, lost)
+	}
+	return "", fmt.Errorf("pose: continued run %s not found", id)
 }
