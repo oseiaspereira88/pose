@@ -401,9 +401,11 @@ func (s Store) PlanReviewResumeContext(ctx context.Context, id string) (Dispatch
 	if e != nil {
 		return DispatchPlan{}, e
 	}
-	if brief.Digest != prior.BriefDigest || bundle.BundleDigest != prior.BundleDigest || bundle.CheckoutCommit() != prior.SealedCommit {
+	if brief.Digest != prior.BriefDigest || bundle.BundleDigest != prior.BundleDigest || !runCheckoutMatches(s.Root, bundle, prior.SealedCommit, prior.CheckoutBasis) {
 		return DispatchPlan{}, fmt.Errorf("resume bundle or brief digest changed")
 	}
+	batchSection := reviewBatchSection(prior.CheckoutBasis, prior.SealedCommit, prior.BatchCommits, prior.BatchTouched)
+	brief.Text += batchSection
 	origin, e := dispatchWorktreeIdentity(s.Root)
 	if e != nil {
 		return DispatchPlan{}, e
@@ -411,7 +413,8 @@ func (s Store) PlanReviewResumeContext(ctx context.Context, id string) (Dispatch
 	if prior.Safety != nil && prior.Safety.Operation.Outcome != OutcomeCompleted {
 		return DispatchPlan{}, fmt.Errorf("predecessor cleanup incomplete; refusing continuation beside possible orphan")
 	}
-	plan := DispatchPlan{predecessor: prior, notes: prior.BriefNotes, Reason: prior.Reason, PolicyDigest: prior.PolicyDigest, OriginWorktree: origin, Adapter: prior.Adapter, Config: config, Brief: brief, Bundle: bundle, SealedCommit: prior.SealedCommit}
+	plan := DispatchPlan{predecessor: prior, notes: prior.BriefNotes, Reason: prior.Reason, PolicyDigest: prior.PolicyDigest, OriginWorktree: origin, Adapter: prior.Adapter, Config: config, Brief: brief, Bundle: bundle, SealedCommit: prior.SealedCommit,
+		checkoutBasis: prior.CheckoutBasis, batchCommits: prior.BatchCommits, batchTouched: prior.BatchTouched, batchSection: batchSection}
 	continuationRound(&plan, *prior, false)
 	// Only the process running a review group continues the group's session
 	// (D16): a member's first round that continued it is not resumed from

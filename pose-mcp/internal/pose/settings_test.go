@@ -162,3 +162,29 @@ func TestMachineJobsAcceptsAWordOrANumber(t *testing.T) {
 		t.Fatalf("an invalid value is not auto for a parallel command: %s", mode)
 	}
 }
+
+// Spec pose-batch-review-checks-out-the-batch-head R3, R4: the review mode of
+// the deferred gates follows its setting; auto proposes one and asks for the
+// person's acceptance.
+func TestDeferredReviewModeFollowsItsSetting(t *testing.T) {
+	for _, c := range []struct {
+		setting string
+		waiting int
+		mode    string
+		ask     bool
+	}{
+		{ReviewModeAuto, 3, ReviewModeBatch, true},
+		{ReviewModeAuto, 1, ReviewModePerSpec, true},
+		{ReviewModeBatch, 1, ReviewModeBatch, false},
+		{ReviewModePerSpec, 5, ReviewModePerSpec, false},
+	} {
+		got := proposeDeferredReviewMode(c.setting, BatchGroupingAuto, c.waiting)
+		if got.Mode != c.mode || got.NeedsAcceptance != c.ask || got.Grouping != BatchGroupingAuto || got.Reason == "" {
+			t.Fatalf("%s with %d waiting: %+v", c.setting, c.waiting, got)
+		}
+	}
+	settings := ProjectSettings{SchemaVersion: 1}.WithValue(SettingReviewDeferredMode, json.RawMessage(`"sometimes"`))
+	if _, err := settings.Resolve(SettingReviewDeferredMode); err == nil {
+		t.Fatal("an unknown review mode was accepted")
+	}
+}

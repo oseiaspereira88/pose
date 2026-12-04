@@ -68,6 +68,7 @@ type delegateFlags struct {
 	noNetwork, record, confirmAbandoned          bool
 	dryRun, jsonOut, active, wait, detach        bool
 	verbose, noFollow                            bool
+	batchHead                                    bool
 	lines                                        int
 	waitMax, timeout, refresh                    time.Duration
 	positional                                   []string
@@ -93,7 +94,7 @@ func parseDelegateFlags(args []string, extra ...string) (delegateFlags, string) 
 			return f, tr("unknown or inapplicable flag "+name, "flag desconhecida ou inaplicável "+name)
 		}
 		switch name {
-		case "--dry-run", "--json", "--active", "--detach", "-v", "--no-follow", "--no-network", "--record", "--confirm-abandoned":
+		case "--dry-run", "--json", "--active", "--detach", "-v", "--no-follow", "--no-network", "--record", "--confirm-abandoned", "--batch-head":
 			if hasInline {
 				return f, tr(name+" takes no value", name+" não recebe valor")
 			}
@@ -104,6 +105,8 @@ func parseDelegateFlags(args []string, extra ...string) (delegateFlags, string) 
 				f.jsonOut = true
 			case "--detach":
 				f.detach = true
+			case "--batch-head":
+				f.batchHead = true
 			case "-v":
 				f.verbose = true
 			case "--no-network":
@@ -445,7 +448,7 @@ func waitForRoute(ctx context.Context, stderr io.Writer, record *posemodel.Deleg
 }
 
 func cmdDelegatePurpose(root, purpose string, args []string, stdout, stderr io.Writer) int {
-	f, problem := parseDelegateFlags(args, "--reason", "--note-file", "--detach", "--request", "--group")
+	f, problem := parseDelegateFlags(args, "--reason", "--note-file", "--detach", "--request", "--group", "--batch-head")
 	if problem != "" {
 		return delegateUsage(stdout, stderr, args, purpose, problem)
 	}
@@ -668,6 +671,14 @@ func delegatePurposeOne(parent context.Context, root, purpose string, args []str
 		return delegateFail(stdout, stderr, f.jsonOut, purpose, 130, errors.New(tr("interrupted before the run started", "interrompido antes de o run começar")))
 	}
 	var plan posemodel.DispatchPlan
+	if f.batchHead {
+		if purpose != "review" {
+			return delegateUsage(stdout, stderr, args, purpose, tr("--batch-head applies to pose delegate review", "--batch-head vale para pose delegate review"))
+		}
+		// The run checks out at the batch head, where the batch's validation
+		// lives (spec pose-batch-review-checks-out-the-batch-head).
+		store = store.WithBatchHead()
+	}
 	if f.group != "" && purpose == "review" {
 		// A member records its group; only the process running the group
 		// passes the member before it, whose session it may continue (D16).

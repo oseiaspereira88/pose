@@ -527,6 +527,11 @@ func (s Store) verifyRunProof(proof ReviewRunProof, run ReviewRun, now time.Time
 		return fail("the origin worktree of the run is not recorded")
 	}
 	brief, e := s.renderRunBriefMatching(run)
+	// A batch-head run was sent the section its own record yields (spec
+	// pose-batch-review-checks-out-the-batch-head).
+	if e == nil {
+		brief.Text += reviewBatchSection(run.CheckoutBasis, run.SealedCommit, run.BatchCommits, run.BatchTouched)
+	}
 	// A handoff run was sent the brief and the section its predecessor's
 	// record yields; the verifier derives the same bytes (spec
 	// pose-delegation-handoff R4).
@@ -819,10 +824,10 @@ func (s Store) runProofContextConflict(run ReviewRun) string {
 	if e != nil {
 		return e.Error()
 	}
-	if bundle.BundleDigest != run.BundleDigest || bundle.Payload.Scope.Ref != run.Scope || bundle.CheckoutCommit() != run.SealedCommit {
+	if bundle.BundleDigest != run.BundleDigest || bundle.Payload.Scope.Ref != run.Scope || !runCheckoutMatches(s.Root, bundle, run.SealedCommit, run.CheckoutBasis) {
 		return "run names conflicting sealed inputs"
 	}
-	return s.dispatchNoLongerGoverns(DispatchPlan{Bundle: bundle, Brief: ReviewBrief{Scope: run.Scope}, SealedCommit: run.SealedCommit, PolicyDigest: run.PolicyDigest})
+	return s.dispatchNoLongerGoverns(DispatchPlan{Bundle: bundle, Brief: ReviewBrief{Scope: run.Scope}, SealedCommit: run.SealedCommit, checkoutBasis: run.CheckoutBasis, PolicyDigest: run.PolicyDigest})
 }
 
 func (s Store) provenanceAttemptLineage(run ReviewRun, runs []ReviewRun) error {

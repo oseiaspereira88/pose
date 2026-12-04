@@ -316,7 +316,7 @@ func (s Store) PlanReviewHandoffContext(ctx context.Context, id, agent string) (
 	if e != nil {
 		return DispatchPlan{}, e
 	}
-	if brief.Digest != prior.BriefDigest || bundle.BundleDigest != prior.BundleDigest || bundle.CheckoutCommit() != prior.SealedCommit {
+	if brief.Digest != prior.BriefDigest || bundle.BundleDigest != prior.BundleDigest || !runCheckoutMatches(s.Root, bundle, prior.SealedCommit, prior.CheckoutBasis) {
 		return DispatchPlan{}, fmt.Errorf("handoff bundle or brief digest changed")
 	}
 	origin, e := dispatchWorktreeIdentity(s.Root)
@@ -324,11 +324,13 @@ func (s Store) PlanReviewHandoffContext(ctx context.Context, id, agent string) (
 		return DispatchPlan{}, e
 	}
 	section := s.handoffSectionFor(*prior)
+	batchSection := reviewBatchSection(prior.CheckoutBasis, prior.SealedCommit, prior.BatchCommits, prior.BatchTouched)
 	handoffBrief := brief
-	handoffBrief.Text = brief.Text + section
+	handoffBrief.Text = brief.Text + batchSection + section
 	plan := DispatchPlan{predecessor: prior, handoff: true, handoffSection: section, notes: prior.BriefNotes, Reason: prior.Reason,
 		PolicyDigest: directoryDigestIn(s.fsys(), InstancePath(s.Root, "policy")), OriginWorktree: origin, Adapter: agent, Config: config,
-		Brief: handoffBrief, Bundle: bundle, SealedCommit: prior.SealedCommit}
+		Brief: handoffBrief, Bundle: bundle, SealedCommit: prior.SealedCommit,
+		checkoutBasis: prior.CheckoutBasis, batchCommits: prior.BatchCommits, batchTouched: prior.BatchTouched, batchSection: batchSection}
 	continuationRound(&plan, *prior, true)
 	if e = s.checkDispatchOrigin(plan); e != nil {
 		return DispatchPlan{}, e

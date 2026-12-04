@@ -73,6 +73,9 @@ type Store struct {
 	// indexPin, when set, is the one index generation an operation reads from
 	// (spec pose-index-generation-integrity); see PinIndexes.
 	indexPin *IndexGenerationView
+	// batchHead makes review dispatch plans check out at the batch head
+	// (spec pose-batch-review-checks-out-the-batch-head); see WithBatchHead.
+	batchHead bool
 	// FS is the filesystem of the operation this store serves (spec
 	// pose-update-dry-run-reports-the-whole-update D2): nil reads and writes
 	// the disk, a preview reads its staged view. A store built from this one

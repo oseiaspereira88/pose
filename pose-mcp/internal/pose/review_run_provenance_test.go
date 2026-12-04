@@ -550,3 +550,36 @@ func TestRunProvenanceIgnoresAnotherRunsLostTranscript(t *testing.T) {
 	}
 	t.Fatal("the run's record is missing")
 }
+
+// Spec pose-batch-review-checks-out-the-batch-head: a run checked out at the
+// batch head is signed and verified with the batch section its record yields.
+func TestRunProvenanceReplaysTheBatchHeadSection(t *testing.T) {
+	f := provenanceRunFixture(t, "openai", "review-model")
+	root := f.store.Root
+	git := func(args ...string) string {
+		t.Helper()
+		out, e := exec.Command("git", append([]string{"-C", root, "-c", "user.name=fixture", "-c", "user.email=fixture@example.invalid", "-c", "commit.gpgsign=false"}, args...)...).CombinedOutput()
+		if e != nil {
+			t.Fatalf("git %v: %v %s", args, e, out)
+		}
+		return strings.TrimSpace(string(out))
+	}
+	git("add", "-A")
+	git("commit", "-q", "--allow-empty", "-m", "another spec", "-m", "POSE-Spec: frontend")
+	head := git("rev-parse", "HEAD")
+	plan, e := f.store.WithBatchHead().PlanReviewDispatch(f.bundle.BundleID, "review", "fixture labelled notes", "fake", "a batch review")
+	if e != nil {
+		t.Fatal(e)
+	}
+	run, e := f.store.RunReviewDispatch(plan, time.Now)
+	if e != nil || run.CheckoutBasis != CheckoutBasisBatchHead || run.SealedCommit != head || len(run.BatchCommits) != 1 {
+		t.Fatalf("batch-head run: %+v %v", run, e)
+	}
+	proof, e := f.store.SignReviewRunProof(run.RunID, f.key, time.Hour, time.Now(), true)
+	if e != nil {
+		t.Fatal(e)
+	}
+	if _, e = f.store.VerifyReviewRunProof(run.RunID, proof.ProofID); e != nil {
+		t.Fatal(e)
+	}
+}

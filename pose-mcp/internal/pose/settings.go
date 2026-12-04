@@ -38,12 +38,24 @@ const (
 	GateModeDeferred = "deferred"
 )
 
+// Review modes of the deferred gates and how batches are formed (spec
+// pose-batch-review-checks-out-the-batch-head R3, R4).
+const (
+	ReviewModeBatch         = "batch"
+	ReviewModePerSpec       = "per-spec"
+	ReviewModeAuto          = "auto"
+	BatchGroupingAccumulate = "accumulation"
+	BatchGroupingAuto       = "auto"
+)
+
 // Registered setting keys.
 const (
-	SettingGatesMode         = "gates.mode"
-	SettingGatesBatchCeiling = "gates.batch_ceiling"
-	SettingMachineJobs       = "machine.jobs"
-	SettingMaxParallelSpecs  = "work.max_parallel_specs"
+	SettingReviewDeferredMode  = "review.deferred_mode"
+	SettingReviewBatchGrouping = "review.batch_grouping"
+	SettingGatesMode           = "gates.mode"
+	SettingGatesBatchCeiling   = "gates.batch_ceiling"
+	SettingMachineJobs         = "machine.jobs"
+	SettingMaxParallelSpecs    = "work.max_parallel_specs"
 )
 
 // SettingDefinition is one registered setting. A later spec adds a setting by
@@ -69,6 +81,14 @@ var settingDefinitions = []SettingDefinition{
 	{
 		Key: SettingMachineJobs, Kind: SettingKindEnumOrInt, Default: MachineJobsAuto, Allowed: []string{MachineJobsAuto, MachineJobsAll}, Min: 1,
 		DescriptionEN: "how much of the machine parallel commands use: auto keeps half the cores (at most 8), all uses every core the memory allows, a number fixes it; --jobs and POSE_CHECK_WORKERS still win",
+	},
+	{
+		Key: SettingReviewDeferredMode, Kind: SettingKindEnum, Default: ReviewModeAuto, Allowed: []string{ReviewModeAuto, ReviewModeBatch, ReviewModePerSpec},
+		DescriptionEN: "in deferred mode, how the waiting specs are reviewed: batch at the batch head (pose delegate review --batch-head), per-spec at each spec's own head, or auto: the engine proposes one and the agent asks the person to accept it before dispatching",
+	},
+	{
+		Key: SettingReviewBatchGrouping, Kind: SettingKindEnum, Default: BatchGroupingAuto, Allowed: []string{BatchGroupingAuto, BatchGroupingAccumulate},
+		DescriptionEN: "in a batch review, how the waiting specs are grouped: accumulation reviews what accumulated up to the ceiling, in groups of at most six in order; auto takes the groups of pose review groups, judged by the agent",
 	},
 	{
 		Key: SettingMaxParallelSpecs, Kind: SettingKindInt, Default: "1", Min: 1,
@@ -311,6 +331,41 @@ type DeferredGatesStatus struct {
 	Ceiling int      `json:"batch_ceiling"`
 	Waiting []string `json:"waiting,omitempty"`
 	Due     bool     `json:"batch_due"`
+	// Review is how the waiting specs are reviewed (R3, R4).
+	Review *DeferredReviewMode `json:"review,omitempty"`
+}
+
+// DeferredReviewMode is the review mode of the deferred gates: the setting,
+// the mode to use, and whether the person accepts it first.
+type DeferredReviewMode struct {
+	Setting         string `json:"setting"`
+	Mode            string `json:"mode"`
+	NeedsAcceptance bool   `json:"needs_acceptance"`
+	Reason          string `json:"reason"`
+	Grouping        string `json:"grouping"`
+}
+
+// proposeDeferredReviewMode resolves review.deferred_mode for the waiting
+// specs: auto proposes a batch when two or more specs wait, since they share
+// the batch head's validation, and per-spec for one (R3).
+func proposeDeferredReviewMode(setting, grouping string, waiting int) *DeferredReviewMode {
+	mode := &DeferredReviewMode{Setting: setting, Mode: setting, Grouping: grouping}
+	switch setting {
+	case ReviewModeBatch:
+		mode.Reason = "review.deferred_mode is batch"
+	case ReviewModePerSpec:
+		mode.Reason = "review.deferred_mode is per-spec"
+	default:
+		mode.NeedsAcceptance = true
+		if waiting >= 2 {
+			mode.Mode = ReviewModeBatch
+			mode.Reason = fmt.Sprintf("%d specs wait and share the batch head's validation", waiting)
+		} else {
+			mode.Mode = ReviewModePerSpec
+			mode.Reason = "one spec waits"
+		}
+	}
+	return mode
 }
 
 // DeferredGates resolves the gate mode and, in deferred mode, the specs that
@@ -341,6 +396,15 @@ func (s Store) DeferredGates(settings ProjectSettings) (DeferredGatesStatus, err
 	}
 	sort.Strings(status.Waiting)
 	status.Due = len(status.Waiting) > status.Ceiling
+	reviewMode, err := settings.Resolve(SettingReviewDeferredMode)
+	if err != nil {
+		return status, err
+	}
+	grouping, err := settings.Resolve(SettingReviewBatchGrouping)
+	if err != nil {
+		return status, err
+	}
+	status.Review = proposeDeferredReviewMode(reviewMode.Value, grouping.Value, len(status.Waiting))
 	return status, nil
 }
 

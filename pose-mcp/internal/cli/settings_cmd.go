@@ -159,6 +159,19 @@ func deferredGatesLine(gates posemodel.DeferredGatesStatus) string {
 	if gates.Due {
 		line += "; the batch closeout is due"
 	}
+	if r := gates.Review; r != nil && len(gates.Waiting) > 0 {
+		line += fmt.Sprintf("; review mode %s (%s)", r.Mode, r.Reason)
+		if r.Mode == posemodel.ReviewModeBatch {
+			if r.Grouping == posemodel.BatchGroupingAuto {
+				line += ": group with pose review groups, then pose delegate review --batch-head --group <name> <scope>..."
+			} else {
+				line += ": pose delegate review --batch-head --group <name> on the waiting specs, at most six per group, in order"
+			}
+		}
+		if r.NeedsAcceptance {
+			line += "; review.deferred_mode is auto: ask the person to accept this mode before dispatching"
+		}
+	}
 	return line
 }
 

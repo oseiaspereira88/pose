@@ -163,22 +163,29 @@ type ReviewRun struct {
 	HandoffDigest string `json:"handoff_digest,omitempty"`
 	// HandoffRenderer is the version of the renderer that listed the
 	// predecessor's commands in the section; absent on runs recorded before it.
-	HandoffRenderer  int                 `json:"handoff_renderer,omitempty"`
-	Interruption     *ReviewInterruption `json:"interruption,omitempty"`
-	SessionDigest    string              `json:"session_digest,omitempty"`
-	TreeDigest       string              `json:"tree_digest,omitempty"`
-	BriefNotes       string              `json:"brief_notes,omitempty"`
-	PartialDigest    string              `json:"partial_digest,omitempty"`
-	LimitOf          string              `json:"limit_of,omitempty"`
-	LedgerVersion    int                 `json:"ledger_version,omitempty"`
-	AttemptID        string              `json:"attempt_id,omitempty"`
-	Reason           string              `json:"reason,omitempty"`
-	SchemaVersion    int                 `json:"schema_version"`
-	RunID            string              `json:"run_id"`
-	Scope            string              `json:"scope"`
-	BundleID         string              `json:"bundle_id"`
-	BundleDigest     string              `json:"bundle_digest"`
-	SealedCommit     string              `json:"sealed_commit"`
+	HandoffRenderer int                 `json:"handoff_renderer,omitempty"`
+	Interruption    *ReviewInterruption `json:"interruption,omitempty"`
+	SessionDigest   string              `json:"session_digest,omitempty"`
+	TreeDigest      string              `json:"tree_digest,omitempty"`
+	BriefNotes      string              `json:"brief_notes,omitempty"`
+	PartialDigest   string              `json:"partial_digest,omitempty"`
+	LimitOf         string              `json:"limit_of,omitempty"`
+	LedgerVersion   int                 `json:"ledger_version,omitempty"`
+	AttemptID       string              `json:"attempt_id,omitempty"`
+	Reason          string              `json:"reason,omitempty"`
+	SchemaVersion   int                 `json:"schema_version"`
+	RunID           string              `json:"run_id"`
+	Scope           string              `json:"scope"`
+	BundleID        string              `json:"bundle_id"`
+	BundleDigest    string              `json:"bundle_digest"`
+	SealedCommit    string              `json:"sealed_commit"`
+	// CheckoutBasis is "batch-head" for a run checked out at the batch head,
+	// past the bundle's checkout commit; BatchCommits are the other specs'
+	// commits in between and BatchTouched the subject entries they changed
+	// (spec pose-batch-review-checks-out-the-batch-head).
+	CheckoutBasis    string              `json:"checkout_basis,omitempty"`
+	BatchCommits     []ReviewBatchCommit `json:"batch_commits,omitempty"`
+	BatchTouched     []string            `json:"batch_touched,omitempty"`
 	Kind             string              `json:"kind"`
 	BriefDigest      string              `json:"brief_digest"`
 	Adapter          string              `json:"adapter"`
@@ -498,6 +505,12 @@ type DispatchPlan struct {
 	// says about that continuation.
 	group        *ReviewGroupMember
 	groupSection string
+	// checkoutBasis, batchCommits and batchTouched describe a batch-head
+	// checkout; batchSection is what the brief says about it.
+	checkoutBasis string
+	batchCommits  []ReviewBatchCommit
+	batchTouched  []string
+	batchSection  string
 	// extraChannels are outputs the interruption classifier reads beside the
 	// transcript and the output, each on its own: a task's stderr.
 	extraChannels  []string
@@ -680,11 +693,28 @@ func (s Store) planReviewDispatch(target, kind, notes, adapter string, member *R
 	if why := checkoutHeadRefusal(s.Root, bundle); why != "" {
 		return DispatchPlan{}, fmt.Errorf("pose: %s", why)
 	}
+	// A batch review checks out at the batch head, where the batch's
+	// validation lives (spec pose-batch-review-checks-out-the-batch-head).
+	basis, batchSection := "", ""
+	var batchCommits []ReviewBatchCommit
+	var batchTouched []string
+	if s.batchHead {
+		head, commits, touched, berr := batchHeadCheckout(s.Root, bundle)
+		if berr != nil {
+			return DispatchPlan{}, berr
+		}
+		if head != "" {
+			commit, basis, batchCommits, batchTouched = head, CheckoutBasisBatchHead, commits, touched
+			batchSection = reviewBatchSection(basis, commit, commits, touched)
+			brief.Text += batchSection
+		}
+	}
 	origin, err := dispatchWorktreeIdentity(s.Root)
 	if err != nil {
 		return DispatchPlan{}, err
 	}
-	plan := DispatchPlan{notes: notes, Reason: why, PolicyDigest: directoryDigestIn(s.fsys(), InstancePath(s.Root, "policy")), OriginWorktree: origin, Adapter: adapter, Config: config, Brief: brief, Bundle: bundle, SealedCommit: commit, PriorRuns: 0}
+	plan := DispatchPlan{notes: notes, Reason: why, PolicyDigest: directoryDigestIn(s.fsys(), InstancePath(s.Root, "policy")), OriginWorktree: origin, Adapter: adapter, Config: config, Brief: brief, Bundle: bundle, SealedCommit: commit, PriorRuns: 0,
+		checkoutBasis: basis, batchCommits: batchCommits, batchTouched: batchTouched, batchSection: batchSection}
 	runs, losses, err := s.ReadReviewRuns(bundle.BundleID)
 	if err != nil {
 		return DispatchPlan{}, err
@@ -766,7 +796,7 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 		return ReviewRun{}, err
 	}
 	run := ReviewRun{Provenance: plan.provenance, BriefNotes: plan.notes, LimitOf: plan.LimitOf, SchemaVersion: 1, Scope: plan.Brief.Scope, BundleID: plan.Bundle.BundleID, BundleDigest: plan.Bundle.BundleDigest,
-		SealedCommit: plan.SealedCommit, Kind: plan.Brief.Kind, BriefDigest: plan.Brief.Digest, Adapter: plan.Adapter,
+		SealedCommit: plan.SealedCommit, CheckoutBasis: plan.checkoutBasis, BatchCommits: plan.batchCommits, BatchTouched: plan.batchTouched, Kind: plan.Brief.Kind, BriefDigest: plan.Brief.Digest, Adapter: plan.Adapter,
 		Vendor: plan.Config.Vendor, Model: plan.Config.Model, Reason: plan.Reason, PolicyDigest: plan.PolicyDigest, StartedAt: now().UTC().Format(time.RFC3339Nano), ExitCode: -1,
 		Label: plan.Label, Purpose: plan.Purpose, Lead: plan.Lead, Events: plan.Config.Events, Routing: plan.Routing, Round: plan.round, Thread: plan.thread, BriefRound: plan.Brief.round}
 	if plan.group != nil {
@@ -1589,7 +1619,7 @@ func (s Store) checkDispatchOrigin(plan DispatchPlan) error {
 	if !found || !reflect.DeepEqual(policy.Adapters[plan.Adapter], plan.Config) {
 		return fmt.Errorf("dispatch origin stale: reviewer adapter policy changed")
 	}
-	if plan.SealedCommit != plan.Bundle.CheckoutCommit() || plan.Brief.BundleID != plan.Bundle.BundleID || plan.Brief.BundleDigest != plan.Bundle.BundleDigest {
+	if !runCheckoutMatches(s.Root, plan.Bundle, plan.SealedCommit, plan.checkoutBasis) || plan.Brief.BundleID != plan.Bundle.BundleID || plan.Brief.BundleDigest != plan.Bundle.BundleDigest {
 		return fmt.Errorf("dispatch input conflict: plan does not identify its sealed bundle")
 	}
 	// A handoff brief is the generated brief followed by its section; the
@@ -1606,6 +1636,13 @@ func (s Store) checkDispatchOrigin(plan DispatchPlan) error {
 		generated, ok := strings.CutSuffix(text, plan.groupSection)
 		if !ok {
 			return fmt.Errorf("dispatch input conflict: review group section changed")
+		}
+		text = generated
+	}
+	if plan.batchSection != "" {
+		generated, ok := strings.CutSuffix(text, plan.batchSection)
+		if !ok || plan.batchSection != reviewBatchSection(plan.checkoutBasis, plan.SealedCommit, plan.batchCommits, plan.batchTouched) {
+			return fmt.Errorf("dispatch input conflict: batch head section changed")
 		}
 		text = generated
 	}
@@ -1627,7 +1664,7 @@ func (s Store) checkDispatchOrigin(plan DispatchPlan) error {
 	if err := verifyBundleMaterialization(s.Root, plan.Bundle); err != nil {
 		return err
 	}
-	if mismatch := sourceMaterializationDiffers(s.Root, plan.SealedCommit, materialEntriesAt(s.Root, plan.Bundle)); mismatch != "" {
+	if mismatch := sourceMaterializationDiffers(s.Root, plan.SealedCommit, materialEntriesFor(s.Root, plan.Bundle, plan.SealedCommit, plan.checkoutBasis)); mismatch != "" {
 		return fmt.Errorf("source materialization differs: %s", mismatch)
 	}
 	if reason := s.dispatchNoLongerGoverns(plan); reason != "" {
@@ -1944,7 +1981,7 @@ func (s Store) dispatchNoLongerGoverns(plan DispatchPlan) string {
 			return "stale: the revision of the source could not be read: " + headErr.Error()
 		}
 	}
-	if mismatch := sourceMaterializationDiffers(s.Root, plan.SealedCommit, materialEntriesAt(s.Root, plan.Bundle)); mismatch != "" {
+	if mismatch := sourceMaterializationDiffers(s.Root, plan.SealedCommit, materialEntriesFor(s.Root, plan.Bundle, plan.SealedCommit, plan.checkoutBasis)); mismatch != "" {
 		return "stale: the source file " + mismatch + " differs from what the sealed commit records"
 	}
 	return ""
@@ -1998,7 +2035,7 @@ func (s Store) ReviewRunRecordStands(run ReviewRun) string {
 		return "the bundle of the run can no longer be read: " + err.Error()
 	}
 	// The record says what it reviewed; what it says must be what the bundle is.
-	if run.BundleDigest != bundle.BundleDigest || run.Scope != bundle.Payload.Scope.Ref || run.SealedCommit != bundle.CheckoutCommit() {
+	if run.BundleDigest != bundle.BundleDigest || run.Scope != bundle.Payload.Scope.Ref || !runCheckoutMatches(s.Root, bundle, run.SealedCommit, run.CheckoutBasis) {
 		return "the run record does not describe the bundle it names (bundle digest, scope or sealed commit differ)"
 	}
 	return ""
@@ -2024,7 +2061,7 @@ func (s Store) ReviewRunStillGoverns(run ReviewRun) string {
 	if err := verifyBundleMaterialization(s.Root, bundle); err != nil {
 		return "persisted review inputs no longer materialize: " + err.Error()
 	}
-	return s.dispatchNoLongerGoverns(DispatchPlan{Bundle: bundle, Brief: ReviewBrief{Scope: run.Scope}, SealedCommit: run.SealedCommit,
+	return s.dispatchNoLongerGoverns(DispatchPlan{Bundle: bundle, Brief: ReviewBrief{Scope: run.Scope}, SealedCommit: run.SealedCommit, checkoutBasis: run.CheckoutBasis,
 		PolicyDigest: run.PolicyDigest})
 }
 
