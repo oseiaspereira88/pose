@@ -66,7 +66,11 @@ func TestContinuationAcrossRoundsKeepsItsSession(t *testing.T) {
 
 // Only a run that failed while continuing counts (R2), for its own bundle.
 func TestOnlyAFailedContinuationGivesWay(t *testing.T) {
-	continued := &posemodel.ReviewThread{Mode: posemodel.ReviewThreadContinued}
+	continued := &posemodel.ReviewThread{Mode: posemodel.ReviewThreadContinued, From: "prior"}
+	// A failed continuation of another run's session, such as a group
+	// member continuing another scope, is not this round's refusal (batch
+	// review group-r28-foreign-refusal).
+	foreign := &posemodel.ReviewThread{Mode: posemodel.ReviewThreadContinued, From: "another-scope-run"}
 	cold := &posemodel.ReviewThread{Mode: posemodel.ReviewThreadNew}
 	for name, c := range map[string]struct {
 		run  posemodel.ReviewRun
@@ -78,8 +82,9 @@ func TestOnlyAFailedContinuationGivesWay(t *testing.T) {
 		"interrupted":       {posemodel.ReviewRun{BundleID: "b", Status: posemodel.ReviewRunInterrupted, Thread: continued}, false},
 		"completed":         {posemodel.ReviewRun{BundleID: "b", Status: posemodel.ReviewRunCompleted, Thread: continued}, false},
 		"another bundle":    {posemodel.ReviewRun{BundleID: "other", Status: posemodel.ReviewRunFailed, Thread: continued}, false},
+		"another session":   {posemodel.ReviewRun{BundleID: "b", Status: posemodel.ReviewRunFailed, Thread: foreign}, false},
 	} {
-		if got := posemodel.FailedContinuation([]posemodel.ReviewRun{c.run}, "b") != nil; got != c.gave {
+		if got := posemodel.FailedContinuation([]posemodel.ReviewRun{c.run}, "b", "prior") != nil; got != c.gave {
 			t.Errorf("%s: %v", name, got)
 		}
 	}

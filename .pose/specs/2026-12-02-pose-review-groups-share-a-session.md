@@ -157,6 +157,7 @@ Teste de ponta a ponta com o agente falso de rodadas (sessão e resume), teste d
 - R5 [withdrawn: movido para a R5 de pose-batch-review-checks-out-the-batch-head]
 
 ### Execution log
+- 2026-12-04 (revisão em lote, run rrn-ebe59f00d79cecea): `FailedContinuation` só conta a continuação do antecessor que a rodada retomaria; uma continuação de grupo recusada, de outro escopo, no mesmo bundle, não força sessão nova (teste com o caso). O manual sobre colisão tardia do caminho do checkout fica como follow-up, junto com o follow-up de documentação já aberto.
 - 2026-12-04 (rodada 27, contada pelo motor como 26): 3 achados anteriores corrigidos; 1 bloqueio novo (baixo), tratado em D31.
 - 2026-12-04 (rodada 26, contada pelo motor como 25): 2 bloqueios novos, tratados em D30.
 - 2026-12-04 (rodada 25, contada pelo motor como 24): 11 achados anteriores corrigidos; 1 bloqueio novo, tratado em D29 (o teste reprova sem a correção).

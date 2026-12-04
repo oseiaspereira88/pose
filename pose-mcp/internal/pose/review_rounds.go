@@ -733,7 +733,7 @@ func (s Store) planReviewThread(plan *DispatchPlan) error {
 	prior := round.Prior
 	thread := &ReviewThread{Round: round.Number, Mode: ReviewThreadNew, From: prior.RunID}
 	threshold := policy.Routing.RoundThresholdOf()
-	failed := FailedContinuation(runs, plan.Bundle.BundleID)
+	failed := FailedContinuation(runs, plan.Bundle.BundleID, prior.RunID)
 	// A continuation of the same previous run by another scope, a group
 	// member, moved that session on: refused, it is unusable; completed, it no
 	// longer holds only this scope's review (review rounds 10 and 15).
@@ -810,9 +810,12 @@ func (s Store) planReviewThread(plan *DispatchPlan) error {
 // session: nothing says why in terms common to every vendor, and resuming what
 // just failed is not worth an attempt (spec
 // pose-delegated-review-expired-session R1, D1).
-func FailedContinuation(runs []ReviewRun, bundleID string) *ReviewRun {
+// Only a continuation of the predecessor the round would resume counts: a
+// failed group continuation of another scope's session on the same bundle is
+// not a refusal of this scope's session (batch review group-r28-foreign-refusal).
+func FailedContinuation(runs []ReviewRun, bundleID, from string) *ReviewRun {
 	for i := range runs {
-		if runs[i].BundleID == bundleID && runs[i].Status == ReviewRunFailed && runs[i].Thread.continued() && reviewRunLaunched(runs[i]) {
+		if runs[i].BundleID == bundleID && runs[i].Status == ReviewRunFailed && runs[i].Thread.continued() && runs[i].Thread.From == from && reviewRunLaunched(runs[i]) {
 			return &runs[i]
 		}
 	}
