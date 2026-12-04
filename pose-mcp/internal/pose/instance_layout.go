@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"time"
 )
 
 // The instance layout resolver gives every reader and writer the path of an
@@ -80,26 +81,68 @@ var layoutV2Map = map[string]string{
 	"cache":                          "cache",
 }
 
-var layoutVersions sync.Map // cleaned root -> int
+var layoutVersions sync.Map // cleaned root -> layoutVersionMemo
+
+// layoutVersionMemo is a root's declared version with the identity of the
+// file it was read from: a migration in another process changes the file, and
+// the next read sees it (batch review P6).
+type layoutVersionMemo struct {
+	version int
+	size    int64
+	mtime   int64
+	checked time.Time
+}
+
+// layoutVersionInvalid is a declaration that is not a positive integer the
+// engine can hold: CheckInstanceLayoutVersion refuses it.
+const layoutVersionInvalid = -1
 
 // InstanceLayoutVersion returns the layout version root declares in
-// .pose/project.json (1 when absent), read once per root and process.
+// .pose/project.json: 1 when the file or the field is absent, the declared
+// version otherwise, layoutVersionInvalid when the declaration cannot be read
+// (batch review P2). It is read again when the file changes, checked at most
+// every 250 ms.
 func InstanceLayoutVersion(root string) int {
 	key := filepath.Clean(root)
+	path := filepath.Join(root, ".pose", "project.json")
 	if v, ok := layoutVersions.Load(key); ok {
-		return v.(int)
-	}
-	version := LayoutVersion1
-	if raw, err := os.ReadFile(filepath.Join(root, ".pose", "project.json")); err == nil {
-		var declared struct {
-			LayoutVersion int `json:"layout_version"`
+		memo := v.(layoutVersionMemo)
+		if time.Since(memo.checked) < 250*time.Millisecond {
+			return memo.version
 		}
-		if json.Unmarshal(raw, &declared) == nil && declared.LayoutVersion > 0 {
-			version = declared.LayoutVersion
+		if info, err := os.Stat(path); err == nil && info.Size() == memo.size && info.ModTime().UnixNano() == memo.mtime {
+			memo.checked = time.Now()
+			layoutVersions.Store(key, memo)
+			return memo.version
 		}
 	}
-	layoutVersions.Store(key, version)
-	return version
+	memo := layoutVersionMemo{version: LayoutVersion1, checked: time.Now()}
+	if info, err := os.Stat(path); err == nil {
+		memo.size, memo.mtime = info.Size(), info.ModTime().UnixNano()
+	}
+	if raw, err := os.ReadFile(path); err == nil {
+		memo.version = parseLayoutVersion(raw)
+	}
+	layoutVersions.Store(key, memo)
+	return memo.version
+}
+
+// parseLayoutVersion reads layout_version from a project file: absent is 1,
+// a positive integer is itself, anything else is invalid.
+func parseLayoutVersion(raw []byte) int {
+	var doc map[string]json.RawMessage
+	if json.Unmarshal(raw, &doc) != nil {
+		return LayoutVersion1
+	}
+	value, ok := doc["layout_version"]
+	if !ok {
+		return LayoutVersion1
+	}
+	var n int64
+	if err := json.Unmarshal(value, &n); err != nil || n <= 0 || n > 1<<20 {
+		return layoutVersionInvalid
+	}
+	return int(n)
 }
 
 // ForgetInstanceLayoutVersion drops the remembered version of root, for the
@@ -110,7 +153,11 @@ func ForgetInstanceLayoutVersion(root string) {
 
 // CheckInstanceLayoutVersion refuses a layout this engine does not know.
 func CheckInstanceLayoutVersion(root string) error {
-	if v := InstanceLayoutVersion(root); v > LatestLayoutVersion {
+	v := InstanceLayoutVersion(root)
+	if v == layoutVersionInvalid {
+		return fmt.Errorf("pose: .pose/project.json declares a layout_version that is not a supported positive integer")
+	}
+	if v > LatestLayoutVersion {
 		return fmt.Errorf("pose: this instance uses layout version %d and this engine knows up to %d; update the engine (pose update)", v, LatestLayoutVersion)
 	}
 	return nil
@@ -250,6 +297,11 @@ func LayoutV1Path(p string) string {
 func ResolveInstanceRef(root, rel string) string {
 	clean := path.Clean(filepath.ToSlash(rel))
 	if clean == ".pose" || !strings.HasPrefix(clean, ".pose/") {
+		return rel
+	}
+	// A layout-1 instance keeps every explicit path as written (batch review
+	// P9).
+	if InstanceLayoutVersion(root) < LayoutVersion2 {
 		return rel
 	}
 	return InstanceRel(root, LayoutV1Path(clean))

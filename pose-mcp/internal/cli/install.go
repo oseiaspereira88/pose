@@ -96,6 +96,13 @@ func cmdInstallIn(files posemodel.Files, args []string, stdout, stderr io.Writer
 		return 1
 	}
 	target = abs
+	// An explicit target whose layout this engine does not know is refused
+	// before anything is written in it (spec pose-instance-path-resolver,
+	// batch review P1).
+	if err := posemodel.CheckInstanceLayoutVersion(target); err != nil {
+		render(stdout, stderr).Failure("pose install: " + err.Error())
+		return 2
+	}
 	if !allowNonGit {
 		if err := posemodel.RawHistoryGit(target, "rev-parse", "--git-dir").Run(); err != nil {
 			fmt.Fprintf(stderr, text("pose install: target is not a git repository: %s (use --allow-non-git)\n", "pose install: alvo não é um repositório git: %s (use --allow-non-git)\n"), target)

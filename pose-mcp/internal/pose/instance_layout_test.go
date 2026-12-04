@@ -10,6 +10,7 @@ import (
 	"sort"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestInstancePathsFollowTheDeclaredLayout(t *testing.T) {
@@ -50,10 +51,12 @@ func TestInstancePathsFollowTheDeclaredLayout(t *testing.T) {
 // shrink; UPDATE_POSE_PATH_BASELINE=1 records a smaller baseline.
 func TestPosePathLiteralsOnlyShrink(t *testing.T) {
 	moduleRoot, _ := filepath.Abs("../..")
-	pattern := regexp.MustCompile(`"\.pose/|"\.pose",`)
+	// Interpreted and raw strings, a path under .pose/ or .pose itself as
+	// a whole argument (batch review P7).
+	pattern := regexp.MustCompile("[\"`]\\.pose(/|[\"`])")
 	counts := map[string]int{}
 	for _, dir := range []string{"internal", "cmd"} {
-		filepath.WalkDir(filepath.Join(moduleRoot, dir), func(p string, d os.DirEntry, err error) error {
+		if err := filepath.WalkDir(filepath.Join(moduleRoot, dir), func(p string, d os.DirEntry, err error) error {
 			if err != nil {
 				return err
 			}
@@ -68,12 +71,18 @@ func TestPosePathLiteralsOnlyShrink(t *testing.T) {
 			if !strings.HasSuffix(rel, ".go") || strings.HasSuffix(rel, "_test.go") || rel == "internal/pose/instance_layout.go" || rel == "internal/pose/layout_migration.go" || rel == "internal/pose/review_subject_classes.go" {
 				return nil
 			}
-			raw, _ := os.ReadFile(p)
+			raw, err := os.ReadFile(p)
+			if err != nil {
+				return err
+			}
 			if n := len(pattern.FindAll(raw, -1)); n > 0 {
 				counts[rel] = n
 			}
 			return nil
-		})
+		}); err != nil {
+			// An incomplete scan proves nothing (batch review P7).
+			t.Fatal(err)
+		}
 	}
 	baselinePath := filepath.Join("testdata", "pose_path_literals.json")
 	if os.Getenv("UPDATE_POSE_PATH_BASELINE") != "" {
@@ -243,5 +252,97 @@ func TestDeliveryResultsAreNeverInTheCache(t *testing.T) {
 		if _, err := LoadDeliveryPolicy(root); err == nil || !strings.Contains(err.Error(), "instance cache") {
 			t.Fatalf("layout %d: a results path in the cache was accepted: %v", layout, err)
 		}
+	}
+}
+
+// Batch review P2, P6, P9: an invalid declaration is refused, not taken for
+// layout 1; a declaration another process changes is seen; a layout-1
+// instance keeps explicit layout-2-shaped paths as written.
+func TestLayoutDeclarationIsReadStrictlyAndFreshly(t *testing.T) {
+	root := t.TempDir()
+	project := filepath.Join(root, ".pose", "project.json")
+	if err := os.MkdirAll(filepath.Dir(project), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for _, bad := range []string{`"two"`, `0`, `-3`, `99999999999999999999`, `2.5`} {
+		if err := os.WriteFile(project, []byte(`{"schema_version":1,"layout_version":`+bad+`}`), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		ForgetInstanceLayoutVersion(root)
+		if err := CheckInstanceLayoutVersion(root); err == nil {
+			t.Fatalf("layout_version %s was accepted", bad)
+		}
+	}
+	if err := os.WriteFile(project, []byte(`{"schema_version":1}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	ForgetInstanceLayoutVersion(root)
+	if InstanceLayoutVersion(root) != LayoutVersion1 {
+		t.Fatal("an absent declaration is not layout 1")
+	}
+	if got := ResolveInstanceRef(root, ".pose/evidence/review-runs/x"); got != ".pose/evidence/review-runs/x" {
+		t.Fatalf("a layout-1 instance rewrote an explicit path to %q", got)
+	}
+	// Another process migrates: the next read, past the check interval,
+	// sees the new declaration.
+	if err := os.WriteFile(project, []byte(`{"schema_version":1,"layout_version":2}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	time.Sleep(300 * time.Millisecond)
+	if InstanceLayoutVersion(root) != LayoutVersion2 {
+		t.Fatal("a changed declaration was not seen")
+	}
+}
+
+// Batch review P5: a historical tree holding both spellings of a path is
+// ambiguous, never resolved by whichever the caller asked first.
+func TestHistoricalLookupRefusesAnAmbiguousTree(t *testing.T) {
+	root := t.TempDir()
+	git := func(args ...string) string {
+		t.Helper()
+		out, err := exec.Command("git", append([]string{"-C", root, "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false"}, args...)...).CombinedOutput()
+		if err != nil {
+			t.Fatalf("git %v: %v %s", args, err, out)
+		}
+		return strings.TrimSpace(string(out))
+	}
+	git("init", "-q")
+	for _, rel := range []string{".pose/specs/a.md", ".pose/project/specs/a.md"} {
+		full := filepath.Join(root, filepath.FromSlash(rel))
+		os.MkdirAll(filepath.Dir(full), 0o755)
+		os.WriteFile(full, []byte(rel), 0o644)
+	}
+	git("add", "-A")
+	git("commit", "-qm", "both")
+	head := git("rev-parse", "HEAD")
+	if _, _, _, _, err := gitTreeEntry(root, head, ".pose/specs/a.md"); err == nil || !strings.Contains(err.Error(), "ambiguous") {
+		t.Fatalf("an ambiguous tree resolved: %v", err)
+	}
+}
+
+// Batch review P10: a preview reads and stages a layout-1 spelling at the
+// same canonical path live I/O uses.
+func TestPreviewFilesUseTheLayoutSpelling(t *testing.T) {
+	root := t.TempDir()
+	write := func(rel, body string) {
+		full := filepath.Join(root, filepath.FromSlash(rel))
+		os.MkdirAll(filepath.Dir(full), 0o755)
+		if err := os.WriteFile(full, []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write(".pose/project.json", `{"schema_version":1,"project_id":"p","layout_version":2}`)
+	ForgetInstanceLayoutVersion(root)
+	write(".pose/project/specs/a.md", "live")
+	preview := NewPreviewFiles(time.Now())
+	raw, err := preview.ReadFile(filepath.Join(root, ".pose", "specs", "a.md"))
+	if err != nil || string(raw) != "live" {
+		t.Fatalf("a preview read the layout-1 spelling elsewhere: %q %v", raw, err)
+	}
+	if err := preview.WriteFile(filepath.Join(root, ".pose", "specs", "b.md"), []byte("staged"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if !preview.Staged(filepath.Join(root, ".pose", "project", "specs", "b.md")) {
+		t.Fatal("a preview staged a layout-1 spelling under another name than live I/O writes")
 	}
 }

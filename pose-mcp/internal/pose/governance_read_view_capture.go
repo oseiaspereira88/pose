@@ -49,6 +49,11 @@ func (s Store) WithGovernanceReadViewForIndexBuild(producer string, run func(Sto
 }
 
 func withGovernanceReadViewCaptureAttempt(s Store, producer string, attempt int, allowMissingPrimaryRevision bool, run func(Store) (bool, error)) error {
+	// A layout this engine does not know is refused before any read, on
+	// every entry path (batch review P1).
+	if err := CheckInstanceLayoutVersion(s.Root); err != nil {
+		return err
+	}
 	base, view := s.beginGovernanceReadView(allowMissingPrimaryRevision)
 	store := base.withGovernanceReadView(view, producer).PinIndexes()
 	if !allowMissingPrimaryRevision {

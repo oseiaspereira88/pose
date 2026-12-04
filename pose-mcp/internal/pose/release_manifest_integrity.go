@@ -476,10 +476,24 @@ func gitTreeEntry(root, commit, rel string) (mode, kind, object string, found bo
 	// a path absent in one spelling is looked up in the other (spec
 	// pose-instance-path-resolver).
 	mode, kind, object, found, err = gitTreeEntryExact(root, commit, rel)
-	if err == nil && !found {
-		if alt := OtherLayoutSpelling(rel); alt != rel {
-			return gitTreeEntryExact(root, commit, alt)
-		}
+	if err != nil {
+		return mode, kind, object, found, err
+	}
+	alt := OtherLayoutSpelling(rel)
+	if alt == rel {
+		return mode, kind, object, found, err
+	}
+	altMode, altKind, altObject, altFound, altErr := gitTreeEntryExact(root, commit, alt)
+	if altErr != nil {
+		return "", "", "", false, altErr
+	}
+	// A tree holding both spellings is ambiguous: which one a fixed tag
+	// verifies never depends on the live checkout (batch review P5).
+	if found && altFound {
+		return "", "", "", false, fmt.Errorf("pose: commit %s holds both %s and %s; its layout is ambiguous", commit, rel, alt)
+	}
+	if !found && altFound {
+		return altMode, altKind, altObject, true, nil
 	}
 	return mode, kind, object, found, err
 }

@@ -18,12 +18,17 @@ import time
 ROOT = Path(__file__).resolve().parents[2]
 CAST = ROOT / 'docs-site/docs/assets/demo.cast'
 GIF = CAST.with_suffix('.gif')
-# The report lives where the instance's layout keeps reports (layout 1:
-# .pose/reports, layout 2: .pose/knowledge/reports).
-REPORT = next(
-    (p for p in (ROOT / '.pose/knowledge/reports/2026-10-02-demo-recording.json',
-                 ROOT / '.pose/reports/2026-10-02-demo-recording.json') if p.exists()),
-    ROOT / '.pose/reports/2026-10-02-demo-recording.json')
+# The report lives where the layout the instance declares keeps reports
+# (layout 1: .pose/reports, layout 2: .pose/knowledge/reports); the declared
+# layout decides, never which file happens to exist.
+def _layout_version():
+    try:
+        return int(json.loads((ROOT / '.pose/project.json').read_text()).get('layout_version', 1))
+    except (OSError, ValueError, TypeError):
+        return 1
+
+
+REPORT = ROOT / ('.pose/knowledge/reports' if _layout_version() >= 2 else '.pose/reports') / '2026-10-02-demo-recording.json'
 
 
 def validate():

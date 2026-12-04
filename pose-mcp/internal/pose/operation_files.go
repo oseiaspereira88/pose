@@ -393,11 +393,13 @@ func (p *PreviewFiles) Staged(path string) bool {
 	return false
 }
 
+// absClean is the absolute, canonical name a preview keys and reads: the
+// same layout spelling live I/O uses (batch review P10).
 func absClean(name string) string {
 	if abs, err := filepath.Abs(name); err == nil {
-		return abs
+		return layoutPath(abs)
 	}
-	return filepath.Clean(name)
+	return layoutPath(filepath.Clean(name))
 }
 
 // entry is what one location holds in the view.
@@ -488,6 +490,8 @@ func (p *PreviewFiles) resolve(name string, follow bool) (string, entry, bool, e
 		}
 		abs = wd + string(filepath.Separator) + name
 	}
+	// The same layout spelling live I/O resolves (batch review P10).
+	abs = layoutPath(abs)
 	volume := filepath.VolumeName(abs)
 	sep := string(filepath.Separator)
 	pending := splitComponents(strings.TrimPrefix(abs, volume))

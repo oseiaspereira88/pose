@@ -487,6 +487,10 @@ func withGovernanceReviewReadView[T any](s Store, producer string, run func(Stor
 }
 
 func withGovernanceReviewReadViewAttempt[T any](s Store, producer string, attempt int, run func(Store) (T, error), attach func(*T, *ReadViewMetadata, governanceReadViewAudit)) (T, error) {
+	if err := CheckInstanceLayoutVersion(s.Root); err != nil {
+		var zero T
+		return zero, err
+	}
 	base, view := s.beginGovernanceReadView()
 	store := base.withGovernanceReadView(view, producer).PinIndexes()
 	_, _ = captureGovernanceSourceRevision(store.fsys(), store.Root, producer)

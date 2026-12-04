@@ -356,16 +356,33 @@ func (s Store) ResolveRelocatedPath(recorded string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	// A layout migration moved the path: its layout-1 spelling resolves to
-	// where the instance's layout keeps it.
-	if mapped := ResolveInstanceRef(s.Root, p); mapped != p {
+	// The recorded path itself first, then the journal, whose conflict and
+	// digest checks a move must pass, then the layout spelling of a path no
+	// journal entry names; every check reads through the operation's files
+	// (batch review P4).
+	// A path the layout maps elsewhere is never taken as still in place: the
+	// engine's own reads would find it at its new spelling.
+	mapped := ResolveInstanceRef(s.Root, p)
+	if mapped == p {
+		if _, err := s.fsys().Lstat(filepath.Join(s.Root, filepath.FromSlash(p))); err == nil {
+			return p, nil
+		}
+	}
+	resolved, jerr := s.resolveThroughJournal(p)
+	if jerr == nil || !errors.Is(jerr, fs.ErrNotExist) {
+		return resolved, jerr
+	}
+	if mapped != p {
 		if _, err := s.fsys().Lstat(filepath.Join(s.Root, filepath.FromSlash(mapped))); err == nil {
 			return mapped, nil
 		}
 	}
-	if _, err := s.fsys().Lstat(filepath.Join(s.Root, filepath.FromSlash(p))); err == nil {
-		return p, nil
-	}
+	return p, fs.ErrNotExist
+}
+
+// resolveThroughJournal follows p's chain in the journal; fs.ErrNotExist when
+// the journal names no move of it.
+func (s Store) resolveThroughJournal(p string) (string, error) {
 	entries, err := s.ReadRelocations()
 	if err != nil {
 		return "", err
