@@ -11,7 +11,7 @@ import (
 
 func layoutFixture(t *testing.T) string {
 	t.Helper()
-	root := t.TempDir()
+	root := relocationRepo(t)
 	for rel, body := range map[string]string{
 		".pose/project.json":                   `{"project_id":"p"}`,
 		".pose/schema-version":                 "1\n",
@@ -22,7 +22,7 @@ func layoutFixture(t *testing.T) string {
 		".pose/indexes/generations/g1/x.json":  "{}",
 		".pose/review-runs/rrn-1.transcript":   "sealed",
 		".pose/review-attestations/rva-1.json": "{}",
-		".pose/relocations/old.json":           `{"schema_version":1,"from":"x","to":".pose/specs/2026-12-02-a.md","digest":"directory","operation":"m","at":"2026-12-01T00:00:00Z","kind":"directory"}`,
+		".pose/relocations/" + relocationEntryName(RelocationEntry{From: "x", To: ".pose/specs/2026-12-02-a.md", Digest: RelocationDirectoryDigest}): `{"schema_version":1,"from":"x","to":".pose/specs/2026-12-02-a.md","digest":"directory","operation":"m","at":"2026-12-01T00:00:00Z","kind":"directory"}`,
 	} {
 		full := filepath.Join(root, filepath.FromSlash(rel))
 		os.MkdirAll(filepath.Dir(full), 0o755)

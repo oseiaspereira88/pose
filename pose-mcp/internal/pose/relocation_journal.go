@@ -6,24 +6,31 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"os"
 	"path"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 )
 
 // The relocation journal records every artifact the engine moves: the path
-// it had, the path it has, the digest of its content and the operation that
-// moved it. Sealed records keep the paths they were sealed with; a reader
-// resolves such a path through the journal instead of rewriting the record
-// (ADR instance-layout-by-purpose; spec pose-instance-relocation-journal).
+// it had, the path it has, the digest of its content, the operation that
+// moved it and the commit it was moved on. Sealed records keep the paths they
+// were sealed with; a reader resolves such a path through the journal instead
+// of rewriting the record (ADR instance-layout-by-purpose; spec
+// pose-instance-relocation-journal).
 //
-// Each entry is its own file named by the digest of its content, so two
-// branches that move different artifacts merge without conflict, and two that
-// move the same artifact to different places are found as a conflict.
+// Each entry is its own immutable file named by the digest of its move, so
+// two branches that move different artifacts merge without conflict, and two
+// that move the same artifact to different places are found as a conflict.
+// Every writer, the API and the layout migrator, publishes through
+// publishRelocationEntry, which checks conflicts and creates the entry under
+// one journal lock (batch review, missing-writer and writer-race).
 
 // RelocationsDir is the journal directory under the project root.
 const RelocationsDir = ".pose/relocations"
@@ -39,14 +46,30 @@ type RelocationEntry struct {
 	// Kind is "directory" for a whole directory moved at once, whose records
 	// verify themselves by their own digests; empty is one file.
 	Kind string `json:"kind,omitempty"`
+	// Commit is the commit the move was made on; schema 2 requires it
+	// (batch review, missing-commit).
+	Commit string `json:"commit,omitempty"`
 }
 
 // RelocationDirectoryDigest is the digest of a directory entry: its content
 // is not hashed, each record in it carries its own digest.
 const RelocationDirectoryDigest = "directory"
 
+// relocationEntrySchema is the schema new entries are written with.
+const relocationEntrySchema = 2
+
+const (
+	// relocationEntryMaxBytes bounds one journal entry read.
+	relocationEntryMaxBytes = 64 << 10
+	// relocationContentMaxBytes bounds a relocated file read to verify it.
+	relocationContentMaxBytes = 256 << 20
+)
+
 // ErrRelocationConflict is a path the journal moves to two places.
 var ErrRelocationConflict = errors.New("pose: the relocation journal moves this path to more than one place")
+
+var relocationDigestPattern = regexp.MustCompile(`^sha256:[0-9a-f]{64}$`)
+var relocationCommitPattern = regexp.MustCompile(`^([0-9a-f]{40}|[0-9a-f]{64})$`)
 
 func relocationDigest(raw []byte) string {
 	sum := sha256.Sum256(raw)
@@ -59,6 +82,197 @@ func cleanRelocationPath(p string) (string, error) {
 		return "", fmt.Errorf("pose: relocation path %q is not project-relative", p)
 	}
 	return p, nil
+}
+
+// relocationEntryName is the file name an entry is published under.
+func relocationEntryName(entry RelocationEntry) string {
+	key := relocationDigest([]byte(entry.From + "\x00" + entry.To + "\x00" + entry.Digest))
+	return strings.TrimPrefix(key, "sha256:")[:24] + ".json"
+}
+
+// validateRelocationEntry checks an entry at the read and write boundaries:
+// canonical project-relative paths, a well-formed digest and commit, and a
+// known kind (batch review, unsafe-path-validation).
+func validateRelocationEntry(entry RelocationEntry) error {
+	if entry.SchemaVersion != 1 && entry.SchemaVersion != relocationEntrySchema {
+		return fmt.Errorf("unknown schema %d", entry.SchemaVersion)
+	}
+	for _, p := range []string{entry.From, entry.To} {
+		clean, err := cleanRelocationPath(p)
+		if err != nil || clean != p {
+			return fmt.Errorf("path %q is not canonical and project-relative", p)
+		}
+	}
+	if entry.From == entry.To {
+		return errors.New("a move to itself")
+	}
+	switch entry.Kind {
+	case "":
+		if !relocationDigestPattern.MatchString(entry.Digest) {
+			return fmt.Errorf("digest %q is not sha256", entry.Digest)
+		}
+	case "directory":
+		if entry.Digest != RelocationDirectoryDigest {
+			return errors.New("a directory entry carries a content digest")
+		}
+	default:
+		return fmt.Errorf("unknown kind %q", entry.Kind)
+	}
+	if entry.SchemaVersion == relocationEntrySchema && !relocationCommitPattern.MatchString(entry.Commit) {
+		return fmt.Errorf("commit %q is not a commit id", entry.Commit)
+	}
+	if entry.Commit != "" && !relocationCommitPattern.MatchString(entry.Commit) {
+		return fmt.Errorf("commit %q is not a commit id", entry.Commit)
+	}
+	return nil
+}
+
+// relocationCommit is the commit a move is made on: the repository's HEAD.
+func relocationCommit(root string) (string, error) {
+	out, err := RawHistoryGit(root, "rev-parse", "--verify", "-q", "HEAD^{commit}").Output()
+	if err != nil {
+		return "", fmt.Errorf("pose: the commit a relocation is made on cannot be read: %w", err)
+	}
+	return strings.TrimSpace(string(out)), nil
+}
+
+// readRelocationEntryBounded reads a regular file of at most limit bytes, refusing a
+// link, a device or a FIFO before opening it (batch review, unbounded-reads).
+func readRelocationEntryBounded(files Files, full string, limit int64) ([]byte, error) {
+	info, err := files.Lstat(full)
+	if err != nil {
+		return nil, err
+	}
+	if !info.Mode().IsRegular() {
+		return nil, fmt.Errorf("pose: %s is not a regular file", full)
+	}
+	if info.Size() > limit {
+		return nil, fmt.Errorf("pose: %s exceeds %d bytes", full, limit)
+	}
+	raw, err := files.ReadFile(full)
+	if err != nil {
+		return nil, err
+	}
+	if int64(len(raw)) > limit {
+		return nil, fmt.Errorf("pose: %s exceeds %d bytes", full, limit)
+	}
+	return raw, nil
+}
+
+// digestConfined returns the digest of a project-relative regular file whose
+// every component stays inside root, read under the content bound.
+func digestConfined(files Files, root, rel string) (string, error) {
+	if err := ValidateArtifactPathIn(files, root, rel, false); err != nil {
+		return "", err
+	}
+	full := filepath.Join(root, filepath.FromSlash(rel))
+	info, err := files.Lstat(full)
+	if err != nil {
+		return "", err
+	}
+	if !info.Mode().IsRegular() {
+		return "", fmt.Errorf("pose: %s is not a regular file", rel)
+	}
+	if info.Size() > relocationContentMaxBytes {
+		return "", fmt.Errorf("pose: %s exceeds %d bytes", rel, relocationContentMaxBytes)
+	}
+	file, err := os.Open(full)
+	if err != nil {
+		return "", err
+	}
+	defer file.Close()
+	h := sha256.New()
+	n, err := io.Copy(h, io.LimitReader(file, relocationContentMaxBytes+1))
+	if err != nil {
+		return "", err
+	}
+	if n > relocationContentMaxBytes {
+		return "", fmt.Errorf("pose: %s exceeds %d bytes", rel, relocationContentMaxBytes)
+	}
+	return "sha256:" + hex.EncodeToString(h.Sum(nil)), nil
+}
+
+var relocationWriteMu sync.Mutex
+
+// lockRelocationJournal holds the journal lock: an in-process mutex and a
+// lock directory other processes see; a lock left by a dead writer is taken
+// over after two minutes.
+func lockRelocationJournal(dir string) (func(), error) {
+	relocationWriteMu.Lock()
+	lock := filepath.Join(dir, ".journal.lock")
+	deadline := time.Now().Add(30 * time.Second)
+	for {
+		err := os.Mkdir(lock, 0o700)
+		if err == nil {
+			return func() { os.Remove(lock); relocationWriteMu.Unlock() }, nil
+		}
+		if !os.IsExist(err) {
+			relocationWriteMu.Unlock()
+			return nil, err
+		}
+		if info, serr := os.Lstat(lock); serr == nil && time.Since(info.ModTime()) > 2*time.Minute {
+			os.Remove(lock)
+			continue
+		}
+		if time.Now().After(deadline) {
+			relocationWriteMu.Unlock()
+			return nil, errors.New("pose: the relocation journal is held by another writer")
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+}
+
+// publishRelocationEntry is the one journal write: under the journal lock it
+// reads every entry, refuses a move of the same source elsewhere, keeps an
+// identical move, and creates the entry exclusively.
+func publishRelocationEntry(dir string, entry RelocationEntry) (RelocationEntry, error) {
+	if err := validateRelocationEntry(entry); err != nil {
+		return RelocationEntry{}, fmt.Errorf("pose: invalid relocation: %w", err)
+	}
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return RelocationEntry{}, err
+	}
+	unlock, err := lockRelocationJournal(dir)
+	if err != nil {
+		return RelocationEntry{}, err
+	}
+	defer unlock()
+	existing, err := readRelocationsIn(NativeFiles(), dir)
+	if err != nil {
+		return RelocationEntry{}, err
+	}
+	var same *RelocationEntry
+	for i, prior := range existing {
+		if prior.From != entry.From {
+			continue
+		}
+		if prior.To != entry.To || prior.Digest != entry.Digest || prior.Kind != entry.Kind {
+			return RelocationEntry{}, fmt.Errorf("%w: %s", ErrRelocationConflict, entry.From)
+		}
+		same = &existing[i]
+	}
+	if same != nil {
+		return *same, nil
+	}
+	body, _ := json.MarshalIndent(entry, "", "  ")
+	tmp, err := os.CreateTemp(dir, ".relocation.*.tmp")
+	if err != nil {
+		return RelocationEntry{}, err
+	}
+	defer os.Remove(tmp.Name())
+	if _, err := tmp.Write(append(body, '\n')); err != nil {
+		tmp.Close()
+		return RelocationEntry{}, err
+	}
+	if err := tmp.Close(); err != nil {
+		return RelocationEntry{}, err
+	}
+	// Link, never rename: an entry is immutable, and a second writer of the
+	// same name never replaces it.
+	if err := os.Link(tmp.Name(), filepath.Join(dir, relocationEntryName(entry))); err != nil {
+		return RelocationEntry{}, err
+	}
+	return entry, nil
 }
 
 // RecordRelocation writes the journal entry of a move whose destination
@@ -74,50 +288,25 @@ func (s Store) RecordRelocation(from, to, operation string) (RelocationEntry, er
 	if from == to {
 		return RelocationEntry{}, fmt.Errorf("pose: a relocation from %s to itself", from)
 	}
-	raw, err := os.ReadFile(filepath.Join(s.Root, filepath.FromSlash(to)))
+	digest, err := digestConfined(NativeFiles(), s.Root, to)
 	if err != nil {
 		return RelocationEntry{}, fmt.Errorf("pose: the relocated content cannot be read at %s: %w", to, err)
 	}
-	entry := RelocationEntry{SchemaVersion: 1, From: from, To: to, Digest: relocationDigest(raw), Operation: operation, At: time.Now().UTC().Format(time.RFC3339)}
-	entries, err := s.ReadRelocations()
+	commit, err := relocationCommit(s.Root)
 	if err != nil {
 		return RelocationEntry{}, err
 	}
-	for _, prior := range entries {
-		if prior.From == from && prior.To == to && prior.Digest == entry.Digest {
-			return prior, nil
-		}
-		if prior.From == from && (prior.To != to || prior.Digest != entry.Digest) {
-			return RelocationEntry{}, fmt.Errorf("%w: %s", ErrRelocationConflict, from)
-		}
-	}
-	key := relocationDigest([]byte(from + "\x00" + to + "\x00" + entry.Digest))
-	name := strings.TrimPrefix(key, "sha256:")[:24] + ".json"
-	body, _ := json.MarshalIndent(entry, "", "  ")
-	dir := InstancePath(s.Root, "relocations")
-	if err := os.MkdirAll(dir, 0o755); err != nil {
-		return RelocationEntry{}, err
-	}
-	tmp, err := os.CreateTemp(dir, ".relocation-*.tmp")
-	if err != nil {
-		return RelocationEntry{}, err
-	}
-	defer os.Remove(tmp.Name())
-	if _, err := tmp.Write(append(body, '\n')); err != nil {
-		tmp.Close()
-		return RelocationEntry{}, err
-	}
-	if err := tmp.Close(); err != nil {
-		return RelocationEntry{}, err
-	}
-	return entry, os.Rename(tmp.Name(), filepath.Join(dir, name))
+	entry := RelocationEntry{SchemaVersion: relocationEntrySchema, From: from, To: to, Digest: digest, Operation: operation, At: time.Now().UTC().Format(time.RFC3339), Commit: commit}
+	return publishRelocationEntry(InstancePath(s.Root, "relocations"), entry)
 }
 
 // ReadRelocations reads every journal entry, sorted by source path. A
 // malformed entry is an error: an unreadable journal resolves nothing.
 func (s Store) ReadRelocations() ([]RelocationEntry, error) {
-	files := s.fsys()
-	dir := InstancePath(s.Root, "relocations")
+	return readRelocationsIn(s.fsys(), InstancePath(s.Root, "relocations"))
+}
+
+func readRelocationsIn(files Files, dir string) ([]RelocationEntry, error) {
 	entries, err := files.ReadDir(dir)
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil, nil
@@ -127,16 +316,23 @@ func (s Store) ReadRelocations() ([]RelocationEntry, error) {
 	}
 	out := []RelocationEntry{}
 	for _, e := range entries {
-		if e.IsDir() || !strings.HasSuffix(e.Name(), ".json") {
+		if e.IsDir() || !strings.HasSuffix(e.Name(), ".json") || strings.HasPrefix(e.Name(), ".") {
 			continue
 		}
-		raw, err := files.ReadFile(filepath.Join(dir, e.Name()))
+		raw, err := readRelocationEntryBounded(files, filepath.Join(dir, e.Name()), relocationEntryMaxBytes)
 		if err != nil {
-			return nil, err
+			return nil, fmt.Errorf("pose: relocation entry %s cannot be read: %w", e.Name(), err)
 		}
 		var entry RelocationEntry
-		if err := DecodeStrictJSON(raw, &entry); err != nil || entry.SchemaVersion != 1 || entry.From == "" || entry.To == "" || entry.Digest == "" || (entry.Kind != "" && entry.Kind != "directory") {
-			return nil, fmt.Errorf("pose: relocation entry %s is not valid", e.Name())
+		if err := DecodeStrictJSON(raw, &entry); err != nil {
+			return nil, fmt.Errorf("pose: relocation entry %s is not valid: %w", e.Name(), err)
+		}
+		if err := validateRelocationEntry(entry); err != nil {
+			return nil, fmt.Errorf("pose: relocation entry %s is not valid: %w", e.Name(), err)
+		}
+		// The file name is bound to the move it holds.
+		if e.Name() != relocationEntryName(entry) {
+			return nil, fmt.Errorf("pose: relocation entry %s is not named by its move", e.Name())
 		}
 		out = append(out, entry)
 	}
@@ -150,9 +346,11 @@ func (s Store) ReadRelocations() ([]RelocationEntry, error) {
 }
 
 // ResolveRelocatedPath returns where a project-relative path recorded before
-// a move is now: the path itself when it still exists, or the end of its
-// chain in the journal, whose content must still have the journal's digest.
-// A path moved to two places is ErrRelocationConflict.
+// a move is now: the layout spelling, the path itself when it still exists,
+// or the end of its chain in the journal. Along a chain of file moves every
+// hop carries the same digest, and the end must still hold it. A path moved
+// to two places is ErrRelocationConflict; an unrelated conflicting source
+// does not stop it (ADR instance-layout-by-purpose, section 4).
 func (s Store) ResolveRelocatedPath(recorded string) (string, error) {
 	p, err := cleanRelocationPath(recorded)
 	if err != nil {
@@ -161,7 +359,7 @@ func (s Store) ResolveRelocatedPath(recorded string) (string, error) {
 	// A layout migration moved the path: its layout-1 spelling resolves to
 	// where the instance's layout keeps it.
 	if mapped := ResolveInstanceRef(s.Root, p); mapped != p {
-		if _, err := os.Lstat(filepath.Join(s.Root, filepath.FromSlash(mapped))); err == nil {
+		if _, err := s.fsys().Lstat(filepath.Join(s.Root, filepath.FromSlash(mapped))); err == nil {
 			return mapped, nil
 		}
 	}
@@ -172,68 +370,107 @@ func (s Store) ResolveRelocatedPath(recorded string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	byFrom := map[string]RelocationEntry{}
+	bySource := map[string][]RelocationEntry{}
 	for _, entry := range entries {
-		if prior, ok := byFrom[entry.From]; ok && (prior.To != entry.To || prior.Digest != entry.Digest) {
-			return "", fmt.Errorf("%w: %s", ErrRelocationConflict, entry.From)
-		}
-		byFrom[entry.From] = entry
+		bySource[entry.From] = append(bySource[entry.From], entry)
 	}
-	current, seen := p, map[string]bool{}
-	var last RelocationEntry
-	viaDirectory := false
-	for {
-		entry, ok := byFrom[current]
-		if !ok {
-			// A file under a moved directory moves with it.
-			moved := false
-			for from, dir := range byFrom {
-				if dir.Kind == "directory" && strings.HasPrefix(current, from+"/") {
-					entry, ok, moved = RelocationEntry{From: current, To: dir.To + strings.TrimPrefix(current, from), Kind: "directory", Digest: RelocationDirectoryDigest}, true, true
-					break
+	next := func(current string) (RelocationEntry, bool, error) {
+		if moves := bySource[current]; len(moves) > 0 {
+			for _, other := range moves[1:] {
+				if other.To != moves[0].To || other.Digest != moves[0].Digest || other.Kind != moves[0].Kind {
+					return RelocationEntry{}, false, fmt.Errorf("%w: %s", ErrRelocationConflict, current)
 				}
 			}
-			if !moved {
-				break
+			return moves[0], true, nil
+		}
+		// A file under a moved directory moves with it; the deepest
+		// directory wins.
+		best := ""
+		for from, moves := range bySource {
+			if moves[0].Kind == "directory" && strings.HasPrefix(current, from+"/") && len(from) > len(best) {
+				best = from
 			}
+		}
+		if best == "" {
+			return RelocationEntry{}, false, nil
+		}
+		dir := bySource[best]
+		for _, other := range dir[1:] {
+			if other.To != dir[0].To {
+				return RelocationEntry{}, false, fmt.Errorf("%w: %s", ErrRelocationConflict, best)
+			}
+		}
+		return RelocationEntry{From: current, To: dir[0].To + strings.TrimPrefix(current, best), Kind: "directory", Digest: RelocationDirectoryDigest}, true, nil
+	}
+	current, seen := p, map[string]bool{}
+	fileDigest := ""
+	for {
+		entry, ok, err := next(current)
+		if err != nil {
+			return "", err
+		}
+		if !ok {
+			break
 		}
 		if seen[current] {
 			return "", fmt.Errorf("pose: the relocation journal moves %s in a cycle", p)
 		}
 		seen[current] = true
-		last, current = entry, entry.To
-	}
-	if last.Kind == "directory" {
-		viaDirectory = true
+		if entry.Kind == "" {
+			// Every file hop moves the same content (batch review,
+			// chain-digest).
+			if fileDigest != "" && entry.Digest != fileDigest {
+				return "", fmt.Errorf("pose: %s was moved again with other content (%s, then %s)", p, fileDigest, entry.Digest)
+			}
+			fileDigest = entry.Digest
+		}
+		current = entry.To
 	}
 	if current == p {
 		return p, fs.ErrNotExist
 	}
-	if viaDirectory {
+	if fileDigest == "" {
+		if err := ValidateArtifactPathIn(s.fsys(), s.Root, current, false); err != nil {
+			return "", err
+		}
 		if _, err := s.fsys().Lstat(filepath.Join(s.Root, filepath.FromSlash(current))); err != nil {
 			return "", err
 		}
 		return current, nil
 	}
-	raw, err := s.fsys().ReadFile(filepath.Join(s.Root, filepath.FromSlash(current)))
+	digest, err := digestConfined(s.fsys(), s.Root, current)
 	if err != nil {
 		return "", err
 	}
-	if relocationDigest(raw) != last.Digest {
+	if digest != fileDigest {
 		return "", fmt.Errorf("pose: %s was moved to %s, whose content no longer matches the journal", p, current)
 	}
 	return current, nil
 }
 
 // recordDirectoryRelocationIn writes a directory entry into the journal
-// directory dir, for the migrator, which writes into the journal's
-// destination while the instance still declares the old layout.
-func recordDirectoryRelocationIn(dir, from, to, operation string) error {
-	entry := RelocationEntry{SchemaVersion: 1, From: from, To: to, Digest: RelocationDirectoryDigest, Operation: operation, At: time.Now().UTC().Format(time.RFC3339), Kind: "directory"}
-	key := relocationDigest([]byte(from + "\x00" + to + "\x00" + entry.Digest))
-	body, _ := json.MarshalIndent(entry, "", "  ")
-	if err := os.MkdirAll(dir, 0o755); err != nil {
+// directory dir through the one journal write, for the migrator, which
+// writes into the journal's destination while the instance still declares
+// the old layout.
+func recordDirectoryRelocationIn(dir, root, from, to, operation string) error {
+	commit, err := relocationCommit(root)
+	if err != nil {
 		return err
 	}
-	return os.WriteFile(filepath.Join(dir, strings.TrimPrefix(key, "sha256:")[:24]+".json"), append(body, '\n'), 0o644)
+	_, err = publishRelocationEntry(dir, RelocationEntry{SchemaVersion: relocationEntrySchema, From: from, To: to, Digest: RelocationDirectoryDigest, Operation: operation, At: time.Now().UTC().Format(time.RFC3339), Kind: "directory", Commit: commit})
+	return err
+}
+
+// recordFileRelocationIn writes a file entry the same way.
+func recordFileRelocationIn(dir, root, from, to, operation string) error {
+	digest, err := digestConfined(NativeFiles(), root, to)
+	if err != nil {
+		return err
+	}
+	commit, err := relocationCommit(root)
+	if err != nil {
+		return err
+	}
+	_, err = publishRelocationEntry(dir, RelocationEntry{SchemaVersion: relocationEntrySchema, From: from, To: to, Digest: digest, Operation: operation, At: time.Now().UTC().Format(time.RFC3339), Commit: commit})
+	return err
 }

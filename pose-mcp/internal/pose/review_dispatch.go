@@ -2141,8 +2141,14 @@ func (s Store) checkReviewRunTranscript(run ReviewRun) string {
 	// journal; the run keeps the path it was sealed with (spec
 	// pose-instance-relocation-journal).
 	if _, err := files.Lstat(full); errors.Is(err, os.ErrNotExist) {
-		if moved, rerr := s.ResolveRelocatedPath(run.TranscriptPath); rerr == nil && moved != filepath.ToSlash(run.TranscriptPath) {
+		moved, rerr := s.ResolveRelocatedPath(run.TranscriptPath)
+		switch {
+		case rerr == nil && moved != filepath.ToSlash(run.TranscriptPath):
 			full = filepath.Join(s.Root, filepath.FromSlash(moved))
+		case rerr != nil && !errors.Is(rerr, fs.ErrNotExist):
+			// A conflicting, mismatched or malformed move is not a missing
+			// transcript: say which (batch review, lost-diagnostic).
+			return "the transcript of the run was relocated, and the move cannot be followed: " + boundedDiagnostic(rerr.Error())
 		}
 	}
 	info, err := files.Lstat(full)
@@ -2635,4 +2641,13 @@ func removeEmptyRuntimeDir(dir string) func() error {
 // F1).
 func (plan DispatchPlan) materialBundle(root string) ReviewBundle {
 	return batchMaterialBundle(root, plan.Bundle, plan.SealedCommit, plan.checkoutBasis, plan.batchTouched)
+}
+
+// boundedDiagnostic keeps a diagnostic on one line of at most 512 bytes.
+func boundedDiagnostic(text string) string {
+	text = strings.Join(strings.Fields(text), " ")
+	if len(text) > 512 {
+		text = text[:512]
+	}
+	return text
 }

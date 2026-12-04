@@ -1,10 +1,13 @@
 package pose
 
 import (
+	"encoding/json"
 	"errors"
 	"io/fs"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -22,7 +25,7 @@ func writeRelocated(t *testing.T, root, rel, body string) {
 // Spec pose-instance-relocation-journal R1, R2: a recorded path resolves to
 // where the journal moved it, while the content keeps its digest.
 func TestRelocatedPathsResolveThroughTheJournal(t *testing.T) {
-	root := t.TempDir()
+	root := relocationRepo(t)
 	store := Store{Root: root}
 	writeRelocated(t, root, "new/a.transcript", "sealed bytes")
 	if _, err := store.RecordRelocation("old/a.transcript", "new/a.transcript", "layout-migration"); err != nil {
@@ -58,7 +61,7 @@ func TestRelocatedPathsResolveThroughTheJournal(t *testing.T) {
 // R3: two moves of the same path to different places conflict; moves of
 // different paths do not.
 func TestRelocationJournalFindsDivergentMoves(t *testing.T) {
-	root := t.TempDir()
+	root := relocationRepo(t)
 	store := Store{Root: root}
 	writeRelocated(t, root, "x/one", "1")
 	writeRelocated(t, root, "y/one", "1")
@@ -73,9 +76,43 @@ func TestRelocationJournalFindsDivergentMoves(t *testing.T) {
 		t.Fatalf("a divergent move was accepted: %v", err)
 	}
 	// A divergent entry merged from another branch is found on resolve.
-	writeRelocated(t, root, RelocationsDir+"/zz-merged.json", `{"schema_version":1,"from":"a/one","to":"y/one","digest":"sha256:other","operation":"m","at":"2026-12-02T00:00:00Z"}`)
+	merged := RelocationEntry{SchemaVersion: 1, From: "a/one", To: "y/one", Digest: relocationDigest([]byte("1")), Operation: "m", At: "2026-12-02T00:00:00Z"}
+	raw, _ := json.Marshal(merged)
+	writeRelocated(t, root, RelocationsDir+"/"+relocationEntryName(merged), string(raw))
 	if _, err := store.ResolveRelocatedPath("a/one"); !errors.Is(err, ErrRelocationConflict) {
 		t.Fatalf("a merged divergence resolved: %v", err)
+	}
+	// An unrelated source's conflict does not stop another path (batch
+	// review, conflict-handling).
+	if got, err := store.ResolveRelocatedPath("a/two"); err != nil || got != "x/two" {
+		t.Fatalf("an unrelated conflict stopped another path: %q %v", got, err)
+	}
+	// A file moved again with other content does not resolve the first path
+	// to the new bytes (batch review, chain-digest).
+	writeRelocated(t, root, "z/two", "changed")
+	if _, err := store.RecordRelocation("x/two", "z/two", "m"); err != nil {
+		t.Fatal(err)
+	}
+	os.Remove(filepath.Join(root, "x", "two"))
+	if _, err := store.ResolveRelocatedPath("a/two"); err == nil {
+		t.Fatal("a chain whose content changed resolved")
+	}
+	// An entry whose name is not its move, or whose path is not canonical,
+	// makes the journal unreadable (batch review, unsafe-path-validation).
+	writeRelocated(t, root, RelocationsDir+"/forged.json", string(raw))
+	if _, err := store.ReadRelocations(); err == nil {
+		t.Fatal("an entry not named by its move was read")
+	}
+	os.Remove(filepath.Join(root, filepath.FromSlash(RelocationsDir), "forged.json"))
+	// Every new entry names the commit it was made on (missing-commit).
+	entries, err := store.ReadRelocations()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, e := range entries {
+		if e.SchemaVersion == relocationEntrySchema && !relocationCommitPattern.MatchString(e.Commit) {
+			t.Fatalf("an entry without its commit: %+v", e)
+		}
 	}
 	// A path outside the project is refused.
 	if _, err := store.RecordRelocation("../escape", "x/one", "m"); err == nil {
@@ -85,7 +122,7 @@ func TestRelocationJournalFindsDivergentMoves(t *testing.T) {
 
 // R4: the journal is an index input.
 func TestRelocationsAreAnIndexInput(t *testing.T) {
-	root := t.TempDir()
+	root := relocationRepo(t)
 	before, ok := IndexInputBindingIn(NativeFiles(), root, "relocations")
 	if !ok {
 		t.Fatal("no relocations binding")
@@ -97,5 +134,38 @@ func TestRelocationsAreAnIndexInput(t *testing.T) {
 	after, _ := IndexInputBindingIn(NativeFiles(), root, "relocations")
 	if before == after {
 		t.Fatal("a recorded move did not change the binding")
+	}
+}
+
+// relocationRepo is a repository with one commit: every move is bound to the
+// commit it was made on.
+func relocationRepo(t *testing.T) string {
+	t.Helper()
+	root := t.TempDir()
+	for _, args := range [][]string{{"init", "-q"}, {"-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", "commit", "-q", "--allow-empty", "-m", "base"}} {
+		if out, err := exec.Command("git", append([]string{"-C", root}, args...)...).CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v %s", args, err, out)
+		}
+	}
+	return root
+}
+
+// Spec pose-instance-relocation-journal R2 (batch review missing-readers):
+// a bundle subject path the engine moved is read through the journal, with
+// the same digest; a move that cannot be followed is reported, not missing.
+func TestBundleSubjectReadsFollowTheJournal(t *testing.T) {
+	root := relocationRepo(t)
+	store := Store{Root: root}
+	writeRelocated(t, root, "moved/lib.go", "package lib\n")
+	if _, err := store.RecordRelocation("src/lib.go", "moved/lib.go", "m"); err != nil {
+		t.Fatal(err)
+	}
+	got, err := store.reviewBundleFileDigest("src/lib.go", ChangeSet{}, DeliveryIntegrityGraph{}, nil)
+	if err != nil || got != digestBytes([]byte("package lib\n")) {
+		t.Fatalf("a moved subject path: %q %v", got, err)
+	}
+	writeRelocated(t, root, "moved/lib.go", "package lib // edited\n")
+	if _, err := store.reviewBundleFileDigest("src/lib.go", ChangeSet{}, DeliveryIntegrityGraph{}, nil); err == nil || !strings.Contains(err.Error(), "cannot be followed") {
+		t.Fatalf("a move whose content changed was not reported: %v", err)
 	}
 }

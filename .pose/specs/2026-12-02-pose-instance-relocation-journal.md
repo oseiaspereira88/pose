@@ -48,6 +48,8 @@ O que não está nos requisitos abaixo.
 - modified: pose-mcp/internal/pose/review_dispatch.go
 - modified: pose-mcp/internal/pose/index_generation.go
 - modified: pose-mcp/internal/pose/review_bundle.go
+- modified: pose-mcp/internal/pose/layout_migration.go
+- modified: pose-mcp/internal/pose/layout_migration_test.go
 
 ### Delivery targets
 - capability:instance-relocation-journal module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/pose/relocation_journal.go
@@ -57,6 +59,7 @@ O que não está nos requisitos abaixo.
 - D2: A resolução só segue o journal quando o caminho gravado não existe mais, e confere o digest do conteúdo no destino.
 - D3: O primeiro leitor ligado é a conferência de transcripts de runs; os demais caminhos selados (subject de bundles, relatórios de evidência) entram pelo resolvedor de caminhos (`pose-instance-path-resolver`).
 - D4: `.pose/relocations/` é classificado como governança no sujeito de revisão, como `transfers/`.
+- D5 (revisão em lote de 2026-12-04, run rrn-f507f43e2eab7da5): há uma só escrita do journal, `publishRelocationEntry`, usada pela API e pelo migrador: sob a trava do journal, confere conflito com todas as entradas da mesma origem e cria a entrada de forma exclusiva, por link, sem substituir uma existente. Cada entrada nova (esquema 2) grava o commit em que o movimento foi feito. A leitura valida caminho canônico e confinado, digest, tipo, commit e que o nome do arquivo é o do movimento, e lê cada entrada e cada destino como arquivo regular com teto (64 KiB e 256 MiB). A resolução confere conflito só na identidade percorrida, exige o mesmo digest em todos os saltos de arquivo e, quando não consegue seguir um movimento, diz por quê em vez de dar o arquivo como ausente. Os leitores ligados são a conferência de transcripts e o conteúdo do assunto de bundles; os caminhos de relatórios citados por atestações são caminhos de `.pose/` e seguem a grafia do layout (`ResolveInstanceRef`), que é como uma migração os move.
 
 ## 4. Tasks
 
@@ -71,11 +74,12 @@ Testes de resolução (direta, em cadeia, conteúdo adulterado, caminho nunca mo
 
 ### Requirement trace
 - R1 [satisfied] test:TestRelocatedPathsResolveThroughTheJournal
-- R2 [satisfied] test:TestRelocatedPathsResolveThroughTheJournal
+- R2 [satisfied] test:TestRelocatedPathsResolveThroughTheJournal test:TestBundleSubjectReadsFollowTheJournal
 - R3 [satisfied] test:TestRelocationJournalFindsDivergentMoves
 - R4 [satisfied] test:TestRelocationsAreAnIndexInput
 
 ### Execution log
+- 2026-12-04 (revisão em lote, run rrn-f507f43e2eab7da5): os 9 bloqueios tratados em D5, com testes de conflito sem relação, cadeia com conteúdo mudado, entrada com nome forjado, commit gravado e leitura do assunto de bundle pelo journal; o arquivo temporário do escritor segue a convenção de staging do índice (follow-up `transient-index-input`).
 - 2026-12-02: implementada no modo de gates adiados; a classificação de `.pose/relocations/` foi exigida pelo teste de diretórios do motor. A revisão e o fechamento aguardam o lote.
 
 ## 7. Final Report

@@ -9,7 +9,6 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
-	"strings"
 	"time"
 )
 
@@ -206,7 +205,7 @@ func (s Store) ApplyLayoutMigration(planDigest string) (LayoutPlan, error) {
 		}
 		// The journal's own move goes into its destination too.
 		if move.Dir {
-			if err := recordDirectoryRelocationIn(journal, move.From, move.To, "layout-migration"); err != nil {
+			if err := recordDirectoryRelocationIn(journal, s.Root, move.From, move.To, "layout-migration"); err != nil {
 				return plan, err
 			}
 		} else if err := recordFileRelocationIn(journal, s.Root, move.From, move.To, "layout-migration"); err != nil {
@@ -242,20 +241,6 @@ func (s Store) ApplyLayoutMigration(planDigest string) (LayoutPlan, error) {
 	}
 	_ = os.Remove(filepath.Dir(layoutProgressPath(s.Root)))
 	return plan, nil
-}
-
-func recordFileRelocationIn(dir, root, from, to, operation string) error {
-	raw, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(to)))
-	if err != nil {
-		return err
-	}
-	entry := RelocationEntry{SchemaVersion: 1, From: from, To: to, Digest: relocationDigest(raw), Operation: operation, At: layoutNow()}
-	key := relocationDigest([]byte(from + "\x00" + to + "\x00" + entry.Digest))
-	body, _ := json.MarshalIndent(entry, "", "  ")
-	if err := os.MkdirAll(dir, 0o755); err != nil {
-		return err
-	}
-	return os.WriteFile(filepath.Join(dir, strings.TrimPrefix(key, "sha256:")[:24]+".json"), append(body, '\n'), 0o644)
 }
 
 func writeLayoutVersion(root string, version int) error {

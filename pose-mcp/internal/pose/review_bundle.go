@@ -18,6 +18,7 @@ import (
 	"github.com/yuin/goldmark/ast"
 	"github.com/yuin/goldmark/text"
 	"io"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -1213,6 +1214,18 @@ func (s Store) reviewBundleFileDigest(rel string, set ChangeSet, graph DeliveryI
 		}
 		if !resolved {
 			return "", fmt.Errorf("review subject path %s has no committed release archival: %s", rel, strings.Join(uniqueSorted(notes), "; "))
+		}
+	}
+	if os.IsNotExist(err) {
+		// A path the engine moved is read where the relocation journal says
+		// it is now, with the digest the journal verified (spec
+		// pose-instance-relocation-journal R2, batch review missing-readers).
+		moved, rerr := s.ResolveRelocatedPath(filepath.ToSlash(clean))
+		switch {
+		case rerr == nil && moved != filepath.ToSlash(clean):
+			raw, err = s.fsys().ReadFile(filepath.Join(s.Root, filepath.FromSlash(moved)))
+		case rerr != nil && !errors.Is(rerr, fs.ErrNotExist):
+			return "", fmt.Errorf("review subject path %s was relocated, and the move cannot be followed: %w", rel, rerr)
 		}
 	}
 	if os.IsNotExist(err) {
