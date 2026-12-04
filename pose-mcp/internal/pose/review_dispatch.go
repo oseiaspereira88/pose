@@ -28,6 +28,7 @@ import (
 	"runtime"
 	"sort"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"time"
 	"unicode/utf8"
@@ -326,19 +327,22 @@ type reviewRunTranscriptRead struct{ why string }
 // once per operation, whatever selections ask for it.
 func (s Store) reviewRunTranscriptLosses(all reviewRunsRead, match func(ReviewRun) bool) ([]string, error) {
 	lost := deepCopyValue(all.lost)
-	var checked int64
+	// One budget for the whole read operation, charged only by transcripts
+	// verified for the first time in it (batch review F3).
+	budget, _, err := memoizedLedgerRead(s.fsys(), "review-run-transcript-budget\x00"+filepath.Clean(s.Root), func() (*transcriptBudget, error) {
+		return &transcriptBudget{left: reviewTranscriptOperationBudget}, nil
+	})
+	if err != nil {
+		return nil, err
+	}
 	for _, run := range all.witnessed {
 		if !match(run) {
 			continue
 		}
-		if info, err := s.fsys().Lstat(filepath.Join(s.Root, run.TranscriptPath)); err == nil {
-			checked += info.Size()
-		}
-		if checked > 512<<20 {
-			lost = append(lost, "run transcript verification exceeds 512 MiB operation budget")
-			break
-		}
 		read, _, err := memoizedLedgerRead(s.fsys(), "review-run-transcript\x00"+filepath.Clean(s.Root)+"\x00"+run.RunID, func() (reviewRunTranscriptRead, error) {
+			if why := budget.charge(s.fsys(), filepath.Join(s.Root, run.TranscriptPath)); why != "" {
+				return reviewRunTranscriptRead{why: why}, nil
+			}
 			return reviewRunTranscriptRead{why: s.reviewRunTranscriptIntact(run)}, nil
 		})
 		if err != nil {
@@ -2650,4 +2654,34 @@ func boundedDiagnostic(text string) string {
 		text = text[:512]
 	}
 	return text
+}
+
+// reviewTranscriptOperationBudget bounds the transcript bytes one read
+// operation verifies.
+const reviewTranscriptOperationBudget = 512 << 20
+
+// transcriptBudget is a read operation's transcript budget.
+type transcriptBudget struct {
+	mu   sync.Mutex
+	left int64
+}
+
+// charge takes a transcript's size from the budget: a transcript past the
+// per-file bound is its own finding and charges nothing; an exhausted budget
+// is a finding of the run it stops (batch review F3, F4).
+func (b *transcriptBudget) charge(files Files, path string) string {
+	info, err := files.Lstat(path)
+	if err != nil {
+		return ""
+	}
+	if info.Size() > reviewTranscriptMaxBytes {
+		return fmt.Sprintf("the transcript of the run is %d bytes, more than the %d a verification reads", info.Size(), int64(reviewTranscriptMaxBytes))
+	}
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if info.Size() > b.left {
+		return "run transcript verification exceeds the 512 MiB operation budget"
+	}
+	b.left -= info.Size()
+	return ""
 }

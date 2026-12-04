@@ -41,6 +41,7 @@ The selection index, persistence and replay of `pose-governance-ledgers-indexed-
 ## 3. Technical Plan
 
 ### Artifacts
+- created: pose-mcp/internal/cli/ledger_sweep_policy_test.go
 - modified: pose-mcp/internal/pose/review_dispatch.go
 - modified: pose-mcp/internal/pose/review_attempt_ledger.go
 - modified: pose-mcp/internal/pose/review_ledger_memo.go
@@ -64,6 +65,9 @@ A caller that relied on a scope read to see another scope's rewritten transcript
 - [x] Scope-selected transcript findings, the per-run memo and the global check.
 - [x] Round, summaries and provenance read their scope.
 
+### Accepted limits
+- L-batch: Um transcript lido por um escopo é verificado de novo pela varredura do ledger, que roda na operação do coordenador, outra operação de leitura. Aceito porque cada operação audita as próprias leituras, e juntar as duas trocaria a cobertura da auditoria por alguns segundos; a varredura inteira do pose-dist cabe no orçamento (batch review F1).
+
 ## 5. Decisions
 - D1: Selection by scope, with a global check in `pose check` (maintainer, 2026-12-02, over a stat-identity memo and over the index-only plan).
 - D2: The per-run memo key is the run id within the operation's read view, so a later selection never re-reads a transcript the operation already checked (the existing read-once-per-operation test).
@@ -81,6 +85,7 @@ The existing ledger, provenance, round and memo tests; `pose check --strict` on 
 - R5 [satisfied] test:TestConcludeReviewRunRecordsAnUnreadableRun
 
 ### Execution log
+- 2026-12-04 (revisão em lote, run rrn-570c9bb690de1cc9): F2 — a varredura do ledger roda mesmo com a política de revisão ausente ou desligada (teste que reprova sem a correção); F3 — o orçamento de 512 MiB é da operação de leitura e só cobra transcripts verificados pela primeira vez nela; F4 — um transcript acima do teto por arquivo é achado do próprio run e a varredura continua; F1 aceito como limite; F5 fica como follow-up.
 - 2026-12-02: profile of `check --strict` (280 s): `checkReviewCloseout` 209 s, `checkDeliveryContracts` 65 s; transcripts of every run read and audited per scope. With scope selection in the summaries alone, 288 s (the round and provenance still read every run); with the round and provenance too, 229 s and the same findings. The full suite then found the memo reading transcripts again for a second selection and an unreadable record reported as a missing run; both fixed (R3, R5).
 
 ## 7. Final Report
@@ -98,4 +103,5 @@ The `internal/pose` and `internal/cli` tests; `check --strict` on pose-dist. Rev
 Attestation and bundle reads stay O(all records) per operation.
 
 ### Follow-ups
+- [open] Cite this scope's spec, not the ledger-indexing spec, in the comments of the six files that verify scope-selected transcripts (batch review F5). (owner:@pose-maintainers crit:low review:2026-12-31)
 - [open] Store review attestations (and bundles) under a path derived from their bundle and scope, with a migration, so a scope's operation opens only its own records; they are the largest remaining cost of `check --strict` on pose-dist (about a quarter of its CPU). (owner:@pose-maintainers crit:medium review:2027-01-31)

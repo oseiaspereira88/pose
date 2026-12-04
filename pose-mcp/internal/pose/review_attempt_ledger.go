@@ -517,11 +517,17 @@ func (s Store) reviewRunLedgerFindingsMatching(match func(ReviewRun) bool, trans
 			continue
 		}
 		info, statErr := s.fsys().Lstat(filepath.Join(s.Root, run.TranscriptPath))
+		// A transcript past the per-file bound is a finding of its run, and
+		// the sweep goes on (batch review F4).
+		if statErr == nil && info.Size() > reviewTranscriptMaxBytes {
+			findings = append(findings, fmt.Sprintf("%s: the transcript is %d bytes, more than the %d a verification reads", w.RunID, info.Size(), int64(reviewTranscriptMaxBytes)))
+			continue
+		}
 		if statErr == nil {
 			checkedBytes += info.Size()
 		}
 		if checkedBytes > 512<<20 {
-			findings = append(findings, "run transcript verification exceeds 512 MiB operation budget")
+			findings = append(findings, "run transcript verification exceeds 512 MiB operation budget at run "+w.RunID)
 			break
 		}
 		if why := s.reviewRunTranscriptIntact(run); why != "" {

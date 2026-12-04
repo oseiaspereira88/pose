@@ -357,8 +357,21 @@ func (checker *nativeChecker) checkReviewCloseout() {
 	}()
 	viewErr = store.WithReviewCoordinator(func(store pose.Store) error {
 		files := pose.FilesOrNative(store.FS)
+		// The ledger's transcript integrity is checked whatever the review
+		// policy says: a rewritten witnessed transcript fails the gate even
+		// where closeout approval is not required (batch review F2).
+		sweepLedger := func() {
+			ledger, err := store.ReviewRunLedgerFindings("")
+			if err != nil {
+				findings = append(findings, "review run ledger: "+err.Error())
+			}
+			for _, finding := range ledger {
+				findings = append(findings, "review run ledger: "+finding)
+			}
+		}
 		raw, err := files.ReadFile(policyPath)
 		if os.IsNotExist(err) {
+			sweepLedger()
 			return nil
 		}
 		if err != nil {
@@ -372,6 +385,7 @@ func (checker *nativeChecker) checkReviewCloseout() {
 			return fmt.Errorf("invalid review policy")
 		}
 		if !policy.Enabled {
+			sweepLedger()
 			return nil
 		}
 		refs := []string{}
@@ -448,13 +462,7 @@ func (checker *nativeChecker) checkReviewCloseout() {
 		// A scope's read checks its own runs' transcripts; the whole
 		// ledger's are checked here, once, so a rewritten transcript of any
 		// run still fails the gate (spec pose-governance-ledgers-indexed-by-scope D1).
-		ledger, err := store.ReviewRunLedgerFindings("")
-		if err != nil {
-			findings = append(findings, "review run ledger: "+err.Error())
-		}
-		for _, finding := range ledger {
-			findings = append(findings, "review run ledger: "+finding)
-		}
+		sweepLedger()
 		return nil
 	})
 	// A failed coordinator audit prevents a green gate, but does not erase
