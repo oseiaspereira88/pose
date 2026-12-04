@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -145,8 +146,12 @@ func cmdSpecsWorktree(root string, args []string, stdout, stderr io.Writer) int 
 		}
 		// Whole records: a prunable worktree whose directory is gone is
 		// labelled, never shown as existing (batch review F9).
+		// A per-spec worktree is identified by its location, the sibling
+		// directory pose specs worktree creates, not by its branch alone; a
+		// prunable record keeps Git's reason (batch review F8).
+		home := filepath.Dir(specWorktreeDir(root, "x"))
 		for _, record := range strings.Split(string(raw), "\n\n") {
-			path, branch, prunable := "", "", false
+			path, branch, prunable, reason := "", "", false, ""
 			for _, line := range strings.Split(record, "\n") {
 				switch {
 				case strings.HasPrefix(line, "worktree "):
@@ -155,13 +160,17 @@ func cmdSpecsWorktree(root string, args []string, stdout, stderr io.Writer) int 
 					branch = strings.TrimPrefix(line, "branch refs/heads/spec/")
 				case line == "prunable" || strings.HasPrefix(line, "prunable "):
 					prunable = true
+					reason = strings.TrimSpace(strings.TrimPrefix(line, "prunable"))
 				}
 			}
-			if branch == "" {
+			if branch == "" || filepath.Clean(filepath.Dir(filepath.FromSlash(path))) != filepath.Clean(home) {
 				continue
 			}
 			if prunable {
-				out.ContractLine(branch + "\t" + path + "\t(prunable: the directory is gone; git worktree prune removes it)")
+				if reason == "" {
+					reason = "Git gave no reason"
+				}
+				out.ContractLine(branch + "\t" + path + "\t(prunable: " + gitDiagnostic(reason)[2:] + "; git worktree prune removes it)")
 				continue
 			}
 			out.ContractLine(branch + "\t" + path)
@@ -191,16 +200,32 @@ func cmdSpecsWorktree(root string, args []string, stdout, stderr io.Writer) int 
 	}
 	commit := strings.TrimSpace(string(resolved))
 	rel, err := filepath.Rel(root, spec.Path)
-	if err != nil || posemodel.RawGit("-C", root, "cat-file", "-e", commit+":"+filepath.ToSlash(rel)).Run() != nil {
+	if err != nil || !commitHoldsSpec(root, commit, filepath.ToSlash(rel), slug) {
 		out.Failure(fmt.Sprintf("pose specs worktree: %s does not hold the spec %s (%s); commit the spec first, or pass a --base that holds it", base, slug, filepath.ToSlash(rel)))
 		return 1
 	}
 	dir := specWorktreeDir(root, slug)
+	// The destination is the sibling directory itself: neither it nor its
+	// parent may be a link that leads elsewhere, and it must not exist yet
+	// (batch review F4).
+	if _, err := os.Lstat(dir); err == nil {
+		out.Failure("pose specs worktree: " + dir + " already exists")
+		return 1
+	}
+	if info, err := os.Lstat(filepath.Dir(dir)); err == nil && (info.Mode()&os.ModeSymlink != 0 || !info.IsDir()) {
+		out.Failure("pose specs worktree: " + filepath.Dir(dir) + " is not a plain directory")
+		return 1
+	}
 	branch := "spec/" + slug
 	command := []string{"-C", root, "worktree", "add", "-b", branch, "--", dir, commit}
 	out.ContractLine(fmt.Sprintf("%s -> %s (branch %s from %s)", slug, dir, branch, base))
 	if !apply {
-		out.ContractLine("preview only; rerun with --apply to run: git " + strings.Join(command, " "))
+		// Each argument quoted as a shell would need it (batch review F9).
+		quoted := make([]string, len(command))
+		for i, arg := range command {
+			quoted[i] = shellWord(arg)
+		}
+		out.ContractLine("preview only; rerun with --apply to run: git " + strings.Join(quoted, " "))
 		return 0
 	}
 	if raw, err := posemodel.RawGit(command...).CombinedOutput(); err != nil {
@@ -223,4 +248,37 @@ func gitDiagnostic(text string) string {
 		return ""
 	}
 	return ": " + text
+}
+
+// commitHoldsSpec reports whether commit holds the spec slug, at rel or at
+// its other instance-layout spelling, with that slug in its frontmatter: a
+// different file at the same path is not the spec (batch review F3).
+func commitHoldsSpec(root, commit, rel, slug string) bool {
+	candidates := []string{rel}
+	if other := posemodel.OtherLayoutSpelling(rel); other != "" && other != rel {
+		candidates = append(candidates, other)
+	}
+	for _, candidate := range candidates {
+		for _, file := range []string{candidate, strings.TrimSuffix(candidate, "/") + "/spec.md"} {
+			raw, err := posemodel.RawGit("-C", root, "cat-file", "-p", "--end-of-options", commit+":"+file).Output()
+			if err != nil || len(raw) > 4<<20 {
+				continue
+			}
+			fm, _ := posemodel.SplitFrontmatter(string(raw))
+			if fm["slug"] == slug {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// shellWord is s as a POSIX shell word, quoted only when it needs it.
+func shellWord(s string) string {
+	if s != "" && strings.IndexFunc(s, func(r rune) bool {
+		return !(r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9' || strings.ContainsRune("-_./:=@^+", r))
+	}) < 0 {
+		return s
+	}
+	return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'"
 }

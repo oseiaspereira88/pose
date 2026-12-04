@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"strings"
 	"testing"
 )
 
@@ -137,5 +138,47 @@ func TestFootprintsConflictWhereTheyMayOverlap(t *testing.T) {
 	}
 	if !footprintsConflict(SpecFootprint{Slug: "e", Paths: []string{"x"}, ByArtifacts: true, Unreadable: "bad line"}, SpecFootprint{Slug: "f", Paths: []string{"y"}, ByArtifacts: true}) {
 		t.Fatal("an unreadable footprint did not conflict")
+	}
+}
+
+// Batch review round 3 of pose-parallel-spec-execution: a prerequisite the
+// planner cannot resolve blocks its spec (F1); two spellings of one instance
+// file overlap (F2); an unreadable declaration is named, never echoed (F5);
+// a finished spec is not planned (F7).
+func TestParallelPlanResolvesWhatItCannotDropAndCanonicalizesPaths(t *testing.T) {
+	root := t.TempDir()
+	v2 := OtherLayoutSpelling(".pose/policy/review.json")
+	if v2 == ".pose/policy/review.json" {
+		t.Fatal("no layout-2 spelling to compare")
+	}
+	writePlanSpec(t, root, "a", "priority: 1\n", "- modified: .pose/policy/review.json\n")
+	writePlanSpec(t, root, "b", "priority: 2\n", "- modified: "+v2+"\n")
+	writePlanSpec(t, root, "c", "priority: 3\ndepends_on: roadmap:somewhere\n", "- created: docs/c.md\n")
+	writePlanSpec(t, root, "d", "priority: 4\n", "- invented: secret-token-value docs/d.md\n")
+	plan, err := Store{Root: root}.ParallelSpecPlan(nil, 4)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, batch := range plan.Batches {
+		if slicesContain(batch, "a") && slicesContain(batch, "b") {
+			t.Fatalf("two spellings of one file share a batch: %v", plan.Batches)
+		}
+		if slicesContain(batch, "c") {
+			t.Fatalf("a spec with an unresolved prerequisite was scheduled: %v", plan.Batches)
+		}
+	}
+	if len(plan.Blocked["c"]) == 0 {
+		t.Fatalf("the unresolved prerequisite is not reported: %+v", plan.Blocked)
+	}
+	for _, fp := range plan.Footprints {
+		if fp.Slug == "d" && (fp.Unreadable == "" || strings.Contains(fp.Unreadable, "secret-token-value")) {
+			t.Fatalf("unreadable declaration: %q", fp.Unreadable)
+		}
+	}
+	done := filepath.Join(root, ".pose", "specs", "2026-12-02-a.md")
+	raw, _ := os.ReadFile(done)
+	os.WriteFile(done, []byte(strings.Replace(string(raw), "status: draft", "status: done", 1)), 0o644)
+	if _, err := (Store{Root: root}).ParallelSpecPlan([]string{"a"}, 2); err == nil {
+		t.Fatal("a done spec was planned")
 	}
 }

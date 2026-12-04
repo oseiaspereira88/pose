@@ -105,3 +105,43 @@ func TestSpecsWorktreeValidatesItsBase(t *testing.T) {
 		t.Fatalf("the list form took --apply: %d %s", code, out)
 	}
 }
+
+// Batch review round 3 of pose-parallel-spec-execution: a base whose file at
+// the spec's path is another spec does not hold it (F3), and a destination
+// reached through a link is refused (F4).
+func TestSpecsWorktreeChecksTheSpecIdentityAndItsDestination(t *testing.T) {
+	root := filepath.Join(t.TempDir(), "proj")
+	specPath := filepath.Join(root, ".pose", "specs", "2026-12-02-one.md")
+	os.MkdirAll(filepath.Dir(specPath), 0o755)
+	git := func(args ...string) {
+		t.Helper()
+		if out, err := exec.Command("git", append([]string{"-C", root, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false"}, args...)...).CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v %s", args, err, out)
+		}
+	}
+	os.WriteFile(specPath, []byte("---\nslug: other\nstatus: draft\ncreated_at: 2026-12-02\n---\n\n# Spec\n"), 0o644)
+	git("init", "-q")
+	git("add", "-A")
+	git("commit", "-qm", "another spec at the path")
+	os.WriteFile(specPath, []byte("---\nslug: one\nstatus: draft\ncreated_at: 2026-12-02\n---\n\n# Spec\n"), 0o644)
+	run := func(args ...string) (int, string) {
+		var out, errOut bytes.Buffer
+		code := cmdSpecsWorktree(root, args, &out, &errOut)
+		return code, out.String() + errOut.String()
+	}
+	if code, out := run("one"); code == 0 || !strings.Contains(out, "does not hold the spec") {
+		t.Fatalf("a base holding another spec at the path was accepted: %d %s", code, out)
+	}
+	git("add", "-A")
+	git("commit", "-qm", "the spec")
+	elsewhere := t.TempDir()
+	if err := os.Symlink(elsewhere, filepath.Dir(specWorktreeDir(root, "one"))); err != nil {
+		t.Fatal(err)
+	}
+	if code, out := run("one", "--apply"); code == 0 || !strings.Contains(out, "not a plain directory") {
+		t.Fatalf("a destination through a link was accepted: %d %s", code, out)
+	}
+	if entries, _ := os.ReadDir(elsewhere); len(entries) != 0 {
+		t.Fatalf("the worktree was created through the link: %v", entries)
+	}
+}

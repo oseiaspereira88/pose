@@ -18,8 +18,12 @@ type SpecFootprint struct {
 	Components  []string `json:"components,omitempty"`
 	ByArtifacts bool     `json:"by_artifacts"`
 	DependsOn   []string `json:"depends_on,omitempty"`
-	Priority    *int     `json:"priority,omitempty"`
-	CreatedAt   string   `json:"created_at,omitempty"`
+	// Unresolved are the prerequisites the planner cannot resolve here (a
+	// malformed reference, another project's spec, a roadmap or milestone):
+	// they block the spec rather than being dropped (batch review F1).
+	Unresolved []string `json:"unresolved,omitempty"`
+	Priority   *int     `json:"priority,omitempty"`
+	CreatedAt  string   `json:"created_at,omitempty"`
 	// Unreadable says why the declared artifacts could not be read; such a
 	// footprint conflicts with every other.
 	Unreadable string `json:"unreadable,omitempty"`
@@ -42,16 +46,33 @@ type ParallelSpecPlan struct {
 // localSpecDependencies reads depends_on with the shared reference grammar:
 // a bare slug, spec:<slug> or xref:<this project>/spec:<slug> name a local
 // spec; other references are not local prerequisites (batch review F1).
-func localSpecDependencies(deps []string, local string) []string {
-	out := []string{}
+func localSpecDependencies(deps []string, local string) ([]string, []string) {
+	out, unresolved := []string{}, []string{}
 	for _, dep := range deps {
 		ref, err := ParseArtifactRef(strings.TrimSpace(dep))
 		if err != nil || ref.Kind != "spec" || ref.Project != "" && ref.Project != local {
+			unresolved = append(unresolved, boundedPlanText(dep))
 			continue
 		}
 		out = append(out, ref.Slug)
 	}
-	return uniqueSorted(out)
+	return uniqueSorted(out), uniqueSorted(unresolved)
+}
+
+// boundedPlanText is a declaration's text as a plan shows it: one line, at
+// most 120 bytes.
+func boundedPlanText(s string) string {
+	s = strings.Join(strings.Fields(s), " ")
+	if len(s) > 120 {
+		s = s[:120] + "…"
+	}
+	return s
+}
+
+// canonicalArtifactPath is the identity of an artifact path across the
+// accepted instance-layout spellings (batch review F2).
+func canonicalArtifactPath(p string) string {
+	return LayoutV1Path(path.Clean(p))
 }
 
 // ParallelSpecPlan plans the given specs, or every draft and ready spec when
@@ -65,15 +86,20 @@ func (s Store) ParallelSpecPlan(slugs []string, max int) (ParallelSpecPlan, erro
 		max = 1
 	}
 	var specs []Spec
+	// One catalogue observation selects the specs and gives every status;
+	// a second one after the reads proves nothing changed in between
+	// (batch review F6).
+	statuses, err := s.specStatuses()
+	if err != nil {
+		return ParallelSpecPlan{}, err
+	}
 	if len(slugs) == 0 {
-		listed, err := s.ListSpecs("draft,ready", "")
-		if err != nil {
-			return ParallelSpecPlan{}, err
+		for slug, status := range statuses {
+			if status == "draft" || status == "ready" {
+				slugs = append(slugs, slug)
+			}
 		}
-		// A listing may not carry the body the artifacts are read from.
-		for _, spec := range listed {
-			slugs = append(slugs, spec.Slug)
-		}
+		sort.Strings(slugs)
 	}
 	// A slug selected twice is planned once (batch review F5).
 	seen := map[string]bool{}
@@ -86,6 +112,13 @@ func (s Store) ParallelSpecPlan(slugs []string, max int) (ParallelSpecPlan, erro
 		if err != nil {
 			return ParallelSpecPlan{}, err
 		}
+		// Finished work is not planned (batch review F7).
+		if spec.Status == "done" || spec.Status == "abandoned" || spec.Status == "superseded" {
+			return ParallelSpecPlan{}, fmt.Errorf("pose: %s is %s; only open specs are planned", slug, spec.Status)
+		}
+		if spec.Status != statuses[slug] {
+			return ParallelSpecPlan{}, fmt.Errorf("pose: the spec catalogue changed while it was planned; plan again")
+		}
 		specs = append(specs, *spec)
 	}
 	policy, err := LoadArtifactPolicy(s.Root)
@@ -93,27 +126,27 @@ func (s Store) ParallelSpecPlan(slugs []string, max int) (ParallelSpecPlan, erro
 		return ParallelSpecPlan{}, fmt.Errorf("pose: the artifact policy cannot be read: %w", err)
 	}
 	local, _ := ResolveDefaultProjectID(s.Root)
-	statuses := map[string]string{}
-	if all, err := s.ListSpecs("", ""); err == nil {
-		for _, spec := range all {
-			statuses[spec.Slug] = spec.Status
-		}
-	} else {
+	if after, err := s.specStatuses(); err != nil {
 		return ParallelSpecPlan{}, err
+	} else if !sameStatuses(statuses, after) {
+		return ParallelSpecPlan{}, fmt.Errorf("pose: the spec catalogue changed while it was planned; plan again")
 	}
 	footprints := make([]SpecFootprint, 0, len(specs))
 	for _, spec := range specs {
-		fp := SpecFootprint{Slug: spec.Slug, Components: spec.Components, DependsOn: localSpecDependencies(spec.DependsOn, local), Priority: spec.Priority, CreatedAt: spec.CreatedAt}
+		deps, unresolved := localSpecDependencies(spec.DependsOn, local)
+		fp := SpecFootprint{Slug: spec.Slug, Components: spec.Components, DependsOn: deps, Unresolved: unresolved, Priority: spec.Priority, CreatedAt: spec.CreatedAt}
 		// A declaration that cannot be read is no footprint at all: the spec
 		// conflicts with every other (batch review F3).
 		claims, _, err := ParseArtifactClaims(spec, policy)
 		if err != nil {
-			fp.Unreadable = err.Error()
+			// Named, never echoed: the declaration can hold anything
+			// (batch review F5).
+			fp.Unreadable = "the ### Artifacts section of " + spec.Slug + " cannot be read; lint-spec names the line"
 		}
 		for _, claim := range claims {
 			for _, p := range []string{claim.Path, claim.OldPath, claim.NewPath} {
 				if p != "" {
-					fp.Paths = append(fp.Paths, path.Clean(p))
+					fp.Paths = append(fp.Paths, canonicalArtifactPath(p))
 				}
 			}
 		}
@@ -142,6 +175,13 @@ func (s Store) ParallelSpecPlan(slugs []string, max int) (ParallelSpecPlan, erro
 	for changed := true; changed; {
 		changed = false
 		for _, fp := range footprints {
+			for _, dep := range fp.Unresolved {
+				reason := "unresolved prerequisite " + dep
+				if !slicesContain(blocked[fp.Slug], reason) {
+					blocked[fp.Slug] = append(blocked[fp.Slug], reason)
+					changed = true
+				}
+			}
 			for _, dep := range fp.DependsOn {
 				reason := ""
 				switch {
@@ -344,4 +384,29 @@ func MaxParallelSpecsChoice(root string) (n int, source, problem string) {
 		return 1, "default", "work.max_parallel_specs is not a positive integer"
 	}
 	return n, source, ""
+}
+
+// specStatuses is one observation of the catalogue: every spec's status.
+func (s Store) specStatuses() (map[string]string, error) {
+	all, err := s.ListSpecs("", "")
+	if err != nil {
+		return nil, err
+	}
+	statuses := make(map[string]string, len(all))
+	for _, spec := range all {
+		statuses[spec.Slug] = spec.Status
+	}
+	return statuses, nil
+}
+
+func sameStatuses(a, b map[string]string) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for slug, status := range a {
+		if b[slug] != status {
+			return false
+		}
+	}
+	return true
 }
