@@ -541,8 +541,18 @@ func (s Store) verifyRunProof(proof ReviewRunProof, run ReviewRun, now time.Time
 		}
 		brief.Text += section
 	}
-	if e == nil && run.HandsOffFrom == "" {
-		brief.Text += reviewGroupSection(run.Group, run.Thread, run.Round)
+	// The group section was sent to a run that continued another scope's
+	// session, in any round; a grouped run that continued its own scope's
+	// earlier round, as earlier engines recorded, was sent none (review
+	// round 24).
+	if e == nil && run.HandsOffFrom == "" && run.Group != "" {
+		cross, cerr := s.crossScopeContinuation(run)
+		if cerr != nil {
+			return fail("the continued run cannot be read")
+		}
+		if cross {
+			brief.Text += reviewGroupSection(run.Group, run.Thread, run.Round)
+		}
 	}
 	if e != nil || brief.Digest != run.BriefDigest || p.PlannedWireDigest != digestBytes([]byte(brief.Text)) || p.TemplateVersion != brief.TemplateVersion || p.NotesDigest != digestBytes([]byte(run.BriefNotes)) {
 		return fail("brief/template/notes/transmitted bytes differ")

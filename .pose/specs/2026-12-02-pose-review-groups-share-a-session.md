@@ -37,8 +37,8 @@ Uma revisão única que aprove vários escopos; agrupamento automático sem um c
 
 - R1: `pose review groups` propõe grupos das specs em andamento por correlação (`depends_on`, artefatos declarados em comum, afinidade de artefatos e de nome para quem ficaria sozinho), com no máximo seis membros e o comando que roda cada membro.
 - R2: (retirado: selar os membros a partir de uma única validação e de uma geração do índice, com evidência atribuível a cada checkout, é a R1 e a R2 de `pose-batch-review-checks-out-the-batch-head`.)
-- R3: `pose delegate review --group <nome> <escopo>...` roda os membros em ordem num único processo e grava o grupo em cada run; a partir do segundo membro, a primeira rodada continua a sessão do membro anterior desse mesmo processo quando o agente e o fornecedor são os mesmos e a sessão pode ser retomada, e senão abre uma sessão nova e grava o motivo. Um membro rodado sozinho com `--group` registra o grupo e abre a própria sessão em qualquer rodada. Revisado sem `--group`, um escopo segue o encadeamento das próprias rodadas, como sempre.
-- R4: O brief de um membro que continua a sessão traz, como texto do motor (não como nota do implementador), que é outro escopo, julgado só pelas próprias evidências, e que o checkout pode estar em outro commit; uma sessão nova, uma rodada seguinte ou um handoff não recebem essa seção.
+- R3: `pose delegate review --group <nome> <escopo>...` roda os membros em ordem num único processo e grava o grupo em cada run; a partir do segundo membro, em qualquer rodada, cada um continua a sessão do membro anterior desse mesmo processo quando o agente e o fornecedor são os mesmos e a sessão pode ser retomada, e senão abre uma sessão nova e grava o motivo. Um membro rodado sozinho com `--group` registra o grupo e abre a própria sessão em qualquer rodada. Revisado sem `--group`, um escopo segue o encadeamento das próprias rodadas, como sempre.
+- R4: O brief de um membro que continua a sessão traz, como texto do motor (não como nota do implementador), que é outro escopo, julgado só pelas próprias evidências, e que o checkout pode estar em outro commit; uma sessão nova, a continuação do próprio escopo, uma retomada ou um handoff não recebem essa seção.
 - R5: (retirado: a medição de tempo e consumo do lote é a R5 de `pose-batch-review-checks-out-the-batch-head`, onde o lote passa a ser revisável.)
 
 ## 3. Technical Plan
@@ -129,6 +129,8 @@ Uma revisão única que aprove vários escopos; agrupamento automático sem um c
 
 - D27 (rodada 23 de revisão): dentro de uma invocação de grupo, todo membro, em qualquer rodada, continua só a sessão do membro que o mesmo processo rodou antes dele, e o primeiro membro abre a própria sessão; a seção de grupo do brief acompanha toda continuação de grupo, em qualquer rodada; o transcript do antecessor é verificado uma vez; um membro sem run depois de um sinal sai como interrupção; a sinopse da ajuda separa a forma de grupo das opções que ela recusa.
 
+- D28 (rodada 24 de revisão): uma continuação da sessão de outro escopo é lida dos registros selados (o escopo do run continuado difere do escopo do run) e vale em qualquer rodada: ela nunca é retomada fora do processo do grupo, uma rodada comum seguinte do mesmo escopo abre sessão nova, e só ela recebe a seção de grupo, também na verificação, de modo que registros de motores anteriores, em que um membro agrupado da rodada 2 continuou o próprio escopo sem seção, continuam verificando. O transcript do antecessor é verificado uma vez por decisão de planejamento, sem cache global.
+
 ## 4. Tasks
 
 - [x] Completar a spec e iniciar
@@ -148,6 +150,7 @@ Teste de ponta a ponta com o agente falso de rodadas (sessão e resume), teste d
 - R5 [withdrawn: movido para a R5 de pose-batch-review-checks-out-the-batch-head]
 
 ### Execution log
+- 2026-12-04 (rodada 24, contada pelo motor como 23): 11 achados anteriores corrigidos; 4 bloqueios novos, tratados em D28, e a dica e o texto de R3/R4 alinhados.
 - 2026-12-03 (rodada 23, contada pelo motor como 22): 1 bloqueio novo e 12 follow-ups (5 deles os limites declarados); o bloqueio e os follow-ups baratos tratados em D27.
 - 2026-12-03 (rodada 22, contada pelo motor como 21): 1 bloqueio novo e 1 follow-up, tratados em D26.
 - 2026-12-03 (rodada 21, contada pelo motor como 20): 8 achados anteriores corrigidos; 1 bloqueio novo, tratado em D25.

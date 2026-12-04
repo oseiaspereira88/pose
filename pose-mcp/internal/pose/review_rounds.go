@@ -21,7 +21,6 @@ import (
 	"regexp"
 	"sort"
 	"strings"
-	"sync"
 	"time"
 )
 
@@ -760,6 +759,10 @@ func (s Store) planReviewThread(plan *DispatchPlan) error {
 		}
 	}
 	session := ""
+	// A previous round that continued another scope's session belongs to the
+	// group's process that ran it: an ordinary round does not resume it (D16;
+	// review round 24).
+	groupHeld, groupErr := s.crossScopeContinuation(*prior)
 	// Evaluated once, so the reason names the path that was held (review
 	// round 1, N6).
 	heldPath := previousRoundCheckoutHeld(*prior)
@@ -780,6 +783,10 @@ func (s Store) planReviewThread(plan *DispatchPlan) error {
 		thread.Reason = FailedContinuationReason(failed)
 	case advancedBy != "":
 		thread.Reason = "the previous round's session was continued since by run " + advancedBy + " of another scope"
+	case groupErr != nil:
+		thread.Reason = "the previous round's session cannot be attributed: " + groupErr.Error()
+	case groupHeld:
+		thread.Reason = "the previous round continued the session of another scope in review group " + prior.Group + ", which only that group's process continues"
 	case heldPath != "":
 		// The continued session would work where the previous round's run
 		// did; that path is held by a leftover or a live run, so the round
@@ -840,13 +847,9 @@ func continuationRound(plan *DispatchPlan, prior ReviewRun, handoff bool) {
 		}
 		plan.thread = &ReviewThread{Round: round, Mode: ReviewThreadNew, From: prior.RunID, Reason: "the run was handed off to agent " + plan.Adapter}
 	}
-	// A resumed group member is sent the group section it was sent first.
-	if !handoff {
-		if section := reviewGroupSection(prior.Group, plan.thread, prior.Round); section != "" {
-			plan.groupSection = section
-			plan.Brief.Text += section
-		}
-	}
+	// A run that continued another scope's session is never resumed outside
+	// its group's process (D16), so a resume sends no group section (review
+	// round 24).
 }
 
 // ReviewRoundMetric is the convergence of one scope's rounds (R7, R10).
@@ -1075,6 +1078,7 @@ func (s Store) planGroupThread(plan *DispatchPlan) error {
 	}
 	session := ""
 	heldPath := previousRoundCheckoutHeld(prior)
+	transcriptWhy := ""
 	switch {
 	case policy.Routing.RoundsMode() == ReviewRoundsColdSession:
 		thread.Reason += ": routing.rounds is cold-session"
@@ -1094,10 +1098,10 @@ func (s Store) planGroupThread(plan *DispatchPlan) error {
 		thread.Reason += ": the previous member's session cannot be resumed: it recorded no session or the agent declares no resume"
 	case heldPath != "":
 		thread.Reason += ": the previous member's checkout path " + heldPath + " is still in use or cannot be checked"
-	case transcriptProblem(s, prior) != "":
-		// The predecessor's transcript is verified once before its session is
-		// reused (review rounds 15 and 23).
-		thread.Reason += ": the previous member's transcript does not verify: " + transcriptProblem(s, prior)
+	case func() bool { transcriptWhy = s.checkReviewRunTranscript(prior); return transcriptWhy != "" }():
+		// The predecessor's transcript is verified once per planning decision
+		// before its session is reused (review rounds 15, 23 and 24).
+		thread.Reason += ": the previous member's transcript does not verify: " + transcriptWhy
 	default:
 		value, rerr := s.readReviewSession(prior.SessionDigest)
 		if rerr != nil {
@@ -1141,16 +1145,17 @@ func reviewRunLaunched(run ReviewRun) bool {
 	return true
 }
 
-// transcriptProblem verifies a run's transcript once per run and process, so
-// a planner that tests and then reports it reads it once (review round 23).
-func transcriptProblem(s Store, run ReviewRun) string {
-	key := s.Root + "\x00" + run.RunID
-	if v, ok := transcriptProblems.Load(key); ok {
-		return v.(string)
+// crossScopeContinuation reports whether run continued the session of a run
+// of another scope: only a group's process does that (D16), so the predicate
+// is read from the bound records, in any round and for records written by
+// earlier engines (review round 24).
+func (s Store) crossScopeContinuation(run ReviewRun) (bool, error) {
+	if !run.Thread.continued() || run.Thread.From == "" {
+		return false, nil
 	}
-	why := s.checkReviewRunTranscript(run)
-	transcriptProblems.Store(key, why)
-	return why
+	from, err := s.LoadProvenanceReviewRun(run.Thread.From)
+	if err != nil {
+		return false, err
+	}
+	return from.Scope != run.Scope, nil
 }
-
-var transcriptProblems sync.Map

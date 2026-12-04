@@ -346,4 +346,16 @@ func TestReviewGroupLaterRoundsStayInTheirInvocation(t *testing.T) {
 	if beta.Thread == nil || beta.Thread.Mode != posemodel.ReviewThreadContinued || beta.Thread.From != alpha.RunID || beta.Thread.From == before["spec:beta"].RunID {
 		t.Fatalf("the next member did not continue this invocation's session: %+v", beta.Thread)
 	}
+	// The later-round member's proof replays with the group section it was
+	// sent (review round 24).
+	if code, out := runPose(t, root, "review", "verify", "spec:beta"); !strings.Contains(out, "continued session from "+alpha.RunID) || strings.Contains(out, "differ") {
+		t.Fatalf("the later-round member does not verify: %d %s", code, out)
+	}
+	// An ordinary next round of the last member does not resume the group's
+	// session (review round 24).
+	groupGit(t, root, "commit", "-q", "--allow-empty", "-m", "third round")
+	sealBetaOnHead(t, root)
+	if next := ordinaryRun(t, root, "spec:beta"); next.Thread == nil || next.Thread.Mode != posemodel.ReviewThreadNew || !strings.Contains(next.Thread.Reason, "another scope in review group r2") || strings.Contains(next.Output, "RESUMED-") {
+		t.Fatalf("an ordinary round resumed the group's session: %+v", next.Thread)
+	}
 }

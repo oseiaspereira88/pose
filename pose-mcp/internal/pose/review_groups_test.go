@@ -105,8 +105,10 @@ func TestReviewGroupHandoffAndSection(t *testing.T) {
 	}
 	resumed := DispatchPlan{Adapter: "sol", Brief: ReviewBrief{Text: "brief"}}
 	continuationRound(&resumed, prior, false)
-	if !resumed.thread.continued() || !strings.HasSuffix(resumed.Brief.Text, reviewGroupSection("g1", prior.Thread, 1)) {
-		t.Fatalf("a resumed member lost its group section: %q", resumed.Brief.Text)
+	// A cross-scope continuation is refused before a resume reaches the
+	// agent (D16), so the resume plan adds no group section (review round 24).
+	if !resumed.thread.continued() || resumed.groupSection != "" || resumed.Brief.Text != "brief" {
+		t.Fatalf("a resume plan added a group section: %q", resumed.Brief.Text)
 	}
 	if reviewGroupSection("g1", &ReviewThread{Mode: ReviewThreadNew}, 1) != "" || reviewGroupSection("", prior.Thread, 1) != "" || reviewGroupSection("g1", prior.Thread, 2) == "" {
 		t.Fatal("the section follows a group continuation in any round, and nothing else")

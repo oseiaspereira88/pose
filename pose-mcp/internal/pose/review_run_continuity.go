@@ -417,7 +417,7 @@ func (s Store) PlanReviewResumeContext(ctx context.Context, id string) (Dispatch
 	// (D16): a member's first round that continued it is not resumed from
 	// another process; it is reviewed again in a session of its own (review
 	// round 13, resume-enters-group-session).
-	if prior.Group != "" && prior.Round < 2 && prior.Thread.continued() {
+	if cross, cerr := s.crossScopeContinuation(*prior); cerr != nil || cross {
 		return DispatchPlan{}, fmt.Errorf("pose: run %s continued the session of review group %s, which only the process running the group continues; review the scope again in a session of its own: pose delegate review %s --group %s --reason \"the group run was interrupted\"", prior.RunID, prior.Group, prior.Scope, prior.Group)
 	}
 	if e = s.checkDispatchOrigin(plan); e != nil {
