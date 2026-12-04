@@ -511,6 +511,11 @@ func delegateReviewGroup(root, purpose string, args []string, f delegateFlags, s
 			out = &captured
 		}
 		c := delegatePurposeOne(ctx, root, purpose, args, one, member, prior, note, &last, out, stderr)
+		// A signal that cancelled the member before it produced a run is the
+		// group's interruption (review round 23).
+		if last.RunID == "" && ctx.Err() != nil && c != 0 {
+			c = 130
+		}
 		if c != 0 && code == 0 {
 			code = c
 		}

@@ -21,6 +21,7 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -706,18 +707,20 @@ func (s Store) planReviewThread(plan *DispatchPlan) error {
 		return err
 	}
 	plan.round = round.Number
-	if round.Number < 2 || round.Prior == nil {
-		if plan.group != nil && (plan.group.Prior != nil || plan.group.Note != "") {
+	// Within a group invocation, every member in every round continues only
+	// the session of the member this process ran before it; a member run on
+	// its own opens its own session in every round (D16; review rounds 22 and
+	// 23).
+	if plan.group != nil {
+		if plan.group.Prior != nil || plan.group.Note != "" {
 			return s.planGroupThread(plan)
+		}
+		if round.Number >= 2 && round.Prior != nil {
+			plan.thread = &ReviewThread{Round: round.Number, Mode: ReviewThreadNew, From: round.Prior.RunID, Reason: "review group " + plan.group.Group + ": a member run on its own opens its own session"}
 		}
 		return nil
 	}
-	// A group member run on its own opens its own session in every round:
-	// only the process running a group continues sessions, and a session of a
-	// scope that took part in a group may have been advanced by it (D16;
-	// review round 22).
-	if plan.group != nil && plan.group.Prior == nil && plan.group.Note == "" {
-		plan.thread = &ReviewThread{Round: round.Number, Mode: ReviewThreadNew, From: round.Prior.RunID, Reason: "review group " + plan.group.Group + ": a member run on its own opens its own session"}
+	if round.Number < 2 || round.Prior == nil {
 		return nil
 	}
 	policy, _, _, err := s.LoadDelegationPolicy()
@@ -1091,10 +1094,10 @@ func (s Store) planGroupThread(plan *DispatchPlan) error {
 		thread.Reason += ": the previous member's session cannot be resumed: it recorded no session or the agent declares no resume"
 	case heldPath != "":
 		thread.Reason += ": the previous member's checkout path " + heldPath + " is still in use or cannot be checked"
-	case s.checkReviewRunTranscript(prior) != "":
-		// The predecessor's transcript is verified before its session is
-		// reused (review round 15, group-r14-transcript-integrity).
-		thread.Reason += ": the previous member's transcript does not verify: " + s.checkReviewRunTranscript(prior)
+	case transcriptProblem(s, prior) != "":
+		// The predecessor's transcript is verified once before its session is
+		// reused (review rounds 15 and 23).
+		thread.Reason += ": the previous member's transcript does not verify: " + transcriptProblem(s, prior)
 	default:
 		value, rerr := s.readReviewSession(prior.SessionDigest)
 		if rerr != nil {
@@ -1116,7 +1119,10 @@ func (s Store) planGroupThread(plan *DispatchPlan) error {
 // run's recorded group, thread and round only, so a verifier renders the same
 // bytes (review round 1, group-note-authority).
 func reviewGroupSection(group string, thread *ReviewThread, round int) string {
-	if group == "" || !thread.continued() || round >= 2 {
+	// A grouped run that continues a session continues the member before it
+	// in its group's process, in any round (D16).
+	_ = round
+	if group == "" || !thread.continued() {
 		return ""
 	}
 	return fmt.Sprintf("\n## Review group\n\nThis run continues, in review group %s, the session of run %s, which reviewed another bundle. This bundle has its own scope, and its checkout, at the same path, may be at another commit: read again from the current checkout anything you cite. Judge this bundle only on its own subject, evidence and requirements: nothing concluded for the earlier scope counts as evidence here, and a finding that applies to both is reported here again with this bundle's evidence.\n", group, thread.From)
@@ -1134,3 +1140,17 @@ func reviewRunLaunched(run ReviewRun) bool {
 	// a new session instead of retrying a refused one (accepted limit L3).
 	return true
 }
+
+// transcriptProblem verifies a run's transcript once per run and process, so
+// a planner that tests and then reports it reads it once (review round 23).
+func transcriptProblem(s Store, run ReviewRun) string {
+	key := s.Root + "\x00" + run.RunID
+	if v, ok := transcriptProblems.Load(key); ok {
+		return v.(string)
+	}
+	why := s.checkReviewRunTranscript(run)
+	transcriptProblems.Store(key, why)
+	return why
+}
+
+var transcriptProblems sync.Map

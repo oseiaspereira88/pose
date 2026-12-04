@@ -325,3 +325,25 @@ func TestReviewGroupProcessContract(t *testing.T) {
 		t.Fatalf("a cancelled escalation published %q: %v", id, err)
 	}
 }
+
+// Review round 23: in a new group invocation whose members are in a later
+// round, the first opens its own session and the next continues that one,
+// never a session of an earlier invocation.
+func TestReviewGroupLaterRoundsStayInTheirInvocation(t *testing.T) {
+	root := groupInstance(t)
+	writeDelegation(t, root, delegationPolicy(roundsAgent("rounder", "other", false)))
+	before, _ := runGroup(t, root, "rounder", "r1", "spec:alpha", "spec:beta")
+	groupGit(t, root, "commit", "-q", "--allow-empty", "-m", "next round")
+	sealBetaOnHead(t, root)
+	after, code := runGroup(t, root, "rounder", "r2", "spec:alpha", "spec:beta")
+	alpha, beta := after["spec:alpha"], after["spec:beta"]
+	if code != 0 || alpha.Round != 2 || beta.Round != 2 {
+		t.Fatalf("second invocation: %d %+v %+v", code, alpha, beta)
+	}
+	if alpha.Thread == nil || alpha.Thread.Mode != posemodel.ReviewThreadNew || strings.Contains(alpha.Output, "RESUMED-") {
+		t.Fatalf("the first member resumed an earlier invocation's session: %+v", alpha.Thread)
+	}
+	if beta.Thread == nil || beta.Thread.Mode != posemodel.ReviewThreadContinued || beta.Thread.From != alpha.RunID || beta.Thread.From == before["spec:beta"].RunID {
+		t.Fatalf("the next member did not continue this invocation's session: %+v", beta.Thread)
+	}
+}

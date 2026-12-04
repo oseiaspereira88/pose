@@ -108,8 +108,8 @@ func TestReviewGroupHandoffAndSection(t *testing.T) {
 	if !resumed.thread.continued() || !strings.HasSuffix(resumed.Brief.Text, reviewGroupSection("g1", prior.Thread, 1)) {
 		t.Fatalf("a resumed member lost its group section: %q", resumed.Brief.Text)
 	}
-	if reviewGroupSection("g1", &ReviewThread{Mode: ReviewThreadNew}, 1) != "" || reviewGroupSection("g1", prior.Thread, 2) != "" || reviewGroupSection("", prior.Thread, 1) != "" {
-		t.Fatal("a section was written for a cold start, a later round or no group")
+	if reviewGroupSection("g1", &ReviewThread{Mode: ReviewThreadNew}, 1) != "" || reviewGroupSection("", prior.Thread, 1) != "" || reviewGroupSection("g1", prior.Thread, 2) == "" {
+		t.Fatal("the section follows a group continuation in any round, and nothing else")
 	}
 }
 

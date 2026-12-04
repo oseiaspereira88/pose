@@ -127,6 +127,8 @@ Uma revisão única que aprove vários escopos; agrupamento automático sem um c
 
 - D26 (rodada 22 de revisão): um membro rodado sozinho com `--group` abre a própria sessão também da segunda rodada em diante, porque a sessão de um escopo que passou por um grupo pode ter sido avançada pelo processo do grupo; o encadeamento comum das rodadas continua para revisões sem `--group`. Uma interrupção durante a espera de cota sai com o código e o diagnóstico das demais interrupções antes do despacho.
 
+- D27 (rodada 23 de revisão): dentro de uma invocação de grupo, todo membro, em qualquer rodada, continua só a sessão do membro que o mesmo processo rodou antes dele, e o primeiro membro abre a própria sessão; a seção de grupo do brief acompanha toda continuação de grupo, em qualquer rodada; o transcript do antecessor é verificado uma vez; um membro sem run depois de um sinal sai como interrupção; a sinopse da ajuda separa a forma de grupo das opções que ela recusa.
+
 ## 4. Tasks
 
 - [x] Completar a spec e iniciar
@@ -146,6 +148,7 @@ Teste de ponta a ponta com o agente falso de rodadas (sessão e resume), teste d
 - R5 [withdrawn: movido para a R5 de pose-batch-review-checks-out-the-batch-head]
 
 ### Execution log
+- 2026-12-03 (rodada 23, contada pelo motor como 22): 1 bloqueio novo e 12 follow-ups (5 deles os limites declarados); o bloqueio e os follow-ups baratos tratados em D27.
 - 2026-12-03 (rodada 22, contada pelo motor como 21): 1 bloqueio novo e 1 follow-up, tratados em D26.
 - 2026-12-03 (rodada 21, contada pelo motor como 20): 8 achados anteriores corrigidos; 1 bloqueio novo, tratado em D25.
 - 2026-12-03 (rodada 20, contada pelo motor como 19): 2 bloqueios novos, tratados em D24.
@@ -175,7 +178,7 @@ Teste de ponta a ponta com o agente falso de rodadas (sessão e resume), teste d
 ## 7. Final Report
 
 ### Delivered scope
-`pose review groups` propõe grupos de specs correlatas; `pose delegate review --group` grava o grupo no run e continua a sessão do último run concluído do grupo na primeira rodada de cada membro, sob as condições de uma rodada continuada.
+`pose review groups` propõe grupos de specs correlatas, com um comando por grupo; `pose delegate review --group <nome> <escopo>...` revisa os membros em ordem num único processo, que é o único a passar a sessão de um membro ao seguinte, em qualquer rodada; um membro rodado sozinho com `--group` registra o grupo e abre a própria sessão; o brief de um membro que continua a sessão traz a seção de grupo escrita pelo motor; e as bordas (interrupção, retomada, liberação de run parado, escalonamento cancelado) não continuam nem gravam o que não aconteceu.
 
 ### Validation
 Teste de ponta a ponta com o agente falso de rodadas, testes de unidade das condições de continuação e da proposta de grupos.
@@ -183,4 +186,4 @@ Teste de ponta a ponta com o agente falso de rodadas, testes de unidade das cond
 ### Follow-ups
 - [open] If a correlated spec becomes ready after its group was reviewed, let `pose delegate review --group <name> spec:x` continue the group's last session only when that run has ended and no process of the group is running (sequential, single owner in time; D16). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [done] `TestOneReleaseRunsAtATime` (internal/pose/delegation_release_test.go) fails intermittently under the validation matrix's load ("an ended holder's lock still blocks the release") and passes 20 times in isolation; find the timing assumption (2026-12-03). (owner:@pose-maintainers crit:medium review:2026-12-31)
-- [open] Document `pose review groups`, `pose delegate review --group`, the session claim and the fresh-session fallbacks in POSE.md and the scaffold manuals, in both locales (review round 7). (owner:@pose-maintainers crit:low review:2026-12-31)
+- [open] Document `pose review groups`, `pose delegate review --group <name> <scope>...`, the single-process session ownership (D16) and the fresh-session cases in POSE.md and the shipped manuals, in both locales (review rounds 7 and 23). (owner:@pose-maintainers crit:low review:2026-12-31)
