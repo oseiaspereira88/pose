@@ -42,6 +42,7 @@ O que não está nos requisitos abaixo.
 ## 3. Technical Plan
 
 ### Artifacts
+- created: pose-mcp/internal/cli/check_cpu_profile_test.go
 - modified: pose-mcp/internal/cli/check.go
 - created: pose-mcp/internal/cli/check_timings_test.go
 - modified: pose-mcp/internal/cli/help_catalog.go

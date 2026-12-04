@@ -150,7 +150,7 @@ var commandHelpCatalog = map[string]CommandHelp{
 		Flags: []FlagHelp{
 			{"--json", "Print one JSON document with the verdict, findings and counts instead of the human report", "Imprime um documento JSON com veredito, findings e contagens no lugar do relatório humano"},
 			{"--json-out <path>", "Also write the JSON document to a project-relative file, keeping the human report", "Também grava o documento JSON num arquivo relativo ao projeto, mantendo o relatório humano"},
-			{"--quiet", "Print the verdict alone", "Imprime apenas o veredito"},
+			{"--quiet", "Print the verdict alone; not with --timings", "Imprime apenas o veredito; não com --timings"},
 			{"--timings", "Print each phase's wall time as a hint on stderr", "Imprime o tempo de cada fase como dica no stderr"},
 			{"--cpu-profile <path>", "Write a CPU profile of the run to path, for go tool pprof", "Grava um perfil de CPU da execução em path, para o go tool pprof"},
 			{"--no-reuse", "Verify every closeout verdict instead of reusing one whose reads all return what they returned", "Verifica todo veredito de fechamento em vez de reaproveitar um cujas leituras devolvem o mesmo de antes"},

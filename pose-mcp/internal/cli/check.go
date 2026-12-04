@@ -92,7 +92,7 @@ func cmdCheck(root string, args []string, stdout, stderr io.Writer) int {
 	return cmdCheckWithLocale(root, args, stdout, stderr, cliLocaleValue())
 }
 
-func cmdCheckWithLocaleIn(files pose.Files, root string, args []string, stdout, stderr io.Writer, locale cliLocale) int {
+func cmdCheckWithLocaleIn(files pose.Files, root string, args []string, stdout, stderr io.Writer, locale cliLocale) (code int) {
 	mode := "strict"
 	usage := cliText(locale, "Usage: pose check [--strict|--tolerant] [--json] [--json-out <path>] [--quiet] [--timings] [--cpu-profile <path>] [--no-reuse] [--color auto|always|never]",
 		"Uso: pose check [--strict|--tolerant] [--json] [--json-out <path>] [--quiet] [--timings] [--cpu-profile <path>] [--no-reuse] [--color auto|always|never]")
@@ -116,7 +116,7 @@ func cmdCheckWithLocaleIn(files pose.Files, root string, args []string, stdout, 
 			// A CPU profile of the run, read with go tool pprof, so a phase's
 			// cost is measured reproducibly (spec
 			// pose-check-strict-remaining-cost-measured R2).
-			if i+1 >= len(args) || strings.HasPrefix(args[i+1], "--") {
+			if i+1 >= len(args) || strings.HasPrefix(args[i+1], "--") || strings.TrimSpace(args[i+1]) == "" {
 				render(stdout, stderr).Failure(cliText(locale, "--cpu-profile requires a path", "--cpu-profile exige um caminho"))
 				return 2
 			}
@@ -150,20 +150,51 @@ func cmdCheckWithLocaleIn(files pose.Files, root string, args []string, stdout, 
 			return 2
 		}
 	}
+	if quiet && timings {
+		// --quiet prints the verdict alone, so it cannot carry timings
+		// (batch review, quiet-suppresses-timings).
+		render(stdout, stderr).Failure(cliText(locale, "--timings prints phase lines, which --quiet suppresses; use one of them", "--timings imprime linhas de fase, que --quiet suprime; use apenas um"))
+		return 2
+	}
 	if cpuProfile != "" {
-		file, err := os.Create(cpuProfile)
+		// The profile is a new regular file: an existing file, link or FIFO
+		// is refused rather than truncated or blocked on, the JSON output is
+		// never its destination, and a write failure fails the command
+		// (batch review, profile-truncates-existing-output,
+		// profile-special-file-blocks, profile-write-errors).
+		if jsonOut != "" {
+			profileAbs, _ := filepath.Abs(cpuProfile)
+			jsonAbs, _ := filepath.Abs(filepath.Join(root, filepath.FromSlash(jsonOut)))
+			if profileAbs == jsonAbs {
+				render(stdout, stderr).Failure(cliText(locale, "--cpu-profile and --json-out name the same file", "--cpu-profile e --json-out apontam para o mesmo arquivo"))
+				return 2
+			}
+		}
+		file, err := os.OpenFile(cpuProfile, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
 		if err != nil {
-			render(stdout, stderr).Failure(fmt.Sprintf("pose check: --cpu-profile: %v", err))
+			render(stdout, stderr).Failure(fmt.Sprintf("pose check: --cpu-profile %s: %v (the profile is written to a new file)", cpuProfile, err))
 			return 2
 		}
-		if err := pprof.StartCPUProfile(file); err != nil {
+		sink := &profileSink{w: file}
+		if err := pprof.StartCPUProfile(sink); err != nil {
 			file.Close()
-			render(stdout, stderr).Failure(fmt.Sprintf("pose check: --cpu-profile: %v", err))
+			os.Remove(cpuProfile)
+			render(stdout, stderr).Failure(fmt.Sprintf("pose check: --cpu-profile %s: %v", cpuProfile, err))
 			return 2
 		}
 		defer func() {
 			pprof.StopCPUProfile()
-			file.Close()
+			closeErr := file.Close()
+			if sink.err == nil {
+				sink.err = closeErr
+			}
+			if sink.err != nil {
+				os.Remove(cpuProfile)
+				render(stdout, stderr).Failure(fmt.Sprintf("pose check: --cpu-profile %s: the profile was not written: %v", cpuProfile, sink.err))
+				if code == 0 {
+					code = 1
+				}
+			}
 		}()
 	}
 	out := renderWithColor(stdout, stderr, colorMode)
@@ -1548,4 +1579,22 @@ func (checker *nativeChecker) checkSettings() {
 		pt += "; o fechamento em lote venceu"
 	}
 	checker.issue(cliout.StateWarning, checker.message(en, pt))
+}
+
+// profileSink keeps the first error of the CPU profile's writes, which pprof
+// does not report.
+type profileSink struct {
+	w   io.Writer
+	err error
+}
+
+func (s *profileSink) Write(p []byte) (int, error) {
+	if s.err != nil {
+		return 0, s.err
+	}
+	n, err := s.w.Write(p)
+	if err != nil {
+		s.err = err
+	}
+	return n, err
 }
