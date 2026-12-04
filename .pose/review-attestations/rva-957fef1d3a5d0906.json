@@ -1,0 +1,259 @@
+{
+  "run": {
+    "run_id": "rrn-61b3a40814a478ce",
+    "proof_id": "rrp-3b165450428af49150f78920c92bedce4ced3bd6b84e637f581b23643176d5f2"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-957fef1d3a5d0906",
+  "bundle_id": "rvb-8fe194816bbf23af",
+  "bundle_digest": "sha256:8fe194816bbf23afc93f1db861d693ef78788bedff52a1f7e5b4cf2f57a84005",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "The fake-agent tests verify ordered, process-local reuse and cold fallback. Shared TMPDIR, global ledger integrity, ambiguous launch classification, rollback and the ordinary-round race have explicit limits L1–L4 and L8. Hosted provider behavior was not independently exercised."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "N20-escalation-lock-wait",
+      "rationale": "Focused race tests passed for grouping and marker handling. The escalation lock can still delay cancellation."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-provenance-integration",
+      "rationale": "Reviewed additive group JSON and the matching replay logic for the wire brief."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N20-derived-project-dependencies",
+      "rationale": "Identity errors can disappear into a successful JSON proposal."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-continuity-integration",
+      "rationale": "Checked the CLI-to-domain-to-provider path and the new release link. The integration assessment's three HTTP consumer gaps are outside the reviewed changes."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "N20-transcript-diagnostic",
+      "rationale": "A second read can obscure the original transcript failure."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/legacy-contract-cutoffs-integration",
+      "rationale": "The CLI adds review groups and the optional group flag. Grouped run verification replays the extra section, and legacy grouped identities retain a reader path. L4 governs engine rollback."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N20-derived-project-dependencies",
+      "rationale": "The grouping proposal silently omits local edges for supported identity sources."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-1e9cf171336b6748",
+      "rationale": "D1 reuses provider resume and recreates the checkout at the prior path, so common reading can carry forward across sealed commits. D4 regenerates the warning from recorded metadata while each bundle retains separate evidence. D16 carries the immediate predecessor in one process and removes cross-process group session assignment. The sealed design assessment reported no structural facts to map."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "N20-operator-reference",
+      "rationale": "The manuals and the CLI synopsis leave material invocation details unclear."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N20-operator-reference",
+      "rationale": "The synopsis can lead operators to combine switches the command refuses."
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N20-derived-project-dependencies",
+      "rationale": "R3 and R4 have focused CLI and domain coverage, but R1/D24 still fails for derived or bound project identity. R2 and R5 belong to the batch-head spec."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-1e9cf171336b6748",
+      "rationale": "Compared all 19 sealed files with the spec artifacts and R1/R3/R4. Dispatch, grouping, review-provenance replay and release support serve those requirements. module_discovery.go has only formatting changes. Batch-head checkout and spend measurement are outside this delivery."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-adapter-containment-integration",
+      "rationale": "Reviewed group and scope input validation, exclusive checkout paths, the predecessor transcript check and per-bundle proof reconstruction. Group metadata does not grant cross-bundle evidence authority. L1 and L3 preserve conservative failure paths."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-1e9cf171336b6748",
+      "rationale": "A command that only proposes groups would cover R1 while leaving session reuse unimplemented. D16's sequential loop and in-memory predecessor reuse the existing dispatcher and avoid a cross-process session registry. A requirement to add members across invocations would invalidate the process-local choice."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-groups-share-a-session --strict",
+      "rationale": "The required command exited 0. Its auto-selected range differed from the bundle. The explicit raw range check exited 1 after expanding to 394 paths. The sealed scope is independently bound by the design assessment and Git inspection of the 19 implementation paths."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-1e9cf171336b6748",
+      "rationale": "The assessment matched the sealed design digest and covered all 19 files with no structural deltas."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "The command identified the Go component and its debt count."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/common-domain-and-cli-mcp-handoff-integration",
+      "rationale": "The no-persist run evaluated 70 contracts. Its three unobserved HTTP consumer paths are outside the group entry points."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "The command completed and reported incomplete coverage of two unrelated spec files. The changed source was inspected directly."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "The recorded review is its precondition."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "The recorded review is its precondition."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected the review workflow and Go, security and documentation rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/delivery-reachability",
+      "rationale": "The required command found one target, 244 validation results and zero surface findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Answered from sealed module validation evidence."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Answered from sealed module validation evidence."
+    }
+  ],
+  "evidence_refs": [
+    "N20-derived-project-dependencies",
+    "N20-escalation-lock-wait",
+    "N20-operator-reference",
+    "N20-transcript-diagnostic",
+    "delegated-run:rrn-61b3a40814a478ce",
+    "integration:pose-mcp/go/delegated-adapter-containment-integration",
+    "integration:pose-mcp/go/delegated-run-continuity-integration",
+    "integration:pose-mcp/go/delegated-run-provenance-integration",
+    "integration:pose-mcp/go/legacy-contract-cutoffs-integration",
+    "structure:design-1e9cf171336b6748",
+    "unit:pose-mcp/go/test"
+  ],
+  "findings": [
+    {
+      "id": "N20-derived-project-dependencies",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_groups.go:69",
+      "action": "The CLI reads only the declared project file and discards its error. A supported repository whose identity is derived or supplied by a root binding silently loses local qualified dependency edges under R1/D24. A malformed or conflicting project identity can also produce apparently successful results. Use the shared repository identity resolver and report its errors in the result envelope.",
+      "disposition": "open"
+    },
+    {
+      "id": "N20-escalation-lock-wait",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/delegated_review_escalation.go:70",
+      "action": "The escalation lock wait ignores the group context. Cancellation prevents journal creation, but the interrupted group can still wait for the lock deadline and prepare requests before reporting interruption. Make the wait context-aware and cover cancellation under contention.",
+      "disposition": "open"
+    },
+    {
+      "id": "N20-journal-cancellation-coverage",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_groups_test.go:242",
+      "action": "The cancellation test starts with an already cancelled context. Add coverage that cancels during the guarded preparation or final journal lookup and verifies that no request journal was created.",
+      "disposition": "open"
+    },
+    {
+      "id": "N20-operator-reference",
+      "severity": "low",
+      "evidence": "file:POSE.md:252",
+      "action": "The root and scaffold manuals omit group commands, session ownership and fresh-session fallbacks. The CLI synopsis at help_catalog.go:359 shows multi-member review with --detach and --dry-run, which the parser rejects. Publish the single- and multi-member forms with their valid options.",
+      "disposition": "open"
+    },
+    {
+      "id": "N20-delivery-report",
+      "severity": "low",
+      "evidence": "file:.pose/specs/2026-12-02-pose-review-groups-share-a-session.md:172",
+      "action": "The delivered-scope summary describes selecting the last completed group run, and line 180 refers to a retired session claim. Describe the immediate in-process predecessor and the current fresh-session fallbacks.",
+      "disposition": "open"
+    },
+    {
+      "id": "N20-transcript-diagnostic",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_rounds.go:1089",
+      "action": "An invalid predecessor transcript is verified twice. This can hash up to 256 MiB twice, and a repair between checks can remove or change the reason. Reuse the first verification result.",
+      "disposition": "open"
+    },
+    {
+      "id": "N20-fallback-release-coverage",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_groups_test.go:242",
+      "action": "The marker-clear and release tests exercise separate fixtures. Cover real checkout contention, fallback, forced stop and release together and assert that the abandoned run carries no continued link.",
+      "disposition": "open"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:8fe194816bbf23afc93f1db861d693ef78788bedff52a1f7e5b4cf2f57a84005",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-61b3a40814a478ce",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-04T01:30:13Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-8fe194816bbf23af",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "UxU78m6gUvKii9Xa+Eiu4kVdDgIPqcDuptLf8BC/MxaFIzwYMin3KBactfSjqYF5enmufWlnhl5QaH4mr4NuBQ=="
+  },
+  "attested_at": "2026-12-04T01:30:13Z",
+  "path": ".pose/review-attestations/rva-957fef1d3a5d0906.json"
+}
