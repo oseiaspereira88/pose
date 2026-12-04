@@ -41,6 +41,9 @@ type nativeChecker struct {
 	warnings int
 	// noReuse forces every closeout verdict to be verified (--no-reuse).
 	noReuse bool
+	// timings, with --timings, receives diagnostics such as why the closeout
+	// verdict cache reused nothing.
+	timings func(string)
 }
 
 func (checker *nativeChecker) fsys() pose.Files { return pose.FilesOrNative(checker.files) }
@@ -206,6 +209,9 @@ func cmdCheckWithLocaleIn(files pose.Files, root string, args []string, stdout, 
 		out.RecordTee("check")
 	}
 	checker := &nativeChecker{root: root, files: files, mode: mode, locale: locale, stdout: stdout, out: out, noReuse: noReuse}
+	if timings {
+		checker.timings = func(line string) { out.Hint(line) }
+	}
 	if noReuse {
 		defer patchDigestReuseDisabled.Hold()()
 	}
@@ -456,42 +462,73 @@ func (checker *nativeChecker) checkReviewCloseout() {
 		// Only reads inside the project are replayed (batch review
 		// replay-authority).
 		replayer := pose.NewReadClosureReplayer(checker.root)
+		defer replayer.Close()
 		if !checker.noReuse && pose.IsNativeFiles(checker.files) {
 			cache = loadCloseoutVerdictCache(checker.root, closeoutVerdictContext(checker.root))
+			if cache.miss != "" && checker.timings != nil {
+				checker.timings("closeout verdict cache: nothing reused: " + cache.miss)
+			}
+		}
+		hits := make([]bool, len(refs))
+		verify := func(i int) {
+			ref := refs[i]
+			var state pose.CloseoutState
+			err := store.WithReviewScopeOperationView(func(scoped pose.Store) error {
+				var err error
+				state, err = scoped.GetCloseoutState(ref)
+				if cache != nil {
+					if closure, ok := scoped.ReadClosure(); ok && err == nil && state.Terminal {
+						cache.record(ref, closure)
+					} else {
+						cache.forget(ref)
+					}
+				}
+				return err
+			})
+			if cache != nil && (err != nil || !state.Terminal) {
+				cache.forget(ref)
+			}
+			if err != nil {
+				results[i] = []string{"review closeout: " + ref + ": " + err.Error()}
+			} else if !state.Terminal {
+				results[i] = []string{"review closeout: " + ref + ": " + state.NextAction}
+			}
 		}
 		// Bound live scope closures even when the worker override or host CPU count
 		// is large. Retain only evaluated findings after each scope's final audit.
 		slots := min(16, len(refs))
 		checker.failOrWarnPerItem(slots, func(slot int) []string {
 			for i := slot; i < len(refs); i += slots {
-				ref := refs[i]
-				if cache != nil && cache.holds(ref, replayer) {
+				if cache != nil && cache.holds(refs[i], replayer) {
+					hits[i] = true
 					continue
 				}
-				var state pose.CloseoutState
-				err := store.WithReviewScopeOperationView(func(scoped pose.Store) error {
-					var err error
-					state, err = scoped.GetCloseoutState(ref)
-					if cache != nil {
-						if closure, ok := scoped.ReadClosure(); ok && err == nil && state.Terminal {
-							cache.record(ref, closure)
-						} else {
-							cache.forget(ref)
-						}
-					}
-					return err
-				})
-				if cache != nil && (err != nil || !state.Terminal) {
-					cache.forget(ref)
-				}
-				if err != nil {
-					results[i] = []string{"review closeout: " + ref + ": " + err.Error()}
-				} else if !state.Terminal {
-					results[i] = []string{"review closeout: " + ref + ": " + state.NextAction}
-				}
+				verify(i)
 			}
 			return nil
 		})
+		// A reused verdict is confirmed once more at the end, as the
+		// coordinator's audit confirms what it read: a read that changed
+		// while the gate ran is verified in full (batch review round 3,
+		// reuse-outside-audit).
+		if cache != nil {
+			confirm := pose.NewReadClosureReplayer(checker.root)
+			defer confirm.Close()
+			reused := 0
+			for i, hit := range hits {
+				if !hit {
+					continue
+				}
+				if cache.holds(refs[i], confirm) {
+					reused++
+					continue
+				}
+				verify(i)
+			}
+			if checker.timings != nil {
+				checker.timings(fmt.Sprintf("closeout verdict cache: %d of %d scope(s) reused", reused, len(refs)))
+			}
+		}
 		for _, messages := range results {
 			findings = append(findings, messages...)
 		}

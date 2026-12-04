@@ -13,6 +13,7 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"syscall"
 	"time"
 )
 
@@ -109,10 +110,7 @@ func readClosureKey(item ReadClosureItem) string {
 
 func readClosureFileDigest(raw []byte, err error) string {
 	if err != nil {
-		if errors.Is(err, fs.ErrNotExist) {
-			return "missing"
-		}
-		return "error"
+		return readClosureErrDigest(err)
 	}
 	sum := sha256.Sum256(raw)
 	return hex.EncodeToString(sum[:])
@@ -134,20 +132,28 @@ func readClosureGitDigest(stdout, stderr []byte, err error) string {
 // entry exists, its type, and a regular file's size.
 func readClosureInfoDigest(info fs.FileInfo, err error) string {
 	if err != nil {
-		if errors.Is(err, fs.ErrNotExist) {
-			return "missing"
-		}
-		return "error"
+		return readClosureErrDigest(err)
 	}
 	if info == nil {
 		return "none"
 	}
-	// Type, permissions, size and modification time, as the audit compares
-	// them (batch review lossy-observations).
-	if info.Mode().IsRegular() {
-		return fmt.Sprintf("%v:%o:%d:%d", info.Mode().Type(), info.Mode().Perm(), info.Size(), info.ModTime().UnixNano())
+	// Type, permissions, size, modification time and object identity for
+	// every kind of entry, as the audit compares them (batch review round 3,
+	// lossy-stat-observations).
+	return fmt.Sprintf("%v:%o:%d:%d:%s", info.Mode().Type(), info.Mode().Perm(), info.Size(), info.ModTime().UnixNano(), fileIdentity(info))
+}
+
+// readClosureErrDigest names an error by what it is, not by the path
+// spelling that produced it: absence, or the system error number.
+func readClosureErrDigest(err error) string {
+	if errors.Is(err, fs.ErrNotExist) {
+		return "missing"
 	}
-	return fmt.Sprintf("%v:%o", info.Mode().Type(), info.Mode().Perm())
+	var errno syscall.Errno
+	if errors.As(err, &errno) {
+		return "error:" + errno.Error()
+	}
+	return "error"
 }
 
 func readClosureObservation(o *governanceReadObservation) (ReadClosureItem, bool) {
@@ -184,6 +190,7 @@ func readClosureObservation(o *governanceReadObservation) (ReadClosureItem, bool
 type ReadClosureReplayer struct {
 	mu      sync.Mutex
 	roots   []string
+	opened  map[string]*os.Root
 	answers map[string]*readClosureAnswer
 	budget  int64
 }
@@ -213,7 +220,46 @@ func NewReadClosureReplayer(roots ...string) *ReadClosureReplayer {
 			clean = append(clean, filepath.Clean(abs))
 		}
 	}
-	return &ReadClosureReplayer{answers: map[string]*readClosureAnswer{}, roots: clean, budget: readClosureReplayBudget}
+	return &ReadClosureReplayer{answers: map[string]*readClosureAnswer{}, roots: clean, opened: map[string]*os.Root{}, budget: readClosureReplayBudget}
+}
+
+// Close releases the roots the replayer opened.
+func (r *ReadClosureReplayer) Close() {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	for _, root := range r.opened {
+		root.Close()
+	}
+	r.opened = map[string]*os.Root{}
+}
+
+// confined returns the opened authorized root holding p and p relative to
+// it: every replayed file operation goes through it, so a link cannot lead
+// a read out of the project (batch review round 3, replay-follows-links).
+func (r *ReadClosureReplayer) confined(p string) (*os.Root, string, bool) {
+	p = filepath.Clean(p)
+	for _, base := range r.roots {
+		if p != base && !strings.HasPrefix(p, base+string(filepath.Separator)) {
+			continue
+		}
+		rel, err := filepath.Rel(base, p)
+		if err != nil {
+			return nil, "", false
+		}
+		r.mu.Lock()
+		root, ok := r.opened[base]
+		if !ok {
+			opened, err := os.OpenRoot(base)
+			if err != nil {
+				r.mu.Unlock()
+				return nil, "", false
+			}
+			r.opened[base], root = opened, opened
+		}
+		r.mu.Unlock()
+		return root, rel, true
+	}
+	return nil, "", false
 }
 
 // Holds reports whether every read of closure returns now what it returned
@@ -253,7 +299,12 @@ var readClosureGitCommands = map[string]bool{"show": true, "log": true, "rev-par
 
 // readClosureGitConfigPrefixes are the configuration a replayed command may
 // set for itself: rendering only.
-var readClosureGitConfigPrefixes = []string{"diff.", "log.", "color.", "advice.", "core.quotepath", "core.autocrlf", "core.safecrlf"}
+var readClosureGitConfigKeys = map[string]bool{"diff.relative": true, "diff.ignoresubmodules": true, "diff.noprefix": true, "diff.mnemonicprefix": true, "diff.renames": true, "diff.algorithm": true, "log.showroot": true, "log.showsignature": false, "color.ui": true, "core.quotepath": true, "core.autocrlf": true, "core.safecrlf": true, "core.trustctime": true, "advice.graftfiledeprecated": true}
+
+// readClosureGitRefusedOptions run programs, write files or reach other
+// repositories; a replay never passes them (batch review round 3,
+// replay-git-authority).
+var readClosureGitRefusedOptions = []string{"--output", "--exec", "--upload", "--receive", "--ext-diff", "--textconv", "--show-signature", "--open-files-in-pager", "--paginate", "--git-dir", "--work-tree", "--namespace", "--config-env", "--super-prefix", "--filters", "--ext-grep", "--recurse-submodules", "--remote", "--template"}
 
 func (r *ReadClosureReplayer) authorized(item ReadClosureItem) bool {
 	switch item.Kind {
@@ -262,13 +313,11 @@ func (r *ReadClosureReplayer) authorized(item ReadClosureItem) bool {
 			return false
 		}
 		args := item.Args
+		// Exact configuration keys the engine sets for rendering, not
+		// prefixes (batch review round 3, replay-git-authority).
 		for len(args) >= 2 && args[0] == "-c" {
 			key := strings.ToLower(strings.SplitN(args[1], "=", 2)[0])
-			ok := false
-			for _, prefix := range readClosureGitConfigPrefixes {
-				ok = ok || strings.HasPrefix(key, prefix)
-			}
-			if !ok {
+			if !readClosureGitConfigKeys[key] {
 				return false
 			}
 			args = args[2:]
@@ -277,8 +326,18 @@ func (r *ReadClosureReplayer) authorized(item ReadClosureItem) bool {
 			return false
 		}
 		for _, a := range args[1:] {
-			if strings.HasPrefix(a, "--output") || strings.HasPrefix(a, "--exec") || strings.HasPrefix(a, "--upload") || strings.HasPrefix(a, "--receive") || a == "-o" {
+			if a == "--" || a == "--end-of-options" {
+				break
+			}
+			// A refused option is refused in any spelling that begins with
+			// it; an unreplayable read is only a cache miss.
+			if a == "-o" || strings.HasPrefix(a, "-O") {
 				return false
+			}
+			for _, refused := range readClosureGitRefusedOptions {
+				if strings.HasPrefix(a, refused) {
+					return false
+				}
 			}
 		}
 		return true
@@ -319,26 +378,71 @@ func (r *ReadClosureReplayer) replay(item ReadClosureItem) string {
 		if item.Limit > 0 && item.Limit < limit {
 			limit = item.Limit
 		}
-		info, err := os.Stat(item.Path)
+		root, rel, ok := r.confined(item.Path)
+		if !ok {
+			return readClosureUnreplayable
+		}
+		// The type is checked before the open, the open cannot wait on a
+		// FIFO, and the opened object is checked again; the read itself is
+		// bounded and charged by what it returned (batch review round 3,
+		// unbounded-cache-and-replay-io).
+		info, err := root.Lstat(rel)
 		if err != nil {
 			return readClosureFileDigest(nil, err)
 		}
-		if !info.Mode().IsRegular() || info.Size() > limit || !r.charge(info.Size()) {
+		if !info.Mode().IsRegular() {
+			// A link, kept as the original read followed it, is replayed
+			// through the confined root.
+			if info.Mode()&fs.ModeSymlink == 0 {
+				return readClosureUnreplayable
+			}
+		}
+		f, err := root.OpenFile(rel, os.O_RDONLY|openNonBlockFlag, 0)
+		if err != nil {
+			return readClosureFileDigest(nil, err)
+		}
+		defer f.Close()
+		opened, err := f.Stat()
+		if err != nil || !opened.Mode().IsRegular() || opened.Size() > limit {
 			return readClosureUnreplayable
 		}
-		raw, err := os.ReadFile(item.Path)
-		if err == nil && int64(len(raw)) > limit {
+		raw, err := io.ReadAll(io.LimitReader(f, limit+1))
+		if err != nil {
+			return readClosureFileDigest(nil, err)
+		}
+		if int64(len(raw)) > limit || !r.charge(int64(len(raw))) {
 			return readClosureUnreplayable
 		}
-		return readClosureFileDigest(raw, err)
+		return readClosureFileDigest(raw, nil)
 	case "stat":
-		info, err := os.Stat(item.Path)
+		root, rel, ok := r.confined(item.Path)
+		if !ok {
+			return readClosureUnreplayable
+		}
+		info, err := root.Stat(rel)
 		return readClosureInfoDigest(info, err)
 	case "lstat", "direntry-info":
-		info, err := os.Lstat(item.Path)
+		root, rel, ok := r.confined(item.Path)
+		if !ok {
+			return readClosureUnreplayable
+		}
+		info, err := root.Lstat(rel)
 		return readClosureInfoDigest(info, err)
 	case "directory":
-		dir, err := os.Open(item.Path)
+		root, rel, ok := r.confined(item.Path)
+		if !ok {
+			return readClosureUnreplayable
+		}
+		// A directory is confirmed one before it is opened.
+		if info, err := root.Stat(rel); err != nil {
+			if errors.Is(err, fs.ErrNotExist) {
+				return "missing"
+			}
+			return "error"
+		} else if !info.IsDir() {
+			return readClosureUnreplayable
+		}
+		dir, err := root.Open(rel)
 		if err != nil {
 			if errors.Is(err, fs.ErrNotExist) {
 				return "missing"
@@ -363,9 +467,18 @@ func (r *ReadClosureReplayer) replay(item ReadClosureItem) string {
 			}
 			return "error"
 		}
+		// A resolution is only a name; one that leaves the project does
+		// not replay.
+		if !r.within(real) && item.Kind != "root-eval-symlinks" {
+			return readClosureUnreplayable
+		}
 		return real
 	case "readlink":
-		target, err := os.Readlink(item.Path)
+		root, rel, ok := r.confined(item.Path)
+		if !ok {
+			return readClosureUnreplayable
+		}
+		target, err := root.Readlink(rel)
 		if err != nil {
 			if errors.Is(err, fs.ErrNotExist) {
 				return "missing"
@@ -402,4 +515,27 @@ const readClosureUnreplayable = "unreplayable"
 func IsNativeFiles(files Files) bool {
 	_, ok := FilesOrNative(files).(nativeFiles)
 	return ok
+}
+
+// ReadRegularFileBounded reads the regular file at path that info describes,
+// at most limit bytes, opened without following a link or waiting on a FIFO,
+// and only when the opened object is the one info described.
+func ReadRegularFileBounded(path string, info os.FileInfo, limit int64) ([]byte, error) {
+	f, err := openRegularNoFollow(path)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	opened, err := f.Stat()
+	if err != nil || !opened.Mode().IsRegular() || !os.SameFile(opened, info) || opened.Size() > limit {
+		return nil, fmt.Errorf("%s changed or is not a bounded regular file", filepath.Base(path))
+	}
+	raw, err := io.ReadAll(io.LimitReader(f, limit+1))
+	if err != nil {
+		return nil, err
+	}
+	if int64(len(raw)) > limit {
+		return nil, fmt.Errorf("%s exceeds %d bytes", filepath.Base(path), limit)
+	}
+	return raw, nil
 }

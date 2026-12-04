@@ -9,7 +9,9 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"runtime"
 	"sort"
+	"strings"
 	"sync"
 
 	"github.com/harne8/pose-mcp/internal/pose"
@@ -32,6 +34,9 @@ type closeoutVerdictCache struct {
 
 	mu    sync.Mutex
 	index map[string]int
+	// miss says, bounded and without paths or key material, why a loaded
+	// record was set aside (batch review round 3, silent-cache-misses).
+	miss string
 }
 
 type closeoutVerdictScope struct {
@@ -85,6 +90,12 @@ func closeoutVerdictContext(root string) string {
 		}
 		h.Write([]byte{0})
 	}
+	// The review-bundle catalogue the coordinator reads to select owners and
+	// coverage: every record's bytes, so a changed record with the same name
+	// and type is a miss (batch review round 3, unbound-shared-catalogue).
+	if !writeCatalogueDigest(h, pose.InstancePath(root, "review-bundles")) {
+		return ""
+	}
 	bindings, unknown, _ := pose.IndexInputBindingsForStoreIn(pose.Store{Root: root})
 	if len(unknown) > 0 {
 		return ""
@@ -101,36 +112,78 @@ func closeoutVerdictContext(root string) string {
 }
 
 // closeoutVerdictKey is the local key that authenticates cache records: kept
-// in the user's configuration directory, never in the repository, created
-// once with mode 0600.
-func closeoutVerdictKey() []byte {
+// in the user's configuration directory, never in the project, created once
+// with mode 0600. An existing key is used only when it is a regular file the
+// current user owns, closed to others, not a link, and outside the project
+// (batch review round 3, key-trust-boundary).
+func closeoutVerdictKey(root string) []byte {
 	dir, err := os.UserConfigDir()
 	if err != nil {
 		return nil
 	}
-	path := filepath.Join(dir, "pose", "closeout-verdict-cache.key")
-	if raw, err := os.ReadFile(path); err == nil && len(raw) == 32 {
-		return raw
+	dir = filepath.Join(dir, "pose")
+	if keyDirInsideProject(root, dir) {
+		return nil
+	}
+	path := filepath.Join(dir, "closeout-verdict-cache.key")
+	if key, exists := readCloseoutVerdictKey(path); exists {
+		return key
 	}
 	key := make([]byte, 32)
 	if _, err := rand.Read(key); err != nil {
 		return nil
 	}
-	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return nil
 	}
 	file, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
 	if err != nil {
-		if raw, rerr := os.ReadFile(path); rerr == nil && len(raw) == 32 {
-			return raw
-		}
-		return nil
+		key, _ := readCloseoutVerdictKey(path)
+		return key
 	}
 	_, werr := file.Write(key)
 	if cerr := file.Close(); werr != nil || cerr != nil {
 		return nil
 	}
 	return key
+}
+
+// readCloseoutVerdictKey reads an existing key that may be trusted; exists
+// is false only when there is none.
+func readCloseoutVerdictKey(path string) ([]byte, bool) {
+	info, err := os.Lstat(path)
+	if os.IsNotExist(err) {
+		return nil, false
+	}
+	if err != nil || !info.Mode().IsRegular() || info.Size() != 32 || info.Mode().Perm()&0o077 != 0 && runtime.GOOS != "windows" || !pose.FileOwnedByCurrentUser(info) {
+		return nil, true
+	}
+	raw, err := pose.ReadRegularFileBounded(path, info, 32)
+	if err != nil || len(raw) != 32 {
+		return nil, true
+	}
+	return raw, true
+}
+
+// keyDirInsideProject reports whether dir is root or inside it, links resolved.
+func keyDirInsideProject(root, dir string) bool {
+	realRoot, err := filepath.EvalSymlinks(root)
+	if err != nil {
+		realRoot = root
+	}
+	realDir := dir
+	for probe := dir; ; probe = filepath.Dir(probe) {
+		if resolved, err := filepath.EvalSymlinks(probe); err == nil {
+			rest, _ := filepath.Rel(probe, dir)
+			realDir = filepath.Join(resolved, rest)
+			break
+		}
+		if filepath.Dir(probe) == probe {
+			break
+		}
+	}
+	rel, err := filepath.Rel(filepath.Clean(realRoot), filepath.Clean(realDir))
+	return err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator))
 }
 
 // closeoutVerdictMAC authenticates a record for root.
@@ -154,24 +207,41 @@ func loadCloseoutVerdictCache(root, context string) *closeoutVerdictCache {
 	}
 	path := closeoutVerdictCachePath(root)
 	info, err := os.Lstat(path)
-	if err != nil || !info.Mode().IsRegular() || info.Size() > closeoutVerdictCacheMaxBytes {
+	if os.IsNotExist(err) {
+		fresh.miss = "no record yet"
 		return fresh
 	}
-	raw, err := os.ReadFile(path)
-	if err != nil || len(raw) > closeoutVerdictCacheMaxBytes {
+	if err != nil || !info.Mode().IsRegular() || info.Size() > closeoutVerdictCacheMaxBytes {
+		fresh.miss = "the record is not a bounded regular file"
+		return fresh
+	}
+	raw, err := pose.ReadRegularFileBounded(path, info, closeoutVerdictCacheMaxBytes)
+	if err != nil {
+		fresh.miss = "the record could not be read"
 		return fresh
 	}
 	var loaded closeoutVerdictCache
-	if json.Unmarshal(raw, &loaded) != nil || loaded.SchemaVersion != closeoutVerdictCacheSchema || loaded.Context != context || loaded.Scopes == nil {
+	if json.Unmarshal(raw, &loaded) != nil || loaded.SchemaVersion != closeoutVerdictCacheSchema || loaded.Scopes == nil {
+		fresh.miss = "the record is malformed or of another schema"
 		return fresh
 	}
-	key := closeoutVerdictKey()
-	if key == nil || !hmac.Equal([]byte(loaded.MAC), []byte(closeoutVerdictMAC(key, root, &loaded))) {
+	if loaded.Context != context {
+		fresh.miss = "the engine, policy, index or review catalogue changed"
+		return fresh
+	}
+	key := closeoutVerdictKey(root)
+	if key == nil {
+		fresh.miss = "no trusted local key"
+		return fresh
+	}
+	if !hmac.Equal([]byte(loaded.MAC), []byte(closeoutVerdictMAC(key, root, &loaded))) {
+		fresh.miss = "the record is not authenticated by the local key"
 		return fresh
 	}
 	for _, scope := range loaded.Scopes {
 		for _, i := range scope.Items {
 			if i < 0 || i >= len(loaded.Items) {
+				fresh.miss = "the record names items it does not hold"
 				return fresh
 			}
 		}
@@ -245,7 +315,7 @@ func (c *closeoutVerdictCache) save(root string) {
 	}
 	out := closeoutVerdictCache{SchemaVersion: closeoutVerdictCacheSchema, Context: c.Context, Items: compact, Scopes: scopes}
 	c.mu.Unlock()
-	key := closeoutVerdictKey()
+	key := closeoutVerdictKey(root)
 	if out.Context == "" || key == nil {
 		return
 	}
@@ -271,4 +341,37 @@ func (c *closeoutVerdictCache) save(root string) {
 		return
 	}
 	_ = os.Rename(tmp.Name(), path)
+}
+
+// writeCatalogueDigest writes every entry of dir, name, type and bytes, to h;
+// false when the catalogue cannot be read whole. An absent catalogue is one
+// state among others.
+func writeCatalogueDigest(h io.Writer, dir string) bool {
+	entries, err := os.ReadDir(dir)
+	if os.IsNotExist(err) {
+		h.Write([]byte("catalogue absent\x00"))
+		return true
+	}
+	if err != nil || len(entries) > 1000000 {
+		return false
+	}
+	h.Write([]byte("catalogue\x00"))
+	for _, entry := range entries {
+		h.Write([]byte(entry.Name() + "\x00" + entry.Type().String() + "\x00"))
+		if !entry.Type().IsRegular() {
+			continue
+		}
+		path := filepath.Join(dir, entry.Name())
+		info, err := os.Lstat(path)
+		if err != nil || !info.Mode().IsRegular() {
+			return false
+		}
+		raw, err := pose.ReadRegularFileBounded(path, info, 64<<20)
+		if err != nil {
+			return false
+		}
+		sum := sha256.Sum256(raw)
+		h.Write(sum[:])
+	}
+	return true
 }

@@ -10,3 +10,13 @@ import "os"
 func openRegularNoFollow(path string) (*os.File, error) {
 	return os.Open(path)
 }
+
+// openNonBlockFlag is 0 where the platform has no non-blocking open.
+const openNonBlockFlag = 0
+
+// fileIdentity is "" where the platform gives no portable identity.
+func fileIdentity(os.FileInfo) string { return "" }
+
+// FileOwnedByCurrentUser cannot be checked portably here; access control is
+// the platform's.
+func FileOwnedByCurrentUser(os.FileInfo) bool { return true }

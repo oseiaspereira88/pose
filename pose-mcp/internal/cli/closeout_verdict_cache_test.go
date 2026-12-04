@@ -12,8 +12,7 @@ import (
 // shares items between scopes and is ignored under another context.
 func TestCloseoutVerdictCacheRoundTripsAndBindsItsContext(t *testing.T) {
 	// The authentication key lives in the user's configuration directory.
-	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
-	t.Setenv("HOME", t.TempDir())
+	isolateCloseoutVerdictKey(t)
 	root := t.TempDir()
 	shared := pose.ReadClosureItem{Kind: "file", Path: "/x", Digest: "d1"}
 	cache := loadCloseoutVerdictCache(root, "ctx")
