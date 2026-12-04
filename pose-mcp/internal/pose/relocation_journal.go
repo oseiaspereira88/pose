@@ -59,6 +59,8 @@ const RelocationDirectoryDigest = "directory"
 const relocationEntrySchema = 2
 
 const (
+	// relocationMaxHops bounds a chain of moves.
+	relocationMaxHops = 64
 	// relocationEntryMaxBytes bounds one journal entry read.
 	relocationEntryMaxBytes = 64 << 10
 	// relocationContentMaxBytes bounds a relocated file read to verify it.
@@ -431,6 +433,10 @@ func (s Store) resolveThroughJournal(p string) (string, error) {
 		}
 		if seen[current] {
 			return "", fmt.Errorf("pose: the relocation journal moves %s in a cycle", p)
+		}
+		// A chain is bounded (batch review F12).
+		if len(seen) >= relocationMaxHops {
+			return "", fmt.Errorf("pose: the relocation journal moves %s more than %d times", p, relocationMaxHops)
 		}
 		seen[current] = true
 		if entry.Kind == "" {

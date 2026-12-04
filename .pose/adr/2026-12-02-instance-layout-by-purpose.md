@@ -73,7 +73,8 @@ Ficam na raiz de `.pose/`, como ponto fixo de descoberta:
 | `indexes/` (conjunto publicado e `generation.json`) | `index/` |
 | `indexes/task-map.json` (gerado pelo `pose index` e entregue pelo scaffold, fora da geração publicada) | `index/task-map.json`, movido com o diretório; continua fora da geração até uma spec o incluir |
 | `indexes/generations/` (histórico de gerações) | `cache/index-generations/`, depois de confirmado que nenhum leitor fixado precisa de gerações antigas; senão fica em `index/` com retenção |
-| `results/` não citados por selo, memos do runtime, veredito reaproveitado, `bin/` (Harne8) | `cache/` |
+| `results/` (todos) | `delivery/results/`: o migrador não distingue um resultado citado por selo de um não citado, e um resultado só é descartável quando nenhum selo, bundle ou índice o cita; a retenção dos não citados fica para uma spec de retenção (decisão da revisão em lote de 2026-12-04, que substitui a divisão entre `delivery/` e `cache/`) |
+| memos do runtime, veredito reaproveitado, `bin/` (Harne8) | `cache/` |
 
 O inventário medido das três instâncias (pose-dist, Harne8 e uma instalação nova de 2026-12-04), com arquivos, bytes, família, autoridade, sigilo, retenção e os leitores e escritores do motor de cada entrada, está em [`.pose/reports/2026-12-04-instance-layout-inventory.md`](../reports/2026-12-04-instance-layout-inventory.md), gerado pelo script ao lado dele.
 

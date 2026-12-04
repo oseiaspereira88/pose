@@ -20,14 +20,28 @@ func updateInstanceLayoutIn(files posemodel.Files, root string, stdout, stderr i
 		return 0
 	}
 	store := posemodel.Store{Root: root}
+	// An interrupted migration is resumed from its saved plan, never planned
+	// again from a half-moved tree (batch review F10).
+	if pending, err := posemodel.PendingLayoutMigration(root); err != nil {
+		render(stdout, stderr).Failure(fmt.Sprintf(text("pose update: the layout migration checkpoint cannot be read: %v; inspect .pose/migrations/layout-2.json", "pose update: o checkpoint da migração de layout não pode ser lido: %v; inspecione .pose/migrations/layout-2.json"), err))
+		return 1
+	} else if pending != "" {
+		if preview := files.Preview(); preview != nil {
+			render(stdout, stderr).ContractLine(fmt.Sprintf(text("[INFO] layout migration: an interrupted migration (plan %s) would be resumed", "[INFO] migração de layout: uma migração interrompida (plano %s) seria retomada"), pending))
+			preview.Incomplete("the layout migration is not staged in the preview; the steps after it are evaluated in the current layout")
+			return 0
+		}
+		if _, err := store.ApplyLayoutMigration(pending); err != nil {
+			render(stdout, stderr).Failure(fmt.Sprintf(text("pose update: resuming the interrupted layout migration: %v; resume with `pose migrate layout --apply --plan-digest %s`", "pose update: retomando a migração de layout interrompida: %v; retome com `pose migrate layout --apply --plan-digest %s`"), err, pending))
+			return 1
+		}
+		render(stdout, stderr).ContractLine(fmt.Sprintf(text("[INFO] layout migration: the interrupted migration (plan %s) was resumed and applied", "[INFO] migração de layout: a migração interrompida (plano %s) foi retomada e aplicada"), pending))
+		return 0
+	}
 	plan, err := store.PlanLayoutMigration()
 	if err != nil {
 		render(stdout, stderr).Failure(fmt.Sprintf(text("pose update: planning the layout migration: %v", "pose update: planejando a migração de layout: %v"), err))
 		return 1
-	}
-	if files.Preview() != nil {
-		render(stdout, stderr).ContractLine(fmt.Sprintf(text("[INFO] layout migration: v%d -> v%d, %d move(s), %d unknown, %d conflict(s) (plan %s)", "[INFO] migração de layout: v%d -> v%d, %d movimento(s), %d desconhecido(s), %d conflito(s) (plano %s)"), plan.FromVersion, plan.ToVersion, len(plan.Moves), len(plan.Unknown), len(plan.Conflicts), plan.Digest))
-		return 0
 	}
 	blockers := []string{}
 	if len(plan.Unknown) > 0 {
@@ -40,6 +54,18 @@ func updateInstanceLayoutIn(files posemodel.Files, root string, stdout, stderr i
 		blockers = append(blockers, text("the Git status of the instance directory could not be read: ", "o status Git do diretório da instância não pôde ser lido: ")+err.Error())
 	} else if strings.TrimSpace(string(out)) != "" {
 		blockers = append(blockers, text("the instance directory has uncommitted changes; commit them first", "o diretório da instância tem mudanças não commitadas; commite-as antes"))
+	}
+	// The preview evaluates the same preconditions as the apply, and says
+	// that the steps after the migration are not evaluated in the new layout
+	// (batch review F9).
+	if preview := files.Preview(); preview != nil {
+		verdict := text("would be applied", "seria aplicada")
+		if len(blockers) > 0 {
+			verdict = text("would stop: ", "pararia: ") + strings.Join(blockers, "; ")
+		}
+		render(stdout, stderr).ContractLine(fmt.Sprintf(text("[INFO] layout migration: v%d -> v%d, %d move(s) (plan %s) %s", "[INFO] migração de layout: v%d -> v%d, %d movimento(s) (plano %s) %s"), plan.FromVersion, plan.ToVersion, len(plan.Moves), plan.Digest, verdict))
+		preview.Incomplete("the layout migration is not staged in the preview; the steps after it are evaluated in the current layout")
+		return 0
 	}
 	if len(blockers) > 0 {
 		render(stdout, stderr).Failure(fmt.Sprintf(text("pose update: the layout migration to v%d is not unambiguous: %s. Resolve it, then run `pose migrate layout --dry-run` and `pose migrate layout --apply --plan-digest <digest>`, or run pose update again.", "pose update: a migração para o layout v%d não é inequívoca: %s. Resolva, depois rode `pose migrate layout --dry-run` e `pose migrate layout --apply --plan-digest <digest>`, ou rode pose update de novo."), plan.ToVersion, strings.Join(blockers, "; ")))

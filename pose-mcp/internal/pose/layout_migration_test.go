@@ -135,3 +135,51 @@ func writeJSONFile(t *testing.T, path string, value any) {
 		t.Fatal(err)
 	}
 }
+
+// Spec pose-instance-layout-migrator, batch review F1, F4, F6, F10: a source
+// edited after the preview stops the apply; a checkpoint whose plan is not
+// the one it names is refused; malformed project metadata stops the plan
+// before anything moves; an interrupted migration is reported as pending.
+func TestLayoutMigrationRefusesWhatThePreviewDidNotApprove(t *testing.T) {
+	ready := layoutV2ReadersReady
+	layoutV2ReadersReady = true
+	defer func() { layoutV2ReadersReady = ready }()
+
+	root := layoutFixture(t)
+	store := Store{Root: root}
+	plan, err := store.PlanLayoutMigration()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, ".pose", "review-runs", "rrn-1.transcript"), []byte("edited after the preview"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.ApplyLayoutMigration(plan.Digest); err == nil {
+		t.Fatal("an edit after the preview was applied")
+	}
+
+	root = layoutFixture(t)
+	store = Store{Root: root}
+	plan, _ = store.PlanLayoutMigration()
+	forged := layoutProgress{SchemaVersion: 1, PlanDigest: plan.Digest, Plan: plan, Done: []string{}}
+	forged.Plan.Moves = append([]LayoutMove(nil), plan.Moves...)
+	forged.Plan.Moves[0].To = ".pose/somewhere-else"
+	writeJSONFile(t, layoutProgressPath(root), forged)
+	if pending, err := PendingLayoutMigration(root); err != nil || pending != plan.Digest {
+		t.Fatalf("an interrupted migration is not reported as pending: %q %v", pending, err)
+	}
+	if _, err := store.ApplyLayoutMigration(plan.Digest); err == nil || !strings.Contains(err.Error(), "cannot be resumed") {
+		t.Fatalf("a forged checkpoint was resumed: %v", err)
+	}
+
+	root = layoutFixture(t)
+	if err := os.WriteFile(filepath.Join(root, ".pose", "project.json"), []byte("null"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := (Store{Root: root}).PlanLayoutMigration(); err == nil {
+		t.Fatal("malformed project metadata was planned over")
+	}
+	if _, err := os.Stat(filepath.Join(root, ".pose", "specs")); err != nil {
+		t.Fatal("a refused plan moved something")
+	}
+}

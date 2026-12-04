@@ -56,8 +56,12 @@ func TestUpdateMigratesTheInstanceLayoutWhenThePlanIsUnambiguous(t *testing.T) {
 
 	// A dry run reports the plan and moves nothing.
 	out, err := run(repo, ready, "update", "--dry-run", "--no-self")
-	if err != nil || !strings.Contains(out, "layout migration: v1 -> v2") {
-		t.Fatalf("the dry run did not report the plan: %v\n%s", err, out)
+	// The preview reports the plan and its verdict, and says it is
+	// incomplete: the steps after the migration are not evaluated in the new
+	// layout (batch review F9).
+	_ = err
+	if !strings.Contains(out, "layout migration: v1 -> v2") || !strings.Contains(out, "would be applied") || !strings.Contains(out, "INCOMPLETE") {
+		t.Fatalf("the dry run did not report the plan: %v\n%s", err, out[max(0, len(out)-2500):])
 	}
 	if _, err := os.Stat(filepath.Join(repo, ".pose", "specs")); err != nil {
 		t.Fatal("the dry run moved the instance")

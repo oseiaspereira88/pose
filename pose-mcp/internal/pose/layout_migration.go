@@ -6,9 +6,11 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"sort"
+	"strings"
 	"time"
 )
 
@@ -20,6 +22,13 @@ func layoutNow() string { return time.Now().UTC().Format(time.RFC3339) }
 // is a directory or file rename recorded in the relocation journal; nothing
 // sealed is rewritten, and layout_version 2 is published only after every
 // destination is verified.
+//
+// The plan binds each move to a fingerprint of its source (every path, kind,
+// size, mode and modification time under it, and a file's content),
+// revalidated before the move is made; apply runs under the governance write
+// guard; the checkpoint and the project file are published atomically; a
+// resumed checkpoint is validated against the plan it names before anything
+// moves (batch review F1-F6, F15).
 
 // layoutV2ReadersReady is false while engine readers still spell layout-1
 // paths outside the resolver (the literal ratchet of
@@ -37,6 +46,8 @@ type LayoutMove struct {
 	From string `json:"from"`
 	To   string `json:"to"`
 	Dir  bool   `json:"dir"`
+	// Input is the fingerprint of the source when the plan was made.
+	Input string `json:"input"`
 }
 
 // LayoutPlan is the preview of a migration.
@@ -51,55 +62,175 @@ type LayoutPlan struct {
 	Digest        string       `json:"digest"`
 }
 
-// layoutRootFixed stay at the root of .pose/ in every layout.
-var layoutRootFixed = map[string]bool{"project.json": true, "schema-version": true, "LICENSE": true, "NOTICE": true, "README.md": true, "migrations": true, "cache": true, "knowledge": true}
+// layoutPlanSchema 2 binds each move's input fingerprint.
+const layoutPlanSchema = 2
+
+// layoutRootFixed stay at the root of .pose/ in every layout. review-private
+// and private-evidence stay where they are until pose-review-private-placement
+// decides their family (ADR instance-layout-by-purpose).
+var layoutRootFixed = map[string]bool{"project.json": true, "schema-version": true, "LICENSE": true, "NOTICE": true, "README.md": true, "migrations": true, "cache": true, "knowledge": true, "review-private": true, "private-evidence": true}
+
+// layoutFingerprint is the fingerprint of a source: for a file its mode, size
+// and content digest; for a directory every entry's relative path, kind,
+// mode, size and modification time, so it is the same after a rename. A link
+// anywhere is refused.
+func layoutFingerprint(full string) (string, error) {
+	info, err := os.Lstat(full)
+	if err != nil {
+		return "", err
+	}
+	if info.Mode()&os.ModeSymlink != 0 {
+		return "", fmt.Errorf("pose: %s is a link; move it by hand", full)
+	}
+	h := sha256.New()
+	if !info.IsDir() {
+		if !info.Mode().IsRegular() {
+			return "", fmt.Errorf("pose: %s is not a regular file", full)
+		}
+		raw, err := os.ReadFile(full)
+		if err != nil {
+			return "", err
+		}
+		fmt.Fprintf(h, "file|%o|%d|%s", info.Mode().Perm(), len(raw), relocationDigest(raw))
+		return "sha256:" + hex.EncodeToString(h.Sum(nil)), nil
+	}
+	err = filepath.WalkDir(full, func(p string, d fs.DirEntry, walkErr error) error {
+		if walkErr != nil {
+			return walkErr
+		}
+		entry, err := d.Info()
+		if err != nil {
+			return err
+		}
+		if entry.Mode()&os.ModeSymlink != 0 {
+			return fmt.Errorf("pose: %s is a link; move it by hand", p)
+		}
+		// The write guard's own lock, which the migration holds, is not
+		// part of what it moves; a directory's entries stand for it, not
+		// its modification time, which the lock changes.
+		if d.Name() == ".authority-transfer.lock" {
+			return nil
+		}
+		rel, _ := filepath.Rel(full, p)
+		if entry.IsDir() {
+			fmt.Fprintf(h, "%q|dir|%o\n", filepath.ToSlash(rel), entry.Mode().Perm())
+			return nil
+		}
+		fmt.Fprintf(h, "%q|file|%o|%d|%d\n", filepath.ToSlash(rel), entry.Mode().Perm(), entry.Size(), entry.ModTime().UnixNano())
+		return nil
+	})
+	if err != nil {
+		return "", err
+	}
+	return "sha256:" + hex.EncodeToString(h.Sum(nil)), nil
+}
+
+// layoutAncestorsSafe refuses a destination whose ancestors under .pose/
+// include a link (batch review F5).
+func layoutAncestorsSafe(root, rel string) error {
+	base := filepath.Join(root, ".pose")
+	dir := filepath.Dir(filepath.Join(root, filepath.FromSlash(rel)))
+	for dir != base && strings.HasPrefix(dir, base+string(filepath.Separator)) {
+		info, err := os.Lstat(dir)
+		if err == nil && info.Mode()&os.ModeSymlink != 0 {
+			return fmt.Errorf("pose: %s is a link; a destination cannot pass through it", dir)
+		}
+		if err != nil && !errors.Is(err, fs.ErrNotExist) {
+			return err
+		}
+		dir = filepath.Dir(dir)
+	}
+	return nil
+}
+
+// readProjectDocument reads .pose/project.json as a JSON object, before any
+// move (batch review F6). An absent file is an empty object; any other read
+// failure, or a document that is not an object, is an error.
+func readProjectDocument(root string) (map[string]any, error) {
+	raw, err := os.ReadFile(filepath.Join(root, ".pose", "project.json"))
+	if errors.Is(err, fs.ErrNotExist) {
+		return map[string]any{}, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("pose: .pose/project.json cannot be read: %w", err)
+	}
+	var doc map[string]any
+	if err := json.Unmarshal(raw, &doc); err != nil || doc == nil {
+		return nil, fmt.Errorf("pose: .pose/project.json is not a JSON object")
+	}
+	return doc, nil
+}
 
 // PlanLayoutMigration previews the move of root to layout 2.
 func (s Store) PlanLayoutMigration() (LayoutPlan, error) {
-	plan := LayoutPlan{SchemaVersion: 1, FromVersion: InstanceLayoutVersion(s.Root), ToVersion: LayoutVersion2, Moves: []LayoutMove{}, Stays: []string{}, Unknown: []string{}, Conflicts: []string{}}
+	plan := LayoutPlan{SchemaVersion: layoutPlanSchema, FromVersion: InstanceLayoutVersion(s.Root), ToVersion: LayoutVersion2, Moves: []LayoutMove{}, Stays: []string{}, Unknown: []string{}, Conflicts: []string{}}
 	if plan.FromVersion != LayoutVersion1 {
 		return plan, fmt.Errorf("pose: the instance already declares layout version %d", plan.FromVersion)
 	}
+	if _, err := readProjectDocument(s.Root); err != nil {
+		return plan, err
+	}
 	base := filepath.Join(s.Root, ".pose")
+	if info, err := os.Lstat(base); err != nil || !info.IsDir() {
+		return plan, fmt.Errorf("pose: %s is not the instance directory", base)
+	}
 	entries, err := os.ReadDir(base)
 	if err != nil {
 		return plan, err
 	}
-	consider := func(rel string, isDir bool) {
+	consider := func(rel string, entry fs.DirEntry) error {
 		if layoutRootFixed[rel] {
 			plan.Stays = append(plan.Stays, rel)
-			return
+			return nil
+		}
+		if entry.Type()&os.ModeSymlink != 0 {
+			plan.Conflicts = append(plan.Conflicts, rel+" (a link; move it by hand)")
+			return nil
 		}
 		to := mapLayoutV2(rel)
 		if to == rel {
 			plan.Unknown = append(plan.Unknown, rel)
-			return
+			return nil
 		}
+		// Only a missing destination is free; one that exists or cannot be
+		// inspected is not (batch review F15).
 		if _, err := os.Lstat(filepath.Join(base, filepath.FromSlash(to))); err == nil {
 			plan.Conflicts = append(plan.Conflicts, rel+" -> "+to+" (the destination exists)")
-			return
+			return nil
+		} else if !errors.Is(err, fs.ErrNotExist) {
+			return fmt.Errorf("pose: the destination %s cannot be inspected: %w", to, err)
 		}
-		plan.Moves = append(plan.Moves, LayoutMove{From: ".pose/" + rel, To: ".pose/" + to, Dir: isDir})
+		if err := layoutAncestorsSafe(s.Root, ".pose/"+to); err != nil {
+			plan.Conflicts = append(plan.Conflicts, rel+" -> "+to+" ("+err.Error()+")")
+			return nil
+		}
+		input, err := layoutFingerprint(filepath.Join(base, filepath.FromSlash(rel)))
+		if err != nil {
+			plan.Conflicts = append(plan.Conflicts, rel+" ("+err.Error()+")")
+			return nil
+		}
+		plan.Moves = append(plan.Moves, LayoutMove{From: ".pose/" + rel, To: ".pose/" + to, Dir: entry.IsDir(), Input: input})
+		return nil
 	}
 	for _, entry := range entries {
 		name := entry.Name()
-		if entry.Type()&os.ModeSymlink != 0 {
-			plan.Conflicts = append(plan.Conflicts, name+" (a link; move it by hand)")
-			continue
-		}
-		if name == "indexes" && entry.IsDir() {
+		if name == "indexes" && entry.IsDir() && entry.Type()&os.ModeSymlink == 0 {
 			// indexes/ splits: editable inputs to governance, the published
-			// set to index/, the generation history to cache.
+			// set to index/.
 			children, err := os.ReadDir(filepath.Join(base, "indexes"))
 			if err != nil {
 				return plan, err
 			}
 			for _, child := range children {
-				consider("indexes/"+child.Name(), child.IsDir())
+				if err := consider("indexes/"+child.Name(), child); err != nil {
+					return plan, err
+				}
 			}
 			continue
 		}
-		consider(name, entry.IsDir())
+		if err := consider(name, entry); err != nil {
+			return plan, err
+		}
 	}
 	// The journal moves first: every later move is recorded in its
 	// destination.
@@ -136,24 +267,122 @@ func layoutProgressPath(root string) string {
 	return filepath.Join(root, ".pose", "migrations", "layout-2.json")
 }
 
+// PendingLayoutMigration returns the digest of an interrupted migration's
+// plan, or "" when none is recorded (batch review F10).
+func PendingLayoutMigration(root string) (string, error) {
+	raw, err := os.ReadFile(layoutProgressPath(root))
+	if errors.Is(err, fs.ErrNotExist) {
+		return "", nil
+	}
+	if err != nil {
+		return "", err
+	}
+	var progress layoutProgress
+	if err := json.Unmarshal(raw, &progress); err != nil {
+		return "", fmt.Errorf("pose: the migration checkpoint is not valid: %w", err)
+	}
+	return progress.PlanDigest, nil
+}
+
+// validateLayoutProgress checks a checkpoint before anything moves: its
+// schema, that its plan is the one its digest names, that every move is a
+// canonical move the layout map makes, and that the completed moves are the
+// plan's first moves, in order (batch review F4).
+func validateLayoutProgress(progress layoutProgress, planDigest string) error {
+	if progress.SchemaVersion != 1 || progress.PlanDigest != planDigest || progress.Plan.SchemaVersion != layoutPlanSchema {
+		return errors.New("the checkpoint is not one this engine writes for that plan")
+	}
+	if layoutPlanDigest(progress.Plan) != planDigest || progress.Plan.Digest != planDigest {
+		return errors.New("the checkpoint's plan does not have its digest")
+	}
+	if len(progress.Plan.Unknown) > 0 || len(progress.Plan.Conflicts) > 0 {
+		return errors.New("the checkpoint's plan has unknown entries or conflicts")
+	}
+	for _, move := range progress.Plan.Moves {
+		from, err := cleanRelocationPath(move.From)
+		if err != nil || from != move.From || !strings.HasPrefix(from, ".pose/") {
+			return fmt.Errorf("move source %q is not canonical", move.From)
+		}
+		rel := strings.TrimPrefix(from, ".pose/")
+		if layoutRootFixed[rel] || ".pose/"+mapLayoutV2(rel) != move.To || move.To == move.From {
+			return fmt.Errorf("move %s -> %s is not one the layout map makes", move.From, move.To)
+		}
+	}
+	if len(progress.Done) > len(progress.Plan.Moves) {
+		return errors.New("the checkpoint records more completed moves than its plan has")
+	}
+	for i, done := range progress.Done {
+		if progress.Plan.Moves[i].From != done {
+			return errors.New("the completed moves are not the plan's first moves, in order")
+		}
+	}
+	return nil
+}
+
+// publishLayoutFile writes a migration record whole: a synced temporary file
+// in the same directory, renamed over the target (batch review F3).
+func publishLayoutFile(target string, raw []byte) error {
+	if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
+		return err
+	}
+	tmp, err := os.CreateTemp(filepath.Dir(target), "."+filepath.Base(target)+".*.tmp")
+	if err != nil {
+		return err
+	}
+	defer os.Remove(tmp.Name())
+	if _, err := tmp.Write(raw); err != nil {
+		tmp.Close()
+		return err
+	}
+	if err := tmp.Sync(); err != nil {
+		tmp.Close()
+		return err
+	}
+	if err := tmp.Close(); err != nil {
+		return err
+	}
+	return os.Rename(tmp.Name(), target)
+}
+
 // ErrLayoutReadersNotReady refuses an apply while engine readers would not
 // find layout-2 paths.
 var ErrLayoutReadersNotReady = errors.New("pose: this engine still reads some .pose/ paths outside the layout resolver; the layout 2 migration can be previewed but not applied yet")
 
 // ApplyLayoutMigration applies the plan whose digest the person previewed,
-// or resumes an interrupted apply of it.
+// or resumes an interrupted apply of it, under the governance write guard,
+// so no other governed writer of the instance runs meanwhile (batch review
+// F2).
 func (s Store) ApplyLayoutMigration(planDigest string) (LayoutPlan, error) {
 	if !layoutV2ReadersReady {
 		return LayoutPlan{}, ErrLayoutReadersNotReady
 	}
 	var plan LayoutPlan
+	err := WithGovernanceWriteGuard("layout.migrate", []Store{s}, func(stores []Store) error {
+		var err error
+		plan, err = stores[0].applyLayoutMigration(planDigest)
+		return err
+	})
+	return plan, err
+}
+
+func (s Store) applyLayoutMigration(planDigest string) (LayoutPlan, error) {
+	var plan LayoutPlan
 	progress := layoutProgress{SchemaVersion: 1, Done: []string{}}
-	if raw, err := os.ReadFile(layoutProgressPath(s.Root)); err == nil {
-		if err := json.Unmarshal(raw, &progress); err != nil || progress.PlanDigest != planDigest {
-			return LayoutPlan{}, fmt.Errorf("pose: an interrupted migration of another plan is recorded in %s", layoutProgressPath(s.Root))
+	project, err := readProjectDocument(s.Root)
+	if err != nil {
+		return LayoutPlan{}, err
+	}
+	raw, readErr := os.ReadFile(layoutProgressPath(s.Root))
+	switch {
+	case readErr == nil:
+		if err := json.Unmarshal(raw, &progress); err != nil {
+			return LayoutPlan{}, fmt.Errorf("pose: the migration checkpoint %s is not valid: %w", layoutProgressPath(s.Root), err)
+		}
+		if err := validateLayoutProgress(progress, planDigest); err != nil {
+			return LayoutPlan{}, fmt.Errorf("pose: the migration checkpoint %s cannot be resumed: %w", layoutProgressPath(s.Root), err)
 		}
 		plan = progress.Plan
-	} else {
+	case errors.Is(readErr, fs.ErrNotExist):
 		fresh, err := s.PlanLayoutMigration()
 		if err != nil {
 			return LayoutPlan{}, err
@@ -166,34 +395,46 @@ func (s Store) ApplyLayoutMigration(planDigest string) (LayoutPlan, error) {
 		}
 		plan = fresh
 		progress.PlanDigest, progress.Plan = plan.Digest, plan
+	default:
+		return LayoutPlan{}, fmt.Errorf("pose: the migration checkpoint cannot be read: %w", readErr)
 	}
 	journal := filepath.Join(s.Root, filepath.FromSlash(".pose/"+mapLayoutV2("relocations")))
-	done := map[string]bool{}
-	for _, d := range progress.Done {
-		done[d] = true
-	}
 	save := func() error {
 		raw, _ := json.MarshalIndent(progress, "", "  ")
-		if err := os.MkdirAll(filepath.Dir(layoutProgressPath(s.Root)), 0o755); err != nil {
-			return err
-		}
-		return os.WriteFile(layoutProgressPath(s.Root), append(raw, '\n'), 0o644)
+		return publishLayoutFile(layoutProgressPath(s.Root), append(raw, '\n'))
 	}
 	if err := save(); err != nil {
 		return plan, err
 	}
-	for _, move := range plan.Moves {
-		if done[move.From] {
+	for i, move := range plan.Moves {
+		if i < len(progress.Done) {
 			continue
 		}
 		from := filepath.Join(s.Root, filepath.FromSlash(move.From))
 		to := filepath.Join(s.Root, filepath.FromSlash(move.To))
+		if err := layoutAncestorsSafe(s.Root, move.To); err != nil {
+			return plan, err
+		}
 		_, fromErr := os.Lstat(from)
 		_, toErr := os.Lstat(to)
+		for _, probe := range []error{fromErr, toErr} {
+			if probe != nil && !errors.Is(probe, fs.ErrNotExist) {
+				return plan, fmt.Errorf("pose: %s or %s cannot be inspected: %w", move.From, move.To, probe)
+			}
+		}
 		switch {
 		case fromErr == nil && toErr == nil:
 			return plan, fmt.Errorf("pose: both %s and %s exist; resolve by hand and resume", move.From, move.To)
 		case fromErr == nil:
+			// The source is still what the preview approved (batch review
+			// F1).
+			input, err := layoutFingerprint(from)
+			if err != nil {
+				return plan, err
+			}
+			if input != move.Input {
+				return plan, fmt.Errorf("pose: %s changed since the preview; preview again", move.From)
+			}
 			if err := os.MkdirAll(filepath.Dir(to), 0o755); err != nil {
 				return plan, err
 			}
@@ -202,6 +443,15 @@ func (s Store) ApplyLayoutMigration(planDigest string) (LayoutPlan, error) {
 			}
 		case toErr != nil:
 			return plan, fmt.Errorf("pose: neither %s nor %s exists", move.From, move.To)
+		}
+		// A move is credited only when the destination is the approved
+		// source, moved: the same kind and fingerprint (batch review F15).
+		info, err := os.Lstat(to)
+		if err != nil || info.IsDir() != move.Dir {
+			return plan, fmt.Errorf("pose: %s is not what the plan moves there", move.To)
+		}
+		if moved, err := layoutFingerprint(to); err != nil || moved != move.Input {
+			return plan, fmt.Errorf("pose: %s does not hold what %s held when the plan was made", move.To, move.From)
 		}
 		// The journal's own move goes into its destination too.
 		if move.Dir {
@@ -232,7 +482,9 @@ func (s Store) ApplyLayoutMigration(planDigest string) (LayoutPlan, error) {
 			_ = os.Remove(parent)
 		}
 	}
-	if err := writeLayoutVersion(s.Root, LayoutVersion2); err != nil {
+	project["layout_version"] = LayoutVersion2
+	raw, _ = json.MarshalIndent(project, "", "  ")
+	if err := publishLayoutFile(filepath.Join(s.Root, ".pose", "project.json"), append(raw, '\n')); err != nil {
 		return plan, err
 	}
 	ForgetInstanceLayoutVersion(s.Root)
@@ -241,17 +493,4 @@ func (s Store) ApplyLayoutMigration(planDigest string) (LayoutPlan, error) {
 	}
 	_ = os.Remove(filepath.Dir(layoutProgressPath(s.Root)))
 	return plan, nil
-}
-
-func writeLayoutVersion(root string, version int) error {
-	path := filepath.Join(root, ".pose", "project.json")
-	doc := map[string]any{}
-	if raw, err := os.ReadFile(path); err == nil {
-		if err := json.Unmarshal(raw, &doc); err != nil {
-			return fmt.Errorf("pose: .pose/project.json is not JSON: %w", err)
-		}
-	}
-	doc["layout_version"] = version
-	raw, _ := json.MarshalIndent(doc, "", "  ")
-	return os.WriteFile(path, append(raw, '\n'), 0o644)
 }

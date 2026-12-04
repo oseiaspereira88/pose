@@ -342,6 +342,9 @@ func BuildDeliveryIntegrityWithHistoryIn(files Files, specs []Spec, claims []Art
 	// matches in both layouts and the published graph does not depend on
 	// the layout (spec pose-instance-path-resolver).
 	tracked, changeSets = layoutV1Tracked(tracked), layoutV1ChangeSets(changeSets)
+	// Claims are read in the same vocabulary, so a claim spelled with a
+	// layout-2 path matches the file it names (batch review F14).
+	claims = layoutV1Claims(claims)
 	graph := DeliveryIntegrityGraph{SchemaVersion: DeliveryIntegritySchemaVersion, Claims: append([]ArtifactClaim{}, claims...), ChangeSets: append([]ChangeSet{}, changeSets...), Reverse: map[string][]string{}, Nodes: []DeliveryIntegrityNode{}, Edges: []DeliveryIntegrityEdge{}, Findings: []DeliveryIntegrityFinding{}}
 	sort.Slice(graph.Claims, func(i, j int) bool { return claimKey(graph.Claims[i]) < claimKey(graph.Claims[j]) })
 	sort.Slice(graph.ChangeSets, func(i, j int) bool { return graph.ChangeSets[i].ID < graph.ChangeSets[j].ID })
@@ -730,6 +733,15 @@ func laterRemoval(removals []ArtifactRemoval, claim ArtifactClaim) (ArtifactRemo
 		}
 	}
 	return ArtifactRemoval{}, strings.Join(notes, "; "), false
+}
+
+func layoutV1Claims(claims []ArtifactClaim) []ArtifactClaim {
+	out := make([]ArtifactClaim, len(claims))
+	for i, c := range claims {
+		c.Path, c.OldPath, c.NewPath = layoutV1Optional(c.Path), layoutV1Optional(c.OldPath), layoutV1Optional(c.NewPath)
+		out[i] = c
+	}
+	return out
 }
 
 func layoutV1Tracked(tracked []string) []string {
