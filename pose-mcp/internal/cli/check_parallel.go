@@ -36,7 +36,7 @@ func (checker *nativeChecker) failOrWarnPerItem(count int, work func(i int) []st
 		return
 	}
 	results := make([][]string, count)
-	workers := checkWorkerCountIn(checker.root, count)
+	workers := checkWorkerCountWithFiles(checker.fsys(), checker.root, count)
 	var next int64
 	var wg sync.WaitGroup
 	for w := 0; w < workers; w++ {
@@ -91,10 +91,17 @@ func checkWorkerCount(count int) int {
 // (spec pose-machine-use-settings R3); auto and all keep every core, which is
 // what the check already used. POSE_CHECK_WORKERS still wins.
 func checkWorkerCountIn(root string, count int) int {
+	return checkWorkerCountWithFiles(nil, root, count)
+}
+
+// checkWorkerCountWithFiles sizes the workers from the settings the check's
+// own operation view reads, so a preview sized by staged settings checks
+// those same settings (batch review F6).
+func checkWorkerCountWithFiles(files posemodel.Files, root string, count int) int {
 	workers := runtime.NumCPU()
 	if root != "" {
-		if mode, fixed := posemodel.MachineJobs(root); mode == "fixed" {
-			workers = fixed
+		if choice := posemodel.MachineJobsIn(files, root); choice.Mode == "fixed" {
+			workers = choice.N
 		}
 	}
 	if raw := strings.TrimSpace(os.Getenv("POSE_CHECK_WORKERS")); raw != "" {

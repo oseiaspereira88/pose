@@ -425,6 +425,12 @@ func allValidationJobs(available validationResources) int {
 			jobs = byMemory
 		}
 	}
+	// Without an effective memory budget (an unresolved cgroup, or a platform
+	// whose memory is not read) all is as conservative as auto (batch review
+	// F1).
+	if (!available.memoryKnown || available.unresolved) && jobs > 4 {
+		jobs = 4
+	}
 	if jobs < 1 {
 		jobs = 1
 	}
@@ -610,10 +616,9 @@ func validationTimingNotes(run validationRunResult) []string {
 			ran = append(ran, check)
 		}
 	}
-	if len(ran) == 0 {
-		return nil
-	}
 	sort.SliceStable(ran, func(i, j int) bool { return ran[i].DurationSeconds > ran[j].DurationSeconds })
+	// The scheduling configuration is reported even when no check ran
+	// (batch review F7).
 	lines := []string{fmt.Sprintf("[time] wall %.1fs, checks %.1fs, jobs %d", run.WallSeconds, total, run.Jobs)}
 	if run.JobsSource != "" {
 		lines[0] += " (" + run.JobsSource + ")"
@@ -1339,15 +1344,23 @@ func cmdValidateWithStore(store posemodel.Store, args []string, stdout, stderr i
 	if jobs == 0 {
 		// machine.jobs, then the engine's default (spec
 		// pose-machine-use-settings R2).
-		mode, fixed := posemodel.MachineJobs(store.Root)
+		choice := posemodel.MachineJobsIn(store.FS, store.Root)
 		resources := effectiveValidationResources(os.ReadFile, runtime.NumCPU())
-		switch mode {
+		switch choice.Mode {
 		case "fixed":
-			jobs, jobsSource = fixed, "setting machine.jobs"
+			jobs, jobsSource = choice.N, "setting machine.jobs"
 		case posemodel.MachineJobsAll:
 			jobs, jobsSource = allValidationJobs(resources), "setting machine.jobs=all"
 		default:
-			jobs, jobsSource = defaultValidationJobs(resources), "auto"
+			// Where auto came from is reported, and a stored value set aside
+			// says why (batch review F2).
+			jobs, jobsSource = defaultValidationJobs(resources), "auto ("+choice.Source+")"
+			if choice.Source == "setting machine.jobs" {
+				jobsSource = "setting machine.jobs=auto"
+			}
+			if choice.Problem != "" {
+				jobsSource = "auto: machine.jobs was set aside: " + choice.Problem
+			}
 		}
 	}
 	if verbose {

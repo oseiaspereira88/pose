@@ -448,16 +448,39 @@ func (s Store) DeferredGates(settings ProjectSettings) (DeferredGatesStatus, err
 // auto, the engine's conservative default, so a parallel command never fails
 // over it; pose check reports it.
 func MachineJobs(root string) (mode string, n int) {
-	settings, err := LoadProjectSettings(root)
+	choice := MachineJobsIn(nil, root)
+	return choice.Mode, choice.N
+}
+
+// MachineJobsChoice is machine.jobs as a command applies it: the mode (auto,
+// all or fixed), the number when fixed, where it came from, and why a stored
+// value was set aside (spec pose-machine-use-settings, batch review F2, F3).
+type MachineJobsChoice struct {
+	Mode    string
+	N       int
+	Source  string
+	Problem string
+}
+
+// MachineJobsIn resolves machine.jobs through the operation's files. The
+// value validated by Resolve is the one applied, trimmed the same way, so a
+// stored value either applies or is reported as set aside.
+func MachineJobsIn(files Files, root string) MachineJobsChoice {
+	settings, err := LoadProjectSettingsIn(FilesOrNative(files), root)
 	if err != nil {
-		return MachineJobsAuto, 0
+		return MachineJobsChoice{Mode: MachineJobsAuto, Source: "default", Problem: "the settings file cannot be read: " + err.Error()}
 	}
 	value, err := settings.Resolve(SettingMachineJobs)
 	if err != nil {
-		return MachineJobsAuto, 0
+		return MachineJobsChoice{Mode: MachineJobsAuto, Source: "default", Problem: err.Error()}
 	}
-	if parsed, err := strconv.Atoi(value.Value); err == nil {
-		return "fixed", parsed
+	source := "setting machine.jobs"
+	if value.Source == "default" {
+		source = "default"
 	}
-	return value.Value, 0
+	text := strings.TrimSpace(value.Value)
+	if parsed, err := strconv.Atoi(text); err == nil {
+		return MachineJobsChoice{Mode: "fixed", N: parsed, Source: source}
+	}
+	return MachineJobsChoice{Mode: text, Source: source}
 }

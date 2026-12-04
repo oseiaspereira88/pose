@@ -98,7 +98,8 @@ func TestAllValidationJobsUsesEveryCoreTheMemoryAllows(t *testing.T) {
 	if got := allValidationJobs(validationResources{cpus: 16, memory: 6 * gib, memoryKnown: true}); got != 4 {
 		t.Fatalf("memory bound: %d", got)
 	}
-	if got := allValidationJobs(validationResources{cpus: 16}); got != 16 {
+	// Unknown memory is as conservative as auto (batch review F1).
+	if got := allValidationJobs(validationResources{cpus: 16}); got != 4 {
 		t.Fatalf("unknown memory: %d", got)
 	}
 }

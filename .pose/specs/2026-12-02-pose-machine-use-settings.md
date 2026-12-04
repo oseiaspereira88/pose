@@ -50,6 +50,7 @@ O que não está nos requisitos abaixo.
 - modified: pose-mcp/internal/cli/check_parallel.go
 - modified: pose-mcp/internal/cli/check_workers_test.go
 - modified: docs-site/docs/cli.md
+- created: pose-mcp/internal/cli/validate_machine_jobs_test.go
 
 ### Delivery targets
 - capability:machine-use-settings module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/validate.go
@@ -71,11 +72,12 @@ Testes da configuração, da escolha de jobs do validate e dos workers do check.
 
 ### Requirement trace
 - R1 [satisfied] test:TestMachineJobsAcceptsAWordOrANumber
-- R2 [satisfied] test:TestAllValidationJobsUsesEveryCoreTheMemoryAllows
+- R2 [satisfied] test:TestValidateAppliesMachineJobsFromTheProject test:TestAllValidationJobsUsesEveryCoreTheMemoryAllows
 - R3 [satisfied] test:TestCheckWorkersFollowAFixedMachineJobs
-- R4 [satisfied] check:test
+- R4 [satisfied] test:TestValidateAppliesMachineJobsFromTheProject
 
 ### Execution log
+- 2026-12-04 (revisão em lote, run rrn-1aaec85ff85fa9fc): F1 — `all` sem orçamento de memória efetivo (cgroup não resolvido ou plataforma sem leitura de memória) fica no teto conservador do `auto`; F2/F3 — `MachineJobsIn` devolve o modo, o valor validado (aparado como o `Resolve` apara), a origem e o motivo de um valor descartado, e o `validate` os reporta; F4 — a referência diz que só um número limita os workers do `check` e que `POSE_CHECK_WORKERS` vence; F5 — teste de comando lê `machine.jobs` do disco, com `--jobs` concorrente, valor com espaços e valor rejeitado; F6 — os workers do `check` vêm da visão de arquivos da operação; F7 — a linha de configuração aparece mesmo sem checks com duração.
 - 2026-12-02: implementada no modo de gates adiados; testes de `internal/pose` (settings) e `internal/cli` (workers, validate) passam. O pose-dist usa `machine.jobs all`. A revisão e o fechamento aguardam o lote.
 
 ## 7. Final Report
