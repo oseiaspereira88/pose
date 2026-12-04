@@ -13,7 +13,7 @@ surface: standard
 delivers: capability:index-streamed-budget
 ---
 
-# Spec: O orçamento de leitura transmitida do índice acompanha o histórico
+# Spec: O índice não relê o histórico a cada geração
 
 ## 1. Intent
 
@@ -31,24 +31,32 @@ Os bytes transmitidos são só digeridos, nunca retidos: subir o limite custa te
 
 ### Non-goals
 
-A correção estrutural (reaproveitar os digests de patch no índice e não retransmitir registros administrativos), que fica como follow-up.
+Mudar a definição do digest de patch (excluir registros administrativos dele): mudaria os ids dos change sets e invalidaria as revisões já seladas.
 
 ## 2. Requirements
 
-- R1: O limite de bytes transmitidos por operação sobe para 32 GiB, com o motivo registrado junto da constante.
-- R2: Uma leitura transmitida que passa do próprio teto é uma falha dessa leitura, gravada e reproduzida na auditoria, e não torna a visão de leitura incompleta; quem chamou cai no próprio caminho de reserva (o lote de patches relê commit a commit).
+- R1: O orçamento total de bytes transmitidos por operação continua em 8 GiB (a subida para 32 GiB, feita com um diagnóstico errado, foi revertida: o total de patches com trailer é ~1 GB).
+- R2: Uma leitura transmitida que passa do próprio teto é uma falha dessa leitura, gravada e reproduzida na auditoria, e não torna a visão de leitura incompleta; quem chamou cai no próprio caminho de reserva.
+- R3: Uma spec cuja lista ordenada de commits com trailer é a mesma do seu change set no grafo publicado mantém o digest de patch gravado, lido pela visão de leitura governada; só as specs com commits novos são lidas. `pose index --no-reuse` lê tudo, e `pose index --verify` nunca reaproveita.
+- R4: Um lote de patches que falha é lido de novo em duas metades, até um commit; só o commit que ainda falha fica para a leitura individual.
 
 ## 3. Technical Plan
 
 ### Artifacts
 - modified: pose-mcp/internal/pose/governance_read_view_stream.go
+- modified: pose-mcp/internal/pose/governance_read_view_stream_test.go
+- modified: pose-mcp/internal/cli/artifact_integrity.go
+- modified: pose-mcp/internal/cli/index.go
+- modified: pose-mcp/internal/cli/index_batched_reads.go
+- created: pose-mcp/internal/cli/index_recorded_digests_test.go
 - created: .pose/specs/2026-12-03-pose-index-streamed-budget-follows-history.md
 
 ### Delivery targets
 - capability:index-streamed-budget module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/pose/governance_read_view_stream.go
 
 ## 5. Decisions
-- D1: Subir o limite desbloqueia agora; a correção estrutural reduz o volume em vez de acompanhá-lo.
+- D1: O reaproveitamento lê o grafo publicado (verificado por geração) e não um cache local: a entrada fica no fecho da operação; commits são imutáveis, então a mesma lista ordenada tem o mesmo digest.
+- D2: O teto de 64 MB por lote fica: ele limita a memória, porque o lote é guardado inteiro antes de ser dividido por commit; o lote que passa dele é lido em metades (decisão do mantenedor, 2026-12-03).
 
 ## 4. Tasks
 
@@ -64,17 +72,20 @@ O `pose index` do pose-dist fecha com o limite novo; a suíte do pacote passa.
 ### Requirement trace
 - R1 [satisfied] doc:pose-mcp/internal/pose/governance_read_view_stream.go
 - R2 [satisfied] test:TestAStreamedReadPastItsLimitIsItsOwnFailure
+- R3 [satisfied] test:TestRecordedTrailerPatchDigestsReuseOnlyTheSameList
+- R4 [satisfied] test:TestBatchedPatchesSplitInHalves
 
 ### Execution log
+- 2026-12-03 (reaproveitamento): no pose-dist, `pose index` lia 341 vezes e transmitia 2.224 MB (o ~1 GB de patches, duas vezes, pela auditoria da visão de leitura); com o reaproveitamento lê 2 vezes e transmite 11 MB, e o tempo cai de ~180 s para 64 s. O índice gerado com e sem reaproveitamento é idêntico byte a byte (`delivery-integrity.json` e `spec-graph.json`).
 - 2026-12-03: `pose index` falhou com "streamed byte budget"; subir o total para 32 GiB não bastou. Medido: no momento da falha só ~1 GB tinha sido transmitido (o total de patches com trailer é ~1 GB); quem estourava era um lote de 128 commits com teto de 64 MB, depois que os registros das rodadas de revisão (5 a 10 MB por commit) entraram no mesmo lote. A leitura do lote falhava como "orçamento", o que marcava a visão inteira como incompleta, embora o código já relesse commit a commit. R2 separa as duas coisas.
 
 ## 7. Final Report
 
 ### Delivered scope
-O limite de leitura transmitida sobe para 32 GiB.
+O índice reaproveita os digests de patch do grafo publicado para as specs sem commits novos, lê em metades o lote que passa do teto, e uma leitura que passa do próprio teto deixa de invalidar a visão de leitura; o orçamento total segue em 8 GiB.
 
 ### Validation
 `pose index` e `check --strict` do pose-dist na publicação.
 
 ### Follow-ups
-- [open] Reuse the trailer patch digests in pose index (the check already does) and stop streaming the patches of administrative records (review bundles, run records, validation results) again on every index, so the streamed volume stops following the history (2026-12-03). (owner:@pose-maintainers crit:high review:2026-12-31)
+- [done] Reuse the trailer patch digests in pose index (the check already does) and stop streaming the patches of administrative records (review bundles, run records, validation results) again on every index, so the streamed volume stops following the history (2026-12-03). (owner:@pose-maintainers crit:high review:2026-12-31)

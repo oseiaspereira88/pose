@@ -32,9 +32,26 @@ func cmdIndexIn(files posepkg.Files, root string, args []string, stdout, stderr 
 
 func cmdIndexInGuarded(files posepkg.Files, root string, args []string, stdout, stderr io.Writer) int {
 	rest, flags, flagErr := splitOutputFlags(args)
-	verify := len(rest) == 1 && rest[0] == "--verify"
-	if flagErr != "" || (len(rest) > 0 && !verify) {
-		return usageError(stderr, "Usage: pose index [--verify] [--json] [--json-out <path>] [--quiet] [--color auto|always|never]")
+	verify, noReuse := false, false
+	for _, a := range rest {
+		switch a {
+		case "--verify":
+			verify = true
+		case "--no-reuse":
+			noReuse = true
+		default:
+			flagErr = "unknown argument " + a
+		}
+	}
+	if flagErr != "" {
+		return usageError(stderr, "Usage: pose index [--verify] [--no-reuse] [--json] [--json-out <path>] [--quiet] [--color auto|always|never]")
+	}
+	// --no-reuse reads every attributed patch again instead of keeping the
+	// published index's digests (spec pose-index-streamed-budget-follows-history).
+	// --verify checks the published index, so it never reuses its digests.
+	if noReuse || verify {
+		patchDigestReuseDisabled.Store(true)
+		defer patchDigestReuseDisabled.Store(false)
 	}
 	gate := newGateOutput("index", flags, stdout, stderr)
 	gate.root = root

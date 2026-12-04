@@ -61,20 +61,33 @@ type batchedGitStream func(limit int, sink io.Writer, args ...string) error
 func batchedCommitPatches(stream batchedGitStream, shas []string) map[string][]byte {
 	patches := map[string][]byte{}
 	for _, chunk := range batchedChunks(uniqueStrings(shas)) {
-		args := append([]string{"show", "--binary", "--no-ext-diff", "--format=%x00POSE-COMMIT %H%x00"}, chunk...)
-		var buf bytes.Buffer
-		if err := stream(batchedReadMaxBytes, &buf, append(args, "--")...); err != nil {
-			continue
-		}
-		split, err := splitBatchedPatches(buf.Bytes(), chunk)
-		if err != nil {
-			continue
-		}
-		for sha, patch := range split {
-			patches[sha] = patch
-		}
+		readBatchedPatches(stream, chunk, patches)
 	}
 	return patches
+}
+
+// readBatchedPatches reads chunk in one show; a chunk that fails, past its
+// byte limit when large records joined it, is read again as two halves, down
+// to one commit, whose failure leaves it to the caller's read of that commit
+// alone (spec pose-index-streamed-budget-follows-history).
+func readBatchedPatches(stream batchedGitStream, chunk []string, patches map[string][]byte) {
+	args := append([]string{"show", "--binary", "--no-ext-diff", "--format=%x00POSE-COMMIT %H%x00"}, chunk...)
+	var buf bytes.Buffer
+	if err := stream(batchedReadMaxBytes, &buf, append(args, "--")...); err != nil {
+		if len(chunk) > 1 {
+			half := len(chunk) / 2
+			readBatchedPatches(stream, chunk[:half], patches)
+			readBatchedPatches(stream, chunk[half:], patches)
+		}
+		return
+	}
+	split, err := splitBatchedPatches(buf.Bytes(), chunk)
+	if err != nil {
+		return
+	}
+	for sha, patch := range split {
+		patches[sha] = patch
+	}
 }
 
 // splitBatchedPatches splits a batched show, refusing anything but the

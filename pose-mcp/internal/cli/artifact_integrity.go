@@ -6,6 +6,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"github.com/harne8/pose-mcp/internal/cli/cliout"
@@ -743,7 +744,22 @@ func collectArtifactGraphInputsWithGapsIn(files posemodel.Files, root string) ([
 	for _, spec := range specs {
 		wanted[spec.Slug] = len(specTrailers[spec.Slug]) > 0
 	}
-	patchDigests, patchFailures := trailerPatchDigests(files, root, trailerOrder, wanted)
+	// A spec whose ordered trailer commits are those of its change set in the
+	// published index keeps that set's patch digest: commits are immutable, so
+	// nothing of it is streamed again. Only specs with new commits are read
+	// (spec pose-index-streamed-budget-follows-history; pose index and pose
+	// check --no-reuse read every patch).
+	recordedDigests := recordedTrailerPatchDigests(publishedChangeSetsIn(files, root), specTrailers)
+	toRead := map[string]bool{}
+	for spec, want := range wanted {
+		toRead[spec] = want && recordedDigests[spec] == nil
+	}
+	patchDigests, patchFailures := trailerPatchDigests(files, root, trailerOrder, toRead)
+	for spec, digest := range recordedDigests {
+		if wanted[spec] {
+			patchDigests[spec] = digest
+		}
+	}
 	trailerCommits := []string{}
 	for _, spec := range specs {
 		if wanted[spec.Slug] {
@@ -1643,4 +1659,50 @@ func repositoryIsShallow(gitOutput func(int, ...string) ([]byte, error), root st
 		shallowCache[root] = shallowEntry{shallow: value, marker: marker}
 	}
 	return value, nil
+}
+
+// recordedTrailerPatchDigests returns, per spec, the patch digest of its
+// trailer change set in the published index when that set names exactly the
+// spec's current ordered trailer commits. Nothing is reused under --no-reuse.
+func recordedTrailerPatchDigests(recorded []posemodel.ChangeSet, specTrailers map[string][]string) map[string][]byte {
+	out := map[string][]byte{}
+	if patchDigestReuseDisabled.Load() {
+		return out
+	}
+	for _, set := range recorded {
+		commits := specTrailers[set.Spec]
+		if set.Selector != "trailers:"+set.Spec || len(commits) == 0 || len(set.Commits) != len(commits) {
+			continue
+		}
+		same := true
+		for i := range commits {
+			if commits[i] != set.Commits[i] {
+				same = false
+				break
+			}
+		}
+		raw, err := hex.DecodeString(strings.TrimPrefix(set.DiffDigest, "sha256:"))
+		if same && err == nil && len(raw) == sha256.Size && strings.HasPrefix(set.DiffDigest, "sha256:") {
+			out[set.Spec] = raw
+		}
+	}
+	return out
+}
+
+// publishedChangeSetsIn reads the change sets of the published delivery graph
+// through the operation's files, so the reuse is one of the operation's
+// recorded inputs; an absent or unreadable graph reuses nothing.
+func publishedChangeSetsIn(files posemodel.Files, root string) []posemodel.ChangeSet {
+	if patchDigestReuseDisabled.Load() {
+		return nil
+	}
+	raw, err := posemodel.FilesOrNative(files).ReadFile(posemodel.InstancePath(root, "indexes/delivery-integrity.json"))
+	if err != nil {
+		return nil
+	}
+	var graph posemodel.DeliveryIntegrityGraph
+	if json.Unmarshal(raw, &graph) != nil {
+		return nil
+	}
+	return graph.ChangeSets
 }
