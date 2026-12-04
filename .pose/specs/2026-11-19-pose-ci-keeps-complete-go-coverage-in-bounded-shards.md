@@ -56,6 +56,7 @@ report equal union and total counts. Each executed shard should use 10m.
 - R3 [satisfied] doc:.github/workflows/ci.yml
 
 ### Execution log
+- 2026-12-04 (revisão em lote, run rrn-7ad92d9173e2c863): F1–F4 corrigidos em `scripts/test-engine-go.sh` (commit da spec `pose-cli-main-takes-working-directory`, que divide o script): fatias com o prazo de 10 minutos por processo, falhas de inventário e de exclusão propagadas, modo casado inteiro com decimais limitados. F5 e F6 ficam como follow-ups.
 
 - 2026-12-02: `bash scripts/test-engine-go.sh inventory` reports `internal/pose inventory: 899 + 898 = 1797 tests, fuzz targets and examples`, the two Go-selected halves equal to the complete inventory. The hosted CI (`.github/workflows/ci.yml`), the local verifier (`scripts/verify.sh`) and the validation matrix call the same runner; the matrix now runs it in the finer `rest`, `cli-K-of-N` and `pose-K-of-N` slices added by `pose-cli-main-takes-working-directory`, which the runner checks the same way.
 
@@ -68,3 +69,7 @@ report equal union and total counts. Each executed shard should use 10m.
 ### Validation
 
 The inventory check (1,797 tests split 899 + 898) and the engine suite through the runner. Hosted CI was not observed for this spec.
+
+### Follow-ups
+- [open] Require the CI engine test invocation on both sides of the release harness parity test, with a removal negative control (batch review F5). (owner:@pose-maintainers crit:low review:2026-12-31)
+- [open] Check that the slice indices the validation matrix configures form an exact cover per package (batch review F6). (owner:@pose-maintainers crit:low review:2026-12-31)
