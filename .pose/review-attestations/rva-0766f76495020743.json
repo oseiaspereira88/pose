@@ -1,0 +1,223 @@
+{
+  "run": {
+    "run_id": "rrn-854d37209023e46d",
+    "proof_id": "rrp-37049d3b51dc3540c5a3f65a44943af9652804fbd44c20d528fbf55d0654cf1e"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-0766f76495020743",
+  "bundle_id": "rvb-b705c3d4e0f3d860",
+  "bundle_digest": "sha256:b705c3d4e0f3d86081c1a74422d548179fbfde8255681e2c9f20af862a91abf1",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-501a3373dcd135af",
+      "rationale": "I checked the prerequisite of a compatible resumable adapter and completed predecessor in review_rounds.go:1067–1098. The fake agent verifies a change of checkout commit and reused session. Live-provider resume and hosted CI remain unverified. L1–L4 and L8 match the ledger, temporary-root, launch and compatibility paths. D16 retires L5–L7."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegation-marker-stop-joins-heartbeat-integration",
+      "rationale": "I traced stop/join, active marker serialization, exclusive checkout allocation and the guarded cancellation check at action_request.go:633–638. L8 covers the concurrent ordinary-round window. Cancellation responsiveness during escalation lock contention remains a prior follow-up."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "N21-standalone-resumes-prior-session",
+      "rationale": "The standalone command's advertised cold-session behavior differs from the ordinary round the planner selects."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/typed-diagnostics-integration",
+      "rationale": "The focused CLI tests exercise malformed group names, malformed project identity, unavailable targets and rejected multi-member preview via JSON envelopes."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-continuity-integration",
+      "rationale": "The grouped CLI dispatch calls the existing adapter, runtime and ledger. The fake-agent integration covers distinct checkout commits and verification of the recorded continuation. The integration assessment's three unobserved HTTP consumers concern existing endpoints."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-output-redaction-diagnostics-integration",
+      "rationale": "The run records fallback mode, predecessor and reason. The continuation test checks the visible lineage and subsequent cold fallback. Prior duplicate-transcript diagnostics remain open."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "N21-standalone-resumes-prior-session",
+      "rationale": "Ordinary entry points and optional run fields are preserved. The new standalone grouped CLI contract is inconsistent for later bundles. L4 governs rollback."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N21-standalone-resumes-prior-session",
+      "rationale": "The grouped process test confirms the prior session was advanced by a standalone invocation. The succeeding member detects that serial use."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-501a3373dcd135af",
+      "rationale": "D1 and D16 reuse round dispatch and checkout continuity while keeping each bundle's evidence and conclusion independent. The CLI passes the immediately preceding run in memory. R4 is realized by engine-rendered wire text verified with provenance. The structural assessment observed all 19 attributed files and reported no structural deltas to map."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "N21-standalone-resumes-prior-session",
+      "rationale": "help_catalog.go:338 promises a standalone session even though R3's standalone path can resume. The manual and delivery-report omissions remain accounted for below."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N21-group-route-wait-signal-exit",
+      "rationale": "A signal during quota waiting returns the generic failure path, unlike the interruption reported before dispatch."
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N21-standalone-resumes-prior-session",
+      "rationale": "R1 proposal and R4 wire text are covered. The standalone R3 behavior fails when an eligible prior round exists. R2 and R5 were withdrawn."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/delivery-reachability",
+      "rationale": "I matched the 19 production and test paths to the sealed change set and confirmed the spec assigns batch evidence reuse and measurements elsewhere. The strict surface check found one composed target with no findings. The module discovery diff is formatting-only."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-provenance-integration",
+      "rationale": "I checked slug-to-command boundaries, qualified dependency project matching, checkout containment, scoped brief evidence and witness-bound optional group metadata. Resume outside the owner is rejected for a member that continued a different scope. L1–L4 and L8 limit the assurance as documented."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-501a3373dcd135af",
+      "rationale": "I compared process-local predecessor passing to starting every review cold or keeping a durable cross-process session claim. Cold dispatch cannot provide R3 reuse. D16's in-memory handoff adds less coordination and reuses the existing thread and signed wire format. Durable continuation would become relevant if a future requirement allowed another process to take ownership."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-groups-share-a-session --strict",
+      "rationale": "The dispatch engine returned exit 0. Its report also lists repository-wide warnings outside the sealed subject."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-501a3373dcd135af",
+      "rationale": "The assessment observed all 19 paths with no structural deltas."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "The command discovered the Go component without persisting state."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-continuity-integration",
+      "rationale": "The non-persistent integration assessment ran. The three gaps are existing HTTP endpoints with no observed repository consumer."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "The command returned exit 0. Its scan is incomplete for two unrelated spec files. I checked the attributed diff for new debt markers."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Its precondition is a recorded review conclusion."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Its precondition is a recorded review conclusion."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "The command selected backend Go, security and documentation rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/delivery-reachability",
+      "rationale": "The strict check returned zero findings with one target and 244 results."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "The sealed pose-mcp build covers the sole delivery module. No validation matrix was run."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "The sealed pose-mcp unit shard covers the component. No validation matrix was run."
+    }
+  ],
+  "evidence_refs": [
+    "N21-group-route-wait-signal-exit",
+    "N21-standalone-resumes-prior-session",
+    "delegated-run:rrn-854d37209023e46d",
+    "integration:pose-mcp/go/delegated-output-redaction-diagnostics-integration",
+    "integration:pose-mcp/go/delegated-run-continuity-integration",
+    "integration:pose-mcp/go/delegated-run-provenance-integration",
+    "integration:pose-mcp/go/delegation-marker-stop-joins-heartbeat-integration",
+    "integration:pose-mcp/go/typed-diagnostics-integration",
+    "reachability:pose-mcp/go/delivery-reachability",
+    "structure:design-501a3373dcd135af"
+  ],
+  "findings": [
+    {
+      "id": "N21-standalone-resumes-prior-session",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_rounds.go:709",
+      "action": "A single-target `delegate review --group` on a second or later sealed bundle can resume a prior invocation's session. The CLI supplies a group with no in-process predecessor at delegate.go:481 and :664, but planning bypasses the group branch and selects the ordinary round's resume path. TestReviewGroupProcessContract exercises this with standalone alpha runs at delegate_review_group_test.go:269–276. Give standalone grouped dispatch the fresh session promised by R3 and CLI help, while preserving ordinary same-scope chaining within its specified invocation paths.",
+      "disposition": "open"
+    },
+    {
+      "id": "N21-group-route-wait-signal-exit",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/delegate.go:642",
+      "action": "An interrupt during a member's provider quota wait returns exit 1 with a generic context error. In a group with no earlier failure, that becomes the group's final exit code even if all remaining members report interruption. Report the interruption through the same exit and diagnostic used by the adjacent pre-dispatch cancellation path.",
+      "disposition": "open"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:b705c3d4e0f3d86081c1a74422d548179fbfde8255681e2c9f20af862a91abf1",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-854d37209023e46d",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-04T02:03:11Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-b705c3d4e0f3d860",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "Wc3g+arLj95yZ/wsfh7EN7YX0EwBrpT2ulHdTS62onhQYkN1bGPhaOV4DJCitH6iCW4PihmvBpWY+NB7B4GuCQ=="
+  },
+  "attested_at": "2026-12-04T02:03:11Z",
+  "path": ".pose/review-attestations/rva-0766f76495020743.json"
+}
