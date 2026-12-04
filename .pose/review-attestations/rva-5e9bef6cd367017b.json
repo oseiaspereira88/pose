@@ -1,0 +1,312 @@
+{
+  "run": {
+    "run_id": "rrn-5e74c2caa6261bf2",
+    "proof_id": "rrp-83a6a65013cf2d47a99097558b2ef84f046b659b6e3ea6f5fc3cedaa083fcc91"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-5e9bef6cd367017b",
+  "bundle_id": "rvb-e858f07af0addd20",
+  "bundle_digest": "sha256:e858f07af0addd20727f8b7eaae0416a610876e9afccef4cd262b736af5df232",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-03fc462e4dda7eac",
+      "rationale": "The executable proposal returned eight groups with a maximum of six. The later-round test establishes in-invocation selection using a synthetic provider. Live-provider resume behavior and hosted CI were unverified here. L1–L4 and L8 match the stated residual exposures."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "group-r23-n1"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "group-r23-n4"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/typed-diagnostics-integration"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "group-r23-n4"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "group-r23-n10"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "group-r23-n4"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "group-r23-n2"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-03fc462e4dda7eac",
+      "rationale": "R1 and D3 use local dependency and artifact links to propose bounded batches. D1, D16 and D27 reuse the resume adapter and checkout path while handing the predecessor forward in memory to avoid redundant cold reads. Each member keeps its own bundle and recorded evidence. The structural detector produced no fact IDs to map."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "group-r23-n6"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "group-r23-n10"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "group-r23-n1"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-03fc462e4dda7eac",
+      "rationale": "The sealed 19-file subject implements grouping, session continuity and the associated lifecycle edges. The validation and index sharing removed from R2 and the measurement removed from R5 remain outside this subject. The live artifact command reported a wider attribution range, so the scope judgment uses the sealed subject."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "group-r23-n3"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "finding",
+      "evidence": "group-r23-n3",
+      "rationale": "The in-memory handoff and existing adapter are sufficient for sequential reuse under D16. A local transcript result meets D19 without introducing a process-wide cache. If independent processes had to share a session, the single-process design would no longer suffice."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-groups-share-a-session --strict",
+      "rationale": "Exit 0. The live command reported 20 claims and 406 observations for its wider attribution range; the sealed review covers the 19-file subject."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-03fc462e4dda7eac",
+      "rationale": "Observed all 19 files with zero structural deltas."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Discovered the Go component without persistence."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegation-surface-integration",
+      "rationale": "Assessed 70 contracts. The three provider-only HTTP observations fall outside the changed paths."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Exit 0. The scan reported two unreadable out-of-scope specs and cannot establish whole-repository completeness."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires the recorded review conclusion."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires the recorded review conclusion."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected the backend Go, security and documentation rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegation-surface-integration",
+      "rationale": "Strict check exited 0 with one target and zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Uses current sealed pose-mcp evidence under rule (n)."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Uses current sealed pose-mcp evidence under rule (n)."
+    }
+  ],
+  "evidence_refs": [
+    "delegated-run:rrn-5e74c2caa6261bf2",
+    "group-r23-n1",
+    "group-r23-n10",
+    "group-r23-n2",
+    "group-r23-n3",
+    "group-r23-n4",
+    "group-r23-n6",
+    "integration:pose-mcp/go/typed-diagnostics-integration",
+    "structure:design-03fc462e4dda7eac"
+  ],
+  "findings": [
+    {
+      "id": "group-r23-n1",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_run_continuity.go:420",
+      "action": "Standalone resume still excludes only round-one grouped continuations. D27 creates later-round grouped continuations, so a resumable interrupted later member can be admitted by a different process and resume the group's session. Guard every cross-scope group continuation and test the later-round interruption path.",
+      "disposition": "open"
+    },
+    {
+      "id": "group-r23-n2",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_rounds.go:746",
+      "action": "An ordinary next round can resume the last member's group session after the group ends. The scan looks only for foreign runs that continued the prior run. When the prior run itself continued another scope, with no successor yet, the default branch at line 796 still resumes it. Honor D16 for incoming cross-scope links and preserve ordinary same-scope continuation.",
+      "disposition": "open"
+    },
+    {
+      "id": "group-r23-n3",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_rounds.go:1146",
+      "action": "The process-global transcript cache trusts root and run ID alone and never revalidates a hit. A later plan can reuse the session after the transcript has been replaced or can keep rejecting it after repair. This violates D19, and concurrent misses can still hash twice. Verify once per planning decision and retain that result locally.",
+      "disposition": "open"
+    },
+    {
+      "id": "group-r23-n4",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_run_provenance.go:545",
+      "action": "The verifier now appends group text to every later-round grouped continued record. The previous engine could record a later grouped member using ordinary same-scope continuation and transmitted no group text for round two or later. Replaying one of those records changes PlannedWireDigest and rejects its proof. Preserve historical replay and distinguish new group continuations using bound record data.",
+      "disposition": "open"
+    },
+    {
+      "id": "group-r23-n5",
+      "severity": "low",
+      "evidence": "file:POSE.md:252",
+      "action": "The root and shipped English and Portuguese manuals omit review groups, process ownership and fresh-session behavior. CLI help now separates the forms. Document them as already tracked in the spec.",
+      "disposition": "open"
+    },
+    {
+      "id": "group-r23-n6",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_groups.go:109",
+      "action": "The proposal's operator hint and the spec's R3 and R4 still describe first-round sharing or exclude later-round group text, while D27 and the implementation apply both in every round. Bring the requirement wording and hint in line with D27.",
+      "disposition": "open"
+    },
+    {
+      "id": "group-r23-n7",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_groups_test.go:242",
+      "action": "Marker clearing, real checkout fallback and stalled-run release are exercised separately. Add a combined case that stops a run after fresh fallback and verifies the released run has no continuation link.",
+      "disposition": "open"
+    },
+    {
+      "id": "group-r23-n8",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/delegated_review_escalation.go:70",
+      "action": "The escalation lock wait ignores the context. Under contention a cancelled group can still wait for the lock deadline and prepare the request before the guarded publication sees cancellation.",
+      "disposition": "open"
+    },
+    {
+      "id": "group-r23-n9",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_groups_test.go:244",
+      "action": "The cancellation test cancels before entry. Cover cancellation during guarded request preparation or the final journal lookup and assert that no journal is created.",
+      "disposition": "open"
+    },
+    {
+      "id": "group-r23-n10",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/delegate.go:747",
+      "action": "An empty dispatch result after cancellation still uses the generic run error in text and the nested JSON result. The group wrapper changes the member exit to 130 without changing the rendered result. Return the pre-dispatch interruption result at the cancellation boundary.",
+      "disposition": "open"
+    },
+    {
+      "id": "group-r23-n11",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_rounds.go:465",
+      "action": "L1 covers fail-closed planning on a missing global witness or reservation because the loss may affect any scope.",
+      "disposition": "within-limit",
+      "rationale": "L1 covers fail-closed planning on a missing global witness or reservation because the loss may affect any scope.",
+      "limit": "L1"
+    },
+    {
+      "id": "group-r23-n12",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:2365",
+      "action": "L2 covers checkout-path exclusion under each process's temporary root, so distinct roots do not share the exclusion directory.",
+      "disposition": "within-limit",
+      "rationale": "L2 covers checkout-path exclusion under each process's temporary root, so distinct roots do not share the exclusion directory.",
+      "limit": "L2"
+    },
+    {
+      "id": "group-r23-n13",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_rounds.go:1134",
+      "action": "L3 covers treating an unprovenanced failed run as launched when its exit code cannot distinguish a signal from a prelaunch failure, which can lead to a fresh session.",
+      "disposition": "within-limit",
+      "rationale": "L3 covers treating an unprovenanced failed run as launched when its exit code cannot distinguish a signal from a prelaunch failure, which can lead to a fresh session.",
+      "limit": "L3"
+    },
+    {
+      "id": "group-r23-n14",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_run_provenance.go:545",
+      "action": "L4 covers downgrading to an engine that omits grouped wire text or cannot read historical group-derived IDs. This is distinct from the new verifier rejecting an older proof.",
+      "disposition": "within-limit",
+      "rationale": "L4 covers downgrading to an engine that omits grouped wire text or cannot read historical group-derived IDs. This is distinct from the new verifier rejecting an older proof.",
+      "limit": "L4"
+    },
+    {
+      "id": "group-r23-n15",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_rounds.go:1060",
+      "action": "L8 covers a separate ordinary continuation launched between the group history read and launch. Published serial outgoing continuations are checked.",
+      "disposition": "within-limit",
+      "rationale": "L8 covers a separate ordinary continuation launched between the group history read and launch. Published serial outgoing continuations are checked.",
+      "limit": "L8"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:e858f07af0addd20727f8b7eaae0416a610876e9afccef4cd262b736af5df232",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-5e74c2caa6261bf2",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-04T03:10:35Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-e858f07af0addd20",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "+vRT+lqyKRHT2N3OLYqR/DSbuizH2sDNFsJ0IPvjiOCCP557WhhsP8ynUh+QdI9pM2bmE0ROw9+0Yr+HlPTFDQ=="
+  },
+  "attested_at": "2026-12-04T03:10:35Z",
+  "path": ".pose/review-attestations/rva-5e9bef6cd367017b.json"
+}
