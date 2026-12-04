@@ -80,7 +80,7 @@ var settingDefinitions = []SettingDefinition{
 	},
 	{
 		Key: SettingMachineJobs, Kind: SettingKindEnumOrInt, Default: MachineJobsAuto, Allowed: []string{MachineJobsAuto, MachineJobsAll}, Min: 1,
-		DescriptionEN: "how much of the machine parallel commands use: auto keeps half the cores (at most 8), all uses every core the memory allows, a number fixes it; --jobs and POSE_CHECK_WORKERS still win",
+		DescriptionEN: "how much of the machine pose validate uses: auto keeps half the cores (at most 8), all uses every core the memory allows and falls back to 4 when no memory budget can be established, a number fixes it (pose check also takes a number); --jobs and POSE_CHECK_WORKERS still win",
 	},
 	{
 		Key: SettingReviewDeferredMode, Kind: SettingKindEnum, Default: ReviewModeAuto, Allowed: []string{ReviewModeAuto, ReviewModeBatch, ReviewModePerSpec},

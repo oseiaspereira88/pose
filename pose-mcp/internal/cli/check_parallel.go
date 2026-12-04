@@ -94,21 +94,28 @@ func checkWorkerCountIn(root string, count int) int {
 	return checkWorkerCountWithFiles(nil, root, count)
 }
 
-// checkWorkerCountWithFiles sizes the workers from the settings the check's
-// own operation view reads, so a preview sized by staged settings checks
-// those same settings (batch review F6).
-func checkWorkerCountWithFiles(files posemodel.Files, root string, count int) int {
-	workers := runtime.NumCPU()
+// checkWorkerChoice is the check's worker count before it is clamped to the
+// items of a phase, and where it came from (batch review, machine-use F3).
+func checkWorkerChoice(files posemodel.Files, root string) (int, string) {
+	workers, source := runtime.NumCPU(), "default: every core"
 	if root != "" {
 		if choice := posemodel.MachineJobsIn(files, root); choice.Mode == "fixed" {
-			workers = choice.N
+			workers, source = choice.N, "setting machine.jobs"
 		}
 	}
 	if raw := strings.TrimSpace(os.Getenv("POSE_CHECK_WORKERS")); raw != "" {
 		if parsed, err := strconv.Atoi(raw); err == nil && parsed > 0 {
-			workers = parsed
+			workers, source = parsed, "POSE_CHECK_WORKERS"
 		}
 	}
+	return workers, source
+}
+
+// checkWorkerCountWithFiles sizes the workers from the settings the check's
+// own operation view reads, so a preview sized by staged settings checks
+// those same settings (batch review F6).
+func checkWorkerCountWithFiles(files posemodel.Files, root string, count int) int {
+	workers, _ := checkWorkerChoice(files, root)
 	if workers > count {
 		workers = count
 	}

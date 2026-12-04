@@ -188,6 +188,12 @@ func cmdCheckWithLocaleIn(files pose.Files, root string, args []string, stdout, 
 			out.Hint(fmt.Sprintf("timing %s %.1fs", name, time.Since(started).Seconds()))
 		}
 	}
+	if timings {
+		// The pool size and its origin, so a measured run states its
+		// parallelism (batch review, machine-use F3).
+		workers, source := checkWorkerChoice(checker.fsys(), checker.root)
+		out.Hint(fmt.Sprintf("workers %d (%s), at most one per item of a phase", workers, source))
+	}
 	phase("checkRequiredStructure", checker.checkRequiredStructure)
 	phase("checkSchemaVersion", checker.checkSchemaVersion)
 	phase("checkReferences", checker.checkReferences)

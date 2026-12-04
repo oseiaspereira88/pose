@@ -513,6 +513,13 @@ func effectiveValidationResources(read func(string) ([]byte, error), cores int) 
 	}
 	membership, err := read("/proc/self/cgroup")
 	if err != nil {
+		// Where cgroup hierarchies are mounted, one applies that this
+		// process cannot place itself in: the budget is not established
+		// (batch review, machine-use F1). Without any, none applies.
+		raw, mountErr := read("/proc/self/mountinfo")
+		if (mountErr == nil && len(parseCgroupMounts(string(raw))) > 0) || (mountErr != nil && !errors.Is(mountErr, os.ErrNotExist)) {
+			found.unresolved = true
+		}
 		return found
 	}
 	var mounts []cgroupMount
@@ -529,7 +536,12 @@ func effectiveValidationResources(read func(string) ([]byte, error), cores int) 
 	}
 	memoryLimit := func(limitFile, usedFile string) {
 		if limit, ok := number(limitFile); ok && limit < 1<<62 {
-			used, _ := number(usedFile)
+			used, usedKnown := number(usedFile)
+			if !usedKnown {
+				// A finite limit with unknown usage is not free memory: the
+				// limit still bounds it, and the budget is unresolved.
+				found.unresolved = true
+			}
 			if used > limit {
 				used = limit
 			}
@@ -1359,7 +1371,9 @@ func cmdValidateWithStore(store posemodel.Store, args []string, stdout, stderr i
 				jobsSource = "setting machine.jobs=auto"
 			}
 			if choice.Problem != "" {
-				jobsSource = "auto: machine.jobs was set aside: " + choice.Problem
+				// A source label, never the rejected value (batch review,
+				// machine-use F2).
+				jobsSource = "auto: machine.jobs was set aside as not valid"
 			}
 		}
 	}
