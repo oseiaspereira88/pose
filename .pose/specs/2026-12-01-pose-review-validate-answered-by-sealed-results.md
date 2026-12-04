@@ -86,6 +86,8 @@ None.
 ### Technical risks
 A reviewer can still request changes over the matrix in prose; the brief now says it is not a finding, and the sealed evidence is what the existing rules check.
 
+- D-batch (revisão em lote de 2026-12-04, run rrn-2afcabb5abdb93ce): o template `review-brief/16` diz que só uma recusa do `draft-check` que nomeia a ferramenta `validate` conclui que a evidência dela falta (uma recusa por outro critério, ferramenta ou achado de rodada anterior não diz nada sobre ela), e que as respostas `not-used` e `deferred` que as regras permitem levam `rationale` e nenhuma `evidence`. O `/15` continua renderizando o que renderizava, para os runs já enviados com ele.
+
 ## 4. Tasks
 - [x] Template `review-brief/15`: the validate tool annotation, the exception to the run-each-command line and to rule (g), rule (n); tests; golden digest; manual.
 
@@ -108,6 +110,7 @@ Each new test fails with its change removed; the brief golden of `/12` is record
 - R3 [satisfied] check:test
 
 ### Execution log
+- 2026-12-04 (revisão em lote, run rrn-2afcabb5abdb93ce): 2 bloqueios (N1, N2), tratados no template `review-brief/16`, com digest golden novo e os anteriores intactos.
 - 2026-12-01: with the preflight call removed, the contradicting dispositions (failed citing a pass, passed citing a fail) are accepted and the test fails; with it, they are refused and the consistent ones pass. `review-brief/11` renders without rule (n) or the tool annotation, and its golden digest is unchanged; `/12`'s digest is recorded.
 - 2026-12-01: review round 1 (Codex gpt-6.2-sol) requested changes: a changes-requested conclusion and draft-check skipped the rule, the bundle dropped failing results, a class-less validate passed on a command, and the /12 brief still told the reviewer to run every command. Failures are sealed apart (D2); the rule runs at admission for every decision (D3); the prepared attestation answers a class-less validate with a sealed result; the brief lists the failures and exempts validate from rule (g) and the run-each-command line while keeping their text. With the admission and draft-check calls removed, the two request-for-changes tests fail. The whole `internal/pose` suite passes.
 - 2026-12-01: the round 2 matrix failed in `internal/cli`: seven tests attested `validate` citing `validation:module`, a ref their bundles never sealed, which the class-less rule used to let pass. They now cite the sealed `unit:bundle-test` of their module; the domain-agreement test cites it on both sides.
