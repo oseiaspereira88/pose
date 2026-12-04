@@ -14,7 +14,6 @@ import (
 	"regexp"
 	"sort"
 	"strings"
-	"syscall"
 	"time"
 )
 
@@ -965,7 +964,7 @@ func ReadArtifactAttributionFileIn(files Files, root string, signature bool) ([]
 		// Opened without following a link and without blocking, and the
 		// opened object itself is checked, so a replacement between the
 		// check and the open is refused (batch review F3).
-		native, err := os.OpenFile(path, os.O_RDONLY|syscall.O_NOFOLLOW|syscall.O_NONBLOCK, 0)
+		native, err := openRegularNoFollow(path)
 		if err != nil {
 			return nil, err
 		}
