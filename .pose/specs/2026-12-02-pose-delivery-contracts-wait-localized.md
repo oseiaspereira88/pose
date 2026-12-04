@@ -54,6 +54,10 @@ O que não está nos requisitos abaixo.
 ## 5. Decisions
 - D1: O digest de patch de um change set é função da lista ordenada de commits (objetos imutáveis) e do Git que renderiza o patch. O cache local `cache/trailer-patch-digests.json` guarda o digest por lista, com o contexto ligado à versão do Git e aos argumentos do `git show`. Não é autoridade: arquivo ausente, ilegível ou de outro contexto é ignorado, e `pose check --no-reuse` lê todos os patches de novo. É o mesmo contrato do veredito reaproveitado (ADR `closeout-verdicts-reused-by-their-read-closure`).
 - D2: Só operações com arquivos nativos usam o cache; uma prévia ou leitura governada calcula tudo.
+- D3 (revisão em lote de 2026-12-04, run rrn-a71a032ffcff2f12): o cache não é autoridade e só alimenta o `pose check` com arquivos nativos; o índice publicado e os selos leem pela visão governada e nunca o consultam. Dentro desse limite: o contexto inclui os argumentos da renderização fixada (`patchShowArgs`), que ignora as configurações pessoais de diff (F1); cada entrada leva uma soma de verificação do contexto, da lista e do digest, e uma entrada que não confere é descartada (F2); só um arquivo regular de um diretório de cache real, com até 8 MiB, é lido, e só as listas atuais são mantidas, uma por spec (F4, F5); a desativação do reaproveitamento é contada por operação (F3, ver L1).
+
+### Accepted limits
+- L1: A desativação do reaproveitamento por `--no-reuse` vale para o processo enquanto uma operação que a pediu estiver ativa; uma operação comum sobreposta, no mesmo processo, relê os patches. Aceito porque isso só custa tempo e nunca usa um digest do cache indevidamente, e a primeira operação a terminar não reativa o cache para outra que o desativou.
 
 ## 4. Tasks
 
@@ -71,6 +75,7 @@ Teste com repositório temporário e um `git` de fachada que conta as leituras d
 - R2 [satisfied] test:TestTrailerPatchDigestsAreReusedForTheSameCommitList
 
 ### Execution log
+- 2026-12-04 (revisão em lote, run rrn-a71a032ffcff2f12): F1–F5 tratados em D3 e na L1, com teste de entrada adulterada, arquivo grande demais, FIFO e diretório de cache que é link; F6 fica como follow-up; a evidência reproduzível de tempo e paridade da R2 (F7) é a medição com o motor anterior e o atual no mesmo clone.
 - 2026-12-02: medição com tempos parciais no pose-dist: dos 67 s de `checkDeliveryContracts`, 58 s são a coleta de entradas do grafo, e 47 s dela são `trailerPatchDigests`, que relê os patches de todos os commits com trailer a cada execução; a resolução dos change sets custa 8,8 s e a extensão do grafo 7,8 s. Com o cache, a fase cai de 67,4 s para 19,8 s na segunda execução, com os mesmos 77 avisos e nenhum erro. O `pose artifact-check` também coleta essas entradas (duas vezes por execução) e ganha o mesmo.
 - 2026-12-02 (segunda etapa): a resolução de um change set de trailers listava o intervalo com `rev-list` e descartava o resultado (um processo de Git por spec); agora só um intervalo explícito lista. A fase foi de 19,8 s para 17,8 s, com os mesmos achados. Restam ~8 s de resolução (duas resoluções de revisão e o digest material por spec) e ~8 s de extensão do grafo de superfícies; ficam para uma próxima medição.
 
@@ -84,3 +89,6 @@ Teste do cache com um `git` de fachada; orçamento de subprocessos do coletor re
 
 ### Residual
 Restam ~8 s de resolução dos change sets e ~8 s da extensão do grafo de superfícies.
+
+### Follow-ups
+- [open] Make the trailer patch digest cache test's git shim portable to native Windows, or declare the test's platform limit (batch review F6). (owner:@pose-maintainers crit:low review:2026-12-31)

@@ -6,7 +6,10 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
+	"syscall"
 	"testing"
+	"time"
 
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
 )
@@ -123,4 +126,55 @@ func hexString(b []byte) string {
 		out = append(out, digits[c>>4], digits[c&15])
 	}
 	return string(out)
+}
+
+// Batch review F2, F4, F5: the cache grants nothing it cannot bind. A
+// tampered entry is dropped, a FIFO, an oversized file or a cache directory
+// that is a link is ignored, and only the current lists are kept.
+func TestTrailerPatchDigestCacheIgnoresWhatItCannotBind(t *testing.T) {
+	root := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(root, ".pose"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	const context = "ctx"
+	key := trailerPatchDigestKey([]string{"a1"})
+	saveTrailerPatchDigestCache(root, trailerPatchDigestCache{SchemaVersion: trailerPatchDigestCacheSchema, Context: context, Digests: map[string]string{key: "aa"}})
+	if got := loadTrailerPatchDigestCache(root, context); got.Digests[key] != "aa" {
+		t.Fatalf("a bound entry was not read back: %v", got.Digests)
+	}
+	path := trailerPatchDigestCachePath(root)
+	raw, _ := os.ReadFile(path)
+	if err := os.WriteFile(path, []byte(strings.Replace(string(raw), `"aa:`, `"bb:`, 1)), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if got := loadTrailerPatchDigestCache(root, context); len(got.Digests) != 0 {
+		t.Fatalf("a tampered entry was used: %v", got.Digests)
+	}
+	if err := os.WriteFile(path, bytes.Repeat([]byte(" "), trailerPatchDigestCacheMaxBytes+1), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if got := loadTrailerPatchDigestCache(root, context); len(got.Digests) != 0 {
+		t.Fatal("an oversized cache was read")
+	}
+	os.Remove(path)
+	if err := syscall.Mkfifo(path, 0o644); err == nil {
+		done := make(chan struct{})
+		go func() { loadTrailerPatchDigestCache(root, context); close(done) }()
+		select {
+		case <-done:
+		case <-time.After(5 * time.Second):
+			t.Fatal("a FIFO blocked the cache read")
+		}
+		os.Remove(path)
+	}
+	cache := filepath.Dir(path)
+	os.RemoveAll(cache)
+	outside := t.TempDir()
+	if err := os.Symlink(outside, cache); err != nil {
+		t.Fatal(err)
+	}
+	saveTrailerPatchDigestCache(root, trailerPatchDigestCache{SchemaVersion: trailerPatchDigestCacheSchema, Context: context, Digests: map[string]string{key: "aa"}})
+	if entries, _ := os.ReadDir(outside); len(entries) != 0 {
+		t.Fatalf("the cache wrote through a link out of the instance: %v", entries)
+	}
 }

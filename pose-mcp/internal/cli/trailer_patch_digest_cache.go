@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -23,7 +24,11 @@ import (
 // untracked and grants nothing: a missing, unreadable or foreign file is
 // ignored, and pose check --no-reuse reads every patch again.
 
-const trailerPatchDigestCacheSchema = 1
+// Schema 2 carries a checksum per entry (batch review F2).
+const trailerPatchDigestCacheSchema = 2
+
+// trailerPatchDigestCacheMaxBytes bounds the cache file a check reads.
+const trailerPatchDigestCacheMaxBytes = 8 << 20
 
 type trailerPatchDigestCache struct {
 	SchemaVersion int               `json:"schema_version"`
@@ -72,7 +77,10 @@ func trailerPatchDigestContext(files pose.Files, root string) string {
 	if err != nil {
 		return ""
 	}
-	h := sha256.Sum256([]byte(fmt.Sprintf("%s\x00%d\x00%d\x00show --binary --no-ext-diff --format=", path, info.Size(), info.ModTime().UnixNano())))
+	// The rendering is pinned (patchShowArgs): its arguments are part of
+	// the context, so a change to them invalidates the cache (batch review
+	// F1).
+	h := sha256.Sum256([]byte(fmt.Sprintf("%s\x00%d\x00%d\x00%s", path, info.Size(), info.ModTime().UnixNano(), strings.Join(patchShowArgs("--format="), "\x00"))))
 	return hex.EncodeToString(h[:])
 }
 
@@ -87,15 +95,47 @@ func loadTrailerPatchDigestCache(root, context string) trailerPatchDigestCache {
 	if context == "" || patchDigestReuseDisabled.Load() {
 		return fresh
 	}
-	raw, err := os.ReadFile(trailerPatchDigestCachePath(root))
+	// Only a regular file of a real cache directory, of bounded size, is
+	// read: a link, a FIFO or an oversized file is ignored (batch review F4,
+	// F5).
+	path := trailerPatchDigestCachePath(root)
+	if dir, err := os.Lstat(filepath.Dir(path)); err != nil || !dir.IsDir() || dir.Mode()&os.ModeSymlink != 0 {
+		return fresh
+	}
+	info, err := os.Lstat(path)
+	if err != nil || !info.Mode().IsRegular() || info.Size() > trailerPatchDigestCacheMaxBytes {
+		return fresh
+	}
+	file, err := os.Open(path)
 	if err != nil {
+		return fresh
+	}
+	raw, err := io.ReadAll(io.LimitReader(file, trailerPatchDigestCacheMaxBytes+1))
+	file.Close()
+	if err != nil || len(raw) > trailerPatchDigestCacheMaxBytes {
 		return fresh
 	}
 	var loaded trailerPatchDigestCache
 	if json.Unmarshal(raw, &loaded) != nil || loaded.SchemaVersion != trailerPatchDigestCacheSchema || loaded.Context != context || loaded.Digests == nil {
 		return fresh
 	}
+	// An entry whose checksum does not bind it to this context and list is
+	// dropped, never used (batch review F2).
+	for key, value := range loaded.Digests {
+		digest, sum, ok := strings.Cut(value, ":")
+		if !ok || sum != trailerPatchDigestEntrySum(context, key, digest) {
+			delete(loaded.Digests, key)
+			continue
+		}
+		loaded.Digests[key] = digest
+	}
 	return loaded
+}
+
+// trailerPatchDigestEntrySum binds a cached digest to its context and list.
+func trailerPatchDigestEntrySum(context, key, digest string) string {
+	h := sha256.Sum256([]byte(context + "\x00" + key + "\x00" + digest))
+	return hex.EncodeToString(h[:])
 }
 
 func saveTrailerPatchDigestCache(root string, cache trailerPatchDigestCache) {
@@ -108,7 +148,11 @@ func saveTrailerPatchDigestCache(root string, cache trailerPatchDigestCache) {
 	if err != nil {
 		return
 	}
-	raw, err := json.Marshal(cache)
+	stored := trailerPatchDigestCache{SchemaVersion: trailerPatchDigestCacheSchema, Context: cache.Context, Digests: map[string]string{}}
+	for key, digest := range cache.Digests {
+		stored.Digests[key] = digest + ":" + trailerPatchDigestEntrySum(cache.Context, key, digest)
+	}
+	raw, err := json.Marshal(stored)
 	if err != nil {
 		return
 	}

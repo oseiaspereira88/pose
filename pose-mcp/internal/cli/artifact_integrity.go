@@ -562,12 +562,21 @@ func trailerPatchDigests(files posemodel.Files, root string, order []posemodel.S
 		if failed[spec] == nil {
 			digests[spec] = h.Sum(nil)
 			if reuse && len(listOf[spec]) > 0 {
-				cache.Digests[trailerPatchDigestKey(listOf[spec])] = hex.EncodeToString(digests[spec])
 				added = true
 			}
 		}
 	}
 	if added {
+		// Only the current lists are kept: an older list of a spec is never
+		// asked again, so the cache holds one entry per spec (batch review
+		// F4).
+		kept := map[string]string{}
+		for spec, commits := range listOf {
+			if digest := digests[spec]; digest != nil {
+				kept[trailerPatchDigestKey(commits)] = hex.EncodeToString(digest)
+			}
+		}
+		cache.Digests = kept
 		saveTrailerPatchDigestCache(root, cache)
 	}
 	return digests, failed
