@@ -1961,7 +1961,11 @@ func (s Store) ReviewRunRecordStands(run ReviewRun) string {
 	if run.Status != ReviewRunCompleted {
 		return "the run is " + run.Status + ", not completed"
 	}
-	runs, lost, err := s.ReadReviewRuns("")
+	// Supersession is a property of the records: every record is read, and
+	// only this run's own transcript is verified below, so a transcript lost
+	// from another run does not unseat it (spec
+	// pose-review-groups-share-a-session, review round 26).
+	runs, lost, err := s.reviewRunRecords()
 	if err != nil {
 		return "the runs of the bundle could not be read: " + err.Error()
 	}

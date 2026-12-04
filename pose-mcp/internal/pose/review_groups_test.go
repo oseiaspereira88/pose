@@ -282,3 +282,37 @@ func TestProposeReviewGroupsReadsTypedDependencies(t *testing.T) {
 		}
 	}
 }
+
+// Review round 26: an isolated spec joins the group with room it has most
+// affinity with after a long chain is split, not a weaker one chosen before.
+func TestProposeReviewGroupsPlacesIsolatedSpecsAfterTheSplit(t *testing.T) {
+	specs := []Spec{}
+	chain := []string{"c1", "c2", "c3", "c4", "c5", "c6", "c7-gamma-delta"}
+	for i, slug := range chain {
+		sp := Spec{Slug: slug, Status: "in-progress"}
+		if i > 0 {
+			sp.DependsOn = []string{chain[i-1]}
+		}
+		specs = append(specs, sp)
+	}
+	// A weaker match in a group of five, which the isolated spec would fill.
+	weak := []string{"w1-gamma", "w2", "w3", "w4", "w5"}
+	for i, slug := range weak {
+		sp := Spec{Slug: slug, Status: "in-progress"}
+		if i > 0 {
+			sp.DependsOn = []string{weak[i-1]}
+		}
+		specs = append(specs, sp)
+	}
+	specs = append(specs, Spec{Slug: "solo-gamma-delta", Status: "in-progress"})
+	groups, _ := ProposeReviewGroups(specs, nil, "d")
+	for _, g := range groups {
+		in := map[string]bool{}
+		for _, m := range g.Members {
+			in[m] = true
+		}
+		if in["solo-gamma-delta"] && !in["c7-gamma-delta"] {
+			t.Fatalf("the isolated spec joined a weaker match: %+v", groups)
+		}
+	}
+}

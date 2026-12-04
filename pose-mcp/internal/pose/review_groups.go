@@ -144,9 +144,10 @@ func ProposeReviewGroups(specs []Spec, claims []ArtifactClaim, prefix string, lo
 			}
 		}
 	}
-	// A spec left alone joins the group it has most affinity with: declared
-	// artifacts in common (the common ones included) and words of the slug in
-	// common, while the group has room.
+	// A spec left alone, isolated or by a split, joins the group it has most
+	// affinity with once every group is split, so a group with room counts:
+	// declared artifacts in common (the common ones included) and words of the
+	// slug in common (D3; review round 26).
 	affinity := func(a, b string) int {
 		score := 0
 		for p := range declared[a] {
@@ -155,30 +156,6 @@ func ProposeReviewGroups(specs []Spec, claims []ArtifactClaim, prefix string, lo
 			}
 		}
 		return score + 2*slugWordsInCommon(a, b)
-	}
-	size := map[string]int{}
-	for _, s := range slugs {
-		size[find(s)]++
-	}
-	for _, s := range slugs {
-		if size[find(s)] != 1 {
-			continue
-		}
-		best, bestScore := "", 0
-		for _, other := range slugs {
-			r := find(other)
-			if r == find(s) || size[r] >= ReviewGroupMaxMembers {
-				continue
-			}
-			if score := affinity(s, other); score > bestScore {
-				best, bestScore = other, score
-			}
-		}
-		if best != "" {
-			before := size[find(best)]
-			link(s, best, fmt.Sprintf("%s has most affinity with %s (%d)", s, best, bestScore))
-			size[find(s)] = before + 1
-		}
 	}
 	components := map[string][]string{}
 	roots := []string{}
@@ -248,8 +225,6 @@ func ProposeReviewGroups(specs []Spec, claims []ArtifactClaim, prefix string, lo
 			out = append(out, proposal)
 		}
 	}
-	// A split can leave one spec alone: it joins the group with room it has
-	// most affinity with.
 	merged := []ReviewGroupProposal{}
 	for i, g := range out {
 		if len(g.Members) != 1 {
@@ -269,7 +244,7 @@ func ProposeReviewGroups(specs []Spec, claims []ArtifactClaim, prefix string, lo
 		if best >= 0 {
 			out[best].Members = append(out[best].Members, g.Members[0])
 			sort.Strings(out[best].Members)
-			out[best].Links = append(out[best].Links, fmt.Sprintf("%s was left alone by a split and has most affinity with this group (%d)", g.Members[0], bestScore))
+			out[best].Links = append(out[best].Links, fmt.Sprintf("%s has most affinity with this group (%d)", g.Members[0], bestScore))
 			out[i].Members = nil
 		}
 	}

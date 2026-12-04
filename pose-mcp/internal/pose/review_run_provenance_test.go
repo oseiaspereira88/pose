@@ -516,3 +516,37 @@ func TestRunProvenanceRelativeScriptKeepsOriginalExecPath(t *testing.T) {
 		t.Fatal("relative shebang argv0 changed", complete, started, e, output.String())
 	}
 }
+
+// Review round 26: a transcript lost from another run does not invalidate an
+// intact run's signed proof; only the run's own transcript is verified.
+func TestRunProvenanceIgnoresAnotherRunsLostTranscript(t *testing.T) {
+	f := provenanceFixture(t, "openai", "review-model")
+	plan, e := f.store.PlanReviewDispatch(f.bundle.BundleID, "review", "a second run", "fake", "a second opinion")
+	if e != nil {
+		t.Fatal(e)
+	}
+	other, e := f.store.RunReviewDispatch(plan, time.Now)
+	if e != nil || other.RunID == f.run.RunID || other.Supersedes == f.run.RunID {
+		t.Fatalf("second run: %+v %v", other, e)
+	}
+	if e = os.Remove(filepath.Join(f.store.Root, filepath.FromSlash(other.TranscriptPath))); e != nil {
+		t.Fatal(e)
+	}
+	// Whether the run stands is read from the records and its own transcript:
+	// the other run's loss does not unseat it. The proof's lineage is read
+	// per scope (spec pose-governance-ledgers-indexed-by-scope D1), so a loss
+	// in another scope does not reach it either.
+	records, _, e := f.store.reviewRunRecords()
+	if e != nil {
+		t.Fatal(e)
+	}
+	for _, r := range records {
+		if r.RunID == f.run.RunID {
+			if why := f.store.ReviewRunRecordStands(r); why != "" {
+				t.Fatal(why)
+			}
+			return
+		}
+	}
+	t.Fatal("the run's record is missing")
+}
