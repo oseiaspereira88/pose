@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"runtime/pprof"
 	"sort"
 	"strconv"
 	"strings"
@@ -93,11 +94,11 @@ func cmdCheck(root string, args []string, stdout, stderr io.Writer) int {
 
 func cmdCheckWithLocaleIn(files pose.Files, root string, args []string, stdout, stderr io.Writer, locale cliLocale) int {
 	mode := "strict"
-	usage := cliText(locale, "Usage: pose check [--strict|--tolerant] [--json] [--json-out <path>] [--quiet] [--timings] [--no-reuse] [--color auto|always|never]",
-		"Uso: pose check [--strict|--tolerant] [--json] [--json-out <path>] [--quiet] [--timings] [--no-reuse] [--color auto|always|never]")
-	known := []string{"--strict", "--tolerant", "--json", "--json-out", "--quiet", "--timings", "--no-reuse", "--color"}
+	usage := cliText(locale, "Usage: pose check [--strict|--tolerant] [--json] [--json-out <path>] [--quiet] [--timings] [--cpu-profile <path>] [--no-reuse] [--color auto|always|never]",
+		"Uso: pose check [--strict|--tolerant] [--json] [--json-out <path>] [--quiet] [--timings] [--cpu-profile <path>] [--no-reuse] [--color auto|always|never]")
+	known := []string{"--strict", "--tolerant", "--json", "--json-out", "--quiet", "--timings", "--cpu-profile", "--no-reuse", "--color"}
 	asJSON, quiet, timings, noReuse := false, false, false, false
-	jsonOut := ""
+	jsonOut, cpuProfile := "", ""
 	colorMode := cliout.ColorAuto
 	for i := 0; i < len(args); i++ {
 		switch args[i] {
@@ -111,6 +112,16 @@ func cmdCheckWithLocaleIn(files pose.Files, root string, args []string, stdout, 
 			quiet = true
 		case "--timings":
 			timings = true
+		case "--cpu-profile":
+			// A CPU profile of the run, read with go tool pprof, so a phase's
+			// cost is measured reproducibly (spec
+			// pose-check-strict-remaining-cost-measured R2).
+			if i+1 >= len(args) || strings.HasPrefix(args[i+1], "--") {
+				render(stdout, stderr).Failure(cliText(locale, "--cpu-profile requires a path", "--cpu-profile exige um caminho"))
+				return 2
+			}
+			i++
+			cpuProfile = args[i]
 		case "--no-reuse":
 			noReuse = true
 		case "--json-out":
@@ -138,6 +149,22 @@ func cmdCheckWithLocaleIn(files pose.Files, root string, args []string, stdout, 
 			r.Usage(usage)
 			return 2
 		}
+	}
+	if cpuProfile != "" {
+		file, err := os.Create(cpuProfile)
+		if err != nil {
+			render(stdout, stderr).Failure(fmt.Sprintf("pose check: --cpu-profile: %v", err))
+			return 2
+		}
+		if err := pprof.StartCPUProfile(file); err != nil {
+			file.Close()
+			render(stdout, stderr).Failure(fmt.Sprintf("pose check: --cpu-profile: %v", err))
+			return 2
+		}
+		defer func() {
+			pprof.StopCPUProfile()
+			file.Close()
+		}()
 	}
 	out := renderWithColor(stdout, stderr, colorMode)
 	out.SetQuiet(quiet)
@@ -173,13 +200,16 @@ func cmdCheckWithLocaleIn(files pose.Files, root string, args []string, stdout, 
 	phase("checkArtifactContracts", checker.checkArtifactContracts)
 	phase("checkDeliveryContracts", checker.checkDeliveryContracts)
 	phase("checkChangelogs", checker.checkChangelogs)
-	appendReleasePolicyChecks(checker)
+	// Every check runs inside a timed phase (batch review, untimed-phases).
+	phase("checkReleasePolicy", func() { appendReleasePolicyChecks(checker) })
 	phase("checkReadyTransitions", checker.checkReadyTransitions)
 	phase("checkCapabilities", checker.checkCapabilities)
 	phase("checkSettings", checker.checkSettings)
-	if stale := staleInstanceEngineIn(checker.fsys(), checker.root); stale != "" {
-		checker.issue(cliout.StateWarning, checker.message("instance: last updated by POSE "+stale+", older than this engine "+version.ReleaseBase()+"; run pose update", "instância: atualizada pela última vez pelo POSE "+stale+", mais antigo que este motor "+version.ReleaseBase()+"; rode pose update"))
-	}
+	phase("checkStaleInstance", func() {
+		if stale := staleInstanceEngineIn(checker.fsys(), checker.root); stale != "" {
+			checker.issue(cliout.StateWarning, checker.message("instance: last updated by POSE "+stale+", older than this engine "+version.ReleaseBase()+"; run pose update", "instância: atualizada pela última vez pelo POSE "+stale+", mais antigo que este motor "+version.ReleaseBase()+"; rode pose update"))
+		}
+	})
 	phase("checkDocs", checker.checkDocs)
 	phase("checkCommandReference", checker.checkCommandReference)
 	out.RecordCount("errors", checker.errors)

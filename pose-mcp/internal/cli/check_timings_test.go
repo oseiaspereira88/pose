@@ -16,7 +16,7 @@ func TestCheckTimingsReportsEveryPhase(t *testing.T) {
 	if plainCode != timedCode || plain.String() != timed.String() {
 		t.Fatalf("--timings changed the verdict or stdout: %d/%d\n%s\n---\n%s", plainCode, timedCode, plain.String(), timed.String())
 	}
-	for _, phase := range []string{"checkRequiredStructure", "checkReviewCloseout", "checkDeliveryContracts", "checkCommandReference"} {
+	for _, phase := range []string{"checkRequiredStructure", "checkSchemaVersion", "checkReferences", "checkValidationMatrix", "checkIndexGeneration", "checkTaskMap", "checkSpecs", "checkReviewCloseout", "checkArtifactContracts", "checkDeliveryContracts", "checkChangelogs", "checkReleasePolicy", "checkReadyTransitions", "checkCapabilities", "checkSettings", "checkStaleInstance", "checkDocs", "checkCommandReference"} {
 		if !strings.Contains(timedErr.String(), "timing "+phase+" ") {
 			t.Fatalf("no timing for %s:\n%s", phase, timedErr.String())
 		}

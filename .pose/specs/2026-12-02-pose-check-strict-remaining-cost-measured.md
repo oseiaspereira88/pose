@@ -46,6 +46,7 @@ O que não está nos requisitos abaixo.
 - created: pose-mcp/internal/cli/check_timings_test.go
 - modified: pose-mcp/internal/cli/help_catalog.go
 - modified: docs-site/docs/cli.md
+- created: .pose/reports/2026-12-04-check-strict-phase-profile.md
 
 ### Delivery targets
 - capability:check-phase-timings module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/check.go
@@ -67,10 +68,11 @@ Teste da flag; perfil de CPU e contagem de processos de Git no pose-dist.
 
 ### Requirement trace
 - R1 [satisfied] test:TestCheckTimingsReportsEveryPhase
-- R2 [satisfied] check:test
+- R2 [satisfied] report:.pose/reports/2026-12-04-check-strict-phase-profile.md
 - R3 [satisfied] check:test
 
 ### Execution log
+- 2026-12-04 (revisão em lote, run rrn-bf6a20c6b8ea99ee): as verificações de política de release e de instância desatualizada passam a ser fases cronometradas (`checkReleasePolicy`, `checkStaleInstance`), e o teste confere todas as 18 fases; `pose check --cpu-profile <arquivo>` grava o perfil de CPU, e o relatório `.pose/reports/2026-12-04-check-strict-phase-profile.md` registra a medição reproduzível num clone limpo e indexado e para onde vai o trabalho que depende de reaproveitar leituras entre operações.
 - 2026-12-02: perfil do `check --strict` no pose-dist (280 s, 1.797 s de CPU): `checkReviewCloseout` 209 s, `checkDeliveryContracts` 65 s, o resto abaixo de 4 s. Depois de `pose-review-scope-reads-its-own-transcripts`: 222–230 s; a CPU restante do fechamento está em ler todas as atestações a cada operação (246 s de CPU), reler registros e testemunhas de runs (169 s), reconstruir a preparação do bundle na verificação proporcional (209 s) e auditar as leituras (218 s). `checkDeliveryContracts` gasta ~18 s de CPU para 65 s de relógio. O check faz 23.367 chamadas de Git (5.081 `rev-parse --verify`, 1.929 `status`, ~15 ms cada), poucas dezenas de segundos de processo no total. A revisão e o fechamento aguardam o lote.
 
 ## 7. Final Report
