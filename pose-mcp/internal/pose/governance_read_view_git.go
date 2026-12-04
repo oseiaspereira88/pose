@@ -204,7 +204,7 @@ func gitChangedPathsGovernedIn(files Files, root, producer string) ([]string, er
 	}
 	paths := make([]string, 0, len(entries)*2)
 	for _, entry := range entries {
-		if untrackedAuthorityTransferLock(entry) {
+		if untrackedAuthorityTransferLock(root, entry) {
 			continue
 		}
 		paths = append(paths, entry.Path)

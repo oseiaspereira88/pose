@@ -111,7 +111,13 @@ func DeclareNewInstanceLayoutIn(files Files, root, id, name string, layout int) 
 		return false, fmt.Errorf("pose: %q is not a valid project id", id)
 	}
 	path := projectFilePath(root)
+	// An existing declaration is validated, never taken on trust: an
+	// interrupted write left by an earlier install is refused (batch review
+	// F6).
 	if _, err := files.Stat(path); err == nil {
+		if _, _, rerr := ReadProjectFileIn(files, root); rerr != nil {
+			return false, rerr
+		}
 		return false, nil
 	} else if !errors.Is(err, os.ErrNotExist) {
 		return false, err
@@ -127,7 +133,15 @@ func DeclareNewInstanceLayoutIn(files Files, root, id, name string, layout int) 
 	if err := files.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return false, err
 	}
-	if err := files.WriteFile(path, append(raw, '\n'), 0o644); err != nil {
+	// Created whole and only if absent: a concurrent installer never
+	// replaces the first identity (batch review F6).
+	if err := files.CreateExclusive(path, append(raw, '\n'), 0o644, true); err != nil {
+		if errors.Is(err, os.ErrExist) {
+			if _, _, rerr := ReadProjectFileIn(files, root); rerr != nil {
+				return false, rerr
+			}
+			return false, nil
+		}
 		return false, err
 	}
 	ForgetInstanceLayoutVersion(root)

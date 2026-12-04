@@ -192,7 +192,7 @@ func gitChangedPaths(root string) ([]string, error) {
 	}
 	paths := make([]string, 0, len(entries)*2)
 	for _, entry := range entries {
-		if untrackedAuthorityTransferLock(entry) {
+		if untrackedAuthorityTransferLock(root, entry) {
 			continue
 		}
 		paths = append(paths, entry.Path)
@@ -204,8 +204,10 @@ func gitChangedPaths(root string) ([]string, error) {
 	return paths, nil
 }
 
-func untrackedAuthorityTransferLock(entry GitStatusEntry) bool {
-	return entry.XY == "??" && LayoutV1Path(entry.Path) == ".pose/transfers/.authority-transfer.lock"
+// untrackedAuthorityTransferLock is the lock at the active layout's own path,
+// never the other layout's spelling of it (batch review F8).
+func untrackedAuthorityTransferLock(root string, entry GitStatusEntry) bool {
+	return entry.XY == "??" && entry.Path == InstanceRel(root, "transfers/.authority-transfer.lock")
 }
 
 func parseGitChangedPaths(out []byte) ([]string, error) {
@@ -623,7 +625,7 @@ func WorktreeDivergenceFor(root, commit string, allowed func(string, bool) bool,
 		// Fixture worktrees need not carry the root .gitignore. Keep an
 		// untracked lock out of material status in that case, while still
 		// treating a staged/modified lock as a real repository change.
-		if untrackedAuthorityTransferLock(entry) {
+		if untrackedAuthorityTransferLock(root, entry) {
 			continue
 		}
 		changed = append(changed, entry.Path)

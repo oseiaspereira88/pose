@@ -37,12 +37,15 @@ O que não está nos requisitos abaixo.
 
 - R1: `.pose/README.md` existe no scaffold e descreve cada família e três percursos comuns.
 - R2: POSE.md (nas duas línguas), templates e skills não citam caminhos do layout antigo, salvo na seção de transição.
-- R3: Uma instalação nova nasce com `layout_version: 2`.
+- R3: Uma instalação nova feita por um motor cujos leitores estão prontos nasce com `layout_version: 2`, com os arquivos nos lugares do layout 2 e nenhum diretório do layout 1.
 - R4: O gate de documentação acusa caminho de `.pose/` inexistente.
 
 ## 3. Technical Plan
 
 ### Artifacts
+- modified: .pose/roadmaps/pose-instance-layout.md
+- created: pose-mcp/internal/cli/install_layout_ready_test.go
+- modified: pose-mcp/internal/pose/governance_read_view_git.go
 - created: pose-mcp/internal/cli/instance_ref_path.go
 - modified: pose-mcp/internal/cli/doctor.go
 - modified: pose-mcp/internal/cli/install.go
@@ -57,11 +60,16 @@ O que não está nos requisitos abaixo.
 ### Delivery targets
 - capability:fresh-install-declares-instance-layout module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/install.go
 
+### Accepted limits
+- L1: Até a virada, o binário padrão instala no layout 1 e a documentação distribuída cita caminhos do layout 1. Aceito porque um motor ainda não pronto não pode prometer o layout 2, e o marco `layout-documented` fica aberto até a virada entregar R1, R2 e R4.
+
 ## 5. Decisions
 - D1: Uma instalação nova declara o layout em `.pose/project.json` antes da primeira escrita sob `.pose/`; cada escrita seguinte cai no lugar do layout pela fronteira de I/O nativa. A declaração do layout 2 segue a mesma trava de prontidão da aplicação do migrador (`layoutV2ReadersReady`): enquanto ela estiver desligada, instalações novas continuam no layout 1.
 - D2: A fronteira de I/O leva qualquer grafia ao caminho canônico do layout 2, inclusive um arquivo acrescentado a um diretório já resolvido que o mapa manda para outra família (`indexes/` → `index/`, mas `validation-matrix.json` → `governance/`).
 - D3: Classificadores de caminhos vindos do Git (`closeoutProducedPath`, a trava de transferência de autoridade) comparam no vocabulário do layout 1, via `LayoutV1Path`.
 - D4: A documentação distribuída (POSE.md, templates, skills) continua citando o layout 1 nesta etapa: as referências resolvem nos dois layouts pela fronteira de I/O e pelos verificadores de link. A troca para o layout 2 (R2) acontece na mesma release que liga a prontidão.
+
+- D-batch (revisão em lote de 2026-12-04, run rrn-fe6193c88d72fb60): esta spec entrega a declaração do layout numa instalação nova e o motor que a respeita; o binário padrão só declara o layout 2 quando a trava de prontidão é ligada, na virada (`pose-instance-layout-switch` R1). O README da instância, a troca dos caminhos nos manuais, templates e skills e o gate de caminhos inexistentes (R1, R2, R4) entram na virada, e o marco `layout-documented` do roadmap passou a incluir `pose-instance-layout-switch`, de modo que só fecha depois dela. A declaração do `project.json` é criada inteira e só se ausente, e uma declaração existente é validada antes de seguir (F6); uma instalação é nova enquanto `.pose/` não tem `project.json` nem `schema-version`, mesmo que o diretório exista (F7); a exceção de saída gerada do fechamento e a trava de transferência valem só na grafia do layout ativo (F8).
 
 ## 4. Tasks
 
@@ -77,10 +85,11 @@ Instalação nova com um binário de prontidão (`-ldflags -X ...layoutV2Readine
 ### Requirement trace
 - R1 [deferred-integration: o README da instância entra com a virada do layout, spec pose-instance-layout-switch]
 - R2 [deferred-integration: a documentação troca de layout junto com a migração do próprio pose-dist, spec pose-instance-layout-switch]
-- R3 [satisfied] test:TestLayoutPathLandsEitherSpellingOnTheCanonicalPath
+- R3 [satisfied] test:TestAReadyEngineInstallsLayoutTwo test:TestLayoutPathLandsEitherSpellingOnTheCanonicalPath
 - R4 [deferred-integration: o gate de documentação para caminhos .pose inexistentes entra com a virada, spec pose-instance-layout-switch]
 
 ### Execution log
+- 2026-12-04 (revisão em lote, run rrn-fe6193c88d72fb60): F1–F4 resolvidos pela emenda explícita (D-batch, L1, marco do roadmap); F5 — teste compila um motor pronto e confere uma instalação nova, com e sem `.pose/` pré-criado; F6–F8 corrigidos; F9 fica como follow-up.
 - 2026-12-02: com o binário de prontidão, `pose install` num repositório vazio declara `layout_version: 2`, grava nas famílias certas e passa no `check --strict` e no `doctor`. As jornadas 1 (instalação nova) e 1b (spec de onboarding iniciada, revisada, atestada e fechada, índice, `check --strict` e lint) passam no layout 2; a jornada 2 recebe HTTP 403 da API do GitHub ao listar releases. Corrigidos no caminho: a trava de escrita de governança cria e verifica o diretório da família (`execution/`) e deixava de verificar a pasta de transferências no layout 2 (lia `.pose/transfers` direto); o `doctor` lia caminhos do layout 1 com `os.Stat`; o fechamento classificava os arquivos gerados pelo vocabulário do layout 1 sem normalizar; o script das jornadas procurava as specs só em `.pose/specs`.
 
 ## 7. Final Report
@@ -90,3 +99,6 @@ Uma instalação nova declara o layout antes da primeira escrita sob `.pose/` (l
 
 ### Validation
 Com o binário de prontidão, as jornadas 1 e 1b (instalação nova; spec de onboarding revisada, atestada e fechada) passam no layout 2; teste da fronteira de I/O.
+
+### Follow-ups
+- [open] Doctor shows the resolved, instance-relative destination of a missing configuration file, not its layout-1 path (batch review F9). (owner:@pose-maintainers crit:low review:2026-12-31)

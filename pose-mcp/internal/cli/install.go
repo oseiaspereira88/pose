@@ -163,7 +163,15 @@ func cmdInstallIn(files posemodel.Files, args []string, stdout, stderr io.Writer
 	// broke.
 	preExistingFailure := false
 	_, poseDirErr := files.Stat(filepath.Join(target, ".pose"))
+	// An instance is established by its markers, not by the directory: an
+	// empty or interrupted .pose/ without a project file or schema version
+	// is still a fresh install (batch review F7).
 	freshInstance := errors.Is(poseDirErr, os.ErrNotExist)
+	if poseDirErr == nil {
+		_, projectErr := files.Stat(filepath.Join(target, ".pose", "project.json"))
+		_, schemaErr := files.Stat(filepath.Join(target, ".pose", "schema-version"))
+		freshInstance = errors.Is(projectErr, os.ErrNotExist) && errors.Is(schemaErr, os.ErrNotExist)
+	}
 	if poseDirErr == nil {
 		if cmdCheckWithLocaleIn(files, target, []string{"--strict"}, io.Discard, io.Discard, cliLocaleValue()) != 0 {
 			preExistingFailure = true

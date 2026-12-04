@@ -1,0 +1,61 @@
+package cli
+
+import (
+	"encoding/json"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"testing"
+)
+
+// Spec pose-instance-layout-docs-and-scaffold R3 (batch review F5, F7): an
+// engine whose readers are ready installs a fresh instance in layout 2: the
+// project file declares it, the files are at their layout-2 places and no
+// layout-1 directory is created. An empty precreated .pose/ is still fresh.
+func TestAReadyEngineInstallsLayoutTwo(t *testing.T) {
+	if testing.Short() {
+		t.Skip("builds a pose binary")
+	}
+	bin := filepath.Join(t.TempDir(), "pose-ready")
+	build := exec.Command("go", "build", "-ldflags", "-X github.com/harne8/pose-mcp/internal/pose.layoutV2ReadinessOverride=ready", "-o", bin, "../../cmd/pose")
+	if raw, err := build.CombinedOutput(); err != nil {
+		t.Fatalf("go build: %v\n%s", err, raw)
+	}
+	for _, precreated := range []bool{false, true} {
+		repo := t.TempDir()
+		env := append(os.Environ(), "LC_ALL=C", "POSE_PROJECT_ROOT=", "POSE_PROJECT_ROOTS=", "POSE_DEFAULT_PROJECT_ID=")
+		if out, err := exec.Command("git", "-C", repo, "init", "-q").CombinedOutput(); err != nil {
+			t.Fatalf("git init: %v %s", err, out)
+		}
+		if precreated {
+			if err := os.Mkdir(filepath.Join(repo, ".pose"), 0o755); err != nil {
+				t.Fatal(err)
+			}
+		}
+		install := exec.Command(bin, "install", repo, "--skip-mcp")
+		install.Env = env
+		if out, err := install.CombinedOutput(); err != nil {
+			t.Fatalf("install (precreated=%v): %v\n%s", precreated, err, out)
+		}
+		raw, err := os.ReadFile(filepath.Join(repo, ".pose", "project.json"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		var doc struct {
+			LayoutVersion int `json:"layout_version"`
+		}
+		if json.Unmarshal(raw, &doc) != nil || doc.LayoutVersion != 2 {
+			t.Fatalf("precreated=%v: the project file declares %s", precreated, raw)
+		}
+		for _, rel := range []string{".pose/project/specs", ".pose/governance/policy", ".pose/governance/validation-matrix.json"} {
+			if _, err := os.Stat(filepath.Join(repo, filepath.FromSlash(rel))); err != nil {
+				t.Fatalf("precreated=%v: %s is missing: %v", precreated, rel, err)
+			}
+		}
+		for _, rel := range []string{".pose/specs", ".pose/policy", ".pose/indexes/validation-matrix.json"} {
+			if _, err := os.Stat(filepath.Join(repo, filepath.FromSlash(rel))); err == nil {
+				t.Fatalf("precreated=%v: the layout-1 path %s was created", precreated, rel)
+			}
+		}
+	}
+}

@@ -39,7 +39,7 @@ Proposta do briefing `knowledge:pose-instance-layout-and-migration` (consolidado
 - after: instances-migrated
 - target_start:
 - target_due:
-- specs: pose-instance-layout-docs-and-scaffold
+- specs: pose-instance-layout-docs-and-scaffold, pose-instance-layout-switch
 
 **Exit gate:** instalação nova nasce no layout novo; manual, templates e skills sem caminhos antigos.
 

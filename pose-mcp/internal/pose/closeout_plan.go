@@ -330,7 +330,9 @@ func (s Store) ungeneratedChanges(slug, head string) ([]string, error) {
 		}
 		// The producers' outputs are named in the layout-1 vocabulary (spec
 		// pose-instance-layout-docs-and-scaffold).
-		generated := closeoutProducedPath(LayoutV1Path(path), slug, LayoutV1Path(policy.ResultsPath), trackedChanges[path])
+		// Only the active layout's own output path is a generated output;
+		// the other layout's spelling of it is not (batch review F8).
+		generated := ResolveInstanceRef(s.Root, LayoutV1Path(path)) == path && closeoutProducedPath(LayoutV1Path(path), slug, LayoutV1Path(policy.ResultsPath), trackedChanges[path])
 		if generated {
 			_, err := dispatchRegularInputPath(s.Root, path)
 			generated = err == nil
