@@ -29,7 +29,11 @@ type attributionRecord struct {
 	Head     string                 `json:"head"`
 	Witness  string                 `json:"witness"`
 	Observed posemodel.ObservedPath `json:"observed"`
-	Reason   string                 `json:"reason"`
+	// WitnessAction, when set, is the action the witness commit made on the
+	// path, where the range folds it into another (a path deleted and
+	// recreated reads as modified over the range) (batch review F6).
+	WitnessAction string `json:"witness_action,omitempty"`
+	Reason        string `json:"reason"`
 }
 
 type attributionKey struct {
@@ -131,12 +135,33 @@ func verifyAttributionHistory(files posemodel.Files, root string, specs []posemo
 	records := make(map[attributionKey]attributionRecord, len(manifest.Records))
 	ranges := map[[2]string][]string{}
 	witnesses := map[string][]posemodel.ObservedPath{}
-	for _, record := range manifest.Records {
+	for index, record := range manifest.Records {
 		key := attributionKey{record.Spec, record.Base, record.Head, record.Observed}
 		_, duplicate := records[key]
-		if !known[record.Spec] || duplicate || !fullAttributionCommit(record.Base) || !fullAttributionCommit(record.Head) || !fullAttributionCommit(record.Witness) ||
-			strings.TrimSpace(record.Reason) == "" || len(record.Reason) > 1024 || strings.ContainsAny(record.Reason, "\r\n") {
-			return nil, fmt.Errorf("retroactive attribution: invalid or duplicate record for spec %q", record.Spec)
+		// Each failure names its record and field (batch review F5).
+		field := ""
+		switch {
+		case !known[record.Spec]:
+			field = "spec (not a done spec)"
+		case duplicate:
+			field = "observed (a duplicate record)"
+		case !fullAttributionCommit(record.Base):
+			field = "base (not a full commit id)"
+		case !fullAttributionCommit(record.Head):
+			field = "head (not a full commit id)"
+		case !fullAttributionCommit(record.Witness):
+			field = "witness (not a full commit id)"
+		case strings.TrimSpace(record.Reason) == "" || len(record.Reason) > 1024:
+			field = "reason (empty or longer than 1024 bytes)"
+		case strings.IndexFunc(record.Reason, func(r rune) bool { return r < 0x20 || r == 0x7f }) >= 0:
+			// Control characters, CR and LF included, are refused (batch
+			// review F4).
+			field = "reason (holds a control character)"
+		case record.WitnessAction != "" && record.WitnessAction != "added" && record.WitnessAction != "deleted" && record.WitnessAction != "modified":
+			field = "witness_action (not added, deleted or modified)"
+		}
+		if field != "" {
+			return nil, &attributionRecordError{Index: index, Spec: boundedAttributionText(record.Spec), Field: field}
 		}
 		bounds := [2]string{record.Base, record.Head}
 		commits, present := ranges[bounds]
@@ -166,7 +191,11 @@ func verifyAttributionHistory(files posemodel.Files, root string, specs []posemo
 			}
 			witnesses[record.Witness] = paths
 		}
-		if !slices.Contains(paths, record.Observed) {
+		witnessed := record.Observed
+		if record.WitnessAction != "" {
+			witnessed = posemodel.ObservedPath{Action: record.WitnessAction, Path: record.Observed.Path}
+		}
+		if !slices.Contains(paths, witnessed) {
 			return nil, fmt.Errorf("retroactive attribution: witness did not make the exact action and path for %s", record.Spec)
 		}
 		records[key] = record
@@ -184,4 +213,29 @@ func fullAttributionCommit(value string) bool {
 		}
 	}
 	return true
+}
+
+// attributionRecordError names the manifest record and field that are not
+// valid, with bounded context (batch review F5).
+type attributionRecordError struct {
+	Index int    `json:"record"`
+	Spec  string `json:"spec"`
+	Field string `json:"field"`
+}
+
+func (e *attributionRecordError) Error() string {
+	return fmt.Sprintf("retroactive attribution: record %d (spec %q) is not valid: %s", e.Index, e.Spec, e.Field)
+}
+
+func boundedAttributionText(s string) string {
+	s = strings.Map(func(r rune) rune {
+		if r < 0x20 || r == 0x7f {
+			return '?'
+		}
+		return r
+	}, s)
+	if len(s) > 128 {
+		s = s[:128]
+	}
+	return s
 }

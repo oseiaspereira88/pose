@@ -96,3 +96,6 @@ See [the attribution ADR](../adr/2026-11-18-bind-retroactive-delivery-attributio
 
 ### Delivered scope
 The implementation verifies the maintainer's signature and applies the 19 historical dispositions. The independent review and CI are pending.
+
+### Execution log
+- 2026-12-04 (revisão em lote, run rrn-794f6248be7ddeca): F2 — o manifesto e a assinatura são lidos pelo resolvedor de layout; F3 — a leitura nativa abre sem seguir link e sem bloquear, e confere o objeto aberto; F4 — caracteres de controle no motivo são recusados; F5 — cada registro inválido devolve um erro tipado com índice, spec e campo; F6 — `witness_action` opcional vincula a ação do commit testemunha quando o intervalo a dobra (removido e recriado vira modificado). F1 (autoridade do assinante numa política independente da própria mudança) e F7 (os dois caminhos de pose-project-agnostic-assessment-engines) exigem a chave do mantenedor: matrícula autenticada e nova assinatura do manifesto. Ficam bloqueados até essa ação humana.

@@ -8,11 +8,13 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"regexp"
 	"sort"
 	"strings"
+	"syscall"
 	"time"
 )
 
@@ -942,7 +944,8 @@ const ArtifactAttributionManifest = ".pose/policy/artifact-attributions.json"
 // signature from the same bounded project view used for index bindings.
 func ReadArtifactAttributionFileIn(files Files, root string, signature bool) ([]byte, error) {
 	files = FilesOrNative(files)
-	name, limit := ArtifactAttributionManifest, int64(128*1024)
+	// Where the instance's layout keeps the manifest (batch review F2).
+	name, limit := ResolveInstanceRef(root, ArtifactAttributionManifest), int64(128*1024)
 	if signature {
 		name, limit = name+".sig", 16*1024
 	}
@@ -957,9 +960,26 @@ func ReadArtifactAttributionFileIn(files Files, root string, signature bool) ([]
 	if !info.Mode().IsRegular() || info.Size() > limit {
 		return nil, fmt.Errorf("%s must be a bounded regular file", name)
 	}
-	f, err := files.Open(path)
-	if err != nil {
-		return nil, err
+	var f fs.File
+	if IsNativeFiles(files) {
+		// Opened without following a link and without blocking, and the
+		// opened object itself is checked, so a replacement between the
+		// check and the open is refused (batch review F3).
+		native, err := os.OpenFile(path, os.O_RDONLY|syscall.O_NOFOLLOW|syscall.O_NONBLOCK, 0)
+		if err != nil {
+			return nil, err
+		}
+		opened, err := native.Stat()
+		if err != nil || !opened.Mode().IsRegular() || opened.Size() > limit || !os.SameFile(opened, info) {
+			native.Close()
+			return nil, fmt.Errorf("%s changed while it was opened", name)
+		}
+		f = native
+	} else {
+		f, err = files.Open(path)
+		if err != nil {
+			return nil, err
+		}
 	}
 	defer f.Close()
 	raw, err := io.ReadAll(io.LimitReader(f, limit+1))

@@ -108,7 +108,10 @@ func TestRetroactiveAttribution(t *testing.T) {
 		want string
 	}{
 		{"wrong project", func(m *attributionManifest) { m.Project = "proj.somewhere" }, "invalid project"},
-		{"unknown spec", func(m *attributionManifest) { m.Records[0].Spec = "unknown" }, "invalid or duplicate"},
+		{"unknown spec", func(m *attributionManifest) { m.Records[0].Spec = "unknown" }, `record 0 (spec "unknown") is not valid: spec`},
+		{"control character", func(m *attributionManifest) { m.Records[0].Reason = "ok\x1b[2J" }, "reason (holds a control character)"},
+		{"unknown witness action", func(m *attributionManifest) { m.Records[0].WitnessAction = "renamed" }, "witness_action"},
+		{"witness action that the witness did not make", func(m *attributionManifest) { m.Records[0].WitnessAction = "deleted" }, "did not make the exact action and path"},
 		{"wrong path", func(m *attributionManifest) { m.Records[0].Observed.Path = "internal/elsewhere.go" }, "did not make the exact action and path"},
 		{"wrong action", func(m *attributionManifest) { m.Records[0].Observed.Action = "modified" }, "did not make the exact action and path"},
 		{"outside baseline", func(m *attributionManifest) { m.Baseline = base }, "outside baseline"},
@@ -127,7 +130,7 @@ func TestRetroactiveAttribution(t *testing.T) {
 
 	specs[0].Status = "in-progress"
 	signed(manifest, attributionNamespace)
-	if _, err := apply(); err == nil || !strings.Contains(err.Error(), "invalid or duplicate") {
+	if _, err := apply(); err == nil || !strings.Contains(err.Error(), "spec (not a done spec)") {
 		t.Fatalf("open scope accepted retroactive attribution: %v", err)
 	}
 	specs[0].Status = "done"
