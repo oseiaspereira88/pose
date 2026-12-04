@@ -73,11 +73,12 @@ Testes do planejador (sobreposição, dependência, máximo, ciclo) e da CLI (co
 
 ### Requirement trace
 - R1 [satisfied] test:TestSpecsParallelPlanReadsTheSetting
-- R2 [satisfied] test:TestParallelSpecPlanKeepsOverlapsAndDependenciesApart
-- R3 [satisfied] test:TestSpecsWorktreePreviewsThenCreatesAndLists
-- R4 [satisfied] test:TestParallelSpecPlanEndsOnADependencyCycle
+- R2 [satisfied] test:TestParallelSpecPlanKeepsOverlapsAndDependenciesApart test:TestParallelPlanReadsDependenciesAndCycles
+- R3 [satisfied] test:TestSpecsWorktreePreviewsThenCreatesAndLists test:TestSpecsWorktreeValidatesItsBase
+- R4 [satisfied] test:TestParallelSpecPlanEndsOnADependencyCycle test:TestFootprintsConflictWhereTheyMayOverlap
 
 ### Execution log
+- 2026-12-04 (revisão em lote, run rrn-28cb7438e1741c00): F1 — `depends_on` lido pela gramática compartilhada de referências; F2 — um pré-requisito fora do plano que não está done bloqueia o dependente, listado como bloqueado e nunca agendado; F3 — política ilegível é erro, e uma declaração de artefatos ilegível conflita com tudo; F4 — componentes comparados sem caixa e contra os caminhos da outra spec; F5 — slug repetido planejado uma vez; F6/F7 — `--base` resolvido para commit, recusado se parece opção ou não contém a spec; F8 — a listagem não aceita outros modos; F9 — registros completos do worktree, com os podáveis rotulados; F10 — a origem do limite diz quando o valor guardado foi descartado; F11 — a referência diz a precedência de `--max`; F12 — o desempate de ciclo escolhe um membro do ciclo e o informa; F13 — erros do Git preservados.
 - 2026-12-02: implementada no modo de gates adiados; testes de `internal/pose` e `internal/cli` passam. No pose-dist, as 35 drafts e specs ready caem em lotes de uma (sem artefatos declarados, todas em `pose-mcp`); o plano passa a juntar specs quando elas declaram artefatos. A revisão e o fechamento aguardam o lote.
 
 ## 7. Final Report
