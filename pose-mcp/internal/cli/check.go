@@ -176,8 +176,7 @@ func cmdCheckWithLocaleIn(files pose.Files, root string, args []string, stdout, 
 	}
 	checker := &nativeChecker{root: root, files: files, mode: mode, locale: locale, stdout: stdout, out: out, noReuse: noReuse}
 	if noReuse {
-		patchDigestReuseDisabled.Store(true)
-		defer patchDigestReuseDisabled.Store(false)
+		defer patchDigestReuseDisabled.Hold()()
 	}
 	// --timings prints each phase's wall time to stderr, so the cost of a
 	// gate is measured without rebuilding the engine (spec

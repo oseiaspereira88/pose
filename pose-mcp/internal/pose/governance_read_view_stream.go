@@ -323,3 +323,7 @@ func streamErrorDigest(err error) string {
 // errGovernanceStreamReadLimit is a streamed read that passed its own byte
 // limit: a result of that read, not a loss of the operation's view.
 var errGovernanceStreamReadLimit = errors.New("pose: a streamed Git read exceeded its own byte limit")
+
+// ErrStreamReadLimit is a streamed read past its own byte limit: the one
+// failure a smaller read can avoid (spec pose-index-streamed-budget-follows-history).
+var ErrStreamReadLimit = errGovernanceStreamReadLimit

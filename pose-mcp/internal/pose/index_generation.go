@@ -350,6 +350,35 @@ func readGenerationFile(files Files, root, id, name, want string) (data []byte, 
 	return data, false, lastErr
 }
 
+// ReadPublishedIndexFileIn returns one file of the published generation, as
+// its descriptor records it, whether or not the generation's inputs are still
+// current: a reader that reuses what the last generation computed (the index
+// keeping its patch digests) needs the published bytes, never an edited alias
+// (spec pose-index-streamed-budget-follows-history, batch review F1). A
+// missing descriptor or a file that differs from it is an error.
+func ReadPublishedIndexFileIn(files Files, root, name string) ([]byte, error) {
+	files = FilesOrNative(files)
+	desc, _, exists, err := readIndexDescriptor(files, root)
+	if err != nil {
+		return nil, err
+	}
+	if !exists {
+		return nil, ErrIndexGenerationUnavailable
+	}
+	entry, ok := desc.file(name)
+	if !ok {
+		return nil, fmt.Errorf("pose: the generation does not publish %s", name)
+	}
+	raw, ok, err := readGenerationFile(files, root, desc.GenerationID, name, entry.SHA256)
+	if err != nil {
+		return nil, err
+	}
+	if !ok {
+		return nil, fmt.Errorf("pose: %s differs from its published generation", name)
+	}
+	return raw, nil
+}
+
 // ReadIndexGeneration fixes the generation named by the descriptor and returns
 // every file of it, each checked against the descriptor. It starts again if the
 // descriptor is replaced while it reads, a bounded number of times.

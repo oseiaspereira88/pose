@@ -67,9 +67,13 @@ func gitStreamBounded(root string, limit int, sink io.Writer, args ...string) er
 	cmd := posemodel.RawHistoryGitContext(ctx, root, args...)
 	cmd.WaitDelay = 2 * time.Second
 	var stderr bytes.Buffer
-	cmd.Stdout = &streamThrough{limit: limit, sink: sink}
+	through := &streamThrough{limit: limit, sink: sink}
+	cmd.Stdout = through
 	cmd.Stderr = &limitedBuffer{buf: &stderr, limit: 64 * 1024}
 	if err := cmd.Run(); err != nil {
+		if through.over {
+			return fmt.Errorf("git %s failed: %w", args[0], posemodel.ErrStreamReadLimit)
+		}
 		if ctx.Err() != nil {
 			return fmt.Errorf("git %s failed: %w", args[0], ctx.Err())
 		}
@@ -84,10 +88,12 @@ type streamThrough struct {
 	limit   int
 	sink    io.Writer
 	written int
+	over    bool
 }
 
 func (w *streamThrough) Write(data []byte) (int, error) {
 	if w.written+len(data) > w.limit {
+		w.over = true
 		return 0, fmt.Errorf("bounded Git output exceeded %d bytes", w.limit)
 	}
 	w.written += len(data)
@@ -364,7 +370,7 @@ func resolveGitChangeSetPrefetched(files posemodel.Files, root, spec, base, head
 			if patchDigest != nil {
 				continue
 			}
-			if err := gitStream(16*1024*1024, diffHash, "show", "--binary", "--no-ext-diff", "--format=", sha, "--"); err != nil {
+			if err := gitStream(16*1024*1024, diffHash, patchShowArgs("--format=", sha, "--")...); err != nil {
 				return posemodel.ChangeSet{}, err
 			}
 		}
@@ -509,8 +515,23 @@ func trailerPatchDigests(files posemodel.Files, root string, order []posemodel.S
 			}
 		}
 	}
-	patches := batchedCommitPatches(stream, needed)
+	// One chunk's patches are held at a time: the commits are read in log
+	// order, each chunk is hashed as it is used and released before the
+	// next is read (batch review F6).
+	chunks := batchedChunks(uniqueStrings(needed))
+	chunkOf := map[string]int{}
+	for i, chunk := range chunks {
+		for _, sha := range chunk {
+			chunkOf[sha] = i
+		}
+	}
+	loaded, patches := -1, map[string][]byte{}
 	for _, entry := range order {
+		if i, ok := chunkOf[entry.SHA]; ok && i != loaded {
+			patches = map[string][]byte{}
+			readBatchedPatches(stream, chunks[i], patches)
+			loaded = i
+		}
 		writers, specs := []io.Writer{}, []string{}
 		seen := map[string]bool{}
 		for _, spec := range entry.Specs {
@@ -530,7 +551,7 @@ func trailerPatchDigests(files posemodel.Files, root string, order []posemodel.S
 			_, _ = io.MultiWriter(writers...).Write(patch)
 			continue
 		}
-		if err := stream(16*1024*1024, io.MultiWriter(writers...), "show", "--binary", "--no-ext-diff", "--format=", entry.SHA, "--"); err != nil {
+		if err := stream(16*1024*1024, io.MultiWriter(writers...), patchShowArgs("--format=", entry.SHA, "--")...); err != nil {
 			for _, spec := range specs {
 				failed[spec] = err
 			}
@@ -1696,7 +1717,12 @@ func publishedChangeSetsIn(files posemodel.Files, root string) []posemodel.Chang
 	if patchDigestReuseDisabled.Load() {
 		return nil
 	}
-	raw, err := posemodel.FilesOrNative(files).ReadFile(posemodel.InstancePath(root, "indexes/delivery-integrity.json"))
+	// Read through the generation-checked index API: an edited alias or one
+	// an interrupted publication left is never a source of digests (batch
+	// review F1).
+	// The published generation's own bytes, checked against its descriptor;
+	// a legacy index without a descriptor reuses nothing.
+	raw, err := posemodel.ReadPublishedIndexFileIn(files, root, "delivery-integrity.json")
 	if err != nil {
 		return nil
 	}
@@ -1705,4 +1731,23 @@ func publishedChangeSetsIn(files posemodel.Files, root string) []posemodel.Chang
 		return nil
 	}
 	return graph.ChangeSets
+}
+
+// patchRenderingConfig pins every option that changes how git show renders a
+// patch to Git's default, so a patch digest depends on the commits alone and
+// a digest recorded under one configuration can be reused under another
+// (spec pose-index-streamed-budget-follows-history, batch review F2).
+var patchRenderingConfig = []string{
+	"-c", "diff.noprefix=false", "-c", "diff.mnemonicPrefix=false", "-c", "diff.relative=false",
+	"-c", "diff.srcPrefix=a/", "-c", "diff.dstPrefix=b/", "-c", "diff.algorithm=myers",
+	"-c", "diff.indentHeuristic=true", "-c", "diff.suppressBlankEmpty=false", "-c", "diff.context=3",
+	"-c", "diff.interHunkContext=0", "-c", "core.quotePath=true",
+	"-c", "diff.renames=true", "-c", "diff.renameLimit=1000", "-c", "color.diff=false", "-c", "diff.colorMoved=no",
+	"-c", "diff.statNameWidth=0",
+}
+
+// patchShowArgs is git show of a patch under the pinned rendering.
+func patchShowArgs(rest ...string) []string {
+	args := append(append([]string{}, patchRenderingConfig...), "show", "--binary", "--no-ext-diff", "--no-textconv")
+	return append(args, rest...)
 }

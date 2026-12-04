@@ -49,14 +49,24 @@ Mudar a definição do digest de patch (excluir registros administrativos dele):
 - modified: pose-mcp/internal/cli/index.go
 - modified: pose-mcp/internal/cli/index_batched_reads.go
 - created: pose-mcp/internal/cli/index_recorded_digests_test.go
+- modified: pose-mcp/internal/cli/check.go
+- modified: pose-mcp/internal/cli/help_catalog.go
+- modified: pose-mcp/internal/cli/trailer_patch_digest_cache.go
+- modified: pose-mcp/internal/cli/trailer_patch_digest_cache_test.go
+- modified: pose-mcp/internal/pose/index_generation.go
 - created: .pose/specs/2026-12-03-pose-index-streamed-budget-follows-history.md
 
 ### Delivery targets
 - capability:index-streamed-budget module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/pose/governance_read_view_stream.go
 
+### Accepted limits
+- L1: A desativação do reaproveitamento (`--no-reuse`, `--verify`) vale para o processo enquanto uma operação que a pediu estiver ativa; uma operação comum sobreposta a ela, no mesmo processo, relê todos os patches. Aceito porque isso só custa tempo e nunca reaproveita um digest indevidamente, e a primeira operação a terminar não reativa o reaproveitamento para outra que o desativou.
+
 ## 5. Decisions
 - D1: O reaproveitamento lê o grafo publicado (verificado por geração) e não um cache local: a entrada fica no fecho da operação; commits são imutáveis, então a mesma lista ordenada tem o mesmo digest.
 - D2: O teto de 64 MB por lote fica: ele limita a memória, porque o lote é guardado inteiro antes de ser dividido por commit; o lote que passa dele é lido em metades (decisão do mantenedor, 2026-12-03).
+
+- D3 (revisão em lote de 2026-12-04, run rrn-b638838b9209b549): os digests reaproveitados vêm dos bytes da geração publicada, conferidos contra o descritor (`ReadPublishedIndexFileIn`), nunca do alias editável; toda leitura de patch roda com as opções de renderização fixadas no padrão do Git (`patchRenderingConfig`, `--no-textconv`), de modo que o digest depende só dos commits — reindexar o pose-dist sem reaproveitamento deu os mesmos 670 digests do índice publicado (o único diferente ganhou um commit depois); só um lote que passou do próprio limite de bytes, ou cuja saída não se divide, é lido de novo em metades, e uma falha terminal (orçamento compartilhado, prazo) para o lote; os patches são lidos e passados aos hashes um lote por vez, em ordem, e liberados antes do próximo; `--no-reuse` aparece na ajuda.
 
 ## 4. Tasks
 
@@ -76,6 +86,7 @@ O `pose index` do pose-dist fecha com o limite novo; a suíte do pacote passa.
 - R4 [satisfied] test:TestBatchedPatchesSplitInHalves
 
 ### Execution log
+- 2026-12-04 (revisão em lote, run rrn-b638838b9209b549): F1–F7 tratados em D3 e na L1; o teste dos lotes cobre leitura acima do limite, saída que não se divide e falha terminal.
 - 2026-12-03 (reaproveitamento): no pose-dist, `pose index` lia 341 vezes e transmitia 2.224 MB (o ~1 GB de patches, duas vezes, pela auditoria da visão de leitura); com o reaproveitamento lê 2 vezes e transmite 11 MB, e o tempo cai de ~180 s para 64 s. O índice gerado com e sem reaproveitamento é idêntico byte a byte (`delivery-integrity.json` e `spec-graph.json`).
 - 2026-12-03: `pose index` falhou com "streamed byte budget"; subir o total para 32 GiB não bastou. Medido: no momento da falha só ~1 GB tinha sido transmitido (o total de patches com trailer é ~1 GB); quem estourava era um lote de 128 commits com teto de 64 MB, depois que os registros das rodadas de revisão (5 a 10 MB por commit) entraram no mesmo lote. A leitura do lote falhava como "orçamento", o que marcava a visão inteira como incompleta, embora o código já relesse commit a commit. R2 separa as duas coisas.
 

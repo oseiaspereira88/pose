@@ -669,11 +669,12 @@ var commandHelpCatalog = map[string]CommandHelp{
 		Name:            "index",
 		SummaryEN:       "Regenerate POSE cached indexes (.pose/indexes/)",
 		SummaryPtBR:     "Regenera os índices cacheados do POSE (.pose/indexes/)",
-		Usage:           "pose index [--verify] [--json] [--json-out <path>] [--quiet] [--color auto|always|never]",
+		Usage:           "pose index [--verify] [--no-reuse] [--json] [--json-out <path>] [--quiet] [--color auto|always|never]",
 		DescriptionEN:   "Recomputes and writes all static indexes including spec-graph.json, roadmaps.json, releases.json, and delivery-integrity.json, as one generation committed by .pose/indexes/generation.json.",
 		DescriptionPtBR: "Recalcula e grava todos os índices estáticos incluindo spec-graph.json, roadmaps.json, releases.json e delivery-integrity.json, como uma geração confirmada por .pose/indexes/generation.json.",
 		Flags: []FlagHelp{
 			{"--verify", "Read the published set without writing: exit 1 unless it is a current generation whose inputs still hold", "Lê o conjunto publicado sem gravar: sai com 1 a menos que seja uma geração corrente cujos inputs continuam valendo"},
+			{"--no-reuse", "Read every attributed patch again instead of keeping the published generation's patch digests for specs without new commits; --verify never reuses them", "Lê de novo todo patch atribuído em vez de manter os digests de patch da geração publicada para specs sem commits novos; --verify nunca os reaproveita"},
 			{"--json", "Print one JSON document with the verdict, findings and counts instead of the human report", "Imprime um documento JSON com veredito, findings e contagens no lugar do relatório humano"},
 			{"--json-out <path>", "Also write the JSON document to a project-relative file, keeping the human report", "Também grava o documento JSON num arquivo relativo ao projeto, mantendo o relatório humano"},
 			{"--quiet", "Print the verdict alone", "Imprime apenas o veredito"},

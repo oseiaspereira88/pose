@@ -2,6 +2,7 @@ package cli
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"io"
 	"regexp"
@@ -66,29 +67,38 @@ func batchedCommitPatches(stream batchedGitStream, shas []string) map[string][]b
 	return patches
 }
 
-// readBatchedPatches reads chunk in one show; a chunk that fails, past its
-// byte limit when large records joined it, is read again as two halves, down
-// to one commit, whose failure leaves it to the caller's read of that commit
-// alone (spec pose-index-streamed-budget-follows-history).
+// readBatchedPatches reads chunk in one show. A chunk that passed its own
+// byte limit, or whose output does not split, is read again as two halves,
+// down to one commit; any other failure (the shared budget, a deadline) stops
+// the reads of the chunk, and the caller reads each missing commit alone
+// (spec pose-index-streamed-budget-follows-history; batch review F4, F5).
 func readBatchedPatches(stream batchedGitStream, chunk []string, patches map[string][]byte) {
-	args := append([]string{"show", "--binary", "--no-ext-diff", "--format=%x00POSE-COMMIT %H%x00"}, chunk...)
+	args := append(patchShowArgs("--format=%x00POSE-COMMIT %H%x00"), chunk...)
 	var buf bytes.Buffer
-	if err := stream(batchedReadMaxBytes, &buf, append(args, "--")...); err != nil {
-		if len(chunk) > 1 {
+	err := stream(batchedReadMaxBytes, &buf, append(args, "--")...)
+	var split map[string][]byte
+	if err == nil {
+		split, err = splitBatchedPatches(buf.Bytes(), chunk)
+		if err != nil {
+			err = fmt.Errorf("%w: %v", errBatchedSplit, err)
+		}
+	}
+	buf = bytes.Buffer{}
+	if err != nil {
+		if len(chunk) > 1 && (errors.Is(err, posemodel.ErrStreamReadLimit) || errors.Is(err, errBatchedSplit)) {
 			half := len(chunk) / 2
 			readBatchedPatches(stream, chunk[:half], patches)
 			readBatchedPatches(stream, chunk[half:], patches)
 		}
 		return
 	}
-	split, err := splitBatchedPatches(buf.Bytes(), chunk)
-	if err != nil {
-		return
-	}
 	for sha, patch := range split {
 		patches[sha] = patch
 	}
 }
+
+// errBatchedSplit is a batched read whose output did not split.
+var errBatchedSplit = errors.New("batched show did not split")
 
 // splitBatchedPatches splits a batched show, refusing anything but the
 // requested commits in the requested order, each after the blank line Git

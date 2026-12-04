@@ -32,7 +32,23 @@ type trailerPatchDigestCache struct {
 }
 
 // patchDigestReuseDisabled is set by pose check --no-reuse.
-var patchDigestReuseDisabled atomic.Bool
+var patchDigestReuseDisabled reuseBypass
+
+// reuseBypass is held by every operation that asked for no reuse: reuse stays
+// off while one of them runs, and the first to end never turns it back on for
+// another (batch review F3). An ordinary operation overlapping one of them
+// reads every patch again, which costs time and never reuses a digest.
+type reuseBypass struct{ holders atomic.Int32 }
+
+// Hold turns reuse off until the returned release runs.
+func (b *reuseBypass) Hold() (release func()) {
+	b.holders.Add(1)
+	var once sync.Once
+	return func() { once.Do(func() { b.holders.Add(-1) }) }
+}
+
+// Load reports whether reuse is off.
+func (b *reuseBypass) Load() bool { return b.holders.Load() > 0 }
 
 var patchDigestCacheMu sync.Mutex
 

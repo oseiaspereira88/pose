@@ -50,8 +50,7 @@ func cmdIndexInGuarded(files posepkg.Files, root string, args []string, stdout, 
 	// published index's digests (spec pose-index-streamed-budget-follows-history).
 	// --verify checks the published index, so it never reuses its digests.
 	if noReuse || verify {
-		patchDigestReuseDisabled.Store(true)
-		defer patchDigestReuseDisabled.Store(false)
+		defer patchDigestReuseDisabled.Hold()()
 	}
 	gate := newGateOutput("index", flags, stdout, stderr)
 	gate.root = root

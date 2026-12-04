@@ -80,11 +80,18 @@ func TestTrailerPatchDigestsAreReusedForTheSameCommitList(t *testing.T) {
 	}
 
 	// --no-reuse reads every patch again.
-	patchDigestReuseDisabled.Store(true)
+	release := patchDigestReuseDisabled.Hold()
+	// A second holder keeps reuse off after the first releases (batch
+	// review F3).
+	other := patchDigestReuseDisabled.Hold()
+	release()
 	if _, reads := run(); reads == 0 {
 		t.Fatal("--no-reuse took digests from the cache")
 	}
-	patchDigestReuseDisabled.Store(false)
+	other()
+	if patchDigestReuseDisabled.Load() {
+		t.Fatal("reuse stayed off after every holder released")
+	}
 
 	// A cache written for another Git (another context) is ignored.
 	path := trailerPatchDigestCachePath(repo.root)
