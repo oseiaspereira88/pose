@@ -48,6 +48,9 @@ O que não está nos requisitos abaixo.
 - modified: pose-mcp/internal/cli/change_set_single_pass_test.go
 - modified: pose-mcp/internal/cli/delivery_later_removal_gaps_test.go
 - modified: pose-mcp/internal/cli/governance_operation_performance_test.go
+- modified: pose-mcp/internal/pose/governance_read_view_git.go
+- modified: pose-mcp/internal/pose/governance_read_view_stream_test.go
+- created: .pose/reports/2026-12-04-index-batched-reads-timing.md
 
 ### Delivery targets
 - capability:index-batches-trailer-commit-reads module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/artifact_integrity.go
@@ -71,9 +74,10 @@ Teste de equivalência num histórico com commit raiz, binário, renomeação, r
 ### Requirement trace
 - R1 [satisfied] test:TestBatchedCommitReadsEqualTheReadsOneAtATime
 - R2 [satisfied] test:TestBatchedSplitsRefuseAnythingButTheRequestedOrder
-- R3 [satisfied] check:test
+- R3 [satisfied] report:.pose/reports/2026-12-04-index-batched-reads-timing.md
 
 ### Execution log
+- 2026-12-04 (revisão em lote, run rrn-614c919da9bd7b36): F1 — o lote de name-status fixa `log.showRoot=true`, e o commit raiz lista os caminhos como o `diff-tree --root`; F2 — uma captura que passa do próprio limite é falha só dela (`ErrStreamReadLimit`) e não deixa a visão governada desconhecida; F3 — tratado em `pose-index-streamed-budget-follows-history` (um lote por vez); F4 — o divisor exige o NUL de cada caminho, recusa caminho vazio e só aceita os status de um commit; F5 — `.pose/reports/2026-12-04-index-batched-reads-timing.md` mede o motor anterior e o atual no mesmo clone (313 s, 198 s sem reaproveitamento, 59 s com ele, os mesmos 671 digests). Os testes de F1, F2 e F4 reprovam sem a correção. F6 fica como follow-up.
 - 2026-12-02: no pose-dist, 414 commits (com merges, renomeações e binários) deram bytes iguais nas duas formas antes da implementação. Depois: `delivery-integrity.json`, `spec-graph.json`, `roadmaps.json` e `releases.json` iguais byte a byte aos do motor anterior; chamadas de Git do `pose index` de 24.224 para 8.544; tempo de 258 s para 146 s. A primeira versão capturava os patches e estourou o orçamento da visão de leitura (`governance read view budget exceeded`); passou a transmiti-los. Três testes mudaram: a passada única lê os patches numa leitura agrupada; a contagem de processos de Git caiu (3 specs: 25 para 23; 6 specs: 43 para 38); a injeção de falha de histórico passou a falhar também o log agrupado, como uma falha real faria. A revisão e o fechamento aguardam o lote.
 
 ## 7. Final Report
@@ -91,4 +95,5 @@ Testes de equivalência e de recusa; comparação dos índices publicados e medi
 Um formato de saída do Git diferente em outra versão faria os blocos voltarem às leituras individuais (mais lento, não errado).
 
 ### Follow-ups
+- [open] Document that batched patch reads depend on refusing ambiguous framing, and cover a patch whose raw NUL lies past Git's binary-detection prefix (batch review F6). (owner:@pose-maintainers crit:low review:2026-12-31)
 - [open] Reduzir as 2.922 chamadas `rev-parse --verify` e as 1.818 `ls-tree` que restam no `pose index` do pose-dist, agora o maior número de processos. (owner:@pose-maintainers crit:low review:2027-01-15)

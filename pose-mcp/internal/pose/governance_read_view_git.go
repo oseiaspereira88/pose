@@ -683,6 +683,12 @@ func runGovernanceGitCommandOutputAdmittedContext(ctx context.Context, files Fil
 	cmd.Stderr = governanceGitStream{output: output, stderr: true}
 	err := cmd.Run()
 	stdout, stderr, exceeded := output.values()
+	// A read past its own limit is that read's failure, recoverable by a
+	// smaller read; only the shared budget leaves the view unknown (spec
+	// pose-index-batches-trailer-commit-reads, batch review F2).
+	if output.localLimit {
+		return nil, nil, errGovernanceStreamReadLimit
+	}
 	if exceeded {
 		return nil, nil, errGovernanceReadViewBudget
 	}
@@ -710,6 +716,9 @@ type boundedGovernanceGitOutput struct {
 	stdout   bytes.Buffer
 	stderr   bytes.Buffer
 	exceeded bool
+	// localLimit is set when this read passed its own limit, not the
+	// operation's shared budget.
+	localLimit bool
 }
 
 type governanceGitStream struct {
@@ -721,9 +730,12 @@ func (stream governanceGitStream) Write(data []byte) (int, error) {
 	output := stream.output
 	output.mu.Lock()
 	defer output.mu.Unlock()
-	if output.exceeded || int64(len(data)) > output.limit-output.used {
-		output.exceeded = true
+	if output.exceeded {
 		return 0, errGovernanceReadViewBudget
+	}
+	if int64(len(data)) > output.limit-output.used {
+		output.exceeded, output.localLimit = true, true
+		return 0, errGovernanceStreamReadLimit
 	}
 	if output.admit != nil && !output.admit(int64(len(data))) {
 		output.exceeded = true

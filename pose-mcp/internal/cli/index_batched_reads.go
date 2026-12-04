@@ -133,7 +133,9 @@ func splitBatchedPatches(raw []byte, chunk []string) (map[string][]byte, error) 
 func batchedCommitNameStatus(output batchedGitOutput, shas []string) map[string][]byte {
 	lists := map[string][]byte{}
 	for _, chunk := range batchedChunks(uniqueStrings(shas)) {
-		args := append([]string{"log", "--no-walk=unsorted", "--format=POSE-COMMIT %H", "--name-status", "-z", "-M"}, chunk...)
+		// log.showRoot is pinned: a root commit lists its paths, as the
+		// per-commit diff-tree --root does (batch review F1).
+		args := append([]string{"-c", "log.showRoot=true", "log", "--no-walk=unsorted", "--format=POSE-COMMIT %H", "--name-status", "-z", "-M"}, chunk...)
 		raw, err := output(batchedReadMaxBytes, append(args, "--")...)
 		if err != nil {
 			continue
@@ -150,7 +152,11 @@ func batchedCommitNameStatus(output batchedGitOutput, shas []string) map[string]
 }
 
 var batchedNameStatusHeader = regexp.MustCompile(`^\n?POSE-COMMIT ([0-9a-f]{40}|[0-9a-f]{64})$`)
-var batchedNameStatusToken = regexp.MustCompile(`^[ACDMRTUX][0-9]*$`)
+
+// batchedNameStatusToken is a status a commit's name-status holds; anything
+// else (unmerged, unknown) leaves the chunk to the per-commit reads (batch
+// review F4).
+var batchedNameStatusToken = regexp.MustCompile(`^(A|D|M|T|R[0-9]{1,3}|C[0-9]{1,3})$`)
 
 // splitBatchedNameStatus rebuilds each commit's NUL-separated list from a
 // batched log, refusing anything but the requested commits in order and any
@@ -183,8 +189,15 @@ func splitBatchedNameStatus(raw []byte, chunk []string) (map[string][]byte, erro
 		if status[0] == 'R' || status[0] == 'C' {
 			paths = 2
 		}
-		if i+paths >= len(tokens) {
+		// Every path is terminated by its NUL: the last token, after the
+		// final NUL, is never a path (batch review F4).
+		if i+paths >= len(tokens)-1 {
 			return nil, fmt.Errorf("batched name-status: truncated entry")
+		}
+		for p := 1; p <= paths; p++ {
+			if len(tokens[i+p]) == 0 {
+				return nil, fmt.Errorf("batched name-status: empty path")
+			}
 		}
 		entry := append([]byte{}, status...)
 		entry = append(entry, 0)

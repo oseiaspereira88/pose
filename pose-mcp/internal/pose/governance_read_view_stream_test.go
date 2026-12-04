@@ -253,3 +253,21 @@ func TestAStreamedReadPastItsLimitIsItsOwnFailure(t *testing.T) {
 		t.Fatalf("a read past its own limit made the view incomplete: %v", metadata.Limitations)
 	}
 }
+
+// Spec pose-index-batches-trailer-commit-reads, batch review F2: a captured
+// read past its own limit is that read's failure and leaves the view
+// complete, so the per-commit reads can still prove the index.
+func TestACapturedReadPastItsLimitLeavesTheViewComplete(t *testing.T) {
+	root, id := streamTestRepo(t)
+	want, _ := exec.Command("git", append([]string{"-C", root}, streamArgs(id)...)...).Output()
+	base, view := (Store{Root: root}).beginGovernanceReadView()
+	store := base.withGovernanceReadView(view, "capture-limit")
+	_, err := CaptureGovernanceRawHistoryGitContextIn(store.fsys(), context.Background(), root, "capture-limit", int64(len(want)-1), streamArgs(id)...)
+	if !errors.Is(err, ErrStreamReadLimit) || errors.Is(err, errGovernanceReadViewBudget) {
+		t.Fatalf("a capture past its own limit: %v", err)
+	}
+	metadata, _ := view.metadata(store.FederatedProjectID, "", "", view.audit())
+	if strings.Contains(strings.Join(metadata.Limitations, "\n"), "budget") {
+		t.Fatalf("a capture past its own limit made the view incomplete: %v", metadata.Limitations)
+	}
+}

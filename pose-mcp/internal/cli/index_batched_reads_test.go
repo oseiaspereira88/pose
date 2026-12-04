@@ -118,3 +118,39 @@ func TestBatchedSplitsRefuseAnythingButTheRequestedOrder(t *testing.T) {
 		t.Fatal("an unknown status was accepted")
 	}
 }
+
+// Batch review F1: a repository that sets log.showRoot=false still gets the
+// root commit's paths from the batched read, as diff-tree --root gives them.
+func TestBatchedNameStatusListsTheRootUnderLogShowRootFalse(t *testing.T) {
+	root, commits := batchedFixture(t)
+	if out, err := exec.Command("git", "-C", root, "config", "log.showRoot", "false").CombinedOutput(); err != nil {
+		t.Fatalf("%v %s", err, out)
+	}
+	lists := batchedCommitNameStatus(batchedGitOutputFor(nil, root), commits)
+	ns, err := gitOutputBounded(root, 1<<20, "diff-tree", "--root", "--no-commit-id", "--name-status", "-z", "-M", "-r", commits[0], "--")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(ns) == 0 || !bytes.Equal(lists[commits[0]], ns) {
+		t.Fatalf("the root commit's name-status differs: %q %q", lists[commits[0]], ns)
+	}
+}
+
+// Batch review F4: an unterminated path, an empty path or a status a commit
+// cannot hold refuses the chunk, which is then read one commit at a time.
+func TestBatchedNameStatusRefusesIncompleteFraming(t *testing.T) {
+	sha := strings.Repeat("a", 40)
+	for name, raw := range map[string]string{
+		"unterminated": "POSE-COMMIT " + sha + "\x00\x00M\x00file.txt",
+		"empty path":   "POSE-COMMIT " + sha + "\x00\x00M\x00\x00",
+		"unmerged":     "POSE-COMMIT " + sha + "\x00\x00U\x00file.txt\x00",
+		"unknown":      "POSE-COMMIT " + sha + "\x00\x00X\x00file.txt\x00",
+	} {
+		if _, err := splitBatchedNameStatus([]byte(raw), []string{sha}); err == nil {
+			t.Fatalf("%s was accepted", name)
+		}
+	}
+	if got, err := splitBatchedNameStatus([]byte("POSE-COMMIT "+sha+"\x00\x00M\x00file.txt\x00"), []string{sha}); err != nil || string(got[sha]) != "M\x00file.txt\x00" {
+		t.Fatalf("a complete record was refused: %q %v", got[sha], err)
+	}
+}
