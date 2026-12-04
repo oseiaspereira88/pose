@@ -43,6 +43,10 @@ O que não está nos requisitos abaixo.
 ## 3. Technical Plan
 
 ### Artifacts
+- created: .pose/reports/2026-12-04-layout-migration-rehearsal.md
+- created: .pose/reports/2026-12-04-layout-migration-rehearsal.sh
+- modified: pose-mcp/internal/pose/delivery_validation_run.go
+- modified: .pose/adr/2026-12-02-instance-layout-by-purpose.md
 - created: pose-mcp/internal/pose/layout_migration.go
 - created: pose-mcp/internal/pose/layout_migration_test.go
 - modified: POSE.md
@@ -88,9 +92,10 @@ Testes da prévia, das recusas (leitores não prontos, plano diferente, item des
 - R1 [satisfied] test:TestLayoutMigrationPreviewAndRefusals
 - R2 [satisfied] test:TestLayoutMigrationResumesAndResolvesSealedPaths
 - R3 [satisfied] test:TestUpdateMigratesTheInstanceLayoutWhenThePlanIsUnambiguous
-- R4 [deferred-integration: a migração das cópias do pose-dist e do Harne8 espera a trava de literais (D4)]
+- R4 [satisfied] report:.pose/reports/2026-12-04-layout-migration-rehearsal.md
 
 ### Execution log
+- 2026-12-04 (revisão em lote, run rrn-7230fff0c9471d81): o plano liga cada movimento à impressão digital da origem, conferida de novo antes da renomeação (F1); a aplicação roda sob a guarda de escrita governada (F2); checkpoint e `project.json` são publicados por renomeação atômica (F3); a retomada valida esquema, digest do plano, movimentos canônicos e conclusões em ordem (F4); links na origem, no destino e nos ancestrais são recusados (F5); o `project.json` é validado antes de mover qualquer coisa (F6); a resolução mantém o digest de arquivo através de movimentos de diretório e limita a cadeia (F7, F12); o ensaio real no pose-dist e no Harne8 dá os mesmos achados antes e depois (F8, relatório); a prévia do update avalia as mesmas condições e se declara incompleta, e uma migração interrompida é retomada pelo plano salvo (F9, F10); a referência explica a trava de prontidão (F11); todos os `results/` vão para `delivery/results`, decisão registrada na ADR (F13); as declarações de artefato são lidas no vocabulário do grafo (F14); erro de E/S é distinguido de ausência, e um movimento só é creditado com o tipo e a impressão digital esperados (F15). O ensaio achou e corrigiu dois defeitos: a trava da guarda alterava a impressão digital, e a ligação `validation-results` dependia do caminho dos resultados.
 - 2026-12-02 (R3): o `pose update` aplica a migração quando o motor grava um layout mais novo que o da instância (trava de prontidão ligada), o plano não tem entradas desconhecidas nem conflitos e `.pose/` não tem mudanças não commitadas; antes de entregar o maquinário, para que os arquivos distribuídos caiam no lugar do novo layout. Fora disso, para com o comando que resolve; um `--dry-run` só relata o plano. O teste compila o binário atual e o de prontidão, instala no layout 1, prova a prévia, a recusa com `.pose/` suja, a migração e o `check --strict` depois.
 - 2026-12-02 (prontidão): numa cópia migrada do pose-dist, `pose index`, `check --strict` (mesmos 77 avisos do layout 1), `specs`, `followups`, `review-plan`, `lint-spec`, `artifact-check`, `roadmap-check`, `settings`, `doctor` e `state` dão o mesmo resultado que no layout 1; `review bundle` e `surface-check` recusam pelos mesmos motivos nos dois layouts (evidência de validação não atribuída, adiamento de gates). Ajustes: o histórico de gerações fica em `index/generations/` (a alternativa da ADR, porque nenhum leitor fixado foi confirmado dispensável) e a aplicação remove os diretórios que o plano esvaziou (`indexes/`). A leitura de prontidão continua desligada até rodar revisão, fechamento e `validate` numa instância migrada.
 - 2026-12-02: a prévia no pose-dist dá 48 movimentos e recusa `review-private` (decisão pendente); `cache` fica onde está. A suíte, rodada enquanto o migrador estava pela metade, pegou a trava de literais (o migrador soletra caminhos do layout 1 por definição e saiu da trava) e a classe de `.pose/migrations/`. A revisão e o fechamento aguardam o lote.
