@@ -42,6 +42,8 @@ O que não está nos requisitos abaixo.
 
 ### Artifacts
 - modified: pose-mcp/internal/cli/lintspec.go
+- modified: pose-mcp/internal/cli/surface_check.go
+- created: pose-mcp/internal/cli/lint_delivery_profiles_test.go
 
 ### Delivery targets
 - capability:lint-validates-delivery-targets module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/lintspec.go
@@ -61,10 +63,11 @@ O que não está nos requisitos abaixo.
 Reprodução no pose-dist com o perfil que escapou; `lint-spec --all` antes e depois.
 
 ### Requirement trace
-- R1 [satisfied] check:test
-- R2 [satisfied] check:test
+- R1 [satisfied] test:TestLintAndIndexAgreeOnDeliveryTargets
+- R2 [satisfied] test:TestLintAndIndexAgreeOnDeliveryTargets
 
 ### Execution log
+- 2026-12-04 (revisão em lote, run rrn-fc4843440894d1e3): B1–B5 — o lint, a prontidão e o `pose index` checam os alvos pela mesma função (`collectDeliveryTargetsIn`), com o catálogo da matriz ou vazio sem ela, independentemente da política de entrega, e a prontidão checa antes do veredito; o teste compara as três saídas para perfil desconhecido e incompatível, com política ligada, desligada e sem matriz, e reprova sem a correção. O `lint-spec --all` do pose-dist dá os mesmos erros antes e depois.
 - 2026-12-02: reproduzido: `profile:governance-decision` passava no lint e falhava no `pose index`. Com a mudança, o lint dá `incompatible profile "governance-decision"` e falha; com o perfil corrigido, passa. `lint-spec --all` não ganhou nenhum achado de alvo de entrega. A revisão e o fechamento aguardam o lote.
 
 ## 7. Final Report

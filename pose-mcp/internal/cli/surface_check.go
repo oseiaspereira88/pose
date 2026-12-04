@@ -509,3 +509,27 @@ func uniqueCLIStrings(values []string) []string {
 	}
 	return out
 }
+
+// lintDeliveryTargetProblems checks one spec's delivery targets with the code
+// pose index runs: the profiles of the validation matrix, an empty catalog
+// when the matrix is absent, and the spec read as the index reads it, so lint
+// and index agree on every target (spec
+// pose-lint-spec-validates-delivery-profiles). A root without specs is not a
+// project, and nothing is checked.
+func lintDeliveryTargetProblems(root, slug string) []string {
+	files := posemodel.NativeFiles()
+	if _, err := os.Stat(posemodel.InstancePath(root, "specs")); err != nil {
+		return nil
+	}
+	profiles, err := loadDeliveryProfilesIn(files, root)
+	if err != nil {
+		if !errors.Is(err, fs.ErrNotExist) {
+			return []string{fmt.Sprintf("delivery profiles: %v", err)}
+		}
+		profiles = map[string]posemodel.DeliveryProfile{}
+	}
+	if _, _, err := collectDeliveryTargetsIn(files, root, []posemodel.Spec{{Slug: slug}}, profiles); err != nil {
+		return []string{fmt.Sprintf("delivery targets: %v", err)}
+	}
+	return nil
+}

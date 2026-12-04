@@ -599,6 +599,12 @@ func lintOneSpecWith(r *cliout.Renderer, fields bool, specPath string, requiredO
 			lint.finding(cliout.StateError, "requirement-trace", fmt.Sprintf(cliText(locale, "requirement trace: %s is traced but not declared in Requirements", "requirement trace: %s rastreado mas não declarado em Requirements"), id))
 			failures++
 		}
+		// A target the index would refuse is refused before the readiness
+		// verdict (batch review B1).
+		for _, problem := range lintDeliveryTargetProblems(lintProjectRoot(specPath), slug) {
+			lint.finding(cliout.StateError, "delivery", problem)
+			failures++
+		}
 		emitDesignBasis()
 		failures += designFailures + lineageFailures
 		ready := "true"
@@ -823,6 +829,14 @@ func lintOneSpecWith(r *cliout.Renderer, fields bool, specPath string, requiredO
 		}
 	}
 	if root, err := projectRoot(); err == nil {
+		// The targets are checked by the code pose index runs, whatever the
+		// delivery policy says, so an unknown profile, module or entrypoint is
+		// found here, not after the spec is committed (spec
+		// pose-lint-spec-validates-delivery-profiles; batch review B2, B4, B5).
+		for _, problem := range lintDeliveryTargetProblems(root, slug) {
+			lint.finding(cliout.StateError, "delivery", problem)
+			traceFailures++
+		}
 		if deliveryPolicy, err := posepkg.LoadDeliveryPolicy(root); err != nil {
 			lint.finding(cliout.StateError, "delivery", fmt.Sprintf("delivery policy: %v", err))
 			traceFailures++
@@ -830,23 +844,7 @@ func lintOneSpecWith(r *cliout.Renderer, fields bool, specPath string, requiredO
 			store := posepkg.Store{Root: root}
 			if full, err := store.GetSpec(slug); err == nil {
 				targets, found, parseErr := posepkg.ParseDeliveryTargets(*full)
-				if parseErr == nil && len(targets) > 0 {
-					// The targets are checked as pose index checks them, so an
-					// unknown profile, module or entrypoint is found here, not
-					// after the spec is committed (spec
-					// pose-lint-spec-validates-delivery-profiles).
-					if profiles, err := loadDeliveryProfiles(root); err != nil {
-						lint.finding(cliout.StateError, "delivery", fmt.Sprintf("delivery profiles: %v", err))
-						traceFailures++
-					} else if err := posepkg.ValidateDeliveryTargets(root, targets, profiles); err != nil {
-						lint.finding(cliout.StateError, "delivery", fmt.Sprintf("delivery targets: %v", err))
-						traceFailures++
-					}
-				}
-				if parseErr != nil {
-					lint.finding(cliout.StateError, "delivery", fmt.Sprintf("delivery targets: %v", parseErr))
-					traceFailures++
-				} else if (found || len(full.Delivers) > 0) && specStatus == "done" {
+				if parseErr == nil && (found || len(full.Delivers) > 0) && specStatus == "done" {
 					statuses := map[string]string{}
 					if summaries, err := store.ListSpecs("", ""); err == nil {
 						for _, item := range summaries {
