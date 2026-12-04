@@ -226,27 +226,34 @@ func ProposeReviewGroups(specs []Spec, claims []ArtifactClaim, prefix string, lo
 		}
 	}
 	merged := []ReviewGroupProposal{}
-	for i, g := range out {
-		if len(g.Members) != 1 {
-			continue
-		}
-		best, bestScore := -1, 0
-		for j, other := range out {
-			if j == i || len(other.Members) == 0 || len(other.Members) >= ReviewGroupMaxMembers {
+	// Strongest pair first, over every spec left alone and every group with
+	// room, until none has affinity: the order of the groups never decides
+	// where a spec goes (D3; review rounds 26 and 27).
+	for {
+		from, to, bestScore := -1, -1, 0
+		for i, g := range out {
+			if len(g.Members) != 1 {
 				continue
 			}
-			for _, m := range other.Members {
-				if score := affinity(g.Members[0], m); score > bestScore {
-					best, bestScore = j, score
+			for j, other := range out {
+				if j == i || len(other.Members) == 0 || len(other.Members) >= ReviewGroupMaxMembers {
+					continue
+				}
+				for _, m := range other.Members {
+					if score := affinity(g.Members[0], m); score > bestScore {
+						from, to, bestScore = i, j, score
+					}
 				}
 			}
 		}
-		if best >= 0 {
-			out[best].Members = append(out[best].Members, g.Members[0])
-			sort.Strings(out[best].Members)
-			out[best].Links = append(out[best].Links, fmt.Sprintf("%s has most affinity with this group (%d)", g.Members[0], bestScore))
-			out[i].Members = nil
+		if from < 0 {
+			break
 		}
+		spec := out[from].Members[0]
+		out[to].Members = append(out[to].Members, spec)
+		sort.Strings(out[to].Members)
+		out[to].Links = append(out[to].Links, fmt.Sprintf("%s has most affinity with this group (%d)", spec, bestScore))
+		out[from].Members = nil
 	}
 	for _, g := range out {
 		g.Commands = nil

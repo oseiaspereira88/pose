@@ -136,6 +136,8 @@ Uma revisão única que aprove vários escopos; agrupamento automático sem um c
 
 - D30 (rodada 26 de revisão): se um run ainda vale (`ReviewRunRecordStands`, usado na emissão e na verificação de provas) é lido dos registros de todos os runs, para a substituição, e do transcript do próprio run; a perda do transcript de outro run não o derruba. A linhagem de uma prova continua lida por escopo. Um escopo isolado entra no grupo de maior afinidade só depois da divisão dos grupos grandes, quando um grupo com vaga conta (D3). Os dois testes reprovam no código anterior.
 
+- D31 (rodada 27 de revisão): os specs deixados sozinhos são encaixados pelo par spec→grupo de maior afinidade entre todos, um por vez, até nenhum ter afinidade; a ordem dos grupos não decide onde um spec vai.
+
 ## 4. Tasks
 
 - [x] Completar a spec e iniciar
@@ -155,6 +157,7 @@ Teste de ponta a ponta com o agente falso de rodadas (sessão e resume), teste d
 - R5 [withdrawn: movido para a R5 de pose-batch-review-checks-out-the-batch-head]
 
 ### Execution log
+- 2026-12-04 (rodada 27, contada pelo motor como 26): 3 achados anteriores corrigidos; 1 bloqueio novo (baixo), tratado em D31.
 - 2026-12-04 (rodada 26, contada pelo motor como 25): 2 bloqueios novos, tratados em D30.
 - 2026-12-04 (rodada 25, contada pelo motor como 24): 11 achados anteriores corrigidos; 1 bloqueio novo, tratado em D29 (o teste reprova sem a correção).
 - 2026-12-04 (rodada 24, contada pelo motor como 23): 11 achados anteriores corrigidos; 4 bloqueios novos, tratados em D28, e a dica e o texto de R3/R4 alinhados.

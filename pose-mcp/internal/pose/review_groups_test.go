@@ -316,3 +316,24 @@ func TestProposeReviewGroupsPlacesIsolatedSpecsAfterTheSplit(t *testing.T) {
 		}
 	}
 }
+
+// Review round 27: a spec that another spec joined still goes to the group it
+// has most affinity with; the strongest pair is placed first.
+func TestProposeReviewGroupsPlacesTheStrongestPairFirst(t *testing.T) {
+	specs := []Spec{
+		{Slug: "a-gamma", Status: "in-progress"},
+		{Slug: "b-gamma-delta-theta", Status: "in-progress"},
+		{Slug: "c-delta-theta", Status: "in-progress", DependsOn: []string{"d-anchor"}},
+		{Slug: "d-anchor", Status: "in-progress"},
+	}
+	groups, _ := ProposeReviewGroups(specs, nil, "d")
+	for _, g := range groups {
+		in := map[string]bool{}
+		for _, m := range g.Members {
+			in[m] = true
+		}
+		if in["b-gamma-delta-theta"] && !in["c-delta-theta"] {
+			t.Fatalf("b joined a weaker match: %+v", groups)
+		}
+	}
+}
