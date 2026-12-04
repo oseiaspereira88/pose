@@ -65,6 +65,7 @@ Teste com repositório temporário e configuração global isolada (`GIT_CONFIG_
 - R1 [satisfied] test:TestWorktreeDivergenceIgnoresPersonalAutocrlf
 
 ### Execution log
+- 2026-12-04 (revisão em lote, run rrn-9c4224b26252345a): 1 bloqueio — um checkout novo sob `core.autocrlf=true` grava CRLF para um blob LF e era dado como alterado. Um arquivo agora conta como inalterado quando bate com o blob sem conversão ou com a conversão da configuração; uma edição real não bate com nenhum dos dois (teste `TestWorktreeDivergenceIgnoresAutocrlfTrueCheckout`, que reprova sem a correção).
 - 2026-12-03: reproduzido no clone de fechamento (os `.tsv` de `.pose/reports/spec-archive-study/` divergiam num worktree recém-criado); o teste falha sem a correção e passa com ela.
 
 ## 7. Final Report

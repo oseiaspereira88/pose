@@ -425,6 +425,18 @@ func gitMaterializedChangesForIn(files Files, root, commit string, matters func(
 		if e != nil {
 			return nil, &GitSnapshotError{"hash " + path, e}
 		}
+		if strings.TrimSpace(string(hash)) != fields[2] && fields[0] != "120000" {
+			// A checkout made under the person's core.autocrlf=true writes
+			// CRLF for an LF blob: the conversion the checkout applied is
+			// undone by hashing as that configuration does. A file matching
+			// its blob either way is unchanged; a real edit matches neither
+			// (review of the batch, autocrlf-true-clean-checkout-rejected).
+			again := gitCommand("-C", root, "hash-object", "--stdin", "--path="+path)
+			again.Stdin = bytes.NewReader(raw)
+			if converted, ce := again.Output(); ce == nil && strings.TrimSpace(string(converted)) == fields[2] {
+				continue
+			}
+		}
 		if strings.TrimSpace(string(hash)) != fields[2] {
 			changed = append(changed, path)
 		}
