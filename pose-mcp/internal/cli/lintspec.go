@@ -828,7 +828,7 @@ func lintOneSpecWith(r *cliout.Renderer, fields bool, specPath string, requiredO
 			traceFailures++
 		}
 	}
-	if root, err := projectRoot(); err == nil {
+	if root := lintProjectRoot(specPath); root != "" {
 		// The targets are checked by the code pose index runs, whatever the
 		// delivery policy says, so an unknown profile, module or entrypoint is
 		// found here, not after the spec is committed (spec
