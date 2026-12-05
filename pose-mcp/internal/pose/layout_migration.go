@@ -451,6 +451,15 @@ func (s Store) applyLayoutMigration(planDigest string) (LayoutPlan, error) {
 			if input != move.Input {
 				return plan, fmt.Errorf("pose: %s changed since the preview; preview again", move.From)
 			}
+			// A move into the cache goes into a cache that already ignores
+			// itself, so nothing moved there is ever exposed to Git (batch
+			// review round 3 of pose-instance-cache-family,
+			// migration-creates-unignored-cache).
+			if strings.HasPrefix(move.To, ".pose/"+mapLayoutV2("cache")+"/") {
+				if _, err := EnsureInstanceCache(s.Root); err != nil {
+					return plan, err
+				}
+			}
 			if err := os.MkdirAll(filepath.Dir(to), 0o755); err != nil {
 				return plan, err
 			}

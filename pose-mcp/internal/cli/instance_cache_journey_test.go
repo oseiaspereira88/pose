@@ -2,8 +2,10 @@ package cli
 
 import (
 	"bytes"
+	"encoding/json"
 	"os"
 	"path/filepath"
+	"reflect"
 	"testing"
 
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
@@ -14,30 +16,65 @@ import (
 // extensions lock is read where the instance's layout keeps it.
 func TestDeletingTheCacheChangesNoIndexOrCheck(t *testing.T) {
 	root, _ := installFreshInstance(t)
-	run := func() (int, []byte) {
+	// Every published index file except the generation bookkeeping, and the
+	// structured check result without its timings (batch review round 3,
+	// cache-journey-false-pass).
+	published := func() map[string]string {
+		t.Helper()
+		out := map[string]string{}
+		dir := posemodel.InstancePath(root, "indexes")
+		filepath.WalkDir(dir, func(p string, d os.DirEntry, err error) error {
+			if err != nil {
+				t.Fatal(err)
+			}
+			rel, _ := filepath.Rel(dir, p)
+			if d.IsDir() && rel == "generations" {
+				return filepath.SkipDir
+			}
+			if d.IsDir() || rel == "generation.json" {
+				return nil
+			}
+			raw, _ := os.ReadFile(p)
+			out[filepath.ToSlash(rel)] = string(raw)
+			return nil
+		})
+		return out
+	}
+	run := func() (map[string]string, string) {
 		t.Helper()
 		var out, errOut bytes.Buffer
-		inDir(t, root, func() { _ = Main([]string{"index"}, &out, &errOut) })
-		raw, err := os.ReadFile(posemodel.InstancePath(root, "indexes/delivery-integrity.json"))
-		if err != nil {
-			t.Fatalf("index: %v %s%s", err, out.String(), errOut.String())
+		var code int
+		inDir(t, root, func() { code = Main([]string{"index"}, &out, &errOut) })
+		if code != 0 {
+			t.Fatalf("index: %d %s%s", code, out.String(), errOut.String())
 		}
-		code, _ := runPose(t, root, "check", "--strict")
-		return code, raw
+		_, check := runPose(t, root, "check", "--strict", "--json")
+		var doc map[string]any
+		if err := json.Unmarshal([]byte(check), &doc); err != nil {
+			t.Fatalf("check --json: %v %s", err, check)
+		}
+		delete(doc, "timings")
+		delete(doc, "duration_ms")
+		normalized, _ := json.Marshal(doc)
+		return published(), string(normalized)
 	}
-	beforeCode, before := run()
-	if _, err := posemodel.EnsureInstanceCache(root); err != nil {
-		t.Fatal(err)
+	before, beforeCheck := run()
+	// The second run reads what the first left in the cache.
+	cached, cachedCheck := run()
+	entries, _ := os.ReadDir(posemodel.InstancePath(root, "cache"))
+	used := false
+	for _, e := range entries {
+		used = used || e.Name() != ".gitignore"
 	}
-	if err := os.WriteFile(filepath.Join(posemodel.InstancePath(root, "cache"), "scratch"), []byte("x"), 0o644); err != nil {
-		t.Fatal(err)
+	if !used {
+		t.Fatal("the runs left nothing in the instance cache, so deleting it proves nothing")
 	}
 	if err := os.RemoveAll(posemodel.InstancePath(root, "cache")); err != nil {
 		t.Fatal(err)
 	}
-	afterCode, after := run()
-	if beforeCode != afterCode || !bytes.Equal(before, after) {
-		t.Fatalf("deleting the cache changed the index or the check: %d→%d, equal=%v", beforeCode, afterCode, bytes.Equal(before, after))
+	after, afterCheck := run()
+	if !reflect.DeepEqual(before, cached) || !reflect.DeepEqual(before, after) || beforeCheck != cachedCheck || beforeCheck != afterCheck {
+		t.Fatalf("the cache changed the published index or the check:\n%s\n%s\n%s", beforeCheck, cachedCheck, afterCheck)
 	}
 	if got, want := extensionLockPath(root), posemodel.InstancePath(root, "indexes/extensions.lock.json"); got != want {
 		t.Fatalf("the extensions lock is read at %s, the layout keeps it at %s", got, want)

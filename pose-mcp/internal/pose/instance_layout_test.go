@@ -431,3 +431,59 @@ func TestPosePathLiteralCountSeesEquivalentSpellings(t *testing.T) {
 		t.Fatalf("counted %d literals, want 4", got)
 	}
 }
+
+// Batch review round 3 of pose-instance-cache-family: an ignore rule that is
+// not exactly the engine's is replaced, one that is not a regular file is
+// refused, and a linked instance directory is not a place for the cache.
+func TestTheInstanceCacheOwnsItsRootAndRule(t *testing.T) {
+	root := t.TempDir()
+	dir, err := EnsureInstanceCache(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ignore := filepath.Join(dir, ".gitignore")
+	os.WriteFile(ignore, []byte("*\n!kept.json\n"), 0o644)
+	if _, err := EnsureInstanceCache(root); err != nil {
+		t.Fatal(err)
+	}
+	if raw, _ := os.ReadFile(ignore); string(raw) != "*\n" {
+		t.Fatalf("a rule with a negation was kept: %q", raw)
+	}
+	os.Remove(ignore)
+	os.Mkdir(ignore, 0o755)
+	if _, err := EnsureInstanceCache(root); err == nil {
+		t.Fatal("an ignore rule that is a directory was accepted")
+	}
+
+	linked := t.TempDir()
+	outside := t.TempDir()
+	if err := os.Symlink(outside, filepath.Join(linked, ".pose")); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := EnsureInstanceCache(linked); err == nil {
+		t.Fatal("a cache was made through a linked instance directory")
+	}
+	if entries, _ := os.ReadDir(outside); len(entries) != 0 {
+		t.Fatalf("the cache was created outside the project: %v", entries)
+	}
+}
+
+// Batch review round 3 of pose-instance-cache-family,
+// delivery-results-in-cache: a results path that only reaches the cache
+// through another spelling or a link is refused too.
+func TestDeliveryResultsAreNeverInTheCacheWhateverTheSpelling(t *testing.T) {
+	for name, results := range map[string]string{"dotted": "./.pose/cache/r.json", "climbing": ".pose/specs/../cache/r.json", "linked": ".pose/alias/r.json"} {
+		t.Run(name, func(t *testing.T) {
+			root := t.TempDir()
+			if _, err := EnsureInstanceCache(root); err != nil {
+				t.Fatal(err)
+			}
+			os.MkdirAll(filepath.Join(root, ".pose", "policy"), 0o755)
+			os.Symlink("cache", filepath.Join(root, ".pose", "alias"))
+			os.WriteFile(filepath.Join(root, ".pose", "policy", "delivery.json"), []byte(`{"schema_version":1,"results_path":"`+results+`"}`), 0o644)
+			if _, err := LoadDeliveryPolicyIn(NativeFiles(), root); err == nil {
+				t.Fatalf("%s was accepted as the delivery results path", results)
+			}
+		})
+	}
+}

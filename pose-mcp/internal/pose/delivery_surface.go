@@ -173,8 +173,19 @@ func LoadDeliveryPolicyIn(files Files, root string) (DeliveryPolicy, error) {
 		}
 		// The results the index reads as validation input are evidence,
 		// never in the disposable cache (batch review F4).
-		if cache := InstanceRel(root, "cache"); policy.ResultsPath == cache || strings.HasPrefix(policy.ResultsPath, cache+"/") {
+		// Judged by where the path leads, not how it is spelled: the clean
+		// path and the real one, links resolved, are both outside the cache;
+		// in layout 2 the canonical results live in delivery/ (batch review
+		// round 3 of pose-instance-cache-family, delivery-results-in-cache).
+		clean := filepath.ToSlash(filepath.Clean(filepath.FromSlash(policy.ResultsPath)))
+		cache := InstanceRel(root, "cache")
+		if clean == cache || strings.HasPrefix(clean, cache+"/") || resolvesInto(root, clean, cache) {
 			return DeliveryPolicy{}, fmt.Errorf("pose: invalid delivery results path: %s is in the instance cache, which holds nothing authoritative", policy.ResultsPath)
+		}
+		if InstanceLayoutVersion(root) >= 2 {
+			if delivery := InstanceRel(root, "results"); clean != delivery && !strings.HasPrefix(clean, filepath.ToSlash(filepath.Dir(filepath.FromSlash(delivery)))+"/") {
+				return DeliveryPolicy{}, fmt.Errorf("pose: invalid delivery results path: %s is outside the delivery family, where canonical results are kept", policy.ResultsPath)
+			}
 		}
 	}
 	for _, item := range policy.Roots {
@@ -857,4 +868,28 @@ func sortedEvidenceClasses() []string {
 	}
 	sort.Strings(classes)
 	return classes
+}
+
+// resolvesInto reports whether rel, through the links of its nearest existing
+// ancestor, leads into dir; both are project-relative.
+func resolvesInto(root, rel, dir string) bool {
+	realDir, err := filepath.EvalSymlinks(filepath.Join(root, filepath.FromSlash(dir)))
+	if err != nil {
+		return false
+	}
+	probe := filepath.Join(root, filepath.FromSlash(rel))
+	rest := ""
+	for {
+		if real, err := filepath.EvalSymlinks(probe); err == nil {
+			target := filepath.Join(real, rest)
+			r, err := filepath.Rel(realDir, target)
+			return err == nil && r != ".." && !strings.HasPrefix(r, ".."+string(filepath.Separator))
+		}
+		parent := filepath.Dir(probe)
+		if parent == probe {
+			return false
+		}
+		rest = filepath.Join(filepath.Base(probe), rest)
+		probe = parent
+	}
 }

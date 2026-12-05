@@ -251,13 +251,23 @@ func mapLayoutV2(v1 string) string {
 // pose-instance-cache-family).
 func EnsureInstanceCache(root string) (string, error) {
 	dir := InstancePath(root, "cache")
-	// The cache is a real directory inside the instance, never a link out
-	// of it (batch review F2).
+	rel := InstanceRel(root, "cache")
+	// The project root is the trust boundary, checked before anything is
+	// created: no component of the cache's path, .pose itself included, may
+	// be a link that leads elsewhere (batch review F2; round 3,
+	// cache-root-ownership).
+	instanceDir := filepath.Dir(InstancePath(root, "project.json"))
+	if info, err := os.Lstat(instanceDir); err == nil && (!info.IsDir() || info.Mode()&os.ModeSymlink != 0) {
+		return "", fmt.Errorf("pose: the instance directory is not a directory of the project")
+	}
 	if err := os.MkdirAll(filepath.Dir(dir), 0o755); err != nil {
 		return "", err
 	}
 	if err := os.Mkdir(dir, 0o755); err != nil && !os.IsExist(err) {
 		return "", err
+	}
+	if err := ValidateArtifactPathIn(NativeFiles(), root, rel, true); err != nil {
+		return "", fmt.Errorf("pose: the instance cache is not inside the project: %w", err)
 	}
 	info, err := os.Lstat(dir)
 	if err != nil {
@@ -266,7 +276,7 @@ func EnsureInstanceCache(root string) (string, error) {
 	if !info.IsDir() || info.Mode()&os.ModeSymlink != 0 {
 		return "", fmt.Errorf("pose: the instance cache %s is not a directory of the instance", dir)
 	}
-	instance, err := filepath.EvalSymlinks(filepath.Join(root, ".pose"))
+	realRoot, err := filepath.EvalSymlinks(root)
 	if err != nil {
 		return "", err
 	}
@@ -274,26 +284,32 @@ func EnsureInstanceCache(root string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if rel, err := filepath.Rel(instance, resolved); err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
-		return "", fmt.Errorf("pose: the instance cache %s resolves outside the instance", dir)
+	if r, err := filepath.Rel(realRoot, resolved); err != nil || r == ".." || strings.HasPrefix(r, ".."+string(filepath.Separator)) {
+		return "", fmt.Errorf("pose: the instance cache %s resolves outside the project", dir)
 	}
-	// The ignore rule is verified, and published whole before anything is
-	// written beside it: an empty or partial rule is replaced (batch review
-	// F1).
+	// The ignore rule is the engine's own file with the exact rule "*": any
+	// other content, a negation or a literal pattern included, is replaced
+	// whole; it is read only as a bounded regular file (batch review F1;
+	// round 3, cache-ignore-incomplete, cache-ignore-unbounded-read).
 	ignore := filepath.Join(dir, ".gitignore")
-	raw, err := os.ReadFile(ignore)
-	switch {
-	case err == nil && cacheIgnoresEverything(raw):
-		return dir, nil
-	case err != nil && !os.IsNotExist(err):
-		return "", fmt.Errorf("pose: the instance cache's ignore rule cannot be read: %w", err)
+	if existing, err := os.Lstat(ignore); err == nil {
+		if !existing.Mode().IsRegular() {
+			return "", fmt.Errorf("pose: the instance cache's ignore rule is not a regular file")
+		}
+		if existing.Size() == int64(len(cacheIgnoreRule)) {
+			if raw, err := ReadRegularFileBounded(ignore, existing, int64(len(cacheIgnoreRule))); err == nil && string(raw) == cacheIgnoreRule {
+				return dir, nil
+			}
+		}
+	} else if !errors.Is(err, fs.ErrNotExist) {
+		return "", fmt.Errorf("pose: the instance cache's ignore rule cannot be inspected: %w", err)
 	}
 	tmp, err := os.CreateTemp(dir, ".gitignore-*")
 	if err != nil {
 		return "", err
 	}
 	defer os.Remove(tmp.Name())
-	if _, err := tmp.Write([]byte("*\n")); err != nil {
+	if _, err := tmp.Write([]byte(cacheIgnoreRule)); err != nil {
 		tmp.Close()
 		return "", err
 	}
@@ -306,14 +322,12 @@ func EnsureInstanceCache(root string) (string, error) {
 	return dir, nil
 }
 
-// cacheIgnoresEverything reports whether an ignore file ignores every entry.
+// cacheIgnoreRule is the whole content of the cache's ignore file.
+const cacheIgnoreRule = "*\n"
+
+// cacheIgnoresEverything reports whether an ignore file is the engine's rule.
 func cacheIgnoresEverything(raw []byte) bool {
-	for _, line := range strings.Split(string(raw), "\n") {
-		if strings.TrimSpace(line) == "*" {
-			return true
-		}
-	}
-	return false
+	return string(raw) == cacheIgnoreRule
 }
 
 // LayoutV1Path maps a project-relative layout-2 path back to the layout-1
