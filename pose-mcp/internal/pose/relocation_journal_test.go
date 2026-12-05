@@ -307,3 +307,26 @@ func TestTheDeliveryResultsPathFollowsTheJournal(t *testing.T) {
 		t.Fatalf("the results path did not follow the journal: %q %v", policy.ResultsPath, err)
 	}
 }
+
+// Batch review round 3 of pose-instance-path-resolver,
+// historical-fragment-tree-ambiguous: a tagged tree holding a directory in
+// both layout spellings is refused, never listed by one of them.
+func TestAnAmbiguousHistoricalDirectoryIsRefused(t *testing.T) {
+	root := relocationRepo(t)
+	dir := ".pose/changelogs/unreleased"
+	alt := OtherLayoutSpelling(dir)
+	if alt == dir {
+		t.Skip("the layouts spell this directory alike")
+	}
+	writeRelocated(t, root, dir+"/a.md", "a")
+	writeRelocated(t, root, alt+"/b.md", "b")
+	for _, args := range [][]string{{"add", "-A"}, {"-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", "commit", "-qm", "both"}} {
+		if out, err := exec.Command("git", append([]string{"-C", root}, args...)...).CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v %s", args, err, out)
+		}
+	}
+	head, _ := relocationCommit(root)
+	if _, _, err := gitTreeNames(root, head, dir); err == nil || !strings.Contains(err.Error(), "ambiguous") {
+		t.Fatalf("an ambiguous directory was listed: %v", err)
+	}
+}

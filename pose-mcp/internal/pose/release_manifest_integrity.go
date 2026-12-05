@@ -562,16 +562,25 @@ func gitBlobAt(root, commit, rel string) ([]byte, error) {
 // not a directory, are errors.
 func gitTreeNames(root, commit, dir string) (names []string, exists bool, err error) {
 	_, kind, _, found, err := gitTreeEntryExact(root, commit, dir)
-	if err == nil && !found {
-		// The tree may spell the directory in another layout.
-		if alt := OtherLayoutSpelling(dir); alt != dir {
-			if _, kind, _, found, err = gitTreeEntryExact(root, commit, alt); found {
-				dir = alt
-			}
-		}
-	}
 	if err != nil {
 		return nil, false, err
+	}
+	// The tree may spell the directory in another layout. Both spellings are
+	// probed whatever the live layout, and a tree that holds both is
+	// ambiguous: verifying one would omit the other's entries (batch review
+	// round 3 of pose-instance-path-resolver,
+	// historical-fragment-tree-ambiguous).
+	if alt := OtherLayoutSpelling(dir); alt != dir {
+		_, altKind, _, altFound, altErr := gitTreeEntryExact(root, commit, alt)
+		if altErr != nil {
+			return nil, false, altErr
+		}
+		switch {
+		case found && altFound:
+			return nil, true, fmt.Errorf("pose: the tagged tree holds both %s and %s; its layout is ambiguous", dir, alt)
+		case altFound:
+			dir, kind, found = alt, altKind, true
+		}
 	}
 	if !found {
 		return nil, false, nil
