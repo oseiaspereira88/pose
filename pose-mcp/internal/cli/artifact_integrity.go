@@ -810,6 +810,19 @@ func collectArtifactGraphInputsWithGapsIn(files posemodel.Files, root string) ([
 			}
 		}
 	}
+	// The engine never fetches a missing object (GIT_NO_LAZY_FETCH): in a
+	// partial clone, history the clone left out makes change sets unreadable,
+	// and that is a stop with its remedy, not a silent gap (batch review
+	// round 3 of pose-review-dispatch-materializes-sealed-gitlinks, F2).
+	unread := 0
+	for slug := range gaps {
+		if slug != "" {
+			unread++
+		}
+	}
+	if unread > 0 && isPartialClone(files, root) {
+		return nil, nil, nil, nil, policy, nil, fmt.Errorf("the repository is a partial clone and POSE never fetches a missing object: %d spec change set(s) could not be read; fetch the full history (for example `git fetch --refetch`, or clone without --filter) and run again", unread)
+	}
 	refsAfter, afterErr := gitOutputBoundedIn(files, root, 8*1024*1024, "show-ref", "--head", "--dereference")
 	if refsErr == nil && afterErr == nil && !bytes.Equal(refsBefore, refsAfter) {
 		return nil, nil, nil, nil, policy, nil, fmt.Errorf("Git inputs changed during artifact collection: refs or HEAD moved; retry the operation")
@@ -1759,4 +1772,14 @@ var patchRenderingConfig = []string{
 func patchShowArgs(rest ...string) []string {
 	args := append(append([]string{}, patchRenderingConfig...), "show", "--binary", "--no-ext-diff", "--no-textconv")
 	return append(args, rest...)
+}
+
+// isPartialClone reports a clone with a promisor remote, whose objects may be
+// missing until fetched.
+func isPartialClone(files posemodel.Files, root string) bool {
+	if out, err := gitOutputBoundedIn(files, root, 4096, "config", "--get", "extensions.partialClone"); err == nil && strings.TrimSpace(string(out)) != "" {
+		return true
+	}
+	out, err := gitOutputBoundedIn(files, root, 64*1024, "config", "--get-regexp", `^remote\..*\.promisor$`)
+	return err == nil && strings.Contains(string(out), "true")
 }

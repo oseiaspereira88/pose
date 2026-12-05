@@ -1101,8 +1101,13 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 	}
 	defer ownership.registry.Close()
 
+	// The gitlinks the checkout materializes, and so the ones its
+	// verification requires, are the same entries: at a batch head an entry
+	// that differs from the checkout is neither (batch review round 3 of
+	// pose-review-dispatch-materializes-sealed-gitlinks, F1).
+	material := plan.materialBundle(s.Root)
 	submodules := map[string]bool{}
-	for _, entry := range plan.Bundle.Payload.Subject.Entries {
+	for _, entry := range material.Payload.Subject.Entries {
 		if entry.Class == "submodule" {
 			submodules[reviewBundleEntryPath(entry)] = true
 		}
@@ -1119,7 +1124,7 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 		// what Git writes beside the tree (batch review F4).
 		maxEntries: reviewCleanupMaxEntries - ownership.committedEntries - 1024,
 	}
-	gitlinkErr := gitlinks.materialize(s.Root, worktree, plan.SealedCommit, plan.materialBundle(s.Root).Payload.Subject.Entries)
+	gitlinkErr := gitlinks.materialize(s.Root, worktree, plan.SealedCommit, material.Payload.Subject.Entries)
 	ownership.inventoryBytes = gitSnapshotBudget(committedWorktreeBytes + gitlinks.committedBytes)
 	ownership.gitlinkMetadata = gitlinks.metadataOwned
 	ownership.gitlinkMetadataBytes = gitSnapshotBudget(gitlinks.committedBytes + gitlinks.metadataBytes)
@@ -1144,7 +1149,7 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 	if err := verifyDispatchWorktreeFor(worktree, plan.SealedCommit, submodules); err != nil {
 		return finish(ReviewRunFailed, err.Error())
 	}
-	if err := verifyBundleMaterialization(worktree, plan.materialBundle(s.Root)); err != nil {
+	if err := verifyBundleMaterialization(worktree, material); err != nil {
 		return finish(ReviewRunFailed, err.Error())
 	}
 	if plan.Purpose == DelegationPurposeReview && plan.Config.Events == DelegationEventsClaudeStreamJSON {

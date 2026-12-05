@@ -163,7 +163,7 @@ as current, but named so a reviewer can tell carried-forward evidence apart.
 | `pose assess design --spec S [--json] [--max-files N] [--max-bytes N]` | Bounded structural delta projection from the canonical review subject; no complexity score and no writes |
 | `pose usage [--since-days N] [--tool NAME] [--surface cli\|mcp] [--json]` | Automatic local tool calls, outcomes, finding lifecycle and latency by CLI/MCP surface |
 | `pose usage adjudicate --tool NAME --finding ID --verdict valid\|wont-fix\|false-positive --reason TEXT --by ALIAS` | Append a reviewed finding verdict to `.pose/usage/verdicts.jsonl` |
-| `pose index` | Regenerate all indexes (repo-map, spec-graph, roadmaps…) |
+| `pose index` | Regenerate all indexes (repo-map, spec-graph, roadmaps…). POSE never fetches a missing Git object: in a partial clone whose history it cannot read, it stops and says to fetch the history (`git fetch --refetch`, or a clone without `--filter`) |
 | `pose report --task "..." [--outcome pass\|fail\|partial\|skipped\|unknown] [--spec S] [--since ref] [--change-from A --change-to B] [--validate-output P] [--git-stage] [...]` | Versionable report + history JSONL; `pose report --help` lists the supported flags |
 | `pose public-claims [--strict\|--tolerant] [--json]` | Check that every surface a project declares (site, README, docs) claims the current candidate version, and report separately whether that candidate was prepared and which version has retained publication evidence, from `.pose/public/claims.json` (opt-in; start from `.pose/templates/public-claims.json`) |
 
