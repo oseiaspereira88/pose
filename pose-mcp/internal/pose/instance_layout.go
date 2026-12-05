@@ -1,11 +1,15 @@
 package pose
 
 import (
+	"crypto/sha256"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -88,8 +92,8 @@ var layoutVersions sync.Map // cleaned root -> layoutVersionMemo
 // the next read sees it (batch review P6).
 type layoutVersionMemo struct {
 	version int
-	size    int64
-	mtime   int64
+	digest  [32]byte
+	exists  bool
 	checked time.Time
 }
 
@@ -97,11 +101,17 @@ type layoutVersionMemo struct {
 // engine can hold: CheckInstanceLayoutVersion refuses it.
 const layoutVersionInvalid = -1
 
+// layoutVersionUnsupported stands for a declared version past what the engine
+// can represent: still a version, newer than any this engine knows.
+const layoutVersionUnsupported = 1 << 20
+
 // InstanceLayoutVersion returns the layout version root declares in
 // .pose/project.json: 1 when the file or the field is absent, the declared
 // version otherwise, layoutVersionInvalid when the declaration cannot be read
-// (batch review P2). It is read again when the file changes, checked at most
-// every 250 ms.
+// or is not a single positive integer (batch review P2; round 3,
+// layout-declaration-fails-open). The remembered version is checked against
+// the file's bytes, not its size and time, at most every 250 ms (round 3,
+// layout-version-stale).
 func InstanceLayoutVersion(root string) int {
 	key := filepath.Clean(root)
 	path := filepath.Join(root, ".pose", "project.json")
@@ -110,37 +120,73 @@ func InstanceLayoutVersion(root string) int {
 		if time.Since(memo.checked) < 250*time.Millisecond {
 			return memo.version
 		}
-		if info, err := os.Stat(path); err == nil && info.Size() == memo.size && info.ModTime().UnixNano() == memo.mtime {
-			memo.checked = time.Now()
-			layoutVersions.Store(key, memo)
-			return memo.version
-		}
 	}
 	memo := layoutVersionMemo{version: LayoutVersion1, checked: time.Now()}
-	if info, err := os.Stat(path); err == nil {
-		memo.size, memo.mtime = info.Size(), info.ModTime().UnixNano()
-	}
-	if raw, err := os.ReadFile(path); err == nil {
+	raw, err := readLayoutDeclaration(path)
+	switch {
+	case errors.Is(err, fs.ErrNotExist):
+	case err != nil:
+		memo.version, memo.exists = layoutVersionInvalid, true
+	default:
+		memo.exists, memo.digest = true, sha256.Sum256(raw)
+		if v, ok := layoutVersions.Load(key); ok {
+			if prior := v.(layoutVersionMemo); prior.exists && prior.digest == memo.digest {
+				prior.checked = memo.checked
+				layoutVersions.Store(key, prior)
+				return prior.version
+			}
+		}
 		memo.version = parseLayoutVersion(raw)
 	}
 	layoutVersions.Store(key, memo)
 	return memo.version
 }
 
+// readLayoutDeclaration reads the project file, a regular file of bounded
+// size.
+func readLayoutDeclaration(path string) ([]byte, error) {
+	info, err := os.Lstat(path)
+	if err != nil {
+		return nil, err
+	}
+	if !info.Mode().IsRegular() {
+		return nil, fmt.Errorf("pose: .pose/project.json is not a regular file")
+	}
+	return ReadRegularFileBounded(path, info, 1<<20)
+}
+
 // parseLayoutVersion reads layout_version from a project file: absent is 1,
-// a positive integer is itself, anything else is invalid.
+// a positive integer is itself (a number past the engine's range is a newer
+// version), anything else, including a document that is not one object or
+// names a key twice, is invalid.
 func parseLayoutVersion(raw []byte) int {
+	if duplicateJSONKey(raw) != "" {
+		return layoutVersionInvalid
+	}
 	var doc map[string]json.RawMessage
-	if json.Unmarshal(raw, &doc) != nil {
-		return LayoutVersion1
+	if json.Unmarshal(raw, &doc) != nil || doc == nil {
+		return layoutVersionInvalid
 	}
 	value, ok := doc["layout_version"]
 	if !ok {
 		return LayoutVersion1
 	}
-	var n int64
-	if err := json.Unmarshal(value, &n); err != nil || n <= 0 || n > 1<<20 {
+	text := strings.TrimSpace(string(value))
+	if text == "" || strings.ContainsAny(text, ".eE+-\"") {
 		return layoutVersionInvalid
+	}
+	n, err := strconv.ParseUint(text, 10, 64)
+	if err != nil {
+		if errors.Is(err, strconv.ErrRange) {
+			return layoutVersionUnsupported
+		}
+		return layoutVersionInvalid
+	}
+	if n == 0 {
+		return layoutVersionInvalid
+	}
+	if n > layoutVersionUnsupported {
+		return layoutVersionUnsupported
 	}
 	return int(n)
 }
@@ -156,6 +202,9 @@ func CheckInstanceLayoutVersion(root string) error {
 	v := InstanceLayoutVersion(root)
 	if v == layoutVersionInvalid {
 		return fmt.Errorf("pose: .pose/project.json declares a layout_version that is not a supported positive integer")
+	}
+	if v >= layoutVersionUnsupported {
+		return fmt.Errorf("pose: this instance declares a layout version past this engine's range, and this engine knows up to %d; update the engine (pose update)", LatestLayoutVersion)
 	}
 	if v > LatestLayoutVersion {
 		return fmt.Errorf("pose: this instance uses layout version %d and this engine knows up to %d; update the engine (pose update)", v, LatestLayoutVersion)

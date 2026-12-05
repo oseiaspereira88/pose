@@ -346,3 +346,49 @@ func TestPreviewFilesUseTheLayoutSpelling(t *testing.T) {
 		t.Fatal("a preview staged a layout-1 spelling under another name than live I/O writes")
 	}
 }
+
+// Batch review round 3 of pose-instance-path-resolver: only an absent file or
+// field is layout 1; anything unreadable or not one positive integer is
+// refused, a number past the engine's range asks for an update, and a
+// replacement of the same size and time is seen.
+func TestTheLayoutDeclarationFailsClosed(t *testing.T) {
+	for body, want := range map[string]int{
+		`{"schema_version":1}`:                    LayoutVersion1,
+		`{"layout_version":2}`:                    2,
+		`{"layout_version":2,"layout_version":1}`: layoutVersionInvalid,
+		`null`:                   layoutVersionInvalid,
+		`{"layout_version":"2"}`: layoutVersionInvalid,
+		`{"layout_version":2.0}`: layoutVersionInvalid,
+		`{"layout_version":0}`:   layoutVersionInvalid,
+		`{"layout_version":-1}`:  layoutVersionInvalid,
+		`{"layout_version":99999999999999999999999999999}`: layoutVersionUnsupported,
+		`{"layout_version":`: layoutVersionInvalid,
+	} {
+		if got := parseLayoutVersion([]byte(body)); got != want {
+			t.Errorf("%s: %d, want %d", body, got, want)
+		}
+	}
+	root := t.TempDir()
+	os.MkdirAll(filepath.Join(root, ".pose", "project.json"), 0o755)
+	if InstanceLayoutVersion(root) != layoutVersionInvalid || CheckInstanceLayoutVersion(root) == nil {
+		t.Fatal("an unreadable project file was taken for layout 1")
+	}
+	other := t.TempDir()
+	path := filepath.Join(other, ".pose", "project.json")
+	os.MkdirAll(filepath.Dir(path), 0o755)
+	os.WriteFile(path, []byte(`{"layout_version":1}`), 0o644)
+	stamp := time.Now().Add(-time.Hour)
+	os.Chtimes(path, stamp, stamp)
+	if InstanceLayoutVersion(other) != 1 {
+		t.Fatal("layout 1 was not read")
+	}
+	os.WriteFile(path, []byte(`{"layout_version":2}`), 0o644)
+	os.Chtimes(path, stamp, stamp)
+	time.Sleep(300 * time.Millisecond)
+	if InstanceLayoutVersion(other) != 2 {
+		t.Fatal("a replacement of the same size and time was not seen")
+	}
+	if err := CheckInstanceLayoutVersion(t.TempDir()); err != nil {
+		t.Fatalf("an instance without a project file was refused: %v", err)
+	}
+}

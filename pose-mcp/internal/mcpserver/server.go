@@ -827,6 +827,12 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 	if err != nil {
 		return nil, err
 	}
+	// One guard for every tool that reads a project: a layout this engine
+	// does not know is refused before any reader or side effect (batch
+	// review round 3 of pose-instance-path-resolver, mcp-layout-guard).
+	if err := pose.CheckInstanceLayoutVersion(store.Root); err != nil {
+		return nil, err
+	}
 	store.FederatedProjectID = sel.ProjectID
 	if store.FederatedProjectID == "" {
 		store.FederatedProjectID = s.roots.Context().DefaultProjectID

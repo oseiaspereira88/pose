@@ -43,6 +43,8 @@ O que não está nos requisitos abaixo.
 ## 3. Technical Plan
 
 ### Artifacts
+- created: pose-mcp/internal/mcpserver/layout_guard_test.go
+- modified: pose-mcp/internal/mcpserver/server.go
 - created: pose-mcp/internal/pose/instance_layout.go
 - created: pose-mcp/internal/pose/instance_layout_test.go
 - created: pose-mcp/internal/pose/testdata/pose_path_literals.json
