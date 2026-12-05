@@ -194,3 +194,37 @@ func TestAMappedFileDoesNotBypassTheJournal(t *testing.T) {
 		t.Fatalf("a mapped file bypassed the journal: %v", err)
 	}
 }
+
+// Batch review round 3 (journal-directory-confinement, journal-lock-takeover):
+// a journal directory that leads out of the project is neither written nor
+// read, and the journal lock lives in the instance cache, not beside the
+// versioned entries.
+func TestTheRelocationJournalStaysInsideTheProject(t *testing.T) {
+	root := relocationRepo(t)
+	outside := t.TempDir()
+	journal := InstancePath(root, "relocations")
+	os.MkdirAll(filepath.Dir(journal), 0o755)
+	if err := os.Symlink(outside, journal); err != nil {
+		t.Fatal(err)
+	}
+	writeRelocated(t, root, "new/a.transcript", "sealed bytes")
+	if _, err := (Store{Root: root}).RecordRelocation("old/a.transcript", "new/a.transcript", "m"); err == nil {
+		t.Fatal("a journal outside the project was written")
+	}
+	if entries, _ := os.ReadDir(outside); len(entries) != 0 {
+		t.Fatalf("entries were written outside the project: %v", entries)
+	}
+	if _, err := (Store{Root: root}).ReadRelocations(); err == nil {
+		t.Fatal("a journal outside the project was read")
+	}
+	os.Remove(journal)
+	if _, err := (Store{Root: root}).RecordRelocation("old/a.transcript", "new/a.transcript", "m"); err != nil {
+		t.Fatal(err)
+	}
+	entries, _ := os.ReadDir(journal)
+	for _, e := range entries {
+		if strings.Contains(e.Name(), "lock") {
+			t.Fatalf("the journal lock was left beside the entries: %s", e.Name())
+		}
+	}
+}

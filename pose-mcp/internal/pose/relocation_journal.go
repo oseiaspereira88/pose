@@ -178,11 +178,17 @@ func digestConfined(files Files, root, rel string) (string, error) {
 	if info.Size() > relocationContentMaxBytes {
 		return "", fmt.Errorf("pose: %s exceeds %d bytes", rel, relocationContentMaxBytes)
 	}
-	file, err := os.Open(full)
+	// The bytes hashed are read through the same files the path and type
+	// were checked with, and the opened object must be the one checked
+	// (batch review round 3, relocation-digest-read-view).
+	file, err := files.Open(full)
 	if err != nil {
 		return "", err
 	}
 	defer file.Close()
+	if opened, err := file.Stat(); err != nil || !opened.Mode().IsRegular() || opened.Size() != info.Size() || (IsNativeFiles(files) && !os.SameFile(opened, info)) {
+		return "", fmt.Errorf("pose: %s changed while it was read", rel)
+	}
 	h := sha256.New()
 	n, err := io.Copy(h, io.LimitReader(file, relocationContentMaxBytes+1))
 	if err != nil {
@@ -196,29 +202,62 @@ func digestConfined(files Files, root, rel string) (string, error) {
 
 var relocationWriteMu sync.Mutex
 
-// lockRelocationJournal holds the journal lock: an in-process mutex and a
-// lock directory other processes see; a lock left by a dead writer is taken
-// over after two minutes.
-func lockRelocationJournal(dir string) (func(), error) {
+// lockRelocationJournal holds the journal lock: an in-process mutex and an
+// operating-system lock on a file in the instance's cache, which the kernel
+// releases when its holder exits, so no age decides that a writer is gone and
+// a stalled writer never loses its lock to another (batch review round 3,
+// journal-lock-takeover). Where the platform has no file lock, a lock
+// directory is held and never taken over.
+func lockRelocationJournal(root string) (func(), error) {
 	relocationWriteMu.Lock()
-	lock := filepath.Join(dir, ".journal.lock")
+	cache, err := EnsureInstanceCache(root)
+	if err != nil {
+		relocationWriteMu.Unlock()
+		return nil, err
+	}
+	path := filepath.Join(cache, "relocation-journal.lock")
 	deadline := time.Now().Add(30 * time.Second)
+	file, err := os.OpenFile(path, os.O_RDWR|os.O_CREATE, 0o600)
+	if err != nil {
+		relocationWriteMu.Unlock()
+		return nil, err
+	}
+	if info, err := os.Lstat(path); err != nil || !info.Mode().IsRegular() {
+		file.Close()
+		relocationWriteMu.Unlock()
+		return nil, fmt.Errorf("pose: the relocation journal lock is not a regular file")
+	}
+	for {
+		release, err := lockSpecTransferFile(file)
+		if err == nil {
+			return func() { release(); file.Close(); relocationWriteMu.Unlock() }, nil
+		}
+		if errors.Is(err, errFileLockUnsupported) {
+			file.Close()
+			return lockRelocationJournalDir(cache, deadline)
+		}
+		if time.Now().After(deadline) {
+			file.Close()
+			relocationWriteMu.Unlock()
+			return nil, errors.New("pose: the relocation journal is held by another writer")
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+}
+
+// lockRelocationJournalDir is the lock where files cannot be locked: a
+// directory, released by its holder; one left by a dead writer is removed by
+// hand, as the error says.
+func lockRelocationJournalDir(cache string, deadline time.Time) (func(), error) {
+	lock := filepath.Join(cache, "relocation-journal.lock.d")
 	for {
 		err := os.Mkdir(lock, 0o700)
 		if err == nil {
 			return func() { os.Remove(lock); relocationWriteMu.Unlock() }, nil
 		}
-		if !os.IsExist(err) {
+		if !os.IsExist(err) || time.Now().After(deadline) {
 			relocationWriteMu.Unlock()
-			return nil, err
-		}
-		if info, serr := os.Lstat(lock); serr == nil && time.Since(info.ModTime()) > 2*time.Minute {
-			os.Remove(lock)
-			continue
-		}
-		if time.Now().After(deadline) {
-			relocationWriteMu.Unlock()
-			return nil, errors.New("pose: the relocation journal is held by another writer")
+			return nil, fmt.Errorf("pose: the relocation journal is held by another writer; if none runs, remove %s", lock)
 		}
 		time.Sleep(20 * time.Millisecond)
 	}
@@ -227,14 +266,17 @@ func lockRelocationJournal(dir string) (func(), error) {
 // publishRelocationEntry is the one journal write: under the journal lock it
 // reads every entry, refuses a move of the same source elsewhere, keeps an
 // identical move, and creates the entry exclusively.
-func publishRelocationEntry(dir string, entry RelocationEntry) (RelocationEntry, error) {
+func publishRelocationEntry(root, dir string, entry RelocationEntry) (RelocationEntry, error) {
 	if err := validateRelocationEntry(entry); err != nil {
 		return RelocationEntry{}, fmt.Errorf("pose: invalid relocation: %w", err)
 	}
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return RelocationEntry{}, err
 	}
-	unlock, err := lockRelocationJournal(dir)
+	if err := confineRelocationDir(NativeFiles(), root, dir); err != nil {
+		return RelocationEntry{}, err
+	}
+	unlock, err := lockRelocationJournal(root)
 	if err != nil {
 		return RelocationEntry{}, err
 	}
@@ -299,13 +341,35 @@ func (s Store) RecordRelocation(from, to, operation string) (RelocationEntry, er
 		return RelocationEntry{}, err
 	}
 	entry := RelocationEntry{SchemaVersion: relocationEntrySchema, From: from, To: to, Digest: digest, Operation: operation, At: time.Now().UTC().Format(time.RFC3339), Commit: commit}
-	return publishRelocationEntry(InstancePath(s.Root, "relocations"), entry)
+	return publishRelocationEntry(s.Root, InstancePath(s.Root, "relocations"), entry)
 }
 
 // ReadRelocations reads every journal entry, sorted by source path. A
 // malformed entry is an error: an unreadable journal resolves nothing.
 func (s Store) ReadRelocations() ([]RelocationEntry, error) {
-	return readRelocationsIn(s.fsys(), InstancePath(s.Root, "relocations"))
+	dir := InstancePath(s.Root, "relocations")
+	if _, err := s.fsys().Lstat(dir); errors.Is(err, fs.ErrNotExist) {
+		return nil, nil
+	}
+	if err := confineRelocationDir(s.fsys(), s.Root, dir); err != nil {
+		return nil, err
+	}
+	return readRelocationsIn(s.fsys(), dir)
+}
+
+// confineRelocationDir refuses a journal directory that, or whose ancestor,
+// is a link or leads out of the project: the journal is versioned authority
+// and is read and written only inside the instance (batch review round 3,
+// journal-directory-confinement).
+func confineRelocationDir(files Files, root, dir string) error {
+	rel, err := filepath.Rel(root, dir)
+	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+		return fmt.Errorf("pose: the relocation journal is not inside the project")
+	}
+	if err := ValidateArtifactPathIn(files, root, filepath.ToSlash(rel), true); err != nil {
+		return fmt.Errorf("pose: the relocation journal is not inside the project: %w", err)
+	}
+	return nil
 }
 
 func readRelocationsIn(files Files, dir string) ([]RelocationEntry, error) {
@@ -480,7 +544,7 @@ func recordDirectoryRelocationIn(dir, root, from, to, operation string) error {
 	if err != nil {
 		return err
 	}
-	_, err = publishRelocationEntry(dir, RelocationEntry{SchemaVersion: relocationEntrySchema, From: from, To: to, Digest: RelocationDirectoryDigest, Operation: operation, At: time.Now().UTC().Format(time.RFC3339), Kind: "directory", Commit: commit})
+	_, err = publishRelocationEntry(root, dir, RelocationEntry{SchemaVersion: relocationEntrySchema, From: from, To: to, Digest: RelocationDirectoryDigest, Operation: operation, At: time.Now().UTC().Format(time.RFC3339), Kind: "directory", Commit: commit})
 	return err
 }
 
@@ -494,6 +558,6 @@ func recordFileRelocationIn(dir, root, from, to, operation string) error {
 	if err != nil {
 		return err
 	}
-	_, err = publishRelocationEntry(dir, RelocationEntry{SchemaVersion: relocationEntrySchema, From: from, To: to, Digest: digest, Operation: operation, At: time.Now().UTC().Format(time.RFC3339), Commit: commit})
+	_, err = publishRelocationEntry(root, dir, RelocationEntry{SchemaVersion: relocationEntrySchema, From: from, To: to, Digest: digest, Operation: operation, At: time.Now().UTC().Format(time.RFC3339), Commit: commit})
 	return err
 }
