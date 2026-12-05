@@ -42,6 +42,9 @@ Initialize unrelated submodules, resolve a remote URL or review changes inside a
 Use the validated origin's local submodule and stage a standalone detached checkout inside the private review worktree. Keep its private Git directory adjacent to that worktree. See the [ADR](../adr/2026-11-20-materialize-review-gitlinks-from-the-sealed-local-origin.md).
 
 ### Artifacts
+- modified: docs-site/docs/cli.md
+- modified: pose-mcp/internal/cli/artifact_integrity.go
+- created: pose-mcp/internal/cli/index_partial_clone_test.go
 
 - created: .pose/specs/2026-11-20-pose-review-dispatch-materializes-sealed-gitlinks.md
 - created: .pose/adr/2026-11-20-materialize-review-gitlinks-from-the-sealed-local-origin.md
@@ -78,6 +81,9 @@ Run the CLI regression against the parent first. It must reach sealing and fail 
 - R1 [satisfied] test:TestReviewDispatchMaterializesSealedGitlinks
 - R2 [satisfied] test:TestReviewDispatchMaterializesSealedGitlinks
 - R3 [satisfied] test:TestReviewDispatchMaterializesSealedGitlinks test:TestReviewCleanupCoversLargePrivateGitlinkStore test:TestReviewGitlinkSetupChecksAvailabilityAndSizeBeforeFetch test:TestEngineGitNeverFetchesLazily
+
+### Execution log
+- 2026-12-04 (revisão em lote, rodada 3, revisor Sonnet 5.5, run rrn-036c3f30f692a1f4): F1 — os gitlinks que a verificação do worktree exige são os mesmos que o checkout materializa, então num batch head um gitlink que difere do checkout não é exigido (a reprodução do revisor fica para a próxima rodada); F2 — num clone parcial em que o motor não consegue ler o histórico sem buscar, a coleta para com o remédio em vez de publicar change sets vazios, e a referência do CLI documenta isso (teste `TestAPartialCloneIsRecognizedAndNotFetched`); F3–F5 já são riscos aceitos.
 
 ## 7. Final Report
 
