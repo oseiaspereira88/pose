@@ -140,8 +140,9 @@ casa com o layout `evidence/<kind>/<slug>/<bundle>/`.
    commit-base e o candidato comparados sobre as mesmas fixtures e índices
    idênticos byte a byte.
 
-A migração de layout da instância vem depois do passo 3: com a leitura
-concentrada num ponto por família, a mudança de caminhos fica localizada.
+A migração de layout da instância não depende destes passos: ela segue o
+roadmap `pose-instance-layout`. Concentrar a leitura num ponto por família
+só reduz o diff de quem vier depois.
 
 ## Decisões em aberto
 

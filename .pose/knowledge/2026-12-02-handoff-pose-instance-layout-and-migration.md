@@ -64,18 +64,18 @@ leitores e escritores.
 
 ## Proposta
 
-### 1. Seis famílias e um cache
+### 1. Sete famílias e um cache
 
 | Família | Conteúdo | Versionado | Autoridade |
 |---|---|---|---|
-| `project/` | `project.json`, specs (ativas e `archive/`), roadmaps, ADRs, capacidades, changelogs | sim | intenção e decisões do projeto |
+| `project/` | specs (ativas e `archive/`), roadmaps, ADRs, capacidades, changelogs, o journal de realocação; `project.json` fica na raiz de `.pose/` | sim | intenção e decisões do projeto |
 | `governance/` | policies (incluindo `settings.json`), rules, workflows, templates, review-profiles, a matriz de validação e os metadados de módulo | sim | regras de operação; entradas editáveis do operador |
 | `execution/` | starts, actions, investigations, transfers, closeout-plans, review-attempts, review-continuations | sim | estado retomável de trabalho em curso |
-| `evidence/` | bundles, atestações, conclusões, runs (registro, testemunha, prova, transcript, eventos), atribuições, review-private | sim (review-private conforme decisão de sigilo) | prova durável, append-only |
-| `delivery/` | releases, results canônicos de validação referenciados por selo | sim | preparação e prova de entregas |
+| `evidence/` | bundles, atestações, conclusões, runs (registro, testemunha, prova, transcript, eventos), atribuições; `review-private/` fica fora, onde está, até a spec `pose-review-private-placement` | sim | prova durável, append-only |
+| `delivery/` | releases e todos os results de validação (`delivery/results/`), citados ou não por selo | sim | preparação e prova de entregas |
 | `knowledge/` | handoffs, notas, decision logs, reports | sim | memória entre sessões |
 | `index/` | o conjunto publicado do índice e sua geração corrente | sim | projeção verificada por geração |
-| `cache/` | histórico de gerações, results não canônicos, memos do runtime, veredito reaproveitado | **não** (ignorado pelo Git) | nenhuma: tudo reconstruível |
+| `cache/` | memos do runtime, veredito reaproveitado (o histórico de gerações fica em `index/` até a spec `pose-instance-layout-switch` decidir) | **não** (ignorado pelo Git) | nenhuma: tudo reconstruível |
 
 `indexes/` se divide: as entradas editáveis vão para `governance/`; o
 conjunto publicado continua versionado em `index/`, porque a ADR
@@ -137,25 +137,33 @@ duas vezes.
   Escritores gravam só no novo depois da migração.
 - **Projetos federados:** cada um declara sua `layout_version`, e o leitor
   de outro projeto resolve pelo layout dele.
-- **Downgrade:** um motor antigo diante de uma instância migrada recusa
-  pela `layout_version`. O `pose update` mantém acessível o binário
-  anterior enquanto a migração não termina.
+- **Downgrade:** um motor antigo ignora `layout_version`. A barreira da
+  ADR (seção 5) depende de `schema_version: 2`, e é parcial: medido em
+  2026-12-04, `new-spec`, `index` e `check` param, mas `state init`,
+  `new-adr` e `new-roadmap` ainda gravam caminhos do layout 1. Fechar a
+  barreira é decisão da spec `pose-instance-layout-switch`. O `pose update`
+  mantém acessível o binário anterior enquanto a migração não termina.
 
 ## Sequência (specs no pose-dist)
 
-1. `pose-closeout-verdict-reused-by-input-digest`: não depende do layout e
-   é o maior ganho imediato no `check`. O registro vai para um caminho
-   ignorado e, depois, para `cache/`.
-2. `pose-instance-layout-decision`: ADR com esta proposta, o inventário
-   por família (dono, autoridade, volatilidade, sigilo, retenção,
-   leitores, escritores, incluindo CLI, MCP, scaffold, extensões, CI,
-   Action, docs e scripts) e o mapa caminho antigo → novo.
-3. `pose-instance-layout-migrator`: plano, prévia, aplicação, retomada e
+A sequência é a do roadmap `pose-instance-layout`; esta lista a acompanha:
+
+1. `pose-closeout-verdict-reused-by-input-digest`, fora do roadmap: não
+   depende do layout, e o registro fica em `cache/`.
+2. `pose-instance-layout-decision`: ADR, inventário e mapa caminho antigo →
+   novo.
+3. `pose-instance-relocation-journal`: o journal de realocação.
+4. `pose-instance-path-resolver`: o resolvedor de caminhos por layout.
+5. `pose-instance-cache-family`: a família `cache/`.
+6. `pose-instance-layout-migrator`: plano, prévia, aplicação, retomada e
    integração com o `pose update`.
-4. `pose-evidence-ledgers-keyed-by-scope`: evidência por escopo e bundle,
+7. `pose-instance-layout-docs-and-scaffold`: manuais e scaffold.
+8. `pose-instance-layout-switch`: a barreira para motores anteriores e a
+   ativação da migração.
+9. `pose-evidence-ledgers-keyed-by-scope`: evidência por escopo e bundle,
    com leitores dos dois layouts.
-5. `pose-spec-archive-preserves-reference-history`: reancorada no layout e
-   no journal únicos, ligada por padrão.
+10. `pose-spec-archive-preserves-reference-history`: reancorada no layout e
+    no journal únicos.
 
 ## Decisões tomadas
 

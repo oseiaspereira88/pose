@@ -58,11 +58,31 @@ def entries(root):
     return out
 
 def consumers(name):
+    # The quoted path, with or without .pose/, and for a nested entry its own
+    # last segment joined to its parent; engine code, its command, scripts,
+    # release tests and CI workflows. The list is complete, not cut; whether
+    # a file reads or writes the entry is not told by a literal search, since
+    # writes go through variables (batch review round 3, F3).
     leaf = name.split("/")[-1]
-    pat = r'"(\.pose/)?%s[/"]' % re.escape(name)
-    res = subprocess.run(["git", "-C", engine, "grep", "-l", "-E", pat, "--", "pose-mcp/internal/*.go", ":!*_test.go"], capture_output=True, text=True)
-    files = sorted(os.path.basename(f) for f in res.stdout.split())
-    return files
+    pats = [r'"(\.pose/)?%s[/"]' % re.escape(name)]
+    if "/" in name:
+        pats.append(r'"%s"' % re.escape(leaf))
+    args = ["git", "-C", engine, "grep", "-n", "-E"]
+    for pat in pats:
+        args += ["-e", pat]
+    args += ["--", "pose-mcp/internal/*.go", "pose-mcp/cmd/*.go", "scripts/*", ".github/workflows/*", "tests/release/*", ":!*_test.go"]
+    res = subprocess.run(args, capture_output=True, text=True)
+    readers, writers = set(), set()
+    for line in res.stdout.splitlines():
+        path, _, rest = line.partition(":")
+        _, _, code = rest.partition(":")
+        if "/" in name and leaf in code and name.split("/")[0] not in code and not re.search(r'"(\.pose/)?%s' % re.escape(name), code):
+            # A bare segment counts only in a file that also names the parent.
+            parent = subprocess.run(["git", "-C", engine, "grep", "-q", "-F", '"' + name.split("/")[0], "--", path])
+            if parent.returncode != 0:
+                continue
+        readers.add(path)
+    return sorted(readers)
 
 data = {n: entries(r) for n, r in instances}
 names = sorted(set().union(*[set(d) for d in data.values()]))
@@ -72,6 +92,7 @@ print("## Famílias\n\n| Família | Autoridade | Sigilo | Retenção |\n|---|---
 for f, (a, s, r) in families.items():
     print(f"| `{f}` | {a} | {s} | {r} |")
 print("\n## Entradas por instância\n")
+print("A última coluna lista, sem corte, os arquivos do motor, do comando, dos scripts, dos testes de release e dos workflows de CI que citam o caminho entre aspas, com ou sem `.pose/`, ou, para uma entrada aninhada, o último segmento num arquivo que também cita o pai. Ela não separa leitores de escritores, porque as escritas passam por variáveis, e não lista consumidores que chegam ao caminho só pelo resolvedor de layout.\n")
 print("| Entrada (layout 1) | Destino (layout 2) | " + " | ".join(n for n, _ in instances) + " | Leitores e escritores no motor |")
 print("|---|---|" + "---|" * len(instances) + "---|")
 for name in names:
@@ -80,6 +101,5 @@ for name in names:
     for n, _ in instances:
         v = data[n].get(name)
         cells.append(f"{v[0]} arq., {v[1]//1024} KiB" if v else "—")
-    cons = consumers(name)
-    shown = ", ".join(cons[:6]) + (f" e mais {len(cons)-6}" if len(cons) > 6 else "")
+    shown = ", ".join(f"`{c}`" for c in consumers(name))
     print(f"| `{name}` | `{to}` | " + " | ".join(cells) + f" | {shown or 'nenhum literal; via resolvedor'} |")

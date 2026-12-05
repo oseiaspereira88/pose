@@ -8,7 +8,7 @@ implementação segue o roadmap `pose-instance-layout`.
 ## Context
 
 Uma instância POSE guarda tudo no mesmo nível de `.pose/`. São 37 diretórios
-no pose-dist, 34 no Harne8 e 7 numa instalação nova, misturando cinco coisas:
+no pose-dist, 34 no Harne8 e 17 numa instalação nova (16 com o motor da base desta decisão), misturando cinco coisas:
 - intenção do projeto;
 - regras de operação;
 - estado retomável;
@@ -71,8 +71,8 @@ Ficam na raiz de `.pose/`, como ponto fixo de descoberta:
 | `releases/`, `public/`, resultados de validação citados por selos | `delivery/` |
 | `knowledge/`, `reports/`, `feedback/`, `contributions/`, `state/` | `knowledge/<mesmo nome>/` |
 | `indexes/` (conjunto publicado e `generation.json`) | `index/` |
-| `indexes/task-map.json` (gerado pelo `pose index` e entregue pelo scaffold, fora da geração publicada) | `index/task-map.json`, movido com o diretório; continua fora da geração até uma spec o incluir |
-| `indexes/generations/` (histórico de gerações) | `cache/index-generations/`, depois de confirmado que nenhum leitor fixado precisa de gerações antigas; senão fica em `index/` com retenção |
+| `indexes/task-map.json` (entregue pelo scaffold e mantido à mão; nenhum comando o regenera, e fica fora da geração publicada) | `index/task-map.json`, movido com o diretório; continua fora da geração até uma spec o incluir |
+| `indexes/generations/` (histórico de gerações) | `index/generations/`, movido com o diretório. A spec `pose-instance-layout-switch` decide se vai para `cache/` (confirmando que nenhum leitor fixado precisa de gerações antigas) e move junto as regras do `.gitignore` e os locks do runtime que citam o caminho antigo |
 | `results/` (todos) | `delivery/results/`: o migrador não distingue um resultado citado por selo de um não citado, e um resultado só é descartável quando nenhum selo, bundle ou índice o cita; a retenção dos não citados fica para uma spec de retenção (decisão da revisão em lote de 2026-12-04, que substitui a divisão entre `delivery/` e `cache/`) |
 | memos do runtime, veredito reaproveitado, `bin/` (Harne8) | `cache/` |
 
@@ -97,8 +97,13 @@ Os registros sem escopo (`events/`, `parity/`, ledgers legados) ficam em
 Toda realocação do motor grava uma entrada no journal
 `project/relocations/` (spec `pose-instance-relocation-journal`):
 - caminho antigo e caminho novo;
-- digest do conteúdo;
+- digest do conteúdo, para um arquivo; para um diretório inteiro, que é o
+  que o migrador move, a entrada grava `directory` e não confere conteúdo;
 - operação e commit.
+
+O conteúdo de um caminho selado movido com o diretório é conferido pelo
+selo que o cita, lido no caminho novo pelo journal, e não pela entrada do
+journal.
 
 O journal vale tanto para a migração quanto para o arquivamento de specs.
 A verificação histórica resolve por ele qualquer caminho gravado num
@@ -137,15 +142,24 @@ deixar de ler o layout 1, com o mesmo migrador da segunda.
   árvore suja, worktrees em outra versão, MCP residente.
 - **A `layout_version: 2`** só é publicada depois de verificado o estado
   migrado, inclusive a verificação histórica.
-- **Barreira para motores anteriores.** Um motor já distribuído ignora
-  `layout_version`, mas recusa um `.pose/project.json` com `schema_version`
-  diferente de 1 (a identidade do projeto não resolve) e o `pose check`
-  recusa um `.pose/schema-version` maior que o seu. A migração publica,
-  junto com `layout_version: 2`, `schema_version: 2` no `project.json` e
-  `2` em `.pose/schema-version`; o motor novo lê os dois esquemas. Assim o
-  motor anterior para antes de ler ou gravar caminhos do layout 1 numa
-  instância migrada. A implementação é da spec
-  `pose-instance-layout-switch`, antes de a migração automática ser ligada.
+- **Barreira para motores anteriores (parcial, medida em 2026-12-04).** Um
+  motor já distribuído ignora `layout_version`, mas recusa um
+  `.pose/project.json` com `schema_version` diferente de 1 onde resolve a
+  identidade do projeto, e o `pose check` recusa um `.pose/schema-version`
+  maior que o seu. A migração publica, junto com `layout_version: 2`,
+  `schema_version: 2` no `project.json` e `2` em `.pose/schema-version`.
+  Medido com o motor da base (84415dc) numa instância assim:
+  - `new-spec`, `index` e `check` param;
+  - `state init`, `new-adr` e `new-roadmap` terminam com sucesso e gravam
+    em `.pose/state`, `.pose/adr` e `.pose/roadmaps`;
+  - `knowledge-check` e `followups` leem sem recusar.
+
+  A barreira, portanto, não impede que um motor anterior grave caminhos do
+  layout 1 numa instância migrada. A forma de fechá-la (por exemplo,
+  deixar no caminho antigo de cada diretório movido um arquivo regular que
+  impeça a criação do diretório) é decisão em aberto da spec
+  `pose-instance-layout-switch`, e a migração automática não é ligada antes
+  dela.
 - **Instalações novas** nascem na versão 2.
 
 ### 6. Compatibilidade
