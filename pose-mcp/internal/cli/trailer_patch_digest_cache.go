@@ -5,7 +5,6 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
-	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -38,6 +37,12 @@ type trailerPatchDigestCache struct {
 
 // patchDigestReuseDisabled is set by pose check --no-reuse.
 var patchDigestReuseDisabled reuseBypass
+
+// localPatchDigestCacheOptIn is held by the native pose check, the one entry
+// point the local digest cache serves; artifact-check, surface-check and the
+// other collectors read every patch (batch review round 3 of
+// pose-delivery-contracts-wait-localized, F2).
+var localPatchDigestCacheOptIn reuseBypass
 
 // reuseBypass is held by every operation that asked for no reuse: reuse stays
 // off while one of them runs, and the first to end never turns it back on for
@@ -106,13 +111,10 @@ func loadTrailerPatchDigestCache(root, context string) trailerPatchDigestCache {
 	if err != nil || !info.Mode().IsRegular() || info.Size() > trailerPatchDigestCacheMaxBytes {
 		return fresh
 	}
-	file, err := os.Open(path)
+	// The opened object is the one checked, opened without following a
+	// link or waiting on a FIFO, and read under the bound (F3).
+	raw, err := pose.ReadRegularFileBounded(path, info, trailerPatchDigestCacheMaxBytes)
 	if err != nil {
-		return fresh
-	}
-	raw, err := io.ReadAll(io.LimitReader(file, trailerPatchDigestCacheMaxBytes+1))
-	file.Close()
-	if err != nil || len(raw) > trailerPatchDigestCacheMaxBytes {
 		return fresh
 	}
 	var loaded trailerPatchDigestCache

@@ -41,6 +41,10 @@ O que não está nos requisitos abaixo.
 ## 3. Technical Plan
 
 ### Artifacts
+- modified: .pose/indexes/validation-matrix.json
+- modified: pose-mcp/internal/cli/delegate_mcp_test.go
+- created: pose-mcp/internal/cli/fifo_other_test.go
+- created: pose-mcp/internal/cli/fifo_unix_test.go
 - modified: pose-mcp/internal/cli/artifact_integrity.go
 - modified: pose-mcp/internal/cli/check.go
 - created: pose-mcp/internal/cli/trailer_patch_digest_cache.go
@@ -76,6 +80,7 @@ Teste com repositório temporário e um `git` de fachada que conta as leituras d
 - R2 [satisfied] report:.pose/reports/2026-12-04-delivery-contracts-timing.md
 
 ### Execution log
+- 2026-12-04 (revisão em lote, rodada 3, run rrn-28588798dcc6996d): F1 — a renderização fixa agora também `diff.orderFile`, `core.abbrev`, `log.showRoot` e os submódulos (spec `pose-index-streamed-budget-follows-history`, ISB-1), e esses argumentos entram no contexto do cache; F2 — só o `pose check` nativo usa o cache local, por adesão explícita; F3 — o cache é lido pelo objeto aberto, sem seguir link nem esperar FIFO; F4 — o caso FIFO e a sonda de processo vivem em helpers por plataforma, e a matriz passa a compilar `internal/cli` para Windows; F5 — a medição será refeita no commit publicado, com os dois builds identificados, antes da rodada 4.
 - 2026-12-04 (revisão em lote, run rrn-a71a032ffcff2f12): F1–F5 tratados em D3 e na L1, com teste de entrada adulterada, arquivo grande demais, FIFO e diretório de cache que é link; F6 fica como follow-up; a evidência reproduzível de tempo e paridade da R2 (F7) é a medição com o motor anterior e o atual no mesmo clone.
 - 2026-12-02: medição com tempos parciais no pose-dist: dos 67 s de `checkDeliveryContracts`, 58 s são a coleta de entradas do grafo, e 47 s dela são `trailerPatchDigests`, que relê os patches de todos os commits com trailer a cada execução; a resolução dos change sets custa 8,8 s e a extensão do grafo 7,8 s. Com o cache, a fase cai de 67,4 s para 19,8 s na segunda execução, com os mesmos 77 avisos e nenhum erro. O `pose artifact-check` também coleta essas entradas (duas vezes por execução) e ganha o mesmo.
 - 2026-12-02 (segunda etapa): a resolução de um change set de trailers listava o intervalo com `rev-list` e descartava o resultado (um processo de Git por spec); agora só um intervalo explícito lista. A fase foi de 19,8 s para 17,8 s, com os mesmos achados. Restam ~8 s de resolução (duas resoluções de revisão e o digest material por spec) e ~8 s de extensão do grafo de superfícies; ficam para uma próxima medição.

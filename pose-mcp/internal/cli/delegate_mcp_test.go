@@ -13,7 +13,6 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
-	"syscall"
 	"testing"
 	"time"
 
@@ -190,7 +189,7 @@ func waitForProcessGone(t *testing.T, pidFile string) {
 			if perr != nil {
 				t.Fatalf("pid file: %v", perr)
 			}
-			if syscall.Kill(pid, 0) != nil {
+			if !testProcessAlive(pid) {
 				return
 			}
 		}

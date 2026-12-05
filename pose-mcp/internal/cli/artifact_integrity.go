@@ -472,7 +472,7 @@ func trailerPatchDigests(files posemodel.Files, root string, order []posemodel.S
 	// A spec whose ordered commit list was digested before is taken from the
 	// local cache (trailer_patch_digest_cache.go); only the others are read.
 	digests := map[string][]byte{}
-	reuse := posemodel.IsNativeFiles(files)
+	reuse := posemodel.IsNativeFiles(files) && localPatchDigestCacheOptIn.Load()
 	var cache trailerPatchDigestCache
 	listOf := map[string][]string{}
 	if reuse {

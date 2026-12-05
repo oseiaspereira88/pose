@@ -7,9 +7,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
-	"syscall"
 	"testing"
-	"time"
 
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
 )
@@ -50,9 +48,18 @@ func TestTrailerPatchDigestsAreReusedForTheSameCommitList(t *testing.T) {
 		return digests, len(shows)
 	}
 
+	// Without the check's opt-in the cache is neither written nor read
+	// (batch review round 3, F2).
+	if _, reads := run(); reads == 0 {
+		t.Fatal("the first run read no patch")
+	}
+	if _, reads := run(); reads == 0 {
+		t.Fatal("a collector outside pose check reused the local cache")
+	}
+	defer localPatchDigestCacheOptIn.Hold()()
 	first, reads := run()
 	if reads == 0 {
-		t.Fatal("the first run read no patch")
+		t.Fatal("the first cached run read no patch")
 	}
 	second, reads := run()
 	if reads != 0 {
@@ -157,16 +164,7 @@ func TestTrailerPatchDigestCacheIgnoresWhatItCannotBind(t *testing.T) {
 		t.Fatal("an oversized cache was read")
 	}
 	os.Remove(path)
-	if err := syscall.Mkfifo(path, 0o644); err == nil {
-		done := make(chan struct{})
-		go func() { loadTrailerPatchDigestCache(root, context); close(done) }()
-		select {
-		case <-done:
-		case <-time.After(5 * time.Second):
-			t.Fatal("a FIFO blocked the cache read")
-		}
-		os.Remove(path)
-	}
+	assertFIFODoesNotBlock(t, path, func() { loadTrailerPatchDigestCache(root, context) })
 	cache := filepath.Dir(path)
 	os.RemoveAll(cache)
 	outside := t.TempDir()
