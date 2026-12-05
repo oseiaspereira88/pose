@@ -83,6 +83,7 @@ Run the CLI regression against the parent first. It must reach sealing and fail 
 - R3 [satisfied] test:TestReviewDispatchMaterializesSealedGitlinks test:TestReviewCleanupCoversLargePrivateGitlinkStore test:TestReviewGitlinkSetupChecksAvailabilityAndSizeBeforeFetch test:TestEngineGitNeverFetchesLazily
 
 ### Execution log
+- 2026-12-05 (revisão em lote, rodada 4, run rrn-becf2cb5a978fa94): F1 — um Git anterior ao 2.44, que ignora `GIT_NO_LAZY_FETCH`, faz o dispatch recusar uma origem que é clone parcial antes de qualquer leitura; F2 — a mensagem do índice e a referência do CLI mandam buscar o histórico sem o filtro do clone, ou usar um clone sem `--filter`; F3 — o promisor é lido como booleano do Git (`yes` conta; um remote com `true` no nome e promisor falso, não) (teste); F4 — o armazenamento privado de cada gitlink é admitido com o checkout contra o teto da limpeza antes de qualquer transferência.
 - 2026-12-04 (revisão em lote, rodada 3, revisor Sonnet 5.5, run rrn-036c3f30f692a1f4): F1 — os gitlinks que a verificação do worktree exige são os mesmos que o checkout materializa, então num batch head um gitlink que difere do checkout não é exigido (a reprodução do revisor fica para a próxima rodada); F2 — num clone parcial em que o motor não consegue ler o histórico sem buscar, a coleta para com o remédio em vez de publicar change sets vazios, e a referência do CLI documenta isso (teste `TestAPartialCloneIsRecognizedAndNotFetched`); F3–F5 já são riscos aceitos.
 
 ## 7. Final Report

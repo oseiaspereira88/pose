@@ -158,10 +158,16 @@ func (s *reviewGitlinkSetup) checkout(origin, worktree, path, pin, within string
 	if err != nil || commitBytes > reviewGitlinkMaxCommitBytes {
 		return fmt.Errorf("the commit of sealed gitlink %q exceeds %d bytes", path, reviewGitlinkMaxCommitBytes)
 	}
-	s.entries += entries + 2
 	// Trees are no larger than their listing; Git's own files are bounded
-	// by a fixed allowance per private store.
-	s.metadataBytes += commitBytes + int64(len(raw)) + 256<<10
+	// by a fixed allowance per private store. The private store's estimate
+	// is admitted with the checkout against the cleanup's ceiling before
+	// anything is transferred (batch review round 4, F4).
+	metadata := commitBytes + int64(len(raw)) + 256<<10
+	if s.committedBytes+treeBytes+s.metadataBytes+metadata > s.maxCommittedBytes {
+		return fmt.Errorf("sealed gitlink %q and its private store exceed the cleanup byte ceiling", path)
+	}
+	s.entries += entries + 2
+	s.metadataBytes += metadata
 	s.committedBytes += treeBytes
 	if s.metadataOwned == nil {
 		if err := os.Mkdir(s.metadata, 0700); err != nil {

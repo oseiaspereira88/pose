@@ -19,6 +19,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -803,3 +804,45 @@ var gitRedirectingEnv = map[string]bool{
 // gitCommand is a git subprocess that reads the repository of the directory it is given with
 // -C, whatever the environment of the process says: an inherited GIT_DIR or GIT_WORK_TREE would
 // answer for another materialization than the one that was asked about.
+
+// RepositoryIsPartialClone reports a repository with a promisor remote, whose
+// objects may be missing until fetched: extensions.partialClone, or a remote
+// whose promisor setting is true as Git reads booleans (batch review round 4
+// of pose-review-dispatch-materializes-sealed-gitlinks, F3).
+func RepositoryIsPartialClone(root string) bool {
+	if out, err := gitCommand("-C", root, "config", "--get", "extensions.partialClone").Output(); err == nil && strings.TrimSpace(string(out)) != "" {
+		return true
+	}
+	out, err := gitCommand("-C", root, "config", "--type=bool", "--get-regexp", `^remote\..*\.promisor$`).Output()
+	if err != nil {
+		return false
+	}
+	for _, line := range strings.Split(string(out), "\n") {
+		if fields := strings.Fields(line); len(fields) == 2 && fields[1] == "true" {
+			return true
+		}
+	}
+	return false
+}
+
+var gitNoLazyFetch struct {
+	once sync.Once
+	ok   bool
+}
+
+// GitHonorsNoLazyFetch reports whether the Git on PATH honors
+// GIT_NO_LAZY_FETCH, which Git 2.44 introduced.
+func GitHonorsNoLazyFetch() bool {
+	gitNoLazyFetch.once.Do(func() {
+		out, err := exec.Command("git", "version").Output()
+		if err != nil {
+			return
+		}
+		var major, minor int
+		if _, err := fmt.Sscanf(strings.TrimPrefix(strings.TrimSpace(string(out)), "git version "), "%d.%d", &major, &minor); err != nil {
+			return
+		}
+		gitNoLazyFetch.ok = major > 2 || major == 2 && minor >= 44
+	})
+	return gitNoLazyFetch.ok
+}

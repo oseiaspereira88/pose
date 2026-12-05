@@ -821,7 +821,7 @@ func collectArtifactGraphInputsWithGapsIn(files posemodel.Files, root string) ([
 		}
 	}
 	if unread > 0 && isPartialClone(files, root) {
-		return nil, nil, nil, nil, policy, nil, fmt.Errorf("the repository is a partial clone and POSE never fetches a missing object: %d spec change set(s) could not be read; fetch the full history (for example `git fetch --refetch`, or clone without --filter) and run again", unread)
+		return nil, nil, nil, nil, policy, nil, fmt.Errorf("the repository is a partial clone and POSE never fetches a missing object: %d spec change set(s) could not be read; fetch the full history without the clone's filter (for example `git -c remote.origin.partialclonefilter= fetch --refetch origin`), or use a clone made without --filter, and run again", unread)
 	}
 	refsAfter, afterErr := gitOutputBoundedIn(files, root, 8*1024*1024, "show-ref", "--head", "--dereference")
 	if refsErr == nil && afterErr == nil && !bytes.Equal(refsBefore, refsAfter) {
@@ -1791,12 +1791,8 @@ func patchShowArgs(rest ...string) []string {
 
 // isPartialClone reports a clone with a promisor remote, whose objects may be
 // missing until fetched.
-func isPartialClone(files posemodel.Files, root string) bool {
-	if out, err := gitOutputBoundedIn(files, root, 4096, "config", "--get", "extensions.partialClone"); err == nil && strings.TrimSpace(string(out)) != "" {
-		return true
-	}
-	out, err := gitOutputBoundedIn(files, root, 64*1024, "config", "--get-regexp", `^remote\..*\.promisor$`)
-	return err == nil && strings.Contains(string(out), "true")
+func isPartialClone(_ posemodel.Files, root string) bool {
+	return posemodel.RepositoryIsPartialClone(root)
 }
 
 // diffRenderingOf is the rendering a change set's digest was computed with:

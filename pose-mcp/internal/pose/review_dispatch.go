@@ -1070,6 +1070,13 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 	if err := os.Mkdir(hooks, 0700); err != nil {
 		return finish(ReviewRunFailed, "private hook directory setup failed")
 	}
+	// A Git that ignores GIT_NO_LAZY_FETCH would import missing objects into
+	// a partial origin during setup: that origin is refused before any read
+	// (batch review round 4 of pose-review-dispatch-materializes-sealed-gitlinks,
+	// F1).
+	if RepositoryIsPartialClone(s.Root) && !GitHonorsNoLazyFetch() {
+		return finish(ReviewRunFailed, "the origin is a partial clone and this Git (before 2.44) would fetch missing objects during setup; update Git or use a full clone")
+	}
 	setupCtx, stopSetup := context.WithTimeout(parent, 2*time.Minute)
 	defer stopSetup()
 	setup := reviewSetupCommand(setupCtx, gitCommand("-C", s.Root, "-c", "core.hooksPath="+hooks, "worktree", "add", "--detach", worktree, plan.SealedCommit))

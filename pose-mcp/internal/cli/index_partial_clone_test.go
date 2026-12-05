@@ -50,3 +50,28 @@ func TestAPartialCloneIsRecognizedAndNotFetched(t *testing.T) {
 		t.Fatalf("the engine's read imported the missing blob:\n%s", missing)
 	}
 }
+
+// Batch review round 4, F3: the promisor setting is read as Git reads
+// booleans: "yes" counts, and a remote whose name holds "true" with a false
+// setting does not.
+func TestPromisorSettingsAreReadAsBooleans(t *testing.T) {
+	repo := t.TempDir()
+	if out, err := exec.Command("git", "-C", repo, "init", "-q").CombinedOutput(); err != nil {
+		t.Fatalf("%v %s", err, out)
+	}
+	set := func(key, value string) {
+		t.Helper()
+		if out, err := exec.Command("git", "-C", repo, "config", key, value).CombinedOutput(); err != nil {
+			t.Fatalf("%v %s", err, out)
+		}
+	}
+	set("remote.trueish.url", "file:///nowhere")
+	set("remote.trueish.promisor", "false")
+	if isPartialClone(posemodel.NativeFiles(), repo) {
+		t.Fatal("a disabled promisor named trueish was taken for a partial clone")
+	}
+	set("remote.trueish.promisor", "yes")
+	if !isPartialClone(posemodel.NativeFiles(), repo) {
+		t.Fatal("promisor = yes was not taken for a partial clone")
+	}
+}
