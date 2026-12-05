@@ -6,6 +6,9 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"os"
+	"os/exec"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -77,11 +80,15 @@ func TestBatchedPatchesSplitInHalves(t *testing.T) {
 func TestRecordedTrailerPatchDigestsReuseOnlyTheSameList(t *testing.T) {
 	digest := "sha256:" + hex.EncodeToString(bytes.Repeat([]byte{7}, 32))
 	recorded := []posemodel.ChangeSet{
-		{Spec: "alpha", Selector: "trailers:alpha", Commits: []string{"a1", "a2"}, DiffDigest: digest},
-		{Spec: "beta", Selector: "trailers:beta", Commits: []string{"b1"}, DiffDigest: digest},
-		{Spec: "gamma", Selector: "range:x..y", Commits: []string{"g1"}, DiffDigest: digest},
+		{Spec: "alpha", Selector: "trailers:alpha", Commits: []string{"a1", "a2"}, DiffDigest: digest, DiffRendering: patchRenderingVersion},
+		{Spec: "beta", Selector: "trailers:beta", Commits: []string{"b1"}, DiffDigest: digest, DiffRendering: patchRenderingVersion},
+		{Spec: "gamma", Selector: "range:x..y", Commits: []string{"g1"}, DiffDigest: digest, DiffRendering: patchRenderingVersion},
+		// Batch review round 3, ISB-2: a digest that does not say how it was
+		// rendered, or was rendered another way, is computed again.
+		{Spec: "delta", Selector: "trailers:delta", Commits: []string{"d1"}, DiffDigest: digest},
+		{Spec: "eps", Selector: "trailers:eps", Commits: []string{"e1"}, DiffDigest: digest, DiffRendering: "show/1"},
 	}
-	trailers := map[string][]string{"alpha": {"a1", "a2"}, "beta": {"b1", "b2"}, "gamma": {"g1"}}
+	trailers := map[string][]string{"alpha": {"a1", "a2"}, "beta": {"b1", "b2"}, "gamma": {"g1"}, "delta": {"d1"}, "eps": {"e1"}}
 	got := recordedTrailerPatchDigests(recorded, trailers)
 	if len(got) != 1 || got["alpha"] == nil {
 		t.Fatalf("reused: %v", got)
@@ -89,5 +96,34 @@ func TestRecordedTrailerPatchDigestsReuseOnlyTheSameList(t *testing.T) {
 	defer patchDigestReuseDisabled.Hold()()
 	if got := recordedTrailerPatchDigests(recorded, trailers); len(got) != 0 {
 		t.Fatalf("--no-reuse reused: %v", got)
+	}
+}
+
+// Batch review round 3, ISB-1: the settings a configuration could still use
+// to change git show's patch leave the rendered patch as Git's default.
+func TestPatchRenderingIgnoresTheRemainingSettings(t *testing.T) {
+	root, commits := batchedFixture(t)
+	render := func() []byte {
+		t.Helper()
+		var all []byte
+		for _, sha := range commits {
+			out, err := gitOutputBounded(root, 1<<20, patchShowArgs("--format=", sha, "--")...)
+			if err != nil {
+				t.Fatal(err)
+			}
+			all = append(all, out...)
+		}
+		return all
+	}
+	want := render()
+	order := filepath.Join(t.TempDir(), "order")
+	os.WriteFile(order, []byte("side.txt\n"), 0o644)
+	for _, kv := range [][2]string{{"log.showRoot", "false"}, {"core.abbrev", "20"}, {"diff.orderFile", order}, {"diff.ignoreSubmodules", "all"}, {"diff.submodule", "log"}} {
+		if out, err := exec.Command("git", "-C", root, "config", kv[0], kv[1]).CombinedOutput(); err != nil {
+			t.Fatalf("%v %s", err, out)
+		}
+	}
+	if got := render(); !bytes.Equal(got, want) {
+		t.Fatal("a configuration changed the rendered patch")
 	}
 }

@@ -420,7 +420,7 @@ func resolveGitChangeSetPrefetched(files posemodel.Files, root, spec, base, head
 	}
 	materialInputs := posemodel.MaterialInputsOf(observed)
 	materialDigest := materialSetDigestAt(gitOutput, root, materialHead, materialInputs)
-	return posemodel.ChangeSet{ID: "cs-" + hex.EncodeToString(idSum[:6]), Spec: spec, Selector: selector, Base: base, Head: head, ResolvedBase: resolvedBase, ResolvedHead: resolvedHead, Commits: commits, Paths: paths, DiffDigest: "sha256:" + hex.EncodeToString(digest[:]), MaterialDigest: materialDigest, MaterialInputs: &materialInputs}, nil
+	return posemodel.ChangeSet{ID: "cs-" + hex.EncodeToString(idSum[:6]), Spec: spec, Selector: selector, Base: base, Head: head, ResolvedBase: resolvedBase, ResolvedHead: resolvedHead, Commits: commits, Paths: paths, DiffDigest: "sha256:" + hex.EncodeToString(digest[:]), DiffRendering: diffRenderingOf(trailerCommits), MaterialDigest: materialDigest, MaterialInputs: &materialInputs}, nil
 }
 
 func allCommitsWithSpecTrailers(root string) (map[string][]string, error) {
@@ -1724,6 +1724,11 @@ func recordedTrailerPatchDigests(recorded []posemodel.ChangeSet, specTrailers ma
 				break
 			}
 		}
+		// A digest rendered another way, or by an engine that did not say
+		// how, is computed again (ISB-2).
+		if set.DiffRendering != patchRenderingVersion {
+			continue
+		}
 		raw, err := hex.DecodeString(strings.TrimPrefix(set.DiffDigest, "sha256:"))
 		if same && err == nil && len(raw) == sha256.Size && strings.HasPrefix(set.DiffDigest, "sha256:") {
 			out[set.Spec] = raw
@@ -1766,11 +1771,21 @@ var patchRenderingConfig = []string{
 	"-c", "diff.interHunkContext=0", "-c", "core.quotePath=true",
 	"-c", "diff.renames=true", "-c", "diff.renameLimit=1000", "-c", "color.diff=false", "-c", "diff.colorMoved=no",
 	"-c", "diff.statNameWidth=0",
+	// Git's defaults again, for what a configuration can still change: the
+	// root commit's patch, the abbreviation of index lines, the path order
+	// and how gitlinks render (batch review round 3, ISB-1).
+	"-c", "log.showRoot=true", "-c", "core.abbrev=auto", "-c", "diff.orderFile=" + os.DevNull,
+	"-c", "diff.ignoreSubmodules=none", "-c", "diff.submodule=short",
 }
+
+// patchRenderingVersion names patchShowArgs: a published digest is reused
+// only when it was rendered the same way, and a change to the arguments
+// takes a new version (batch review round 3, ISB-2).
+const patchRenderingVersion = "show/2"
 
 // patchShowArgs is git show of a patch under the pinned rendering.
 func patchShowArgs(rest ...string) []string {
-	args := append(append([]string{}, patchRenderingConfig...), "show", "--binary", "--no-ext-diff", "--no-textconv")
+	args := append(append([]string{}, patchRenderingConfig...), "show", "--binary", "--no-ext-diff", "--no-textconv", "--ignore-submodules=none", "--submodule=short")
 	return append(args, rest...)
 }
 
@@ -1782,4 +1797,13 @@ func isPartialClone(files posemodel.Files, root string) bool {
 	}
 	out, err := gitOutputBoundedIn(files, root, 64*1024, "config", "--get-regexp", `^remote\..*\.promisor$`)
 	return err == nil && strings.Contains(string(out), "true")
+}
+
+// diffRenderingOf is the rendering a change set's digest was computed with:
+// a trailer set's digest is the patch stream of patchShowArgs.
+func diffRenderingOf(trailerCommits []string) string {
+	if len(trailerCommits) > 0 {
+		return patchRenderingVersion
+	}
+	return ""
 }

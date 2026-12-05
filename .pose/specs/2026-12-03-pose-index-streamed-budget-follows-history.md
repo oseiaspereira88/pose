@@ -43,6 +43,7 @@ Mudar a definição do digest de patch (excluir registros administrativos dele):
 ## 3. Technical Plan
 
 ### Artifacts
+- modified: pose-mcp/internal/pose/delivery_integrity.go
 - modified: pose-mcp/internal/pose/governance_read_view_stream.go
 - modified: pose-mcp/internal/pose/governance_read_view_stream_test.go
 - modified: pose-mcp/internal/cli/artifact_integrity.go
@@ -60,6 +61,7 @@ Mudar a definição do digest de patch (excluir registros administrativos dele):
 - capability:index-streamed-budget module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/pose/governance_read_view_stream.go
 
 ### Accepted limits
+- L2: O reaproveitamento confia no grafo de entrega publicado e commitado: quem reescreve um `diff_digest` e o `generation.json` de forma consistente engana o `pose index`, como engana qualquer outro índice do repositório. Aceito porque o grafo publicado tem a mesma autoridade que o resto do repositório, que esse mesmo escritor já pode mudar; `pose index --no-reuse` e `pose check --no-reuse` recalculam todo digest e são o modo de verificação (revisão em lote, rodada 3, ISB-3).
 - L1: A desativação do reaproveitamento (`--no-reuse`, `--verify`) vale para o processo enquanto uma operação que a pediu estiver ativa; uma operação comum sobreposta a ela, no mesmo processo, relê todos os patches. Aceito porque isso só custa tempo e nunca reaproveita um digest indevidamente, e a primeira operação a terminar não reativa o reaproveitamento para outra que o desativou.
 
 ## 5. Decisions
@@ -86,6 +88,7 @@ O `pose index` do pose-dist fecha com o limite novo; a suíte do pacote passa.
 - R4 [satisfied] test:TestBatchedPatchesSplitInHalves
 
 ### Execution log
+- 2026-12-04 (revisão em lote, rodada 3, revisor Sonnet 5.5, run rrn-7dc14cd8cf72687e): ISB-1 — a renderização do patch fixa também `log.showRoot`, `core.abbrev`, `diff.orderFile`, `diff.ignoreSubmodules` e `diff.submodule` nos valores padrão do Git; os bytes de 301 commits do pose-dist e de 61 commits de gitlink do Harne8 não mudam sob a configuração padrão, e uma configuração hostil não muda o patch (teste); ISB-2 — o change set publicado diz com qual renderização seu digest foi calculado (`diff_rendering: show/2`), e um digest sem ela, ou com outra, é calculado de novo; o primeiro `pose index` depois da atualização recalcula uma vez; ISB-3 aceito como L2.
 - 2026-12-04 (revisão em lote, run rrn-b638838b9209b549): F1–F7 tratados em D3 e na L1; o teste dos lotes cobre leitura acima do limite, saída que não se divide e falha terminal.
 - 2026-12-03 (reaproveitamento): no pose-dist, `pose index` lia 341 vezes e transmitia 2.224 MB (o ~1 GB de patches, duas vezes, pela auditoria da visão de leitura); com o reaproveitamento lê 2 vezes e transmite 11 MB, e o tempo cai de ~180 s para 64 s. O índice gerado com e sem reaproveitamento é idêntico byte a byte (`delivery-integrity.json` e `spec-graph.json`).
 - 2026-12-03: `pose index` falhou com "streamed byte budget"; subir o total para 32 GiB não bastou. Medido: no momento da falha só ~1 GB tinha sido transmitido (o total de patches com trailer é ~1 GB); quem estourava era um lote de 128 commits com teto de 64 MB, depois que os registros das rodadas de revisão (5 a 10 MB por commit) entraram no mesmo lote. A leitura do lote falhava como "orçamento", o que marcava a visão inteira como incompleta, embora o código já relesse commit a commit. R2 separa as duas coisas.

@@ -52,6 +52,9 @@ type ChangeSet struct {
 	Commits      []string       `json:"commits,omitempty"`
 	Paths        []ObservedPath `json:"paths"`
 	DiffDigest   string         `json:"diff_digest"`
+	// DiffRendering names how DiffDigest's patch was rendered; a published
+	// digest is reused only under the same rendering.
+	DiffRendering string `json:"diff_rendering,omitempty"`
 	// MaterialDigest digests the diffs of the commits that are not purely
 	// administrative records (material_binding.go); empty when not computed.
 	MaterialDigest string `json:"material_digest,omitempty"`
