@@ -43,6 +43,7 @@ O que não está nos requisitos abaixo.
 ### Artifacts
 - created: pose-mcp/internal/cli/lint_slug_path_test.go
 - modified: pose-mcp/internal/cli/lintspec.go
+- modified: pose-mcp/internal/pose/spec.go
 - modified: pose-mcp/internal/cli/surface_check.go
 - created: pose-mcp/internal/cli/lint_delivery_profiles_test.go
 
