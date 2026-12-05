@@ -43,6 +43,7 @@ O que não está nos requisitos abaixo.
 ## 3. Technical Plan
 
 ### Artifacts
+- modified: pose-mcp/internal/pose/relocation_journal_test.go
 - created: pose-mcp/internal/cli/skills_link_layout_test.go
 - created: pose-mcp/internal/cli/validate_output_alias_test.go
 - created: pose-mcp/internal/mcpserver/layout_guard_test.go
