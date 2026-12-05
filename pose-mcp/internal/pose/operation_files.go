@@ -110,18 +110,58 @@ func (nativeFiles) WriteFile(name string, data []byte, perm fs.FileMode) error {
 	return os.WriteFile(layoutPath(name), data, perm)
 }
 func (nativeFiles) CreateExclusive(name string, data []byte, perm fs.FileMode, sync bool) error {
-	file, err := os.OpenFile(layoutPath(name), os.O_CREATE|os.O_EXCL|os.O_WRONLY, perm)
+	// The file appears whole or not at all: it is written beside its name
+	// and linked into place, which fails when the name exists, so a reader
+	// or an interruption never sees it partly written (batch review round 3
+	// of pose-instance-layout-docs-and-scaffold, F2).
+	path := layoutPath(name)
+	tmp, err := os.CreateTemp(filepath.Dir(path), "."+filepath.Base(path)+".*.tmp")
 	if err != nil {
 		return err
 	}
-	_, err = file.Write(data)
+	tmpName := tmp.Name()
+	defer os.Remove(tmpName)
+	_, err = tmp.Write(data)
 	if err == nil && sync {
-		err = file.Sync()
+		err = tmp.Sync()
 	}
-	if closeErr := file.Close(); err == nil {
+	if closeErr := tmp.Close(); err == nil {
 		err = closeErr
 	}
-	return err
+	if err == nil {
+		err = os.Chmod(tmpName, perm)
+	}
+	if err != nil {
+		return err
+	}
+	if err := os.Link(tmpName, path); err != nil {
+		if errors.Is(err, fs.ErrExist) {
+			return err
+		}
+		// Without hard links the exclusive open is the fallback.
+		if _, statErr := os.Lstat(path); statErr == nil {
+			return &fs.PathError{Op: "open", Path: path, Err: fs.ErrExist}
+		}
+		file, openErr := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, perm)
+		if openErr != nil {
+			return openErr
+		}
+		_, err = file.Write(data)
+		if err == nil && sync {
+			err = file.Sync()
+		}
+		if closeErr := file.Close(); err == nil {
+			err = closeErr
+		}
+		return err
+	}
+	if sync {
+		if dir, err := os.Open(filepath.Dir(path)); err == nil {
+			dir.Sync()
+			dir.Close()
+		}
+	}
+	return nil
 }
 func (nativeFiles) Publish(name string, data []byte, perm fs.FileMode, class string, expect PublishExpectation) error {
 	return PublishFile(layoutPath(name), data, perm, class, expect)

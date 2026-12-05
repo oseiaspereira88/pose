@@ -52,10 +52,44 @@ func TestAReadyEngineInstallsLayoutTwo(t *testing.T) {
 				t.Fatalf("precreated=%v: %s is missing: %v", precreated, rel, err)
 			}
 		}
-		for _, rel := range []string{".pose/specs", ".pose/policy", ".pose/indexes/validation-matrix.json"} {
+		for _, rel := range []string{".pose/specs", ".pose/policy", ".pose/indexes/validation-matrix.json", ".pose/review-profiles", ".pose/workflows", ".pose/templates", ".pose/state"} {
 			if _, err := os.Stat(filepath.Join(repo, filepath.FromSlash(rel))); err == nil {
 				t.Fatalf("precreated=%v: the layout-1 path %s was created", precreated, rel)
 			}
 		}
+	}
+	// Batch review round 3, F1: a .pose/ that already holds layout-1 content
+	// without a project file is not fresh, and is not declared layout 2.
+	legacy := t.TempDir()
+	env := append(os.Environ(), "LC_ALL=C", "POSE_PROJECT_ROOT=", "POSE_PROJECT_ROOTS=", "POSE_DEFAULT_PROJECT_ID=")
+	exec.Command("git", "-C", legacy, "init", "-q").Run()
+	os.MkdirAll(filepath.Join(legacy, ".pose", "specs"), 0o755)
+	os.WriteFile(filepath.Join(legacy, ".pose", "specs", "2026-01-01-legacy-work.md"), []byte("---\nslug: legacy-work\nstatus: draft\n---\n"), 0o644)
+	install := exec.Command(bin, "install", legacy, "--skip-mcp")
+	install.Env = env
+	install.CombinedOutput()
+	if raw, err := os.ReadFile(filepath.Join(legacy, ".pose", "project.json")); err == nil {
+		var doc struct {
+			LayoutVersion int `json:"layout_version"`
+		}
+		if json.Unmarshal(raw, &doc) == nil && doc.LayoutVersion == 2 {
+			t.Fatalf("a .pose/ with layout-1 content was declared layout 2: %s", raw)
+		}
+	}
+	if _, err := os.Stat(filepath.Join(legacy, ".pose", "specs", "2026-01-01-legacy-work.md")); err != nil {
+		t.Fatalf("the legacy spec moved or vanished: %v", err)
+	}
+	// F2: a truncated project file stops the install before it writes.
+	truncated := t.TempDir()
+	exec.Command("git", "-C", truncated, "init", "-q").Run()
+	os.MkdirAll(filepath.Join(truncated, ".pose"), 0o755)
+	os.WriteFile(filepath.Join(truncated, ".pose", "project.json"), []byte(`{"schema_vers`), 0o644)
+	install = exec.Command(bin, "install", truncated, "--skip-mcp")
+	install.Env = env
+	if out, err := install.CombinedOutput(); err == nil {
+		t.Fatalf("install over a truncated project file succeeded:\n%s", out)
+	}
+	if entries, _ := os.ReadDir(filepath.Join(truncated, ".pose")); len(entries) != 1 {
+		t.Fatalf("install wrote beside a truncated project file: %d entries", len(entries))
 	}
 }

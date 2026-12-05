@@ -163,14 +163,21 @@ func cmdInstallIn(files posemodel.Files, args []string, stdout, stderr io.Writer
 	// broke.
 	preExistingFailure := false
 	_, poseDirErr := files.Stat(filepath.Join(target, ".pose"))
-	// An instance is established by its markers, not by the directory: an
-	// empty or interrupted instance directory without a project file or schema version
-	// is still a fresh install (batch review F7).
+	// Only an absent or empty instance directory is a fresh install: one
+	// that holds anything, even without a project file, holds layout-1
+	// content and is never declared another layout (batch review round 3,
+	// F1). An existing project file is validated before any write, so a
+	// truncated declaration stops the install here (F2).
 	freshInstance := errors.Is(poseDirErr, os.ErrNotExist)
 	if poseDirErr == nil {
-		_, projectErr := files.Stat(posemodel.InstancePath(target, "project.json"))
-		_, schemaErr := files.Stat(posemodel.InstancePath(target, "schema-version"))
-		freshInstance = errors.Is(projectErr, os.ErrNotExist) && errors.Is(schemaErr, os.ErrNotExist)
+		entries, readErr := files.ReadDir(filepath.Join(target, ".pose"))
+		freshInstance = readErr == nil && len(entries) == 0
+		if _, statErr := files.Stat(posemodel.InstancePath(target, "project.json")); statErr == nil {
+			if _, _, projectErr := posemodel.ReadProjectFileIn(files, target); projectErr != nil {
+				render(stdout, stderr).Failure(fmt.Sprintf("pose install: the existing project file is not valid (%v); repair or remove it, then install again", projectErr))
+				return 1
+			}
+		}
 	}
 	if poseDirErr == nil {
 		if cmdCheckWithLocaleIn(files, target, []string{"--strict"}, io.Discard, io.Discard, cliLocaleValue()) != 0 {

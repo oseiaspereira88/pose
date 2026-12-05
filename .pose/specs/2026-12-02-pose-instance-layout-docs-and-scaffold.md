@@ -43,6 +43,7 @@ O que não está nos requisitos abaixo.
 ## 3. Technical Plan
 
 ### Artifacts
+- modified: pose-mcp/internal/pose/operation_files.go
 - modified: .pose/roadmaps/pose-instance-layout.md
 - created: pose-mcp/internal/cli/install_layout_ready_test.go
 - modified: pose-mcp/internal/pose/governance_read_view_git.go
@@ -89,6 +90,7 @@ Instalação nova com um binário de prontidão (`-ldflags -X ...layoutV2Readine
 - R4 [deferred-integration: o gate de documentação para caminhos .pose inexistentes entra com a virada, spec pose-instance-layout-switch]
 
 ### Execution log
+- 2026-12-04 (revisão em lote, rodada 3, revisor Sonnet 5.5, run rrn-850182b345b56114): F1 — só um `.pose/` ausente ou vazio é instalação nova; com conteúdo do layout 1 e sem `project.json`, nada é declarado layout 2; F2 — um `project.json` existente é validado antes de qualquer escrita, e o `CreateExclusive` nativo escreve ao lado e publica por link, de modo que nenhum leitor vê a declaração pela metade (casos novos em `install_layout_ready_test.go`). F3–F6 (saída do install com caminhos do layout 1, normalização redundante em `IsDerivedRegeneration`, cobertura do layout 2 nas jornadas, caminho do `doctor`) ficam como follow-ups; F7 já está no limite L1.
 - 2026-12-04 (revisão em lote, run rrn-fe6193c88d72fb60): F1–F4 resolvidos pela emenda explícita (D-batch, L1, marco do roadmap); F5 — teste compila um motor pronto e confere uma instalação nova, com e sem `.pose/` pré-criado; F6–F8 corrigidos; F9 fica como follow-up.
 - 2026-12-02: com o binário de prontidão, `pose install` num repositório vazio declara `layout_version: 2`, grava nas famílias certas e passa no `check --strict` e no `doctor`. As jornadas 1 (instalação nova) e 1b (spec de onboarding iniciada, revisada, atestada e fechada, índice, `check --strict` e lint) passam no layout 2; a jornada 2 recebe HTTP 403 da API do GitHub ao listar releases. Corrigidos no caminho: a trava de escrita de governança cria e verifica o diretório da família (`execution/`) e deixava de verificar a pasta de transferências no layout 2 (lia `.pose/transfers` direto); o `doctor` lia caminhos do layout 1 com `os.Stat`; o fechamento classificava os arquivos gerados pelo vocabulário do layout 1 sem normalizar; o script das jornadas procurava as specs só em `.pose/specs`.
 
@@ -101,4 +103,7 @@ Uma instalação nova declara o layout antes da primeira escrita sob `.pose/` (l
 Com o binário de prontidão, as jornadas 1 e 1b (instalação nova; spec de onboarding revisada, atestada e fechada) passam no layout 2; teste da fronteira de I/O.
 
 ### Follow-ups
+- [open] Name layout-2 paths in the install summary and print the project identity line on a layout-2 install (batch review round 3, F3). (owner:@pose-maintainers crit:low review:2026-12-31)
+- [open] Drop the redundant LayoutV1Path call in IsDerivedRegeneration and accept the transfer lock only in the active layout spelling (batch review round 3, F4). (owner:@pose-maintainers crit:low review:2026-12-31)
+- [open] Cover the closeout classifier and the transfer lock on layout 2, and seal a journey run with a ready binary (batch review round 3, F5). (owner:@pose-maintainers crit:low review:2026-12-31)
 - [open] Doctor shows the resolved, instance-relative destination of a missing configuration file, not its layout-1 path (batch review F9). (owner:@pose-maintainers crit:low review:2026-12-31)
