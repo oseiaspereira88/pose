@@ -43,6 +43,8 @@ O que não está nos requisitos abaixo.
 ## 3. Technical Plan
 
 ### Artifacts
+- modified: pose-mcp/internal/cli/validate_concurrent_test.go
+- modified: pose-mcp/internal/cli/check.go
 - modified: pose-mcp/internal/pose/settings.go
 - modified: pose-mcp/internal/pose/settings_test.go
 - modified: pose-mcp/internal/cli/validate.go
