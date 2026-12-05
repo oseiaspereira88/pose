@@ -10,6 +10,42 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 cd "$ROOT/pose-mcp"
 export LC_ALL=C
 
+# The runner's contract is Linux and macOS: its test selections are single
+# arguments far past the Windows command-line limit (batch review round 4).
+case "$(uname -s)" in
+  Linux|Darwin) ;;
+  *)
+    printf 'test-engine-go: unsupported platform %s; run go test ./... directly\n' "$(uname -s)" >&2
+    exit 2
+    ;;
+esac
+
+# Selection flags inherited through GOFLAGS (-run, -skip, -list, -bench)
+# would change which tests run under a green inventory: they are dropped
+# (batch review round 4, F1).
+if [ -n "${GOFLAGS:-}" ]; then
+  kept_flags=""
+  for flag in $GOFLAGS; do
+    case "$flag" in
+      -run=*|-skip=*|-list=*|-bench=*|-run|-skip|-list|-bench) ;;
+      *) kept_flags="$kept_flags $flag" ;;
+    esac
+  done
+  export GOFLAGS="${kept_flags# }"
+fi
+
+# run_selected runs go test and fails when the selection ran no test.
+run_selected() {
+  local out status=0
+  out="$(go test "$@" 2>&1)" || status=$?
+  printf '%s\n' "$out"
+  if [ "$status" -eq 0 ] && printf '%s\n' "$out" | grep -q 'no tests to run'; then
+    printf '%s\n' 'test-engine-go: the selection ran no test' >&2
+    return 1
+  fi
+  return "$status"
+}
+
 # Modes:
 #   all                  every package, internal/pose in its two halves (CI)
 #   other                every package but internal/pose
@@ -163,25 +199,31 @@ esac
 if [ -n "$shard_package" ]; then
   pattern="$(slice_pattern "./internal/$shard_package" "$shard_k" "$shard_n")" || exit 1
   # The per-process bound of the other lanes (batch review F4).
-  go test -timeout 10m -count=1 -run "$pattern" "./internal/$shard_package"
+  run_selected -timeout 10m -count=1 -run "$pattern" "./internal/$shard_package"
   exit 0
 fi
 
+if [ "$mode" = all ]; then
+  # Every lane runs, and the run fails if any lane failed, so one failure
+  # does not hide another, a failed internal/pose inventory included (batch
+  # review F1; round 4, F1).
+  failed=0
+  run_packages_except ./internal/pose || failed=1
+  if prepare_pose_shards; then
+    run_selected -timeout 10m -count=1 -run "$pose_pattern_0" ./internal/pose || failed=1
+    run_selected -timeout 10m -count=1 -run "$pose_pattern_1" ./internal/pose || failed=1
+  else
+    failed=1
+  fi
+  if [ "$failed" -ne 0 ]; then
+    printf '%s\n' 'test-engine-go: at least one lane failed' >&2
+    exit 1
+  fi
+  exit 0
+fi
 prepare_pose_shards
 case "$mode" in
-  all)
-    # Every lane runs, and the run fails if any lane failed, so one failure
-    # does not hide another (batch review F1).
-    failed=0
-    run_packages_except ./internal/pose || failed=1
-    go test -timeout 10m -count=1 -run "$pose_pattern_0" ./internal/pose || failed=1
-    go test -timeout 10m -count=1 -run "$pose_pattern_1" ./internal/pose || failed=1
-    if [ "$failed" -ne 0 ]; then
-      printf '%s\n' 'test-engine-go: at least one lane failed' >&2
-      exit 1
-    fi
-    ;;
-  pose-0) go test -timeout 10m -count=1 -run "$pose_pattern_0" ./internal/pose ;;
-  pose-1) go test -timeout 10m -count=1 -run "$pose_pattern_1" ./internal/pose ;;
+  pose-0) run_selected -timeout 10m -count=1 -run "$pose_pattern_0" ./internal/pose ;;
+  pose-1) run_selected -timeout 10m -count=1 -run "$pose_pattern_1" ./internal/pose ;;
   inventory) ;;
 esac
