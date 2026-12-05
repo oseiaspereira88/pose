@@ -594,7 +594,10 @@ func lintOneSpecWith(r *cliout.Renderer, fields bool, specPath string, requiredO
 		// that hides an entry the closeout sees (batch review B1).
 		readyTrace := posepkg.ParseRequirementTrace(string(raw))
 		for _, msg := range readyTrace.Errors {
-			lint.finding(cliout.StateError, "requirement-trace", fmt.Sprintf(cliText(locale, "requirement trace: %s", "requirement trace: %s"), msg))
+			// The parser's reason and requirement come first; the quoted
+			// bullet after them is bounded and rendered without control
+			// characters (batch review round 3, B1).
+			lint.finding(cliout.StateError, "requirement-trace", fmt.Sprintf(cliText(locale, "requirement trace: %s", "requirement trace: %s"), boundedLintDiagnostic(msg)))
 			failures++
 		}
 		for _, id := range readyTrace.Orphans {
@@ -1287,4 +1290,19 @@ func readADRBounded(path string) ([]byte, error) {
 		return nil, err
 	}
 	return f, nil
+}
+
+// boundedLintDiagnostic is a parser diagnostic as a finding shows it: control
+// characters replaced, at most 300 characters.
+func boundedLintDiagnostic(s string) string {
+	s = strings.Map(func(r rune) rune {
+		if r < 0x20 || r == 0x7f || (r >= 0x80 && r < 0xa0) {
+			return '?'
+		}
+		return r
+	}, s)
+	if runes := []rune(s); len(runes) > 300 {
+		s = string(runes[:300]) + "…"
+	}
+	return s
 }
