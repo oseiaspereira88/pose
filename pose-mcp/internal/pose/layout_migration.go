@@ -403,6 +403,22 @@ func (s Store) applyLayoutMigration(planDigest string) (LayoutPlan, error) {
 		raw, _ := json.MarshalIndent(progress, "", "  ")
 		return publishLayoutFile(layoutProgressPath(s.Root), append(raw, '\n'))
 	}
+	// What recording a move needs is checked before the first move: a born
+	// HEAD to name the commit, and a journal directory inside the project.
+	// A move whose recording still fails is credited only after it is
+	// recorded, so a resume records it (batch review round 3,
+	// migration-journal-preflight).
+	if len(progress.Done) < len(plan.Moves) {
+		if _, err := relocationCommit(s.Root); err != nil {
+			return plan, fmt.Errorf("pose: the migration records each move with its commit, and none can be named (%v); commit first, then apply", err)
+		}
+		if err := os.MkdirAll(journal, 0o755); err != nil {
+			return plan, err
+		}
+		if err := confineRelocationDir(NativeFiles(), s.Root, journal); err != nil {
+			return plan, err
+		}
+	}
 	if err := save(); err != nil {
 		return plan, err
 	}
