@@ -416,6 +416,13 @@ func (state *governanceReadViewGitState) capture(files Files, ctx context.Contex
 	}
 	if !memoized {
 		stdout, stderr, runErr = runGovernanceGitCommandOutputAdmittedContext(ctx, files, root, args, limit, state.op.reserveInput)
+		// A cut at a limit the shared budget lowered is the budget's, not
+		// the read's own limit: the view becomes unknown, as before the
+		// local limit was told apart (batch review round 3 of
+		// pose-index-batches-trailer-commit-reads, IBR-1).
+		if errors.Is(runErr, errGovernanceStreamReadLimit) && limit < maxOutputBytes {
+			runErr = errGovernanceReadViewBudget
+		}
 	}
 	if errors.Is(runErr, errGovernanceReadViewBudget) {
 		state.mu.Unlock()
@@ -558,6 +565,11 @@ func (state *governanceReadViewGitState) audit() governanceReadViewAudit {
 		}
 		stdout, stderr, err := governanceAuditGit(auditContext, item.files, item.root, item.args, limit)
 		cancelAuditContext()
+		// The audit's limit lowered by the remaining shared budget is the
+		// budget's cut, never a match for a recorded local limit (IBR-1).
+		if errors.Is(err, errGovernanceStreamReadLimit) && limit < item.maxOutputBytes {
+			err = errGovernanceReadViewBudget
+		}
 		if errors.Is(err, errGovernanceReadViewBudget) {
 			command := "unknown"
 			if len(item.args) > 0 {

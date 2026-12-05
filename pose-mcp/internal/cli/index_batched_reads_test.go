@@ -154,3 +154,35 @@ func TestBatchedNameStatusRefusesIncompleteFraming(t *testing.T) {
 		t.Fatalf("a complete record was refused: %q %v", got[sha], err)
 	}
 }
+
+// Batch review round 3, IBR-2: settings porcelain log honors and diff-tree
+// ignores (ignored submodules, relative paths, merge diffs) leave each
+// batched name-status equal to its own diff-tree, gitlinks included.
+func TestBatchedNameStatusIgnoresPorcelainSettings(t *testing.T) {
+	root, _ := batchedFixture(t)
+	git := func(args ...string) string {
+		t.Helper()
+		out, err := exec.Command("git", append([]string{"-C", root, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false"}, args...)...).CombinedOutput()
+		if err != nil {
+			t.Fatalf("git %v: %v %s", args, err, out)
+		}
+		return strings.TrimSpace(string(out))
+	}
+	head := git("rev-parse", "HEAD")
+	git("update-index", "--add", "--cacheinfo", "160000,"+head+",mod")
+	git("commit", "-qm", "add a gitlink")
+	for _, kv := range [][2]string{{"diff.ignoreSubmodules", "all"}, {"diff.relative", "true"}, {"log.diffMerges", "first-parent"}} {
+		git("config", kv[0], kv[1])
+	}
+	commits := strings.Fields(git("rev-list", "--reverse", "HEAD"))
+	lists := batchedCommitNameStatus(batchedGitOutputFor(nil, root), commits)
+	for _, sha := range commits {
+		want, err := gitOutputBounded(root, 1<<20, "diff-tree", "--root", "--no-commit-id", "--name-status", "-z", "-M", "-r", sha, "--")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !bytes.Equal(lists[sha], want) {
+			t.Fatalf("commit %s: batched %q, diff-tree %q", sha[:8], lists[sha], want)
+		}
+	}
+}

@@ -271,3 +271,22 @@ func TestACapturedReadPastItsLimitLeavesTheViewComplete(t *testing.T) {
 		t.Fatalf("a capture past its own limit made the view incomplete: %v", metadata.Limitations)
 	}
 }
+
+// Batch review round 3 of pose-index-batches-trailer-commit-reads, IBR-1: a
+// capture cut where the shared budget lowered its limit is the budget's
+// failure, not the read's own limit, and leaves the view unknown.
+func TestACaptureCutByTheSharedBudgetIsTheBudgets(t *testing.T) {
+	root, id := streamTestRepo(t)
+	want, _ := exec.Command("git", append([]string{"-C", root}, streamArgs(id)...)...).Output()
+	base, view := (Store{Root: root}).beginGovernanceReadView()
+	store := base.withGovernanceReadView(view, "capture-shared")
+	// Leave less of the shared budget than the read returns, under a read
+	// limit that would hold it.
+	view.operation.budgetMu.Lock()
+	view.operation.inputBytes = governanceReadViewMaxInputBytes - int64(len(want)) + 1
+	view.operation.budgetMu.Unlock()
+	_, err := CaptureGovernanceRawHistoryGitContextIn(store.fsys(), context.Background(), root, "capture-shared", int64(len(want))*4, streamArgs(id)...)
+	if !errors.Is(err, errGovernanceReadViewBudget) || errors.Is(err, ErrStreamReadLimit) {
+		t.Fatalf("a capture cut by the shared budget: %v", err)
+	}
+}
