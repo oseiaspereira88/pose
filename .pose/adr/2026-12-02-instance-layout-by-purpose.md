@@ -154,12 +154,15 @@ deixar de ler o layout 1, com o mesmo migrador da segunda.
     em `.pose/state`, `.pose/adr` e `.pose/roadmaps`;
   - `knowledge-check` e `followups` leem sem recusar.
 
-  A barreira, portanto, não impede que um motor anterior grave caminhos do
-  layout 1 numa instância migrada. A forma de fechá-la (por exemplo,
-  deixar no caminho antigo de cada diretório movido um arquivo regular que
-  impeça a criação do diretório) é decisão em aberto da spec
-  `pose-instance-layout-switch`, e a migração automática não é ligada antes
-  dela.
+  Esse comportamento não impede que um motor anterior grave caminhos do
+  layout 1 numa instância migrada. **Decisão (mantenedor, 2026-12-04):** a
+  migração deixa, no caminho antigo de cada diretório movido, um arquivo
+  regular com o texto do destino. Um motor anterior não consegue criar o
+  diretório no lugar desse arquivo, então falha ao gravar, e um leitor
+  anterior encontra um arquivo onde esperava um diretório. O motor novo
+  ignora esses arquivos e os recusa como conteúdo. A implementação é da spec
+  `pose-instance-layout-switch` (R7), antes de a migração automática ser
+  ligada.
 - **Instalações novas** nascem na versão 2.
 
 ### 6. Compatibilidade
