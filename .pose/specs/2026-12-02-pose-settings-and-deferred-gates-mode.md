@@ -59,6 +59,7 @@ tool for settings.
 ## 3. Technical Plan
 
 ### Artifacts
+- created: pose-mcp/internal/pose/settings_fifo_unix_test.go
 - created: pose-mcp/internal/pose/settings.go
 - created: pose-mcp/internal/pose/settings_test.go
 - created: pose-mcp/internal/cli/settings_cmd.go
