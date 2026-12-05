@@ -1041,6 +1041,21 @@ func cmdValidateWithStore(store posemodel.Store, args []string, stdout, stderr i
 	// An output path written in the layout-1 vocabulary lands where the
 	// instance's layout keeps it (spec pose-instance-path-resolver).
 	jsonOut, junitOut, sarifOut, planOut = resolveOutputPath(root, jsonOut), resolveOutputPath(root, junitOut), resolveOutputPath(root, sarifOut), resolveOutputPath(root, planOut)
+	// Two outputs that resolve to one file would replace each other: refuse
+	// them before anything runs (batch review round 3 of
+	// pose-instance-path-resolver, validation-output-alias-collision).
+	seenOutputs := map[string]string{}
+	for flag, out := range map[string]string{"--json-out": jsonOut, "--junit": junitOut, "--sarif": sarifOut, "--emit-plan": planOut} {
+		if out == "" {
+			continue
+		}
+		key := filepath.Clean(filepath.FromSlash(out))
+		if other, clash := seenOutputs[key]; clash {
+			render(stdout, stderr).Failure(fmt.Sprintf(cliText(locale, "%s and %s resolve to the same file %s", "%s e %s resolvem para o mesmo arquivo %s"), other, flag, out))
+			return 2
+		}
+		seenOutputs[key] = flag
+	}
 	canonicalResultsPath := ""
 	if jsonOut != "" || carry {
 		canonicalResultsPath = configuredDeliveryResultsPath(root)

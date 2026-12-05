@@ -22,13 +22,27 @@ GIF = CAST.with_suffix('.gif')
 # (layout 1: .pose/reports, layout 2: .pose/knowledge/reports); the declared
 # layout decides, never which file happens to exist.
 def _layout_version():
+    """The layout the engine reads: an absent file or field is 1; anything
+    else must be one positive integer the engine knows (1 or 2), or the demo
+    stops, as the engine refuses it."""
+    path = ROOT / '.pose/project.json'
     try:
-        return int(json.loads((ROOT / '.pose/project.json').read_text()).get('layout_version', 1))
-    except (OSError, ValueError, TypeError):
+        raw = path.read_text()
+    except FileNotFoundError:
         return 1
+    try:
+        doc = json.loads(raw)
+    except ValueError:
+        raise SystemExit('demo: .pose/project.json is not valid JSON')
+    if not isinstance(doc, dict):
+        raise SystemExit('demo: .pose/project.json is not a JSON object')
+    value = doc.get('layout_version', 1)
+    if type(value) is not int or value not in (1, 2):
+        raise SystemExit(f'demo: layout_version {value!r} is not a layout this demo knows (1 or 2)')
+    return value
 
 
-REPORT = ROOT / ('.pose/knowledge/reports' if _layout_version() >= 2 else '.pose/reports') / '2026-10-02-demo-recording.json'
+REPORT = ROOT / ('.pose/knowledge/reports' if _layout_version() == 2 else '.pose/reports') / '2026-10-02-demo-recording.json'
 
 
 def validate():

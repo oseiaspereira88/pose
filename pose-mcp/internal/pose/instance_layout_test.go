@@ -3,11 +3,15 @@ package pose
 import (
 	"encoding/json"
 	"fmt"
+	"go/ast"
+	"go/parser"
+	"go/token"
 	"os"
 	"os/exec"
+	"path"
 	"path/filepath"
-	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -51,9 +55,9 @@ func TestInstancePathsFollowTheDeclaredLayout(t *testing.T) {
 // shrink; UPDATE_POSE_PATH_BASELINE=1 records a smaller baseline.
 func TestPosePathLiteralsOnlyShrink(t *testing.T) {
 	moduleRoot, _ := filepath.Abs("../..")
-	// Interpreted and raw strings, a path under .pose/ or .pose itself as
-	// a whole argument (batch review P7).
-	pattern := regexp.MustCompile("[\"`]\\.pose(/|[\"`])")
+	// Parsed string literals, interpreted or raw, whose value names .pose or
+	// a path under it in any equivalent spelling; comments do not count
+	// (batch review P7; round 3, literal-ratchet-misses-paths).
 	counts := map[string]int{}
 	for _, dir := range []string{"internal", "cmd"} {
 		if err := filepath.WalkDir(filepath.Join(moduleRoot, dir), func(p string, d os.DirEntry, err error) error {
@@ -75,7 +79,7 @@ func TestPosePathLiteralsOnlyShrink(t *testing.T) {
 			if err != nil {
 				return err
 			}
-			if n := len(pattern.FindAll(raw, -1)); n > 0 {
+			if n := posePathLiteralCount(t, rel, raw); n > 0 {
 				counts[rel] = n
 			}
 			return nil
@@ -390,5 +394,40 @@ func TestTheLayoutDeclarationFailsClosed(t *testing.T) {
 	}
 	if err := CheckInstanceLayoutVersion(t.TempDir()); err != nil {
 		t.Fatalf("an instance without a project file was refused: %v", err)
+	}
+}
+
+// posePathLiteralCount counts the string literals of a Go source whose value
+// is .pose or a path under it.
+func posePathLiteralCount(t *testing.T, name string, src []byte) int {
+	t.Helper()
+	file, err := parser.ParseFile(token.NewFileSet(), name, src, parser.SkipObjectResolution)
+	if err != nil {
+		t.Fatalf("%s: %v", name, err)
+	}
+	n := 0
+	ast.Inspect(file, func(node ast.Node) bool {
+		lit, ok := node.(*ast.BasicLit)
+		if !ok || lit.Kind != token.STRING {
+			return true
+		}
+		value, err := strconv.Unquote(lit.Value)
+		if err != nil {
+			return true
+		}
+		clean := path.Clean(strings.ReplaceAll(value, "\\", "/"))
+		if clean == ".pose" || strings.HasPrefix(clean, ".pose/") {
+			n++
+		}
+		return true
+	})
+	return n
+}
+
+// The ratchet sees every equivalent spelling and no comment.
+func TestPosePathLiteralCountSeesEquivalentSpellings(t *testing.T) {
+	src := "package p\n// \".pose/specs\" in a comment\nvar a = []string{\".pose/specs\", \"./.pose/policy\", `.pose`, \"\\x2epose/x\", \".posex/y\", \"docs/.pose\"}\n"
+	if got := posePathLiteralCount(t, "p.go", []byte(src)); got != 4 {
+		t.Fatalf("counted %d literals, want 4", got)
 	}
 }

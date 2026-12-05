@@ -113,8 +113,16 @@ func checkSkillLinks(root, slug, skillDir, body string) []skillIssue {
 			issues = append(issues, skillIssue{slug, "error", fmt.Sprintf("linked resource escapes the repository: %s", target)})
 			continue
 		}
-		if _, err := os.Stat(abs); err != nil && !layoutLinkResolves(root, rel) {
-			issues = append(issues, skillIssue{slug, "error", fmt.Sprintf("linked resource not found: %s", target)})
+		// The target a Markdown reader opens is the one checked: a file at
+		// the other layout's spelling does not make the link work, it only
+		// says where to point it (batch review round 3 of
+		// pose-instance-path-resolver, skills-link-false-pass).
+		if _, err := os.Stat(abs); err != nil {
+			message := fmt.Sprintf("linked resource not found: %s", target)
+			if layoutLinkResolves(root, rel) {
+				message += fmt.Sprintf(" (the file is at %s in this instance's layout; update the link)", posemodel.ResolveInstanceRef(root, filepath.ToSlash(rel)))
+			}
+			issues = append(issues, skillIssue{slug, "error", message})
 		}
 	}
 	return issues
