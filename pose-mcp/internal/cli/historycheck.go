@@ -81,10 +81,19 @@ func cmdHistoryCheck(args []string, stdout, stderr io.Writer) int {
 	}
 	sort.Strings(files)
 
-	untracked, modified, clean := 0, 0, 0
+	untracked, modified, clean, unreadable := 0, 0, 0, 0
 	for _, name := range files {
-		rel := filepath.ToSlash(filepath.Join(".pose", "reports", "history", name))
-		out, _ := posemodel.RawHistoryGit(root, "status", "--porcelain=v1", "--", rel).Output()
+		// The path Git is asked about is the one listed, in the instance's
+		// layout, and a status Git cannot give is a finding, never clean
+		// (batch review round 3 of pose-instance-path-resolver).
+		rel, relErr := filepath.Rel(root, filepath.Join(historyDir, name))
+		rel = filepath.ToSlash(rel)
+		out, statusErr := posemodel.RawHistoryGit(root, "status", "--porcelain=v1", "--", rel).Output()
+		if relErr != nil || statusErr != nil {
+			gate.r.Finding(cliout.Finding{State: cliout.StateError, Code: "status-unreadable", Path: rel, Message: cliText(locale, "Git could not report the status of this history JSONL", "o Git não informou o estado deste JSONL de histórico")})
+			unreadable++
+			continue
+		}
 		status := strings.TrimRight(string(out), "\n")
 		switch {
 		case status == "":
@@ -116,13 +125,20 @@ func cmdHistoryCheck(args []string, stdout, stderr io.Writer) int {
 	gate.Field("history.untracked", strconv.Itoa(untracked))
 	gate.Field("history.modified_unstaged", strconv.Itoa(modified))
 	gate.Field("history.staged_or_clean", strconv.Itoa(clean))
+	if unreadable > 0 {
+		gate.Field("history.status_unreadable", strconv.Itoa(unreadable))
+		gate.Verdict(cliout.StateFail, "Resultado: FALHA", fmt.Sprintf(cliText(locale, "%d history JSONL whose Git status could not be read", "%d JSONL de histórico sem estado legível no Git"), unreadable))
+		return 1
+	}
+	historyRel, _ := filepath.Rel(root, historyDir)
+	fixHint := "git add " + filepath.ToSlash(historyRel) + "/"
 
 	if problems := untracked + modified; problems > 0 {
 		text := fmt.Sprintf(cliText(locale, "%d JSONL outside version control", "%d JSONL fora do versionamento"), problems)
 		line := fmt.Sprintf("Resultado: FALHA (%d JSONL fora do versionamento)", problems)
 		if mode == "strict" {
 			gate.Verdict(cliout.StateFail, line, text)
-			gate.r.Hint(cliText(locale, "To fix: git add .pose/reports/history/", "Para corrigir: git add .pose/reports/history/"))
+			gate.r.Hint(cliText(locale, "To fix: ", "Para corrigir: ") + fixHint)
 			return 1
 		}
 		if !flags.JSON && !flags.Quiet {
