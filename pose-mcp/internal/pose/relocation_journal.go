@@ -12,6 +12,7 @@ import (
 	"path"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -70,6 +71,14 @@ const (
 // ErrRelocationConflict is a path the journal moves to two places.
 var ErrRelocationConflict = errors.New("pose: the relocation journal moves this path to more than one place")
 
+// ErrRelocationDestinationMissing is a recorded move whose destination is
+// gone: not the absence of a move, which callers may fall back from (batch
+// review round 3, journal-missing-destination).
+var ErrRelocationDestinationMissing = errors.New("pose: the relocation journal moved this path to a destination that no longer exists")
+
+// relocationJournalMaxEntries bounds one enumeration of the journal.
+const relocationJournalMaxEntries = 100000
+
 var relocationDigestPattern = regexp.MustCompile(`^sha256:[0-9a-f]{64}$`)
 var relocationCommitPattern = regexp.MustCompile(`^([0-9a-f]{40}|[0-9a-f]{64})$`)
 
@@ -86,8 +95,18 @@ func cleanRelocationPath(p string) (string, error) {
 	return p, nil
 }
 
-// relocationEntryName is the file name an entry is published under.
+// relocationEntryName is the file name an entry is published under: the move
+// and the commit it was made on, so the same move recorded on two branches is
+// two files a merge keeps side by side, which the journal reads as one move
+// (batch review round 3, journal-equivalent-branch-conflict).
 func relocationEntryName(entry RelocationEntry) string {
+	key := relocationDigest([]byte(entry.From + "\x00" + entry.To + "\x00" + entry.Digest + "\x00" + entry.Commit))
+	return strings.TrimPrefix(key, "sha256:")[:24] + ".json"
+}
+
+// legacyRelocationEntryName is the name entries had before the commit was
+// part of it; a reader still accepts it.
+func legacyRelocationEntryName(entry RelocationEntry) string {
 	key := relocationDigest([]byte(entry.From + "\x00" + entry.To + "\x00" + entry.Digest))
 	return strings.TrimPrefix(key, "sha256:")[:24] + ".json"
 }
@@ -151,7 +170,17 @@ func readRelocationEntryBounded(files Files, full string, limit int64) ([]byte, 
 	if info.Size() > limit {
 		return nil, fmt.Errorf("pose: %s exceeds %d bytes", full, limit)
 	}
-	raw, err := files.ReadFile(full)
+	// The opened object is read under the limit, never whole first (batch
+	// review round 3, journal-bounds).
+	file, err := files.Open(full)
+	if err != nil {
+		return nil, err
+	}
+	defer file.Close()
+	if opened, err := file.Stat(); err != nil || !opened.Mode().IsRegular() {
+		return nil, fmt.Errorf("pose: %s changed while it was read", full)
+	}
+	raw, err := io.ReadAll(io.LimitReader(file, limit+1))
 	if err != nil {
 		return nil, err
 	}
@@ -299,6 +328,9 @@ func publishRelocationEntry(root, dir string, entry RelocationEntry) (Relocation
 		return *same, nil
 	}
 	body, _ := json.MarshalIndent(entry, "", "  ")
+	if int64(len(body))+1 > relocationEntryMaxBytes {
+		return RelocationEntry{}, fmt.Errorf("pose: the relocation entry of %s exceeds %d bytes", entry.From, relocationEntryMaxBytes)
+	}
 	tmp, err := os.CreateTemp(dir, ".relocation.*.tmp")
 	if err != nil {
 		return RelocationEntry{}, err
@@ -380,6 +412,9 @@ func readRelocationsIn(files Files, dir string) ([]RelocationEntry, error) {
 	if err != nil {
 		return nil, err
 	}
+	if len(entries) > relocationJournalMaxEntries {
+		return nil, fmt.Errorf("pose: the relocation journal holds more than %d entries", relocationJournalMaxEntries)
+	}
 	out := []RelocationEntry{}
 	for _, e := range entries {
 		if e.IsDir() || !strings.HasSuffix(e.Name(), ".json") || strings.HasPrefix(e.Name(), ".") {
@@ -397,7 +432,7 @@ func readRelocationsIn(files Files, dir string) ([]RelocationEntry, error) {
 			return nil, fmt.Errorf("pose: relocation entry %s is not valid: %w", e.Name(), err)
 		}
 		// The file name is bound to the move it holds.
-		if e.Name() != relocationEntryName(entry) {
+		if e.Name() != relocationEntryName(entry) && e.Name() != legacyRelocationEntryName(entry) {
 			return nil, fmt.Errorf("pose: relocation entry %s is not named by its move", e.Name())
 		}
 		out = append(out, entry)
@@ -470,7 +505,7 @@ func (s Store) resolveThroughJournal(p string) (string, error) {
 		// directory wins.
 		best := ""
 		for from, moves := range bySource {
-			if moves[0].Kind == "directory" && strings.HasPrefix(current, from+"/") && len(from) > len(best) {
+			if strings.HasPrefix(current, from+"/") && len(from) > len(best) && slices.ContainsFunc(moves, func(m RelocationEntry) bool { return m.Kind == "directory" }) {
 				best = from
 			}
 		}
@@ -478,8 +513,11 @@ func (s Store) resolveThroughJournal(p string) (string, error) {
 			return RelocationEntry{}, false, nil
 		}
 		dir := bySource[best]
+		// Every record of the ancestor must be the same directory move: a
+		// file and a directory declared for one source conflict (batch
+		// review round 3, journal-conflicting-directory-kind).
 		for _, other := range dir[1:] {
-			if other.To != dir[0].To {
+			if other.To != dir[0].To || other.Kind != dir[0].Kind || other.Digest != dir[0].Digest {
 				return RelocationEntry{}, false, fmt.Errorf("%w: %s", ErrRelocationConflict, best)
 			}
 		}
@@ -520,12 +558,25 @@ func (s Store) resolveThroughJournal(p string) (string, error) {
 		if err := ValidateArtifactPathIn(s.fsys(), s.Root, current, false); err != nil {
 			return "", err
 		}
-		if _, err := s.fsys().Lstat(filepath.Join(s.Root, filepath.FromSlash(current))); err != nil {
+		// The destination of a directory move is held to the file policy
+		// the callers read with (batch review round 3,
+		// journal-directory-target-type).
+		info, err := s.fsys().Lstat(filepath.Join(s.Root, filepath.FromSlash(current)))
+		if errors.Is(err, fs.ErrNotExist) {
+			return "", fmt.Errorf("%w: %s moved to %s", ErrRelocationDestinationMissing, p, current)
+		}
+		if err != nil {
 			return "", err
+		}
+		if !info.Mode().IsRegular() || info.Size() > relocationContentMaxBytes {
+			return "", fmt.Errorf("pose: %s moved to %s, which is not a bounded regular file", p, current)
 		}
 		return current, nil
 	}
 	digest, err := digestConfined(s.fsys(), s.Root, current)
+	if errors.Is(err, fs.ErrNotExist) {
+		return "", fmt.Errorf("%w: %s moved to %s", ErrRelocationDestinationMissing, p, current)
+	}
 	if err != nil {
 		return "", err
 	}

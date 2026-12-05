@@ -228,3 +228,66 @@ func TestTheRelocationJournalStaysInsideTheProject(t *testing.T) {
 		}
 	}
 }
+
+// Batch review round 3 of pose-instance-relocation-journal: the same move
+// recorded on two branches merges without a conflict and reads as one move
+// (journal-equivalent-branch-conflict); a recorded move whose destination is
+// gone is an error, not an absence (journal-missing-destination); a source
+// recorded as both a file and a directory move conflicts for its descendants
+// (journal-conflicting-directory-kind).
+func TestRelocationJournalEdgeCases(t *testing.T) {
+	root := relocationRepo(t)
+	git := func(args ...string) {
+		t.Helper()
+		if out, err := exec.Command("git", append([]string{"-C", root, "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false"}, args...)...).CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v %s", args, err, out)
+		}
+	}
+	writeRelocated(t, root, "new/a.txt", "content")
+	git("add", "-A")
+	git("commit", "-qm", "destination")
+	git("branch", "side")
+	store := Store{Root: root}
+	if _, err := store.RecordRelocation("old/a.txt", "new/a.txt", "m"); err != nil {
+		t.Fatal(err)
+	}
+	git("add", "-A")
+	git("commit", "-qm", "record on main")
+	git("checkout", "-q", "side")
+	git("commit", "-q", "--allow-empty", "-m", "another commit on side")
+	if _, err := store.RecordRelocation("old/a.txt", "new/a.txt", "m"); err != nil {
+		t.Fatal(err)
+	}
+	git("add", "-A")
+	git("commit", "-qm", "record on side")
+	git("checkout", "-q", "-")
+	git("merge", "-q", "--no-edit", "side")
+	if got, err := store.ResolveRelocatedPath("old/a.txt"); err != nil || got != "new/a.txt" {
+		t.Fatalf("after the merge: %q %v", got, err)
+	}
+
+	os.Remove(filepath.Join(root, "new", "a.txt"))
+	if _, err := store.ResolveRelocatedPath("old/a.txt"); !errors.Is(err, ErrRelocationDestinationMissing) || errors.Is(err, fs.ErrNotExist) {
+		t.Fatalf("a missing destination: %v", err)
+	}
+
+	// A merge can bring a file record and a directory record of one source,
+	// which no single publication allows: write the file record as a merge
+	// would leave it.
+	if err := recordDirectoryRelocationIn(InstancePath(root, "relocations"), root, "tree-old", "tree-new", "m"); err != nil {
+		t.Fatal(err)
+	}
+	writeRelocated(t, root, "tree-file", "f")
+	digest, err := digestConfined(NativeFiles(), root, "tree-file")
+	if err != nil {
+		t.Fatal(err)
+	}
+	commit, _ := relocationCommit(root)
+	fileEntry := RelocationEntry{SchemaVersion: relocationEntrySchema, From: "tree-old", To: "tree-file", Digest: digest, Operation: "m", At: "2026-12-04T00:00:00Z", Commit: commit}
+	raw, _ := json.MarshalIndent(fileEntry, "", "  ")
+	os.WriteFile(filepath.Join(InstancePath(root, "relocations"), relocationEntryName(fileEntry)), raw, 0o644)
+	writeRelocated(t, root, "tree-new/y.txt", "y")
+	if _, err := store.ResolveRelocatedPath("tree-old/y.txt"); !errors.Is(err, ErrRelocationConflict) {
+		t.Fatalf("a source moved as a file and a directory resolved a descendant: %v", err)
+	}
+}
