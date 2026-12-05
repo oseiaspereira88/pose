@@ -834,7 +834,7 @@ var gitNoLazyFetch struct {
 // GIT_NO_LAZY_FETCH, which Git 2.44 introduced.
 func GitHonorsNoLazyFetch() bool {
 	gitNoLazyFetch.once.Do(func() {
-		out, err := exec.Command("git", "version").Output()
+		out, err := gitCommand("version").Output()
 		if err != nil {
 			return
 		}
