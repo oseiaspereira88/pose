@@ -1,43 +1,48 @@
 #!/bin/bash
-# usage: layout-rehearsal.sh <name> <source-repo> — clone, check, migrate with a ready engine, check again, compare.
-source /var/tmp/closeout/batch-env.sh
-name=$1; src=$2; W=/var/tmp/pose-work-go/rehearsal-$name; R=/var/tmp/pose-work-go/rehearsal-$name.out
-rm -rf $W; git clone -q --recurse-submodules "$src" $W 2>/dev/null || git clone -q "$src" $W || exit 2
-cd $W || exit 2
-: > $R
+# usage: layout-migration-rehearsal.sh <pose-ready binary> <name> <source repo> [work dir]
+# Clone the source, index and check it, migrate it with a ready engine,
+# index and check again, and compare the findings with layout-2 paths mapped
+# back to layout 1. The binary is an engine built with
+#   -ldflags "-X github.com/harne8/pose-mcp/internal/pose.layoutV2ReadinessOverride=ready"
+# Outputs (check before/after, plan, comparison) are kept under the work dir.
+set -u
+POSE=$(cd "$(dirname "$1")" && pwd)/$(basename "$1"); name=$2; src=$3; base=${4:-${TMPDIR:-/tmp}/pose-rehearsal}
+export LC_ALL=C; unset POSE_PROJECT_ROOT POSE_PROJECT_ROOTS POSE_DEFAULT_PROJECT_ID
+W=$base/$name; O=$base/$name-out; R=$O/summary.txt
+rm -rf "$W" "$O"; mkdir -p "$O"
+git clone -q --recurse-submodules "$src" "$W" 2>/dev/null || git clone -q "$src" "$W" || exit 2
+cd "$W" || exit 2
+commit() { git -c user.name=rehearsal -c user.email=rehearsal@example.invalid -c commit.gpgsign=false add -A .pose .gitignore >/dev/null 2>&1; git -c user.name=rehearsal -c user.email=rehearsal@example.invalid -c commit.gpgsign=false commit -q --no-verify -m "$1" >/dev/null 2>&1; }
+echo "source $(git rev-parse HEAD); engine $("$POSE" version | head -1)" > "$R"
 # The baseline gets the same index regeneration the migrated tree gets.
-/var/tmp/pose-work-go/pose-ready index > /dev/null 2>&1; git -c user.name=t -c user.email=t@t -c commit.gpgsign=false add -A .pose >/dev/null 2>&1; git -c user.name=t -c user.email=t@t -c commit.gpgsign=false commit -q --no-verify -m "index before" >/dev/null 2>&1
-s=$(date +%s); /var/tmp/pose-work-go/pose-ready check --strict > ../rehearsal-$name-before.txt 2>&1; echo "before rc=$? $(( $(date +%s)-s ))s errs=$(grep -c '^\[err\]' ../rehearsal-$name-before.txt) warns=$(grep -c '^\[!\]' ../rehearsal-$name-before.txt)" >> $R
-digest=$(/var/tmp/pose-work-go/pose-ready migrate layout --dry-run --json 2>/dev/null | python3 -I -c "import json,sys;d=json.load(sys.stdin);p=d.get('plan',d);print(p.get('digest',''), len(p.get('moves',[])), len(p.get('unknown',[])), len(p.get('conflicts',[])))")
-echo "plan $digest" >> $R
-/var/tmp/pose-work-go/pose-ready migrate layout --apply --plan-digest ${digest%% *} > ../rehearsal-$name-apply.txt 2>&1; echo "apply rc=$?" >> $R
-# As the real flow does: commit the migration, regenerate the index, commit it.
-git -c user.name=t -c user.email=t@t -c commit.gpgsign=false add -A .pose >/dev/null 2>&1; git -c user.name=t -c user.email=t@t -c commit.gpgsign=false commit -q --no-verify -m "migrate layout" >/dev/null 2>&1; echo "commit rc=$?" >> $R
-/var/tmp/pose-work-go/pose-ready index > ../rehearsal-$name-index.txt 2>&1; echo "index rc=$?" >> $R
-git -c user.name=t -c user.email=t@t -c commit.gpgsign=false add -A .pose >/dev/null 2>&1; git -c user.name=t -c user.email=t@t -c commit.gpgsign=false commit -q --no-verify -m "index" >/dev/null 2>&1
-s=$(date +%s); /var/tmp/pose-work-go/pose-ready check --strict > ../rehearsal-$name-after.txt 2>&1; echo "after rc=$? $(( $(date +%s)-s ))s errs=$(grep -c '^\[err\]' ../rehearsal-$name-after.txt) warns=$(grep -c '^\[!\]' ../rehearsal-$name-after.txt)" >> $R
-python3 -I - "$name" >> $R <<'PY'
-import re,sys,json
-name=sys.argv[1]
-src=open('/home/go/IdeaProjects/harne8/.pose/bin/batch-20261118/pose-engine-validate-reuse/pose-mcp/internal/pose/instance_layout.go').read()
-m=dict(re.findall(r'^\s*"([^"]+)":\s*"([^"]+)",', src[src.index("layoutV2Map"):src.index("var layoutVersions")], re.M))
-pairs=sorted(((".pose/"+v, ".pose/"+k) for k,v in m.items() if k!=v), key=lambda x:-len(x[0]))
+"$POSE" index > "$O/index-before.txt" 2>&1; echo "index before rc=$?" >> "$R"; commit "index before"
+"$POSE" check --strict > "$O/check-before.txt" 2>&1; echo "check before rc=$?" >> "$R"
+"$POSE" migrate layout --dry-run --json > "$O/plan.json" 2>&1
+digest=$(python3 -I -c "import json,sys;d=json.load(open(sys.argv[1]));p=d.get('plan',d);print(p.get('digest',''))" "$O/plan.json")
+"$POSE" migrate layout --apply --plan-digest "$digest" > "$O/apply.txt" 2>&1; echo "apply rc=$?" >> "$R"
+commit "migrate layout"
+"$POSE" index > "$O/index-after.txt" 2>&1; echo "index after rc=$?" >> "$R"; commit "index after"
+"$POSE" check --strict > "$O/check-after.txt" 2>&1; echo "check after rc=$?" >> "$R"
+python3 -I - "$O" >> "$R" <<'PY'
+import json,re,sys
+out=sys.argv[1]
+d=json.load(open(f'{out}/plan.json')); plan=d.get('plan',d)
+pairs=sorted(((m['to'],m['from']) for m in plan.get('moves',[])), key=lambda x:-len(x[0]))
+print('moves', len(pairs), 'unknown', len(plan.get('unknown',[])), 'conflicts', len(plan.get('conflicts',[])))
 def norm(line):
-    for new,old in pairs: line=line.replace(new+"/",old+"/").replace(new+" ",old+" ")
+    for new,old in pairs: line=line.replace(new+'/',old+'/').replace(new+' ',old+' ')
     return re.sub(r'\d+(\.\d+)?s\b','Ns',line)
 def findings(path):
-    lines=open(path,errors='replace').read().split('\n'); out=[]; cur=None
-    for l in lines:
-        if l.startswith('[err]') or l.startswith('[!]'):
-            cur=[l]; out.append(cur)
-        elif cur is not None and l.startswith('    '):
-            cur.append(l.strip())
+    out=[]; cur=None
+    for l in open(path,errors='replace').read().split('\n'):
+        if l.startswith('[err]') or l.startswith('[!]'): cur=[l]; out.append(cur)
+        elif cur is not None and l.startswith('    '): cur.append(l.strip())
         else: cur=None
     return sorted(norm(' '.join(f)) for f in out)
-b=findings(f'/var/tmp/pose-work-go/rehearsal-{name}-before.txt'); a=findings(f'/var/tmp/pose-work-go/rehearsal-{name}-after.txt')
-only_b=[x for x in b if x not in a]; only_a=[x for x in a if x not in b]
-print('findings before', len(b), 'after', len(a), 'only-before', len(only_b), 'only-after', len(only_a))
-for x in only_b[:8]: print('  -', x[:220])
-for x in only_a[:8]: print('  +', x[:220])
+b=findings(f'{out}/check-before.txt'); a=findings(f'{out}/check-after.txt')
+ob=[x for x in b if x not in a]; oa=[x for x in a if x not in b]
+print('findings before', len(b), 'after', len(a), 'only-before', len(ob), 'only-after', len(oa))
+for x in ob[:8]: print('  -', x[:220])
+for x in oa[:8]: print('  +', x[:220])
 PY
-echo REHEARSAL_DONE >> $R
+cat "$R"
