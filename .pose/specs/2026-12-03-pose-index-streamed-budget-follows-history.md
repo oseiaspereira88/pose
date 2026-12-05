@@ -43,6 +43,7 @@ Mudar a definição do digest de patch (excluir registros administrativos dele):
 ## 3. Technical Plan
 
 ### Artifacts
+- modified: pose-mcp/internal/cli/governance_operation_performance_test.go
 - modified: pose-mcp/internal/pose/delivery_integrity.go
 - modified: pose-mcp/internal/pose/governance_read_view_stream.go
 - modified: pose-mcp/internal/pose/governance_read_view_stream_test.go
