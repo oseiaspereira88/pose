@@ -455,7 +455,9 @@ func lintOneSpecWith(r *cliout.Renderer, fields bool, specPath string, requiredO
 	sections := splitLintSections(text)
 	slug := frontmatter["slug"]
 	if slug == "" {
-		slug = filepath.Base(filepath.Dir(specPath))
+		// The slug the index resolves for this path (batch review round 3
+		// of pose-lint-spec-validates-delivery-profiles, F1).
+		slug = posepkg.SpecSlugForPath(specPath)
 	}
 	lint := specFindings{r: r, slug: slug}
 	if frontmatter["status"] == "superseded" {

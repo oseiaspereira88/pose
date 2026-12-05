@@ -711,3 +711,15 @@ func (e SpecIdentityConflictError) Error() string {
 var datedSpecName = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}[-_]`)
 
 func specFilenameSlug(name string) string { return datedSpecName.ReplaceAllString(name, "") }
+
+// SpecSlugForPath is the slug the index gives the spec at path when its
+// frontmatter names none: the file name of a flat spec, the directory name of
+// a directory spec, without the date either way.
+func SpecSlugForPath(path string) string {
+	dir := filepath.Dir(path)
+	if filepath.Base(path) == "spec.md" || filepath.Base(dir) != "specs" {
+		// A file of a directory spec: the directory names it.
+		return specFilenameSlug(filepath.Base(dir))
+	}
+	return specFilenameSlug(strings.TrimSuffix(filepath.Base(path), ".md"))
+}
