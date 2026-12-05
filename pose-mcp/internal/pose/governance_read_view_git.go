@@ -162,12 +162,14 @@ func readGitStatusGovernedIn(files Files, root, producer string, pathspecs ...st
 	// layout keeps it; the entries come back in the caller's vocabulary
 	// (spec pose-instance-path-resolver).
 	mapped := false
+	resolvedSpecs := make([]string, 0, len(pathspecs))
 	if len(pathspecs) > 0 {
 		args = append(args, "--")
 		for _, spec := range pathspecs {
 			resolved := ResolveInstanceRef(root, spec)
 			mapped = mapped || resolved != spec
 			args = append(args, resolved)
+			resolvedSpecs = append(resolvedSpecs, resolved)
 		}
 	}
 	out, err := captureGovernanceGit(files, root, producer, args...)
@@ -183,6 +185,16 @@ func readGitStatusGovernedIn(files Files, root, producer string, pathspecs ...st
 	if err != nil {
 		return nil, err
 	}
+	// A preview's changes carry the instance's own names: Git's entries are
+	// reconciled with them under the resolved pathspecs, and only then
+	// translated to the caller's vocabulary (batch review round 3 of
+	// pose-instance-path-resolver, preview-git-status-layout-mismatch).
+	if preview := FilesOrNative(files).Preview(); preview != nil {
+		entries, err = projectGitStatus(preview, root, entries, resolvedSpecs)
+		if err != nil {
+			return nil, err
+		}
+	}
 	if mapped {
 		for i := range entries {
 			entries[i].Path = LayoutV1Path(entries[i].Path)
@@ -190,9 +202,6 @@ func readGitStatusGovernedIn(files Files, root, producer string, pathspecs ...st
 				entries[i].OrigPath = LayoutV1Path(entries[i].OrigPath)
 			}
 		}
-	}
-	if preview := FilesOrNative(files).Preview(); preview != nil {
-		return projectGitStatus(preview, root, entries, pathspecs)
 	}
 	return entries, nil
 }
