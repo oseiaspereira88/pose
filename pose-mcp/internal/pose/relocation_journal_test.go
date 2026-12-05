@@ -169,3 +169,28 @@ func TestBundleSubjectReadsFollowTheJournal(t *testing.T) {
 		t.Fatalf("a move whose content changed was not reported: %v", err)
 	}
 }
+
+// Batch review round 3 (journal-precedence): in layout 2 a file at the
+// layout spelling of a recorded path never bypasses the journal: a move the
+// journal records, whose destination no longer holds its digest, is refused
+// by the bundle subject reader.
+func TestAMappedFileDoesNotBypassTheJournal(t *testing.T) {
+	root := relocationRepo(t)
+	os.MkdirAll(filepath.Join(root, ".pose"), 0o755)
+	os.WriteFile(filepath.Join(root, ".pose", "project.json"), []byte(`{"schema_version":1,"project_id":"p","layout_version":2}`), 0o644)
+	ForgetInstanceLayoutVersion(root)
+	store := Store{Root: root}
+	recorded := ".pose/reports/history/a.jsonl"
+	mapped := ResolveInstanceRef(root, recorded)
+	if mapped == recorded {
+		t.Skip("layout 2 does not map this path in this build")
+	}
+	writeRelocated(t, root, mapped, "sealed bytes")
+	if _, err := store.RecordRelocation(recorded, mapped, "layout-migration"); err != nil {
+		t.Fatal(err)
+	}
+	writeRelocated(t, root, mapped, "tampered")
+	if _, err := store.reviewBundleFileDigest(recorded, ChangeSet{}, DeliveryIntegrityGraph{}, nil); err == nil || !strings.Contains(err.Error(), "relocated") {
+		t.Fatalf("a mapped file bypassed the journal: %v", err)
+	}
+}

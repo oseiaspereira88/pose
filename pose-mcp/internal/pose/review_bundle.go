@@ -1192,7 +1192,17 @@ func (s Store) reviewBundleFileDigest(rel string, set ChangeSet, graph DeliveryI
 	// The subject keeps the path history recorded; its content is read
 	// where the instance's layout keeps it now (spec
 	// pose-instance-path-resolver).
-	raw, err := s.fsys().ReadFile(filepath.Join(s.Root, filepath.FromSlash(ResolveInstanceRef(s.Root, filepath.ToSlash(clean)))))
+	// The order is the ADR's: the recorded path, then the relocation
+	// journal, whose conflict and digest checks a moved path must pass, then
+	// the layout spelling; a mapped file never bypasses the journal (batch
+	// review round 3, journal-precedence).
+	target := ResolveInstanceRef(s.Root, filepath.ToSlash(clean))
+	if moved, rerr := s.ResolveRelocatedPath(filepath.ToSlash(clean)); rerr == nil {
+		target = moved
+	} else if !errors.Is(rerr, fs.ErrNotExist) {
+		return "", fmt.Errorf("review subject path %s was relocated, and the move cannot be followed: %w", rel, rerr)
+	}
+	raw, err := s.fsys().ReadFile(filepath.Join(s.Root, filepath.FromSlash(target)))
 	if os.IsNotExist(err) && strings.HasPrefix(LayoutV1Path(filepath.ToSlash(clean)), pendingFragmentDir) {
 		// Archival changes the physical location, not the attributed subject
 		// path. The existing ledger supplies the owning spec and frozen bytes;
@@ -1214,18 +1224,6 @@ func (s Store) reviewBundleFileDigest(rel string, set ChangeSet, graph DeliveryI
 		}
 		if !resolved {
 			return "", fmt.Errorf("review subject path %s has no committed release archival: %s", rel, strings.Join(uniqueSorted(notes), "; "))
-		}
-	}
-	if os.IsNotExist(err) {
-		// A path the engine moved is read where the relocation journal says
-		// it is now, with the digest the journal verified (spec
-		// pose-instance-relocation-journal R2, batch review missing-readers).
-		moved, rerr := s.ResolveRelocatedPath(filepath.ToSlash(clean))
-		switch {
-		case rerr == nil && moved != filepath.ToSlash(clean):
-			raw, err = s.fsys().ReadFile(filepath.Join(s.Root, filepath.FromSlash(moved)))
-		case rerr != nil && !errors.Is(rerr, fs.ErrNotExist):
-			return "", fmt.Errorf("review subject path %s was relocated, and the move cannot be followed: %w", rel, rerr)
 		}
 	}
 	if os.IsNotExist(err) {

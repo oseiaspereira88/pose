@@ -2149,16 +2149,17 @@ func (s Store) checkReviewRunTranscript(run ReviewRun) string {
 	// A transcript moved by the engine is found through the relocation
 	// journal; the run keeps the path it was sealed with (spec
 	// pose-instance-relocation-journal).
-	if _, err := files.Lstat(full); errors.Is(err, os.ErrNotExist) {
-		moved, rerr := s.ResolveRelocatedPath(run.TranscriptPath)
-		switch {
-		case rerr == nil && moved != filepath.ToSlash(run.TranscriptPath):
-			full = filepath.Join(s.Root, filepath.FromSlash(moved))
-		case rerr != nil && !errors.Is(rerr, fs.ErrNotExist):
-			// A conflicting, mismatched or malformed move is not a missing
-			// transcript: say which (batch review, lost-diagnostic).
-			return "the transcript of the run was relocated, and the move cannot be followed: " + boundedDiagnostic(rerr.Error())
-		}
+	// The ADR's order, as the bundle reader follows it: the recorded path,
+	// then the journal, then the layout spelling (batch review round 3,
+	// journal-precedence).
+	moved, rerr := s.ResolveRelocatedPath(run.TranscriptPath)
+	switch {
+	case rerr == nil:
+		full = filepath.Join(s.Root, filepath.FromSlash(moved))
+	case !errors.Is(rerr, fs.ErrNotExist):
+		// A conflicting, mismatched or malformed move is not a missing
+		// transcript: say which (batch review, lost-diagnostic).
+		return "the transcript of the run was relocated, and the move cannot be followed: " + boundedDiagnostic(rerr.Error())
 	}
 	info, err := files.Lstat(full)
 	if err != nil {
