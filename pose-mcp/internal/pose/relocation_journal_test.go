@@ -291,3 +291,19 @@ func TestRelocationJournalEdgeCases(t *testing.T) {
 		t.Fatalf("a source moved as a file and a directory resolved a descendant: %v", err)
 	}
 }
+
+// Batch review round 3, attestation-evidence-relocation: a delivery results
+// file the engine moved is read where the journal says it is now.
+func TestTheDeliveryResultsPathFollowsTheJournal(t *testing.T) {
+	root := relocationRepo(t)
+	os.MkdirAll(filepath.Join(root, ".pose", "policy"), 0o755)
+	os.WriteFile(filepath.Join(root, ".pose", "policy", "delivery.json"), []byte(`{"schema_version":1,"results_path":".pose/results/delivery-validation.json"}`), 0o644)
+	writeRelocated(t, root, ".pose/archive/results/delivery-validation.json", `{"results":[]}`)
+	if _, err := (Store{Root: root}).RecordRelocation(".pose/results/delivery-validation.json", ".pose/archive/results/delivery-validation.json", "m"); err != nil {
+		t.Fatal(err)
+	}
+	policy, err := LoadDeliveryPolicyIn(NativeFiles(), root)
+	if err != nil || policy.ResultsPath != ".pose/archive/results/delivery-validation.json" {
+		t.Fatalf("the results path did not follow the journal: %q %v", policy.ResultsPath, err)
+	}
+}

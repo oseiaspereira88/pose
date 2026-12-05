@@ -43,6 +43,7 @@ O que não está nos requisitos abaixo.
 ## 3. Technical Plan
 
 ### Artifacts
+- modified: pose-mcp/internal/pose/delivery_surface.go
 - modified: pose-mcp/internal/cli/spec_format_test.go
 - modified: pose-mcp/internal/cli/release_lifecycle.go
 - modified: pose-mcp/internal/cli/spec_format.go
@@ -82,6 +83,7 @@ Testes de resolução (direta, em cadeia, conteúdo adulterado, caminho nunca mo
 - R4 [satisfied] test:TestRelocationsAreAnIndexInput
 
 ### Execution log
+- 2026-12-04 (revisão em lote, rodada 3, run rrn-2dd6a7ef72d0212a): artifact-moves-unrecorded — `spec-format` e o arquivamento de fragmentos da release registram cada movimento no journal (sem HEAD não há histórico a quebrar, e o registro é pulado); migration-journal-preflight — o migrador confere commit e diretório do journal antes do primeiro movimento; journal-lock-takeover — o lock é um arquivo travado pelo sistema operacional em `cache/`, sem expiração por idade; journal-directory-confinement — publicação e leitura recusam um journal fora do projeto; relocation-digest-read-view — o digest lê pela visão de arquivos da operação e confere o objeto aberto; journal-layout-precedence — os leitores de bundle e transcript consultam o journal antes da grafia do layout (teste que reprova sem a correção); attestation-evidence-relocation — o caminho dos resultados de entrega segue o journal; journal-bounds, journal-missing-destination, journal-directory-target-type, journal-conflicting-directory-kind e journal-equivalent-branch-conflict corrigidos (o nome da entrada inclui o commit, e um merge de dois branches com o mesmo movimento não conflita).
 - 2026-12-04 (revisão em lote, run rrn-f507f43e2eab7da5): os 9 bloqueios tratados em D5, com testes de conflito sem relação, cadeia com conteúdo mudado, entrada com nome forjado, commit gravado e leitura do assunto de bundle pelo journal; o arquivo temporário do escritor segue a convenção de staging do índice (follow-up `transient-index-input`).
 - 2026-12-02: implementada no modo de gates adiados; a classificação de `.pose/relocations/` foi exigida pelo teste de diretórios do motor. A revisão e o fechamento aguardam o lote.
 

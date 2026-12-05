@@ -4,7 +4,9 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -155,7 +157,17 @@ func LoadDeliveryPolicyIn(files Files, root string) (DeliveryPolicy, error) {
 	if policy.ResultsPath != "" {
 		// The policy names the results file in the layout-1 vocabulary; it is
 		// read where the instance's layout keeps it.
-		policy.ResultsPath = ResolveInstanceRef(root, policy.ResultsPath)
+		recorded := policy.ResultsPath
+		policy.ResultsPath = ResolveInstanceRef(root, recorded)
+		// A results file the engine moved later is followed through the
+		// relocation journal, under its digest contract, like every other
+		// sealed path (batch review round 3 of
+		// pose-instance-relocation-journal, attestation-evidence-relocation).
+		if moved, err := (Store{Root: root, FS: files}).ResolveRelocatedPath(recorded); err == nil {
+			policy.ResultsPath = moved
+		} else if !errors.Is(err, fs.ErrNotExist) {
+			return DeliveryPolicy{}, fmt.Errorf("pose: the delivery results path was relocated, and the move cannot be followed: %w", err)
+		}
 		if err := ValidateArtifactPathIn(files, root, policy.ResultsPath, true); err != nil {
 			return DeliveryPolicy{}, fmt.Errorf("pose: invalid delivery results path: %w", err)
 		}
