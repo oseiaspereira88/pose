@@ -329,7 +329,10 @@ func TestGovernanceOperationPerformanceChangeSetIndependentGolden(t *testing.T) 
 	digest := hex.EncodeToString(hash.Sum(nil))
 	id := sha256.Sum256([]byte("sample\x00" + base + "\x00" + last + "\x00" + digest))
 	want := posemodel.ChangeSet{ID: "cs-" + hex.EncodeToString(id[:6]), Spec: "sample", Selector: "trailers:sample", Base: first + "^", Head: last, ResolvedBase: base, ResolvedHead: last,
-		Commits: []string{first, last}, Paths: []posemodel.ObservedPath{{Action: "created", Path: "new.txt"}, {Action: "modified", Path: "base.txt"}, {Action: "removed", Path: "remove.txt"}}, DiffDigest: "sha256:" + digest}
+		Commits: []string{first, last}, Paths: []posemodel.ObservedPath{{Action: "created", Path: "new.txt"}, {Action: "modified", Path: "base.txt"}, {Action: "removed", Path: "remove.txt"}}, DiffDigest: "sha256:" + digest,
+		// The rendering the digest names (batch review round 3, ISB-2); the
+		// digest and the id are those of the plain git show above.
+		DiffRendering: patchRenderingVersion}
 	got, err := resolveGitChangeSet(root, "sample", "", "")
 	// The material digest is an additive field of a later contract; the
 	// attribution under test is everything else.
