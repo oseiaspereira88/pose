@@ -477,7 +477,7 @@ func (s Store) reviewRunLedgerFindingsMatching(match func(ReviewRun) bool, trans
 	}
 	findings := []string{}
 	var checkedBytes int64
-	unverified := 0
+	unverified := []string{}
 	for _, e := range entries {
 		if IsPublisherStaging(e.Name()) {
 			continue
@@ -535,7 +535,7 @@ func (s Store) reviewRunLedgerFindingsMatching(match func(ReviewRun) bool, trans
 			if !info.Mode().IsRegular() {
 				findings = append(findings, w.RunID+": the transcript of the run is not a regular file")
 			}
-			unverified++
+			unverified = append(unverified, w.RunID)
 			continue
 		}
 		if statErr == nil {
@@ -545,8 +545,14 @@ func (s Store) reviewRunLedgerFindingsMatching(match func(ReviewRun) bool, trans
 			findings = append(findings, w.RunID+": "+why)
 		}
 	}
-	if unverified > 0 {
-		findings = append(findings, fmt.Sprintf("%d run transcript(s) were not verified: the 512 MiB operation budget was spent", unverified))
+	// Each run left unverified is named, so a rewritten transcript past the
+	// budget is never silent (batch review round 4, F3).
+	if len(unverified) > 0 {
+		shown := unverified
+		if len(shown) > 50 {
+			shown = shown[:50]
+		}
+		findings = append(findings, fmt.Sprintf("%d run transcript(s) were not verified, the 512 MiB operation budget being spent: %s", len(unverified), strings.Join(shown, ", ")))
 	}
 	return findings, nil
 }

@@ -66,6 +66,7 @@ A caller that relied on a scope read to see another scope's rewritten transcript
 - [x] Round, summaries and provenance read their scope.
 
 ### Accepted limits
+- L-relocated: Um transcript que o journal de realocação moveu é lido duas vezes numa verificação: uma pelo journal, que confere o digest do destino, e outra pela verificação do run. Aceito porque só acontece depois de uma migração de layout, o orçamento cobra o arquivo verificado antes da verificação, e juntar as duas leituras exigiria que o journal e o run usassem o mesmo formato de digest (revisão em lote, rodada 4, F2).
 - L-batch: Um transcript lido por um escopo é verificado de novo pela varredura do ledger, que roda na operação do coordenador, outra operação de leitura. Aceito porque cada operação audita as próprias leituras, e juntar as duas trocaria a cobertura da auditoria por alguns segundos; a varredura inteira do pose-dist cabe no orçamento (batch review F1).
 
 ## 5. Decisions
@@ -85,6 +86,7 @@ The existing ledger, provenance, round and memo tests; `pose check --strict` on 
 - R5 [satisfied] test:TestConcludeReviewRunRecordsAnUnreadableRun
 
 ### Execution log
+- 2026-12-05 (revisão em lote, rodada 4, run rrn-a12290c955b0156d): F1 — o veredito de cada transcript é da operação, calculado uma vez, e cada produtor ainda observa o arquivo pelos próprios arquivos, para a auditoria; F3 — a varredura nomeia cada run que ficou sem verificar quando o orçamento acaba; F2 aceito como L-relocated.
 - 2026-12-04 (revisão em lote, rodada 3, run rrn-81e8ea47f6bb0195): F1 — política ilegível ou inválida, e falha ao listar roadmaps, são relatadas junto com os achados do ledger (teste); F2 — o orçamento cobra o transcript que é verificado, depois do journal; F3 — o orçamento é da operação, compartilhado entre produtores, e cada transcript é cobrado uma vez (a verificação continua por produtor, para a atribuição da auditoria); F4 — além do orçamento, a varredura global ainda acha transcript irregular ou ausente e diz quantos ficaram sem verificar.
 - 2026-12-04 (revisão em lote, run rrn-570c9bb690de1cc9): F2 — a varredura do ledger roda mesmo com a política de revisão ausente ou desligada (teste que reprova sem a correção); F3 — o orçamento de 512 MiB é da operação de leitura e só cobra transcripts verificados pela primeira vez nela; F4 — um transcript acima do teto por arquivo é achado do próprio run e a varredura continua; F1 aceito como limite; F5 fica como follow-up.
 - 2026-12-02: profile of `check --strict` (280 s): `checkReviewCloseout` 209 s, `checkDeliveryContracts` 65 s; transcripts of every run read and audited per scope. With scope selection in the summaries alone, 288 s (the round and provenance still read every run); with the round and provenance too, 229 s and the same findings. The full suite then found the memo reading transcripts again for a second selection and an unreadable record reported as a missing run; both fixed (R3, R5).

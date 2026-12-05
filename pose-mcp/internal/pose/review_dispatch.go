@@ -336,21 +336,23 @@ func (s Store) reviewRunTranscriptLosses(all reviewRunsRead, match func(ReviewRu
 		if !match(run) {
 			continue
 		}
-		read, _, err := memoizedLedgerRead(s.fsys(), "review-run-transcript\x00"+filepath.Clean(s.Root)+"\x00"+run.RunID, func() (reviewRunTranscriptRead, error) {
+		// The verdict is the operation's, computed once whichever producer
+		// asks first; every producer still observes the transcript through
+		// its own files, so the final audit attributes a change to each of
+		// them (batch review round 4, F1).
+		target := run.TranscriptPath
+		if moved, err := s.ResolveRelocatedPath(run.TranscriptPath); err == nil {
+			target = moved
+		}
+		_, _ = s.fsys().Lstat(filepath.Join(s.Root, filepath.FromSlash(target)))
+		read := operationScopedValue(s.fsys(), "review-run-transcript-verdict\x00"+filepath.Clean(s.Root)+"\x00"+run.RunID, func() reviewRunTranscriptRead {
 			// The file charged is the one verified, through the relocation
 			// journal (F2).
-			target := run.TranscriptPath
-			if moved, err := s.ResolveRelocatedPath(run.TranscriptPath); err == nil {
-				target = moved
-			}
 			if why := budget.charge(s.fsys(), run.RunID, filepath.Join(s.Root, filepath.FromSlash(target))); why != "" {
-				return reviewRunTranscriptRead{why: why}, nil
+				return reviewRunTranscriptRead{why: why}
 			}
-			return reviewRunTranscriptRead{why: s.reviewRunTranscriptIntact(run)}, nil
+			return reviewRunTranscriptRead{why: s.reviewRunTranscriptIntact(run)}
 		})
-		if err != nil {
-			return nil, err
-		}
 		if read.why != "" {
 			lost = append(lost, run.RunID+": "+read.why)
 		}
