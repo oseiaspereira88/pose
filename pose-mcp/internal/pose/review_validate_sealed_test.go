@@ -14,7 +14,7 @@ func TestTheBriefAnswersValidateWithTheSealedEvidence(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if brief.TemplateVersion != reviewBriefTemplateValidateRefusal {
+	if brief.TemplateVersion != reviewBriefTemplateProducerCoverage {
 		t.Fatalf("template %s", brief.TemplateVersion)
 	}
 	for _, want := range []string{
@@ -83,5 +83,21 @@ func TestTheFirstRoundVariantReportsReviewBrief12(t *testing.T) {
 	}
 	if brief.TemplateVersion != reviewBriefTemplateSealedValidation || !strings.Contains(brief.Text, "- template: review-brief/12\n") || strings.Contains(brief.Text, "round-1") {
 		t.Fatalf("the variant reports %s:\n%s", brief.TemplateVersion, brief.Text)
+	}
+}
+
+// Batch review round 3, S1: the current template says again that the matrix
+// declares no check for a tool's component, as /14 and /15 did; /16 keeps
+// rendering as it did.
+func TestTheCurrentBriefNamesMissingProducerCoverage(t *testing.T) {
+	bundle := fixedBriefBundle()
+	bundle.Payload.Plan.Tools = append(bundle.Payload.Plan.Tools, ReviewPlanTool{ID: "validate", Component: "core", Requiredness: "required", Args: []string{"pose", "validate"}, ProducerCoverage: "none"})
+	current := renderReviewBriefBody(bundle, ReviewBriefKindReview, reviewBriefTemplateProducerCoverage, "", nil, nil, true, nil)
+	if !strings.Contains(current, "the validation matrix declares no check for its component") {
+		t.Fatalf("the current brief omits the missing producer coverage:\n%s", current)
+	}
+	earlier := renderReviewBriefBody(bundle, ReviewBriefKindReview, reviewBriefTemplateValidateRefusal, "", nil, nil, true, nil)
+	if strings.Contains(earlier, "the validation matrix declares no check for its component") {
+		t.Fatal("review-brief/16 changed how it renders")
 	}
 }
