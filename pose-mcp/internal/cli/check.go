@@ -166,9 +166,9 @@ func cmdCheckWithLocaleIn(files pose.Files, root string, args []string, stdout, 
 		// (batch review, profile-truncates-existing-output,
 		// profile-special-file-blocks, profile-write-errors).
 		if jsonOut != "" {
-			profileAbs, _ := filepath.Abs(cpuProfile)
-			jsonAbs, _ := filepath.Abs(filepath.Join(root, filepath.FromSlash(jsonOut)))
-			if profileAbs == jsonAbs {
+			// Compared where the paths lead, links of their directories
+			// resolved (batch review round 4, profile-json-alias).
+			if sameDestination(cpuProfile, filepath.Join(root, filepath.FromSlash(jsonOut))) {
 				render(stdout, stderr).Failure(cliText(locale, "--cpu-profile and --json-out name the same file", "--cpu-profile e --json-out apontam para o mesmo arquivo"))
 				return 2
 			}
@@ -179,9 +179,18 @@ func cmdCheckWithLocaleIn(files pose.Files, root string, args []string, stdout, 
 			return 2
 		}
 		sink := &profileSink{w: file}
+		created, _ := file.Stat()
+		// Only the file this run created is removed: one published at the
+		// path meanwhile is left alone (batch review round 4,
+		// profile-cleanup-removes-replacement).
+		removeOwn := func() {
+			if now, err := os.Lstat(cpuProfile); err == nil && created != nil && os.SameFile(now, created) {
+				os.Remove(cpuProfile)
+			}
+		}
 		if err := pprof.StartCPUProfile(sink); err != nil {
 			file.Close()
-			os.Remove(cpuProfile)
+			removeOwn()
 			render(stdout, stderr).Failure(fmt.Sprintf("pose check: --cpu-profile %s: %v", cpuProfile, err))
 			return 2
 		}
@@ -192,7 +201,7 @@ func cmdCheckWithLocaleIn(files pose.Files, root string, args []string, stdout, 
 				sink.err = closeErr
 			}
 			if sink.err != nil {
-				os.Remove(cpuProfile)
+				removeOwn()
 				render(stdout, stderr).Failure(fmt.Sprintf("pose check: --cpu-profile %s: the profile was not written: %v", cpuProfile, sink.err))
 				if code == 0 {
 					code = 1
@@ -1642,4 +1651,20 @@ func (s *profileSink) Write(p []byte) (int, error) {
 		s.err = err
 	}
 	return n, err
+}
+
+// sameDestination reports whether two paths lead to the same file once the
+// links of their directories are resolved.
+func sameDestination(a, b string) bool {
+	resolve := func(p string) string {
+		abs, err := filepath.Abs(p)
+		if err != nil {
+			return p
+		}
+		if dir, err := filepath.EvalSymlinks(filepath.Dir(abs)); err == nil {
+			return filepath.Join(dir, filepath.Base(abs))
+		}
+		return abs
+	}
+	return resolve(a) == resolve(b)
 }

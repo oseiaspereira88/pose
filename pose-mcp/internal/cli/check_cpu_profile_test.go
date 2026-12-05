@@ -46,3 +46,18 @@ func TestCheckCPUProfileIsWrittenToANewFileOnly(t *testing.T) {
 type failingWriter struct{}
 
 func (failingWriter) Write([]byte) (int, error) { return 0, errors.New("device full") }
+
+// Batch review round 4: the profile and the JSON output named through a
+// linked directory are the same file, and refused.
+func TestCheckCPUProfileAndJSONThroughALinkAreOneFile(t *testing.T) {
+	root := t.TempDir()
+	if err := os.Symlink(root, filepath.Join(t.TempDir(), "alias")); err != nil {
+		t.Skip(err)
+	}
+	link := filepath.Join(t.TempDir(), "via")
+	os.Symlink(root, link)
+	var out, errOut bytes.Buffer
+	if code := cmdCheck(root, []string{"--cpu-profile", filepath.Join(link, "out.json"), "--json-out", "out.json"}, &out, &errOut); code != 2 {
+		t.Fatalf("a profile aliasing the JSON output: %d %s%s", code, out.String(), errOut.String())
+	}
+}
