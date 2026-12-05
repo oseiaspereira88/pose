@@ -268,7 +268,29 @@ func cmdSpecFormatMigrate(root string, args []string, stdout, stderr io.Writer, 
 			continue
 		}
 
-		// Perform migration
+		// Perform migration. Every file moved is recorded in the relocation
+		// journal, and a move that fails is the item's error (batch review
+		// round 3 of pose-instance-relocation-journal,
+		// artifact-moves-unrecorded).
+		var moveErrs []string
+		move := func(from, to string) {
+			if err := os.Rename(from, to); err != nil {
+				moveErrs = append(moveErrs, err.Error())
+				return
+			}
+			relFrom, err1 := filepath.Rel(root, from)
+			relTo, err2 := filepath.Rel(root, to)
+			if err1 != nil || err2 != nil {
+				moveErrs = append(moveErrs, "the moved path is outside the project")
+				return
+			}
+			if !pose.RelocationRecordable(root) {
+				return
+			}
+			if _, err := store.RecordRelocation(filepath.ToSlash(relFrom), filepath.ToSlash(relTo), "spec-format"); err != nil {
+				moveErrs = append(moveErrs, err.Error())
+			}
+		}
 		if targetFormat == "folder" {
 			if err := os.MkdirAll(targetDir, 0o755); err != nil {
 				item.Status = "error"
@@ -279,31 +301,32 @@ func cmdSpecFormatMigrate(root string, args []string, stdout, stderr io.Writer, 
 			if isDir {
 				// Move all files from sourceDir to targetDir
 				if sourceDir != targetDir {
-					if dirEntries, err := os.ReadDir(sourceDir); err == nil {
-						for _, de := range dirEntries {
-							oldFile := filepath.Join(sourceDir, de.Name())
-							newFile := filepath.Join(targetDir, de.Name())
-							_ = os.Rename(oldFile, newFile)
-						}
+					dirEntries, err := os.ReadDir(sourceDir)
+					if err != nil {
+						moveErrs = append(moveErrs, err.Error())
+					}
+					for _, de := range dirEntries {
+						move(filepath.Join(sourceDir, de.Name()), filepath.Join(targetDir, de.Name()))
 					}
 					_ = os.Remove(sourceDir)
 				}
 			} else {
 				// Move single flat file into targetDir/spec.md
-				_ = os.Rename(specPath, targetPath)
+				move(specPath, targetPath)
 				if flatJournal != "" {
-					_ = os.Rename(flatJournal, filepath.Join(targetDir, "amendments.jsonl"))
+					move(flatJournal, filepath.Join(targetDir, "amendments.jsonl"))
 				}
 			}
 		} else {
 			// Target is flat file
+			move(specPath, targetPath)
 			if isDir {
-				// Move spec.md to flat file and remove directory
-				_ = os.Rename(specPath, targetPath)
 				_ = os.Remove(sourceDir)
-			} else {
-				_ = os.Rename(specPath, targetPath)
 			}
+		}
+		if len(moveErrs) > 0 {
+			item.Status = "error"
+			item.Error = strings.Join(moveErrs, "; ")
 		}
 
 		results = append(results, item)

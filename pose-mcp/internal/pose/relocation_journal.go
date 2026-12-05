@@ -148,6 +148,14 @@ func validateRelocationEntry(entry RelocationEntry) error {
 	return nil
 }
 
+// RelocationRecordable reports whether moves in root can be recorded: they
+// name the commit they are made on, and a repository without one has no
+// history a move could break.
+func RelocationRecordable(root string) bool {
+	_, err := relocationCommit(root)
+	return err == nil
+}
+
 // relocationCommit is the commit a move is made on: the repository's HEAD.
 func relocationCommit(root string) (string, error) {
 	out, err := RawHistoryGit(root, "rev-parse", "--verify", "-q", "HEAD^{commit}").Output()

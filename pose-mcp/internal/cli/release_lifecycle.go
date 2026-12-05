@@ -331,6 +331,27 @@ func cmdReleasePrepare(root string, args []string, stdout, stderr io.Writer) int
 			return 1
 		}
 	}
+	// Each archived fragment enters the shared relocation journal as well as
+	// the release manifest; a move that cannot be recorded undoes the
+	// archival (batch review round 3 of pose-instance-relocation-journal,
+	// artifact-moves-unrecorded).
+	for _, f := range fragments {
+		if !posemodel.RelocationRecordable(root) {
+			break
+		}
+		from, err1 := filepath.Rel(root, filepath.Join(posemodel.InstancePath(root, "changelogs/unreleased"), f.Path))
+		to, err2 := filepath.Rel(root, filepath.Join(archiveDir, f.Path))
+		if err1 != nil || err2 != nil {
+			rollback()
+			render(io.Discard, stderr).Failure("pose release: an archived fragment is outside the project")
+			return 1
+		}
+		if _, err := (posemodel.Store{Root: root}).RecordRelocation(filepath.ToSlash(from), filepath.ToSlash(to), "release-archive"); err != nil {
+			rollback()
+			render(io.Discard, stderr).Failure(err.Error())
+			return 1
+		}
+	}
 	notes := posemodel.RenderReleaseNotes(target, fragments, posemodel.LoadChangelogPolicy(root))
 	if err := os.WriteFile(notesPath, []byte(notes), 0o644); err != nil {
 		rollback()

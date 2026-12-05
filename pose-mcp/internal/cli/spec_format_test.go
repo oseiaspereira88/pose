@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -127,5 +128,26 @@ func TestSpecFormat_Help(t *testing.T) {
 	}
 	if !strings.Contains(stdout.String(), "migrate") {
 		t.Fatalf("expected migrate subcommand in help output: %s", stdout.String())
+	}
+}
+
+// Batch review round 3 of pose-instance-relocation-journal,
+// artifact-moves-unrecorded: a spec moved by spec-format is in the shared
+// relocation journal, so a path recorded before the move is followed.
+func TestSpecFormatMigrateRecordsItsMoves(t *testing.T) {
+	root := t.TempDir()
+	writeSpecsFixture(t, root, ".pose/specs/billing.md", "---\nslug: billing\nstatus: in-progress\ncreated_at: 2026-07-15\n---\n# Billing\n")
+	for _, args := range [][]string{{"init", "-q"}, {"add", "-A"}, {"-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false", "commit", "-qm", "base"}} {
+		if out, err := exec.Command("git", append([]string{"-C", root}, args...)...).CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v %s", args, err, out)
+		}
+	}
+	var stdout, stderr bytes.Buffer
+	if code := cmdSpecFormat(root, []string{"migrate", "billing", "--format", "folder"}, &stdout, &stderr); code != 0 {
+		t.Fatalf("migrate: %d %s", code, stderr.String())
+	}
+	got, err := (pose.Store{Root: root}).ResolveRelocatedPath(".pose/specs/billing.md")
+	if err != nil || got != ".pose/specs/2026-07-15-billing/spec.md" {
+		t.Fatalf("the move was not recorded: %q %v", got, err)
 	}
 }
