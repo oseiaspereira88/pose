@@ -183,3 +183,69 @@ func TestLayoutMigrationRefusesWhatThePreviewDidNotApprove(t *testing.T) {
 		t.Fatal("a refused plan moved something")
 	}
 }
+
+// Batch review round 3 of pose-instance-layout-migrator: a preview made
+// without transfers/ applies although the write guard creates it (F1); a
+// transfers/ with real entries moves them and never the guard's lock, and a
+// resume after that works (F2); the project's ignore rules follow the moves
+// (F4).
+func TestLayoutMigrationKeepsTheGuardLockAndItsIgnoreRules(t *testing.T) {
+	layoutV2ReadersReady = true
+	defer func() { layoutV2ReadersReady = false }()
+
+	root := layoutFixture(t)
+	os.WriteFile(filepath.Join(root, ".gitignore"), []byte(".pose/indexes/generations/\n.pose/transfers/.authority-transfer.lock\n"), 0o644)
+	store := Store{Root: root}
+	plan, err := store.PlanLayoutMigration()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(root, ".pose", "transfers")); err == nil {
+		t.Fatal("the fixture already holds transfers/")
+	}
+	if _, err := store.ApplyLayoutMigration(plan.Digest); err != nil {
+		t.Fatalf("an unchanged preview did not apply: %v", err)
+	}
+	ignore, _ := os.ReadFile(filepath.Join(root, ".gitignore"))
+	for _, want := range []string{".pose/index/generations/", ".pose/execution/transfers/.authority-transfer.lock"} {
+		if !strings.Contains(string(ignore), want) {
+			t.Fatalf("the ignore rules did not follow the moves (want %s):\n%s", want, ignore)
+		}
+	}
+
+	root = layoutFixture(t)
+	os.MkdirAll(filepath.Join(root, ".pose", "transfers"), 0o755)
+	os.WriteFile(filepath.Join(root, ".pose", "transfers", "tr-1.json"), []byte("{}"), 0o644)
+	store = Store{Root: root}
+	plan, err = store.PlanLayoutMigration()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, move := range plan.Moves {
+		if strings.HasSuffix(move.From, ".authority-transfer.lock") || move.From == ".pose/transfers" {
+			t.Fatalf("the plan moves the guard's lock or its directory: %+v", move)
+		}
+	}
+	// Interrupt right after the transfer entry moved.
+	at := -1
+	for i, move := range plan.Moves {
+		if move.From == ".pose/transfers/tr-1.json" {
+			at = i
+		}
+	}
+	if at < 0 {
+		t.Fatalf("the transfer entry is not moved: %+v", plan.Moves)
+	}
+	done := []string{}
+	for _, move := range plan.Moves[:at+1] {
+		os.MkdirAll(filepath.Dir(filepath.Join(root, filepath.FromSlash(move.To))), 0o755)
+		if err := os.Rename(filepath.Join(root, filepath.FromSlash(move.From)), filepath.Join(root, filepath.FromSlash(move.To))); err != nil {
+			t.Fatal(err)
+		}
+		done = append(done, move.From)
+	}
+	writeJSONFile(t, layoutProgressPath(root), layoutProgress{SchemaVersion: 1, PlanDigest: plan.Digest, Plan: plan, Done: done})
+	if _, err := store.ApplyLayoutMigration(plan.Digest); err != nil {
+		t.Fatalf("resume after the transfers move: %v", err)
+	}
+}

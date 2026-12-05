@@ -111,6 +111,12 @@ func layoutFingerprint(full string) (string, error) {
 		if d.Name() == ".authority-transfer.lock" {
 			return nil
 		}
+		// The journal's record of its own move is written into its
+		// destination after the move: it is not what the plan moved
+		// (batch review round 3, F3).
+		if !entry.IsDir() && isSelfRelocationRecord(p) {
+			return nil
+		}
 		rel, _ := filepath.Rel(full, p)
 		if entry.IsDir() {
 			fmt.Fprintf(h, "%q|dir|%o\n", filepath.ToSlash(rel), entry.Mode().Perm())
@@ -214,6 +220,26 @@ func (s Store) PlanLayoutMigration() (LayoutPlan, error) {
 	}
 	for _, entry := range entries {
 		name := entry.Name()
+		// transfers/ holds the write guard's lock, which the migration
+		// holds: its other entries move one by one, the lock never does, and
+		// a transfers/ with only the lock moves nothing, whether or not the
+		// guard created it after the preview (batch review round 3 of
+		// pose-instance-layout-migrator, F1, F2).
+		if name == "transfers" && entry.IsDir() && entry.Type()&os.ModeSymlink == 0 {
+			children, err := os.ReadDir(filepath.Join(base, "transfers"))
+			if err != nil {
+				return plan, err
+			}
+			for _, child := range children {
+				if child.Name() == ".authority-transfer.lock" {
+					continue
+				}
+				if err := consider("transfers/"+child.Name(), child); err != nil {
+					return plan, err
+				}
+			}
+			continue
+		}
 		if name == "indexes" && entry.IsDir() && entry.Type()&os.ModeSymlink == 0 {
 			// indexes/ splits: editable inputs to governance, the published
 			// set to index/.
@@ -412,11 +438,12 @@ func (s Store) applyLayoutMigration(planDigest string) (LayoutPlan, error) {
 		if _, err := relocationCommit(s.Root); err != nil {
 			return plan, fmt.Errorf("pose: the migration records each move with its commit, and none can be named (%v); commit first, then apply", err)
 		}
-		if err := os.MkdirAll(journal, 0o755); err != nil {
-			return plan, err
-		}
-		if err := confineRelocationDir(NativeFiles(), s.Root, journal); err != nil {
-			return plan, err
+		// The journal's destination is not created here: the journal's own
+		// move must find it absent.
+		if _, err := os.Lstat(journal); err == nil {
+			if err := confineRelocationDir(NativeFiles(), s.Root, journal); err != nil {
+				return plan, err
+			}
 		}
 	}
 	if err := save(); err != nil {
@@ -507,6 +534,11 @@ func (s Store) applyLayoutMigration(planDigest string) (LayoutPlan, error) {
 			_ = os.Remove(parent)
 		}
 	}
+	// The project's ignore rules follow the moves before the layout is
+	// published (F4).
+	if _, err := rewriteIgnoredLayoutPaths(s.Root, plan.Moves); err != nil {
+		return plan, err
+	}
 	project["layout_version"] = LayoutVersion2
 	raw, _ = json.MarshalIndent(project, "", "  ")
 	if err := publishLayoutFile(filepath.Join(s.Root, ".pose", "project.json"), append(raw, '\n')); err != nil {
@@ -518,4 +550,90 @@ func (s Store) applyLayoutMigration(planDigest string) (LayoutPlan, error) {
 	}
 	_ = os.Remove(filepath.Dir(layoutProgressPath(s.Root)))
 	return plan, nil
+}
+
+// isSelfRelocationRecord reports a journal entry recording the journal's own
+// move.
+func isSelfRelocationRecord(path string) bool {
+	if !strings.HasSuffix(path, ".json") {
+		return false
+	}
+	raw, err := readRelocationEntryBounded(NativeFiles(), path, relocationEntryMaxBytes)
+	if err != nil {
+		return false
+	}
+	var entry RelocationEntry
+	return json.Unmarshal(raw, &entry) == nil && entry.From == ".pose/relocations"
+}
+
+// rewriteIgnoredLayoutPaths points the project's .gitignore rules that name a
+// moved path at its destination, so ignored runtime data stays ignored after
+// the move (batch review round 3, F4). It returns the rules it changed.
+func rewriteIgnoredLayoutPaths(root string, moves []LayoutMove) ([]string, error) {
+	path := filepath.Join(root, ".gitignore")
+	info, err := os.Lstat(path)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	if !info.Mode().IsRegular() {
+		return nil, fmt.Errorf("pose: .gitignore is not a regular file")
+	}
+	raw, err := ReadRegularFileBounded(path, info, 1<<20)
+	if err != nil {
+		return nil, err
+	}
+	lines := strings.Split(string(raw), "\n")
+	changed, additions := []string{}, []string{}
+	for i, line := range lines {
+		prefix, body := "", line
+		if strings.HasPrefix(body, "!") {
+			prefix, body = "!", body[1:]
+		}
+		if strings.HasPrefix(body, "/") {
+			prefix, body = prefix+"/", body[1:]
+		}
+		best := ""
+		for _, move := range moves {
+			if (body == move.From || strings.HasPrefix(body, move.From+"/")) && len(move.From) > len(best) {
+				best = move.From
+			}
+		}
+		if best == "" {
+			// A rule for a path no move carries, but which the engine writes
+			// at its layout-2 spelling from now on (the guard's lock, the
+			// runtime locks), gains that spelling beside it.
+			if strings.HasPrefix(body, ".pose/") {
+				rest := strings.TrimPrefix(body, ".pose/")
+				if mapped := mapLayoutV2(strings.TrimSuffix(rest, "/")); mapped != strings.TrimSuffix(rest, "/") {
+					extra := prefix + ".pose/" + mapped
+					if strings.HasSuffix(rest, "/") {
+						extra += "/"
+					}
+					additions = append(additions, extra)
+					changed = append(changed, line+" + "+extra)
+				}
+			}
+			continue
+		}
+		for _, move := range moves {
+			if move.From == best {
+				lines[i] = prefix + move.To + strings.TrimPrefix(body, best)
+				changed = append(changed, line+" -> "+lines[i])
+			}
+		}
+	}
+	if len(changed) == 0 {
+		return nil, nil
+	}
+	if len(additions) > 0 {
+		if n := len(lines); n > 0 && lines[n-1] == "" {
+			lines = append(lines[:n-1], append(additions, "")...)
+		} else {
+			lines = append(lines, additions...)
+		}
+	}
+	return changed, publishLayoutFile(path, []byte(strings.Join(lines, "\n")))
 }
