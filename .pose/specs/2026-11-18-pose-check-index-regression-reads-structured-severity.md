@@ -7,6 +7,7 @@ depends_on: pose-commit-gate-refuses-index-without-descriptor
 components: pose-mcp
 task_type: bugfix
 surface: minimal
+delivers: capability:index-gate-severity-in-json
 ---
 
 # Spec: Verify index gate severity through its JSON contract
@@ -31,6 +32,9 @@ Preserve the human remediation assertions, both strict and tolerant modes and th
 
 ### Artifacts
 - modified: pose-mcp/internal/cli/check_index_generation_test.go
+
+### Delivery targets
+- capability:index-gate-severity-in-json module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/check.go
 
 Check the existing JSON report for the matching finding in the two tolerant cases. Keep the strict tests on the human output because they verify operator-facing guidance.
 
