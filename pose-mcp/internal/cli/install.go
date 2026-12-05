@@ -162,7 +162,8 @@ func cmdInstallIn(files posemodel.Files, args []string, stdout, stderr io.Writer
 	// any) say so plainly instead of reading as something this install
 	// broke.
 	preExistingFailure := false
-	_, poseDirErr := files.Stat(filepath.Join(target, ".pose"))
+	instanceDir := filepath.Join(target, ".pose")
+	_, poseDirErr := files.Stat(instanceDir)
 	// Only an absent or empty instance directory is a fresh install: one
 	// that holds anything, even without a project file, holds layout-1
 	// content and is never declared another layout (batch review round 3,
@@ -170,7 +171,7 @@ func cmdInstallIn(files posemodel.Files, args []string, stdout, stderr io.Writer
 	// truncated declaration stops the install here (F2).
 	freshInstance := errors.Is(poseDirErr, os.ErrNotExist)
 	if poseDirErr == nil {
-		entries, readErr := files.ReadDir(filepath.Join(target, ".pose"))
+		entries, readErr := files.ReadDir(instanceDir)
 		freshInstance = readErr == nil && len(entries) == 0
 		if _, statErr := files.Stat(posemodel.InstancePath(target, "project.json")); statErr == nil {
 			if _, _, projectErr := posemodel.ReadProjectFileIn(files, target); projectErr != nil {
