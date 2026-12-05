@@ -44,6 +44,7 @@ Uma revisão única que aprove vários escopos; agrupamento automático sem um c
 ## 3. Technical Plan
 
 ### Artifacts
+- modified: pose-mcp/internal/cli/delegated_review_expired_session_test.go
 - created: pose-mcp/internal/cli/delegate_review_group_test.go
 - created: pose-mcp/internal/cli/review_groups.go
 - created: pose-mcp/internal/pose/review_groups.go
