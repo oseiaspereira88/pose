@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
-# A failure inside a command substitution stops the run too (batch review F1).
-shopt -s inherit_errexit
+# A failure inside a command substitution stops the run too (batch review F1)
+# where Bash has the option (4.4+); every substitution also checks its own
+# status, so Bash 3.2, as macOS ships it, runs the same checks (batch review
+# round 3, B1).
+shopt -s inherit_errexit 2>/dev/null || true
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 cd "$ROOT/pose-mcp"
