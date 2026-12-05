@@ -40,3 +40,24 @@ func TestLedgerSweepRunsWithoutTheReviewPolicy(t *testing.T) {
 		t.Fatalf("a rewritten transcript passed with the review policy disabled:\n%s%s", out.String(), errOut.String())
 	}
 }
+
+// Batch review round 3, F1: an invalid review policy is reported together
+// with the ledger's transcript findings, not instead of them.
+func TestLedgerSweepRunsBesideAnInvalidPolicy(t *testing.T) {
+	root := groupInstance(t)
+	writeDelegation(t, root, delegationPolicy(roundsAgent("rounder", "other", false)))
+	run := ordinaryRun(t, root, "spec:alpha")
+	if err := os.WriteFile(filepath.Join(root, ".pose", "policy", "review.json"), []byte("{not json"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, filepath.FromSlash(run.TranscriptPath)), []byte("rewritten"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	var out, errOut bytes.Buffer
+	checker := &nativeChecker{root: root, mode: "strict", stdout: &out, out: render(&out, &errOut)}
+	checker.checkReviewCloseout()
+	text := out.String() + errOut.String()
+	if !strings.Contains(text, "invalid review policy") || !strings.Contains(text, run.RunID) {
+		t.Fatalf("the policy error hid the ledger findings:\n%s", text)
+	}
+}

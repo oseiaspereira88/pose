@@ -477,6 +477,7 @@ func (s Store) reviewRunLedgerFindingsMatching(match func(ReviewRun) bool, trans
 	}
 	findings := []string{}
 	var checkedBytes int64
+	unverified := 0
 	for _, e := range entries {
 		if IsPublisherStaging(e.Name()) {
 			continue
@@ -516,23 +517,36 @@ func (s Store) reviewRunLedgerFindingsMatching(match func(ReviewRun) bool, trans
 		if !transcripts || !match(run) {
 			continue
 		}
-		info, statErr := s.fsys().Lstat(filepath.Join(s.Root, run.TranscriptPath))
+		target := run.TranscriptPath
+		if moved, err := s.ResolveRelocatedPath(run.TranscriptPath); err == nil {
+			target = moved
+		}
+		info, statErr := s.fsys().Lstat(filepath.Join(s.Root, filepath.FromSlash(target)))
 		// A transcript past the per-file bound is a finding of its run, and
 		// the sweep goes on (batch review F4).
 		if statErr == nil && info.Size() > reviewTranscriptMaxBytes {
 			findings = append(findings, fmt.Sprintf("%s: the transcript is %d bytes, more than the %d a verification reads", w.RunID, info.Size(), int64(reviewTranscriptMaxBytes)))
 			continue
 		}
+		// Past the content budget, what needs no content (a missing or
+		// irregular transcript) is still found, and the runs left
+		// unverified are counted (batch review round 3, F4).
+		if statErr == nil && checkedBytes+info.Size() > 512<<20 {
+			if !info.Mode().IsRegular() {
+				findings = append(findings, w.RunID+": the transcript of the run is not a regular file")
+			}
+			unverified++
+			continue
+		}
 		if statErr == nil {
 			checkedBytes += info.Size()
-		}
-		if checkedBytes > 512<<20 {
-			findings = append(findings, "run transcript verification exceeds 512 MiB operation budget at run "+w.RunID)
-			break
 		}
 		if why := s.reviewRunTranscriptIntact(run); why != "" {
 			findings = append(findings, w.RunID+": "+why)
 		}
+	}
+	if unverified > 0 {
+		findings = append(findings, fmt.Sprintf("%d run transcript(s) were not verified: the 512 MiB operation budget was spent", unverified))
 	}
 	return findings, nil
 }

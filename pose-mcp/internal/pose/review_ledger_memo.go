@@ -84,3 +84,18 @@ func copyReviewRuns(runs []ReviewRun) []ReviewRun {
 	}
 	return out
 }
+
+// operationScopedValue keeps one value per key for the whole read-view
+// operation, shared by every producer: accounting, never a read, whose audit
+// attribution stays per producer (batch review round 3 of
+// pose-review-scope-reads-its-own-transcripts, F3).
+func operationScopedValue[V any](files Files, key string, compute func() V) V {
+	view, _ := governanceReadViewFromFiles(files)
+	if view == nil || view.operation == nil {
+		return compute()
+	}
+	kept, _ := view.operation.ledgerMemo.LoadOrStore("operation\x00"+key, &ledgerMemoCell[V]{})
+	cell := kept.(*ledgerMemoCell[V])
+	cell.once.Do(func() { cell.value = compute() })
+	return cell.value
+}

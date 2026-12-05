@@ -419,7 +419,11 @@ func (checker *nativeChecker) checkReviewCloseout() {
 			sweepLedger()
 			return nil
 		}
+		// An unreadable or invalid policy, or roadmaps that cannot be
+		// listed, are reported with the ledger's findings, never instead of
+		// them (batch review round 3, F1).
 		if err != nil {
+			sweepLedger()
 			return fmt.Errorf("cannot read policy: %w", err)
 		}
 		var policy struct {
@@ -427,6 +431,7 @@ func (checker *nativeChecker) checkReviewCloseout() {
 			AdoptedAt string `json:"adopted_at"`
 		}
 		if err := json.Unmarshal(raw, &policy); err != nil || policy.AdoptedAt == "" {
+			sweepLedger()
 			return fmt.Errorf("invalid review policy")
 		}
 		if !policy.Enabled {
@@ -447,6 +452,7 @@ func (checker *nativeChecker) checkReviewCloseout() {
 		}
 		roadmapPaths, err := pose.GlobIn(files, pose.InstancePath(checker.root, "roadmaps/*.md"))
 		if err != nil {
+			sweepLedger()
 			return fmt.Errorf("cannot enumerate roadmaps: %w", err)
 		}
 		for _, path := range roadmapPaths {
