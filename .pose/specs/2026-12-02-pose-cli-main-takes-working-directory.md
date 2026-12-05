@@ -42,6 +42,7 @@ O plano original desta draft era fazer o `Main` receber o diretório de trabalho
 ## 3. Technical Plan
 
 ### Artifacts
+- created: .pose/reports/2026-12-05-engine-test-slices-timing.md
 - modified: scripts/test-engine-go.sh
 - modified: .pose/indexes/validation-matrix.json
 
@@ -70,6 +71,7 @@ Rodar as 9 fatias juntas; conferir que cada pacote é coberto exatamente uma vez
 - R3 [satisfied] check:test-pose-0
 
 ### Execution log
+- 2026-12-05 (R3, rodada 4 F3): a mesma carga medida em dois arranjos, no commit 5b732fd3, em `.pose/reports/2026-12-05-engine-test-slices-timing.md`: 654,3 s em sequência e 192,2 s com as nove fatias da matriz ao mesmo tempo (3,4×).
 - 2026-12-05 (revisão em lote, rodada 4, run rrn-c5e2a5519e0b9859): F1 — flags de seleção herdadas por `GOFLAGS` (`-run`, `-skip`, `-list`, `-bench`) são removidas, e uma seleção que não roda nenhum teste falha; F2 — o runner declara e aplica seu contrato de plataforma (Linux e macOS), recusando as outras com a instrução de rodar `go test ./...`; F3 (medição do ganho com a mesma carga e os mesmos workers) será refeita antes da rodada 5.
 - 2026-12-04 (revisão em lote, rodada 3, run rrn-a29d47c2c147dcfd): B1 — `inherit_errexit` só é ligado onde o Bash o tem; cada substituição já confere o próprio status, então o Bash 3.2 do macOS faz as mesmas verificações.
 - 2026-12-04 (revisão em lote, run rrn-8f0d93162e8e2e1b): F1 — `inherit_errexit` e o status de cada substituição propagam falhas de inventário; F2 — cada exclusão é resolvida uma vez, falha na consulta para o run, e toda exclusão tem de ser aplicada; F3 — o modo de fatia é casado inteiro, com decimais limitados, e modos como `cli-0-of-2-of-4` ou `pose-1-of-9999` saem com 2; F4 — as fatias voltam ao prazo de 10 minutos de cada processo. F5 e F6 ficam como follow-ups.
