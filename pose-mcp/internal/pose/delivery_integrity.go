@@ -23,6 +23,11 @@ type ArtifactPolicy struct {
 	Exclusions    []string          `json:"exclusions,omitempty"`
 	NoneReasons   []string          `json:"none_reasons,omitempty"`
 	Severities    map[string]string `json:"severities,omitempty"`
+	// HistoryBaseline is the commit up to which history is not judged for
+	// attribution, and HistoryBaselineApproval the answered action request
+	// that let it move forward (ADR history-attribution-baseline).
+	HistoryBaseline         string `json:"history_baseline,omitempty"`
+	HistoryBaselineApproval string `json:"history_baseline_approval,omitempty"`
 }
 
 type ArtifactClaim struct {
@@ -55,6 +60,9 @@ type ChangeSet struct {
 	// DiffRendering names how DiffDigest's patch was rendered; a published
 	// digest is reused only under the same rendering.
 	DiffRendering string `json:"diff_rendering,omitempty"`
+	// PreBaselinePaths are observed paths that only commits at or before the
+	// history baseline changed: they are not judged for attribution.
+	PreBaselinePaths []string `json:"pre_baseline_paths,omitempty"`
 	// MaterialDigest digests the diffs of the commits that are not purely
 	// administrative records (material_binding.go); empty when not computed.
 	MaterialDigest string `json:"material_digest,omitempty"`
@@ -98,7 +106,10 @@ type DeliveryIntegrityGraph struct {
 	Deliveries        []DeliveryTarget           `json:"deliveries,omitempty"`
 	ValidationResults []DeliveryValidationResult `json:"validation_results,omitempty"`
 	RoadmapCriteria   []RoadmapCriterion         `json:"roadmap_criteria,omitempty"`
-	Paths             map[string][]string        `json:"paths,omitempty"`
+	// PreBaseline counts the undeclared changes the history baseline leaves
+	// unjudged; they are information, not findings.
+	PreBaseline int                 `json:"pre_baseline,omitempty"`
+	Paths       map[string][]string `json:"paths,omitempty"`
 	// Archivals lists the release archivals that resolved a claim (spec
 	// pose-release-archival-attested-by-the-ledger).
 	Archivals []ArchivedFragment `json:"archivals,omitempty"`
@@ -500,8 +511,16 @@ func BuildDeliveryIntegrityWithHistoryIn(files Files, specs []Spec, claims []Art
 			}
 		}
 		declared := claimBySpec[set.Spec]
+		preBaseline := map[string]bool{}
+		for _, p := range set.PreBaselinePaths {
+			preBaseline[p] = true
+		}
 		for _, path := range set.Paths {
 			if !claimMatchesObserved(declared, path) && !ledger.explainsCreation(set.Spec, declared, path) && governedPath(firstObservedPath(path), policy) {
+				if preBaseline[firstObservedPath(path)] {
+					graph.PreBaseline++
+					continue
+				}
 				graph.Findings = append(graph.Findings, NewDeliveryIntegrityFinding("undeclared", severity(policy, "undeclared"), set.Spec, firstObservedPath(path), set.ID, "Git observed a governed path not declared by the spec", "declare the exact action or narrow the attributed change set"))
 			}
 		}

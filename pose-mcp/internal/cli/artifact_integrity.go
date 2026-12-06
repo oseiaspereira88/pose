@@ -341,6 +341,7 @@ func resolveGitChangeSetPrefetched(files posemodel.Files, root, spec, base, head
 	}
 
 	var paths []posemodel.ObservedPath
+	var preBaseline []string
 	// observed keeps every commit's own path records, unmerged: folding a create
 	// and a later rename into one creation would hide that the file moved into an
 	// administrative class.
@@ -375,6 +376,7 @@ func resolveGitChangeSetPrefetched(files posemodel.Files, root, spec, base, head
 			}
 		}
 		paths = mergeObservedPaths(commitPathLists)
+		preBaseline = preBaselinePathsOf(files, root, gitOutput, commits, commitPathLists, paths)
 	} else {
 		nameStatus, err := gitOutput(8*1024*1024, "diff", "--name-status", "-z", "-M", "--no-ext-diff", resolvedBase, resolvedHead, "--")
 		if err != nil {
@@ -420,7 +422,7 @@ func resolveGitChangeSetPrefetched(files posemodel.Files, root, spec, base, head
 	}
 	materialInputs := posemodel.MaterialInputsOf(observed)
 	materialDigest := materialSetDigestAt(gitOutput, root, materialHead, materialInputs)
-	return posemodel.ChangeSet{ID: "cs-" + hex.EncodeToString(idSum[:6]), Spec: spec, Selector: selector, Base: base, Head: head, ResolvedBase: resolvedBase, ResolvedHead: resolvedHead, Commits: commits, Paths: paths, DiffDigest: "sha256:" + hex.EncodeToString(digest[:]), DiffRendering: diffRenderingOf(trailerCommits), MaterialDigest: materialDigest, MaterialInputs: &materialInputs}, nil
+	return posemodel.ChangeSet{ID: "cs-" + hex.EncodeToString(idSum[:6]), Spec: spec, Selector: selector, Base: base, Head: head, ResolvedBase: resolvedBase, ResolvedHead: resolvedHead, Commits: commits, Paths: paths, DiffDigest: "sha256:" + hex.EncodeToString(digest[:]), DiffRendering: diffRenderingOf(trailerCommits), PreBaselinePaths: preBaseline, MaterialDigest: materialDigest, MaterialInputs: &materialInputs}, nil
 }
 
 func allCommitsWithSpecTrailers(root string) (map[string][]string, error) {
@@ -1807,4 +1809,42 @@ func diffRenderingOf(trailerCommits []string) string {
 		return patchRenderingVersion
 	}
 	return ""
+}
+
+// preBaselinePathsOf returns the observed paths that only commits at or
+// before the artifact policy's history baseline changed; nil without a
+// baseline (ADR history-attribution-baseline, R1).
+func preBaselinePathsOf(files posemodel.Files, root string, gitOutput func(int, ...string) ([]byte, error), commits []string, perCommit [][]posemodel.ObservedPath, merged []posemodel.ObservedPath) []string {
+	policy, err := posemodel.LoadArtifactPolicyIn(posemodel.FilesOrNative(files), root)
+	if err != nil || policy.HistoryBaseline == "" {
+		return nil
+	}
+	after := map[string]bool{}
+	for i, sha := range commits {
+		if _, err := gitOutput(4096, "merge-base", "--is-ancestor", sha, policy.HistoryBaseline); err == nil {
+			continue
+		}
+		for _, p := range perCommit[i] {
+			for _, value := range []string{p.Path, p.OldPath, p.NewPath} {
+				if value != "" {
+					after[value] = true
+				}
+			}
+		}
+	}
+	out := []string{}
+	for _, p := range merged {
+		value := p.Path
+		if p.Action == "renamed" {
+			value = p.NewPath
+		}
+		if value != "" && !after[value] {
+			out = append(out, value)
+		}
+	}
+	sort.Strings(out)
+	if len(out) == 0 {
+		return nil
+	}
+	return out
 }

@@ -393,6 +393,9 @@ func (checker *nativeChecker) checkArtifactContracts() {
 	if !policy.Enabled {
 		return
 	}
+	for _, problem := range historyBaselineProblems(checker.fsys(), checker.root, policy) {
+		checker.failOrWarn("artifact contract: history baseline: " + problem)
+	}
 	store := pose.Store{Root: checker.root, FS: checker.fsys()}
 	paths := findSpecFilesIn(checker.fsys(), checker.root)
 	for _, path := range paths {
@@ -1689,4 +1692,61 @@ func sameDestination(a, b string) bool {
 		return abs
 	}
 	return resolve(a) == resolve(b)
+}
+
+// historyBaselineProblems checks the artifact policy's history baseline: it
+// is an ancestor of HEAD, and every time the policy's history moved it
+// forward, that version names an answered action request (ADR
+// history-attribution-baseline, R3). Moving it back is always allowed.
+func historyBaselineProblems(files pose.Files, root string, policy pose.ArtifactPolicy) []string {
+	var problems []string
+	ancestor := func(a, b string) bool {
+		_, err := gitOutputBoundedIn(files, root, 4096, "merge-base", "--is-ancestor", a, b)
+		return err == nil
+	}
+	if policy.HistoryBaseline != "" && !ancestor(policy.HistoryBaseline, "HEAD") {
+		problems = append(problems, policy.HistoryBaseline+" is not an ancestor of HEAD")
+	}
+	rel := pose.InstanceRel(root, "policy/artifacts.json")
+	raw, err := gitOutputBoundedIn(files, root, 4<<20, "log", "--reverse", "--format=%H", "--", rel)
+	if err != nil {
+		return append(problems, "the history of the artifact policy cannot be read")
+	}
+	type version struct{ baseline, approval, where string }
+	versions := []version{}
+	for _, sha := range strings.Fields(string(raw)) {
+		body, err := gitOutputBoundedIn(files, root, 1<<20, "show", sha+":"+rel)
+		if err != nil {
+			continue
+		}
+		var doc pose.ArtifactPolicy
+		if json.Unmarshal(body, &doc) == nil {
+			versions = append(versions, version{doc.HistoryBaseline, doc.HistoryBaselineApproval, sha[:12]})
+		}
+	}
+	versions = append(versions, version{policy.HistoryBaseline, policy.HistoryBaselineApproval, "the working tree"})
+	store := pose.Store{Root: root, FS: files}
+	for i := 1; i < len(versions); i++ {
+		prev, cur := versions[i-1], versions[i]
+		if prev.baseline == "" || cur.baseline == prev.baseline || cur.baseline == "" || !ancestor(prev.baseline, cur.baseline) {
+			continue
+		}
+		// Moved forward: the version must name an answered action request.
+		if cur.approval == "" {
+			problems = append(problems, fmt.Sprintf("moved forward from %s to %s at %s without an answered action request", short(prev.baseline), short(cur.baseline), cur.where))
+			continue
+		}
+		view, err := store.LoadActionRequest(cur.approval)
+		if err != nil || view.Answer == "" {
+			problems = append(problems, fmt.Sprintf("moved forward at %s naming action request %s, which is not answered", cur.where, cur.approval))
+		}
+	}
+	return problems
+}
+
+func short(sha string) string {
+	if len(sha) > 12 {
+		return sha[:12]
+	}
+	return sha
 }

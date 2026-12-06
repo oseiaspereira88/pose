@@ -419,6 +419,12 @@ func cmdInstallIn(files posemodel.Files, args []string, stdout, stderr io.Writer
 	// and already knows whether it predates this run and that nothing is rolled
 	// back. Returning here said none of that (spec
 	// pose-update-reports-what-it-delivered).
+	// A repository with history gets its history baseline at adoption: the
+	// commits made before POSE are not judged for attribution (ADR
+	// history-attribution-baseline, R2).
+	if baseline, recorded := recordHistoryBaseline(files, target); recorded {
+		log("history baseline recorded at "+baseline+": earlier commits are not judged for attribution", "linha de base de histórico registrada em "+baseline+": commits anteriores não são julgados na atribuição")
+	}
 	indexFailed := cmdIndexIn(files, target, nil, io.Discard, stderr) != 0
 	if indexFailed {
 		log("index failed on instance state (above); machinery delivery is complete", "índice falhou no estado da instância (acima); a entrega da maquinaria está completa")
@@ -699,4 +705,35 @@ func inTarget(dir string, fn func() int) int {
 	}
 	defer func() { _ = os.Chdir(old) }()
 	return fn()
+}
+
+// recordHistoryBaseline writes HEAD as the artifact policy's history baseline
+// when the repository has a commit and the policy names none.
+func recordHistoryBaseline(files posemodel.Files, root string) (string, bool) {
+	path := posemodel.InstancePath(root, "policy/artifacts.json")
+	raw, err := files.ReadFile(path)
+	if err != nil {
+		return "", false
+	}
+	var doc map[string]any
+	if json.Unmarshal(raw, &doc) != nil || doc == nil {
+		return "", false
+	}
+	if value, _ := doc["history_baseline"].(string); value != "" {
+		return "", false
+	}
+	head, err := gitOutputBoundedIn(files, root, 4096, "rev-parse", "--verify", "-q", "HEAD^{commit}")
+	if err != nil {
+		return "", false
+	}
+	baseline := strings.TrimSpace(string(head))
+	if baseline == "" {
+		return "", false
+	}
+	doc["history_baseline"] = baseline
+	out, err := json.MarshalIndent(doc, "", "  ")
+	if err != nil || writeAtomicIn(files, path, append(out, '\n'), 0o644) != nil {
+		return "", false
+	}
+	return baseline, true
 }
