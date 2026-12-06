@@ -80,3 +80,22 @@ func TestPartialCloneStateIgnoresEnvironmentConfig(t *testing.T) {
 		t.Fatalf("an injected configuration was read: partial=%v err=%v", partial, err)
 	}
 }
+
+// Batch review round 9, git-config-view-mismatch: with a Git that would
+// fetch, configuration injected through the environment is refused, since the
+// object readers would see it and the repository's files do not.
+func TestNoLazyFetchGuardRefusesInjectedConfiguration(t *testing.T) {
+	saved := gitHonorsNoLazyFetch
+	gitHonorsNoLazyFetch = func() bool { return false }
+	defer func() { gitHonorsNoLazyFetch = saved }()
+	dir := t.TempDir()
+	if out, err := exec.Command("git", "-C", dir, "init", "-q").CombinedOutput(); err != nil {
+		t.Fatalf("%v %s", err, out)
+	}
+	t.Setenv("GIT_CONFIG_COUNT", "1")
+	t.Setenv("GIT_CONFIG_KEY_0", "remote.origin.promisor")
+	t.Setenv("GIT_CONFIG_VALUE_0", "true")
+	if err := RequireNoLazyFetchContext(context.Background(), dir); err == nil || !strings.Contains(err.Error(), "GIT_CONFIG_COUNT") {
+		t.Fatalf("injected configuration was not refused: %v", err)
+	}
+}

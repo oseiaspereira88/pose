@@ -848,6 +848,18 @@ func RequireNoLazyFetchContext(ctx context.Context, root string) error {
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
 	const update = "; update Git to 2.44.1, 2.45.1 or 2.46, or use a full clone"
+	// Configuration injected through the environment reaches the object
+	// readers but not a repository's own files: with a Git that would fetch,
+	// the state those readers see cannot be established, so it is refused
+	// (batch review round 9, git-config-view-mismatch).
+	for _, kv := range os.Environ() {
+		name, _, _ := strings.Cut(kv, "=")
+		// Values injected directly; GIT_CONFIG_GLOBAL and _SYSTEM only
+		// choose files, which the guard and the readers both read.
+		if name == "GIT_CONFIG_PARAMETERS" || name == "GIT_CONFIG_COUNT" || name == "GIT_CONFIG" {
+			return fmt.Errorf("pose: %s sets Git configuration from the environment, and this Git would fetch missing objects%s, or unset it", name, update)
+		}
+	}
 	output := func(args ...string) ([]byte, error) {
 		cmd := gitCommandContext(ctx, args...)
 		var buf bytes.Buffer
@@ -1017,7 +1029,11 @@ var gitNoLazyFetch struct {
 // no-fetch-version-floor).
 func GitHonorsNoLazyFetch() bool {
 	gitNoLazyFetch.once.Do(func() {
-		out, err := gitCommand("version").Output()
+		// Bounded in time like every other probe (batch review round 9,
+		// guard-probes-outside-setup-limits).
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		out, err := gitCommandContext(ctx, "version").Output()
 		if err != nil {
 			return
 		}
@@ -1057,7 +1073,7 @@ func withoutGitConfigOverrides(env []string) []string {
 	out := make([]string, 0, len(env))
 	for _, kv := range env {
 		name, _, _ := strings.Cut(kv, "=")
-		if name == "GIT_CONFIG" || name == "GIT_CONFIG_PARAMETERS" || name == "GIT_CONFIG_COUNT" || strings.HasPrefix(name, "GIT_CONFIG_KEY_") || strings.HasPrefix(name, "GIT_CONFIG_VALUE_") || name == "GIT_CONFIG_GLOBAL" || name == "GIT_CONFIG_SYSTEM" || name == "GIT_CONFIG_NOSYSTEM" || name == "GIT_DIR" || name == "GIT_COMMON_DIR" {
+		if name == "GIT_CONFIG" || name == "GIT_CONFIG_PARAMETERS" || name == "GIT_CONFIG_COUNT" || strings.HasPrefix(name, "GIT_CONFIG_KEY_") || strings.HasPrefix(name, "GIT_CONFIG_VALUE_") || name == "GIT_DIR" || name == "GIT_COMMON_DIR" {
 			continue
 		}
 		out = append(out, kv)

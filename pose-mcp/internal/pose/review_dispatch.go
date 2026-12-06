@@ -1589,12 +1589,6 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 	if err := verifyDispatchWorktreeFor(worktree, plan.SealedCommit, submodules); err != nil {
 		return finish(ReviewRunFailed, err.Error())
 	}
-	// The no-fetch prerequisite is established again before the origin is
-	// re-read after the agent: its configuration may have changed while the
-	// agent ran (batch review round 8, N9).
-	if err := RequireNoLazyFetchContext(parent, s.Root); err != nil {
-		return finish(ReviewRunFailed, err.Error())
-	}
 	if err := s.checkDispatchOrigin(plan); err != nil {
 		return finish(ReviewRunFailed, "origin or policy changed: "+err.Error())
 	}
@@ -1676,6 +1670,12 @@ func verifyDispatchWorktreeFor(root, commit string, submodules map[string]bool) 
 }
 
 func (s Store) checkDispatchOrigin(plan DispatchPlan) error {
+	// Every origin verification reads objects: the no-fetch prerequisite is
+	// part of each, not only of the one after the agent (batch review round
+	// 9, origin-rechecks-without-guard).
+	if err := RequireNoLazyFetch(s.Root); err != nil {
+		return err
+	}
 	origin, err := dispatchWorktreeIdentity(s.Root)
 	if err != nil {
 		return err
