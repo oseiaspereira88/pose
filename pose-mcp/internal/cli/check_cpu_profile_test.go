@@ -83,3 +83,12 @@ func TestCheckCPUProfileIsPublishedWhole(t *testing.T) {
 		t.Fatalf("a staged file stayed beside the profile: %v", entries)
 	}
 }
+
+// Batch review round 8, N10: destinations that differ only in case are one
+// file on a case-insensitive volume, and are refused as one.
+func TestProfileAndJSONDifferingInCaseAreOneDestination(t *testing.T) {
+	dir := t.TempDir()
+	if !sameDestination(filepath.Join(dir, "Out.json"), filepath.Join(dir, "out.JSON")) {
+		t.Fatal("two spellings of one name were judged distinct")
+	}
+}

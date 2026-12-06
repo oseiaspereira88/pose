@@ -1725,7 +1725,9 @@ func sameDestination(a, b string) bool {
 		}
 		return abs
 	}
-	return resolve(a) == resolve(b)
+	// Compared without case: on a case-insensitive volume two spellings are
+	// one file, so they are refused as one (batch review round 8, N10).
+	return strings.EqualFold(resolve(a), resolve(b))
 }
 
 // historyBaselineProblems checks the artifact policy's history baseline: it
