@@ -44,6 +44,12 @@ Toda spec `done` exige disposição explícita em cada follow-up (o gate de
 `[open]` é uma disposição legítima: significa "triado e mantido em aberto", não
 "esquecido". `pose followups --open` agrega esses para o próximo planejamento.
 
+Os achados não bloqueantes de uma revisão só chegam a esta lista depois do
+julgamento do implementador: a severidade e a ausência de requisito citado
+decidem o que bloqueia, não o que vale corrigir. Corrija agora cada um que
+claramente vale a pena (correto, pequeno, dentro do escopo) e registre como
+`[open]` só o resto, com o motivo da espera.
+
 Todo follow-up é um bullet num formato só — o único que o POSE lê:
 
 ```markdown

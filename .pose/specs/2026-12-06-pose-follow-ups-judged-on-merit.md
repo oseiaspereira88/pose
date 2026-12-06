@@ -1,0 +1,90 @@
+---
+slug: pose-follow-ups-judged-on-merit
+status: in-progress
+created_at: 2026-12-06
+completed_at:
+supersedes:
+depends_on:
+remediates:
+priority: 2
+components: pose-mcp
+task_type: feature
+surface: minimal
+delivers: capability:follow-ups-judged-on-merit
+---
+
+# Spec: Follow-ups são julgados pelo mérito, não descartados pela severidade
+
+## 1. Intent
+
+### Goal
+
+Quem lê a conclusão de uma revisão, seja qual for o agente ou a sessão, é orientado pelo próprio POSE a julgar cada achado não bloqueante pelo mérito e a corrigir agora os que claramente valem a pena, mesmo baixos ou sem requisito citado; só o resto vira follow-up, com o motivo da espera.
+
+### Business value
+
+A regra de convergência das revisões em lote decide o que bloqueia, mas passou a ser lida como o que se implementa: achados corretos, pequenos e dentro do escopo iam para o backlog só por serem baixos ou por não citarem requisito (decisão do mantenedor, 2026-12-06).
+
+### Constraints
+
+A conclusão registrada não muda: a orientação acompanha a saída do comando, ao lado dos campos do registro, que mantêm nome e sentido. Nada passa a bloquear por causa dela.
+
+### Non-goals
+
+O que não está nos requisitos abaixo.
+
+## 2. Requirements
+
+- R1: `pose review conclude` e a conclusão automática de `pose delegate review` listam os follow-ups do rascunho do revisor (achados `follow-up` fora de um limite aceito declarado) e, quando há algum, dizem para julgar cada um pelo mérito e corrigir agora os que claramente valem a pena; em JSON, como `follow_ups` e `follow_up_guidance`, ao lado dos campos do registro.
+- R2: O workflow de revisão e as skills `pose-spec-closeout` e `pose-delegate`, distribuídos em inglês e pt-BR, dizem o mesmo: a revisão decide o que bloqueia, o implementador decide o que corrige agora.
+- R3: Os follow-ups da rodada 6 da revisão em lote do pose-dist são revistos sob essa regra: os que valem a pena são corrigidos, e cada um que fica diz por que espera.
+
+## 3. Technical Plan
+
+### Artifacts
+- created: .pose/specs/2026-12-06-pose-follow-ups-judged-on-merit.md
+- modified: pose-mcp/internal/cli/review_conclude.go
+- created: pose-mcp/internal/cli/review_follow_ups_test.go
+- modified: .pose/workflows/review.md
+- modified: locales/pt-BR/.pose/workflows/review.md
+- modified: pose-mcp/internal/scaffold/dist/.pose/workflows/review.md
+- modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/.pose/workflows/review.md
+- modified: .agents/skills/pose-spec-closeout/SKILL.md
+- modified: locales/pt-BR/.agents/skills/pose-spec-closeout/SKILL.md
+- modified: pose-mcp/internal/scaffold/dist/.agents/skills/pose-spec-closeout/SKILL.md
+- modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/.agents/skills/pose-spec-closeout/SKILL.md
+- modified: .agents/skills/pose-delegate/SKILL.md
+- modified: locales/pt-BR/.agents/skills/pose-delegate/SKILL.md
+- modified: pose-mcp/internal/scaffold/dist/.agents/skills/pose-delegate/SKILL.md
+- modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/.agents/skills/pose-delegate/SKILL.md
+
+### Delivery targets
+- capability:follow-ups-judged-on-merit module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/review_conclude.go
+
+## 4. Tasks
+
+- [x] Orientação na conclusão (R1)
+- [x] Workflow e skills, inglês e pt-BR (R2)
+- [ ] Revisão dos follow-ups da rodada 6 (R3)
+
+## 5. Decisions
+- D1: A orientação fica na saída do comando, não no registro assinado da conclusão: muda o que o leitor faz, não o que foi decidido, e não exige nova versão do registro.
+- D2: Achados dentro de um limite aceito declarado ficam fora da lista: a política já os aceita.
+
+## 6. Validation
+
+### Strategy
+Teste da conclusão em texto e JSON com um follow-up, um bloqueio e um achado dentro de limite; teste de cobertura de locale do scaffold para os documentos.
+
+### Requirement trace
+- R1 [satisfied] test:TestConclusionListsFollowUpsWithTheMeritGuidance
+- R2 [satisfied] test:TestLocaleCoverage
+- R3 [pending]
+
+## 7. Final Report
+
+### Delivered scope
+R1 e R2; R3 em andamento.
+
+### Execution log
+- 2026-12-06: R1 e R2 implementados.

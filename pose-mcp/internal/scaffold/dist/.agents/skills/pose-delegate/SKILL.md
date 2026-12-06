@@ -40,6 +40,9 @@ policy, containment and signing configuration.
    a complete verified conclusion automatically. Otherwise inspect the refusal
    and missing prerequisites. Never write the reviewer's attestation yourself
    or represent a local executor signature as a vendor receipt or a person.
+   An approval with follow-ups does not settle them: judge each on its merit
+   and fix now those clearly worth it, whatever their severity; the
+   conclusion lists them as `follow_ups`.
 6. Answer a rejection with a change and current validation, then seal a new
    bundle for the next round. Do not seek an approval by rerunning an unchanged
    rejected subject with another reviewer. Keep the rejecting record.

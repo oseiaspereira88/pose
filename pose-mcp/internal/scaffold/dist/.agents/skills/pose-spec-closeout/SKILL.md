@@ -37,6 +37,12 @@ never closed out. Set `completed_at` only when transitioning to `done`.
 
 `[open]` is a deliberate live disposition, not an untriaged item.
 
+A review's non-blocking findings reach this list only after the implementer
+has judged them: severity and the absence of a cited requirement decide what
+blocks, not what is worth fixing. Fix now each one that is clearly worth it
+(correct, small, within the scope) and record as `[open]` only the rest, with
+why it waits.
+
 Every follow-up is one bullet in one format — the only one POSE reads:
 
 ```markdown

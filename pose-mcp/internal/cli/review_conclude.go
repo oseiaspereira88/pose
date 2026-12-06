@@ -56,16 +56,99 @@ func cmdReviewConclude(root string, args []string, stdout, stderr io.Writer) int
 		render(stdout, stderr).Failure("pose review conclude: " + strings.TrimPrefix(err.Error(), "pose: "))
 		return 1
 	}
-	return printReviewConclusion(stdout, stderr, jsonOut, conclusion, apply)
+	return printReviewConclusion(stdout, stderr, jsonOut, conclusion, apply, reviewRunFollowUps(store, conclusion.BundleID, conclusion.RunID))
 }
 
-func printReviewConclusion(stdout, stderr io.Writer, jsonOut bool, c posemodel.ReviewConclusion, apply bool) int {
+// reviewFollowUpGuidance is what the engine tells whoever reads a conclusion
+// with follow-ups, whatever agent or session reads it: blocking is the
+// review's call, fixing now is the implementer's (spec
+// pose-follow-ups-judged-on-merit R1).
+func reviewFollowUpGuidance() string {
+	return tr("these follow-ups do not block; judge each on its merit and fix now those clearly worth it (correct, small, within the scope), whatever their severity or whether they cite a requirement; record only the rest under ### Follow-ups, with why each waits",
+		"estes follow-ups não bloqueiam; julgue cada um pelo mérito e corrija agora os que claramente valem a pena (corretos, pequenos, dentro do escopo), seja qual for a severidade ou se citam requisito; registre só o resto em ### Follow-ups, com o motivo da espera")
+}
+
+// reviewFollowUp is one non-blocking finding a concluded run reported.
+type reviewFollowUp struct {
+	ID       string `json:"id"`
+	Severity string `json:"severity"`
+	File     string `json:"file,omitempty"`
+	Line     int    `json:"line,omitempty"`
+	Summary  string `json:"summary"`
+}
+
+// reviewRunFollowUps reads the follow-ups of a run's draft: findings disposed
+// follow-up outside a declared accepted limit, which the policy already
+// accepts. Nil when the run or its draft cannot be read.
+func reviewRunFollowUps(store posemodel.Store, bundleID, runID string) []reviewFollowUp {
+	if bundleID == "" || runID == "" {
+		return nil
+	}
+	runs, _, err := store.ReadReviewRuns(bundleID)
+	if err != nil {
+		return nil
+	}
+	for _, run := range runs {
+		if run.RunID == runID {
+			return draftFollowUps(run.Output)
+		}
+	}
+	return nil
+}
+
+func draftFollowUps(output string) []reviewFollowUp {
+	draft, err := posemodel.ParseReviewDraft(output)
+	if err != nil || draft == nil {
+		return nil
+	}
+	var out []reviewFollowUp
+	for _, f := range draft.Findings {
+		if f.Disposition != "follow-up" || f.Limit != "" {
+			continue
+		}
+		out = append(out, reviewFollowUp{ID: f.ID, Severity: f.Severity, File: f.File, Line: f.Line, Summary: f.Summary})
+	}
+	return out
+}
+
+// printFollowUps writes each follow-up and the guidance, in text.
+func printFollowUps(out interface {
+	Field(string, string)
+	Hint(string)
+}, prefix string, followUps []reviewFollowUp) {
+	for _, f := range followUps {
+		where := f.File
+		if where != "" && f.Line > 0 {
+			where += fmt.Sprintf(":%d", f.Line)
+		}
+		value := f.ID + " " + f.Severity
+		if where != "" {
+			value += " " + where
+		}
+		out.Field(prefix+".follow_up", value+" — "+f.Summary)
+	}
+	if len(followUps) > 0 {
+		out.Hint(reviewFollowUpGuidance())
+	}
+}
+
+func printReviewConclusion(stdout, stderr io.Writer, jsonOut bool, c posemodel.ReviewConclusion, apply bool, followUps []reviewFollowUp) int {
 	code := 0
 	if c.State != posemodel.ReviewConclusionRecorded {
 		code = 1
 	}
 	if jsonOut {
-		writeJSON(stdout, c)
+		// The follow-ups and the guidance are added beside the record's own
+		// fields, which keep their names and meaning.
+		doc := struct {
+			posemodel.ReviewConclusion
+			FollowUps        []reviewFollowUp `json:"follow_ups,omitempty"`
+			FollowUpGuidance string           `json:"follow_up_guidance,omitempty"`
+		}{ReviewConclusion: c, FollowUps: followUps}
+		if len(followUps) > 0 {
+			doc.FollowUpGuidance = reviewFollowUpGuidance()
+		}
+		writeJSON(stdout, doc)
 		return code
 	}
 	out := render(stdout, stderr)
@@ -87,6 +170,7 @@ func printReviewConclusion(stdout, stderr io.Writer, jsonOut bool, c posemodel.R
 		out.Field("review_conclusion.replayed", "true (recorded before; nothing new)")
 	}
 	out.Field("review_conclusion.apply", fmt.Sprint(apply))
+	printFollowUps(out, "review_conclusion", followUps)
 	return code
 }
 
@@ -116,7 +200,9 @@ func delegateAutoConclude(store posemodel.Store, run posemodel.ReviewRun, err er
 	if len(conclusion.Reasons) > 0 {
 		line += ": " + strings.Join(conclusion.Reasons, "; ")
 	}
-	render(stdout, stderr).Hint(line)
+	out := render(stdout, stderr)
+	out.Hint(line)
+	printFollowUps(out, "delegate", draftFollowUps(run.Output))
 }
 
 // delegateConcludeNextStep is the command that records the conclusion of a

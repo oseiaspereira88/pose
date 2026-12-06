@@ -25,7 +25,7 @@ Validar se a mudança está correta, segura para produção e alinhada ao escopo
 10. Executar as assessments selecionadas pelo plano, inclusive tech-debt e integração quando aplicáveis.
 11. Exigir evidência do `check` `pose validate` conforme matriz `.pose/indexes/validation-matrix.json` e cobertura proporcional ao risco.
 12. Identificar regressões potenciais e impactos de rollout/rollback.
-13. Classificar achados por severidade e sugerir ações objetivas.
+13. Classificar achados por severidade e sugerir ações objetivas. Se um achado bloqueia é decisão da revisão; se é corrigido agora é do implementador: um achado não bloqueante não é adiado por ser baixo ou por não citar requisito. O implementador julga cada um pelo mérito, corrige agora os que claramente valem a pena (corretos, pequenos, dentro do escopo) e registra só o resto como follow-up, dizendo por que cada um espera.
 14. **Produzir handoff** em `.pose/knowledge/` quando achados resultarem em risco aceito, monitoramento pós-merge ou ação postergada (`pose new-knowledge handoff <slug>`); link no parecer.
 15. Selar o sujeito validado com `pose review bundle <escopo> --seal`; parar se algum input não estiver classificado ou tiver mudado desde a preparação.
 16. Emitir decisão final: aprovado, aprovado com ressalvas, mudanças solicitadas ou reprovado.

@@ -39,7 +39,10 @@ policy, contenção e configuração de assinaturas.
    delegação adotada e issuer configurado, o motor registra automaticamente uma
    conclusão completa e verificada. Caso contrário, inspecione a recusa e os
    pré-requisitos. Não escreva a atestação do revisor nem trate assinatura do
-   executor local como recibo do vendor ou identidade humana.
+   executor local como recibo do vendor ou identidade humana. Uma aprovação
+   com follow-ups não os encerra: julgue cada um pelo mérito e corrija agora os
+   que claramente valem a pena, seja qual for a severidade; a conclusão os
+   lista em `follow_ups`.
 6. Responda à rejeição com mudança e validação atual; sele outro bundle para a
    próxima rodada. Não procure aprovação repetindo o sujeito rejeitado sem
    mudanças com outro revisor. Preserve a rejeição.
