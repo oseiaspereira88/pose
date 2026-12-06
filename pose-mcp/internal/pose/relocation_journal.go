@@ -247,54 +247,59 @@ var relocationWriteMu sync.Mutex
 // directory is held and never taken over.
 func lockRelocationJournal(root string) (func(), error) {
 	relocationWriteMu.Lock()
-	cache, err := EnsureInstanceCache(root)
+	release, err := lockInstanceFile(root, "relocation-journal.lock")
 	if err != nil {
 		relocationWriteMu.Unlock()
 		return nil, err
 	}
-	path := filepath.Join(cache, "relocation-journal.lock")
+	return func() { release(); relocationWriteMu.Unlock() }, nil
+}
+
+// lockInstanceFile holds an operating-system lock on a file of the instance
+// cache, which the kernel releases when its holder exits, so no age decides
+// that a writer is gone; where the platform has no file lock, a lock
+// directory is held and never taken over.
+func lockInstanceFile(root, name string) (func(), error) {
+	cache, err := EnsureInstanceCache(root)
+	if err != nil {
+		return nil, err
+	}
+	path := filepath.Join(cache, name)
 	deadline := time.Now().Add(30 * time.Second)
 	file, err := os.OpenFile(path, os.O_RDWR|os.O_CREATE, 0o600)
 	if err != nil {
-		relocationWriteMu.Unlock()
 		return nil, err
 	}
 	if info, err := os.Lstat(path); err != nil || !info.Mode().IsRegular() {
 		file.Close()
-		relocationWriteMu.Unlock()
-		return nil, fmt.Errorf("pose: the relocation journal lock is not a regular file")
+		return nil, fmt.Errorf("pose: the lock %s is not a regular file", name)
 	}
 	for {
 		release, err := lockSpecTransferFile(file)
 		if err == nil {
-			return func() { release(); file.Close(); relocationWriteMu.Unlock() }, nil
+			return func() { release(); file.Close() }, nil
 		}
 		if errors.Is(err, errFileLockUnsupported) {
 			file.Close()
-			return lockRelocationJournalDir(cache, deadline)
+			return lockInstanceDir(path+".d", deadline)
 		}
 		if time.Now().After(deadline) {
 			file.Close()
-			relocationWriteMu.Unlock()
-			return nil, errors.New("pose: the relocation journal is held by another writer")
+			return nil, fmt.Errorf("pose: %s is held by another writer", name)
 		}
 		time.Sleep(20 * time.Millisecond)
 	}
 }
 
-// lockRelocationJournalDir is the lock where files cannot be locked: a
-// directory, released by its holder; one left by a dead writer is removed by
-// hand, as the error says.
-func lockRelocationJournalDir(cache string, deadline time.Time) (func(), error) {
-	lock := filepath.Join(cache, "relocation-journal.lock.d")
+// lockInstanceDir is the lock where files cannot be locked.
+func lockInstanceDir(lock string, deadline time.Time) (func(), error) {
 	for {
 		err := os.Mkdir(lock, 0o700)
 		if err == nil {
-			return func() { os.Remove(lock); relocationWriteMu.Unlock() }, nil
+			return func() { os.Remove(lock) }, nil
 		}
 		if !os.IsExist(err) || time.Now().After(deadline) {
-			relocationWriteMu.Unlock()
-			return nil, fmt.Errorf("pose: the relocation journal is held by another writer; if none runs, remove %s", lock)
+			return nil, fmt.Errorf("pose: the lock is held by another writer; if none runs, remove %s", lock)
 		}
 		time.Sleep(20 * time.Millisecond)
 	}

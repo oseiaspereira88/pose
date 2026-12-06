@@ -1240,7 +1240,16 @@ func runDoctorDiagnostics(locale cliLocale) (root string, findings []doctorFindi
 		var raw []byte
 		var err error
 		for _, candidate := range policy.paths() {
-			if raw, err = os.ReadFile(filepath.Join(posemodel.InstancePath(root, "policy"), candidate)); err == nil {
+			// Only a bounded regular file is read: a FIFO or an oversized
+			// file never stalls doctor (batch review round 6,
+			// settings-doctor-bypasses-bounded-reader).
+			path := filepath.Join(posemodel.InstancePath(root, "policy"), candidate)
+			info, statErr := os.Lstat(path)
+			if statErr != nil {
+				err = statErr
+				continue
+			}
+			if raw, err = posemodel.ReadRegularFileBounded(path, info, 4<<20); err == nil {
 				break
 			}
 		}

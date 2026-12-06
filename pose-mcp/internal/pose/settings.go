@@ -343,6 +343,18 @@ func (settings ProjectSettings) WithValue(key string, raw json.RawMessage) Proje
 // first, so concurrent changes of different keys both stand (batch review
 // settings-lost-update).
 func UpdateProjectSettings(root string, change func(ProjectSettings) ProjectSettings) error {
+	// The policy directory's existing ancestors are checked before anything
+	// is created (batch review round 6, settings-mkdir-before-confinement).
+	if err := ancestorsInsideProject(root, InstanceRel(root, "policy")); err != nil {
+		return fmt.Errorf("pose: the settings directory is not inside the project: %w", err)
+	}
+	// One writer at a time: the read, the change and the publication happen
+	// under the settings lock (settings-update-has-no-writer-lock).
+	release, err := lockInstanceFile(root, "settings.lock")
+	if err != nil {
+		return err
+	}
+	defer release()
 	for attempt := 0; attempt < 8; attempt++ {
 		raw, exists, err := readSettingsRaw(nil, root)
 		if err != nil {
@@ -361,6 +373,10 @@ func UpdateProjectSettings(root string, change func(ProjectSettings) ProjectSett
 		data, err := json.MarshalIndent(next, "", "  ")
 		if err != nil {
 			return err
+		}
+		// What is published can be read back (settings-publisher-can-exceed-reader-limit).
+		if len(data)+1 > settingsMaxBytes {
+			return fmt.Errorf("pose: %s would exceed %d bytes", SettingsPolicyFile, settingsMaxBytes)
 		}
 		if err := os.MkdirAll(InstancePath(root, "policy"), 0o755); err != nil {
 			return err
@@ -397,10 +413,14 @@ func duplicateJSONKey(raw []byte) string {
 						return ""
 					}
 					key, _ := keyTok.(string)
-					if seen[key] {
+					// Go's decoder matches field names without case, so
+					// keys that differ only in case collide (round 6,
+					// settings-case-aliased-json-fields-overwrite).
+					folded := strings.ToLower(key)
+					if seen[folded] {
 						return key
 					}
-					seen[key] = true
+					seen[folded] = true
 					if dup := walk(); dup != "" {
 						return dup
 					}
@@ -614,4 +634,28 @@ func MachineJobsIn(files Files, root string) MachineJobsChoice {
 		return MachineJobsChoice{Mode: "fixed", N: parsed, Source: source}
 	}
 	return MachineJobsChoice{Mode: text, Source: source}
+}
+
+// ancestorsInsideProject refuses rel when one of its existing components,
+// from the project root down, is a link or not a directory: nothing is
+// created through it.
+func ancestorsInsideProject(root, rel string) error {
+	current := root
+	for _, part := range strings.Split(filepath.ToSlash(rel), "/") {
+		if part == "" || part == "." {
+			continue
+		}
+		current = filepath.Join(current, part)
+		info, err := os.Lstat(current)
+		if errors.Is(err, fs.ErrNotExist) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		if info.Mode()&os.ModeSymlink != 0 || !info.IsDir() {
+			return fmt.Errorf("%s is not a directory of the project", current)
+		}
+	}
+	return nil
 }

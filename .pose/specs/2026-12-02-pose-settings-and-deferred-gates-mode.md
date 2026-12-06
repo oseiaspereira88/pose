@@ -59,6 +59,8 @@ tool for settings.
 ## 3. Technical Plan
 
 ### Artifacts
+- modified: pose-mcp/internal/pose/relocation_journal.go
+- modified: pose-mcp/internal/cli/doctor.go
 - created: pose-mcp/internal/pose/settings_fifo_unix_test.go
 - created: pose-mcp/internal/pose/settings.go
 - created: pose-mcp/internal/pose/settings_test.go
@@ -112,6 +114,7 @@ Unit tests of the registry and the file; CLI tests of list/get/set/unset, previe
 - R5 [satisfied] test:TestCheckReportsSettingsAndTheDeferredBatch
 
 ### Execution log
+- 2026-12-06 (revisão em lote, rodada 6, run rrn-dfb7bd9f643936dc, sob a regra de convergência): settings-update-has-no-writer-lock — a atualização roda sob um lock de arquivo do sistema operacional, no cache; settings-publisher-can-exceed-reader-limit — o documento é medido antes de ser publicado; settings-mkdir-before-confinement — os ancestrais existentes do diretório da política são conferidos antes de criar algo; settings-doctor-bypasses-bounded-reader — o `doctor` lê os arquivos de política só como regulares e limitados; settings-case-aliased-json-fields-overwrite — chaves que só diferem na caixa colidem (testes). Os não bloqueantes ficam como follow-ups.
 - 2026-12-04 (revisão em lote, run rrn-400d938cb2d604ef): set e unset publicam só sobre os bytes lidos e leem de novo num conflito (`UpdateProjectSettings`); um inteiro guardado como string é recusado; uma chave repetida é recusada; o diretório da política tem de estar dentro do projeto, e só um arquivo regular de até 1 MiB é lido; a referência descreve o teto como limiar de aviso. A leitura mista de arquivos em `checkSettings` fica como follow-up.
 - 2026-12-02: spec written; implemented under D3. The whole `pose-mcp` suite passed but for the strict-JSON guard, which required `DecodeStrictJSON`; fixed and its test passes. The command prints through `cliout` (the print guard) and is listed in help and the manuals. `gates.mode` set to `deferred` in this repository with the built engine. Review and closeout wait for the batch.
 

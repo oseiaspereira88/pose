@@ -255,3 +255,30 @@ func TestSettingsFileIsReadStrictlyAndUpdatedWithoutLosingChanges(t *testing.T) 
 		t.Fatalf("a concurrent change was lost: %+v %v", settings.Values, err)
 	}
 }
+
+// Batch review round 6: keys that differ only in case collide, as Go's
+// decoder matches them; an update whose result could not be read back is
+// refused; a policy directory reached through a link is never created.
+func TestSettingsRefuseCaseAliasesAndUnreadableResults(t *testing.T) {
+	root := t.TempDir()
+	path := SettingsPath(root)
+	os.MkdirAll(filepath.Dir(path), 0o755)
+	os.WriteFile(path, []byte(`{"schema_version":1,"values":{"gates.mode":"full"},"Values":{"gates.mode":"bogus"}}`), 0o644)
+	if _, err := LoadProjectSettings(root); err == nil {
+		t.Fatal("a case alias of a field was accepted")
+	}
+	os.Remove(path)
+	huge := json.RawMessage(`"` + strings.Repeat("x", settingsMaxBytes) + `"`)
+	if err := UpdateProjectSettings(root, func(s ProjectSettings) ProjectSettings { return s.WithValue(SettingGatesMode, huge) }); err == nil {
+		t.Fatal("an update past the read limit was published")
+	}
+	linked := t.TempDir()
+	outside := t.TempDir()
+	os.Symlink(outside, filepath.Join(linked, ".pose"))
+	if err := UpdateProjectSettings(linked, func(s ProjectSettings) ProjectSettings { return s.WithValue(SettingGatesMode, json.RawMessage(`"deferred"`)) }); err == nil {
+		t.Fatal("settings were written through a linked instance directory")
+	}
+	if entries, _ := os.ReadDir(outside); len(entries) != 0 {
+		t.Fatalf("something was created outside the project: %v", entries)
+	}
+}
