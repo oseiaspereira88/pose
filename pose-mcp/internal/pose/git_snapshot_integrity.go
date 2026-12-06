@@ -945,7 +945,18 @@ func RequireNoLazyFetchContext(ctx context.Context, root string) error {
 // read, which is an error.
 func repositoryPartialCloneState(ctx context.Context, repo string) (bool, error) {
 	query := func(args ...string) (string, error) {
-		out, err := gitCommandContext(ctx, append([]string{"-C", repo, "config"}, args...)...).Output()
+		// The repository's own configuration, not one the environment
+		// overrides, and bounded (batch review round 8, N1, N3).
+		cmd := gitCommandContext(ctx, append([]string{"-C", repo, "config"}, args...)...)
+		cmd.Env = withoutGitConfigOverrides(cmd.Env)
+		var buf bytes.Buffer
+		lb := &limitedBuffer{buf: &buf, limit: 1 << 20}
+		cmd.Stdout = lb
+		err := cmd.Run()
+		if lb.over {
+			return "", fmt.Errorf("the configuration output passed 1 MiB")
+		}
+		out := buf.Bytes()
 		var exit *exec.ExitError
 		if errors.As(err, &exit) && exit.ExitCode() == 1 {
 			return "", nil
@@ -1035,4 +1046,21 @@ func gitVersionHonorsNoLazyFetch(out string) bool {
 		patch, _ = strconv.Atoi(fields[2])
 	}
 	return major > 2 || major == 2 && (minor >= 46 || (minor == 44 || minor == 45) && patch >= 1)
+}
+
+// withoutGitConfigOverrides is env (the process's when nil) without the
+// variables that add or replace Git configuration from the environment.
+func withoutGitConfigOverrides(env []string) []string {
+	if env == nil {
+		env = os.Environ()
+	}
+	out := make([]string, 0, len(env))
+	for _, kv := range env {
+		name, _, _ := strings.Cut(kv, "=")
+		if name == "GIT_CONFIG" || name == "GIT_CONFIG_PARAMETERS" || name == "GIT_CONFIG_COUNT" || strings.HasPrefix(name, "GIT_CONFIG_KEY_") || strings.HasPrefix(name, "GIT_CONFIG_VALUE_") || name == "GIT_CONFIG_GLOBAL" || name == "GIT_CONFIG_SYSTEM" || name == "GIT_CONFIG_NOSYSTEM" || name == "GIT_DIR" || name == "GIT_COMMON_DIR" {
+			continue
+		}
+		out = append(out, kv)
+	}
+	return out
 }

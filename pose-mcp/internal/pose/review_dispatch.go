@@ -412,6 +412,10 @@ func (s Store) readAllReviewRunsWitnessed(witnessed *[]ReviewRun) ([]ReviewRun, 
 				}
 			}
 			return []ReviewRun{}, lost, nil
+		} else if !errors.Is(werr, os.ErrNotExist) {
+			// Witnesses that cannot be listed may name lost runs: that is an
+			// error, never an empty inventory (batch review round 8, N8).
+			return nil, nil, fmt.Errorf("pose: the review run witnesses cannot be listed: %w", werr)
 		}
 		return []ReviewRun{}, nil, nil
 	}
@@ -811,7 +815,9 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 	// The no-fetch prerequisite is checked again before execution verifies
 	// the origin, since configuration can change after planning (batch
 	// review round 6, origin-preflight-runs-after-verification).
-	if err := RequireNoLazyFetch(s.Root); err != nil {
+	// Under the caller's context, so a cancellation stops it (batch review
+	// round 8, N2).
+	if err := RequireNoLazyFetchContext(parent, s.Root); err != nil {
 		return ReviewRun{}, err
 	}
 	// pose delegate cancel stops the run through this context (R13).
@@ -1581,6 +1587,12 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 		return finish(ReviewRunFailed, fmt.Sprintf("the run changed files in the sealed worktree (including ignored materialization): %q", changed))
 	}
 	if err := verifyDispatchWorktreeFor(worktree, plan.SealedCommit, submodules); err != nil {
+		return finish(ReviewRunFailed, err.Error())
+	}
+	// The no-fetch prerequisite is established again before the origin is
+	// re-read after the agent: its configuration may have changed while the
+	// agent ran (batch review round 8, N9).
+	if err := RequireNoLazyFetchContext(parent, s.Root); err != nil {
 		return finish(ReviewRunFailed, err.Error())
 	}
 	if err := s.checkDispatchOrigin(plan); err != nil {

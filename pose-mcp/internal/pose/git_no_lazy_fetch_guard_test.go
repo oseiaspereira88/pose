@@ -64,3 +64,19 @@ func revParse(t *testing.T, dir string) string {
 	}
 	return string(out)
 }
+
+// Batch review round 8, N1: the partial-clone state is read from the
+// repository's configuration, not from one the environment injects.
+func TestPartialCloneStateIgnoresEnvironmentConfig(t *testing.T) {
+	dir := t.TempDir()
+	if out, err := exec.Command("git", "-C", dir, "init", "-q").CombinedOutput(); err != nil {
+		t.Fatalf("%v %s", err, out)
+	}
+	t.Setenv("GIT_CONFIG_COUNT", "1")
+	t.Setenv("GIT_CONFIG_KEY_0", "remote.origin.partialclonefilter")
+	t.Setenv("GIT_CONFIG_VALUE_0", "blob:none")
+	partial, err := repositoryPartialCloneState(context.Background(), dir)
+	if err != nil || partial {
+		t.Fatalf("an injected configuration was read: partial=%v err=%v", partial, err)
+	}
+}
