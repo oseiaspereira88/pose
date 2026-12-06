@@ -1,0 +1,508 @@
+{
+  "safety": {
+    "schema_version": 1,
+    "profile": "legacy-trusted",
+    "platform": "linux/amd64",
+    "capabilities": {
+      "automatic-expiry": "unavailable",
+      "bounded-capture": "available",
+      "cpu-limit": "unavailable",
+      "credential-filesystem-isolation": "unavailable",
+      "environment-allowlist": "available",
+      "escaped-descendant-termination": "environment-marked",
+      "filesystem-isolation": "unavailable",
+      "memory-limit": "unavailable",
+      "network-isolation": "unavailable",
+      "origin-isolation": "unavailable",
+      "parent-termination": "available",
+      "process-group-termination": "available",
+      "shared-git-isolation": "unavailable"
+    },
+    "limitations": [
+      "trusted local executable required; worktree is not a sandbox",
+      "outside writes, transient writes, shared Git and credential files are not isolated",
+      "no memory/CPU quota; the review run shim ends every process left in the run's subtree, including one in its own session",
+      "cleanup filesystem calls remain subject to operating-system I/O latency",
+      "legacy compatibility: HOME retained; other ambient credentials excluded"
+    ],
+    "stream_bytes": 8388608,
+    "output_bytes": 65536,
+    "retained_bytes": 16777216,
+    "timeout_ms": 3600000,
+    "max_runs_per_bundle": 3,
+    "retention": "retain-evidence; ttl=0; no automatic deletion",
+    "capture_complete": true,
+    "runtime_id": "pose-review-run-c14a501084",
+    "operation": {
+      "schema_version": 1,
+      "operation": "review.dispatch.cleanup",
+      "scope": "spec:pose-review-scope-reads-its-own-transcripts",
+      "outcome": "completed",
+      "steps_run": [
+        {
+          "id": "cleanup",
+          "result": "done"
+        }
+      ],
+      "effects": [],
+      "resumable": false
+    }
+  },
+  "provenance": {
+    "execution_state": "started",
+    "planned_wire_digest": "sha256:747c8148b5bf93f62cb8416a87006bce42cbaecd68a3b8b6d08160e12707f18f",
+    "wire_bytes": 46983,
+    "wire_complete": true,
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "audience": "proj.pose-dist",
+    "worktree_digest": "sha256:9c161dc895f6496d9f800581bef8673cc9123cda65951fa2d23b0cbdbc2bac41",
+    "trust": "executor-attested",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5"
+    },
+    "reviewer": {
+      "principal": "agent:openai/gpt-6-luna",
+      "vendor": "openai",
+      "model": "gpt-6.2-sol"
+    },
+    "config_digest": "sha256:1048f1cff8c6f1a46316348a16f445740ebbde5ae2ca061aa799f6f5b9f8c670",
+    "command_template_digest": "sha256:109ebe7855c7254b644ddaac441aee9ef12c3a5b25bf17e65ec6a230379fe98c",
+    "argv_digest": "sha256:63682bf3b079f5a2dc76375508a077f892b7f286861f0db7b5db4a2f399fc545",
+    "executable_digest": "sha256:2df5872e22d0da48d1a4bcc4791ce30ae7e00f9b9214b2dd261ba6d9baae590b",
+    "template_version": "review-brief/17",
+    "wire_digest": "sha256:747c8148b5bf93f62cb8416a87006bce42cbaecd68a3b8b6d08160e12707f18f",
+    "notes_digest": "sha256:7389ba0aa6964025ebc8fad0f373cb5b98ed120dfabeb651eee488a88f086881",
+    "raw_transcript_digest": "sha256:4a9f67d48b44cdb27611b7da0659e5c678168f97a5431404a6fd626b8d813f22",
+    "raw_output_digest": "sha256:0a04b70c272b900db53a3db6fabc708617e507f4c1cfed531f37af4813cd8222",
+    "output_source": "file",
+    "output_complete": true
+  },
+  "session_digest": "sha256:3a586429410b52acfacc0cd9c87aa5ca29130b74a31d6d17fa05a2706329a803",
+  "tree_digest": "sha256:10c1739ad5fa26904a65f1448d4a7bceaaa6513cd80bbc5f4636f14421e4a1d5",
+  "brief_notes": "Implementer notes (Claude Opus 5.5, anthropic). This scope was implemented in the deferred-gates mode the maintainer adopted on 2026-12-02: tests of the touched packages, gofmt and vet ran during implementation; the whole engine suite, the index and `pose check --strict` ran before every push; the full validation matrix ran once for the whole batch, sealed in this bundle's evidence. Hosted CI was not observed.\n\nHow to review:\n- Answer `validate` from the sealed validation results named in the bundle; do not rerun the matrix.\n- Sweep the whole subject and report every finding you can establish in this round, not only the first.\n- Classify each finding as `blocker` or `follow-up`, under the maintainer's rule of 2026-12-05: a finding blocks only when it is high severity, or when it is medium and breaks a requirement the spec states (name the R-id it breaks) or a public contract (name it). Every other finding, however real, is a `follow-up` with an owner and a review date: hardening of an edge case the requirements do not name, a narrower variant of an earlier round's finding, documentation, and test coverage beyond what a requirement asks. Blockers decide the round. A follow-up is not deferred by default: the implementer judges each on its merit and fixes now the ones clearly worth it (maintainer, 2026-12-06), so say in its summary when a fix is small and safe; the rest are recorded for a later spec.\n- Cite evidence by the sealed ids the bundle lists (`unit:`, `integration:`, `structure:design-\u003cid\u003e`), a command you ran in the checkout, or file and line. A requirement id (`R3`) or a structural fact id (`SD-…`) is not evidence.\n- The implementation's own claims in the spec (execution log, final report) are statements to verify, not evidence.\n- Never write into the sealed checkout: a changed file there fails the run. A script or test that writes (the spec-archive-study `build-inventory.py`, generators, `go generate`) runs in a copy under a temporary directory, or not at all.\n",
+  "ledger_version": 1,
+  "attempt_id": "rat-0cb42839d1c11697678b14d437e0f28f372374083e58a4076996d9867c91d898",
+  "reason": "batch review at the batch head, resumed after the Codex limit reset (round 8)",
+  "schema_version": 1,
+  "run_id": "rrn-d91b87f47227d3de",
+  "scope": "spec:pose-review-scope-reads-its-own-transcripts",
+  "bundle_id": "rvb-895d58936db29946",
+  "bundle_digest": "sha256:895d58936db29946608636749b6faae64abbf7031d89bf4c9de9583961d33229",
+  "sealed_commit": "187f56bca9852a7ea47228a7b4a05cde55f3a74f",
+  "checkout_basis": "batch-head",
+  "batch_commits": [
+    {
+      "commit": "790105e411a43de3182edb090ac43330da251483",
+      "specs": [
+        "pose-review-dispatch-materializes-sealed-gitlinks"
+      ],
+      "subject": "fix(pose): gitlink setup keeps Git's diagnostics out of its data"
+    },
+    {
+      "commit": "a50b45d5c5262d62ade87e3637c418233bd0fa47",
+      "specs": [
+        "pose-index-batches-trailer-commit-reads"
+      ],
+      "subject": "fix(pose): batched framing refuses cut headers, and cut audit reads are charged"
+    },
+    {
+      "commit": "a3da6c2805930e87b7539363e265559341a79ee4",
+      "specs": [
+        "pose-cli-main-takes-working-directory"
+      ],
+      "subject": "fix(pose): the runner reads Go's own empty-selection result, and the matrix slices are proven to cover"
+    },
+    {
+      "commit": "88daa91c29b16225f7402723f5ef18fa83aba57a",
+      "specs": [
+        "pose-ci-keeps-complete-go-coverage-in-bounded-shards"
+      ],
+      "subject": "docs(pose): the local verifier names its platforms"
+    },
+    {
+      "commit": "4c172b53553e01c49ce56c0fea3ef554f8c5c67d",
+      "specs": [
+        "pose-machine-use-settings"
+      ],
+      "subject": "fix(pose): the memory limit is read once, and the jobs policies are documented"
+    },
+    {
+      "commit": "ead16c110956dc3eede8acb0c77a7ffb328e5ef8",
+      "specs": [
+        "pose-review-groups-share-a-session"
+      ],
+      "subject": "fix(pose): an interrupted group exits as interrupted, and its hint names the batch head"
+    },
+    {
+      "commit": "05bf04959aef05b5453092ff840bed9c8791749b",
+      "specs": [
+        "pose-follow-ups-judged-on-merit"
+      ],
+      "subject": "docs(pose): record the merit review of round 6 follow-ups"
+    },
+    {
+      "commit": "a75f6bcf076f6dae60d3176fa089bd35765d5b00",
+      "specs": [
+        "pose-follow-ups-judged-on-merit"
+      ],
+      "subject": "docs(pose): correct the round 6 merit review counts"
+    },
+    {
+      "commit": "74e1f96775d5903b5ef289ad111a816292e7ed38",
+      "specs": [
+        "pose-follow-ups-judged-on-merit"
+      ],
+      "subject": "chore(pose): index pose-follow-ups-judged-on-merit"
+    },
+    {
+      "commit": "741139ee53627b091bfe1e97e356edae8ef8e18d",
+      "specs": [
+        "pose-index-batches-trailer-commit-reads"
+      ],
+      "subject": "docs(pose): batched and per-commit index reads publish identical bytes"
+    },
+    {
+      "commit": "f6603368e31bc2d26a0136fc35ef0ce8eb3169be",
+      "specs": [
+        "pose-follow-ups-judged-on-merit"
+      ],
+      "subject": "docs(pose): count the parity evidence in the merit review"
+    },
+    {
+      "commit": "58f2812bb3e26e5abb4e14a635fe54d74b8206d5",
+      "specs": [
+        "pose-follow-ups-judged-on-merit"
+      ],
+      "subject": "chore(pose): index pose-follow-ups-judged-on-merit"
+    },
+    {
+      "commit": "21159da68b6c0cc71edfc64daf12fab054d4c5a8",
+      "specs": [
+        "pose-closeout-verdict-reused-by-input-digest"
+      ],
+      "subject": "fix(pose): a reused verdict expires at the claims it judged against the clock, not at midnight"
+    },
+    {
+      "commit": "366fbfc78dbdcda8648504bfc3ad07a49bfc74ab",
+      "specs": [
+        "pose-closeout-verdict-reused-by-input-digest"
+      ],
+      "subject": "chore(pose): index pose-closeout-verdict-reused-by-input-digest"
+    },
+    {
+      "commit": "ec693e3c0d66d08893aa9c3a642d3d9000ada0ca",
+      "specs": [
+        "pose-ci-keeps-complete-go-coverage-in-bounded-shards"
+      ],
+      "subject": "chore(pose): repin the verifier after its comment change"
+    },
+    {
+      "commit": "5c0100c681b3c165fe134c3816681eaca7caf949",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch validation at the batch head"
+    },
+    {
+      "commit": "123b2af517558a7f7b097daacebfef9f088a6887",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): regenerate indexes after the batch validation"
+    },
+    {
+      "commit": "c853899d1a161bdc60ee9b2ad2306da6a438c08b",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal the batch review bundles"
+    },
+    {
+      "commit": "eb451bca48f466177d7c89fc7e2e4af7b47a645d",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review runs"
+    },
+    {
+      "commit": "5d3fbd21f388187aaf7d832e96a6ccb1dffbc405",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): index pose-batch-review-checks-out-the-batch-head"
+    },
+    {
+      "commit": "36739e3c9e3f0e0e7e8df9dac97af61ac8ea58d6",
+      "specs": [
+        "pose-check-strict-remaining-cost-measured"
+      ],
+      "subject": "fix(pose): the CPU profile path takes no .., and its staging name is short"
+    },
+    {
+      "commit": "a5742620f788e94884d9f1e1a662fe00341b679a",
+      "specs": [
+        "pose-closeout-verdict-reused-by-input-digest"
+      ],
+      "subject": "fix(pose): the verdict digest reads only catalogue records, and the deadline holds after replay"
+    },
+    {
+      "commit": "1103214516e01a85692ff95b0dadf4b5677da1cf",
+      "specs": [
+        "pose-delivery-contracts-wait-localized"
+      ],
+      "subject": "fix(pose): the local patch-digest cache is not used in a partial clone, and is bounded on publication"
+    },
+    {
+      "commit": "7320c7231aa29c3137b0b991807ae802fc1a0954",
+      "specs": [
+        "pose-index-batches-trailer-commit-reads"
+      ],
+      "subject": "fix(pose): refused batched reads spend a bounded allowance of the shared budget"
+    },
+    {
+      "commit": "45c97153533dd5f15f9769324e35873fb1081965",
+      "specs": [
+        "pose-machine-use-settings"
+      ],
+      "subject": "fix(pose): a namespaced cgroup root leaves the budget unresolved, and the jobs choice is said and reused"
+    },
+    {
+      "commit": "999343797645dcea1694bc10bcb730cf82828c0c",
+      "specs": [
+        "pose-parallel-spec-execution"
+      ],
+      "subject": "fix(pose): parallel planning refuses duplicate slugs, and spec worktrees are listed, checked and diagnosed safely"
+    },
+    {
+      "commit": "492d7e7d5ab1e471f31672c87d148bbd2e85ac94",
+      "specs": [
+        "pose-review-dispatch-materializes-sealed-gitlinks"
+      ],
+      "subject": "fix(pose): the no-fetch guard follows nested gitlinks, fails closed, and runs inside the setup deadline"
+    },
+    {
+      "commit": "77f139eef1ac3dad3a2e979a0fb5277bf4979ee5",
+      "specs": [
+        "pose-review-groups-share-a-session"
+      ],
+      "subject": "fix(pose): a group retries only a refused continuation, keeps both results, and reports an interrupted preflight"
+    },
+    {
+      "commit": "a921e9adfce379bdb6ed533a2c60aa4925dd15af",
+      "specs": [
+        "pose-cli-main-takes-working-directory"
+      ],
+      "subject": "fix(pose): the engine test runner repeats failed test names at its end"
+    },
+    {
+      "commit": "2d3cd409ffdd29256f114de4e890c2c684926c33",
+      "specs": [
+        "pose-check-strict-remaining-cost-measured"
+      ],
+      "subject": "docs(pose): record the round 7 follow-ups that wait"
+    },
+    {
+      "commit": "992d0208fe417a33236c58e743d8655169780d77",
+      "specs": [
+        "pose-closeout-verdict-reused-by-input-digest"
+      ],
+      "subject": "docs(pose): record the round 7 follow-ups that wait"
+    },
+    {
+      "commit": "30981009840a3e517606b50344d4ddcb2ced8261",
+      "specs": [
+        "pose-delivery-contracts-wait-localized"
+      ],
+      "subject": "docs(pose): record the round 7 follow-ups that wait"
+    },
+    {
+      "commit": "dd12db97473f197baf8c28b4c7f03ad83b355567",
+      "specs": [
+        "pose-index-batches-trailer-commit-reads"
+      ],
+      "subject": "docs(pose): record the round 7 follow-ups that wait"
+    },
+    {
+      "commit": "e2832d71c68c8820096c596e7a3a8a51d4af388b",
+      "specs": [
+        "pose-review-dispatch-materializes-sealed-gitlinks"
+      ],
+      "subject": "docs(pose): record the round 7 follow-ups that wait"
+    },
+    {
+      "commit": "3f87888e0e403d2776470d8178e47327ee4c4bb4",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): index pose-batch-review-checks-out-the-batch-head"
+    },
+    {
+      "commit": "cb2555f355d01774343d481039db3bb88a03adf1",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch validation at the batch head"
+    },
+    {
+      "commit": "3884b48ff5084205023eef8c7a6aad73675f30a3",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): regenerate indexes after the batch validation"
+    },
+    {
+      "commit": "1e63cc1008424276df7b833eff2ecf10b4dd1762",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal the batch review bundles"
+    },
+    {
+      "commit": "187f56bca9852a7ea47228a7b4a05cde55f3a74f",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review runs"
+    }
+  ],
+  "kind": "review",
+  "brief_digest": "sha256:eec16988f05d2d20e429cd34f7df16ed95d7473298a79b781186cb240a457cac",
+  "adapter": "sol-medium",
+  "vendor": "openai",
+  "model": "gpt-6.2-sol",
+  "started_at": "2026-12-06T15:25:08.458646906Z",
+  "ended_at": "2026-12-06T15:29:45.984265931Z",
+  "exit_code": 0,
+  "status": "completed",
+  "transcript_digest": "sha256:1c63c32a482276a5ab34db2df63c0c63fe693fa24e1c65d5b56ceca45d475e34",
+  "transcript_path": ".pose/review-runs/rrn-d91b87f47227d3de.transcript",
+  "output": "decision: changes-requested\n\nThe missing-witness case now checks the transcript when the run record is readable. The global sweep still has coverage gaps. It can suppress an inventory failure, omit transcripts when a witness is invalid or absent by design, and read recovered transcripts outside its byte budget.\n\n| Finding | Severity | Location | Defect |\n|---|---|---|---|\n| N1 | Medium, blocker | `review_attempt_ledger.go:555` | Inventory failures can leave the sweep green with incomplete coverage. |\n| N2 | Medium, blocker | `review_attempt_ledger.go:568` | Missing-witness recovery bypasses the sweep’s 512 MiB transcript budget. |\n| N3 | Medium, blocker | `review_attempt_ledger.go:562` | The sweep skips legacy transcripts and transcripts with present but invalid witnesses. |\n| N4 | Low | `review_dispatch.go:2184` | Later consumers of a shared verdict record metadata only. |\n| N5 | Low | `review_dispatch.go:348` | Relocation resolution can hash the destination before budget admission and on memo hits. |\n| N6 | Low | `review_attempt_ledger.go:575` | The diagnostic names at most 50 unverified runs and gives no way to retrieve the remainder. |\n| N7 | Low | `check.go:612` | Some comments still credit ledger indexing for transcript selection and sweep behavior. |\n| N8 | Medium, blocker | `review_dispatch.go:416` | The absent-directory branch can turn a witness read failure into a run-not-found result. |\n| N9 | Low | `ledger_sweep_policy_test.go:80` | The regression asserts the missing witness but never asserts the rewritten transcript. |\n\n| Criterion | Result | Evidence |\n|---|---|---|\n| Assumption integrity | Failed | N1, N8 |\n| Backend concurrency | Passed | Sealed ledger memo integration and focused race tests |\n| Backend contracts | Passed | Sealed delegated attempt ledger integration |\n| Backend input errors | Failed | N2 |\n| Backend integration impact | Passed | Sealed delegated attempt ledger integration and read-only assessment |\n| Backend observability | Failed | N6 |\n| Compatibility | Passed | Scoped loss selection is documented. Existing run and witness formats remain readable. |\n| Correctness | Failed | N1, N3, N8 |\n| Design causality | Passed | D1 separates scope reads from global coverage. D2 shares the transcript verdict within an operation. The sealed design assessment found no structural deltas. |\n| Documentation | Failed | N7 |\n| Operability | Failed | N6 |\n| Requirements | Failed | R4 coverage and R5 incomplete-history handling |\n| Scope | Passed | Reviewed all seven sealed paths. No storage migration or persistent index was added. |\n| Security | Failed | N1 allows the global integrity check to pass with an incomplete inventory. |\n| Solution proportionality | Passed | Scope selection and operation-local memoization address repeated byte reads without adding persistent storage. The design depends on complete global coverage and auditable verdict reuse. |\n\nI reviewed bundle `rvb-895d58936db29946` under the POSE review workflow and the Go, security, and documentation rules. The artifact and surface checks and the focused Go race tests passed. I used sealed matrix results. The checkout spec includes two limits that the sealed brief does not list, so the related findings remain open. The dispatch engine accepted the draft below.\n\n```pose-draft\n{\n\"schema\":\"pose.review.draft/v1\",\n\"decision\":\"changes-requested\",\n\"prior_findings\":[\n{\"id\":\"R1-check-sweep-omits-runs-with-lost-witnesses\",\"status\":\"fixed\",\"evidence\":\"review_attempt_ledger.go:554–571 now reports a missing witness and checks the readable version-1 run's transcript. N1 and N2 cover broader inventory and budget defects.\"},\n{\"id\":\"R1-absent-run-directory-hides-witnessed-history\",\"status\":\"partial\",\"evidence\":\"review_dispatch.go:404–416 preserves lost IDs when witnesses can be listed. The normal empty-directory inventory also checks witnesses at line 507. The explicit branch still drops witness enumeration failures (N8).\"},\n{\"id\":\"R1-group-planning-bypasses-transcript-verdict\",\"status\":\"fixed\",\"evidence\":\"review_rounds.go:1104 uses reviewRunTranscriptIntact, the same operation memo used by selection at review_dispatch.go:358 and 2185.\"},\n{\"id\":\"R1-transcript-verdict-omits-byte-dependency\",\"status\":\"not-fixed\",\"evidence\":\"review_dispatch.go:2184–2187 observes only metadata before a shared verdict is returned (N4).\"},\n{\"id\":\"R1-relocated-transcript-resolution-precedes-budget-and-memo\",\"status\":\"not-fixed\",\"evidence\":\"review_dispatch.go:348 precedes memo and budget admission at lines 352–355. relocation_journal.go hashes file-move destinations (N5).\"},\n{\"id\":\"R1-sweep-truncates-unverified-run-identities\",\"status\":\"not-fixed\",\"evidence\":\"review_attempt_ledger.go:574–579 reduces the emitted identities to 50 (N6).\"},\n{\"id\":\"R1-transcript-comments-point-to-other-spec\",\"status\":\"partial\",\"evidence\":\"review_dispatch.go:302–305 and review_attempt_ledger.go:468–473 now name the transcript spec. check.go:612 and other callers still credit ledger indexing (N7).\"}\n],\n\"sweep\":\"Reviewed all seven sealed subject paths, including selection and exclusions, record and witness inventories, scope and provenance callers, cross-producer memo and audit dependencies, relocation, global sweep policy branches, byte caps, diagnostics and fixtures. Ran focused Go race tests and the read-only tools, and used sealed matrix results. The checkout spec mentions limits the sealed brief did not list; no finding was disposed within a limit.\",\n\"findings\":[\n{\"id\":\"N1\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/pose/review_attempt_ledger.go\",\"line\":555,\"summary\":\"R4: the global sweep silently ignores a failed run-record inventory and drops losses other than the two missing-file prefixes. With review policy disabled and no readable witnesses, an unreadable runs directory or exhausted record inventory can leave the sweep green even though it has not checked those transcripts. Propagate inventory errors and incomplete coverage.\"},\n{\"id\":\"N2\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/pose/review_attempt_ledger.go\",\"line\":568,\"summary\":\"R4: the missing-witness recovery checks transcript bytes outside checkedBytes and the skipped-run accounting. It can exceed the global sweep's 512 MiB budget without reporting exhaustion, making the one global sweep unbounded by its advertised operation limit. Send recovered runs through the same admission and diagnostics.\"},\n{\"id\":\"N3\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/pose/review_attempt_ledger.go\",\"line\":562,\"summary\":\"R4: the global sweep still omits readable version-0 runs, whose transcripts have no witnesses by design. It also omits transcript findings for a readable version-1 record with a present but invalid witness, because the first pass rejects that witness and the second pass checks only for existence. Inventory recoverable transcripts from records and report witness failures separately.\"},\n{\"id\":\"N4\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/pose/review_dispatch.go\",\"line\":2184,\"summary\":\"A later producer receiving a shared transcript verdict records Lstat only. If the bytes change without changing the metadata witness, the audit's byte observation is attached only to the first producer. Attach every consumer to the original audited byte observation.\"},\n{\"id\":\"N5\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/pose/review_dispatch.go\",\"line\":348,\"summary\":\"For a file moved through the relocation journal, path resolution can hash the destination before transcript-budget admission and on memo hits. Reuse a resolved and audited input and account for the destination before hashing. This concerns repeated or uncharged journal resolution.\"},\n{\"id\":\"N6\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/pose/review_attempt_ledger.go\",\"line\":575,\"summary\":\"The global sweep reports the count but names only the first 50 unverified runs, with no structured continuation or diagnostic command to recover the others.\"},\n{\"id\":\"N7\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/cli/check.go\",\"line\":612,\"summary\":\"The check still attributes its scope and sweep transcript semantics to the ledger-indexing spec. The same attribution remains at review_ledger_memo.go:20 and review_run_provenance.go:276. Correct the references and reconcile duplicate or obsolete open follow-ups in the scope spec. These are small documentation changes.\"},\n{\"id\":\"N8\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/pose/review_dispatch.go\",\"line\":416,\"summary\":\"R5: when a run directory disappears between its preflight and open, the explicit absent-directory branch returns an empty inventory if witness enumeration fails. A lookup can then report not found despite an incomplete inventory. Preserve the witness read error and distinguish an absent witness directory from an unreadable one.\"},\n{\"id\":\"N9\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/cli/ledger_sweep_policy_test.go\",\"line\":80,\"summary\":\"The regression rewrites the transcript but asserts only the missing-witness message. It still passes if the recovery loop stops verifying transcript bytes. Check the rewritten-transcript finding too. This is a small test change.\"}\n],\n\"criteria\":[\n{\"id\":\"assumption-integrity\",\"disposition\":\"finding\",\"evidence\":\"N1\"},\n{\"id\":\"backend-concurrency\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/review-ledger-is-read-once-per-operation-integration\",\"rationale\":\"The shared memo uses sync.Once, and budget mutation is serialized. Concurrent memo tests passed under the race detector.\"},\n{\"id\":\"backend-contracts\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/delegated-attempt-ledger-integration\",\"rationale\":\"Scope selection intentionally narrows transcript findings. Existing result formats and witness formats remain readable.\"},\n{\"id\":\"backend-input-errors\",\"disposition\":\"finding\",\"evidence\":\"N2\"},\n{\"id\":\"backend-integration-impact\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/delegated-attempt-ledger-integration\",\"rationale\":\"The CLI invokes the coordinator sweep and the scope, round and provenance paths use the shared ledger helpers. The integration assessment reported only unrelated HTTP observations.\"},\n{\"id\":\"backend-observability\",\"disposition\":\"finding\",\"evidence\":\"N6\"},\n{\"id\":\"compatibility\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/delegated-attempt-ledger-integration\",\"rationale\":\"I checked ReadReviewRuns, the new scope-selected API, the check output, and run and witness parsing. The documented scope selection changes which transcript findings are returned, while the record formats remain stable.\"},\n{\"id\":\"correctness\",\"disposition\":\"finding\",\"evidence\":\"N1\"},\n{\"id\":\"design-causality\",\"disposition\":\"passed\",\"evidence\":\"structure:design-1ca921eec3382ec0\",\"rationale\":\"I traced scope selection to the former full transcript read and verified the coordinator sweep and operation-scoped verdict cache. D1 separates selected reads from global coverage. D2 uses a shared verdict to avoid repeated run-digest checks. The structure assessment found no deltas.\"},\n{\"id\":\"documentation\",\"disposition\":\"finding\",\"evidence\":\"N7\"},\n{\"id\":\"operability\",\"disposition\":\"finding\",\"evidence\":\"N6\"},\n{\"id\":\"requirements\",\"disposition\":\"finding\",\"evidence\":\"N3\"},\n{\"id\":\"scope\",\"disposition\":\"passed\",\"evidence\":\"structure:design-1ca921eec3382ec0\",\"rationale\":\"I inspected all seven sealed subject paths. The change stays within transcript selection, verification, reporting and regression tests, with no storage migration or persistent index.\"},\n{\"id\":\"security\",\"disposition\":\"finding\",\"evidence\":\"N1\"},\n{\"id\":\"solution-proportionality\",\"disposition\":\"passed\",\"evidence\":\"structure:design-1ca921eec3382ec0\",\"rationale\":\"I compared selection plus an operation memo with a persistent index and metadata-only caching. Selection removes most transcript work while preserving byte verification. This is sufficient when the global inventory fails closed and all verdict consumers are attached to their byte observations.\"}\n],\n\"tools\":[\n{\"id\":\"artifact-check\",\"disposition\":\"passed\",\"evidence\":\"command:pose artifact-check --spec pose-review-scope-reads-its-own-transcripts --strict\",\"rationale\":\"Exit zero and confirmed cs-ebd22f7e2b6a.\"},\n{\"id\":\"assess-design\",\"disposition\":\"passed\",\"evidence\":\"structure:design-1ca921eec3382ec0\",\"rationale\":\"Observed all seven sealed files and no structural deltas.\"},\n{\"id\":\"assess-discover\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"command:pose assess discover --no-persist --component pose-mcp\",\"rationale\":\"Confirmed the Go component.\"},\n{\"id\":\"assess-integrate\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/delegated-attempt-ledger-integration\",\"rationale\":\"Evaluated 70 contracts. Three unobserved HTTP consumers were outside this scope.\"},\n{\"id\":\"assess-tech-debt\",\"disposition\":\"passed\",\"evidence\":\"command:pose assess tech-debt --no-persist\",\"rationale\":\"Exited zero and reported two unrelated unreadable specs.\"},\n{\"id\":\"closeout-check\",\"disposition\":\"deferred\",\"rationale\":\"Requires a completed review attestation.\"},\n{\"id\":\"review-check\",\"disposition\":\"deferred\",\"rationale\":\"Requires a completed review attestation.\"},\n{\"id\":\"suggest-review\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"command:pose suggest review --path pose-mcp\",\"rationale\":\"Selected Go, security and documentation rules.\"},\n{\"id\":\"surface-check\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/delegated-attempt-ledger-integration\",\"rationale\":\"The engine reported one target and zero surface findings.\"},\n{\"id\":\"validate\",\"disposition\":\"passed\",\"evidence\":\"build:pose-mcp/go/build\",\"rationale\":\"Sealed validation covers the delivery component.\"},\n{\"id\":\"validate\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"unit:pose-mcp/go/test\",\"rationale\":\"Sealed validation covers the Go module.\"}\n]\n}\n```",
+  "policy_digest": "sha256:dc250fcbb5987332583636d3f01b3a890a4141351590e3248f913739039eaf67",
+  "purpose": "review",
+  "env_removed": [
+    "CLAUDECODE",
+    "CLAUDE_CODE_BRIDGE_SESSION_ID",
+    "CLAUDE_CODE_CHILD_SESSION",
+    "CLAUDE_CODE_ENTRYPOINT",
+    "CLAUDE_CODE_EXECPATH",
+    "CLAUDE_CODE_MESSAGING_SOCKET",
+    "CLAUDE_CODE_MESSAGING_TOKEN",
+    "CLAUDE_CODE_SESSION_ATTENDED",
+    "CLAUDE_CODE_SESSION_ID",
+    "CLAUDE_EFFORT",
+    "CLAUDE_PID"
+  ],
+  "events": "codex-jsonl",
+  "events_digest": "sha256:ac59618c96844617bb6aae342b871b56822143033c908ab5dd2e82f4e5e17746",
+  "routing": {
+    "requested": "sol-medium",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5",
+      "execution_digest": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+      "source": "declared"
+    },
+    "implementation_from": "bundle",
+    "step": "explicit"
+  },
+  "independence_achieved": "different-vendor",
+  "round": 2,
+  "brief_round": {
+    "number": 2,
+    "prior_run_id": "rrn-c6e28c7a6d26e6bd",
+    "prior_bundle_id": "rvb-08172e38cba37e2c",
+    "prior_head": "bd51d3e556c338f9fcc6d839d8e2f9d22edc412a",
+    "prior_draft_digest": "sha256:e656f53cda16fa432770660cc10f91308963f26b172fff9029a6c4cc4d980a41",
+    "open": [
+      {
+        "id": "R1-check-sweep-omits-runs-with-lost-witnesses",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_attempt_ledger.go",
+        "line": 474,
+        "summary": "R4. The global sweep enumerates witnesses only. A ledger-version-1 run whose witness is missing disappears from the sweep, even though its run record still names the transcript. When review policy is disabled or absent, the closeout phase only invokes this sweep and can miss the lost witness and rewritten transcript.",
+        "source": "rrn-c6e28c7a6d26e6bd",
+        "origin": "check-sweep-omits-runs-with-lost-witnesses"
+      },
+      {
+        "id": "R1-absent-run-directory-hides-witnessed-history",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_dispatch.go",
+        "line": 403,
+        "summary": "R1 and R5. An absent runs directory returns an empty inventory before reading the witness directory. If witnesses still exist, scope reads omit their losses and provenance lookup can report not found where the ledger establishes incomplete history.",
+        "source": "rrn-c6e28c7a6d26e6bd",
+        "origin": "absent-run-directory-hides-witnessed-history"
+      },
+      {
+        "id": "R1-group-planning-bypasses-transcript-verdict",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_rounds.go",
+        "line": 1104,
+        "summary": "R3. Group planning calls the raw transcript checker. When a caller has a read operation open and already selected the predecessor's run, planning recomputes its verdict instead of reusing the operation memo.",
+        "source": "rrn-c6e28c7a6d26e6bd",
+        "origin": "group-planning-bypasses-transcript-verdict"
+      },
+      {
+        "id": "R1-transcript-verdict-omits-byte-dependency",
+        "round": 1,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_dispatch.go",
+        "line": 2163,
+        "summary": "The first producer owns the byte observation, but another producer receiving the memoized verdict records only metadata. The final audit can attribute a content change to the first producer alone when metadata observations agree.",
+        "source": "rrn-c6e28c7a6d26e6bd",
+        "origin": "transcript-verdict-omits-byte-dependency"
+      },
+      {
+        "id": "R1-relocated-transcript-resolution-precedes-budget-and-memo",
+        "round": 1,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_dispatch.go",
+        "line": 347,
+        "summary": "A file relocation lookup can hash the destination before the budget charge and even on a memo hit. The journal check can therefore run on every selection in addition to the first run digest check.",
+        "source": "rrn-c6e28c7a6d26e6bd",
+        "origin": "relocated-transcript-resolution-precedes-budget-and-memo"
+      },
+      {
+        "id": "R1-sweep-truncates-unverified-run-identities",
+        "round": 1,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_attempt_ledger.go",
+        "line": 552,
+        "summary": "The sweep diagnoses the count of unverified runs but exposes at most 50 identities without a complete structured list or a recovery command.",
+        "source": "rrn-c6e28c7a6d26e6bd",
+        "origin": "sweep-truncates-unverified-run-identities"
+      },
+      {
+        "id": "R1-transcript-comments-point-to-other-spec",
+        "round": 1,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_dispatch.go",
+        "line": 304,
+        "summary": "The scope reader, the sweep and callers attribute the scoped transcript contract to the separate ledger-indexing spec.",
+        "source": "rrn-c6e28c7a6d26e6bd",
+        "origin": "transcript-comments-point-to-other-spec"
+      }
+    ]
+  },
+  "thread": {
+    "round": 2,
+    "mode": "continued",
+    "from": "rrn-ac46d15ab30fb298",
+    "reason": "review group review-20261206-92593eb70e2394d7-r"
+  },
+  "group": "review-20261206-92593eb70e2394d7-r"
+}

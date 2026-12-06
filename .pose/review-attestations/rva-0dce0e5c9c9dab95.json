@@ -1,0 +1,306 @@
+{
+  "run": {
+    "run_id": "rrn-08eeedcb48ebb0d6",
+    "proof_id": "rrp-32eae768d958cd3af476e2fe3b502e046cfa87d9413ba3f9399bd614d84cc9c4"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-0dce0e5c9c9dab95",
+  "bundle_id": "rvb-725b6267c7404e35",
+  "bundle_digest": "sha256:725b6267c7404e356c241ef709b41e79da2919131fc92fdb5769166a04734e69",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-52ad9e8a965ec630",
+      "rationale": "The focused Linux fixtures and race run verified the normal checkout and planner paths. The installed review engine read the value four from project settings. The alias, catalogue edit and alternate Git layout findings are based on source analysis."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "N42",
+      "rationale": "Separate spec reads can produce a mixed catalogue observation. The checkout path also has the preflight race in N45."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "N44",
+      "rationale": "R3's existing spec identity contract is narrower in the base probe than in the live catalogue."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N44",
+      "rationale": "The base parser can label a valid historical spec as absent."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/optional-worktree-runtime-integration",
+      "rationale": "Focused tests exercised preview, Git creation, listing, settings precedence and linked checkouts. The integration assessment reported unrelated HTTP consumer gaps."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "N46",
+      "rationale": "Git failures are surfaced and add output is capped. Some worktree argument and Git diagnostics bypass display escaping."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "N44",
+      "rationale": "Existing catalogue formats still resolve live but cannot all be used as worktree bases."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N41",
+      "rationale": "The scheduler compares component labels instead of the roots they name and can co-schedule overlaps."
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/configuration-review-integration",
+      "rationale": "The code consumes the registered settings entry and delegates worktree creation to Git. The site reference documents the interface. The focused tests exercised the configuration-to-planner boundary."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-52ad9e8a965ec630",
+      "rationale": "R1 maps to the integer settings registration and project policy selection. D1 explains the conservative fallback, D2 makes cycle handling terminate, and D3 gives worktrees a sibling home. The findings show where root resolution and input consistency fail to realize those decisions.",
+      "mappings": [
+        {
+          "delta": "SD-50e38cc1",
+          "basis": "R1",
+          "disposition": "mapped",
+          "rationale": "The governed settings change supplies the repository-specific parallel limit of four for the setting R1 registers with a default of one."
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "N43",
+      "rationale": "The CLI site says the sibling home is stable from any linked checkout, including layouts the current path helper cannot resolve. R1-F12 records the remaining cycle and prerequisite omissions."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N44",
+      "rationale": "The suggested repair for a valid base is to commit the spec or choose a different base. Neither action is necessary when the compatible identity already exists."
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N40",
+      "rationale": "R1 passes and the normal R3 lifecycle is exercised by a temporary Git fixture. R2/R4 fail for physical aliases and component-root overlaps, and the historical-base and destination findings affect R3."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-52ad9e8a965ec630",
+      "rationale": "The nine sealed entries cover planner, settings, worktree CLI, focused tests and the public reference declared by the spec."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "N45",
+      "rationale": "Slug validation and Git option separation constrain inputs. Destination identity is not held through worktree creation. The adversarial corpus does not cover this sibling-directory boundary."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-52ad9e8a965ec630",
+      "rationale": "Greedy batches and one worktree per spec meet the intended local workflow without an orchestrator. Serial-by-default cannot provide useful grouping once independence is established. Revisit the approach if path identity cannot be established or if automatic scheduling or merging becomes a requirement."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" artifact-check --spec pose-parallel-spec-execution --strict",
+      "rationale": "Exited 0 with batch-wide provenance warnings."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-52ad9e8a965ec630",
+      "rationale": "Observed nine sealed entries and the settings delta."
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess discover --no-persist --component docs-site",
+      "rationale": "Inspected the site component."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess discover --no-persist --component pose-mcp",
+      "rationale": "Inspected the Go component."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/optional-worktree-runtime-integration",
+      "rationale": "Exited 0. The HTTP consumer observations do not touch the scope."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess tech-debt --no-persist",
+      "rationale": "Exited 0 with two unrelated unreadable specs."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" suggest review --path docs-site",
+      "rationale": "Selected security and documentation rules."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" suggest review --path pose-mcp",
+      "rationale": "Selected Go backend, security and documentation rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/optional-worktree-runtime-integration",
+      "rationale": "Strict check found one target and zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Answered by the sealed pose-mcp matrix."
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "No validation producer is declared for docs-site."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Answered by the sealed pose-mcp matrix."
+    }
+  ],
+  "evidence_refs": [
+    "N40",
+    "N41",
+    "N42",
+    "N43",
+    "N44",
+    "N45",
+    "N46",
+    "delegated-run:rrn-08eeedcb48ebb0d6",
+    "integration:pose-mcp/go/configuration-review-integration",
+    "integration:pose-mcp/go/optional-worktree-runtime-integration",
+    "structure:design-52ad9e8a965ec630"
+  ],
+  "findings": [
+    {
+      "id": "N40",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/parallel_specs.go:332",
+      "action": "R2/R4 still permit two declared paths to share a batch when one reaches the other's artifact through a local symlink. Case folding and layout normalization leave local aliases unresolved.",
+      "disposition": "open"
+    },
+    {
+      "id": "N41",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/parallel_specs.go:349",
+      "action": "R2/R4 and D1 require conservative component footprints. The component fallback compares tags as paths and component pairs by equality. A named component and an artifact under its mapped root, or two nested component roots, can be scheduled together.",
+      "disposition": "open"
+    },
+    {
+      "id": "N42",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/parallel_specs.go:141",
+      "action": "R2/R4 can use a mixed-version plan. An edit that keeps status unchanged can change dependencies or artifact paths between individual reads and pass the final status comparison.",
+      "disposition": "open"
+    },
+    {
+      "id": "N43",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/specs_parallel.go:109",
+      "action": "R3/D3 require one sibling worktree family. With Git metadata stored in a separately named common directory, linked checkouts derive their own family and can omit the main checkout's spec worktrees from --list.",
+      "disposition": "open"
+    },
+    {
+      "id": "N44",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/specs_parallel.go:345",
+      "action": "R3 refuses a valid base for a filename-derived or section-split spec. The historical lookup requires the explicit slug in one of its candidate Markdown files while the live lookup derives identity for both formats.",
+      "disposition": "open"
+    },
+    {
+      "id": "N45",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/specs_parallel.go:293",
+      "action": "R3/D3 require creation in the project's sibling directory. Preflight does not tie the checked parent identity to Git's eventual destination, so a concurrently replaced parent can redirect creation.",
+      "disposition": "open"
+    },
+    {
+      "id": "N46",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/specs_parallel.go:232",
+      "action": "Escape control characters in the worktree preview and diagnostic channels.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The invalid-base diagnostic and preview echo the base argument, and Git diagnostics preserve non-whitespace control characters. Quoting these displayed values is a small, safe extension of the listing fix.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N47",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/specs_parallel.go:163",
+      "action": "Bound or stream porcelain records and cap stderr capture.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Worktree listing still buffers stdout and stderr in full before parsing. The add path has a bound, but listing many worktrees or large prunable reasons has no corresponding limit.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:725b6267c7404e356c241ef709b41e79da2919131fc92fdb5769166a04734e69",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-08eeedcb48ebb0d6",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-06T15:39:07Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-725b6267c7404e35",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "vYMH8KFlAF9djswyDbOeo6LD6U/Kk8QuvuHNjgqPZwg7S8x8x9+Nhy7LdjaedaC5uexThAck+UetBvRspcvXCQ=="
+  },
+  "attested_at": "2026-12-06T15:39:07Z",
+  "path": ".pose/review-attestations/rva-0dce0e5c9c9dab95.json"
+}

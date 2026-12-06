@@ -1,0 +1,275 @@
+{
+  "run": {
+    "run_id": "rrn-286e3bb0784c75ae",
+    "proof_id": "rrp-ed8fe5568c21e2a2011331d2be7d3277a68b10247373d6092f832bb3cd6da49a"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-a169951456c320b0",
+  "bundle_id": "rvb-9d5c400cf7973ddf",
+  "bundle_digest": "sha256:9d5c400cf7973ddf1fc8e647e3dd703e4e925e3aafb019a873f9e78776b375fd",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "approved",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-044f16e68da86880",
+      "rationale": "I verified executable wiring, the configured matrix cover and synthetic negative behavior. Hosted CI wall time is unresolved. The brief seals no accepted limit."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/validate-concurrent-steps-integration",
+      "rationale": "The default runner starts lanes sequentially and the matrix applies its existing process-group cancellation to independent shard invocations."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/ci-release-obligations-integration",
+      "rationale": "The CI and verifier entrypoints still invoke the engine suite and preserve the release-history signal."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0",
+      "rationale": "Read-only fixtures confirmed status 2 for malformed modes and nonzero status for failed lookup, inventory mismatch and empty Go selection."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/ci-release-obligations-integration",
+      "rationale": "I checked the hosted and local call sites, the matrix shell steps and the hygiene pin."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "N6"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/release-needs-ci-contract",
+      "rationale": "I examined the CI job, release verifier, validation matrix and test harness. The release gate and existing public POSE CLI and MCP contracts retain their interfaces."
+    },
+    {
+      "id": "correctness",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "The sealed rest check and all eight unit shards passed. Read-only fixtures exercised the default split and its negative behavior."
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/test-scripts-remove-their-temp-files-integration",
+      "rationale": "The CI and local verifier compose the same runner, and the hygiene pin equals the sealed verifier's SHA-256."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-044f16e68da86880",
+      "rationale": "Two independent internal/pose processes address the observed single-package timeout while retaining the other packages. Comparing actual Go selections with their full inventory supplies the omission and overlap guard in R2.",
+      "mappings": [
+        {
+          "delta": "SD-a0f9580f",
+          "basis": "R3",
+          "disposition": "mapped",
+          "rationale": "The delivery matrix now invokes the shared runner for the remaining packages and both sets of slices."
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "N5"
+    },
+    {
+      "id": "operability",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/ci-release-obligations-integration",
+      "rationale": "I checked usage, nonzero status propagation and the aggregate failure message. The fixture showed a failed ordinary lane still lets the two selected lanes run."
+    },
+    {
+      "id": "requirements",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0",
+      "rationale": "R1 and R2 are supported by the sealed shard runs and read-only shell fixtures. R3 is checked at CI line 36, verifier line 55, and the nine unconditional required matrix rows."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-044f16e68da86880",
+      "rationale": "I reviewed all six sealed paths and the attribution of adjacent matrix and runner changes. The scope delivers test scheduling, selection checks, parity and the matching hygiene pin."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/ci-release-obligations-integration",
+      "rationale": "I inspected workflow permissions, shell quoting, mode bounds and inherited Go flags. The runner removes GOFLAGS and disables the saved Go environment file."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-044f16e68da86880",
+      "rationale": "I compared the design with leaving the monolithic package under the same deadline or lengthening its timeout. The former timed out after serialization and the latter would break the fixed per-test-process budget. Two verified halves are sufficient while each stays within the budget. A shard timing out would require measuring and revisiting the split."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-ci-keeps-complete-go-coverage-in-bounded-shards --strict",
+      "rationale": "Exited zero."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-044f16e68da86880",
+      "rationale": "Observed the validation-matrix delivery metadata change."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Read-only discovery completed."
+    },
+    {
+      "id": "assess-discover",
+      "component": "scripts",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component scripts",
+      "rationale": "Read-only discovery completed."
+    },
+    {
+      "id": "assess-discover",
+      "component": "tests",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component tests",
+      "rationale": "Read-only discovery completed."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/ci-release-obligations-integration",
+      "rationale": "Assessment ran successfully. Its three unobserved HTTP consumers are outside the workflow scope."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Exited zero and flagged two unrelated historical specs as unreadable."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Precondition is a completed review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Precondition is a completed review."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected the applicable review rules."
+    },
+    {
+      "id": "suggest-review",
+      "component": "scripts",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path scripts",
+      "rationale": "Selected the applicable review rules."
+    },
+    {
+      "id": "suggest-review",
+      "component": "tests",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path tests",
+      "rationale": "Selected the applicable review rules."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Answered with the sealed batch result under rule (n)."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0",
+      "rationale": "Answered with the sealed component result under rule (n)."
+    },
+    {
+      "id": "validate",
+      "component": "scripts",
+      "disposition": "not-used",
+      "rationale": "The plan declares no validation-matrix producer for scripts."
+    },
+    {
+      "id": "validate",
+      "component": "tests",
+      "disposition": "not-used",
+      "rationale": "The plan declares no validation-matrix producer for tests."
+    }
+  ],
+  "evidence_refs": [
+    "N5",
+    "N6",
+    "delegated-run:rrn-286e3bb0784c75ae",
+    "integration:pose-mcp/go/ci-release-obligations-integration",
+    "integration:pose-mcp/go/release-needs-ci-contract",
+    "integration:pose-mcp/go/test-scripts-remove-their-temp-files-integration",
+    "integration:pose-mcp/go/validate-concurrent-steps-integration",
+    "structure:design-044f16e68da86880",
+    "unit:pose-mcp/go/test",
+    "unit:pose-mcp/go/test-pose-0"
+  ],
+  "findings": [
+    {
+      "id": "N5",
+      "severity": "low",
+      "evidence": "file:.pose/specs/2026-11-19-pose-ci-keeps-complete-go-coverage-in-bounded-shards.md:59",
+      "action": "Use the governed accepted-limit format if Windows exclusion needs formal acceptance, and align the wording with the runner.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The spec presents L-win as accepted, but the engine rejects its ID and syntax and seals no limit. The entry also describes Linux as the only supported host, while the runner accepts Darwin. Updating the declaration and platform wording is small and safe.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N6",
+      "severity": "low",
+      "evidence": "file:scripts/test-engine-go.sh:37",
+      "action": "Verify the later failure-summary change with a long failed-test log and retain it in the runner.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The sealed runner prints failed Go output without repeating the failure name. A read-only fixture put 5 KiB after a failure heading and reproduced its disappearance from POSE's 4096-byte default diagnostic tail. Retaining a short failure summary is small and safe. The later batch commit a921e9ad addresses this separately.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:9d5c400cf7973ddf1fc8e647e3dd703e4e925e3aafb019a873f9e78776b375fd",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-286e3bb0784c75ae",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-06T15:37:42Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-9d5c400cf7973ddf",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "s2lDnRVCxICzn1Y/y2BGAet1ekdOP18huGM/TdTr/d7gpLFdAPMowlEgIIAW+C16ztykg1hgWM8m0S6ntwMOBw=="
+  },
+  "attested_at": "2026-12-06T15:37:42Z",
+  "path": ".pose/review-attestations/rva-a169951456c320b0.json"
+}

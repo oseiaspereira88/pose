@@ -1,0 +1,285 @@
+{
+  "run": {
+    "run_id": "rrn-a12bbec8ccc509a5",
+    "proof_id": "rrp-f779c0ae0ad0f3a011672071c1959b0cc1d00b53b7dc03c940a5785d69843932"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-55570eee09f83619",
+  "bundle_id": "rvb-ff6fb05426fb6d1c",
+  "bundle_digest": "sha256:ff6fb05426fb6d1cc1d8a884f0637cda4a6ca3db517d8fca93248b0ed92635b0",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/validate-concurrent-steps-integration",
+      "rationale": "The existing scheduler orders results and handles cancellation. Check pools share the initial worker choice, clamp it to item count, and join before replay. Resource budget correctness is covered by N1 and N2."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/machine-channel-integration",
+      "rationale": "Existing CLI overrides and result fields remain available. New scheduling fields are additive, and human check diagnostics go to stderr."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "The registry bounds file reads and validation errors. Invalid settings fall back to auto, and invalid --jobs exits with a positive-integer message."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/validate-concurrent-steps-integration",
+      "rationale": "The project settings reader feeds the existing local matrix scheduler and check pools. The integration assessment reported only untouched HTTP endpoints."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "N6"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/machine-channel-integration",
+      "rationale": "I inspected settings schema v1, CLI flag parsing, check text and JSON rendering, and validate result serialization. Missing settings retain auto, overrides retain their existing semantics, and result fields are additive."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/check-workers-integration",
+      "rationale": "I traced project settings through the Go resolver into native check and validate. The site documents those entrypoints. The scope adds no MCP operation."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-ca0a3060e255a658",
+      "rationale": "D1 preserves a conservative engine default and requires the upstream project to opt into all. The observed policy delta is that explicit opt-in. D2 keeps index tuning outside this implementation.",
+      "mappings": [
+        {
+          "delta": "SD-8b4d5091",
+          "basis": "R1",
+          "disposition": "mapped",
+          "rationale": "The pose-dist project policy sets machine.jobs to all, implementing the project opt-in D1 calls for while R1 registers auto as the engine default."
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "N4"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N6"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "scope",
+      "disposition": "finding",
+      "evidence": "N5"
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "structure:design-ca0a3060e255a658",
+      "rationale": "I inspected input parsing, bounded project-contained settings reads, result labels and worker dispatch. The new setting changes local scheduling only, and validate source labels omit rejected values. N1 and N2 cover resource reliability."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-ca0a3060e255a658",
+      "rationale": "A registry entry, a shared setting resolver and local scheduler selection suffice. A flag alone would omit persistent project control. Reusing the sampler avoids a separate resource framework, and D2 avoids index changes. Reuse is sufficient only once partial memory views are handled, as covered by N1 and N2."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-machine-use-settings --strict",
+      "rationale": "The dispatch engine exited zero and identified cs-06100db5edeb."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-ca0a3060e255a658",
+      "rationale": "Observed the sealed governance delta and matched its structure digest."
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component docs-site",
+      "rationale": "Confirmed the documentation component."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Confirmed the Go component."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/validate-concurrent-steps-integration",
+      "rationale": "The read-only assessment evaluated 70 contracts. Its three unobserved consumers are for untouched HTTP endpoints. The sealed integration result covers the local scheduler."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Command exited zero and flagged two unrelated specs as unreadable. Inspected the changed code for debt markers separately."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires the completed review attestation."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires the completed review attestation."
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path docs-site",
+      "rationale": "Selected security and documentation rules."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected Go, security and documentation rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/validate-jobs-reachability",
+      "rationale": "The dispatch engine found one target and zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed validation covers the delivery component."
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "The validation matrix declares no producer for docs-site."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Sealed module validation covers the delivery component."
+    }
+  ],
+  "evidence_refs": [
+    "N1",
+    "N4",
+    "N5",
+    "N6",
+    "delegated-run:rrn-a12bbec8ccc509a5",
+    "integration:pose-mcp/go/check-workers-integration",
+    "integration:pose-mcp/go/machine-channel-integration",
+    "integration:pose-mcp/go/validate-concurrent-steps-integration",
+    "structure:design-ca0a3060e255a658",
+    "unit:pose-mcp/go/test"
+  ],
+  "findings": [
+    {
+      "id": "N1",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/validate.go:624",
+      "action": "R1: a cgroup v2 namespace root can lack memory.max when its parent did not enable the memory controller for its children. A hidden ancestor can still enforce a finite limit. The root check treats ENOENT as compatible with a full hierarchy, so all can select 32 jobs from 32 CPUs and 64 GiB of host memory despite that hidden limit. Require evidence of ancestry visibility or use the unresolved-budget path.",
+      "disposition": "open"
+    },
+    {
+      "id": "N2",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/validate.go:643",
+      "action": "R1: cgroup v1 namespaces also expose a subtree as mount root /. The v1 path reads local memory.limit_in_bytes and ignores the inherited limit from memory.stat. An unlimited local value can therefore let all size against host memory while a hidden ancestor enforces a finite limit. Use conservative handling when v1 ancestry or headroom is unproven.",
+      "disposition": "open"
+    },
+    {
+      "id": "N3",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/validate.go:624",
+      "action": "The v2 root probe reads memory.max again when the resolved walk visits the root at line 630. This adds an extra read and lets namespace detection and limit sizing see different samples. Reuse one root read for both decisions. This is a small, local change.",
+      "disposition": "open"
+    },
+    {
+      "id": "N4",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/settings.go:84",
+      "action": "The built-in settings description says all falls back to 4. A machine with fewer CPUs or a visible low memory bound can fall back below four. Match the CLI reference and say at most four. This is a small documentation correction.",
+      "disposition": "open"
+    },
+    {
+      "id": "N5",
+      "severity": "low",
+      "evidence": "file:docs-site/docs/cli.md:593",
+      "action": "Commit 45c971535 attributes the review-group continuation and retry documentation to pose-machine-use-settings alone. That section describes a separate spec and has no basis in R1–R4 or D1–D2. Attribute the hunk to its owning scope.",
+      "disposition": "open"
+    },
+    {
+      "id": "N6",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/validate.go:1440",
+      "action": "An unreadable or malformed settings file is reported as an invalid machine.jobs value, which sends the operator to the wrong cause. Preserve a bounded distinction between a file read or decode failure and a rejected setting value. This can be done with fixed labels without echoing raw input.",
+      "disposition": "open"
+    },
+    {
+      "id": "N7",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/validate.go:1418",
+      "action": "A fixed machine.jobs value still reads host and cgroup resources even though the fixed branch never uses the sample. Resolve resources only for auto and all. This is a small change to keep explicit settings independent of resource probing.",
+      "disposition": "open"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:ff6fb05426fb6d1cc1d8a884f0637cda4a6ca3db517d8fca93248b0ed92635b0",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-a12bbec8ccc509a5",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-06T15:38:01Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-ff6fb05426fb6d1c",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "vNEvGftX+7SutXsZMtm6+4AyeRh8mGcygyfF9n9SJhKr2mja0joIGJIGi0nS9iXSpI+vB4XcmE8+7+K6prslDg=="
+  },
+  "attested_at": "2026-12-06T15:38:01Z",
+  "path": ".pose/review-attestations/rva-55570eee09f83619.json"
+}
