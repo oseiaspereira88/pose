@@ -101,6 +101,8 @@ Testes de equivalência e de recusa; comparação dos índices publicados e medi
 Um formato de saída do Git diferente em outra versão faria os blocos voltarem às leituras individuais (mais lento, não errado).
 
 ### Follow-ups
+- [open] Debit the remaining allowance for shared-cut captures and add a focused audit-budget test (batch review round 7, N2). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Use a validly framed late-NUL regression case and align the framing rule and documentation with the intended behavior (batch review round 7, N3). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] Make the batched name-status command match diff-tree ordering and add a byte-parity regression test (batch review round 6, name-status-order). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] Document that batched patch reads depend on refusing ambiguous framing, and cover a patch whose raw NUL lies past Git's binary-detection prefix (batch review F6). (owner:@pose-maintainers crit:low review:2026-12-31)
 - [open] Reduzir as 2.922 chamadas `rev-parse --verify` e as 1.818 `ls-tree` que restam no `pose index` do pose-dist, agora o maior número de processos. (owner:@pose-maintainers crit:low review:2027-01-15)
