@@ -42,6 +42,7 @@ Initialize unrelated submodules, resolve a remote URL or review changes inside a
 Use the validated origin's local submodule and stage a standalone detached checkout inside the private review worktree. Keep its private Git directory adjacent to that worktree. See the [ADR](../adr/2026-11-20-materialize-review-gitlinks-from-the-sealed-local-origin.md).
 
 ### Artifacts
+- created: pose-mcp/internal/pose/git_no_lazy_fetch_test.go
 - modified: docs-site/docs/cli.md
 - modified: pose-mcp/internal/cli/artifact_integrity.go
 - created: pose-mcp/internal/cli/index_partial_clone_test.go
@@ -83,6 +84,7 @@ Run the CLI regression against the parent first. It must reach sealing and fail 
 - R3 [satisfied] test:TestReviewDispatchMaterializesSealedGitlinks test:TestReviewCleanupCoversLargePrivateGitlinkStore test:TestReviewGitlinkSetupChecksAvailabilityAndSizeBeforeFetch test:TestEngineGitNeverFetchesLazily
 
 ### Execution log
+- 2026-12-05 (revisão em lote, rodada 5, run rrn-7563c88fddfbf76f, sob a regra de convergência do mantenedor): no-fetch-version-floor — o Git só conta como seguro a partir de 2.44.1, 2.45.1 e 2.46 (teste dos casos de borda); partial-origin-guard-coverage — a exigência de não buscar objetos é conferida antes do primeiro objeto lido, no planejamento do dispatch e na coleta do índice, na origem e nos repositórios de submódulo; promisor-config-detection — um `partialclonefilter` também caracteriza promisor. unlisted-tree-object-budget e gitlink-setup-capture ficam como follow-ups.
 - 2026-12-05 (revisão em lote, rodada 4, run rrn-becf2cb5a978fa94): F1 — um Git anterior ao 2.44, que ignora `GIT_NO_LAZY_FETCH`, faz o dispatch recusar uma origem que é clone parcial antes de qualquer leitura; F2 — a mensagem do índice e a referência do CLI mandam buscar o histórico sem o filtro do clone, ou usar um clone sem `--filter`; F3 — o promisor é lido como booleano do Git (`yes` conta; um remote com `true` no nome e promisor falso, não) (teste); F4 — o armazenamento privado de cada gitlink é admitido com o checkout contra o teto da limpeza antes de qualquer transferência.
 - 2026-12-04 (revisão em lote, rodada 3, revisor Sonnet 5.5, run rrn-036c3f30f692a1f4): F1 — os gitlinks que a verificação do worktree exige são os mesmos que o checkout materializa, então num batch head um gitlink que difere do checkout não é exigido (a reprodução do revisor fica para a próxima rodada); F2 — num clone parcial em que o motor não consegue ler o histórico sem buscar, a coleta para com o remédio em vez de publicar change sets vazios, e a referência do CLI documenta isso (teste `TestAPartialCloneIsRecognizedAndNotFetched`); F3–F5 já são riscos aceitos.
 
@@ -91,5 +93,7 @@ Run the CLI regression against the parent first. It must reach sealing and fail 
 The CLI fixture reached the empty gitlink identity error on the parent commit and passed after local materialization. Harne8 reached its real Opus review and confirmed cleanup on the adopted engine fixture. The focused engine review reproduced retained private metadata above 128 MiB. The correction checks tree sizes before transfer and inventories the private Git stores separately. Candidate qualification is pending.
 
 ### Follow-ups
+- [open] The admission check treats the length of a recursive leaf listing as an upper bound on tree-object storage (batch review round 5, unlisted-tree-object-budget). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] The same capture receives tree records and stderr (batch review round 5, gitlink-setup-capture). (owner:@pose-maintainers crit:low review:2027-01-31)
 
 - [open] Keep the gitlink setup's stderr apart from the NUL-delimited tree output and return bounded, sanitized failure categories (batch review F6). (owner:@pose-maintainers crit:low review:2026-12-31)

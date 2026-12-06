@@ -658,6 +658,13 @@ func (s Store) PlanReviewDispatchInGroup(target, kind, notes, adapter string, me
 }
 
 func (s Store) planReviewDispatch(target, kind, notes, adapter string, member *ReviewGroupMember, reason ...string) (DispatchPlan, error) {
+	// The no-fetch prerequisite is met before the first object read, at the
+	// origin and at every repository a gitlink checkout reads (batch review
+	// round 5 of pose-review-dispatch-materializes-sealed-gitlinks,
+	// partial-origin-guard-coverage).
+	if err := RequireNoLazyFetch(s.Root); err != nil {
+		return DispatchPlan{}, err
+	}
 	if err := validateReviewNotes(notes); err != nil {
 		return DispatchPlan{}, err
 	}
@@ -1076,8 +1083,8 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 	// a partial origin during setup: that origin is refused before any read
 	// (batch review round 4 of pose-review-dispatch-materializes-sealed-gitlinks,
 	// F1).
-	if RepositoryIsPartialClone(s.Root) && !GitHonorsNoLazyFetch() {
-		return finish(ReviewRunFailed, "the origin is a partial clone and this Git (before 2.44) would fetch missing objects during setup; update Git or use a full clone")
+	if err := RequireNoLazyFetch(s.Root); err != nil {
+		return finish(ReviewRunFailed, err.Error())
 	}
 	setupCtx, stopSetup := context.WithTimeout(parent, 2*time.Minute)
 	defer stopSetup()

@@ -806,11 +806,15 @@ var gitRedirectingEnv = map[string]bool{
 // answer for another materialization than the one that was asked about.
 
 // RepositoryIsPartialClone reports a repository with a promisor remote, whose
-// objects may be missing until fetched: extensions.partialClone, or a remote
-// whose promisor setting is true as Git reads booleans (batch review round 4
-// of pose-review-dispatch-materializes-sealed-gitlinks, F3).
+// objects may be missing until fetched: extensions.partialClone, a remote
+// whose promisor setting is true as Git reads booleans (batch review round 4,
+// F3), or a remote with a partial-clone filter, which Git treats as a
+// promisor (round 5, promisor-config-detection).
 func RepositoryIsPartialClone(root string) bool {
 	if out, err := gitCommand("-C", root, "config", "--get", "extensions.partialClone").Output(); err == nil && strings.TrimSpace(string(out)) != "" {
+		return true
+	}
+	if out, err := gitCommand("-C", root, "config", "--get-regexp", `^remote\..*\.partialclonefilter$`).Output(); err == nil && strings.TrimSpace(string(out)) != "" {
 		return true
 	}
 	out, err := gitCommand("-C", root, "config", "--type=bool", "--get-regexp", `^remote\..*\.promisor$`).Output()
@@ -825,24 +829,73 @@ func RepositoryIsPartialClone(root string) bool {
 	return false
 }
 
+// RequireNoLazyFetch refuses root when this Git would fetch missing objects
+// and root, or a submodule repository under its Git directory, is a partial
+// clone.
+func RequireNoLazyFetch(root string) error {
+	if GitHonorsNoLazyFetch() {
+		return nil
+	}
+	repos := []string{root}
+	if out, err := gitCommand("-C", root, "rev-parse", "--git-common-dir").Output(); err == nil {
+		common := strings.TrimSpace(string(out))
+		if !filepath.IsAbs(common) {
+			common = filepath.Join(root, common)
+		}
+		modules := filepath.Join(common, "modules")
+		_ = filepath.WalkDir(modules, func(p string, d fs.DirEntry, err error) error {
+			if err == nil && !d.IsDir() && d.Name() == "config" {
+				repos = append(repos, filepath.Dir(p))
+			}
+			return nil
+		})
+	}
+	for _, repo := range repos {
+		if RepositoryIsPartialClone(repo) {
+			return fmt.Errorf("pose: %s is a partial clone and this Git would fetch missing objects (GIT_NO_LAZY_FETCH is honored from 2.44.1, 2.45.1 and 2.46); update Git or use a full clone", filepath.Base(repo))
+		}
+	}
+	return nil
+}
+
 var gitNoLazyFetch struct {
 	once sync.Once
 	ok   bool
 }
 
 // GitHonorsNoLazyFetch reports whether the Git on PATH honors
-// GIT_NO_LAZY_FETCH, which Git 2.44 introduced.
+// GIT_NO_LAZY_FETCH on every fetch path: 2.44.1, 2.45.1, 2.46 and later
+// (2.44.0 and 2.45.0 lack it on the promisor path) (batch review round 5,
+// no-fetch-version-floor).
 func GitHonorsNoLazyFetch() bool {
 	gitNoLazyFetch.once.Do(func() {
 		out, err := gitCommand("version").Output()
 		if err != nil {
 			return
 		}
-		var major, minor int
-		if _, err := fmt.Sscanf(strings.TrimPrefix(strings.TrimSpace(string(out)), "git version "), "%d.%d", &major, &minor); err != nil {
-			return
-		}
-		gitNoLazyFetch.ok = major > 2 || major == 2 && minor >= 44
+		gitNoLazyFetch.ok = gitVersionHonorsNoLazyFetch(string(out))
 	})
 	return gitNoLazyFetch.ok
+}
+
+// gitVersionHonorsNoLazyFetch reads `git version` output.
+func gitVersionHonorsNoLazyFetch(out string) bool {
+	words := strings.Fields(strings.TrimPrefix(strings.TrimSpace(out), "git version "))
+	if len(words) == 0 {
+		return false
+	}
+	fields := strings.Split(words[0], ".")
+	if len(fields) < 2 {
+		return false
+	}
+	major, err1 := strconv.Atoi(fields[0])
+	minor, err2 := strconv.Atoi(fields[1])
+	if err1 != nil || err2 != nil {
+		return false
+	}
+	patch := 0
+	if len(fields) > 2 {
+		patch, _ = strconv.Atoi(fields[2])
+	}
+	return major > 2 || major == 2 && (minor >= 46 || (minor == 44 || minor == 45) && patch >= 1)
 }

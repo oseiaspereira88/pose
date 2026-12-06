@@ -720,6 +720,11 @@ func observedSortKey(path posemodel.ObservedPath) string {
 // collectArtifactGraphInputsWithGapsIn also returns, by spec, why a part of
 // its history could not be read; the empty key is every spec.
 func collectArtifactGraphInputsWithGapsIn(files posemodel.Files, root string) ([]posemodel.Spec, []posemodel.ArtifactClaim, []posemodel.ChangeSet, []string, posemodel.ArtifactPolicy, map[string]string, error) {
+	// No object is read where this Git would fetch it into a partial clone
+	// (batch review round 5, partial-origin-guard-coverage).
+	if err := posemodel.RequireNoLazyFetch(root); err != nil {
+		return nil, nil, nil, nil, posemodel.ArtifactPolicy{}, nil, err
+	}
 	store := posemodel.Store{Root: root, FS: files}
 	policy, err := posemodel.LoadArtifactPolicyIn(files, root)
 	if err != nil {
