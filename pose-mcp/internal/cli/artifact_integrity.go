@@ -477,7 +477,10 @@ func trailerPatchDigests(files posemodel.Files, root string, order []posemodel.S
 	// In a partial clone a historical blob can be missing while the commit
 	// and tree reads still succeed; only the fresh patch read finds that
 	// gap, so nothing is reused there (batch review round 7, N1).
-	reuse := posemodel.IsNativeFiles(files) && localPatchDigestCacheOptIn.Load() && !posemodel.RepositoryIsPartialClone(root)
+	// Nor in a shallow repository, whose boundary changes how a commit
+	// renders, nor where attributes outside the commit can change the
+	// rendering (batch review round 8, N1, N2).
+	reuse := posemodel.IsNativeFiles(files) && localPatchDigestCacheOptIn.Load() && !posemodel.RepositoryIsPartialClone(root) && patchRenderingIsAttributeFree(files, root) && !localRepositoryShallow(files, root)
 	var cache trailerPatchDigestCache
 	listOf := map[string][]string{}
 	if reuse {
@@ -795,6 +798,13 @@ func collectArtifactGraphInputsWithGapsIn(files posemodel.Files, root string) ([
 	// (spec pose-index-streamed-budget-follows-history; pose index and pose
 	// check --no-reuse read every patch).
 	recordedDigests := recordedTrailerPatchDigests(publishedChangeSetsIn(files, root), specTrailers)
+	// A published digest stands in for the fresh patch read only where that
+	// read could not differ: in a partial clone a historical blob can be
+	// missing, and attributes outside the commit change the rendering (batch
+	// review round 8, index-streamed N2).
+	if posemodel.RepositoryIsPartialClone(root) || !patchRenderingIsAttributeFree(files, root) {
+		recordedDigests = map[string][]byte{}
+	}
 	toRead := map[string]bool{}
 	for spec, want := range wanted {
 		toRead[spec] = want && recordedDigests[spec] == nil
@@ -1846,4 +1856,38 @@ func preBaselinePathsOf(files posemodel.Files, root string, gitOutput func(int, 
 		return nil
 	}
 	return out
+}
+
+// patchRenderingIsAttributeFree reports that no attributes can apply to a
+// patch's rendering: none tracked or untracked in the worktree, none in the
+// repository's info/attributes and no core.attributesFile. git show reads
+// those for every commit it renders, so a reused digest is only safe without
+// them; false when that cannot be established.
+func patchRenderingIsAttributeFree(files posemodel.Files, root string) bool {
+	out, err := gitOutputBoundedIn(files, root, 1<<20, "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", ":(glob)**/.gitattributes")
+	if err != nil || len(out) != 0 {
+		return false
+	}
+	if value, err := gitOutputBoundedIn(files, root, 4096, "config", "--get", "core.attributesFile"); err == nil && strings.TrimSpace(string(value)) != "" {
+		return false
+	}
+	gitDir, err := gitOutputBoundedIn(files, root, 4096, "rev-parse", "--path-format=absolute", "--git-common-dir")
+	if err != nil {
+		return false
+	}
+	if info, err := os.Stat(filepath.Join(strings.TrimSpace(string(gitDir)), "info", "attributes")); err == nil && info.Size() > 0 {
+		return false
+	} else if err != nil && !os.IsNotExist(err) {
+		return false
+	}
+	return true
+}
+
+// localRepositoryShallow is repositoryIsShallow through files; a depth that
+// cannot be read counts as shallow.
+func localRepositoryShallow(files posemodel.Files, root string) bool {
+	shallow, err := repositoryIsShallow(func(limit int, args ...string) ([]byte, error) {
+		return gitOutputBoundedIn(files, root, limit, args...)
+	}, root)
+	return err != nil || shallow
 }
