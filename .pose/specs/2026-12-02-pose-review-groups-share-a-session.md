@@ -158,6 +158,7 @@ Teste de ponta a ponta com o agente falso de rodadas (sessão e resume), teste d
 - R5 [withdrawn: movido para a R5 de pose-batch-review-checks-out-the-batch-head]
 
 ### Execution log
+- 2026-12-05 (revisão em lote, rodada 5, run rrn-573d6198b28c600e, sob a regra de convergência do mantenedor): nenhum bloqueio; o médio e os baixos ficam como follow-ups.
 - 2026-12-04 (revisão em lote, run rrn-ebe59f00d79cecea): `FailedContinuation` só conta a continuação do antecessor que a rodada retomaria; uma continuação de grupo recusada, de outro escopo, no mesmo bundle, não força sessão nova (teste com o caso). O manual sobre colisão tardia do caminho do checkout fica como follow-up, junto com o follow-up de documentação já aberto.
 - 2026-12-04 (rodada 27, contada pelo motor como 26): 3 achados anteriores corrigidos; 1 bloqueio novo (baixo), tratado em D31.
 - 2026-12-04 (rodada 26, contada pelo motor como 25): 2 bloqueios novos, tratados em D30.
@@ -199,6 +200,9 @@ Teste de ponta a ponta com o agente falso de rodadas (sessão e resume), teste d
 Teste de ponta a ponta com o agente falso de rodadas, testes de unidade das condições de continuação e da proposta de grupos.
 
 ### Follow-ups
+- [open] Automatic routing runs before the member context is installed and does not receive the group context (batch review round 5, group-r28-routing-cancellation). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] A prior member error suppresses the group's exit 130 after a signal (batch review round 5, group-r28-interruption-exit). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] The proposal hint still tells operators to validate after each member's last commit until batch-head review exists (batch review round 5, group-r28-batch-preparation-hint). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] If a correlated spec becomes ready after its group was reviewed, let `pose delegate review --group <name> spec:x` continue the group's last session only when that run has ended and no process of the group is running (sequential, single owner in time; D16). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [done] `TestOneReleaseRunsAtATime` (internal/pose/delegation_release_test.go) fails intermittently under the validation matrix's load ("an ended holder's lock still blocks the release") and passes 20 times in isolation; find the timing assumption (2026-12-03). (owner:@pose-maintainers crit:medium review:2026-12-31)
 - [open] Document `pose review groups`, `pose delegate review --group <name> <scope>...`, the single-process session ownership (D16) and the fresh-session cases in POSE.md and the shipped manuals, in both locales (review rounds 7 and 23). (owner:@pose-maintainers crit:low review:2026-12-31)
