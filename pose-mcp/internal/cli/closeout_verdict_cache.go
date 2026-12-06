@@ -375,7 +375,7 @@ func writeCatalogueDigest(files pose.Files, h io.Writer, dir string) bool {
 		if err != nil {
 			return false
 		}
-		fmt.Fprintf(h, "%s\x00%v\x00%d\x00%d\x00", entry.Name(), info.Mode(), info.Size(), info.ModTime().UnixNano())
+		h.Write([]byte(fmt.Sprintf("%s\x00%v\x00%d\x00%d\x00", entry.Name(), info.Mode(), info.Size(), info.ModTime().UnixNano())))
 	}
 	return true
 }
