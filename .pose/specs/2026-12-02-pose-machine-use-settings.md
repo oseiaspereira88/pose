@@ -102,4 +102,3 @@ Testes de `internal/pose` e `internal/cli`. Revisão e fechamento aguardam o lot
 ### Follow-ups
 - [open] Parse and use the same read for the memory limit and cover read failure with a regression test (batch review round 6, memory-limit-read-twice). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] Document both memory policies and the verbose override in the CLI reference (batch review round 6, machine-jobs-cli-reference). (owner:@pose-maintainers crit:low review:2027-01-31)
-- [open] The CLI reference names auto and all without describing their memory behavior and says --jobs wins without explaining that --verbose forces a single job (batch review round 5, machine-jobs-cli-reference). (owner:@pose-maintainers crit:low review:2027-01-31)
