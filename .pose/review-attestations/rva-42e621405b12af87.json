@@ -1,0 +1,248 @@
+{
+  "run": {
+    "run_id": "rrn-c6e28c7a6d26e6bd",
+    "proof_id": "rrp-7db07bb695b92c7dd865009f62dfd934a1200136f0df1a28391a6d12b9e37b17"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-42e621405b12af87",
+  "bundle_id": "rvb-08172e38cba37e2c",
+  "bundle_digest": "sha256:08172e38cba37e2c09b39981328d5436d8da94514fcc1f35866f6f79a539735c",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-60e02847a2861c28",
+      "rationale": "I traced the record and witness inventories and the content audit. The targeted tests establish unrelated-transcript isolation and ordinary memo reuse. A witness-only sweep is incomplete when a witness disappears, and metadata does not establish byte equality. The sealed brief lists no accepted limit."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-ledger-is-read-once-per-operation-integration"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "absent-run-directory-hides-witnessed-history"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "absent-run-directory-hides-witnessed-history"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-provenance-integration"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "sweep-truncates-unverified-run-identities"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "absent-run-directory-hides-witnessed-history"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "check-sweep-omits-runs-with-lost-witnesses"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-60e02847a2861c28",
+      "rationale": "I traced scope selection, global witness checks and the operation-scoped verdict. D1 targets repeated whole-ledger hashing while retaining a repository-wide integrity gate, and D2 reuses verdicts in an operation. The findings identify entry points where inventory or reuse diverges from that design."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "transcript-comments-point-to-other-spec"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "sweep-truncates-unverified-run-identities"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "check-sweep-omits-runs-with-lost-witnesses"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-60e02847a2861c28",
+      "rationale": "I compared the seven sealed entries and active requirements. The changes target ledger read selection, provenance and the check sweep, without introducing an index or changing persisted storage."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "check-sweep-omits-runs-with-lost-witnesses"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-60e02847a2861c28",
+      "rationale": "I compared scope filtering and operation-local memoization with metadata-only reuse and a persistent transcript index. Filtering and shared verdicts target the repeated work without a new schema or persistent cache. If record scans, rather than transcript hashing, become the dominant cost, revisit indexing separately."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" artifact-check --spec pose-review-scope-reads-its-own-transcripts --strict"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-60e02847a2861c28"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-provenance-integration"
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess tech-debt --no-persist"
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires a recorded review conclusion."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires a recorded review conclusion."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-ledger-is-read-once-per-operation-integration"
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    }
+  ],
+  "evidence_refs": [
+    "absent-run-directory-hides-witnessed-history",
+    "check-sweep-omits-runs-with-lost-witnesses",
+    "delegated-run:rrn-c6e28c7a6d26e6bd",
+    "integration:pose-mcp/go/delegated-run-provenance-integration",
+    "integration:pose-mcp/go/review-ledger-is-read-once-per-operation-integration",
+    "structure:design-60e02847a2861c28",
+    "sweep-truncates-unverified-run-identities",
+    "transcript-comments-point-to-other-spec"
+  ],
+  "findings": [
+    {
+      "id": "check-sweep-omits-runs-with-lost-witnesses",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_attempt_ledger.go:474",
+      "action": "R4. The global sweep enumerates witnesses only. A ledger-version-1 run whose witness is missing disappears from the sweep, even though its run record still names the transcript. When review policy is disabled or absent, the closeout phase only invokes this sweep and can miss the lost witness and rewritten transcript.",
+      "disposition": "open"
+    },
+    {
+      "id": "absent-run-directory-hides-witnessed-history",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:403",
+      "action": "R1 and R5. An absent runs directory returns an empty inventory before reading the witness directory. If witnesses still exist, scope reads omit their losses and provenance lookup can report not found where the ledger establishes incomplete history.",
+      "disposition": "open"
+    },
+    {
+      "id": "group-planning-bypasses-transcript-verdict",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_rounds.go:1104",
+      "action": "R3. Group planning calls the raw transcript checker. When a caller has a read operation open and already selected the predecessor's run, planning recomputes its verdict instead of reusing the operation memo.",
+      "disposition": "open"
+    },
+    {
+      "id": "transcript-verdict-omits-byte-dependency",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:2163",
+      "action": "Attach all consumers to the original byte observation and cover that attribution with a two-producer test.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The first producer owns the byte observation, but another producer receiving the memoized verdict records only metadata. The final audit can attribute a content change to the first producer alone when metadata observations agree.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "relocated-transcript-resolution-precedes-budget-and-memo",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:347",
+      "action": "Reuse the resolved, audited relocation input within the operation and account for the content before hashing.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "A file relocation lookup can hash the destination before the budget charge and even on a memo hit. The journal check can therefore run on every selection in addition to the first run digest check.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "sweep-truncates-unverified-run-identities",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_attempt_ledger.go:552",
+      "action": "Provide the skipped identities in bounded pages or an explicit diagnostic command.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The sweep diagnoses the count of unverified runs but exposes at most 50 identities without a complete structured list or a recovery command.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "transcript-comments-point-to-other-spec",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:304",
+      "action": "Reference the transcript-scope spec at those call sites.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The scope reader, the sweep and callers attribute the scoped transcript contract to the separate ledger-indexing spec.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:08172e38cba37e2c09b39981328d5436d8da94514fcc1f35866f6f79a539735c",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-c6e28c7a6d26e6bd",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-06T01:43:47Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-08172e38cba37e2c",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "lcH3hHlMrSMdb1y1vhHN/QLWHP9eBaAs3EfGkQ1sGHtZIgXbRM3zwyA9QsaiMYFoTTPhJsQhDWFcg7d1BnXvBg=="
+  },
+  "attested_at": "2026-12-06T01:43:47Z",
+  "path": ".pose/review-attestations/rva-42e621405b12af87.json"
+}

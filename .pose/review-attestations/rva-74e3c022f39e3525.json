@@ -1,0 +1,306 @@
+{
+  "run": {
+    "run_id": "rrn-ee9a38cb7699fd30",
+    "proof_id": "rrp-ee0f4af60cd285de52a432591209429ae5e081080ad246a51005bf7e067ffb06"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-74e3c022f39e3525",
+  "bundle_id": "rvb-bed0021f5eb8c5ce",
+  "bundle_digest": "sha256:bed0021f5eb8c5ce51f9b0020707ed3017beca22c17d653e03f79dcf08a253d3",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-06d57daf7be44f2e",
+      "rationale": "Reviewed the sealed subject, ran the focused tests and checked the two phase profiles against the call sites. Historical costs are report measurements. I did not rerun the full benchmark or observe hosted CI."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "F4",
+      "rationale": "The runtime profiler serializes active sessions and joins the writer on stop. The cleanup pathname race remains."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "F1",
+      "rationale": "The new CPU-profile contract fails for some output aliases. Existing timing hints leave the result channel alone."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "F1",
+      "rationale": "Empty paths, an existing file, simple aliases and quiet plus timings are refused. Destination validation can still miss aliases."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "The check keeps phase order and existing subsystem calls. The sealed delivery integration covers the graph consumer and the focused test exercises the checker through its command entry."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "F3",
+      "rationale": "Timing hints are routed to stderr and sink write errors join the verdict. Losing the named profile without a write error remains silent."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "F1",
+      "rationale": "Reviewed the argument parser and JSON file publisher. Distinct profile and JSON outputs are an advertised feature contract, but aliasing can collapse them."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "F3",
+      "rationale": "The focused tests passed, but the success result can outlive the profile destination."
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "finding",
+      "evidence": "F6",
+      "rationale": "The site documents both flags but omits restrictions imposed by the runtime parser."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-06d57daf7be44f2e",
+      "rationale": "The sealed design scan has zero structural deltas. D1 uses Renderer.Hint for a separate stderr timing channel, and R2 uses the Go profiler for measured call stacks. The remaining measured catalogue work is tracked in F2."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "F6",
+      "rationale": "Compared the site and native help against the parser and output behavior."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "F3",
+      "rationale": "The ordinary failure diagnostic identifies the output path, but losing the published pathname can leave a passing verdict and no diagnosis."
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "F2",
+      "rationale": "R1 has focused timing evidence. The attributed timing and profiling changes introduce no authorization cache for R3. R2 leaves repeated catalogue parsing that can be addressed within one operation."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-06d57daf7be44f2e",
+      "rationale": "The sealed design scan confirms five implementation entries. Commit attribution separates the timing and profiling changes from layout and reuse changes by other specs, including the batch-only worker hint edit."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "F4",
+      "rationale": "Exclusive open rejects a pre-existing file or symlink at the last path component, but cleanup can unlink a path that no longer belongs to the command."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "finding",
+      "evidence": "F2",
+      "rationale": "One phase wrapper and the runtime profiler address the measurement without new storage. A single operation-scoped catalogue is sufficient to avoid repeated listing; use live reads if an audited snapshot cannot preserve the phase's current freshness checks."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" artifact-check --spec pose-check-strict-remaining-cost-measured --strict"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-06d57daf7be44f2e"
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess discover --no-persist --component docs-site"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "Ran assess integrate --no-persist. Three unobserved HTTP consumers are outside the change."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess tech-debt --no-persist",
+      "rationale": "The scan completed with two older specs unread and no added debt marker in the scoped hunks."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "The tool requires a completed and recorded review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "The tool requires a completed and recorded review."
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" suggest review --path docs-site"
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "Ran surface-check --strict on the spec. One target and zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "The plan declares no producer for docs-site."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test"
+    }
+  ],
+  "evidence_refs": [
+    "F1",
+    "F2",
+    "F3",
+    "F4",
+    "F6",
+    "delegated-run:rrn-ee9a38cb7699fd30",
+    "integration:pose-mcp/go/delivery-integration",
+    "structure:design-06d57daf7be44f2e"
+  ],
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/check.go:1679",
+      "action": "Resolve the actual destinations consistently and enforce distinct output identity at publication.",
+      "disposition": "open"
+    },
+    {
+      "id": "F2",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/check.go:368",
+      "action": "Share one audited catalogue within the delivery phase and measure the before-and-after cost.",
+      "disposition": "open"
+    },
+    {
+      "id": "F3",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/check.go:208",
+      "action": "Make successful profile publication at the requested destination part of finalization and the verdict.",
+      "disposition": "open"
+    },
+    {
+      "id": "F4",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/check.go:189",
+      "action": "Use staging and cleanup that avoids unlinking a mutable final name.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Cleanup checks file identity and then removes by name in separate operations. A concurrent replacement in the interval can be deleted.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "F5",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/check.go:178",
+      "action": "Stage profiling output and publish it only after successful completion.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The requested profile filename is visible before the profile is complete, so termination during sampling can leave an empty or partial file that blocks retry.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "F6",
+      "severity": "low",
+      "evidence": "file:docs-site/docs/cli.md:61",
+      "action": "Align the CLI reference and native help with the parser restrictions.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The site omits stderr routing, the --quiet incompatibility, and the requirement for a new profile file distinct from --json-out. Native help also omits the two profile destination restrictions at help_catalog.go:155.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "F7",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/check_cpu_profile_test.go:58",
+      "action": "Use the checked symlink and assert the same-destination diagnostic.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The alias test ignores creation failure for the symlink it actually uses and accepts any exit 2. An open error caused by the missing link can therefore pass without exercising alias detection.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "F8",
+      "severity": "low",
+      "evidence": "file:.pose/reports/2026-12-04-check-strict-phase-profile.md:59",
+      "action": "Describe the result as combined reuse or hold published-index reuse constant when isolating the local cache.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The performance comparison attributes the delivery difference to local patch-digest caching, but --no-reuse also disables reuse of digests from the published index. The reported comparison does not isolate the local cache.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "F9",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/check_cpu_profile_test.go:37",
+      "action": "Add command-level coverage for profile publication and for the JSON verdict on a late profile write failure.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The write-failure test checks profileSink in isolation and never checks that a real command's profile failure becomes a failing JSON verdict and exit code. There is no automated successful profile decode through the command either.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:bed0021f5eb8c5ce51f9b0020707ed3017beca22c17d653e03f79dcf08a253d3",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-ee9a38cb7699fd30",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-06T01:44:17Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-bed0021f5eb8c5ce",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "vWCCLKHcCBi2kQHcVcqYp0mSrRx3P+h7RL53DeiCdXZ2dUew9RmbWAvU29Dh2/dxmhRrX+tSQ5hyZV8ZaE6JDw=="
+  },
+  "attested_at": "2026-12-06T01:44:17Z",
+  "path": ".pose/review-attestations/rva-74e3c022f39e3525.json"
+}

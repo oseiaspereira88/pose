@@ -1,0 +1,343 @@
+{
+  "run": {
+    "run_id": "rrn-3ba5a8739325446d",
+    "proof_id": "rrp-212ba541f47c34ee40edb1bfa0ce7b078691b0b530e2c66bb491382c4077ec17"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-35a652387a0acb73",
+  "bundle_id": "rvb-2b5ba78577b46698",
+  "bundle_digest": "sha256:2b5ba78577b466984efa91cb8eeb8e6ac0214f531db2dee80f5f5fcc16191a73",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-047de70e27f911f9",
+      "rationale": "Checked the live setting, the sealed subject and the Linux race-enabled fixtures. Filesystem alias, linked-worktree and Windows implications were assessed from source. No multi-agent work was launched."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "F3",
+      "rationale": "The race run passed. Concurrent specification edits can still leave an unchanged status vector and a mixed-version plan."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "F5",
+      "rationale": "The new worktree command narrows the accepted spec formats at the Git base boundary compared with the shared Store reader."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "F8",
+      "rationale": "The preview accepts a branch name that Git rejects even when POSE accepted the slug."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "F2",
+      "rationale": "The planner does not resolve component IDs using the existing project component map."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "F10",
+      "rationale": "Human output explains discarded settings; JSON does not carry that context."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "F5",
+      "rationale": "The existing catalogue accepts filename-derived and split spec identities, while base validation accepts only the two checked locations with an explicit slug."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "F1",
+      "rationale": "Ordinary lexical overlaps pass the tests. Alias paths can compare as different even when they touch the same file."
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "finding",
+      "evidence": "F12",
+      "rationale": "The site omits scheduler exceptions and worktree preconditions implemented by the CLI."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-047de70e27f911f9",
+      "rationale": "D1 selects a conservative footprint fallback, D2 bounds cycle handling and D3 selects an out-of-project destination. R1 registers the policy input that R2 consumes. The observed settings delta maps to R1.",
+      "mappings": [
+        {
+          "delta": "SD-50e38cc1",
+          "basis": "R1",
+          "disposition": "mapped",
+          "rationale": "The policy change stores the instance value for the new registered work.max_parallel_specs setting that R2 reads."
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "F12",
+      "rationale": "Compared the published CLI reference with blocked, cycle, base and preview branches."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "F4",
+      "rationale": "Operators using --list from a linked worktree get a different view of the same repository's spec worktrees."
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "F1",
+      "rationale": "The setting and override passed their focused fixtures. R2/R4 fail on alias and component overlaps, and R3 fails for the worktree paths, base identities and slugs in F4–F8."
+    },
+    {
+      "id": "scope",
+      "disposition": "finding",
+      "evidence": "F13",
+      "rationale": "The nine sealed entries relate to the planned capability. The settings policy entry is attributable to R1 and missing from the spec's artifact declaration."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "F7",
+      "rationale": "Commit resolution and argument separation are explicit, but the pathname preflight is not bound to Git's actual creation destination."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "finding",
+      "evidence": "F2",
+      "rationale": "Greedy batching and native Git worktrees are sufficient. Reuse established component resolution and stable reads. Serialize any specs whose footprints cannot be proven disjoint."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" artifact-check --spec pose-parallel-spec-execution --strict"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-047de70e27f911f9"
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess discover --no-persist --component docs-site"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/optional-worktree-runtime-integration",
+      "rationale": "Ran assess integrate --no-persist. The reported HTTP gaps are outside the planner and worktree commands."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess tech-debt --no-persist",
+      "rationale": "Exited successfully with two unrelated older specs unread."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "The tool requires a completed and recorded review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "The tool requires a completed and recorded review."
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" suggest review --path docs-site"
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/optional-worktree-runtime-integration",
+      "rationale": "Ran surface-check --strict for the spec. One target and zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "The plan declares no validation producer for docs-site."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test"
+    }
+  ],
+  "evidence_refs": [
+    "F1",
+    "F10",
+    "F12",
+    "F13",
+    "F2",
+    "F3",
+    "F4",
+    "F5",
+    "F7",
+    "F8",
+    "delegated-run:rrn-3ba5a8739325446d",
+    "structure:design-047de70e27f911f9"
+  ],
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/parallel_specs.go:322",
+      "action": "Compare physical or conservatively equivalent artifact identities and cover both alias cases.",
+      "disposition": "open"
+    },
+    {
+      "id": "F2",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/parallel_specs.go:337",
+      "action": "Resolve components through the project map and compare their resolved root footprints conservatively.",
+      "disposition": "open"
+    },
+    {
+      "id": "F3",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/parallel_specs.go:129",
+      "action": "Use one consistent read view or verify metadata and body observations before returning the plan.",
+      "disposition": "open"
+    },
+    {
+      "id": "F4",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/specs_parallel.go:103",
+      "action": "Use a stable project worktree root shared across linked checkouts.",
+      "disposition": "open"
+    },
+    {
+      "id": "F5",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/specs_parallel.go:262",
+      "action": "Resolve the spec in the base tree with the same identity and format rules used by the live catalogue.",
+      "disposition": "open"
+    },
+    {
+      "id": "F6",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/specs_parallel.go:139",
+      "action": "Read NUL-delimited Git worktree porcelain and test an unusual parent path.",
+      "disposition": "open"
+    },
+    {
+      "id": "F7",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/specs_parallel.go:215",
+      "action": "Fail closed on lookup errors and preserve the verified directory boundary through creation.",
+      "disposition": "open"
+    },
+    {
+      "id": "F8",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/specs_parallel.go:219",
+      "action": "Validate branch names in preview and apply and define the supported mapping for valid POSE slugs.",
+      "disposition": "open"
+    },
+    {
+      "id": "F9",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/specs_parallel.go:263",
+      "action": "Apply the size bound while reading the Git object or verify its size before buffering it.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The 4 MiB base-spec limit is checked after buffering all of cat-file output. The underlying Git read has no effective size cap.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "F10",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/specs_parallel.go:64",
+      "action": "Carry the limit source and a bounded fallback diagnostic into the JSON response.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The JSON output drops the limit source and the warning for an invalid stored maximum. An automation consumer cannot distinguish a deliberate maximum of 1 from a silent settings fallback.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "F11",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/parallel_specs.go:54",
+      "action": "Report a bounded, escaped prerequisite diagnostic.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Malformed prerequisite text is copied into the plan. The text limiter collapses whitespace but does not escape terminal control characters before the human renderer prints it verbatim.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "F12",
+      "severity": "low",
+      "evidence": "file:docs-site/docs/cli.md:33",
+      "action": "Document the scheduling exceptions and worktree prerequisites and preview behavior.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The reference omits unresolved prerequisites and the dependency-cycle exception, and does not explain that worktree creation requires --apply after preview or that the base must already contain the spec.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "F13",
+      "severity": "low",
+      "evidence": "file:.pose/specs/2026-12-02-pose-parallel-spec-execution.md:45",
+      "action": "Declare the instance settings change in the spec's Artifacts section.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The governed settings file is part of the sealed subject and enables the feature for this instance, but the spec's Artifacts list leaves it out.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:2b5ba78577b466984efa91cb8eeb8e6ac0214f531db2dee80f5f5fcc16191a73",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-3ba5a8739325446d",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-06T01:44:30Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-2b5ba78577b46698",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "UdlyUpKGYPQbRSolVGXc9etsxNJzwIjBiLlsRjoD1aJ3XqNfPIUp7KUCbezHohGPtrc7Sw1nio+unbz9EVgiBA=="
+  },
+  "attested_at": "2026-12-06T01:44:30Z",
+  "path": ".pose/review-attestations/rva-35a652387a0acb73.json"
+}

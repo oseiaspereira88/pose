@@ -1,0 +1,290 @@
+{
+  "run": {
+    "run_id": "rrn-ec31917d339e270d",
+    "proof_id": "rrp-fd5313a83c3d6eff93c1161c466b08966960fdadd22c1f4d2de894635d98661f"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-e3f2720ba84d4d0b",
+  "bundle_id": "rvb-39f561b37df9e6d0",
+  "bundle_digest": "sha256:39f561b37df9e6d0d63890a1004e6288624c28d31adee2d0cb884465c944b9e5",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "approved",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-50ec5bd2c9ea73d8",
+      "rationale": "The code and focused tests verify ordered-list reuse and fresh fallback. Mutable rendering inputs and the standalone cache speedup remain unresolved. L1 accepts overlapping recomputation at the bypass decision."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "The focused race run passed. Atomic holders keep bypass active through nested releases and the mutex serializes cache publication within the process. The operation-scoping caveat is N3."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "The change preserves command and tool result schemas and keeps explicit-range enumeration. N8 tracks help for the fresh-read option."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "The focused tests exercised foreign, corrupt, oversized and FIFO cache inputs. Cache misses fall back to Git, which returns patch-read errors against the affected spec."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-graph-reuse-integration",
+      "rationale": "The collector passes digests into the existing change-set resolver, and the strict surface check reached the composed capability."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/governance-operation-performance-integration",
+      "rationale": "Phase timing exposes wall time and patch failures flow into scoped delivery diagnostics. Cache fallback stays quiet to preserve check output."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "The CLI and MCP result formats and published evidence schema are preserved. Old or foreign local cache data falls back to recomputation."
+    },
+    {
+      "id": "correctness",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "Focused race tests independently confirmed reuse, digest parity, list invalidation and bounded fallback."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-50ec5bd2c9ea73d8",
+      "rationale": "D1 reuses the costly patch stream result by ordered commit list. Skipping an unused rev-list removes one launch per trailer spec. D3 adds bounded fallback and drives platform coverage.",
+      "mappings": [
+        {
+          "delta": "SD-7d7dadfa",
+          "basis": "R2",
+          "disposition": "mapped",
+          "rationale": "Windows vet compile-checks the CLI tests for the patch reuse that implements R2, including the platform-specific helpers for the cache safeguards described in D3."
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "N8"
+    },
+    {
+      "id": "operability",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/governance-operation-performance-integration",
+      "rationale": "I checked the timing and per-spec error paths and the no-reuse control. Operators can compare phase time and force a fresh read. N8 tracks the help omission."
+    },
+    {
+      "id": "requirements",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/governance-operation-performance-integration",
+      "rationale": "R1 is supported by launch counting and the focused patch-read test. Both timing reports show a reduction for R2. N5 limits attribution of the reported magnitude."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-50ec5bd2c9ea73d8",
+      "rationale": "The attributed commits and strict artifact and surface checks place the implementation, tests and metadata within the one declared capability."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/engine-reads-raw-history-integration",
+      "rationale": "I traced raw Git reads and the native-files gate. Governed publication and seals stay outside the local cache. I checked input bounds and treated the checksum as corruption detection. N4 tracks read-path hardening."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-50ec5bd2c9ea73d8",
+      "rationale": "Removing the unused subprocess alone cannot eliminate recurring patch reads on published-index misses. A per-operation memo also cannot reuse across CLI invocations. A small disposable digest cache suffices without a shared store or new authority. If representative checks predominantly hit the published index, or rendering inputs cannot be bound reliably, the local cache loses its case."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" artifact-check --spec pose-delivery-contracts-wait-localized --strict"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-50ec5bd2c9ea73d8"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-graph-reuse-integration",
+      "rationale": "The read-only command completed. Its three unobserved HTTP consumers are outside the changed paths."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess tech-debt --no-persist",
+      "rationale": "The command completed and identified two unscannable spec sources outside the subject."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "The verified review must be recorded first."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "The verified review must be recorded first."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/delivery-reachability",
+      "rationale": "The sealed reachability result covers the gate. The live strict surface check found one target and zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Answered by sealed validation results."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Answered by sealed pose-mcp validation results."
+    }
+  ],
+  "evidence_refs": [
+    "N8",
+    "delegated-run:rrn-ec31917d339e270d",
+    "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+    "integration:pose-mcp/go/delivery-graph-reuse-integration",
+    "integration:pose-mcp/go/engine-reads-raw-history-integration",
+    "integration:pose-mcp/go/governance-operation-performance-integration",
+    "structure:design-50ec5bd2c9ea73d8",
+    "unit:pose-mcp/go/test-cli-0"
+  ],
+  "findings": [
+    {
+      "id": "N2",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/trailer_patch_digest_cache.go:88",
+      "action": "Pin or bind the remaining rendering inputs and verify cached and fresh digests agree.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The cache key omits mutable rendering inputs, including object-database state used by automatic abbreviation.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N3",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:475",
+      "action": "Bind cache opt-in to the check operation.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "An overlapping native collector can inherit a check's process-wide cache opt-in.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N4",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/trailer_patch_digest_cache.go:107",
+      "action": "Use the instance path confinement checks on cache reads.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The reader checks the immediate cache directory and opened file, leaving cache-directory ancestors unchecked.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N5",
+      "severity": "low",
+      "evidence": "file:.pose/reports/2026-12-05-check-reuse-timing.md:27",
+      "action": "Label the result as combined reuse or measure with published-index reuse held constant.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The timing comparison disables published-index patch reuse as well as local cache reuse.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N6",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/trailer_patch_digest_cache_test.go:30",
+      "action": "Use a portable test wrapper or explicitly scope runtime coverage to supported hosts.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "An extensionless POSIX shell Git wrapper leaves the cache behavior test nonportable to native Windows.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N7",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:570",
+      "action": "Prune retired entries independently of successful misses or clarify the retention contract.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Retired cache entries survive when no successful miss triggers a rewrite.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N8",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/help_catalog.go:156",
+      "action": "Document both effects in help and the CLI handbook.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Check help omits that --no-reuse also forces fresh trailer patch reads.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "fifo-setup",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/fifo_unix_test.go:16",
+      "action": "Fail on unexpected setup errors and explicitly skip known unsupported environments.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "A FIFO setup error silently passes the nonblocking regression probe.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:39f561b37df9e6d0d63890a1004e6288624c28d31adee2d0cb884465c944b9e5",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-ec31917d339e270d",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-06T01:42:37Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-39f561b37df9e6d0",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "WeHRtCjNfzuTCRTjX+l05WHT/JypedcSP40rMrphidR38Q1ZgeR0HBYVTqqUkKTj8/Tu8erwZUduevOUcLYOCQ=="
+  },
+  "attested_at": "2026-12-06T01:42:37Z",
+  "path": ".pose/review-attestations/rva-e3f2720ba84d4d0b.json"
+}

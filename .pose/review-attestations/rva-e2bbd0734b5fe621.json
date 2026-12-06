@@ -1,0 +1,254 @@
+{
+  "run": {
+    "run_id": "rrn-16d656347584a40e",
+    "proof_id": "rrp-03341c24307e50b3d25d126f094a11dc64cb7c51a85746245ff6bbc5b98b6479"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-e2bbd0734b5fe621",
+  "bundle_id": "rvb-90ca9563a291cb57",
+  "bundle_digest": "sha256:90ca9563a291cb57a3b5ccb33ad4f3928d4ea5e3660d31ca038594dd88c6f899",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-90e6d749848879d1",
+      "rationale": "I checked framing, output order and size assumptions. The two-commit Git probe disproves order independence from diff.orderFile. Full published-generation parity is unresolved and the spec declares no accepted limits."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/read-view-streamed-object-digests-integration",
+      "rationale": "The focused race run passed for parallel stream observations and budget handling. The captured output writer serializes stdout and stderr and keeps the existing command context."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "publication-parity-evidence"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "audit-byte-accounting"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "The collector supplies the existing change-set resolver and retains the individual read fallback. The strict surface check reached the composed capability."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/governance-operation-performance-integration",
+      "rationale": "The launch-count fixture exposes subprocess counts. The later-removal fixture verifies that a failed fallback preserves the scoped history cause."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "publication-parity-evidence"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "name-status-order"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-90e6d749848879d1",
+      "rationale": "D1 partitions a process result by commit identity. D2 bounds each read and preserves a per-commit fallback. This cuts Git launches while keeping the same resolver. D3 leaves revision and tree reads outside the change. Design assessment reported no structural deltas."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "timing-build-identity"
+    },
+    {
+      "id": "operability",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/index-generation-integrity-integration",
+      "rationale": "I examined fallback errors and the index verification path. Failed history reads keep their cause and the current generation can be checked with index --verify. The focused verification tests passed."
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "name-status-order"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-90e6d749848879d1",
+      "rationale": "The attributed changes are trailer-read batching, tests and shared capture-budget classification needed for fallback. The strict artifact check passed for cs-819a694b16a3."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/engine-reads-raw-history-integration",
+      "rationale": "I traced raw Git execution and scoped, audited consumption. The change preserves the authority boundary and rejects unrequested commit headers. The separate aggregate audit accounting issue is recorded."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-90e6d749848879d1",
+      "rationale": "Batching only patches would leave one name-status subprocess per trailer commit. Reusing Git commands and the existing fallback is smaller than a new reader protocol or persistent cache. If normal repositories need frequent fallback or byte parity cannot be maintained, keep the individual read for that data."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" artifact-check --spec pose-index-batches-trailer-commit-reads --strict"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-90e6d749848879d1"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "The live assessment completed and its three unobserved HTTP consumers were outside this change."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess tech-debt --no-persist",
+      "rationale": "The scan completed with two unreadable spec sources outside this subject."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires a recorded verified review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires a recorded verified review."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/delivery-reachability",
+      "rationale": "The strict live check reported one target and zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Answered by sealed validation."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Answered by sealed component validation."
+    }
+  ],
+  "evidence_refs": [
+    "audit-byte-accounting",
+    "delegated-run:rrn-16d656347584a40e",
+    "integration:pose-mcp/go/delivery-integration",
+    "integration:pose-mcp/go/engine-reads-raw-history-integration",
+    "integration:pose-mcp/go/governance-operation-performance-integration",
+    "integration:pose-mcp/go/index-generation-integrity-integration",
+    "integration:pose-mcp/go/read-view-streamed-object-digests-integration",
+    "name-status-order",
+    "publication-parity-evidence",
+    "structure:design-90e6d749848879d1",
+    "timing-build-identity"
+  ],
+  "findings": [
+    {
+      "id": "name-status-order",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/index_batched_reads.go:141",
+      "action": "Make the batched name-status command match diff-tree ordering and add a byte-parity regression test.",
+      "disposition": "open"
+    },
+    {
+      "id": "publication-parity-evidence",
+      "severity": "medium",
+      "evidence": "file:.pose/specs/2026-12-02-pose-index-batches-trailer-commit-reads.md:76",
+      "action": "Compare complete published generation bytes from the baseline and subject engines against identical repository inputs.",
+      "disposition": "open"
+    },
+    {
+      "id": "audit-byte-accounting",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/governance_read_view_git.go:592",
+      "action": "Charge bytes consumed by locally cut audit reads and cover multiple such reads.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The final audit charges one byte for a capture that hits its local cap because the reader discards the retained stdout and stderr. Repeated locally cut reads are undercounted.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "header-terminator",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/index_batched_reads.go:173",
+      "action": "Validate the final header terminator and add an empty-commit framing test.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The name-status splitter accepts a final commit header without its NUL terminator as a complete empty list.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "late-nul-coverage",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/index_batched_reads.go:24",
+      "action": "Document ambiguous-frame rejection and cover late NUL in Git patch output.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The comment treats NUL as absent from all patch bodies. The test covers an early-NUL binary and marker-like text separately, leaving late-NUL framing fallback untested.",
+      "review_by": "2026-12-31"
+    },
+    {
+      "id": "timing-build-identity",
+      "severity": "low",
+      "evidence": "file:.pose/reports/2026-12-04-index-batched-reads-timing.md:13",
+      "action": "Pin the after revision and include its build command in the timing recipe.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The timing recipe pins the baseline binary but calls an unspecified pose executable for both after runs.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:90ca9563a291cb57a3b5ccb33ad4f3928d4ea5e3660d31ca038594dd88c6f899",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-16d656347584a40e",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-06T01:42:55Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-90ca9563a291cb57",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "misNdcGoVpsmBtI8Wu8Le/R/ek/tSbMz27AIl3NRCjnCQj1SRYWjyh4rz9hVilQYH9z9jXooIObameHj2pcnCA=="
+  },
+  "attested_at": "2026-12-06T01:42:55Z",
+  "path": ".pose/review-attestations/rva-e2bbd0734b5fe621.json"
+}

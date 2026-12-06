@@ -1,0 +1,159 @@
+{
+  "safety": {
+    "schema_version": 1,
+    "profile": "legacy-trusted",
+    "platform": "linux/amd64",
+    "capabilities": {
+      "automatic-expiry": "unavailable",
+      "bounded-capture": "available",
+      "cpu-limit": "unavailable",
+      "credential-filesystem-isolation": "unavailable",
+      "environment-allowlist": "available",
+      "escaped-descendant-termination": "environment-marked",
+      "filesystem-isolation": "unavailable",
+      "memory-limit": "unavailable",
+      "network-isolation": "unavailable",
+      "origin-isolation": "unavailable",
+      "parent-termination": "available",
+      "process-group-termination": "available",
+      "shared-git-isolation": "unavailable"
+    },
+    "limitations": [
+      "trusted local executable required; worktree is not a sandbox",
+      "outside writes, transient writes, shared Git and credential files are not isolated",
+      "no memory/CPU quota; the review run shim ends every process left in the run's subtree, including one in its own session",
+      "cleanup filesystem calls remain subject to operating-system I/O latency",
+      "legacy compatibility: HOME retained; other ambient credentials excluded"
+    ],
+    "stream_bytes": 8388608,
+    "output_bytes": 65536,
+    "retained_bytes": 16777216,
+    "timeout_ms": 3600000,
+    "max_runs_per_bundle": 3,
+    "retention": "retain-evidence; ttl=0; no automatic deletion",
+    "capture_complete": true,
+    "runtime_id": "pose-review-run-fecf034bdc",
+    "operation": {
+      "schema_version": 1,
+      "operation": "review.dispatch.cleanup",
+      "scope": "spec:pose-review-dispatch-materializes-sealed-gitlinks",
+      "outcome": "completed",
+      "steps_run": [
+        {
+          "id": "cleanup",
+          "result": "done"
+        }
+      ],
+      "effects": [],
+      "resumable": false
+    }
+  },
+  "provenance": {
+    "execution_state": "started",
+    "planned_wire_digest": "sha256:1172371340de10d3f6d48a9f2639c1c636325acb6b7e7c243c707cd95a303d2b",
+    "wire_bytes": 37506,
+    "wire_complete": true,
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "audience": "proj.pose-dist",
+    "worktree_digest": "sha256:9c161dc895f6496d9f800581bef8673cc9123cda65951fa2d23b0cbdbc2bac41",
+    "trust": "executor-attested",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5"
+    },
+    "reviewer": {
+      "principal": "agent:openai/gpt-6-luna",
+      "vendor": "openai",
+      "model": "gpt-6.2-sol"
+    },
+    "config_digest": "sha256:1048f1cff8c6f1a46316348a16f445740ebbde5ae2ca061aa799f6f5b9f8c670",
+    "command_template_digest": "sha256:109ebe7855c7254b644ddaac441aee9ef12c3a5b25bf17e65ec6a230379fe98c",
+    "argv_digest": "sha256:0dbdc39999c741d0efc763b9c7dda8bb03b2ed35b255ff653ff5152791d6c547",
+    "executable_digest": "sha256:2df5872e22d0da48d1a4bcc4791ce30ae7e00f9b9214b2dd261ba6d9baae590b",
+    "template_version": "review-brief/17",
+    "wire_digest": "sha256:1172371340de10d3f6d48a9f2639c1c636325acb6b7e7c243c707cd95a303d2b",
+    "notes_digest": "sha256:3dece34cf53afbf15d4e0c22f1731b12691481fc57c3eed37e28ccc31bd2b780",
+    "raw_transcript_digest": "sha256:288655278043dff4a03ba336b15f44e06e74dbceace454871cbda507ae680b21",
+    "raw_output_digest": "sha256:adf69493c16595419a5802f778eda9d63ff6d7685e407517f9d17ffe2470b508",
+    "output_source": "file",
+    "output_complete": true
+  },
+  "session_digest": "sha256:71a6185bb73f7d1a32f0dffc2ef9afd4138320b726bc03dcf8a6740b47368630",
+  "tree_digest": "sha256:9134abce2ddce615f73376d4da95b7cae8e90d092e124368b7842f93ea8434b3",
+  "brief_notes": "Implementer notes (Claude Opus 5.5, anthropic). This scope was implemented in the deferred-gates mode the maintainer adopted on 2026-12-02: tests of the touched packages, gofmt and vet ran during implementation; the whole engine suite, the index and `pose check --strict` ran before every push; the full validation matrix ran once for the whole batch, sealed in this bundle's evidence. Hosted CI was not observed.\n\nHow to review:\n- Answer `validate` from the sealed validation results named in the bundle; do not rerun the matrix.\n- Sweep the whole subject and report every finding you can establish in this round, not only the first.\n- Classify each finding as `blocker` or `follow-up`, under the maintainer's rule of 2026-12-05: a finding blocks only when it is high severity, or when it is medium and breaks a requirement the spec states (name the R-id it breaks) or a public contract (name it). Every other finding, however real, is a `follow-up` with an owner and a review date: hardening of an edge case the requirements do not name, a narrower variant of an earlier round's finding, documentation, and test coverage beyond what a requirement asks. Blockers decide the round; follow-ups are recorded for a later spec.\n- Cite evidence by the sealed ids the bundle lists (`unit:`, `integration:`, `structure:design-\u003cid\u003e`), a command you ran in the checkout, or file and line. A requirement id (`R3`) or a structural fact id (`SD-…`) is not evidence.\n- The implementation's own claims in the spec (execution log, final report) are statements to verify, not evidence.\n- Never write into the sealed checkout: a changed file there fails the run. A script or test that writes (the spec-archive-study `build-inventory.py`, generators, `go generate`) runs in a copy under a temporary directory, or not at all.\n",
+  "ledger_version": 1,
+  "attempt_id": "rat-6c9cdfac4a454835abe4e8f0d960585a1b82f2de39ca0304685fc638d8016850",
+  "reason": "batch review at the batch head, resumed after the Codex limit reset",
+  "schema_version": 1,
+  "run_id": "rrn-fd0e7c57493ed017",
+  "scope": "spec:pose-review-dispatch-materializes-sealed-gitlinks",
+  "bundle_id": "rvb-f9133797cc0ebc26",
+  "bundle_digest": "sha256:f9133797cc0ebc26670b4e3f252a2dda1017622c76b2a8c689b10da47676ace0",
+  "sealed_commit": "76e13dc3c7109c9f2c68503d58c1d2bd8a23e995",
+  "checkout_basis": "batch-head",
+  "batch_commits": [
+    {
+      "commit": "76e13dc3c7109c9f2c68503d58c1d2bd8a23e995",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal the batch review bundles"
+    }
+  ],
+  "kind": "review",
+  "brief_digest": "sha256:08f9e42975a456867d8853114a497e6997374c317643652a9dbbb6746cc2666b",
+  "adapter": "sol-medium",
+  "vendor": "openai",
+  "model": "gpt-6.2-sol",
+  "started_at": "2026-12-06T01:19:18.376600965Z",
+  "ended_at": "2026-12-06T01:23:22.442844714Z",
+  "exit_code": 0,
+  "status": "completed",
+  "transcript_digest": "sha256:e38bef164a65a23f9cccb67c612aaeab23e38e7a7355f66c9f454bc7a3545000",
+  "transcript_path": ".pose/review-runs/rrn-fd0e7c57493ed017.transcript",
+  "output": "decision: changes-requested\n\nThree blockers remain. On older Git, the no-fetch guard can miss a standalone submodule and can run too late to protect the origin. The preflight also runs outside the setup deadline.\n\n| Severity | Finding |\n|---|---|\n| Medium · blocker | **Standalone partial submodule bypasses the guard (R1, R2).** The scan checks the origin and Git configurations under its common `modules` directory. A materialized submodule may keep its own Git directory. Check the repositories the verifier will actually read before opening their objects. [git_snapshot_integrity.go:845](/var/tmp/pose-work-go/pose-review-run-fecf034bdc/worktree/pose-mcp/internal/pose/git_snapshot_integrity.go:845) |\n| Medium · blocker | **Execution rechecks the guard after reading the origin (R1, R2).** If promisor configuration changes after planning, the execution-time origin check can trigger lazy fetch before the guard at line 1092. Move the guard ahead of the first execution-time object read. [review_dispatch.go:895](/var/tmp/pose-work-go/pose-review-run-fecf034bdc/worktree/pose-mcp/internal/pose/review_dispatch.go:895) |\n| Medium · blocker | **Preflight bypasses setup limits (R3).** On older Git, an unbounded directory walk and configuration probes run before the setup timeout starts. Bound the walk and use the cancellable, bounded runner for the probes. [review_dispatch.go:1092](/var/tmp/pose-work-go/pose-review-run-fecf034bdc/worktree/pose-mcp/internal/pose/review_dispatch.go:1092) · [git_snapshot_integrity.go:846](/var/tmp/pose-work-go/pose-review-run-fecf034bdc/worktree/pose-mcp/internal/pose/git_snapshot_integrity.go:846) |\n| Low · follow-up | **Private store size can be underestimated.** A recursive leaf listing omits trees without leaves and does not bound their serialized bytes. [review_dispatch_gitlinks.go:165](/var/tmp/pose-work-go/pose-review-run-fecf034bdc/worktree/pose-mcp/internal/pose/review_dispatch_gitlinks.go:165) |\n| Low · follow-up | **Setup mixes diagnostics with tree records.** A warning on stderr can spoil valid stdout, and a Git failure loses its diagnostic. [review_dispatch_gitlinks.go:232](/var/tmp/pose-work-go/pose-review-run-fecf034bdc/worktree/pose-mcp/internal/pose/review_dispatch_gitlinks.go:232) |\n| Low · follow-up | **CLI reference gives the wrong version floor.** Runtime also rejects Git 2.44.0 and 2.45.0 for detected partial origins. [cli.md:166](/var/tmp/pose-work-go/pose-review-run-fecf034bdc/worktree/docs-site/docs/cli.md:166) |\n\n| Criterion | Result and evidence |\n|---|---|\n| assumption-integrity | Passed. Focused tests verify pinned nested checkout and repeatable digests. The source shows the limits of inferring repository coverage from the origin's Git directory and relying on the planning-time configuration. |\n| backend-concurrency | Failed. The preflight can outlive cancellation and the intended setup deadline. |\n| backend-contracts | Passed. `integration:pose-mcp/go/git-dispatch-snapshot-integrity-integration` exercises dispatch and its existing result contract. |\n| backend-input-errors | Failed. The old-Git preflight lacks bounded traversal and output capture. |\n| backend-integration-impact | Passed. The same sealed integration exercises the Go, CLI and Git checkout boundary. The live integration assessment found no gap in the changed boundary. |\n| backend-observability | Failed. Shared stdout and stderr capture can corrupt records and discard useful failure context. |\n| compatibility | Passed. Dispatch keeps its command and result schema. The focused fixture checks the established dispatch path. |\n| correctness | Failed. Older Git can fetch missing objects from a standalone partial submodule. |\n| cross-component-integration | Passed. `integration:pose-mcp/go/git-dispatch-snapshot-integrity-integration` exercises verification and adapter execution together. |\n| design-causality | Passed. The ADR ties pin selection and private Git metadata to the sealed local source and reproducible checkout. `structure:design-e562781f862e237e` |\n| documentation | Failed. The reference omits the affected patch releases. |\n| operability | Failed. A setup failure can report only the command failure without the reason Git returned. |\n| requirements | Failed. R1 and R2 have no-fetch gaps, and the preflight breaks R3's setup limits. |\n| scope | Passed. The design assessment identifies 13 sealed entries supporting materialization, integrity, diagnostics and the shared index no-fetch policy. `structure:design-e562781f862e237e` |\n| security | Failed. The old-Git fallback leaves paths where origin verification can import missing objects. |\n| solution-proportionality | Passed. A local shallow transfer and private Git directory meet the design need with the existing verifiers. This approach depends on the selected origin already holding the required objects. `structure:design-e562781f862e237e` |\n\n**Structural mapping.** SD-6fae28db maps to R1. The ADR records how the committed pin selects objects from the sealed local origin. It also records R2's private Git metadata and R3's setup and cleanup bounds. [ADR:13](/var/tmp/pose-work-go/pose-review-run-fecf034bdc/worktree/.pose/adr/2026-11-20-materialize-review-gitlinks-from-the-sealed-local-origin.md:13)\n\nThe required artifact, integration and surface checks passed. Focused Go race tests passed on Git 2.56.0. The findings about older Git are based on source inspection. The draft checker accepted the conclusion and the sealed validation evidence. The checkout remained clean.\n\n```pose-draft\n{\n  \"schema\": \"pose.review.draft/v1\",\n  \"decision\": \"changes-requested\",\n  \"findings\": [\n    {\"id\":\"standalone-partial-gitlink-not-guarded\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/pose/git_snapshot_integrity.go\",\"line\":845,\"summary\":\"R1 and R2. The old-Git preflight checks the origin and configurations below its common Git modules directory. A materialized gitlink may instead be a standalone worktree with its own Git directory. Its promisor configuration is never checked, so older Git can lazily fetch missing objects into that origin during verification or setup.\"},\n    {\"id\":\"origin-preflight-runs-after-verification\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/pose/review_dispatch.go\",\"line\":895,\"summary\":\"R1 and R2. Execution verifies the origin, including Git status and sealed submodule reads, before repeating the no-lazy-fetch prerequisite at line 1092. If promisor configuration changed after planning on older Git, verification can fetch and mutate the origin before the execution guard runs.\"},\n    {\"id\":\"gitlink-preflight-outside-setup-limits\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/pose/review_dispatch.go\",\"line\":1092,\"summary\":\"R3. The newly added preflight runs before the setup timeout starts. On older Git it walks the common modules tree without a traversal bound and runs configuration probes with unbounded output and no caller context. Setup can remain in the preflight after cancellation or the intended deadline.\"},\n    {\"id\":\"unlisted-tree-object-budget\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/pose/review_dispatch_gitlinks.go\",\"line\":165,\"summary\":\"The private-store estimate uses a recursive leaf listing as an upper bound for serialized Git tree objects. The listing omits tree entries that have no leaves, so the estimate can undercount store bytes.\",\"action\":\"Budget serialized tree objects or apply an independently bounded store inventory before transfer.\",\"owner\":\"@pose-maintainers\",\"review_by\":\"2027-01-31\"},\n    {\"id\":\"gitlink-setup-capture\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/pose/review_dispatch_gitlinks.go\",\"line\":232,\"summary\":\"The same capture holds Git stderr and binary tree records. A successful command with a warning can turn valid tree output into a parse failure, and an unsuccessful command discards the diagnostic reason.\",\"action\":\"Separate bounded stdout and stderr and return sanitized failure categories.\",\"owner\":\"@pose-maintainers\",\"review_by\":\"2027-01-31\"},\n    {\"id\":\"gitlink-cli-version-floor\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"docs-site/docs/cli.md\",\"line\":166,\"summary\":\"The CLI reference only warns about Git older than 2.44. Runtime also rejects 2.44.0 and 2.45.0 for a detected partial origin.\",\"action\":\"Document the exact patch-level version floor and the full-clone alternative.\",\"owner\":\"@pose-maintainers\",\"review_by\":\"2027-01-31\"}\n  ],\n  \"criteria\": [\n    {\"id\":\"assumption-integrity\",\"disposition\":\"passed\",\"evidence\":\"structure:design-e562781f862e237e\",\"rationale\":\"I compared the ADR, actual source selection, and the focused tests. Local pinned materialization and repeatable tree digests are exercised. The old-Git fallback assumes that the origin's modules directory lists every submodule repository and that planning config remains valid until verification. Neither assumption holds generally. No declared limit applies.\"},\n    {\"id\":\"backend-concurrency\",\"disposition\":\"finding\",\"evidence\":\"gitlink-preflight-outside-setup-limits\"},\n    {\"id\":\"backend-contracts\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/git-dispatch-snapshot-integrity-integration\"},\n    {\"id\":\"backend-input-errors\",\"disposition\":\"finding\",\"evidence\":\"gitlink-preflight-outside-setup-limits\"},\n    {\"id\":\"backend-integration-impact\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/git-dispatch-snapshot-integrity-integration\"},\n    {\"id\":\"backend-observability\",\"disposition\":\"finding\",\"evidence\":\"gitlink-setup-capture\"},\n    {\"id\":\"compatibility\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/git-dispatch-snapshot-integrity-integration\",\"rationale\":\"I compared the dispatch command and run-result contract and exercised the scoped checkout fixture. There is no new command or result schema. Unsupported partial clones are intended to return an error before evidence is produced.\"},\n    {\"id\":\"correctness\",\"disposition\":\"finding\",\"evidence\":\"standalone-partial-gitlink-not-guarded\"},\n    {\"id\":\"cross-component-integration\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/git-dispatch-snapshot-integrity-integration\"},\n    {\"id\":\"design-causality\",\"disposition\":\"passed\",\"evidence\":\"structure:design-e562781f862e237e\",\"rationale\":\"I inspected the ADR and traced the committed pin through selection, shallow fetch, detached checkout and verification. Local object transfer with private Git metadata supplies the content the verifier needs without ordinary submodule URL resolution.\",\"mappings\":[{\"delta\":\"SD-6fae28db\",\"basis\":\"R1\",\"disposition\":\"mapped\",\"rationale\":\"The ADR records R1's sealed pin and local object source, with the private metadata and bounded setup required by R2 and R3.\"}]},\n    {\"id\":\"documentation\",\"disposition\":\"finding\",\"evidence\":\"gitlink-cli-version-floor\"},\n    {\"id\":\"operability\",\"disposition\":\"finding\",\"evidence\":\"gitlink-setup-capture\"},\n    {\"id\":\"requirements\",\"disposition\":\"finding\",\"evidence\":\"standalone-partial-gitlink-not-guarded\"},\n    {\"id\":\"scope\",\"disposition\":\"passed\",\"evidence\":\"structure:design-e562781f862e237e\",\"rationale\":\"I compared the thirteen sealed entries with R1 through R3. Materialization, snapshot budgets, the no-fetch support shared by dispatch and the index, the ADR and operational guidance all support the declared scope.\"},\n    {\"id\":\"security\",\"disposition\":\"finding\",\"evidence\":\"standalone-partial-gitlink-not-guarded\"},\n    {\"id\":\"solution-proportionality\",\"disposition\":\"passed\",\"evidence\":\"structure:design-e562781f862e237e\",\"rationale\":\"I compared the implementation and ADR alternatives. Reusing the existing verifiers with a scoped shallow transfer supplies nested content and reproducibility with no persistent source registration. Ordinary submodule update adds remote configuration, and sharing source metadata expands the mutation boundary. The approach depends on the selected local origin holding every required object.\"}\n  ],\n  \"tools\": [\n    {\"id\":\"artifact-check\",\"disposition\":\"passed\",\"evidence\":\"command:\\\"$POSE_REVIEW_CLI\\\" artifact-check --spec pose-review-dispatch-materializes-sealed-gitlinks --strict\"},\n    {\"id\":\"assess-design\",\"disposition\":\"passed\",\"evidence\":\"structure:design-e562781f862e237e\"},\n    {\"id\":\"assess-discover\",\"component\":\"docs-site\",\"disposition\":\"passed\",\"evidence\":\"command:\\\"$POSE_REVIEW_CLI\\\" assess discover --no-persist --component docs-site\"},\n    {\"id\":\"assess-discover\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"command:\\\"$POSE_REVIEW_CLI\\\" assess discover --no-persist --component pose-mcp\"},\n    {\"id\":\"assess-integrate\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/git-dispatch-snapshot-integrity-integration\"},\n    {\"id\":\"assess-tech-debt\",\"disposition\":\"passed\",\"evidence\":\"command:\\\"$POSE_REVIEW_CLI\\\" assess tech-debt --no-persist\"},\n    {\"id\":\"closeout-check\",\"disposition\":\"deferred\",\"rationale\":\"Requires the recorded review conclusion.\"},\n    {\"id\":\"review-check\",\"disposition\":\"deferred\",\"rationale\":\"Requires the recorded review conclusion.\"},\n    {\"id\":\"suggest-review\",\"component\":\"docs-site\",\"disposition\":\"passed\",\"evidence\":\"command:\\\"$POSE_REVIEW_CLI\\\" suggest review --path docs-site\"},\n    {\"id\":\"suggest-review\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"command:\\\"$POSE_REVIEW_CLI\\\" suggest review --path pose-mcp\"},\n    {\"id\":\"surface-check\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/git-dispatch-snapshot-integrity-integration\"},\n    {\"id\":\"validate\",\"disposition\":\"passed\",\"evidence\":\"build:pose-mcp/go/build\"},\n    {\"id\":\"validate\",\"component\":\"docs-site\",\"disposition\":\"not-used\",\"rationale\":\"The plan declares no validation producer for docs-site.\"},\n    {\"id\":\"validate\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"build:pose-mcp/go/build\"}\n  ]\n}\n```",
+  "policy_digest": "sha256:699281c074643ca79b923318b54e0fd95fc90d6564666e69742cb567287493a4",
+  "purpose": "review",
+  "env_removed": [
+    "CLAUDECODE",
+    "CLAUDE_CODE_BRIDGE_SESSION_ID",
+    "CLAUDE_CODE_CHILD_SESSION",
+    "CLAUDE_CODE_ENTRYPOINT",
+    "CLAUDE_CODE_EXECPATH",
+    "CLAUDE_CODE_MESSAGING_SOCKET",
+    "CLAUDE_CODE_MESSAGING_TOKEN",
+    "CLAUDE_CODE_SESSION_ATTENDED",
+    "CLAUDE_CODE_SESSION_ID",
+    "CLAUDE_EFFORT",
+    "CLAUDE_PID"
+  ],
+  "events": "codex-jsonl",
+  "events_digest": "sha256:cadcd0d5e0a0064f5993a19f20f769462368f93b5f052f84861586eb6dd05c83",
+  "routing": {
+    "requested": "sol-medium",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5",
+      "execution_digest": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+      "source": "declared"
+    },
+    "implementation_from": "bundle",
+    "step": "explicit"
+  },
+  "independence_achieved": "different-vendor",
+  "round": 1,
+  "brief_round": {
+    "number": 1
+  },
+  "thread": {
+    "round": 1,
+    "mode": "continued",
+    "from": "rrn-ca8ebead9edb1bb3",
+    "reason": "review group review-20261206-92593eb70e2394d7-r"
+  },
+  "group": "review-20261206-92593eb70e2394d7-r"
+}

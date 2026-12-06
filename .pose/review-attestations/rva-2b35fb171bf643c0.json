@@ -1,0 +1,183 @@
+{
+  "run": {
+    "run_id": "rrn-704333f399879aca",
+    "proof_id": "rrp-3ad65a3b06753dd874e91e1d05c218f45ea0c798bfcdfcd73f312cccb9149e7a"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-2b35fb171bf643c0",
+  "bundle_id": "rvb-514bd6702e79536b",
+  "bundle_digest": "sha256:514bd6702e79536bdf20f406510c709b8744d02b803b4b82819c461cb45f85ca",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "approved",
+  "criteria": [
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/validate-concurrent-steps-integration",
+      "rationale": "The workflow pin does not change lifecycle, scheduling or synchronization code. The sealed integration check exercises concurrent validation."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/release-needs-ci-contract",
+      "rationale": "Compared the workflow action and release job wiring and ran the release/CI contract tests. The attributed pin changes preserve the interfaces and job dependencies."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/typed-diagnostics-integration",
+      "rationale": "The pin is a fixed literal and the same scanner and guarded workflows consume the same inputs. The sealed integration check exercises typed diagnostics."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/ci-release-obligations-integration",
+      "rationale": "Reviewed CI and release wiring and independently ran the scanner for both modules under Go 1.26.11."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/red-signal-contract",
+      "rationale": "The scanner command, redacted secret-scan command and workflow error reporting have the same invocation and output paths."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "Compared the attributed workflow diff and both module Go directives. Public CLI, file and MCP interfaces are preserved."
+    },
+    {
+      "id": "correctness",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Verified eleven replacement pins and ran targeted workflow tests and both vulnerability scans."
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "structure:design-772a694168a408e7",
+      "rationale": "Compared the spec strategy and its dated scan report against the workflow pins and independently reproduced scan results."
+    },
+    {
+      "id": "operability",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/ci-release-obligations-integration",
+      "rationale": "Examined the named CI and release jobs and ran their wiring tests. The unchanged scan commands identify each module in the workflow logs."
+    },
+    {
+      "id": "requirements",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/ci-release-obligations-integration",
+      "rationale": "R1 is independently verified by Git pin inventory and R2 by running the two unchanged govulncheck v1.4.0 commands under Go 1.26.11."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-772a694168a408e7",
+      "rationale": "Compared the bundle's attributed blob pairs against Git. The CI workflow changes only its Go pins, and the validation-matrix pair has identical blob IDs. The test sharding visible in the full range is attributed to other specs."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/ci-release-obligations-integration",
+      "rationale": "Reviewed action SHAs, workflow permissions and both scan invocations. Workflow security tests and both govulncheck runs passed, and the official advisory identifies Go 1.26.11 as fixed."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" artifact-check --spec pose-ci-go-1-26-11 --strict",
+      "rationale": "Exit 0 for change set cs-bd1c79e6ac79. The command reported warnings, and the sealed blob pairs establish the scope."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-772a694168a408e7",
+      "rationale": "Read-only assessment reproduced the sealed design digest and reported no structural deltas."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess discover --no-persist --component pose-mcp",
+      "rationale": "Discovered the requested Go component."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/ci-release-obligations-integration",
+      "rationale": "The read-only scan evaluated 70 contracts and reported three endpoint-consumer gaps outside the changed workflows."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "failed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess tech-debt --no-persist",
+      "rationale": "The command exited zero but marked its scan incomplete because two unrelated specs could not be read. The reviewed workflow pin lines introduce no debt markers."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires a completed review and recorded attestation."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires a completed review and recorded attestation."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" suggest review --path pose-mcp",
+      "rationale": "Resolved the review workflow and applicable rules."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Answered by the sealed batch validation."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Answered by the sealed component validation."
+    }
+  ],
+  "evidence_refs": [
+    "build:pose-mcp/go/build",
+    "delegated-run:rrn-704333f399879aca",
+    "integration:pose-mcp/go/ci-release-obligations-integration",
+    "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+    "integration:pose-mcp/go/red-signal-contract",
+    "integration:pose-mcp/go/release-needs-ci-contract",
+    "integration:pose-mcp/go/typed-diagnostics-integration",
+    "integration:pose-mcp/go/validate-concurrent-steps-integration",
+    "structure:design-772a694168a408e7"
+  ],
+  "findings": null,
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:514bd6702e79536bdf20f406510c709b8744d02b803b4b82819c461cb45f85ca",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-704333f399879aca",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-06T01:43:01Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-514bd6702e79536b",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "5mrkzP39xLZH71bv1iCWXc+IkaKQ01GaHOJ7ytkaiLIuDSvz2EabJFOsd/zzBW0BrXJbb3D1Bax36gNby0BeAg=="
+  },
+  "attested_at": "2026-12-06T01:43:01Z",
+  "path": ".pose/review-attestations/rva-2b35fb171bf643c0.json"
+}
