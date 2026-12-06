@@ -20,19 +20,11 @@ case "$(uname -s)" in
     ;;
 esac
 
-# Selection flags inherited through GOFLAGS (-run, -skip, -list, -bench)
-# would change which tests run under a green inventory: they are dropped
-# (batch review round 4, F1).
-if [ -n "${GOFLAGS:-}" ]; then
-  kept_flags=""
-  for flag in $GOFLAGS; do
-    case "$flag" in
-      -run=*|-skip=*|-list=*|-bench=*|-run|-skip|-list|-bench) ;;
-      *) kept_flags="$kept_flags $flag" ;;
-    esac
-  done
-  export GOFLAGS="${kept_flags# }"
-fi
+# The runner sets every flag it passes to Go itself: GOFLAGS is ignored
+# whole, since Go accepts selection and timeout flags there in spellings no
+# shell filter can enumerate (--skip, quoted forms, -timeout=0s) (batch review
+# rounds 4 and 5).
+unset GOFLAGS
 
 # run_selected runs go test and fails when the selection ran no test.
 run_selected() {
@@ -123,7 +115,7 @@ run_packages_except() {
 }
 
 list_names() {
-  go test -list "$1" "$2" | sed -n -E '/^(Test|Fuzz|Example)[^[:space:]]*$/p' | sort
+  go test -timeout 10m -list "$1" "$2" | sed -n -E '/^(Test|Fuzz|Example)[^[:space:]]*$/p' | sort
 }
 
 # slice_pattern prints the -run pattern of the K-th of N slices of package's

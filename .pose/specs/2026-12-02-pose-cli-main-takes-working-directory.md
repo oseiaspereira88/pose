@@ -71,6 +71,7 @@ Rodar as 9 fatias juntas; conferir que cada pacote é coberto exatamente uma vez
 - R3 [satisfied] check:test-pose-0
 
 ### Execution log
+- 2026-12-05 (revisão em lote, rodada 5, run rrn-9444ac463ab7d304, sob a regra de convergência do mantenedor): slice-go-flags e slice-inventory-timeout — o runner ignora `GOFLAGS` inteiro, porque o Go aceita flags de seleção e de prazo em grafias que nenhum filtro de shell enumera, e a listagem do inventário tem prazo explícito. Os achados baixos ficam como follow-ups.
 - 2026-12-05 (R3, rodada 4 F3): a mesma carga medida em dois arranjos, no commit 5b732fd3, em `.pose/reports/2026-12-05-engine-test-slices-timing.md`: 654,3 s em sequência e 192,2 s com as nove fatias da matriz ao mesmo tempo (3,4×).
 - 2026-12-05 (revisão em lote, rodada 4, run rrn-c5e2a5519e0b9859): F1 — flags de seleção herdadas por `GOFLAGS` (`-run`, `-skip`, `-list`, `-bench`) são removidas, e uma seleção que não roda nenhum teste falha; F2 — o runner declara e aplica seu contrato de plataforma (Linux e macOS), recusando as outras com a instrução de rodar `go test ./...`; F3 (medição do ganho com a mesma carga e os mesmos workers) será refeita antes da rodada 5.
 - 2026-12-04 (revisão em lote, rodada 3, run rrn-a29d47c2c147dcfd): B1 — `inherit_errexit` só é ligado onde o Bash o tem; cada substituição já confere o próprio status, então o Bash 3.2 do macOS faz as mesmas verificações.
@@ -92,6 +93,11 @@ As nove fatias juntas; o inventário de cobertura; os modos inválidos. Revisão
 Um teste que dependa de outro rodar antes no mesmo processo pode passar a falhar numa fatia; nenhum falhou.
 
 ### Follow-ups
+- [open] GOFLAGS=-json wraps the test names in JSON records, which the plain-name filter drops (batch review round 5, slice-json-inventory). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] The substring check rejects a successful test that prints 'no tests to run' in ordinary output (batch review round 5, slice-log-misclassified). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] The unsupported-platform message tells callers to run go test ./ (batch review round 5, slice-platform-fallback). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] The configured slices cover every name today, but no collective guard detects replacing a required slice with a duplicate or omitting one (batch review round 5, slice-matrix-cover). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] The trace cites rest for R1 and a single slice each for R2 and R3 (batch review round 5, slice-requirement-trace). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] Check the combined slice indices the validation matrix configures, so a duplicated mode paired with a missing one fails before a green matrix (batch review F5). (owner:@pose-maintainers crit:low review:2026-12-31)
 - [open] Trace each requirement to invalid-mode results, the combined inventories and the measured runs (batch review F6). (owner:@pose-maintainers crit:low review:2026-12-31)
 - [open] Fazer o `Main` da CLI receber o diretório de trabalho e reduzir o `t.Setenv` e o estado global dos testes de `internal/cli`, para eles poderem usar `t.Parallel()` (follow-up de `pose-cli-test-wall-time`, adiado por esta spec). (owner:@pose-maintainers crit:low review:2027-01-31)
