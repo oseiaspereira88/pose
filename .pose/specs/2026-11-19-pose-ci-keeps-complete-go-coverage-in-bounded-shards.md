@@ -59,6 +59,7 @@ report equal union and total counts. Each executed shard should use 10m.
 - L-win: O padrão `-run` de cada metade de `internal/pose` passa de 32.767 caracteres, o limite de linha de comando nativo do Windows. Aceito porque o runner é um script bash executado só em Linux, tanto no CI (`ubuntu-latest`) quanto na matriz de validação. A metade é conferida pelo próprio Go com `go test -list` (revisão em lote, rodada 3, F2).
 
 ### Execution log
+- 2026-12-06 (revisão em lote, rodada 6, run rrn-45efca99dd47d6b0): shard-saved-goflags-skip — corrigido no runner (commit da spec `pose-cli-main-takes-working-directory`, `GOENV=off`); os demais já são follow-ups da rodada 5.
 - 2026-12-05 (revisão em lote, rodada 5, run rrn-2930a27c5bee1365, sob a regra de convergência): shard-ambient-skip e shard-inventory-timeout — corrigidos no runner (commit da spec `pose-cli-main-takes-working-directory`): `GOFLAGS` é ignorado e o inventário tem prazo. Os baixos ficam como follow-ups.
 - 2026-12-05 (revisão em lote, rodada 4, run rrn-e20dbef0b8cca603): F1 — um inventário de `internal/pose` que falha não impede mais a lane dos outros pacotes, e o modo `all` falha no fim; F2 — o runner só roda em Linux e macOS, e recusa as outras plataformas (commit da spec `pose-cli-main-takes-working-directory`).
 - 2026-12-04 (revisão em lote, rodada 3, run rrn-f519d4e5bb98b936): F1 — o modo padrão roda todas as lanes e falha no fim se alguma falhou; F3 — modo vazio explícito sai com 2; F2 aceito como L-win; F4 e F5 já estão nos follow-ups.
