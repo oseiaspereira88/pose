@@ -474,7 +474,10 @@ func trailerPatchDigests(files posemodel.Files, root string, order []posemodel.S
 	// A spec whose ordered commit list was digested before is taken from the
 	// local cache (trailer_patch_digest_cache.go); only the others are read.
 	digests := map[string][]byte{}
-	reuse := posemodel.IsNativeFiles(files) && localPatchDigestCacheOptIn.Load()
+	// In a partial clone a historical blob can be missing while the commit
+	// and tree reads still succeed; only the fresh patch read finds that
+	// gap, so nothing is reused there (batch review round 7, N1).
+	reuse := posemodel.IsNativeFiles(files) && localPatchDigestCacheOptIn.Load() && !posemodel.RepositoryIsPartialClone(root)
 	var cache trailerPatchDigestCache
 	listOf := map[string][]string{}
 	if reuse {
@@ -528,10 +531,15 @@ func trailerPatchDigests(files posemodel.Files, root string, order []posemodel.S
 		}
 	}
 	loaded, patches := -1, map[string][]byte{}
+	wasted := int64(0)
 	for _, entry := range order {
 		if i, ok := chunkOf[entry.SHA]; ok && i != loaded {
 			patches = map[string][]byte{}
-			readBatchedPatches(stream, chunks[i], patches)
+			// Past the waste allowance, the rest is read commit by commit
+			// (batch review round 7, N1).
+			if wasted < batchedReadWasteAllowance {
+				readBatchedPatches(stream, chunks[i], patches, &wasted)
+			}
 			loaded = i
 		}
 		writers, specs := []io.Writer{}, []string{}

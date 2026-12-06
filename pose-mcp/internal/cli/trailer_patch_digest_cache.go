@@ -155,7 +155,8 @@ func saveTrailerPatchDigestCache(root string, cache trailerPatchDigestCache) {
 		stored.Digests[key] = digest + ":" + trailerPatchDigestEntrySum(cache.Context, key, digest)
 	}
 	raw, err := json.Marshal(stored)
-	if err != nil {
+	// What is published can be read back (batch review round 7, N2).
+	if err != nil || len(raw) > trailerPatchDigestCacheMaxBytes {
 		return
 	}
 	tmp, err := os.CreateTemp(dir, ".trailer-patch-digests-*.tmp")
