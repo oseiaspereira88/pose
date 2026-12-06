@@ -1,0 +1,66 @@
+package pose
+
+import (
+	"context"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+// Batch review round 7 (N1, N2): with a Git that would fetch missing
+// objects, a partial repository nested inside a standalone gitlink is found,
+// and a configuration that cannot be read refuses instead of passing.
+func TestNoLazyFetchGuardFollowsNestedGitlinksAndFailsClosed(t *testing.T) {
+	saved := gitHonorsNoLazyFetch
+	gitHonorsNoLazyFetch = func() bool { return false }
+	defer func() { gitHonorsNoLazyFetch = saved }()
+	git := func(dir string, args ...string) {
+		t.Helper()
+		cmd := exec.Command("git", append([]string{"-C", dir, "-c", "user.email=a@b", "-c", "user.name=a", "-c", "protocol.file.allow=always"}, args...)...)
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v %s", args, err, out)
+		}
+	}
+	base := t.TempDir()
+	repo := func(name string) string {
+		dir := filepath.Join(base, name)
+		os.MkdirAll(dir, 0o755)
+		git(dir, "init", "-q")
+		os.WriteFile(filepath.Join(dir, "f"), []byte(name), 0o644)
+		git(dir, "add", "f")
+		git(dir, "commit", "-q", "-m", name)
+		return dir
+	}
+	inner, middle, outer := repo("inner"), repo("middle"), repo("outer")
+	// middle holds inner as a standalone checkout, and outer holds middle.
+	git(middle, "clone", "-q", inner, "inner")
+	git(middle, "update-index", "--add", "--cacheinfo", "160000,"+strings.TrimSpace(revParse(t, inner))+",inner")
+	git(middle, "commit", "-q", "-m", "gitlink")
+	git(outer, "clone", "-q", middle, "middle")
+	git(filepath.Join(outer, "middle"), "clone", "-q", inner, "inner")
+	git(outer, "update-index", "--add", "--cacheinfo", "160000,"+strings.TrimSpace(revParse(t, middle))+",middle")
+	git(outer, "commit", "-q", "-m", "gitlink")
+	if err := RequireNoLazyFetchContext(context.Background(), outer); err != nil {
+		t.Fatalf("full clones were refused: %v", err)
+	}
+	git(filepath.Join(outer, "middle", "inner"), "config", "remote.origin.partialclonefilter", "blob:none")
+	if err := RequireNoLazyFetchContext(context.Background(), outer); err == nil || !strings.Contains(err.Error(), "partial clone") {
+		t.Fatalf("a partial repository two gitlinks deep was not found: %v", err)
+	}
+	git(filepath.Join(outer, "middle", "inner"), "config", "--unset", "remote.origin.partialclonefilter")
+	git(filepath.Join(outer, "middle", "inner"), "config", "remote.origin.promisor", "not-a-bool")
+	if err := RequireNoLazyFetchContext(context.Background(), outer); err == nil || !strings.Contains(err.Error(), "cannot be read") {
+		t.Fatalf("an unreadable configuration passed: %v", err)
+	}
+}
+
+func revParse(t *testing.T, dir string) string {
+	t.Helper()
+	out, err := exec.Command("git", "-C", dir, "rev-parse", "HEAD").Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(out)
+}

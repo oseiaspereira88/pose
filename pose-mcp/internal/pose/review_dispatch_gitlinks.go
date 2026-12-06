@@ -244,11 +244,13 @@ func (s *reviewGitlinkSetup) git(limit int64, args ...string) ([]byte, error) {
 	s.terminationFailure = terminationErr != nil
 	if runErr != nil || terminationErr != nil || overflow || s.ctx.Err() != nil {
 		category := "exited with an error"
+		// An overflow cancels the command itself, so it is named before the
+		// cancellation it caused (batch review round 7, N6).
 		switch {
-		case s.ctx.Err() != nil:
-			category = "was cancelled or ran out of time"
 		case overflow:
 			category = "produced more output than allowed"
+		case s.ctx.Err() != nil:
+			category = "was cancelled or ran out of time"
 		case terminationErr != nil:
 			category = "left processes that could not be stopped"
 		}

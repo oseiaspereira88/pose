@@ -829,70 +829,171 @@ func RepositoryIsPartialClone(root string) bool {
 	return false
 }
 
-// RequireNoLazyFetch refuses root when this Git would fetch missing objects
-// and root, a submodule repository under its Git directory, or a gitlink
-// checked out with its own Git directory is a partial clone. Every probe runs
-// under a deadline and the traversal is bounded (batch review rounds 5 and 6).
+// RequireNoLazyFetch is RequireNoLazyFetchContext under a 30-second
+// deadline of its own.
 func RequireNoLazyFetch(root string) error {
-	if GitHonorsNoLazyFetch() {
+	return RequireNoLazyFetchContext(context.Background(), root)
+}
+
+// RequireNoLazyFetchContext refuses root when this Git would fetch missing
+// objects and root, a submodule repository under a Git directory, or a
+// gitlink checked out with its own Git directory — at any depth — is a
+// partial clone, or when that cannot be established: a listing past its
+// bound or a configuration that cannot be read refuses, never passes (batch
+// review rounds 5–7). Every probe runs under ctx and a 30-second deadline.
+func RequireNoLazyFetchContext(ctx context.Context, root string) error {
+	if gitHonorsNoLazyFetch() {
 		return nil
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
+	const update = "; update Git to 2.44.1, 2.45.1 or 2.46, or use a full clone"
 	output := func(args ...string) ([]byte, error) {
 		cmd := gitCommandContext(ctx, args...)
-		out, err := cmd.Output()
-		if len(out) > 4<<20 {
-			return nil, fmt.Errorf("git output too large")
+		var buf bytes.Buffer
+		cmd.Stdout = &limitedBuffer{buf: &buf, limit: 4 << 20}
+		err := cmd.Run()
+		if lb := cmd.Stdout.(*limitedBuffer); lb.over {
+			return nil, fmt.Errorf("git output past 4 MiB")
 		}
-		return out, err
+		return buf.Bytes(), err
 	}
-	repos := []string{root}
-	seen := 0
-	if out, err := output("-C", root, "rev-parse", "--git-common-dir"); err == nil {
+	seen := map[string]bool{}
+	var repos []string
+	entries := 0
+	var collect func(repo string, depth int) error
+	collect = func(repo string, depth int) error {
+		if seen[repo] {
+			return nil
+		}
+		seen[repo] = true
+		repos = append(repos, repo)
+		if depth > 8 || len(repos) > 1000 {
+			return fmt.Errorf("the nested repositories go past the inspected bound")
+		}
+		out, err := output("-C", repo, "rev-parse", "--git-common-dir")
+		if err != nil {
+			return fmt.Errorf("the Git directory of %s cannot be read: %v", filepath.Base(repo), err)
+		}
 		common := strings.TrimSpace(string(out))
 		if !filepath.IsAbs(common) {
-			common = filepath.Join(root, common)
+			common = filepath.Join(repo, common)
 		}
-		_ = filepath.WalkDir(filepath.Join(common, "modules"), func(p string, d fs.DirEntry, err error) error {
-			seen++
-			if seen > 100000 {
-				return filepath.SkipAll
+		walkErr := filepath.WalkDir(filepath.Join(common, "modules"), func(p string, d fs.DirEntry, err error) error {
+			if ctx.Err() != nil {
+				return ctx.Err()
 			}
-			if err == nil && !d.IsDir() && d.Name() == "config" {
-				repos = append(repos, filepath.Dir(p))
+			entries++
+			if entries > 100000 {
+				return fmt.Errorf("the submodule repositories go past the inspected bound")
+			}
+			if err != nil {
+				if errors.Is(err, fs.ErrNotExist) {
+					return nil
+				}
+				return err
+			}
+			if !d.IsDir() && d.Name() == "config" {
+				if !seen[filepath.Dir(p)] {
+					seen[filepath.Dir(p)] = true
+					repos = append(repos, filepath.Dir(p))
+				}
 			}
 			return nil
 		})
-	}
-	// A gitlink checked out as a standalone repository has its own Git
-	// directory, outside the common one.
-	if out, err := output("-C", root, "ls-files", "-z", "--stage"); err == nil {
-		for _, record := range strings.Split(string(out), "\x00") {
+		if walkErr != nil {
+			return walkErr
+		}
+		// A gitlink checked out as a standalone repository has its own Git
+		// directory, outside the common one; its own gitlinks are followed.
+		listing, err := output("-C", repo, "ls-files", "-z", "--stage")
+		if err != nil {
+			return fmt.Errorf("the index of %s cannot be listed: %v", filepath.Base(repo), err)
+		}
+		for _, record := range strings.Split(string(listing), "\x00") {
 			if !strings.HasPrefix(record, "160000 ") {
 				continue
 			}
 			if i := strings.IndexByte(record, '\t'); i > 0 {
-				dir := filepath.Join(root, filepath.FromSlash(record[i+1:]))
+				dir := filepath.Join(repo, filepath.FromSlash(record[i+1:]))
 				if _, err := os.Lstat(filepath.Join(dir, ".git")); err == nil {
-					repos = append(repos, dir)
+					if err := collect(dir, depth+1); err != nil {
+						return err
+					}
 				}
 			}
 		}
+		return nil
 	}
-	if seen > 100000 {
-		return fmt.Errorf("pose: the submodule repositories cannot be inspected within bounds, and this Git would fetch missing objects; update Git to 2.44.1, 2.45.1 or 2.46")
+	if err := collect(root, 0); err != nil {
+		return fmt.Errorf("pose: whether a repository is a partial clone cannot be established (%v), and this Git would fetch missing objects%s", err, update)
 	}
 	for _, repo := range repos {
-		if ctx.Err() != nil {
-			return fmt.Errorf("pose: the partial-clone check did not finish in time, and this Git would fetch missing objects; update Git")
+		partial, err := repositoryPartialCloneState(ctx, repo)
+		if err != nil {
+			return fmt.Errorf("pose: the configuration of %s cannot be read (%v), and this Git would fetch missing objects%s", filepath.Base(repo), err, update)
 		}
-		if RepositoryIsPartialClone(repo) {
-			return fmt.Errorf("pose: %s is a partial clone and this Git would fetch missing objects (GIT_NO_LAZY_FETCH is honored from 2.44.1, 2.45.1 and 2.46); update Git or use a full clone", filepath.Base(repo))
+		if partial {
+			return fmt.Errorf("pose: %s is a partial clone and this Git would fetch missing objects (GIT_NO_LAZY_FETCH is honored from 2.44.1, 2.45.1 and 2.46)%s", filepath.Base(repo), update)
 		}
 	}
 	return nil
 }
+
+// repositoryPartialCloneState is RepositoryIsPartialClone that tells an
+// absent setting (git config's exit 1) from a configuration it could not
+// read, which is an error.
+func repositoryPartialCloneState(ctx context.Context, repo string) (bool, error) {
+	query := func(args ...string) (string, error) {
+		out, err := gitCommandContext(ctx, append([]string{"-C", repo, "config"}, args...)...).Output()
+		var exit *exec.ExitError
+		if errors.As(err, &exit) && exit.ExitCode() == 1 {
+			return "", nil
+		}
+		if err != nil {
+			return "", err
+		}
+		return string(out), nil
+	}
+	for _, args := range [][]string{{"--get", "extensions.partialClone"}, {"--get-regexp", `^remote\..*\.partialclonefilter$`}} {
+		out, err := query(args...)
+		if err != nil {
+			return false, err
+		}
+		if strings.TrimSpace(out) != "" {
+			return true, nil
+		}
+	}
+	out, err := query("--type=bool", "--get-regexp", `^remote\..*\.promisor$`)
+	if err != nil {
+		return false, err
+	}
+	for _, line := range strings.Split(out, "\n") {
+		if fields := strings.Fields(line); len(fields) == 2 && fields[1] == "true" {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
+// limitedBuffer keeps at most limit bytes and remembers that more came.
+type limitedBuffer struct {
+	buf   *bytes.Buffer
+	limit int
+	over  bool
+}
+
+func (w *limitedBuffer) Write(p []byte) (int, error) {
+	if w.buf.Len()+len(p) > w.limit {
+		w.over = true
+		return 0, fmt.Errorf("output past its limit")
+	}
+	return w.buf.Write(p)
+}
+
+// gitHonorsNoLazyFetch is GitHonorsNoLazyFetch; tests replace it to judge a
+// Git that ignores the variable.
+var gitHonorsNoLazyFetch = GitHonorsNoLazyFetch
 
 var gitNoLazyFetch struct {
 	once sync.Once

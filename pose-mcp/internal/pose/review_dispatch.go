@@ -1108,11 +1108,13 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 	// a partial origin during setup: that origin is refused before any read
 	// (batch review round 4 of pose-review-dispatch-materializes-sealed-gitlinks,
 	// F1).
-	if err := RequireNoLazyFetch(s.Root); err != nil {
-		return finish(ReviewRunFailed, err.Error())
-	}
 	setupCtx, stopSetup := context.WithTimeout(parent, 2*time.Minute)
 	defer stopSetup()
+	// Inside the setup's deadline and cancellation (batch review round 7,
+	// N3).
+	if err := RequireNoLazyFetchContext(setupCtx, s.Root); err != nil {
+		return finish(ReviewRunFailed, err.Error())
+	}
 	setup := reviewSetupCommand(setupCtx, gitCommand("-C", s.Root, "-c", "core.hooksPath="+hooks, "worktree", "add", "--detach", worktree, plan.SealedCommit))
 	setupOutput := &reviewBoundedCapture{limit: 64 << 10, cancel: stopSetup}
 	setup.Stdout, setup.Stderr = setupOutput, setupOutput
