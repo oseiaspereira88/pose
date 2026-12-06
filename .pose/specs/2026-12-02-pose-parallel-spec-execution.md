@@ -78,6 +78,7 @@ Testes do planejador (sobreposição, dependência, máximo, ciclo) e da CLI (co
 - R4 [satisfied] test:TestParallelSpecPlanEndsOnADependencyCycle test:TestFootprintsConflictWhereTheyMayOverlap
 
 ### Execution log
+- 2026-12-06 (revisão em lote, rodada 6, run rrn-3ba5a8739325446d, sob a regra de convergência do mantenedor): nenhum achado cita um requisito ou um contrato; todos ficam como follow-ups.
 - 2026-12-04 (revisão em lote, rodada 3, run rrn-1cfee8f898f38139): F1 — pré-requisitos que o planejador não resolve (referência malformada, spec de outro projeto, roadmap, milestone) bloqueiam a spec e aparecem em `blocked`; F2 — caminhos comparados pela identidade canônica entre os dois layouts; F3 — a base precisa conter a spec com o mesmo slug, no caminho de qualquer um dos layouts; F4 — destino existente, ou pai que é link, é recusado; F5 — declaração ilegível é nomeada, nunca ecoada; F6 — uma observação do catálogo seleciona e dá os status, e uma segunda confirma que nada mudou; F7 — spec terminada não é planejada; F8 — a listagem identifica as worktrees pelo local e mantém o motivo de `prunable`; F9 — a prévia cita cada argumento. Testes novos no planejador e no CLI.
 - 2026-12-04 (revisão em lote, run rrn-28cb7438e1741c00): F1 — `depends_on` lido pela gramática compartilhada de referências; F2 — um pré-requisito fora do plano que não está done bloqueia o dependente, listado como bloqueado e nunca agendado; F3 — política ilegível é erro, e uma declaração de artefatos ilegível conflita com tudo; F4 — componentes comparados sem caixa e contra os caminhos da outra spec; F5 — slug repetido planejado uma vez; F6/F7 — `--base` resolvido para commit, recusado se parece opção ou não contém a spec; F8 — a listagem não aceita outros modos; F9 — registros completos do worktree, com os podáveis rotulados; F10 — a origem do limite diz quando o valor guardado foi descartado; F11 — a referência diz a precedência de `--max`; F12 — o desempate de ciclo escolhe um membro do ciclo e o informa; F13 — erros do Git preservados.
 - 2026-12-02: implementada no modo de gates adiados; testes de `internal/pose` e `internal/cli` passam. No pose-dist, as 35 drafts e specs ready caem em lotes de uma (sem artefatos declarados, todas em `pose-mcp`); o plano passa a juntar specs quando elas declaram artefatos. A revisão e o fechamento aguardam o lote.
@@ -97,3 +98,16 @@ Testes de `internal/pose` e `internal/cli`. Revisão e fechamento aguardam o lot
 O plano é tão bom quanto os artefatos declarados; specs sem artefatos ficam em série.
 
 ### Follow-ups
+- [open] Compare physical or conservatively equivalent artifact identities and cover both alias cases (batch review round 6, F1). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Resolve components through the project map and compare their resolved root footprints conservatively (batch review round 6, F2). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Use one consistent read view or verify metadata and body observations before returning the plan (batch review round 6, F3). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Use a stable project worktree root shared across linked checkouts (batch review round 6, F4). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Resolve the spec in the base tree with the same identity and format rules used by the live catalogue (batch review round 6, F5). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Read NUL-delimited Git worktree porcelain and test an unusual parent path (batch review round 6, F6). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Fail closed on lookup errors and preserve the verified directory boundary through creation (batch review round 6, F7). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Validate branch names in preview and apply and define the supported mapping for valid POSE slugs (batch review round 6, F8). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Apply the size bound while reading the Git object or verify its size before buffering it (batch review round 6, F9). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Carry the limit source and a bounded fallback diagnostic into the JSON response (batch review round 6, F10). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Report a bounded, escaped prerequisite diagnostic (batch review round 6, F11). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Document the scheduling exceptions and worktree prerequisites and preview behavior (batch review round 6, F12). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Declare the instance settings change in the spec's Artifacts section (batch review round 6, F13). (owner:@pose-maintainers crit:low review:2027-01-31)
