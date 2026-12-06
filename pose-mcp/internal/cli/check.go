@@ -256,7 +256,10 @@ func cmdCheckWithLocaleIn(files pose.Files, root string, args []string, stdout, 
 		// The pool size and its origin, so a measured run states its
 		// parallelism (batch review, machine-use F3).
 		workers, source := checkWorkerChoice(checker.fsys(), checker.root)
-		out.Hint(fmt.Sprintf("workers %d (%s), at most one per item of a phase", workers, source))
+		// The pool size, its origin, and the effective ceiling of the
+		// review-closeout phase, which holds at most 16 live scopes (batch
+		// review round 5, check-reports-worker-ceiling).
+		out.Hint(fmt.Sprintf("workers %d (%s), at most one per item of a phase; review closeout runs at most %d", workers, source, min(workers, 16)))
 	}
 	phase("checkRequiredStructure", checker.checkRequiredStructure)
 	phase("checkSchemaVersion", checker.checkSchemaVersion)

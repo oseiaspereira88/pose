@@ -193,6 +193,7 @@ func TestDefaultValidationJobsFollowsTheBudget(t *testing.T) {
 		{"a narrower view listed last", map[string]string{"/proc/meminfo": meminfo, "/proc/self/mountinfo": "31 20 0:26 / /budget-full rw - cgroup2 cgroup2 rw\n30 20 0:26 /parent/a /budget-subtree rw - cgroup2 cgroup2 rw\n", "/proc/self/cgroup": "0::/parent/a\n", "/budget-full/parent/memory.max": fmt.Sprint(2 * gib), "/budget-full/parent/memory.current": fmt.Sprint(gib)}, 64, 1},
 		{"unreadable membership under mounted cgroups", map[string]string{"/proc/meminfo": meminfo, "/proc/self/mountinfo": v2}, 64, 4},
 		{"a finite limit with unreadable usage", map[string]string{"/proc/meminfo": meminfo, "/proc/self/mountinfo": v2, "/proc/self/cgroup": "0::/a\n", "/sys/fs/cgroup/a/memory.max": fmt.Sprint(64 * gib)}, 64, 4},
+		{"an unreadable finite limit", map[string]string{"/proc/meminfo": meminfo, "/proc/self/mountinfo": v2, "/proc/self/cgroup": "0::/a\n", "/sys/fs/cgroup/a/memory.max": "garbage", "/sys/fs/cgroup/a/memory.current": "0"}, 64, 4},
 		{"a cgroup whose mount cannot be found", map[string]string{"/proc/meminfo": meminfo, "/proc/self/cgroup": "0::/a\n"}, 64, 4},
 		{"a path outside the mounted subtree", map[string]string{"/proc/meminfo": meminfo, "/proc/self/mountinfo": "30 20 0:26 /tenant /sys/fs/cgroup rw - cgroup2 cgroup2 rw\n", "/proc/self/cgroup": "0::/other\n"}, 64, 4},
 	}

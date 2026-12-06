@@ -535,6 +535,18 @@ func effectiveValidationResources(read func(string) ([]byte, error), cores int) 
 		return n, err == nil
 	}
 	memoryLimit := func(limitFile, usedFile string) {
+		// A limit file that exists but cannot be read, or holds neither a
+		// number nor "max", leaves the budget unresolved (batch review round
+		// 5, memory-limit-read-failure).
+		if raw, err := read(limitFile); err != nil {
+			if !errors.Is(err, os.ErrNotExist) {
+				found.unresolved = true
+			}
+		} else if text := strings.TrimSpace(string(raw)); text != "max" {
+			if _, perr := strconv.ParseUint(text, 10, 64); perr != nil {
+				found.unresolved = true
+			}
+		}
 		if limit, ok := number(limitFile); ok && limit < 1<<62 {
 			used, usedKnown := number(usedFile)
 			if !usedKnown {
