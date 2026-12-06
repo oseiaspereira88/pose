@@ -2,11 +2,14 @@ package cli
 
 import (
 	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
 	"os"
 	"path/filepath"
 	"runtime"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/harne8/pose-mcp/internal/pose"
 )
@@ -103,5 +106,33 @@ func TestCloseoutVerdictKeyIsTrustedOnlyWhenPrivate(t *testing.T) {
 	os.Remove(path)
 	if got := closeoutVerdictKey(dir); got != nil {
 		t.Fatal("a key inside the project was used")
+	}
+}
+
+// Batch review round 6, F1: a catalogue record whose bytes change with its
+// size and modification time restored changes the digest; a non-regular
+// record disables reuse.
+func TestCatalogueDigestReadsRecordBytes(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "rvb-a.json")
+	os.WriteFile(path, []byte(`{"verdict":"approved"}`), 0o644)
+	stamp := time.Unix(1700000000, 0)
+	os.Chtimes(path, stamp, stamp)
+	digest := func() string {
+		h := sha256.New()
+		if !writeCatalogueDigest(pose.NativeFiles(), h, dir) {
+			return "none"
+		}
+		return hex.EncodeToString(h.Sum(nil))
+	}
+	before := digest()
+	os.WriteFile(path, []byte(`{"verdict":"rejected"}`), 0o644)
+	os.Chtimes(path, stamp, stamp)
+	if after := digest(); after == before {
+		t.Fatal("a record rewritten with the same size and time kept the digest")
+	}
+	os.Symlink(path, filepath.Join(dir, "rvb-b.json"))
+	if digest() != "none" {
+		t.Fatal("a linked record allowed reuse")
 	}
 }

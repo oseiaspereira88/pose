@@ -355,12 +355,15 @@ func (c *closeoutVerdictCache) save(root string) {
 	_ = os.Rename(tmp.Name(), path)
 }
 
-// writeCatalogueDigest writes every entry of dir, read through files, to h:
-// name, type, size, modification time and mode, so a record edited in place
-// changes it without the catalogue's bytes being read whole through the
-// audited view; false when the catalogue cannot be listed. An absent
-// catalogue is one state among others.
+// writeCatalogueDigest writes every record of dir, read through files, to h:
+// its name and its bytes, streamed under the same bounds as full
+// verification, so a record whose bytes change — even with its size and
+// modification time restored — is a miss (batch review round 6, F1). False,
+// and so no reuse, when the catalogue cannot be listed, holds anything but
+// regular files, or exceeds the bounds. An absent catalogue is one state
+// among others.
 func writeCatalogueDigest(files pose.Files, h io.Writer, dir string) bool {
+	const perRecord, total = int64(32 << 20), int64(512 << 20)
 	entries, err := files.ReadDir(dir)
 	if os.IsNotExist(err) {
 		h.Write([]byte("catalogue absent\x00"))
@@ -370,12 +373,25 @@ func writeCatalogueDigest(files pose.Files, h io.Writer, dir string) bool {
 		return false
 	}
 	h.Write([]byte("catalogue\x00"))
+	var read int64
 	for _, entry := range entries {
-		info, err := files.Lstat(filepath.Join(dir, entry.Name()))
+		path := filepath.Join(dir, entry.Name())
+		info, err := files.Lstat(path)
+		if err != nil || !info.Mode().IsRegular() || info.Size() > perRecord {
+			return false
+		}
+		f, err := files.Open(path)
 		if err != nil {
 			return false
 		}
-		h.Write([]byte(fmt.Sprintf("%s\x00%v\x00%d\x00%d\x00", entry.Name(), info.Mode(), info.Size(), info.ModTime().UnixNano())))
+		h.Write([]byte(entry.Name() + "\x00"))
+		n, err := io.Copy(h, io.LimitReader(f, perRecord+1))
+		f.Close()
+		read += n
+		if err != nil || n > perRecord || read > total {
+			return false
+		}
+		h.Write([]byte(fmt.Sprintf("\x00%d\x00", n)))
 	}
 	return true
 }
