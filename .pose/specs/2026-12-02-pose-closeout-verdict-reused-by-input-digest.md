@@ -116,6 +116,9 @@ Testes do fecho e do registro; medição contra o oráculo no pose-dist. Revisã
 Todo escopo lê `rev-parse --verify HEAD` e os arquivos inteiros do índice, então um commit seguido de `pose index` invalida todos os vereditos; o ganho é no check repetido no mesmo estado.
 
 ### Follow-ups
+- [open] Decide reuse and capture eligibility before computing the context or retaining closures, with a bounded timings reason (batch review round 7, N3). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Write a current-schema authenticated test record with an invalid item reference (batch review round 7, N4). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Encode readlink success separately from errors and add a missing-versus-success regression (batch review round 7, N5). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] Permit only engine-produced read forms and enforce the root boundary at execution (batch review round 6, F8). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] Open a directory with appropriate platform flags and validate the opened descriptor (batch review round 6, F9). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] Bind key creation and reading to a verified private directory chain (batch review round 6, F10). (owner:@pose-maintainers crit:low review:2027-01-31)
