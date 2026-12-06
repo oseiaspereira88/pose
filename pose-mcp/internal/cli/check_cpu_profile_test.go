@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -51,13 +52,32 @@ func (failingWriter) Write([]byte) (int, error) { return 0, errors.New("device f
 // linked directory are the same file, and refused.
 func TestCheckCPUProfileAndJSONThroughALinkAreOneFile(t *testing.T) {
 	root := t.TempDir()
-	if err := os.Symlink(root, filepath.Join(t.TempDir(), "alias")); err != nil {
+	// The link the command is given is the one checked (batch review round
+	// 6, F7), and the refusal names the same-destination reason.
+	link := filepath.Join(t.TempDir(), "via")
+	if err := os.Symlink(root, link); err != nil {
 		t.Skip(err)
 	}
-	link := filepath.Join(t.TempDir(), "via")
-	os.Symlink(root, link)
 	var out, errOut bytes.Buffer
-	if code := cmdCheck(root, []string{"--cpu-profile", filepath.Join(link, "out.json"), "--json-out", "out.json"}, &out, &errOut); code != 2 {
+	if code := cmdCheck(root, []string{"--cpu-profile", filepath.Join(link, "out.json"), "--json-out", "out.json"}, &out, &errOut); code != 2 || !strings.Contains(out.String()+errOut.String(), "same file") {
 		t.Fatalf("a profile aliasing the JSON output: %d %s%s", code, out.String(), errOut.String())
+	}
+}
+
+// Batch review round 6, F3–F5 and F9: through the command, the profile is
+// published at its destination when the run ends, and no staged file stays.
+func TestCheckCPUProfileIsPublishedWhole(t *testing.T) {
+	root := t.TempDir()
+	dir := t.TempDir()
+	dest := filepath.Join(dir, "run.pprof")
+	var out, errOut bytes.Buffer
+	cmdCheck(root, []string{"--cpu-profile", dest}, &out, &errOut)
+	info, err := os.Stat(dest)
+	if err != nil || info.Size() == 0 {
+		t.Fatalf("the profile was not published: %v\n%s%s", err, out.String(), errOut.String())
+	}
+	entries, _ := os.ReadDir(dir)
+	if len(entries) != 1 {
+		t.Fatalf("a staged file stayed beside the profile: %v", entries)
 	}
 }

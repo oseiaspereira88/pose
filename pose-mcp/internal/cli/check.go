@@ -178,21 +178,26 @@ func cmdCheckWithLocaleIn(files pose.Files, root string, args []string, stdout, 
 				return 2
 			}
 		}
-		file, err := os.OpenFile(cpuProfile, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
+		// The profile is staged beside its destination and linked into
+		// place only when it is complete, so a failure removes only the
+		// staged file and never a name someone else may now own, and the
+		// publication is part of the verdict (batch review round 6, F3–F5).
+		if _, err := os.Lstat(cpuProfile); err == nil || !os.IsNotExist(err) {
+			why := "it already exists"
+			if err != nil {
+				why = err.Error()
+			}
+			render(stdout, stderr).Failure(fmt.Sprintf("pose check: --cpu-profile %s: %s (the profile is written to a new file)", cpuProfile, why))
+			return 2
+		}
+		file, err := os.CreateTemp(filepath.Dir(cpuProfile), "."+filepath.Base(cpuProfile)+".*.tmp")
 		if err != nil {
 			render(stdout, stderr).Failure(fmt.Sprintf("pose check: --cpu-profile %s: %v (the profile is written to a new file)", cpuProfile, err))
 			return 2
 		}
+		staged := file.Name()
 		sink := &profileSink{w: file}
-		created, _ := file.Stat()
-		// Only the file this run created is removed: one published at the
-		// path meanwhile is left alone (batch review round 4,
-		// profile-cleanup-removes-replacement).
-		removeOwn := func() {
-			if now, err := os.Lstat(cpuProfile); err == nil && created != nil && os.SameFile(now, created) {
-				os.Remove(cpuProfile)
-			}
-		}
+		removeOwn := func() { os.Remove(staged) }
 		if err := pprof.StartCPUProfile(sink); err != nil {
 			file.Close()
 			removeOwn()
@@ -212,9 +217,12 @@ func cmdCheckWithLocaleIn(files pose.Files, root string, args []string, stdout, 
 				if sink.err == nil {
 					sink.err = closeErr
 				}
-				if sink.err != nil {
-					removeOwn()
+				if sink.err == nil {
+					// A link never replaces: a file that appeared at the
+					// destination meanwhile fails the publication.
+					sink.err = os.Link(staged, cpuProfile)
 				}
+				removeOwn()
 			})
 			if sink.err != nil {
 				return fmt.Errorf("pose check: --cpu-profile %s: the profile was not written: %v", cpuProfile, sink.err)

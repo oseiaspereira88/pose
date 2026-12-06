@@ -152,7 +152,7 @@ var commandHelpCatalog = map[string]CommandHelp{
 			{"--json-out <path>", "Also write the JSON document to a project-relative file, keeping the human report", "Também grava o documento JSON num arquivo relativo ao projeto, mantendo o relatório humano"},
 			{"--quiet", "Print the verdict alone; not with --timings", "Imprime apenas o veredito; não com --timings"},
 			{"--timings", "Print each phase's wall time as a hint on stderr", "Imprime o tempo de cada fase como dica no stderr"},
-			{"--cpu-profile <path>", "Write a CPU profile of the run to path, for go tool pprof", "Grava um perfil de CPU da execução em path, para o go tool pprof"},
+			{"--cpu-profile <path>", "Write a CPU profile of the run to a new file at path, for go tool pprof; refused when path exists or is the --json-out file; published only when the run ends, and a profile that cannot be published fails the run", "Grava um perfil de CPU da execução num arquivo novo em path, para o go tool pprof; recusado quando path existe ou é o arquivo do --json-out; publicado só no fim da execução, e um perfil que não pode ser publicado reprova a execução"},
 			{"--no-reuse", "Verify every closeout verdict instead of reusing one whose reads all return what they returned", "Verifica todo veredito de fechamento em vez de reaproveitar um cujas leituras devolvem o mesmo de antes"},
 			{"--color auto|always|never", "Force or suppress colour; NO_COLOR and POSE_COLOR are honoured", "Força ou suprime cor; NO_COLOR e POSE_COLOR são respeitados"},
 			{"--strict", "Treat structural warnings as fatal validation failures", "Trata avisos estruturais como falhas fatais de validação"},

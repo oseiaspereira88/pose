@@ -56,7 +56,7 @@ Acumulado por função do motor:
 | `parseSpecFile` | 12,9 s | 0,66 |
 | `checkDeliveryContracts` (próprio) | 10,6 s | 0,54 |
 
-Com o cache de digests de patch, a entrega custa 15,5 s de relógio. Com `--no-reuse`, que o desliga, custa 83,2 s.
+Com o reuso ligado, a entrega custa 15,5 s de relógio; com `--no-reuse`, 83,2 s. A diferença é do reuso combinado: o `--no-reuse` desliga o cache local de digests de patch e também o reuso do índice publicado, então ela não isola o cache local.
 
 ## Leitura
 

@@ -73,6 +73,7 @@ Teste da flag; perfil de CPU e contagem de processos de Git no pose-dist.
 - R3 [satisfied] check:test
 
 ### Execution log
+- 2026-12-06 (follow-ups da rodada 6 julgados pelo mérito, spec `pose-follow-ups-judged-on-merit`): corrigidos F3, F4 e F5 (o perfil é gravado num arquivo temporário ao lado do destino e ligado no lugar só no fim, por `link`, que nunca substitui; uma falha remove só o temporário, e a publicação faz parte do veredito), F6 (ajuda e referência dizem as restrições do `--cpu-profile`), F7 (o teste usa o link que confere e exige o diagnóstico), F8 (o relatório chama o resultado de reuso combinado) e F9 (teste pelo comando de que o perfil é publicado inteiro, sem temporário). Ficam F1 (o `link` exclusivo já impede o perfil de sobrescrever um destino que apareceu; a identidade no momento da escrita do `--json-out` é do outro escritor) e F2 (catálogo auditado único na fase de entrega: otimização que precisa de medição antes e depois, fora do escopo de correção).
 - 2026-12-06 (revisão em lote, rodada 6, run rrn-ee9a38cb7699fd30, sob a regra de convergência do mantenedor): nenhum achado cita um requisito ou um contrato; todos ficam como follow-ups.
 - 2026-12-05 (revisão em lote, rodada 5, run rrn-f8535c7baa6bed7d, sob a regra de convergência do mantenedor): profile-error-after-result — o perfil é finalizado antes do veredito, e uma falha ao gravá-lo entra como erro no veredito e no JSON, e não só como código de saída tardio. Os demais médios e o baixo ficam como follow-ups.
 - 2026-12-05 (revisão em lote, rodada 4, run rrn-7b053e5e7ec9e832): profile-json-alias — perfil e saída JSON são comparados pelo destino, com os links dos diretórios resolvidos (teste); profile-cleanup-removes-replacement — a limpeza só remove o arquivo que esta execução criou, conferido por identidade.
@@ -97,13 +98,6 @@ Nenhum: a flag só imprime.
 ### Follow-ups
 - [open] Resolve the actual destinations consistently and enforce distinct output identity at publication (batch review round 6, F1). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] Share one audited catalogue within the delivery phase and measure the before-and-after cost (batch review round 6, F2). (owner:@pose-maintainers crit:low review:2027-01-31)
-- [open] Make successful profile publication at the requested destination part of finalization and the verdict (batch review round 6, F3). (owner:@pose-maintainers crit:low review:2027-01-31)
-- [open] Use staging and cleanup that avoids unlinking a mutable final name (batch review round 6, F4). (owner:@pose-maintainers crit:low review:2027-01-31)
-- [open] Stage profiling output and publish it only after successful completion (batch review round 6, F5). (owner:@pose-maintainers crit:low review:2027-01-31)
-- [open] Align the CLI reference and native help with the parser restrictions (batch review round 6, F6). (owner:@pose-maintainers crit:low review:2027-01-31)
-- [open] Use the checked symlink and assert the same-destination diagnostic (batch review round 6, F7). (owner:@pose-maintainers crit:low review:2027-01-31)
-- [open] Describe the result as combined reuse or hold published-index reuse constant when isolating the local cache (batch review round 6, F8). (owner:@pose-maintainers crit:low review:2027-01-31)
-- [open] Add command-level coverage for profile publication and for the JSON verdict on a late profile write failure (batch review round 6, F9). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] filepath.Abs cleans parent traversals before symlink resolution, while OpenFile uses the original profile path (batch review round 5, profile-destination-resolution). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] Lstat and Remove are separate operations (batch review round 5, profile-cleanup-race). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] The final profile filename is created before sampling (batch review round 5, profile-interrupted-publication). (owner:@pose-maintainers crit:low review:2027-01-31)
