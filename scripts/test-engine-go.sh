@@ -25,6 +25,10 @@ esac
 # shell filter can enumerate (--skip, quoted forms, -timeout=0s) (batch review
 # rounds 4 and 5).
 unset GOFLAGS
+# Flags saved with `go env -w` live in the Go environment file, which an unset
+# variable does not cover: the runner reads no such file (batch review round
+# 6).
+export GOENV=off
 
 # run_selected runs go test and fails when the selection ran no test.
 run_selected() {

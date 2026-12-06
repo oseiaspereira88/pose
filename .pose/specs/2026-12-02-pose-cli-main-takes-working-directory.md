@@ -71,6 +71,7 @@ Rodar as 9 fatias juntas; conferir que cada pacote é coberto exatamente uma vez
 - R3 [satisfied] check:test-pose-0
 
 ### Execution log
+- 2026-12-06 (revisão em lote, rodada 6, run rrn-a364cc9e329fb434): slice-saved-goflags-skip — o runner também desliga o arquivo de ambiente do Go (`GOENV=off`), então flags gravados com `go env -w` não alcançam as invocações; os demais já são follow-ups da rodada 5.
 - 2026-12-05 (revisão em lote, rodada 5, run rrn-9444ac463ab7d304, sob a regra de convergência do mantenedor): slice-go-flags e slice-inventory-timeout — o runner ignora `GOFLAGS` inteiro, porque o Go aceita flags de seleção e de prazo em grafias que nenhum filtro de shell enumera, e a listagem do inventário tem prazo explícito. Os achados baixos ficam como follow-ups.
 - 2026-12-05 (R3, rodada 4 F3): a mesma carga medida em dois arranjos, no commit 5b732fd3, em `.pose/reports/2026-12-05-engine-test-slices-timing.md`: 654,3 s em sequência e 192,2 s com as nove fatias da matriz ao mesmo tempo (3,4×).
 - 2026-12-05 (revisão em lote, rodada 4, run rrn-c5e2a5519e0b9859): F1 — flags de seleção herdadas por `GOFLAGS` (`-run`, `-skip`, `-list`, `-bench`) são removidas, e uma seleção que não roda nenhum teste falha; F2 — o runner declara e aplica seu contrato de plataforma (Linux e macOS), recusando as outras com a instrução de rodar `go test ./...`; F3 (medição do ganho com a mesma carga e os mesmos workers) será refeita antes da rodada 5.
