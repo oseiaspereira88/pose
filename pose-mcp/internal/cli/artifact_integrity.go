@@ -12,6 +12,7 @@ import (
 	"github.com/harne8/pose-mcp/internal/cli/cliout"
 	"hash"
 	"io"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -480,7 +481,7 @@ func trailerPatchDigests(files posemodel.Files, root string, order []posemodel.S
 	// Nor in a shallow repository, whose boundary changes how a commit
 	// renders, nor where attributes outside the commit can change the
 	// rendering (batch review round 8, N1, N2).
-	reuse := posemodel.IsNativeFiles(files) && localPatchDigestCacheOptIn.Load() && patchReuseIsSafe(files, root) && !localRepositoryShallow(files, root)
+	reuse := posemodel.IsNativeFiles(files) && localPatchDigestCacheOptIn.Load() && patchReuseIsSafe(files, root)
 	var cache trailerPatchDigestCache
 	listOf := map[string][]string{}
 	if reuse {
@@ -535,13 +536,36 @@ func trailerPatchDigests(files posemodel.Files, root string, order []posemodel.S
 	}
 	loaded, patches := -1, map[string][]byte{}
 	wasted := int64(0)
+	specsOf := map[string][]string{}
+	for _, entry := range order {
+		specsOf[entry.SHA] = append(specsOf[entry.SHA], entry.Specs...)
+	}
+	// A commit is prefetched only while one of its specs still needs it: a
+	// spec whose patch already failed is not read further (batch review
+	// round 9, N1).
+	live := func(sha string) bool {
+		for _, spec := range specsOf[sha] {
+			if wanted[spec] && !repeated[spec] && failed[spec] == nil {
+				return true
+			}
+		}
+		return false
+	}
 	for _, entry := range order {
 		if i, ok := chunkOf[entry.SHA]; ok && i != loaded {
 			patches = map[string][]byte{}
 			// Past the waste allowance, the rest is read commit by commit
 			// (batch review round 7, N1).
 			if wasted < batchedReadWasteAllowance {
-				readBatchedPatches(stream, chunks[i], patches, &wasted)
+				var chunk []string
+				for _, sha := range chunks[i] {
+					if live(sha) {
+						chunk = append(chunk, sha)
+					}
+				}
+				if len(chunk) > 0 {
+					readBatchedPatches(stream, chunk, patches, &wasted)
+				}
 			}
 			loaded = i
 		}
@@ -840,7 +864,9 @@ func collectArtifactGraphInputsWithGapsIn(files posemodel.Files, root string) ([
 	}
 	trailerCommits := []string{}
 	for _, spec := range specs {
-		if wanted[spec.Slug] {
+		// A spec whose patches failed is skipped below; its path lists are
+		// not prefetched either (batch review round 9, N2).
+		if wanted[spec.Slug] && patchFailures[spec.Slug] == nil {
 			trailerCommits = append(trailerCommits, specTrailers[spec.Slug]...)
 		}
 	}
@@ -1934,10 +1960,13 @@ func preBaselinePathsOf(files posemodel.Files, root string, gitOutput func(int, 
 
 // patchReuseIsSafe reports that a digest recorded for a commit list still
 // equals a fresh patch read: no promisor configuration (a historical blob
-// could be missing) and no attributes outside the commit (git show reads the
-// worktree's, info/attributes and core.attributesFile for every commit it
-// renders). False when that cannot be established. Three Git reads.
+// could be missing), no shallow boundary, and no attributes outside the
+// commit — git show reads the worktree's .gitattributes (ignored ones too),
+// info/attributes, core.attributesFile or its default user file, and the
+// system file for every commit it renders. False when that cannot be
+// established (batch review rounds 8 and 9).
 func patchReuseIsSafe(files posemodel.Files, root string) bool {
+	files = posemodel.FilesOrNative(files)
 	cfg, err := gitOutputBoundedIn(files, root, 1<<20, "config", "--get-regexp", `^(extensions\.partialclone|remote\..*\.partialclonefilter|remote\..*\.promisor|core\.attributesfile)$`)
 	// git config exits 1 when no key matches: that is the answer "none".
 	if err != nil && !gitExitedOne(err) {
@@ -1945,15 +1974,24 @@ func patchReuseIsSafe(files posemodel.Files, root string) bool {
 	}
 	for _, line := range strings.Split(string(cfg), "\n") {
 		fields := strings.Fields(line)
-		if len(fields) < 2 {
+		if len(fields) < 1 {
 			continue
 		}
-		if strings.HasSuffix(fields[0], ".promisor") && fields[1] != "true" {
-			continue
+		// A promisor set to any value but a false one is a promisor (Git
+		// reads yes, on, 1 and true alike).
+		if strings.HasSuffix(fields[0], ".promisor") && len(fields) == 2 {
+			switch strings.ToLower(fields[1]) {
+			case "false", "no", "off", "0":
+				continue
+			}
 		}
 		return false
 	}
-	out, err := gitOutputBoundedIn(files, root, 1<<20, "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", ":(glob)**/.gitattributes")
+	if localRepositoryShallow(files, root) {
+		return false
+	}
+	// Every .gitattributes in the worktree, tracked, untracked or ignored.
+	out, err := gitOutputBoundedIn(files, root, 1<<20, "ls-files", "-z", "--cached", "--others", "--", ":(glob)**/.gitattributes")
 	if err != nil || len(out) != 0 {
 		return false
 	}
@@ -1961,10 +1999,35 @@ func patchReuseIsSafe(files posemodel.Files, root string) bool {
 	if err != nil {
 		return false
 	}
-	if info, err := os.Stat(strings.TrimSpace(string(path))); err == nil && info.Size() > 0 {
-		return false
-	} else if err != nil && !os.IsNotExist(err) {
-		return false
+	candidates := []string{strings.TrimSpace(string(path))}
+	// The user file Git reads when core.attributesFile is unset, and the
+	// system file (unless GIT_ATTR_NOSYSTEM).
+	if xdg := os.Getenv("XDG_CONFIG_HOME"); xdg != "" {
+		candidates = append(candidates, filepath.Join(xdg, "git", "attributes"))
+	} else if home, err := os.UserHomeDir(); err == nil {
+		candidates = append(candidates, filepath.Join(home, ".config", "git", "attributes"))
+	}
+	if os.Getenv("GIT_ATTR_NOSYSTEM") == "" {
+		if sys, err := gitOutputBoundedIn(files, root, 4096, "var", "GIT_ATTR_SYSTEM"); err == nil && strings.TrimSpace(string(sys)) != "" {
+			candidates = append(candidates, strings.TrimSpace(string(sys)))
+		} else {
+			candidates = append(candidates, "/etc/gitattributes")
+		}
+	}
+	for _, candidate := range candidates {
+		// Inside the project, through the operation's view; the user's and
+		// the system's files are outside it and not repository inputs.
+		stat := os.Stat
+		if rel, err := filepath.Rel(root, candidate); err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+			stat = files.Stat
+		}
+		info, err := stat(candidate)
+		if err == nil && info.Size() > 0 {
+			return false
+		}
+		if err != nil && !os.IsNotExist(err) && !errors.Is(err, fs.ErrNotExist) {
+			return false
+		}
 	}
 	return true
 }

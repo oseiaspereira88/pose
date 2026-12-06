@@ -202,8 +202,16 @@ func TestPatchReuseIsSafeOnlyWithoutPromisorsOrAttributes(t *testing.T) {
 		t.Fatal("info/attributes was ignored")
 	}
 	os.Remove(filepath.Join(dir, ".git", "info", "attributes"))
-	git("config", "remote.origin.promisor", "true")
+	// Any value Git reads as true, not only the literal (round 9, N2).
+	git("config", "remote.origin.promisor", "yes")
 	if patchReuseIsSafe(nil, dir) {
 		t.Fatal("a promisor remote was ignored")
+	}
+	git("config", "--unset", "remote.origin.promisor")
+	// An ignored .gitattributes still applies (round 9, N1).
+	os.WriteFile(filepath.Join(dir, ".gitignore"), []byte(".gitattributes\n"), 0o644)
+	os.WriteFile(filepath.Join(dir, ".gitattributes"), []byte("*.go -diff\n"), 0o644)
+	if patchReuseIsSafe(nil, dir) {
+		t.Fatal("an ignored .gitattributes was missed")
 	}
 }
