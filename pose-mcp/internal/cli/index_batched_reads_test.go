@@ -188,3 +188,22 @@ func TestBatchedNameStatusIgnoresPorcelainSettings(t *testing.T) {
 		}
 	}
 }
+
+// Batch review round 6: a header cut off before its NUL is refused, while a
+// terminated header of a commit that changes nothing is an empty list
+// (header-terminator); a patch frame with a stray NUL is refused
+// (late-nul-coverage).
+func TestBatchedFramingRefusesCutHeadersAndStrayNULs(t *testing.T) {
+	a := strings.Repeat("a", 40)
+	b := strings.Repeat("b", 40)
+	if _, err := splitBatchedNameStatus([]byte("POSE-COMMIT "+a+"\x00M\x00f\x00\nPOSE-COMMIT "+b), []string{a, b}); err == nil {
+		t.Fatal("a header cut before its NUL was accepted")
+	}
+	got, err := splitBatchedNameStatus([]byte("POSE-COMMIT "+a+"\x00\nPOSE-COMMIT "+b+"\x00M\x00f\x00"), []string{a, b})
+	if err != nil || len(got[a]) != 0 || string(got[b]) != "M\x00f\x00" {
+		t.Fatalf("an empty commit was not framed: %q %v", got, err)
+	}
+	if _, err := splitBatchedPatches([]byte("\x00POSE-COMMIT "+a+"\x00diff\x00late"), []string{a}); err == nil {
+		t.Fatal("a patch frame with a stray NUL was accepted")
+	}
+}

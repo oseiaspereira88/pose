@@ -23,7 +23,10 @@ const (
 	batchedReadChunk    = 128
 	batchedReadMaxBytes = 64 * 1024 * 1024
 	// batchedCommitMarker cannot occur in a patch or a name-status list: Git
-	// prints a file holding NUL as a binary patch, and paths hold no NUL.
+	// prints a file holding NUL as a binary patch, and paths hold no NUL. A
+	// frame that is ambiguous anyway — a NUL anywhere but in a marker, a
+	// marker out of order — is refused, and the chunk falls back to the
+	// per-commit reads (batch review round 6, late-nul-coverage).
 	batchedCommitMarker = "\x00POSE-COMMIT "
 )
 
@@ -172,6 +175,12 @@ func splitBatchedNameStatus(raw []byte, chunk []string) (map[string][]byte, erro
 	for i := 0; i < len(tokens); {
 		token := tokens[i]
 		if m := batchedNameStatusHeader.FindSubmatch(token); m != nil {
+			// A header is terminated by its NUL: one in the last token was
+			// cut off, and its commit's list is unknown, not empty (batch
+			// review round 6, header-terminator).
+			if i == len(tokens)-1 {
+				return nil, fmt.Errorf("batched name-status: the header of %s is not terminated", m[1])
+			}
 			if seen >= len(chunk) || string(m[1]) != chunk[seen] {
 				return nil, fmt.Errorf("batched name-status: unexpected commit %s", m[1])
 			}

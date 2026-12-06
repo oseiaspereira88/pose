@@ -589,7 +589,13 @@ func (state *governanceReadViewGitState) audit() governanceReadViewAudit {
 			}
 			continue
 		}
-		remaining -= int64(len(stdout) + len(stderr) + 1)
+		// A read cut at its own limit consumed that limit, whatever it
+		// returned (batch review round 6, audit-byte-accounting).
+		consumed := int64(len(stdout) + len(stderr) + 1)
+		if errors.Is(err, errGovernanceStreamReadLimit) && int64(limit) > consumed {
+			consumed = int64(limit)
+		}
+		remaining -= consumed
 		if errorText(err) != item.errText || !bytes.Equal(stdout, item.stdout) || !bytes.Equal(stderr, item.stderr) {
 			for producer := range item.producers {
 				result.ChangedProducers[producer] = true
