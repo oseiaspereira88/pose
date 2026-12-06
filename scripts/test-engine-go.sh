@@ -35,6 +35,11 @@ run_selected() {
   local out status=0
   out="$(go test "$@" 2>&1)" || status=$?
   printf '%s\n' "$out"
+  # A failing check shows only its tail: the failed tests are repeated last so
+  # their names are in it.
+  if [ "$status" -ne 0 ]; then
+    printf '%s\n' "$out" | grep -E -- '^[[:space:]]*--- FAIL|^panic:|^FAIL[[:space:]]' | tail -n 20 | sed 's/^/test-engine-go: failed: /' >&2
+  fi
   # Go's own package result line, not any output that mentions it (batch
   # review round 6, slice-log-misclassified).
   if [ "$status" -eq 0 ] && printf '%s\n' "$out" | grep -Eq '^ok[[:space:]].*\[no tests to run\]$'; then
