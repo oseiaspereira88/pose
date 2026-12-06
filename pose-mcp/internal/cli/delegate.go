@@ -513,7 +513,11 @@ func delegateReviewGroup(root, purpose string, args []string, f delegateFlags, s
 		if f.jsonOut {
 			writeDelegateJSON(stdout, map[string]any{"schema": "pose.delegate.group/v1", "group": f.group, "members": members})
 		} else {
-			render(stdout, stderr).Failure(tr("pose delegate review: the group was interrupted before any member started", "pose delegate review: o grupo foi interrompido antes de qualquer membro começar"))
+			// Each member is named in text too (batch review round 8, N30C).
+			out := render(stdout, stderr)
+			for _, member := range f.positional {
+				out.Failure(tr("pose delegate review: the group was interrupted; "+member+" did not start", "pose delegate review: o grupo foi interrompido; "+member+" não começou"))
+			}
 		}
 		return 130
 	}

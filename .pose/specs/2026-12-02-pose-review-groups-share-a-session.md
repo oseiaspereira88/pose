@@ -158,6 +158,7 @@ Teste de ponta a ponta com o agente falso de rodadas (sessão e resume), teste d
 - R5 [withdrawn: movido para a R5 de pose-batch-review-checks-out-the-batch-head]
 
 ### Execution log
+- 2026-12-06 (revisão em lote, rodada 8, sob a regra de convergência com a reclassificação pelo implementador decidida pelo mantenedor: baixos e follow-ups já adiados com motivo e reabertos continuam follow-ups): N30C — a interrupção da checagem prévia nomeia cada membro também no texto. N30A e N30B: nenhum vendor dá um sinal de recusa de sessão, então a nova tentativa segue a forma de recusa (lançado, saída não zero, sem rascunho, sem causa de captura ou contenção) e fica sob o teto de tentativas; ficam follow-ups até haver o sinal. N30D–N30I ficam follow-ups.
 - 2026-12-06 (revisão em lote, rodada 7, sob a regra de convergência; os não bloqueantes julgados pelo mérito): N29-A — só uma continuação recusada pelo agente é revisada de novo (lançada, saída maior que zero, sem rascunho, interrupção nem causa de captura ou contenção), e o JSON guarda o resultado recusado ao lado do novo (teste de classificação); N29-B — a sessão nova é uma nova tentativa sob o teto configurado, e sem tentativa sobrando o membro relata a recusa em vez de uma revisão nova; N29-C — um sinal durante a checagem do HEAD do lote marca todos os membros como não iniciados e sai com 130; N29-D — a ajuda de `--group` e o manual descrevem a continuação, a sessão nova e a recusa.
 - 2026-12-06 (follow-ups da rodada 6 julgados pelo mérito, spec `pose-follow-ups-judged-on-merit`): corrigidos group-signal-masks-exit (a interrupção vence o código de saída do grupo, e os resultados dos membros ficam) e group-hint-still-assumes-per-member-validation (o hint explica `--batch-head` e a preparação por membro). Fica group-route-ignores-signal (o roteamento lê só a política, sem processo externo; passar o contexto por ele não muda o que um sinal interrompe hoje).
 - 2026-12-06 (revisão em lote, rodada 6, run rrn-f62dd5e08379eadb, sob a regra de convergência): provider-expiry-leaves-group-member-failed (R3) — um membro cuja continuação da sessão anterior é recusada no lançamento é revisado de novo, uma vez, em sessão nova que cita o run recusado; a tentativa falha continua registrada (fixture ajustada). Os não bloqueantes ficam como follow-ups.
@@ -203,6 +204,14 @@ Teste de ponta a ponta com o agente falso de rodadas (sessão e resume), teste d
 Teste de ponta a ponta com o agente falso de rodadas, testes de unidade das condições de continuação e da proposta de grupos.
 
 ### Follow-ups
+- [open] R3: the retry predicate still identifies a failure shape rather than session refusal (batch review round 8, N30A). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] R3: a genuine refusal can consume the last attempt (batch review round 8, N30B). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] A dispatch that returns no run after cancellation still renders a generic dispatch error in text and nested JSON (batch review round 8, N30D). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] The escalation lock waits without the group context and request preparation can continue after cancellation (batch review round 8, N30E). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Initial automatic routing does not receive the group context (batch review round 8, N30F). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] The root and shipped English and Portuguese operating manuals omit review groups and the single-process fresh-session behavior (batch review round 8, N30G). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] The fixtures exercise marker clearing and stalled release separately (batch review round 8, N30H). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] The later-round fixture checks thread selection (batch review round 8, N30I). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] Pass the group context through initial routing and rerouting (batch review round 6, group-route-ignores-signal). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] Automatic routing runs before the member context is installed and does not receive the group context (batch review round 5, group-r28-routing-cancellation). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] A prior member error suppresses the group's exit 130 after a signal (batch review round 5, group-r28-interruption-exit). (owner:@pose-maintainers crit:low review:2027-01-31)
