@@ -42,6 +42,7 @@ Initialize unrelated submodules, resolve a remote URL or review changes inside a
 Use the validated origin's local submodule and stage a standalone detached checkout inside the private review worktree. Keep its private Git directory adjacent to that worktree. See the [ADR](../adr/2026-11-20-materialize-review-gitlinks-from-the-sealed-local-origin.md).
 
 ### Artifacts
+- modified: pose-mcp/internal/cli/governance_operation_performance_test.go
 - created: pose-mcp/internal/pose/git_no_lazy_fetch_test.go
 - modified: docs-site/docs/cli.md
 - modified: pose-mcp/internal/cli/artifact_integrity.go

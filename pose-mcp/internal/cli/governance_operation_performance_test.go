@@ -24,6 +24,9 @@ import (
 )
 
 func TestGovernanceOperationPerformanceCapturesTrailersOnce(t *testing.T) {
+	// The engine's one Git version probe per process happens before the
+	// launches are counted (spec pose-review-dispatch-materializes-sealed-gitlinks).
+	posemodel.GitHonorsNoLazyFetch()
 	realGit, err := exec.LookPath("git")
 	if err != nil {
 		t.Fatal(err)
