@@ -16,7 +16,8 @@
 #   bash scripts/verify.sh          # everything
 #   bash scripts/verify.sh --fast   # skip the container and installer E2E steps
 #
-# Requires: Go (see pose-mcp/go.mod), git, jq, python3 and shellcheck.
+# Requires Linux or macOS (the engine test runner's contract), Go (see
+# pose-mcp/go.mod), git, jq, python3 and shellcheck.
 # Full mode additionally requires Docker and authenticated gh read access.
 
 set -euo pipefail
