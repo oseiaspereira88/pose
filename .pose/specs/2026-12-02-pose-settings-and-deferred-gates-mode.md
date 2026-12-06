@@ -133,8 +133,8 @@ Testes de `internal/pose` e `internal/cli`; a suíte inteira do `pose-mcp` antes
 O aviso de lote vencido é só aviso: um projeto pode ficar muito tempo no modo adiado.
 
 ### Follow-ups
-- [open] Open and verify one regular file under the project root and enforce the byte limit while reading (batch review round 5, settings-read-preflight-is-not-an-opening-bound). (owner:@pose-maintainers crit:low review:2027-01-31)
-- [open] Count waiting specs through the checker's Files view, including the specs-directory existence check (batch review round 5, settings-check-mixes-file-views). (owner:@pose-maintainers crit:low review:2027-01-31)
-- [open] Produce the applied transition from the successful update (batch review round 5, settings-update-reports-stale-before). (owner:@pose-maintainers crit:low review:2027-01-31)
-- [open] Report the key and the allowed values or kind with bounded diagnostic text (batch review round 5, settings-validation-echoes-rejected-values). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Open and verify one regular file under the project root and enforce the byte limit while reading (batch review round 6, settings-read-preflight-is-not-an-opening-bound). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Count waiting specs through the checker's Files view, including the specs-directory existence check (batch review round 6, settings-check-mixes-file-views). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Produce the applied transition from the successful update (batch review round 6, settings-update-reports-stale-before). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Report the key and the allowed values or kind with bounded diagnostic text (batch review round 6, settings-validation-echoes-rejected-values). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] checkSettings counts the waiting specs through the same Files view it reads the settings with (batch review settings-mixed-file-view). (owner:@pose-maintainers crit:low review:2026-12-31)
