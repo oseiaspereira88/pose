@@ -1,0 +1,275 @@
+{
+  "run": {
+    "run_id": "rrn-836e95f5e69fe806",
+    "proof_id": "rrp-66a0abd5ffb0031c732a8e180392d25893d5b1e7457e188a4a5d02d92a5afbf4"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-95260b5525ed859b",
+  "bundle_id": "rvb-1c76b2b32857073e",
+  "bundle_digest": "sha256:1c76b2b32857073eca23b15398a81e507b8adeff45c6c471e6b8c7b96f3357dc",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "v2-root-without-memory-controller",
+      "rationale": "Verified CPU and memory formulae and the stated per-check heuristic. A namespace-relative slash does not establish ancestry visibility or available memory. The bundle declares no accepted limit."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/validate-concurrent-steps-integration"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/validate-concurrent-steps-integration"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "v1-incomplete-memory-sample"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/validate-concurrent-steps-integration"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "ambiguous-settings-fallback"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "Reviewed flag and environment precedence, the project settings registration, and results. Existing explicit overrides keep precedence, output gains additive source fields, and the scope adds no MCP operation."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "v1-hidden-ancestor-headroom"
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/validate-concurrent-steps-integration"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-27b96607608db0a1",
+      "rationale": "Reviewed R1, D1, the settings definition, the project policy and its commit. The registered default preserves conservative sizing across projects. Pose-dist opts into all through its own versioned policy.",
+      "mappings": [
+        {
+          "delta": "SD-8b4d5091",
+          "basis": "R1",
+          "disposition": "mapped",
+          "rationale": "The attributed change in .pose/policy/settings.json sets machine.jobs to all for pose-dist. R1 registers the setting and D1 declares this instance opt-in while the global default remains auto."
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "review-group-doc-attribution"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "ambiguous-settings-fallback"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "v2-root-without-memory-controller",
+      "rationale": "R2 and R4 were exercised by TestValidateAppliesMachineJobsFromTheProject and TestValidationTimingNotesReportJobsWithoutDurations. R3 was exercised by TestCheckWorkersFollowAFixedMachineJobs. The resource cases in the findings leave R1 unsatisfied."
+    },
+    {
+      "id": "scope",
+      "disposition": "finding",
+      "evidence": "review-group-doc-attribution"
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/configuration-review-integration",
+      "rationale": "Reviewed project settings reads, flag and environment parsing, and jobs_source. Values select a positive numeric ceiling or a registered mode, the settings reader uses the project view and bounded reads, and scheduling labels omit raw rejected values. Resource sizing failures are tracked under correctness."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "finding",
+      "evidence": "v1-hidden-ancestor-headroom",
+      "rationale": "D1 needs one opt-in and a sizing policy. Reuse the existing scheduler and apply the all formula only when the effective budget is established, otherwise reuse the conservative path. The assumption that a descendant's usage can complete an inherited budget fails when siblings consume the same limit. D2 correctly keeps index tuning outside this change."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" artifact-check --spec pose-machine-use-settings --strict",
+      "rationale": "The strict command exited zero and emitted repository-wide provenance warnings."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-27b96607608db0a1",
+      "rationale": "The read-only assessment observed the policy delta across the 11 sealed paths."
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess discover --no-persist --component docs-site",
+      "rationale": "The component assessment completed."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess discover --no-persist --component pose-mcp",
+      "rationale": "The component assessment completed."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/validate-concurrent-steps-integration",
+      "rationale": "The live assessment exited zero and reported three out-of-scope HTTP consumer observations for /admin/refresh, /healthz and /mcp. The sealed CLI integration exercises the validation runtime."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess tech-debt --no-persist",
+      "rationale": "The command exited zero. The global scan was incomplete because it could not read two unrelated specs."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires a completed review and recorded attestation."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires a completed review and recorded attestation."
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" suggest review --path docs-site",
+      "rationale": "Applied the returned review rules for the component."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" suggest review --path pose-mcp",
+      "rationale": "Applied the returned review rules for the component."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/validate-concurrent-steps-integration",
+      "rationale": "Strict surface check exited zero with one target, 244 results and zero findings. The sealed validation integration exercises the declared production entry point."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Answered from the sealed validation results under rule (n)."
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "The plan declares no validation producer for docs-site."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Answered from the sealed component validation results under rule (n)."
+    }
+  ],
+  "evidence_refs": [
+    "ambiguous-settings-fallback",
+    "delegated-run:rrn-836e95f5e69fe806",
+    "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+    "integration:pose-mcp/go/configuration-review-integration",
+    "integration:pose-mcp/go/validate-concurrent-steps-integration",
+    "review-group-doc-attribution",
+    "structure:design-27b96607608db0a1",
+    "v1-hidden-ancestor-headroom",
+    "v1-incomplete-memory-sample",
+    "v2-root-without-memory-controller"
+  ],
+  "findings": [
+    {
+      "id": "v2-root-without-memory-controller",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/validate.go:624",
+      "action": "R1: a cgroup v2 namespace rooted at a child of a 2 GiB group that did not delegate the memory controller exposes / and no memory.max. With 32 visible CPUs and 64 GiB of host MemAvailable, all selects 32 jobs. Use a controller-independent root check or treat unproven visibility as unresolved. This carries forward R3-N1 and the remaining part of R2-N2.",
+      "disposition": "open"
+    },
+    {
+      "id": "v1-hidden-ancestor-headroom",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/validate.go:654",
+      "action": "R1: the v1 path subtracts the visible child's usage from the inherited limit. With a hidden 12 GiB ancestor, 11 GiB charged to a sibling and zero charged locally, all can choose eight jobs from an apparent 12 GiB budget despite only 1 GiB of actual headroom. Use ancestor usage where visible and treat hidden headroom as unresolved. This is the remaining part of R3-N2.",
+      "disposition": "open"
+    },
+    {
+      "id": "v1-incomplete-memory-sample",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/validate.go:650",
+      "action": "R1: a read failure or missing inherited-limit field in v1 memory.stat silently leaves host RAM as the budget when the local limit is unlimited. Even if an inherited limit was parsed, an unreadable memory.usage_in_bytes is treated as zero. Mark an unestablished inherited budget unresolved and cover both read failures in the resource tests.",
+      "disposition": "open"
+    },
+    {
+      "id": "v2-root-limit-double-read",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/validate.go:630",
+      "action": "The v2 root probe and walk read the same memory.max separately. A root reclassification and limit sizing can use different samples. A small change can separate root identification from limit sampling. This carries forward R3-N3.",
+      "disposition": "open"
+    },
+    {
+      "id": "review-group-doc-attribution",
+      "severity": "low",
+      "evidence": "file:docs-site/docs/cli.md:593",
+      "action": "The review-group continuation and retry hunk was introduced by 45c971535 with only the machine-use settings trailer. Attribute the documentation to the owning review-group scope through a forward provenance correction. This carries forward R3-N5.",
+      "disposition": "open"
+    },
+    {
+      "id": "ambiguous-settings-fallback",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/validate.go:1458",
+      "action": "A settings-file read or decode failure gets the same source label as a rejected machine.jobs value. Distinguish the two with fixed labels. This is a small change that keeps raw values out of output and carries forward R3-N6.",
+      "disposition": "open"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:1c76b2b32857073eca23b15398a81e507b8adeff45c6c471e6b8c7b96f3357dc",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-836e95f5e69fe806",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-06T21:55:47Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-1c76b2b32857073e",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "r+9G1OLoAh09T9ngjfw+XMOaZCGcgBuo/RbkDQYTbAfi1ttl0l0+OjCLzTER45d94ZnZH77drPv8S0LaB2ksCQ=="
+  },
+  "attested_at": "2026-12-06T21:55:47Z",
+  "path": ".pose/review-attestations/rva-95260b5525ed859b.json"
+}
