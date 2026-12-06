@@ -580,9 +580,19 @@ func (state *governanceReadViewGitState) audit() governanceReadViewAudit {
 			err = errGovernanceReadViewBudget
 		}
 		if errors.Is(err, errGovernanceReadViewBudget) {
+			// The Git verb, past the global options before it (batch review
+			// round 7, N5).
 			command := "unknown"
-			if len(item.args) > 0 {
-				command = item.args[0]
+			for i := 0; i < len(item.args); i++ {
+				arg := item.args[i]
+				if arg == "-C" || arg == "-c" {
+					i++
+					continue
+				}
+				if !strings.HasPrefix(arg, "-") {
+					command = arg
+					break
+				}
 			}
 			for producer := range item.producers {
 				result.UnknownProducers[producer] = appendUnique(result.UnknownProducers[producer], "Git command "+command+" exceeded its bounded final-audit budget")

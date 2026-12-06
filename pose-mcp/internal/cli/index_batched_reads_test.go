@@ -2,6 +2,8 @@ package cli
 
 import (
 	"bytes"
+	"fmt"
+	posemodel "github.com/harne8/pose-mcp/internal/pose"
 	"io"
 	"os"
 	"os/exec"
@@ -205,5 +207,29 @@ func TestBatchedFramingRefusesCutHeadersAndStrayNULs(t *testing.T) {
 	}
 	if _, err := splitBatchedPatches([]byte("\x00POSE-COMMIT "+a+"\x00diff\x00late"), []string{a}); err == nil {
 		t.Fatal("a patch frame with a stray NUL was accepted")
+	}
+}
+
+// Batch review round 7, N1: once refused batches have streamed the waste
+// allowance, neither their halves nor any other batch is read; every commit is
+// then left to its own read.
+func TestOversizedBatchesSpendABoundedAllowance(t *testing.T) {
+	var shas []string
+	for i := 0; i < 5*batchedReadChunk; i++ {
+		shas = append(shas, fmt.Sprintf("%040x", i+1))
+	}
+	calls := 0
+	// Each refused read streams its whole limit before it is cut.
+	stream := func(limit int, sink io.Writer, args ...string) error {
+		calls++
+		sink.Write(make([]byte, limit))
+		return posemodel.ErrStreamReadLimit
+	}
+	patches := batchedCommitPatches(stream, shas)
+	if len(patches) != 0 {
+		t.Fatalf("an oversized batch gave patches: %d", len(patches))
+	}
+	if want := int(batchedReadWasteAllowance / batchedReadMaxBytes); calls != want {
+		t.Fatalf("%d batched reads, want %d: the waste allowance was not kept", calls, want)
 	}
 }

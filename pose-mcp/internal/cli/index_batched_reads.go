@@ -65,18 +65,35 @@ type batchedGitStream func(limit int, sink io.Writer, args ...string) error
 // missing from the result is read on its own by the caller.
 func batchedCommitPatches(stream batchedGitStream, shas []string) map[string][]byte {
 	patches := map[string][]byte{}
+	wasted := int64(0)
 	for _, chunk := range batchedChunks(uniqueStrings(shas)) {
-		readBatchedPatches(stream, chunk, patches)
+		// Once refused batches have spent the waste allowance, every other
+		// commit is read on its own (batch review round 7, N1).
+		if wasted >= batchedReadWasteAllowance {
+			break
+		}
+		readBatchedPatches(stream, chunk, patches, &wasted)
 	}
 	return patches
 }
 
+// batchedReadWasteAllowance bounds the bytes streamed by batched patch reads
+// that passed their own limit and were thrown away: those bytes count against
+// the read view's shared budget, which the per-commit reads still need.
+const batchedReadWasteAllowance = 128 << 20
+
 // readBatchedPatches reads chunk in one show. A chunk that passed its own
 // byte limit, or whose output does not split, is read again as two halves,
-// down to one commit; any other failure (the shared budget, a deadline) stops
-// the reads of the chunk, and the caller reads each missing commit alone
-// (spec pose-index-streamed-budget-follows-history; batch review F4, F5).
-func readBatchedPatches(stream batchedGitStream, chunk []string, patches map[string][]byte) {
+// down to one commit, while the bytes streamed by refused reads — charged to
+// wasted — stay under the allowance; past it, the chunk's commits are left to
+// their own reads (batch review round 7, N1). Any other failure (the shared
+// budget, a deadline) stops the reads of the chunk, and the caller reads each
+// missing commit alone (spec pose-index-streamed-budget-follows-history;
+// batch review F4, F5).
+func readBatchedPatches(stream batchedGitStream, chunk []string, patches map[string][]byte, wasted *int64) {
+	if *wasted >= batchedReadWasteAllowance {
+		return
+	}
 	args := append(patchShowArgs("--format=%x00POSE-COMMIT %H%x00"), chunk...)
 	var buf bytes.Buffer
 	err := stream(batchedReadMaxBytes, &buf, append(args, "--")...)
@@ -87,12 +104,14 @@ func readBatchedPatches(stream batchedGitStream, chunk []string, patches map[str
 			err = fmt.Errorf("%w: %v", errBatchedSplit, err)
 		}
 	}
+	streamed := int64(buf.Len())
 	buf = bytes.Buffer{}
 	if err != nil {
+		*wasted += streamed
 		if len(chunk) > 1 && (errors.Is(err, posemodel.ErrStreamReadLimit) || errors.Is(err, errBatchedSplit)) {
 			half := len(chunk) / 2
-			readBatchedPatches(stream, chunk[:half], patches)
-			readBatchedPatches(stream, chunk[half:], patches)
+			readBatchedPatches(stream, chunk[:half], patches, wasted)
+			readBatchedPatches(stream, chunk[half:], patches, wasted)
 		}
 		return
 	}
