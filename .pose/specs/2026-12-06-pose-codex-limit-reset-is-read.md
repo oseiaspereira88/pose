@@ -37,12 +37,15 @@ O que não está nos requisitos abaixo.
 
 - R1: Um evento de limite cujo texto diz "try again at <hora>" — só a hora, ou data e hora — leva como `reset_at` esse instante na hora local: a próxima ocorrência da hora, ou o instante datado quando ainda está à frente.
 - R2: Um texto sem instante, ou com um instante já passado, não inventa liberação.
+- R3: Um limite reconhecido pelos padrões do perfil, sem evento de limite, também lê o instante do texto do run.
 
 ## 3. Technical Plan
 
 ### Artifacts
 - created: .pose/specs/2026-12-06-pose-codex-limit-reset-is-read.md
 - modified: pose-mcp/internal/pose/delegation_events.go
+- modified: pose-mcp/internal/pose/review_run_continuity.go
+- modified: pose-mcp/internal/pose/review_run_continuity_test.go
 - created: pose-mcp/internal/pose/delegation_retry_at_test.go
 
 ### Delivery targets
@@ -63,6 +66,7 @@ Teste com relógio fixo: hora no mesmo dia, hora que já passou (dia seguinte), 
 ### Requirement trace
 - R1 [satisfied] test:TestRetryAtIsReadFromTheVendorText
 - R2 [satisfied] test:TestRetryAtIsReadFromTheVendorText
+- R3 [satisfied] test:TestALimitFoundByPatternReadsItsResetFromTheText
 
 ## 7. Final Report
 
@@ -70,4 +74,5 @@ Teste com relógio fixo: hora no mesmo dia, hora que já passou (dia seguinte), 
 O `reset_at` dos limites do Codex.
 
 ### Execution log
+- 2026-12-06 (R3): na rodada 9 os runs do Codex pararam sem `reset_at`: o limite foi reconhecido pelos padrões do perfil, e o instante só era procurado nos eventos quando os padrões não o achavam. A classificação passa a ler o "try again at" dos canais que o run guardou.
 - 2026-12-06: R1 e R2 implementados no leitor de eventos (`limitOrError`), que serve aos dois vendors.

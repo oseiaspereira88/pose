@@ -277,6 +277,17 @@ func (s Store) classifyReviewInterruption(run *ReviewRun, plan DispatchPlan, tra
 		if reset == "" {
 			reset = eventReset
 		}
+		// A limit the profile's patterns found still says when it ends in
+		// its own text ("try again at 11:26 PM"): read it from the channels
+		// the run kept (spec pose-codex-limit-reset-is-read R3).
+		if reset == "" {
+			for _, channel := range channels {
+				if at, ok := retryAtFromText(channel, time.Now()); ok {
+					reset = at.UTC().Format(time.RFC3339Nano)
+					break
+				}
+			}
+		}
 		if reset != "" {
 			t, e := time.Parse(time.RFC3339Nano, reset)
 			if e != nil {
