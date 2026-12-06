@@ -44,6 +44,7 @@ Uma revisão única que aprove vários escopos; agrupamento automático sem um c
 ## 3. Technical Plan
 
 ### Artifacts
+- modified: pose-mcp/internal/cli/delegate_review_batch_head_test.go
 - modified: pose-mcp/internal/cli/delegated_review_expired_session_test.go
 - created: pose-mcp/internal/cli/delegate_review_group_test.go
 - created: pose-mcp/internal/cli/review_groups.go
@@ -158,6 +159,7 @@ Teste de ponta a ponta com o agente falso de rodadas (sessão e resume), teste d
 - R5 [withdrawn: movido para a R5 de pose-batch-review-checks-out-the-batch-head]
 
 ### Execution log
+- 2026-12-06 (revisão em lote, rodada 9; o mantenedor decidiu corrigir os médios concretos e fazer a rodada 10 como rodada de confirmação): batch-preflight-error-loses-group-results — uma falha na checagem prévia do HEAD do lote sai como documento de grupo, com o membro que falhou e todos os não iniciados (teste). nonrefusal-retried e last-attempt-prevents-fresh-session reabrem N30A/N30B, adiados por falta de sinal de recusa do vendor; ficam follow-ups com os demais.
 - 2026-12-06 (revisão em lote, rodada 8, sob a regra de convergência com a reclassificação pelo implementador decidida pelo mantenedor: baixos e follow-ups já adiados com motivo e reabertos continuam follow-ups): N30C — a interrupção da checagem prévia nomeia cada membro também no texto. N30A e N30B: nenhum vendor dá um sinal de recusa de sessão, então a nova tentativa segue a forma de recusa (lançado, saída não zero, sem rascunho, sem causa de captura ou contenção) e fica sob o teto de tentativas; ficam follow-ups até haver o sinal. N30D–N30I ficam follow-ups.
 - 2026-12-06 (revisão em lote, rodada 7, sob a regra de convergência; os não bloqueantes julgados pelo mérito): N29-A — só uma continuação recusada pelo agente é revisada de novo (lançada, saída maior que zero, sem rascunho, interrupção nem causa de captura ou contenção), e o JSON guarda o resultado recusado ao lado do novo (teste de classificação); N29-B — a sessão nova é uma nova tentativa sob o teto configurado, e sem tentativa sobrando o membro relata a recusa em vez de uma revisão nova; N29-C — um sinal durante a checagem do HEAD do lote marca todos os membros como não iniciados e sai com 130; N29-D — a ajuda de `--group` e o manual descrevem a continuação, a sessão nova e a recusa.
 - 2026-12-06 (follow-ups da rodada 6 julgados pelo mérito, spec `pose-follow-ups-judged-on-merit`): corrigidos group-signal-masks-exit (a interrupção vence o código de saída do grupo, e os resultados dos membros ficam) e group-hint-still-assumes-per-member-validation (o hint explica `--batch-head` e a preparação por membro). Fica group-route-ignores-signal (o roteamento lê só a política, sem processo externo; passar o contexto por ele não muda o que um sinal interrompe hoje).
@@ -204,6 +206,21 @@ Teste de ponta a ponta com o agente falso de rodadas (sessão e resume), teste d
 Teste de ponta a ponta com o agente falso de rodadas, testes de unidade das condições de continuação e da proposta de grupos.
 
 ### Follow-ups
+- [open] R3 (batch review round 9, nonrefusal-retried). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] R3 (batch review round 9, last-attempt-prevents-fresh-session). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Cancellation can yield an empty run that renders a generic failure while the group reports exit 130 (batch review round 9, cancelled-member-rendering). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] The group context does not interrupt the lock wait or prevent subsequent preparation (batch review round 9, cancelled-escalation-lock-wait). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Routing renders the brief and checks availability without the group's cancellation context (batch review round 9, cancelled-member-routing). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] The root and shipped locale manuals omit group invocation and single-process fallback behavior (batch review round 9, shipped-group-manual-gap). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Marker clearing and release have separate fixtures (batch review round 9, fallback-release-coverage-gap). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] The fixture cancels before entry (batch review round 9, escalation-cancellation-coverage-gap). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] The fixture validates later-round thread selection and display (batch review round 9, later-round-proof-coverage-gap). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] The proof fixture checks a record directly (batch review round 9, signed-group-proof-isolation-coverage-gap). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] L1 expressly accepts a missing global ledger witness or reservation blocking round planning because the loss cannot safely be assigned to one scope (batch review round 9, global-ledger-loss). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] L2 expressly accepts that checkout exclusion is local to the process temporary root and separate TMPDIR roots do not coordinate (batch review round 9, temp-root-exclusion). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] L3 expressly accepts treating an ambiguous failed run without provenance as launched and starting a fresh session conservatively (batch review round 9, ambiguous-launch). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] L4 expressly excludes downgrade readers which cannot reconstruct grouped brief bytes or validate some legacy group records (batch review round 9, old-engine-group-reader). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] L8 expressly accepts an ordinary continuation launched after the group observes history and before its next launch (batch review round 9, parallel-ordinary-round-window). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] R3: the retry predicate still identifies a failure shape rather than session refusal (batch review round 8, N30A). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] R3: a genuine refusal can consume the last attempt (batch review round 8, N30B). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] A dispatch that returns no run after cancellation still renders a generic dispatch error in text and nested JSON (batch review round 8, N30D). (owner:@pose-maintainers crit:low review:2027-01-31)

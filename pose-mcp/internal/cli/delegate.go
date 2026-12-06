@@ -521,13 +521,30 @@ func delegateReviewGroup(root, purpose string, args []string, f delegateFlags, s
 		}
 		return 130
 	}
+	// A preflight that fails is reported as the group's document too: the
+	// failing member with its error, every member not started (batch review
+	// round 9, batch-preflight-error-loses-group-results).
+	failedBeforeStart := func(failing string, err error) int {
+		if !f.jsonOut {
+			return delegateFail(stdout, stderr, f.jsonOut, purpose, 1, err)
+		}
+		for _, member := range f.positional {
+			doc := map[string]any{"scope": member, "status": "not-started", "reason": "the batch-head preflight failed"}
+			if member == failing || failing == "" {
+				doc["error"] = strings.TrimPrefix(err.Error(), "pose: ")
+			}
+			members = append(members, doc)
+		}
+		writeDelegateJSON(stdout, map[string]any{"schema": "pose.delegate.group/v1", "group": f.group, "members": members, "error": strings.TrimPrefix(err.Error(), "pose: ")})
+		return 1
+	}
 	if f.batchHead {
 		head, err := posemodel.ResolveBatchHead(ctx, root)
 		if ctx.Err() != nil {
 			return interruptedBeforeStart()
 		}
 		if err != nil {
-			return delegateFail(stdout, stderr, f.jsonOut, purpose, 1, err)
+			return failedBeforeStart("", err)
 		}
 		store := cliGovernedStore(root)
 		for _, member := range f.positional {
@@ -536,7 +553,7 @@ func delegateReviewGroup(root, purpose string, args []string, f delegateFlags, s
 				return interruptedBeforeStart()
 			}
 			if err != nil {
-				return delegateFail(stdout, stderr, f.jsonOut, purpose, 1, fmt.Errorf("%s: %w", member, err))
+				return failedBeforeStart(member, fmt.Errorf("%s: %w", member, err))
 			}
 		}
 		f.batchCommit = head

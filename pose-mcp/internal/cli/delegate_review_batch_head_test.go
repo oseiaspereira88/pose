@@ -139,6 +139,15 @@ func TestBatchHeadGroupChecksEveryMemberFirst(t *testing.T) {
 	if code == 0 || !strings.Contains(out+errOut, "spec:beta") || !strings.Contains(out+errOut, "does not descend") {
 		t.Fatalf("the group did not refuse up front: %d %s %s", code, out, errOut)
 	}
+	// The JSON caller gets the group's document: the failing member with
+	// its error, every member not started (batch review round 9).
+	var doc struct {
+		Schema  string           `json:"schema"`
+		Members []map[string]any `json:"members"`
+	}
+	if err := json.Unmarshal([]byte(out), &doc); err != nil || doc.Schema != "pose.delegate.group/v1" || len(doc.Members) != 2 || doc.Members[1]["error"] == nil || doc.Members[0]["status"] != "not-started" {
+		t.Fatalf("the preflight failure is not a group document: %v %s", err, out)
+	}
 	runs, _ := posemodel.Store{Root: root}.ListReviewRuns("")
 	for _, r := range runs {
 		if r.Group == "b1" {
