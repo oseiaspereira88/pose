@@ -182,3 +182,14 @@ func TestParallelPlanResolvesWhatItCannotDropAndCanonicalizesPaths(t *testing.T)
 		t.Fatal("a done spec was planned")
 	}
 }
+
+// Batch review round 6: paths differing only in case overlap (F1), and a
+// reference shown in the plan carries no control character (F11).
+func TestParallelPlanCaseAliasesAndEscapedReferences(t *testing.T) {
+	if !pathsOverlap("pose-mcp/README.md", "pose-mcp/readme.md") || !pathsOverlap("Docs", "docs/a.md") {
+		t.Fatal("paths differing only in case were judged apart")
+	}
+	if got := boundedPlanText("spec:\x1b[2Jx\nline"); strings.ContainsAny(got, "\x1b\n") {
+		t.Fatalf("a control character survived: %q", got)
+	}
+}

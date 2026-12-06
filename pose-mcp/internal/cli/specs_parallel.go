@@ -61,6 +61,7 @@ func cmdSpecsParallelPlan(root string, args []string, stdout, stderr io.Writer) 
 		out.Failure("pose specs parallel-plan: " + err.Error())
 		return 1
 	}
+	plan.MaxSource = boundedSource(source)
 	if asJSON {
 		raw, err := json.MarshalIndent(plan, "", "  ")
 		if err != nil {
@@ -99,8 +100,26 @@ func cmdSpecsParallelPlan(root string, args []string, stdout, stderr io.Writer) 
 
 // specWorktreeDir is where a spec's worktree goes: beside the project, in
 // <project>-wt/<slug>.
+// From a linked worktree the project is the main worktree, so every checkout
+// of one repository puts spec worktrees in the same place (batch review round
+// 6, F4).
 func specWorktreeDir(root, slug string) string {
+	if out, err := posemodel.RawGit("-C", root, "rev-parse", "--path-format=absolute", "--git-common-dir").Output(); err == nil {
+		common := filepath.Clean(strings.TrimSpace(string(out)))
+		if filepath.Base(common) == ".git" {
+			root = filepath.Dir(common)
+		}
+	}
 	return filepath.Join(filepath.Dir(root), filepath.Base(root)+"-wt", slug)
+}
+
+// boundedSource is a limit's source as one bounded line.
+func boundedSource(s string) string {
+	s = strings.Join(strings.Fields(s), " ")
+	if len(s) > 240 {
+		s = s[:240] + "…"
+	}
+	return s
 }
 
 // cmdSpecsWorktree creates or lists the per-spec worktrees (R3).
@@ -136,7 +155,9 @@ func cmdSpecsWorktree(root string, args []string, stdout, stderr io.Writer) int 
 			out.Usage(specsParallelUsage)
 			return 2
 		}
-		cmd := posemodel.RawGit("-C", root, "worktree", "list", "--porcelain")
+		// NUL-delimited records: a path holding a newline is one field
+		// (batch review round 6, F6).
+		cmd := posemodel.RawGit("-C", root, "worktree", "list", "--porcelain", "-z")
 		var stderrBuf strings.Builder
 		cmd.Stderr = &stderrBuf
 		raw, err := cmd.Output()
@@ -150,9 +171,9 @@ func cmdSpecsWorktree(root string, args []string, stdout, stderr io.Writer) int 
 		// directory pose specs worktree creates, not by its branch alone; a
 		// prunable record keeps Git's reason (batch review F8).
 		home := filepath.Dir(specWorktreeDir(root, "x"))
-		for _, record := range strings.Split(string(raw), "\n\n") {
+		for _, record := range strings.Split(string(raw), "\x00\x00") {
 			path, branch, prunable, reason := "", "", false, ""
-			for _, line := range strings.Split(record, "\n") {
+			for _, line := range strings.Split(record, "\x00") {
 				switch {
 				case strings.HasPrefix(line, "worktree "):
 					path = strings.TrimPrefix(line, "worktree ")
@@ -208,15 +229,29 @@ func cmdSpecsWorktree(root string, args []string, stdout, stderr io.Writer) int 
 	// The destination is the sibling directory itself: neither it nor its
 	// parent may be a link that leads elsewhere, and it must not exist yet
 	// (batch review F4).
+	// A lookup that fails for any reason but absence refuses (batch review
+	// round 6, F7).
 	if _, err := os.Lstat(dir); err == nil {
 		out.Failure("pose specs worktree: " + dir + " already exists")
+		return 1
+	} else if !os.IsNotExist(err) {
+		out.Failure("pose specs worktree: " + dir + " cannot be inspected: " + err.Error())
 		return 1
 	}
 	if info, err := os.Lstat(filepath.Dir(dir)); err == nil && (info.Mode()&os.ModeSymlink != 0 || !info.IsDir()) {
 		out.Failure("pose specs worktree: " + filepath.Dir(dir) + " is not a plain directory")
 		return 1
+	} else if err != nil && !os.IsNotExist(err) {
+		out.Failure("pose specs worktree: " + filepath.Dir(dir) + " cannot be inspected: " + err.Error())
+		return 1
 	}
 	branch := "spec/" + slug
+	// The branch name is checked by Git's own rule in preview and apply
+	// alike (batch review round 6, F8).
+	if err := posemodel.RawGit("check-ref-format", "--branch", branch).Run(); err != nil {
+		out.Failure("pose specs worktree: " + branch + " is not a valid branch name")
+		return 1
+	}
 	command := []string{"-C", root, "worktree", "add", "-b", branch, "--", dir, commit}
 	out.ContractLine(fmt.Sprintf("%s -> %s (branch %s from %s)", slug, dir, branch, base))
 	if !apply {
@@ -260,6 +295,12 @@ func commitHoldsSpec(root, commit, rel, slug string) bool {
 	}
 	for _, candidate := range candidates {
 		for _, file := range []string{candidate, strings.TrimSuffix(candidate, "/") + "/spec.md"} {
+			// The size is checked before the object is read (batch review
+			// round 6, F9).
+			size, err := posemodel.RawGit("-C", root, "cat-file", "-s", "--end-of-options", commit+":"+file).Output()
+			if n, perr := strconv.ParseInt(strings.TrimSpace(string(size)), 10, 64); err != nil || perr != nil || n > 4<<20 {
+				continue
+			}
 			raw, err := posemodel.RawGit("-C", root, "cat-file", "-p", "--end-of-options", commit+":"+file).Output()
 			if err != nil || len(raw) > 4<<20 {
 				continue

@@ -41,6 +41,8 @@ type ParallelSpecPlan struct {
 	// Cycles names the specs placed alone because their dependencies form a
 	// cycle the plan cannot order (batch review F12).
 	Cycles []string `json:"cycles,omitempty"`
+	// MaxSource says where Max came from (batch review round 6, F10).
+	MaxSource string `json:"max_source,omitempty"`
 }
 
 // localSpecDependencies reads depends_on with the shared reference grammar:
@@ -62,6 +64,14 @@ func localSpecDependencies(deps []string, local string) ([]string, []string) {
 // boundedPlanText is a declaration's text as a plan shows it: one line, at
 // most 120 bytes.
 func boundedPlanText(s string) string {
+	// Control characters are escaped, so a reference cannot rewrite the
+	// terminal it is shown on (batch review round 6, F11).
+	s = strings.Map(func(r rune) rune {
+		if r < 0x20 || r == 0x7f {
+			return '?'
+		}
+		return r
+	}, s)
 	s = strings.Join(strings.Fields(s), " ")
 	if len(s) > 120 {
 		s = s[:120] + "…"
@@ -354,7 +364,11 @@ func footprintsConflict(a, b SpecFootprint) bool {
 	return false
 }
 
+// pathsOverlap compares without case: on a case-insensitive file system two
+// spellings are one file, so they conservatively overlap (batch review round
+// 6, F1).
 func pathsOverlap(a, b string) bool {
+	a, b = strings.ToLower(a), strings.ToLower(b)
 	return a == b || strings.HasPrefix(a, b+"/") || strings.HasPrefix(b, a+"/")
 }
 

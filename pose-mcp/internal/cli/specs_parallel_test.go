@@ -145,3 +145,19 @@ func TestSpecsWorktreeChecksTheSpecIdentityAndItsDestination(t *testing.T) {
 		t.Fatalf("the worktree was created through the link: %v", entries)
 	}
 }
+
+// Batch review round 6, F4: a linked worktree of the project puts spec
+// worktrees where the main worktree does.
+func TestSpecWorktreeDirIsStableAcrossLinkedCheckouts(t *testing.T) {
+	base := t.TempDir()
+	main := filepath.Join(base, "proj")
+	os.MkdirAll(main, 0o755)
+	for _, args := range [][]string{{"init", "-q"}, {"-c", "user.email=a@b", "-c", "user.name=a", "commit", "-q", "--allow-empty", "-m", "x"}, {"worktree", "add", "-q", filepath.Join(base, "linked")}} {
+		if out, err := exec.Command("git", append([]string{"-C", main}, args...)...).CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v %s", args, err, out)
+		}
+	}
+	if a, b := specWorktreeDir(main, "s"), specWorktreeDir(filepath.Join(base, "linked"), "s"); a != b {
+		t.Fatalf("the linked checkout puts spec worktrees at %s, the main one at %s", b, a)
+	}
+}
