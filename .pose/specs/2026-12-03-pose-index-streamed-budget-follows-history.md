@@ -89,6 +89,7 @@ O `pose index` do pose-dist fecha com o limite novo; a suíte do pacote passa.
 - R4 [satisfied] test:TestBatchedPatchesSplitInHalves
 
 ### Execution log
+- 2026-12-06 (revisão em lote, rodada 8, sob a regra de convergência com a reclassificação pelo implementador decidida pelo mantenedor: baixos e follow-ups já adiados com motivo e reabertos continuam follow-ups): N2 — num clone parcial, ou com atributos fora do commit, os digests publicados não substituem a leitura nova do patch (commit da spec `pose-delivery-contracts-wait-localized`). N1 é a abreviação `core.abbrev=auto` na renderização fixada: corrigir muda a identidade de todo change set publicado, e a migração vai ao mantenedor. N3 (folga do orçamento depois de lotes recusados) fica follow-up.
 - 2026-12-04 (revisão em lote, rodada 3, revisor Sonnet 5.5, run rrn-7dc14cd8cf72687e): ISB-1 — a renderização do patch fixa também `log.showRoot`, `core.abbrev`, `diff.orderFile`, `diff.ignoreSubmodules` e `diff.submodule` nos valores padrão do Git; os bytes de 301 commits do pose-dist e de 61 commits de gitlink do Harne8 não mudam sob a configuração padrão, e uma configuração hostil não muda o patch (teste); ISB-2 — o change set publicado diz com qual renderização seu digest foi calculado (`diff_rendering: show/2`), e um digest sem ela, ou com outra, é calculado de novo; o primeiro `pose index` depois da atualização recalcula uma vez; ISB-3 aceito como L2.
 - 2026-12-04 (revisão em lote, run rrn-b638838b9209b549): F1–F7 tratados em D3 e na L1; o teste dos lotes cobre leitura acima do limite, saída que não se divide e falha terminal.
 - 2026-12-03 (reaproveitamento): no pose-dist, `pose index` lia 341 vezes e transmitia 2.224 MB (o ~1 GB de patches, duas vezes, pela auditoria da visão de leitura); com o reaproveitamento lê 2 vezes e transmite 11 MB, e o tempo cai de ~180 s para 64 s. O índice gerado com e sem reaproveitamento é idêntico byte a byte (`delivery-integrity.json` e `spec-graph.json`).
@@ -103,4 +104,5 @@ O índice reaproveita os digests de patch do grafo publicado para as specs sem c
 `pose index` e `check --strict` do pose-dist na publicação.
 
 ### Follow-ups
+- [open] A rejected batch's prefix is already charged to the same 8 GiB allowance as the split retries and individual fallback at governance_read_view_stream.go:130 and :283–289 (batch review round 8, N3). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [done] Reuse the trailer patch digests in pose index (the check already does) and stop streaming the patches of administrative records (review bundles, run records, validation results) again on every index, so the streamed volume stops following the history (2026-12-03). (owner:@pose-maintainers crit:high review:2026-12-31)
