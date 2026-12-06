@@ -16,6 +16,13 @@ import (
 // extensions lock is read where the instance's layout keeps it.
 func TestDeletingTheCacheChangesNoIndexOrCheck(t *testing.T) {
 	root, _ := installFreshInstance(t)
+	// A settings update holds its lock in the instance cache. A fresh
+	// install has no eligible closeout scope, so since batch review round 9
+	// no verdict cache is prepared for it: without this, the runs would
+	// cache nothing and the comparison below would prove nothing.
+	if code, out := runPose(t, root, "settings", "set", "machine.jobs", "2", "--apply"); code != 0 {
+		t.Fatalf("settings set: %d %s", code, out)
+	}
 	// Every published index file except the generation bookkeeping, and the
 	// structured check result without its timings (batch review round 3,
 	// cache-journey-false-pass).
