@@ -97,8 +97,6 @@ The CLI fixture reached the empty gitlink identity error on the parent commit an
 ### Follow-ups
 - [open] Budget serialized tree objects or apply an independently bounded store inventory before transfer (batch review round 5, unlisted-tree-object-budget). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] Separate bounded stdout and stderr and return sanitized failure categories (batch review round 5, gitlink-setup-capture). (owner:@pose-maintainers crit:low review:2027-01-31)
-- [open] Document the exact patch-level version floor and the full-clone alternative (batch review round 5, gitlink-cli-version-floor). (owner:@pose-maintainers crit:low review:2027-01-31)
-- [open] The admission check treats the length of a recursive leaf listing as an upper bound on tree-object storage (batch review round 5, unlisted-tree-object-budget). (owner:@pose-maintainers crit:low review:2027-01-31)
-- [open] The same capture receives tree records and stderr (batch review round 5, gitlink-setup-capture). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Document the exact patch-level version floor and the full-clone alternative (batch review round 6, gitlink-cli-version-floor). (owner:@pose-maintainers crit:low review:2027-01-31)
 
 - [open] Keep the gitlink setup's stderr apart from the NUL-delimited tree output and return bounded, sanitized failure categories (batch review F6). (owner:@pose-maintainers crit:low review:2026-12-31)
