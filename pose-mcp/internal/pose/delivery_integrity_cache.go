@@ -227,6 +227,7 @@ func copyDeliveryIntegrityGraph(in DeliveryIntegrityGraph) DeliveryIntegrityGrap
 			inputs := MaterialInputs{Names: append([]string(nil), set.MaterialInputs.Names...), Moved: append([]string(nil), set.MaterialInputs.Moved...)}
 			set.MaterialInputs = &inputs
 		}
+		set.PreBaselinePaths = append([]string(nil), set.PreBaselinePaths...)
 		out.ChangeSets[i] = set
 	}
 	out.Reverse = copyStringSliceMap(in.Reverse)

@@ -47,6 +47,7 @@ O que não está nos requisitos abaixo.
 - created: .pose/adr/2026-12-06-history-attribution-baseline.md
 - created: .pose/specs/2026-12-06-pose-history-attribution-baseline.md
 - modified: pose-mcp/internal/pose/delivery_integrity.go
+- modified: pose-mcp/internal/pose/delivery_integrity_cache.go
 - modified: pose-mcp/internal/cli/artifact_integrity.go
 - modified: pose-mcp/internal/cli/check.go
 - modified: pose-mcp/internal/cli/install.go
