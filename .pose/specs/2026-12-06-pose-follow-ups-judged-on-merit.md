@@ -65,7 +65,7 @@ O que não está nos requisitos abaixo.
 
 - [x] Orientação na conclusão (R1)
 - [x] Workflow e skills, inglês e pt-BR (R2)
-- [ ] Revisão dos follow-ups da rodada 6 (R3)
+- [x] Revisão dos follow-ups da rodada 6 (R3)
 
 ## 5. Decisions
 - D1: A orientação fica na saída do comando, não no registro assinado da conclusão: muda o que o leitor faz, não o que foi decidido, e não exige nova versão do registro.
@@ -79,12 +79,14 @@ Teste da conclusão em texto e JSON com um follow-up, um bloqueio e um achado de
 ### Requirement trace
 - R1 [satisfied] test:TestConclusionListsFollowUpsWithTheMeritGuidance
 - R2 [satisfied] test:TestLocaleCoverage
-- R3 [pending]
+- R3 [satisfied] report:.pose/specs/2026-12-06-pose-follow-ups-judged-on-merit.md
 
 ## 7. Final Report
 
 ### Delivered scope
-R1 e R2; R3 em andamento.
+A orientação na conclusão e nos documentos distribuídos, e a revisão dos follow-ups da rodada 6 sob ela.
 
 ### Execution log
+- 2026-12-06 (R3): os achados não bloqueantes da rodada 6 foram julgados um a um; o registro de cada spec diz o que foi corrigido e por que o resto espera. Corrigidos 45: parallel-spec 10 de 13, closeout-verdict 6 de 12 (com o N5 da spec de contratos de entrega, sobre o mesmo relatório), check-strict 7 de 9, settings 4 de 4, cli-main e shards 9 de 10 (achados espelhados das duas specs contam uma vez cada), machine-use 2 de 2, review-groups 2 de 3, index-batches 3 de 5, gitlinks 2 de 3, transcripts 1 de 4. Ficam com motivo os que pedem infraestrutura que o motor não tem (resolvedor de raiz de componente), reorganizam a contabilidade da visão de leitura sem caso que mude o veredito, ou abrem superfície nova. Não foram mexidas as specs já aprovadas (`pose-delivery-contracts-wait-localized`, N2–N4 e N6–N8, e `pose-check-index-regression-reads-structured-severity`, F1–F2, só de teste): mudar código ou spec delas torna a aprovação obsoleta, e nenhum desses achados muda comportamento; ficam para quando essas specs forem reabertas. A paridade de publicação da spec de leituras em lote (publication-parity-evidence) é medida à parte, comparando os bytes do índice publicado pelos dois motores sobre a mesma entrada.
+- 2026-12-06: a nota da revisão em lote passou a pedir que o revisor diga quando um follow-up é pequeno e seguro de corrigir.
 - 2026-12-06: R1 e R2 implementados.
