@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"github.com/harne8/pose-mcp/internal/version"
+	"golang.org/x/text/unicode/norm"
 	"io"
 	"os"
 	"path/filepath"
@@ -547,7 +548,10 @@ func (checker *nativeChecker) checkReviewCloseout() {
 		// replay-authority).
 		replayer := pose.NewReadClosureReplayer(checker.root)
 		defer replayer.Close()
-		if !checker.noReuse && pose.IsNativeFiles(checker.files) {
+		// With no eligible scope the cache is not prepared: its preflight
+		// reads would be the coordinator's own, and a check must read what
+		// --no-reuse reads (batch review round 9, N43).
+		if !checker.noReuse && pose.IsNativeFiles(checker.files) && len(refs) > 0 {
 			cache = loadCloseoutVerdictCache(checker.root, closeoutVerdictContext(store))
 			if cache.miss != "" && checker.timings != nil {
 				checker.timings("closeout verdict cache: nothing reused: " + cache.miss)
@@ -1735,9 +1739,11 @@ func sameDestination(a, b string) bool {
 		}
 		return abs
 	}
-	// Compared without case: on a case-insensitive volume two spellings are
-	// one file, so they are refused as one (batch review round 8, N10).
-	return strings.EqualFold(resolve(a), resolve(b))
+	// Compared without case and in one Unicode normalization: on a
+	// case-insensitive or normalization-insensitive volume two spellings are
+	// one file, so they are refused as one (batch review rounds 8 and 9,
+	// N10, N43).
+	return strings.EqualFold(norm.NFC.String(resolve(a)), norm.NFC.String(resolve(b)))
 }
 
 // historyBaselineProblems checks the artifact policy's history baseline: it

@@ -42,6 +42,7 @@ O que não está nos requisitos abaixo.
 ## 3. Technical Plan
 
 ### Artifacts
+- modified: pose-mcp/go.mod
 - created: pose-mcp/internal/cli/check_cpu_profile_test.go
 - modified: pose-mcp/internal/cli/check.go
 - created: pose-mcp/internal/cli/check_timings_test.go
@@ -73,6 +74,7 @@ Teste da flag; perfil de CPU e contagem de processos de Git no pose-dist.
 - R3 [satisfied] check:test
 
 ### Execution log
+- 2026-12-06 (revisão em lote, rodada 9; o mantenedor decidiu corrigir os médios concretos e fazer a rodada 10 como rodada de confirmação): N43 — os destinos são comparados também numa mesma normalização Unicode (NFC), como faz o APFS (teste com as formas composta e decomposta). N41 reabre o F2 adiado e N42 é baixo: follow-ups.
 - 2026-12-06 (revisão em lote, rodada 8, sob a regra de convergência com a reclassificação pelo implementador decidida pelo mantenedor: baixos e follow-ups já adiados com motivo e reabertos continuam follow-ups): N10 — destinos que só diferem na caixa são o mesmo arquivo e recusados como um (teste). N11 reabre o F2 adiado (catálogo auditado único: otimização) e fica follow-up.
 - 2026-12-06 (revisão em lote, rodada 7, sob a regra de convergência; os não bloqueantes julgados pelo mérito): N1 — um `--cpu-profile` com `..` é recusado, porque depois de um diretório ligado o kernel e a forma léxica resolvem diretórios diferentes; N2 — o temporário usa um prefixo curto e fixo; N3 — o teste fixa o locale inglês; N5 — a receita do relatório lista a comparação com `--no-reuse`. Fica N4 (amarrar publicação e limpeza ao temporário contra troca concorrente da entrada: exige abrir o diretório e operar por descritor). O mesmo commit leva a linha de workers do `check` comum (N1 da spec `pose-machine-use-settings`).
 - 2026-12-06 (follow-ups da rodada 6 julgados pelo mérito, spec `pose-follow-ups-judged-on-merit`): corrigidos F3, F4 e F5 (o perfil é gravado num arquivo temporário ao lado do destino e ligado no lugar só no fim, por `link`, que nunca substitui; uma falha remove só o temporário, e a publicação faz parte do veredito), F6 (ajuda e referência dizem as restrições do `--cpu-profile`), F7 (o teste usa o link que confere e exige o diagnóstico), F8 (o relatório chama o resultado de reuso combinado) e F9 (teste pelo comando de que o perfil é publicado inteiro, sem temporário). Ficam F1 (o `link` exclusivo já impede o perfil de sobrescrever um destino que apareceu; a identidade no momento da escrita do `--json-out` é do outro escritor) e F2 (catálogo auditado único na fase de entrega: otimização que precisa de medição antes e depois, fora do escopo de correção).
@@ -98,6 +100,8 @@ Teste da flag; perfil e contagem no pose-dist. Revisão e fechamento aguardam o 
 Nenhum: a flag só imprime.
 
 ### Follow-ups
+- [open] R2 remains unmet (batch review round 9, N41). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Distinguish real destination aliases from conservative case-fold collisions and cover both filesystem behaviors (batch review round 9, N42). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] R2 remains unmet for the measured catalogue cost from R1-F2 (batch review round 8, N11). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] Bind publication and cleanup to the staged file and its directory, and cover concurrent replacement of the staging entry (batch review round 7, N4). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] Resolve the actual destinations consistently and enforce distinct output identity at publication (batch review round 6, F1). (owner:@pose-maintainers crit:low review:2027-01-31)

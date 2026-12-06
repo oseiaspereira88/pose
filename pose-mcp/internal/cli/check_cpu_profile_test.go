@@ -91,4 +91,8 @@ func TestProfileAndJSONDifferingInCaseAreOneDestination(t *testing.T) {
 	if !sameDestination(filepath.Join(dir, "Out.json"), filepath.Join(dir, "out.JSON")) {
 		t.Fatal("two spellings of one name were judged distinct")
 	}
+	// Composed and decomposed forms of one name (batch review round 9, N43).
+	if !sameDestination(filepath.Join(dir, "caf\u00e9.json"), filepath.Join(dir, "cafe\u0301.json")) {
+		t.Fatal("two normalizations of one name were judged distinct")
+	}
 }
