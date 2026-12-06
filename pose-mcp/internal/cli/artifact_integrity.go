@@ -480,7 +480,7 @@ func trailerPatchDigests(files posemodel.Files, root string, order []posemodel.S
 	// Nor in a shallow repository, whose boundary changes how a commit
 	// renders, nor where attributes outside the commit can change the
 	// rendering (batch review round 8, N1, N2).
-	reuse := posemodel.IsNativeFiles(files) && localPatchDigestCacheOptIn.Load() && !posemodel.RepositoryIsPartialClone(root) && patchRenderingIsAttributeFree(files, root) && !localRepositoryShallow(files, root)
+	reuse := posemodel.IsNativeFiles(files) && localPatchDigestCacheOptIn.Load() && patchReuseIsSafe(files, root) && !localRepositoryShallow(files, root)
 	var cache trailerPatchDigestCache
 	listOf := map[string][]string{}
 	if reuse {
@@ -802,7 +802,7 @@ func collectArtifactGraphInputsWithGapsIn(files posemodel.Files, root string) ([
 	// read could not differ: in a partial clone a historical blob can be
 	// missing, and attributes outside the commit change the rendering (batch
 	// review round 8, index-streamed N2).
-	if posemodel.RepositoryIsPartialClone(root) || !patchRenderingIsAttributeFree(files, root) {
+	if len(recordedDigests) > 0 && !patchReuseIsSafe(files, root) {
 		recordedDigests = map[string][]byte{}
 	}
 	toRead := map[string]bool{}
@@ -1858,24 +1858,36 @@ func preBaselinePathsOf(files posemodel.Files, root string, gitOutput func(int, 
 	return out
 }
 
-// patchRenderingIsAttributeFree reports that no attributes can apply to a
-// patch's rendering: none tracked or untracked in the worktree, none in the
-// repository's info/attributes and no core.attributesFile. git show reads
-// those for every commit it renders, so a reused digest is only safe without
-// them; false when that cannot be established.
-func patchRenderingIsAttributeFree(files posemodel.Files, root string) bool {
+// patchReuseIsSafe reports that a digest recorded for a commit list still
+// equals a fresh patch read: no promisor configuration (a historical blob
+// could be missing) and no attributes outside the commit (git show reads the
+// worktree's, info/attributes and core.attributesFile for every commit it
+// renders). False when that cannot be established. Three Git reads.
+func patchReuseIsSafe(files posemodel.Files, root string) bool {
+	cfg, err := gitOutputBoundedIn(files, root, 1<<20, "config", "--get-regexp", `^(extensions\.partialclone|remote\..*\.partialclonefilter|remote\..*\.promisor|core\.attributesfile)$`)
+	// git config exits 1 when no key matches: that is the answer "none".
+	if err != nil && !gitExitedOne(err) {
+		return false
+	}
+	for _, line := range strings.Split(string(cfg), "\n") {
+		fields := strings.Fields(line)
+		if len(fields) < 2 {
+			continue
+		}
+		if strings.HasSuffix(fields[0], ".promisor") && fields[1] != "true" {
+			continue
+		}
+		return false
+	}
 	out, err := gitOutputBoundedIn(files, root, 1<<20, "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", ":(glob)**/.gitattributes")
 	if err != nil || len(out) != 0 {
 		return false
 	}
-	if value, err := gitOutputBoundedIn(files, root, 4096, "config", "--get", "core.attributesFile"); err == nil && strings.TrimSpace(string(value)) != "" {
-		return false
-	}
-	gitDir, err := gitOutputBoundedIn(files, root, 4096, "rev-parse", "--path-format=absolute", "--git-common-dir")
+	path, err := gitOutputBoundedIn(files, root, 4096, "rev-parse", "--path-format=absolute", "--git-path", "info/attributes")
 	if err != nil {
 		return false
 	}
-	if info, err := os.Stat(filepath.Join(strings.TrimSpace(string(gitDir)), "info", "attributes")); err == nil && info.Size() > 0 {
+	if info, err := os.Stat(strings.TrimSpace(string(path))); err == nil && info.Size() > 0 {
 		return false
 	} else if err != nil && !os.IsNotExist(err) {
 		return false
@@ -1890,4 +1902,13 @@ func localRepositoryShallow(files posemodel.Files, root string) bool {
 		return gitOutputBoundedIn(files, root, limit, args...)
 	}, root)
 	return err != nil || shallow
+}
+
+// gitExitedOne reports a Git command that exited with status 1.
+func gitExitedOne(err error) bool {
+	var exit *exec.ExitError
+	if errors.As(err, &exit) {
+		return exit.ExitCode() == 1
+	}
+	return strings.Contains(err.Error(), "exit status 1")
 }

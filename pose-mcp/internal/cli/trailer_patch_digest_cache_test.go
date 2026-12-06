@@ -176,3 +176,34 @@ func TestTrailerPatchDigestCacheIgnoresWhatItCannotBind(t *testing.T) {
 		t.Fatalf("the cache wrote through a link out of the instance: %v", entries)
 	}
 }
+
+// Batch review round 8 (delivery N1, index-streamed N2): a recorded patch
+// digest stands in for a fresh read only without promisor configuration and
+// without attributes outside the commit.
+func TestPatchReuseIsSafeOnlyWithoutPromisorsOrAttributes(t *testing.T) {
+	dir := t.TempDir()
+	git := func(args ...string) {
+		t.Helper()
+		if out, err := exec.Command("git", append([]string{"-C", dir}, args...)...).CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v %s", args, err, out)
+		}
+	}
+	git("init", "-q")
+	if !patchReuseIsSafe(nil, dir) {
+		t.Fatal("a plain repository was judged unsafe")
+	}
+	os.WriteFile(filepath.Join(dir, ".gitattributes"), []byte("*.go -diff\n"), 0o644)
+	if patchReuseIsSafe(nil, dir) {
+		t.Fatal("an untracked .gitattributes was ignored")
+	}
+	os.Remove(filepath.Join(dir, ".gitattributes"))
+	os.WriteFile(filepath.Join(dir, ".git", "info", "attributes"), []byte("*.go -diff\n"), 0o644)
+	if patchReuseIsSafe(nil, dir) {
+		t.Fatal("info/attributes was ignored")
+	}
+	os.Remove(filepath.Join(dir, ".git", "info", "attributes"))
+	git("config", "remote.origin.promisor", "true")
+	if patchReuseIsSafe(nil, dir) {
+		t.Fatal("a promisor remote was ignored")
+	}
+}
