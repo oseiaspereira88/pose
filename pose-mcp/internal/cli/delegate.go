@@ -536,6 +536,19 @@ func delegateReviewGroup(root, purpose string, args []string, f delegateFlags, s
 			out = &captured
 		}
 		c := delegatePurposeOne(ctx, root, purpose, args, one, member, prior, note, &last, out, stderr)
+		// R3: a member whose continuation of the predecessor's session was
+		// refused at launch — an expired or unknown session — is reviewed
+		// once more in a new session; the failed attempt stays recorded
+		// (batch review round 6, provider-expiry-leaves-group-member-failed).
+		if c != 0 && ctx.Err() == nil && last.RunID != "" && last.Status == posemodel.ReviewRunFailed && last.Thread != nil && last.Thread.Mode == posemodel.ReviewThreadContinued {
+			refused := last
+			last = posemodel.ReviewRun{}
+			captured.Reset()
+			c = delegatePurposeOne(ctx, root, purpose, args, one, member, nil, "the session of the member before could not be resumed (run "+refused.RunID+" failed)", &last, out, stderr)
+			if last.RunID == "" {
+				last = refused
+			}
+		}
 		// A signal that cancelled the member before it produced a run is the
 		// group's interruption (review round 23).
 		if last.RunID == "" && ctx.Err() != nil && c != 0 {

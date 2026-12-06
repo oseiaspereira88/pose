@@ -227,9 +227,21 @@ func TestReviewGroupRefusalsAndUncompletedMembers(t *testing.T) {
 	}
 	writeDelegation(t, root, delegationPolicy(agent))
 	runs, _ := runGroup(t, root, "rounder", "g1", "spec:alpha", "spec:beta")
-	refused := runs["spec:beta"]
-	if refused.Status != posemodel.ReviewRunFailed || refused.Thread == nil || refused.Thread.Mode != posemodel.ReviewThreadContinued {
-		t.Fatalf("the continued member was not refused: %+v", refused)
+	// R3 (batch review round 6): the refused continuation stays recorded and
+	// the member is reviewed again in a new session.
+	all, _ := posemodel.Store{Root: root}.ListReviewRuns("")
+	var refused posemodel.ReviewRun
+	for _, r := range all {
+		if r.Scope == "spec:beta" && r.Status == posemodel.ReviewRunFailed && r.Thread != nil && r.Thread.Mode == posemodel.ReviewThreadContinued {
+			refused = r
+		}
+	}
+	if refused.RunID == "" {
+		t.Fatalf("the refused continuation was not recorded: %+v", all)
+	}
+	fresh := runs["spec:beta"]
+	if fresh.RunID == refused.RunID || fresh.Status == posemodel.ReviewRunFailed || fresh.Thread == nil || fresh.Thread.Mode != posemodel.ReviewThreadNew || !strings.Contains(fresh.Thread.Reason, refused.RunID) {
+		t.Fatalf("the refused member was not reviewed in a new session: %+v", fresh)
 	}
 	groupGit(t, root, "commit", "-q", "--allow-empty", "-m", "later")
 	sealBetaOnHead(t, root)

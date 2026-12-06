@@ -158,6 +158,7 @@ Teste de ponta a ponta com o agente falso de rodadas (sessão e resume), teste d
 - R5 [withdrawn: movido para a R5 de pose-batch-review-checks-out-the-batch-head]
 
 ### Execution log
+- 2026-12-06 (revisão em lote, rodada 6, run rrn-f62dd5e08379eadb, sob a regra de convergência): provider-expiry-leaves-group-member-failed (R3) — um membro cuja continuação da sessão anterior é recusada no lançamento é revisado de novo, uma vez, em sessão nova que cita o run recusado; a tentativa falha continua registrada (fixture ajustada). Os não bloqueantes ficam como follow-ups.
 - 2026-12-05 (revisão em lote, rodada 5, run rrn-573d6198b28c600e, sob a regra de convergência do mantenedor): nenhum bloqueio; o médio e os baixos ficam como follow-ups.
 - 2026-12-04 (revisão em lote, run rrn-ebe59f00d79cecea): `FailedContinuation` só conta a continuação do antecessor que a rodada retomaria; uma continuação de grupo recusada, de outro escopo, no mesmo bundle, não força sessão nova (teste com o caso). O manual sobre colisão tardia do caminho do checkout fica como follow-up, junto com o follow-up de documentação já aberto.
 - 2026-12-04 (rodada 27, contada pelo motor como 26): 3 achados anteriores corrigidos; 1 bloqueio novo (baixo), tratado em D31.
@@ -200,6 +201,9 @@ Teste de ponta a ponta com o agente falso de rodadas (sessão e resume), teste d
 Teste de ponta a ponta com o agente falso de rodadas, testes de unidade das condições de continuação e da proposta de grupos.
 
 ### Follow-ups
+- [open] Make interruption take precedence in the group exit status while preserving member results (batch review round 6, group-signal-masks-exit). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Pass the group context through initial routing and rerouting (batch review round 6, group-route-ignores-signal). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Explain how to select shared batch-head preparation or per-member preparation (batch review round 6, group-hint-still-assumes-per-member-validation). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] Automatic routing runs before the member context is installed and does not receive the group context (batch review round 5, group-r28-routing-cancellation). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] A prior member error suppresses the group's exit 130 after a signal (batch review round 5, group-r28-interruption-exit). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] The proposal hint still tells operators to validate after each member's last commit until batch-head review exists (batch review round 5, group-r28-batch-preparation-hint). (owner:@pose-maintainers crit:low review:2027-01-31)
