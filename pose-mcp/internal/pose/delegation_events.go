@@ -15,6 +15,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"path/filepath"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -261,6 +262,14 @@ func limitOrError(text, reset string) DelegationEvent {
 	lower := strings.ToLower(text)
 	for _, phrase := range []string{"usage limit", "hit your limit", "session limit", "weekly limit", "rate limit"} {
 		if strings.Contains(lower, phrase) {
+			// Codex says when, in the machine's local time ("try again at
+			// 12:06 PM"): that instant becomes the reset, so a wait can be
+			// scheduled for it.
+			if reset == "" {
+				if at, ok := retryAtFromText(text, time.Now()); ok {
+					reset = at.UTC().Format(time.RFC3339Nano)
+				}
+			}
 			return DelegationEvent{Kind: DelegationEventUsageLimit, Text: text, ResetAt: reset}
 		}
 	}
@@ -485,4 +494,39 @@ func canonicalDelegationSessionChannel(format, pattern, channel string) (string,
 		out.WriteString(chunk)
 	}
 	return out.String(), nil
+}
+
+var retryAtPattern = regexp.MustCompile(`(?i)try again at ((?:[A-Z][a-z]{2,8} \d{1,2}(?:st|nd|rd|th)?, \d{4},? )?\d{1,2}:\d{2}\s*[AP]M)`)
+
+// retryAtFromText reads a vendor's "try again at <time>" in local time: a
+// bare clock time is its next occurrence after now; a dated one is that
+// instant. False when the text gives none, or an instant already past.
+func retryAtFromText(text string, now time.Time) (time.Time, bool) {
+	m := retryAtPattern.FindStringSubmatch(text)
+	if m == nil {
+		return time.Time{}, false
+	}
+	value := strings.Join(strings.Fields(m[1]), " ")
+	for _, suffix := range []string{"st,", "nd,", "rd,", "th,"} {
+		value = strings.Replace(value, suffix, ",", 1)
+	}
+	value = strings.Replace(value, ", ", " ", -1)
+	loc := now.Location()
+	for _, layout := range []string{"Jan 2 2006 3:04 PM", "January 2 2006 3:04 PM", "Jan 2 2006 3:04PM", "January 2 2006 3:04PM"} {
+		if at, err := time.ParseInLocation(layout, value, loc); err == nil {
+			return at, at.After(now)
+		}
+	}
+	for _, layout := range []string{"3:04 PM", "3:04PM"} {
+		clock, err := time.ParseInLocation(layout, value, loc)
+		if err != nil {
+			continue
+		}
+		at := time.Date(now.Year(), now.Month(), now.Day(), clock.Hour(), clock.Minute(), 0, 0, loc)
+		if !at.After(now) {
+			at = at.AddDate(0, 0, 1)
+		}
+		return at, true
+	}
+	return time.Time{}, false
 }

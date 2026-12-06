@@ -1,0 +1,73 @@
+---
+slug: pose-codex-limit-reset-is-read
+status: in-progress
+created_at: 2026-12-06
+completed_at:
+supersedes:
+depends_on:
+remediates:
+priority: 2
+components: pose-mcp
+task_type: bugfix
+surface: minimal
+delivers: capability:codex-limit-reset
+---
+
+# Spec: O instante de liberação do limite do Codex é lido
+
+## 1. Intent
+
+### Goal
+
+Um run interrompido pelo limite de uso do Codex registra quando o limite libera, então `pose delegate resume --wait-until-reset` e o roteamento sabem quando retomar.
+
+### Business value
+
+Na rodada 8 da revisão em lote do pose-dist, 24 runs pararam no limite do Codex com a mensagem "try again at 12:06 PM", e nenhum registrou `reset_at`: o roteamento ficou em "limite sem liberação conhecida" e a retomada teve de ser agendada à mão.
+
+### Constraints
+
+O instante vem do texto do vendor, na hora local da máquina; um texto sem instante continua sem `reset_at`.
+
+### Non-goals
+
+O que não está nos requisitos abaixo.
+
+## 2. Requirements
+
+- R1: Um evento de limite cujo texto diz "try again at <hora>" — só a hora, ou data e hora — leva como `reset_at` esse instante na hora local: a próxima ocorrência da hora, ou o instante datado quando ainda está à frente.
+- R2: Um texto sem instante, ou com um instante já passado, não inventa liberação.
+
+## 3. Technical Plan
+
+### Artifacts
+- created: .pose/specs/2026-12-06-pose-codex-limit-reset-is-read.md
+- modified: pose-mcp/internal/pose/delegation_events.go
+- created: pose-mcp/internal/pose/delegation_retry_at_test.go
+
+### Delivery targets
+- capability:codex-limit-reset module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/pose/delegation_events.go
+
+## 4. Tasks
+
+- [x] Ler o instante no texto do limite (R1, R2)
+
+## 5. Decisions
+- D1: A hora sem data é a próxima ocorrência depois do momento da classificação, que acontece logo ao fim do run.
+
+## 6. Validation
+
+### Strategy
+Teste com relógio fixo: hora no mesmo dia, hora que já passou (dia seguinte), data e hora, texto sem instante, e o evento de limite com `reset_at`.
+
+### Requirement trace
+- R1 [satisfied] test:TestRetryAtIsReadFromTheVendorText
+- R2 [satisfied] test:TestRetryAtIsReadFromTheVendorText
+
+## 7. Final Report
+
+### Delivered scope
+O `reset_at` dos limites do Codex.
+
+### Execution log
+- 2026-12-06: R1 e R2 implementados no leitor de eventos (`limitOrError`), que serve aos dois vendors.
