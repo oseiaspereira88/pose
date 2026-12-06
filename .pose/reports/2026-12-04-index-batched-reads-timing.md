@@ -4,6 +4,8 @@ Evidência da R3 de `pose-index-batches-trailer-commit-reads`.
 
 ## Como reproduzir
 
+A receita abaixo não fixa a revisão nem a build do motor novo. A medição de 2026-12-06 em `.pose/reports/2026-12-06-index-batched-reads-parity.md` fixa as duas (commit `790105e4`, com e sem as leituras em lote).
+
 Três cópias do mesmo clone do pose-dist (o lote de revisão de 2026-12-04, HEAD `ed1fda75`, já indexado), na mesma máquina de 16 núcleos, uma depois da outra:
 
 ```sh
