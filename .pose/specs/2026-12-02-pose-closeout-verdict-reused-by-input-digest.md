@@ -92,6 +92,7 @@ Testes do fecho e do registro; no pose-dist, três execuções de `check --stric
 - R5 [satisfied] check:test
 
 ### Execution log
+- 2026-12-06 (revisão em lote, rodada 9; o mantenedor decidiu corrigir os médios concretos e fazer a rodada 10 como rodada de confirmação): N43 — sem escopo elegível o cache não é preparado, então o `check` lê o mesmo que o `--no-reuse` (commit da spec `pose-check-strict-remaining-cost-measured`, que leva `check.go`). N41, N42, N44, N45 e N46 reabrem F2–F7 adiados; N47 (ACLs do macOS sobre a chave) é novo, de plataforma, e fica follow-up com os baixos N48–N50.
 - 2026-12-06 (revisão em lote, rodada 8, sob a regra de convergência com a reclassificação pelo implementador decidida pelo mantenedor: baixos e follow-ups já adiados com motivo e reabertos continuam follow-ups): N20–N26 reabrem F2–F7 e N3 da rodada 7, adiados com motivo registrado (confirmação além da auditoria do coordenador, imagem fora do Linux, paridade pelo comando real, teste do Windows, bits especiais de modo, retrocesso de relógio, elegibilidade antes do contexto); ficam follow-ups. Nenhum bloqueio novo.
 - 2026-12-06 (revisão em lote, rodada 7, sob a regra de convergência; os não bloqueantes julgados pelo mérito): N1 — o digest do catálogo considera só os registros `.json`, como a revisão nova, e não abre os outros; N2 — o prazo do veredito é conferido de novo depois da reprodução das leituras. Ficam N3 (decidir a elegibilidade antes de calcular o contexto: otimização), N4 (teste com registro autenticado de referência inválida) e N5 (codificar o sucesso do readlink à parte dos erros: sem caso que mude o veredito).
 - 2026-12-06 (F7, substitui a amarração ao dia UTC): levantamento por análise de hierarquia de classes (`golang.org/x/tools` CHA, que superestima as chamadas) das leituras de relógio alcançáveis a partir de `GetCloseoutState`: 41 leituras em 9.199 funções, quase todas prazos de lock e de timeout. Duas pesam no veredito: o `expires_at`/`issued_at` da claim de uma prova de run, em `verifyRunProof` (adjudicações), e o da claim de autoridade de uma atestação, em `reviewAuthorityTime` (garantia do `ReviewCheck`); `docStaleness` não é alcançável, `CurrentObligationSnapshot` só carimba a hora e a cadeia até `closeoutObligations` é espúria. Cada uma dessas avaliações anota na operação o próximo instante em que mudaria; a closure leva esse `valid_until`, o registro do escopo o guarda (schema 3, coberto pelo MAC) e o veredito não é reusado a partir dele. Um veredito que não julgou nada contra o relógio é reusado enquanto as leituras se mantiverem, sem expirar por dia (testes da anotação na operação e da regra de expiração).
@@ -117,6 +118,15 @@ Testes do fecho e do registro; medição contra o oráculo no pose-dist. Revisã
 Todo escopo lê `rev-parse --verify HEAD` e os arquivos inteiros do índice, então um commit seguido de `pose index` invalida todos os vereditos; o ganho é no check repetido no mesmo estado.
 
 ### Follow-ups
+- [open] R2 final confirmation is inside the closeout phase (batch review round 9, N41). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] R1/R2 stat parity is broken (batch review round 9, N42). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] R1/R3 still permit engine misbinding on cache-enabled non-Linux platforms (batch review round 9, N44). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] R2/R4 omit the lower clock boundary (batch review round 9, N45). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] The Windows Go test contract fails by construction (batch review round 9, N46). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] R3 relies on a genuinely private MAC key (batch review round 9, N47). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Assign a bounded reason when context construction fails, and test the timing output (batch review round 9, N48). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Use the same explicit binary path for all four runs and for the version check (batch review round 9, N49). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Close each fixture replayer with a scoped defer or test cleanup (batch review round 9, N50). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] R2 requires confirmation at the end of the gate (batch review round 8, N20). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] R1 and R3 require binding to the engine that verified the verdict (batch review round 8, N21). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] R4 requires test evidence through pose check --no-reuse (batch review round 8, N22). (owner:@pose-maintainers crit:low review:2027-01-31)
