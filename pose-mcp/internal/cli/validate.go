@@ -644,6 +644,22 @@ func effectiveValidationResources(read func(string) ([]byte, error), cores int) 
 		if strings.Contains(controllers, ",memory,") {
 			for _, dir := range resolve(path, hasController("memory")) {
 				memoryLimit(dir+"/memory.limit_in_bytes", dir+"/memory.usage_in_bytes")
+				// v1 reports the limit inherited from every ancestor, hidden
+				// ones included, as memory.stat's hierarchical_memory_limit
+				// (batch review round 8, N2).
+				if stat, err := read(dir + "/memory.stat"); err == nil {
+					for _, line := range strings.Split(string(stat), "\n") {
+						if fields := strings.Fields(line); len(fields) == 2 && fields[0] == "hierarchical_memory_limit" {
+							if limit, err := strconv.ParseUint(fields[1], 10, 64); err == nil && limit < 1<<62 {
+								used, _ := number(dir + "/memory.usage_in_bytes")
+								if used > limit {
+									used = limit
+								}
+								found.limitMemory(limit - used)
+							}
+						}
+					}
+				}
 			}
 		}
 		if strings.Contains(controllers, ",cpu,") {
@@ -1415,7 +1431,12 @@ func cmdValidateWithStore(store posemodel.Store, args []string, stdout, stderr i
 		// machine.jobs, then the engine's default (spec
 		// pose-machine-use-settings R2).
 		choice := posemodel.MachineJobsIn(store.FS, store.Root)
-		resources := effectiveValidationResources(os.ReadFile, runtime.NumCPU())
+		// The machine is sampled only for a choice that uses it (batch
+		// review round 8, N7).
+		var resources validationResources
+		if choice.Mode != "fixed" {
+			resources = effectiveValidationResources(os.ReadFile, runtime.NumCPU())
+		}
 		switch choice.Mode {
 		case "fixed":
 			jobs, jobsSource = choice.N, "setting machine.jobs"
