@@ -1,0 +1,273 @@
+{
+  "safety": {
+    "schema_version": 1,
+    "profile": "legacy-trusted",
+    "platform": "linux/amd64",
+    "capabilities": {
+      "automatic-expiry": "unavailable",
+      "bounded-capture": "available",
+      "cpu-limit": "unavailable",
+      "credential-filesystem-isolation": "unavailable",
+      "environment-allowlist": "available",
+      "escaped-descendant-termination": "environment-marked",
+      "filesystem-isolation": "unavailable",
+      "memory-limit": "unavailable",
+      "network-isolation": "unavailable",
+      "origin-isolation": "unavailable",
+      "parent-termination": "available",
+      "process-group-termination": "available",
+      "shared-git-isolation": "unavailable"
+    },
+    "limitations": [
+      "trusted local executable required; worktree is not a sandbox",
+      "outside writes, transient writes, shared Git and credential files are not isolated",
+      "no memory/CPU quota; the review run shim ends every process left in the run's subtree, including one in its own session",
+      "cleanup filesystem calls remain subject to operating-system I/O latency",
+      "legacy compatibility: HOME retained; other ambient credentials excluded"
+    ],
+    "stream_bytes": 8388608,
+    "output_bytes": 65536,
+    "retained_bytes": 16777216,
+    "timeout_ms": 3600000,
+    "max_runs_per_bundle": 3,
+    "retention": "retain-evidence; ttl=0; no automatic deletion",
+    "capture_complete": true,
+    "runtime_id": "pose-review-run-88bfedefd7",
+    "operation": {
+      "schema_version": 1,
+      "operation": "review.dispatch.cleanup",
+      "scope": "spec:pose-review-dispatch-materializes-sealed-gitlinks",
+      "outcome": "completed",
+      "steps_run": [
+        {
+          "id": "cleanup",
+          "result": "done"
+        }
+      ],
+      "effects": [],
+      "resumable": false
+    }
+  },
+  "provenance": {
+    "execution_state": "started",
+    "planned_wire_digest": "sha256:31898949c7a8dc926a98247a56985292e6fd74b68a124baf842e776f2909c1f6",
+    "wire_bytes": 42340,
+    "wire_complete": true,
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "audience": "proj.pose-dist",
+    "worktree_digest": "sha256:9c161dc895f6496d9f800581bef8673cc9123cda65951fa2d23b0cbdbc2bac41",
+    "trust": "executor-attested",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5"
+    },
+    "reviewer": {
+      "principal": "agent:openai/gpt-6-luna",
+      "vendor": "openai",
+      "model": "gpt-6.2-sol"
+    },
+    "config_digest": "sha256:1048f1cff8c6f1a46316348a16f445740ebbde5ae2ca061aa799f6f5b9f8c670",
+    "command_template_digest": "sha256:a8b3a8b1d0a865c41c8b8f4b9df547d110380f68ed2805340cad99431fd4a541",
+    "argv_digest": "sha256:b62de852a675896d57c713d868e1223b97ffdf5a094fa5ba2ce5609d585b1978",
+    "executable_digest": "sha256:2df5872e22d0da48d1a4bcc4791ce30ae7e00f9b9214b2dd261ba6d9baae590b",
+    "template_version": "review-brief/17",
+    "wire_digest": "sha256:31898949c7a8dc926a98247a56985292e6fd74b68a124baf842e776f2909c1f6",
+    "notes_digest": "sha256:7389ba0aa6964025ebc8fad0f373cb5b98ed120dfabeb651eee488a88f086881",
+    "raw_transcript_digest": "sha256:516a00b884d87712588d5f15b71344b8b5b719d9411ccc16df000fd9f57586ee",
+    "raw_output_digest": "sha256:516a00b884d87712588d5f15b71344b8b5b719d9411ccc16df000fd9f57586ee",
+    "output_source": "transcript-tail",
+    "output_complete": true
+  },
+  "interruption": {
+    "cause": "usage-limit",
+    "resumable": true
+  },
+  "session_digest": "sha256:4c2b8334d243b880e4e1af3b7c5a70fe7106c9a9b8d8f54a6b3d56d74380a63b",
+  "tree_digest": "sha256:b1bdd19be8755c8900f5b59c11b2c68eaddbcf384022135b0090597b00bf5192",
+  "brief_notes": "Implementer notes (Claude Opus 5.5, anthropic). This scope was implemented in the deferred-gates mode the maintainer adopted on 2026-12-02: tests of the touched packages, gofmt and vet ran during implementation; the whole engine suite, the index and `pose check --strict` ran before every push; the full validation matrix ran once for the whole batch, sealed in this bundle's evidence. Hosted CI was not observed.\n\nHow to review:\n- Answer `validate` from the sealed validation results named in the bundle; do not rerun the matrix.\n- Sweep the whole subject and report every finding you can establish in this round, not only the first.\n- Classify each finding as `blocker` or `follow-up`, under the maintainer's rule of 2026-12-05: a finding blocks only when it is high severity, or when it is medium and breaks a requirement the spec states (name the R-id it breaks) or a public contract (name it). Every other finding, however real, is a `follow-up` with an owner and a review date: hardening of an edge case the requirements do not name, a narrower variant of an earlier round's finding, documentation, and test coverage beyond what a requirement asks. Blockers decide the round. A follow-up is not deferred by default: the implementer judges each on its merit and fixes now the ones clearly worth it (maintainer, 2026-12-06), so say in its summary when a fix is small and safe; the rest are recorded for a later spec.\n- Cite evidence by the sealed ids the bundle lists (`unit:`, `integration:`, `structure:design-\u003cid\u003e`), a command you ran in the checkout, or file and line. A requirement id (`R3`) or a structural fact id (`SD-…`) is not evidence.\n- The implementation's own claims in the spec (execution log, final report) are statements to verify, not evidence.\n- Never write into the sealed checkout: a changed file there fails the run. A script or test that writes (the spec-archive-study `build-inventory.py`, generators, `go generate`) runs in a copy under a temporary directory, or not at all.\n",
+  "partial_digest": "sha256:a3018e9711a75583a00a0676ca7ab4f38ec8f53b6289055531c46155f53c4575",
+  "ledger_version": 1,
+  "attempt_id": "rat-88bfedefd7c0d00681eec8e93acf28f4e4ed53457a28d80f9faca8d288edfcb0",
+  "reason": "batch review at the batch head",
+  "schema_version": 1,
+  "run_id": "rrn-41b86446e549722c",
+  "scope": "spec:pose-review-dispatch-materializes-sealed-gitlinks",
+  "bundle_id": "rvb-def514c46511cede",
+  "bundle_digest": "sha256:def514c46511cede10988ca02f808f9933409771c4b37d97d943d51b843811eb",
+  "sealed_commit": "1e63cc1008424276df7b833eff2ecf10b4dd1762",
+  "checkout_basis": "batch-head",
+  "batch_commits": [
+    {
+      "commit": "1e63cc1008424276df7b833eff2ecf10b4dd1762",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal the batch review bundles"
+    }
+  ],
+  "kind": "review",
+  "brief_digest": "sha256:430c499270321241a702eb6293e64cc508787caed86ddc7d5cb151ff08e4d0a7",
+  "adapter": "sol-medium",
+  "vendor": "openai",
+  "model": "gpt-6.2-sol",
+  "started_at": "2026-12-06T11:26:15.654473704Z",
+  "ended_at": "2026-12-06T11:26:48.212556553Z",
+  "exit_code": 1,
+  "status": "interrupted",
+  "failure": "review interrupted: usage-limit (supervisor: usage-limit)",
+  "transcript_digest": "sha256:a3018e9711a75583a00a0676ca7ab4f38ec8f53b6289055531c46155f53c4575",
+  "transcript_path": ".pose/review-runs/rrn-41b86446e549722c.transcript",
+  "output": "WARNING: This thread is configured to ask a human for approval. `codex exec` runs non-interactively and immediately rejects approval requests it receives.\n- To review requests yourself, run this turn from the TUI.\n- To change the thread's saved reviewer, pass `--config 'approvals_reviewer=\"auto_review\"'` to `codex exec resume`.\n- To disable approval prompts for this and future turns, pass `--config 'approval_policy=\"never\"'` to `codex exec resume`.\n{\"type\":\"thread.started\",\"thread_id\":\"[private-session]\"}\n{\"type\":\"turn.started\"}\n{\"type\":\"error\",\"message\":\"You’ve hit your usage limit. Upgrade to Pro (https://chatgpt.com/explore/pro), visit https://chatgpt.com/settings/usage to purchase more credits or try again at 12:06 PM.\"}\n{\"type\":\"turn.failed\",\"error\":{\"message\":\"You’ve hit your usage limit. Upgrade to Pro (https://chatgpt.com/explore/pro), visit https://chatgpt.com/settings/usage to purchase more credits or try again at 12:06 PM.\"}}\n",
+  "policy_digest": "sha256:dc250fcbb5987332583636d3f01b3a890a4141351590e3248f913739039eaf67",
+  "purpose": "review",
+  "env_removed": [
+    "CLAUDECODE",
+    "CLAUDE_CODE_BRIDGE_SESSION_ID",
+    "CLAUDE_CODE_CHILD_SESSION",
+    "CLAUDE_CODE_ENTRYPOINT",
+    "CLAUDE_CODE_EXECPATH",
+    "CLAUDE_CODE_MESSAGING_SOCKET",
+    "CLAUDE_CODE_MESSAGING_TOKEN",
+    "CLAUDE_CODE_SESSION_ATTENDED",
+    "CLAUDE_CODE_SESSION_ID",
+    "CLAUDE_EFFORT",
+    "CLAUDE_PID"
+  ],
+  "events": "codex-jsonl",
+  "events_digest": "sha256:c07f9ba91d7579f9ab91e80e88a1f895e5a177ab8d11f1d6e9f8fccbf532a45a",
+  "routing": {
+    "requested": "sol-medium",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5",
+      "execution_digest": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+      "source": "declared"
+    },
+    "implementation_from": "bundle",
+    "step": "explicit"
+  },
+  "independence_achieved": "different-vendor",
+  "round": 3,
+  "brief_round": {
+    "number": 3,
+    "prior_run_id": "rrn-f36cfeeef57fedf3",
+    "prior_bundle_id": "rvb-c58f2ff2307fc799",
+    "prior_head": "790105e411a43de3182edb090ac43330da251483",
+    "prior_draft_digest": "sha256:3c184cd0f63f80c076bda2460c763610b0d88871f8e4106a846c1eb9b7266243",
+    "open": [
+      {
+        "id": "R1-standalone-partial-gitlink-not-guarded",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/git_snapshot_integrity.go",
+        "line": 845,
+        "summary": "R1 and R2. The old-Git preflight checks the origin and configurations below its common Git modules directory. A materialized gitlink may instead be a standalone worktree with its own Git directory. Its promisor configuration is never checked, so older Git can lazily fetch missing objects into that origin during verification or setup.",
+        "carried": "partial",
+        "source": "rrn-fd0e7c57493ed017",
+        "origin": "standalone-partial-gitlink-not-guarded"
+      },
+      {
+        "id": "R1-gitlink-preflight-outside-setup-limits",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_dispatch.go",
+        "line": 1092,
+        "summary": "R3. The newly added preflight runs before the setup timeout starts. On older Git it walks the common modules tree without a traversal bound and runs configuration probes with unbounded output and no caller context. Setup can remain in the preflight after cancellation or the intended deadline.",
+        "carried": "partial",
+        "source": "rrn-fd0e7c57493ed017",
+        "origin": "gitlink-preflight-outside-setup-limits"
+      },
+      {
+        "id": "R1-unlisted-tree-object-budget",
+        "round": 1,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_dispatch_gitlinks.go",
+        "line": 165,
+        "summary": "The private-store estimate uses a recursive leaf listing as an upper bound for serialized Git tree objects. The listing omits tree entries that have no leaves, so the estimate can undercount store bytes.",
+        "carried": "not-fixed",
+        "source": "rrn-fd0e7c57493ed017",
+        "origin": "unlisted-tree-object-budget"
+      },
+      {
+        "id": "R2-N1",
+        "round": 2,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/git_snapshot_integrity.go",
+        "line": 870,
+        "summary": "R1 and R2: standalone gitlink discovery stops at the origin index. A standalone child can contain its own partial nested gitlink or have its own modules directory. The guard does not inspect those repositories before recursive verification reads them. On older Git those reads can lazily fetch and modify the selected origin. Inspect the nested source repositories before object reads.",
+        "source": "rrn-f36cfeeef57fedf3",
+        "origin": "N1"
+      },
+      {
+        "id": "R2-N2",
+        "round": 2,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/git_snapshot_integrity.go",
+        "line": 870,
+        "summary": "R1 and R2: inability to determine whether a needed repository is partial is treated as success on older Git. An index listing over 4 MiB discards every standalone gitlink even if an early entry identified one. Non-absence configuration probe failures are also treated as no promisor. Fail closed when discovery or configuration inspection cannot complete.",
+        "source": "rrn-f36cfeeef57fedf3",
+        "origin": "N2"
+      },
+      {
+        "id": "R2-N3",
+        "round": 2,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_dispatch.go",
+        "line": 1111,
+        "summary": "R3: the preflight sits outside the caller-derived setup deadline and can keep running after cancellation. Its version and configuration probes use background commands; discovery uses Output before checking the byte count; the modules walk does not observe the deadline. Use the caller/setup context and bound capture during execution.",
+        "source": "rrn-f36cfeeef57fedf3",
+        "origin": "N3"
+      },
+      {
+        "id": "R2-N4",
+        "round": 2,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_dispatch_gitlinks.go",
+        "line": 166,
+        "summary": "The private-store byte estimate still omits serialized leafless subtrees. The recursive leaf listing cannot bound those object bytes, and subprocess output capture does not cap the pack written to disk. Budget the serialized object inventory independently.",
+        "source": "rrn-f36cfeeef57fedf3",
+        "origin": "N4"
+      },
+      {
+        "id": "R2-N5",
+        "round": 2,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_dispatch_gitlinks.go",
+        "line": 148,
+        "summary": "Admission counts the checkout entries only. Git metadata for many small repositories can grow past the independent private-store cleanup entry ceiling, which is checked only after the adapter. Add a separate admission budget for private-store entries.",
+        "source": "rrn-f36cfeeef57fedf3",
+        "origin": "N5"
+      },
+      {
+        "id": "R2-N6",
+        "round": 2,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_dispatch_gitlinks.go",
+        "line": 248,
+        "summary": "The capture-overflow diagnostic is shadowed by cancellation. A capture buffer calls cancel on overflow, so the returned failure text reports cancellation or timeout while the recorded cause is setup-capture-limit. Check overflow first when choosing the sanitized failure category. The fix is small and safe.",
+        "source": "rrn-f36cfeeef57fedf3",
+        "origin": "N6"
+      }
+    ]
+  },
+  "thread": {
+    "round": 3,
+    "mode": "new",
+    "from": "rrn-db85d1003bc8b90c",
+    "reason": "review group review-20261206-92593eb70e2394d7: the previous member's run rrn-db85d1003bc8b90c did not complete"
+  },
+  "group": "review-20261206-92593eb70e2394d7"
+}
