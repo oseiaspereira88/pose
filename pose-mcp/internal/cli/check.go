@@ -45,6 +45,9 @@ type nativeChecker struct {
 	// timings, with --timings, receives diagnostics such as why the closeout
 	// verdict cache reused nothing.
 	timings func(string)
+	// workers and workerSource are the run's one worker choice.
+	workers      int
+	workerSource string
 }
 
 func (checker *nativeChecker) fsys() pose.Files { return pose.FilesOrNative(checker.files) }
@@ -252,10 +255,14 @@ func cmdCheckWithLocaleIn(files pose.Files, root string, args []string, stdout, 
 			out.Hint(fmt.Sprintf("timing %s %.1fs", name, time.Since(started).Seconds()))
 		}
 	}
+	// The worker choice is resolved once for the whole run, used by every
+	// phase, and recorded in every result; --timings also prints it (batch
+	// review round 6, check-omits-worker-choice-by-default).
+	checker.workers, checker.workerSource = checkWorkerChoice(checker.fsys(), checker.root)
+	out.RecordCount("workers", checker.workers)
+	out.RecordField("workers_source", checker.workerSource)
 	if timings {
-		// The pool size and its origin, so a measured run states its
-		// parallelism (batch review, machine-use F3).
-		workers, source := checkWorkerChoice(checker.fsys(), checker.root)
+		workers, source := checker.workers, checker.workerSource
 		// The pool size, its origin, and the effective ceiling of the
 		// review-closeout phase, which holds at most 16 live scopes (batch
 		// review round 5, check-reports-worker-ceiling).

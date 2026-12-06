@@ -576,6 +576,19 @@ func effectiveValidationResources(read func(string) ([]byte, error), cores int) 
 		if len(all) == 0 {
 			found.unresolved = true
 		}
+		// A subtree-only view hides the ancestors above its root, whose
+		// limits may still bind: without a view of the hierarchy root the
+		// budget is not established (batch review round 6,
+		// all-misses-hidden-cgroup-ancestors).
+		reachesRoot := false
+		for _, mount := range mounts {
+			if match(mount) && strings.TrimRight(mount.root, "/") == "" {
+				reachesRoot = true
+			}
+		}
+		if len(all) > 0 && !reachesRoot {
+			found.unresolved = true
+		}
 		return all
 	}
 	hasController := func(name string) func(cgroupMount) bool {
