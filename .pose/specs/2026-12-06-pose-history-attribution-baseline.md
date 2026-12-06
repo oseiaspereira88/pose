@@ -3,7 +3,7 @@ slug: pose-history-attribution-baseline
 status: draft
 created_at: 2026-12-06
 completed_at:
-supersedes:
+supersedes: pose-retroactive-attribution-record
 depends_on:
 remediates:
 priority: 2
@@ -51,6 +51,16 @@ O que não está nos requisitos abaixo.
 - modified: pose-mcp/internal/cli/check.go
 - modified: pose-mcp/internal/cli/install.go
 - created: pose-mcp/internal/cli/history_baseline_test.go
+- modified: pose-mcp/internal/cli/surface_check.go
+- modified: pose-mcp/internal/pose/index_generation.go
+- modified: pose-mcp/internal/scaffold/distpolicy/distpolicy.go
+- modified: pose-mcp/internal/scaffold/distpolicy/distpolicy_test.go
+- removed: pose-mcp/internal/cli/artifact_attributions.go
+- removed: pose-mcp/internal/cli/artifact_attributions_test.go
+- removed: pose-mcp/internal/pose/artifact_attribution_index_test.go
+- modified: .pose/policy/artifacts.json
+- removed: .pose/policy/artifact-attributions.json
+- removed: .pose/policy/artifact-attributions.json.sig
 
 ### Delivery targets
 - capability:history-attribution-baseline module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/artifact_integrity.go
@@ -59,7 +69,7 @@ O que não está nos requisitos abaixo.
 
 - [x] ADR
 - [x] Implementar R1–R4 com testes
-- [ ] Registrar a linha de base do pose-dist e remover o manifesto (R5)
+- [x] Registrar a linha de base do pose-dist e remover o manifesto (R5)
 
 ## 5. Decisions
 - D1: A linha de base vive na política de artefatos, ao lado de `adopted_at`, e não num arquivo próprio: é a mesma decisão de adoção, para commits.
@@ -74,6 +84,7 @@ Testes com repositório temporário: mudança anterior e posterior à linha de b
 - R2 [satisfied] test:TestInstallRecordsTheHistoryBaseline
 - R3 [satisfied] test:TestHistoryBaselineMovesForwardOnlyWithAnAnswer
 - R4 [satisfied] test:TestHistoryBaselineJudgesOnlyLaterChanges
+- R5 [satisfied] report:.pose/policy/artifacts.json
 
 ## 7. Final Report
 
@@ -81,4 +92,5 @@ Testes com repositório temporário: mudança anterior e posterior à linha de b
 A linha de base de histórico: política, julgamento só de mudanças posteriores, registro na instalação e o `check` que recusa um avanço sem action request respondida. Falta a troca no pose-dist (R5).
 
 ### Execution log
+- 2026-12-06 (R5): o pose-dist registra a linha de base em f7b2fcc7, o commit que o manifesto cobria; num clone de ensaio, sem o manifesto, `pose index` e `pose check --strict` passam com os mesmos 77 avisos e 0 erros. O manifesto, a assinatura, o leitor e os testes dele foram removidos; o registro da chave em `actions.json` fica, sem uso pelo motor.
 - 2026-12-06: R1–R4 implementados; o cálculo dos caminhos anteriores à linha de base fica no resolvedor compartilhado de change sets, então vale para `index`, `check` e `artifact-check`. O `pose update` ainda não oferece registrar a linha de base (parte da R2), que fica para o passo da R5.

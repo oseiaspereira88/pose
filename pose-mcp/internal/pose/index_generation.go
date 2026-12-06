@@ -8,7 +8,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"io/fs"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -937,60 +936,6 @@ func (s Store) pruneIndexGenerations(current string) error {
 // IndexInputNames are the bounded input bindings of a generation. Git history
 // remains a runtime input for consumers that need it, since binding HEAD here
 // would stale every generation on every commit.
-const ArtifactAttributionManifest = ".pose/policy/artifact-attributions.json"
-
-// ReadArtifactAttributionFileIn reads the signed manifest or its detached
-// signature from the same bounded project view used for index bindings.
-func ReadArtifactAttributionFileIn(files Files, root string, signature bool) ([]byte, error) {
-	files = FilesOrNative(files)
-	// Where the instance's layout keeps the manifest (batch review F2).
-	name, limit := ResolveInstanceRef(root, ArtifactAttributionManifest), int64(128*1024)
-	if signature {
-		name, limit = name+".sig", 16*1024
-	}
-	if err := ValidateArtifactPathIn(files, root, name, false); err != nil {
-		return nil, err
-	}
-	path := filepath.Join(root, filepath.FromSlash(name))
-	info, err := files.Lstat(path)
-	if err != nil {
-		return nil, err
-	}
-	if !info.Mode().IsRegular() || info.Size() > limit {
-		return nil, fmt.Errorf("%s must be a bounded regular file", name)
-	}
-	var f fs.File
-	if IsNativeFiles(files) {
-		// Opened without following a link and without blocking, and the
-		// opened object itself is checked, so a replacement between the
-		// check and the open is refused (batch review F3).
-		native, err := openRegularNoFollow(path)
-		if err != nil {
-			return nil, err
-		}
-		opened, err := native.Stat()
-		if err != nil || !opened.Mode().IsRegular() || opened.Size() > limit || !os.SameFile(opened, info) {
-			native.Close()
-			return nil, fmt.Errorf("%s changed while it was opened", name)
-		}
-		f = native
-	} else {
-		f, err = files.Open(path)
-		if err != nil {
-			return nil, err
-		}
-	}
-	defer f.Close()
-	raw, err := io.ReadAll(io.LimitReader(f, limit+1))
-	if err != nil {
-		return nil, err
-	}
-	if int64(len(raw)) > limit {
-		return nil, fmt.Errorf("%s exceeds its size limit", name)
-	}
-	return raw, nil
-}
-
 var IndexInputNames = []string{
 	"specs", "roadmaps", "policy", "module-metadata", "validation-matrix",
 	"recorded-change-sets", "module-discovery", "validation-results",
