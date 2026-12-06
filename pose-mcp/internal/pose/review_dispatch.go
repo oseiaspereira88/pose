@@ -795,6 +795,12 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 	if why := routingAgainstAnotherBundle(plan); why != "" {
 		return ReviewRun{}, errors.New("pose: " + why)
 	}
+	// The no-fetch prerequisite is checked again before execution verifies
+	// the origin, since configuration can change after planning (batch
+	// review round 6, origin-preflight-runs-after-verification).
+	if err := RequireNoLazyFetch(s.Root); err != nil {
+		return ReviewRun{}, err
+	}
 	// pose delegate cancel stops the run through this context (R13).
 	parent, cancelRun := context.WithCancel(parent)
 	defer cancelRun()

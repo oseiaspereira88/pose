@@ -830,27 +830,63 @@ func RepositoryIsPartialClone(root string) bool {
 }
 
 // RequireNoLazyFetch refuses root when this Git would fetch missing objects
-// and root, or a submodule repository under its Git directory, is a partial
-// clone.
+// and root, a submodule repository under its Git directory, or a gitlink
+// checked out with its own Git directory is a partial clone. Every probe runs
+// under a deadline and the traversal is bounded (batch review rounds 5 and 6).
 func RequireNoLazyFetch(root string) error {
 	if GitHonorsNoLazyFetch() {
 		return nil
 	}
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	output := func(args ...string) ([]byte, error) {
+		cmd := gitCommandContext(ctx, args...)
+		out, err := cmd.Output()
+		if len(out) > 4<<20 {
+			return nil, fmt.Errorf("git output too large")
+		}
+		return out, err
+	}
 	repos := []string{root}
-	if out, err := gitCommand("-C", root, "rev-parse", "--git-common-dir").Output(); err == nil {
+	seen := 0
+	if out, err := output("-C", root, "rev-parse", "--git-common-dir"); err == nil {
 		common := strings.TrimSpace(string(out))
 		if !filepath.IsAbs(common) {
 			common = filepath.Join(root, common)
 		}
-		modules := filepath.Join(common, "modules")
-		_ = filepath.WalkDir(modules, func(p string, d fs.DirEntry, err error) error {
+		_ = filepath.WalkDir(filepath.Join(common, "modules"), func(p string, d fs.DirEntry, err error) error {
+			seen++
+			if seen > 100000 {
+				return filepath.SkipAll
+			}
 			if err == nil && !d.IsDir() && d.Name() == "config" {
 				repos = append(repos, filepath.Dir(p))
 			}
 			return nil
 		})
 	}
+	// A gitlink checked out as a standalone repository has its own Git
+	// directory, outside the common one.
+	if out, err := output("-C", root, "ls-files", "-z", "--stage"); err == nil {
+		for _, record := range strings.Split(string(out), "\x00") {
+			if !strings.HasPrefix(record, "160000 ") {
+				continue
+			}
+			if i := strings.IndexByte(record, '\t'); i > 0 {
+				dir := filepath.Join(root, filepath.FromSlash(record[i+1:]))
+				if _, err := os.Lstat(filepath.Join(dir, ".git")); err == nil {
+					repos = append(repos, dir)
+				}
+			}
+		}
+	}
+	if seen > 100000 {
+		return fmt.Errorf("pose: the submodule repositories cannot be inspected within bounds, and this Git would fetch missing objects; update Git to 2.44.1, 2.45.1 or 2.46")
+	}
 	for _, repo := range repos {
+		if ctx.Err() != nil {
+			return fmt.Errorf("pose: the partial-clone check did not finish in time, and this Git would fetch missing objects; update Git")
+		}
 		if RepositoryIsPartialClone(repo) {
 			return fmt.Errorf("pose: %s is a partial clone and this Git would fetch missing objects (GIT_NO_LAZY_FETCH is honored from 2.44.1, 2.45.1 and 2.46); update Git or use a full clone", filepath.Base(repo))
 		}
