@@ -400,6 +400,18 @@ func (s Store) readAllReviewRunsWitnessed(witnessed *[]ReviewRun) ([]ReviewRun, 
 		} else if !errors.Is(lerr, os.ErrNotExist) {
 			return nil, nil, lerr
 		}
+		// Witnesses that name runs whose records are all gone are lost
+		// history, never an empty inventory (batch review round 6,
+		// absent-run-directory-hides-witnessed-history).
+		if witnesses, werr := ledgerEntriesIn(files, s.Root, reviewRunLedgerDir); werr == nil {
+			var lost []string
+			for _, w := range witnesses {
+				if strings.HasSuffix(w.Name(), ".json") && !strings.HasPrefix(w.Name(), ".") {
+					lost = append(lost, "missing run record "+strings.TrimSuffix(w.Name(), ".json"))
+				}
+			}
+			return []ReviewRun{}, lost, nil
+		}
 		return []ReviewRun{}, nil, nil
 	}
 	if err != nil {

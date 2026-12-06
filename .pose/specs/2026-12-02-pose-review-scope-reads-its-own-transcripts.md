@@ -86,6 +86,7 @@ The existing ledger, provenance, round and memo tests; `pose check --strict` on 
 - R5 [satisfied] test:TestConcludeReviewRunRecordsAnUnreadableRun
 
 ### Execution log
+- 2026-12-06 (revisão em lote, rodada 6, run rrn-c6e28c7a6d26e6bd, sob a regra de convergência): check-sweep-omits-runs-with-lost-witnesses — a varredura acha, pelo registro, o run cuja testemunha sumiu e confere o transcript dele (teste); absent-run-directory-hides-witnessed-history — com o diretório de runs ausente e testemunhas presentes, cada run vira perda, e não inventário vazio; group-planning-bypasses-transcript-verdict — o planejamento de grupo usa o veredito da operação. Os não bloqueantes ficam como follow-ups.
 - 2026-12-05 (revisão em lote, rodada 5, run rrn-7849b3aac4699c8e, sob a regra de convergência do mantenedor): transcript-verdict-bypass — toda verificação de transcript (seleção de escopo, rodada de revisão, proveniência) usa o mesmo veredito da operação, uma vez, servido só com a visão aberta; cada produtor observa o arquivo pelos próprios arquivos para a auditoria (R3). Os demais médios e baixos ficam como follow-ups.
 - 2026-12-05 (revisão em lote, rodada 4, run rrn-a12290c955b0156d): F1 — o veredito de cada transcript é da operação, calculado uma vez, e cada produtor ainda observa o arquivo pelos próprios arquivos, para a auditoria; F3 — a varredura nomeia cada run que ficou sem verificar quando o orçamento acaba; F2 aceito como L-relocated.
 - 2026-12-04 (revisão em lote, rodada 3, run rrn-81e8ea47f6bb0195): F1 — política ilegível ou inválida, e falha ao listar roadmaps, são relatadas junto com os achados do ledger (teste); F2 — o orçamento cobra o transcript que é verificado, depois do journal; F3 — o orçamento é da operação, compartilhado entre produtores, e cada transcript é cobrado uma vez (a verificação continua por produtor, para a atribuição da auditoria); F4 — além do orçamento, a varredura global ainda acha transcript irregular ou ausente e diz quantos ficaram sem verificar.
@@ -107,6 +108,10 @@ The `internal/pose` and `internal/cli` tests; `check --strict` on pose-dist. Rev
 Attestation and bundle reads stay O(all records) per operation.
 
 ### Follow-ups
+- [open] Attach all consumers to the original byte observation and cover that attribution with a two-producer test (batch review round 6, transcript-verdict-omits-byte-dependency). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Reuse the resolved, audited relocation input within the operation and account for the content before hashing (batch review round 6, relocated-transcript-resolution-precedes-budget-and-memo). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Provide the skipped identities in bounded pages or an explicit diagnostic command (batch review round 6, sweep-truncates-unverified-run-identities). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Reference the transcript-scope spec at those call sites (batch review round 6, transcript-comments-point-to-other-spec). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] A later producer of an operation-wide transcript verdict only calls Lstat (batch review round 5, transcript-audit-dependency). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] The global sweep enumerates only existing witness files (batch review round 5, ledger-sweep-missing-witness). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] The budget diagnostic counts every unverified transcript but names only 50 and gives operators no way to recover the remaining identities from the result (batch review round 5, ledger-sweep-unnamed-runs). (owner:@pose-maintainers crit:low review:2027-01-31)

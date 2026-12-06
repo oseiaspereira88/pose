@@ -61,3 +61,23 @@ func TestLedgerSweepRunsBesideAnInvalidPolicy(t *testing.T) {
 		t.Fatalf("the policy error hid the ledger findings:\n%s", text)
 	}
 }
+
+// Batch review round 6, check-sweep-omits-runs-with-lost-witnesses: a run
+// whose witness is gone is found from its record, with its transcript.
+func TestLedgerSweepFindsARunWhoseWitnessIsGone(t *testing.T) {
+	root := groupInstance(t)
+	writeDelegation(t, root, delegationPolicy(roundsAgent("rounder", "other", false)))
+	run := ordinaryRun(t, root, "spec:alpha")
+	witness := filepath.Join(root, ".pose", "review-run-ledger", run.RunID+".json")
+	if err := os.Remove(witness); err != nil {
+		t.Fatal(err)
+	}
+	os.WriteFile(filepath.Join(root, filepath.FromSlash(run.TranscriptPath)), []byte("rewritten"), 0o644)
+	var out, errOut bytes.Buffer
+	checker := &nativeChecker{root: root, mode: "strict", stdout: &out, out: render(&out, &errOut)}
+	checker.checkReviewCloseout()
+	text := out.String() + errOut.String()
+	if !strings.Contains(text, "missing run witness "+run.RunID) {
+		t.Fatalf("a run whose witness is gone was not reported:\n%s", text)
+	}
+}

@@ -547,6 +547,29 @@ func (s Store) reviewRunLedgerFindingsMatching(match func(ReviewRun) bool, trans
 	}
 	// Each run left unverified is named, so a rewritten transcript past the
 	// budget is never silent (batch review round 4, F3).
+	// A version-1 run whose witness is missing is found from its record, and
+	// its transcript is still checked (batch review round 6,
+	// check-sweep-omits-runs-with-lost-witnesses).
+	if transcripts {
+		if runs, lost, err := s.readAllReviewRuns(); err == nil {
+			for _, why := range lost {
+				if strings.HasPrefix(why, "missing run witness ") || strings.HasPrefix(why, "missing run record ") {
+					findings = append(findings, why)
+				}
+			}
+			for _, run := range runs {
+				if run.LedgerVersion != 1 || !match(run) {
+					continue
+				}
+				if _, err := s.fsys().Lstat(filepath.Join(InstancePath(s.Root, reviewRunLedgerDir), run.RunID+".json")); err == nil {
+					continue
+				}
+				if why := s.reviewRunTranscriptIntact(run); why != "" {
+					findings = append(findings, run.RunID+": "+why)
+				}
+			}
+		}
+	}
 	if len(unverified) > 0 {
 		shown := unverified
 		if len(shown) > 50 {

@@ -1101,7 +1101,7 @@ func (s Store) planGroupThread(plan *DispatchPlan) error {
 		thread.Reason += ": the previous member's session cannot be resumed: it recorded no session or the agent declares no resume"
 	case heldPath != "":
 		thread.Reason += ": the previous member's checkout path " + heldPath + " is still in use or cannot be checked"
-	case func() bool { transcriptWhy = s.checkReviewRunTranscript(prior); return transcriptWhy != "" }():
+	case func() bool { transcriptWhy = s.reviewRunTranscriptIntact(prior); return transcriptWhy != "" }():
 		// The predecessor's transcript is verified once per planning decision
 		// before its session is reused (review rounds 15, 23 and 24).
 		thread.Reason += ": the previous member's transcript does not verify: " + transcriptWhy
