@@ -10,6 +10,7 @@ priority: 2
 components: pose-mcp
 task_type: feature
 surface: minimal
+delivers: capability:history-attribution-baseline
 ---
 
 # Spec: A linha de base de histórico substitui o manifesto de atribuição assinado
@@ -45,11 +46,19 @@ O que não está nos requisitos abaixo.
 ### Artifacts
 - created: .pose/adr/2026-12-06-history-attribution-baseline.md
 - created: .pose/specs/2026-12-06-pose-history-attribution-baseline.md
+- modified: pose-mcp/internal/pose/delivery_integrity.go
+- modified: pose-mcp/internal/cli/artifact_integrity.go
+- modified: pose-mcp/internal/cli/check.go
+- modified: pose-mcp/internal/cli/install.go
+- created: pose-mcp/internal/cli/history_baseline_test.go
+
+### Delivery targets
+- capability:history-attribution-baseline module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/artifact_integrity.go
 
 ## 4. Tasks
 
-- [ ] ADR
-- [ ] Implementar R1–R4 com testes
+- [x] ADR
+- [x] Implementar R1–R4 com testes
 - [ ] Registrar a linha de base do pose-dist e remover o manifesto (R5)
 
 ## 5. Decisions
@@ -61,8 +70,15 @@ O que não está nos requisitos abaixo.
 Testes com repositório temporário: mudança anterior e posterior à linha de base, commit sem trailer, linha de base avançada com e sem action request; `pose check --strict` do pose-dist sem o manifesto.
 
 ### Requirement trace
+- R1 [satisfied] test:TestHistoryBaselineJudgesOnlyLaterChanges
+- R2 [satisfied] test:TestInstallRecordsTheHistoryBaseline
+- R3 [satisfied] test:TestHistoryBaselineMovesForwardOnlyWithAnAnswer
+- R4 [satisfied] test:TestHistoryBaselineJudgesOnlyLaterChanges
 
 ## 7. Final Report
 
 ### Delivered scope
-Em rascunho: ADR registrado; implementação pendente.
+A linha de base de histórico: política, julgamento só de mudanças posteriores, registro na instalação e o `check` que recusa um avanço sem action request respondida. Falta a troca no pose-dist (R5).
+
+### Execution log
+- 2026-12-06: R1–R4 implementados; o cálculo dos caminhos anteriores à linha de base fica no resolvedor compartilhado de change sets, então vale para `index`, `check` e `artifact-check`. O `pose update` ainda não oferece registrar a linha de base (parte da R2), que fica para o passo da R5.
