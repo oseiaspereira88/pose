@@ -193,3 +193,15 @@ func TestParallelPlanCaseAliasesAndEscapedReferences(t *testing.T) {
 		t.Fatalf("a control character survived: %q", got)
 	}
 }
+
+// Batch review round 7, N1: a slug two specs claim stops the plan.
+func TestParallelPlanRefusesADuplicatedSlug(t *testing.T) {
+	root := t.TempDir()
+	dir := filepath.Join(root, ".pose", "specs")
+	os.MkdirAll(dir, 0o755)
+	os.WriteFile(filepath.Join(dir, "2026-01-01-dup.md"), []byte("---\nslug: dup\nstatus: done\n---\n# A\n"), 0o644)
+	os.WriteFile(filepath.Join(dir, "2026-01-02-dup.md"), []byte("---\nslug: dup\nstatus: draft\n---\n# B\n"), 0o644)
+	if _, err := (Store{Root: root}).specStatuses(); err == nil || !strings.Contains(err.Error(), "dup") {
+		t.Fatalf("a duplicated slug was planned: %v", err)
+	}
+}

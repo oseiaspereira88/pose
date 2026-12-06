@@ -171,30 +171,43 @@ func cmdSpecsWorktree(root string, args []string, stdout, stderr io.Writer) int 
 		// directory pose specs worktree creates, not by its branch alone; a
 		// prunable record keeps Git's reason (batch review F8).
 		home := filepath.Dir(specWorktreeDir(root, "x"))
+		// Every worktree in that directory is listed under the slug its
+		// directory names, whatever its branch: one detached or switched
+		// away says so instead of disappearing (batch review round 7, N2).
 		for _, record := range strings.Split(string(raw), "\x00\x00") {
-			path, branch, prunable, reason := "", "", false, ""
+			path, branch, detached, prunable, reason := "", "", false, false, ""
 			for _, line := range strings.Split(record, "\x00") {
 				switch {
 				case strings.HasPrefix(line, "worktree "):
 					path = strings.TrimPrefix(line, "worktree ")
-				case strings.HasPrefix(line, "branch refs/heads/spec/"):
-					branch = strings.TrimPrefix(line, "branch refs/heads/spec/")
+				case strings.HasPrefix(line, "branch "):
+					branch = strings.TrimPrefix(strings.TrimPrefix(line, "branch "), "refs/heads/")
+				case line == "detached":
+					detached = true
 				case line == "prunable" || strings.HasPrefix(line, "prunable "):
 					prunable = true
 					reason = strings.TrimSpace(strings.TrimPrefix(line, "prunable"))
 				}
 			}
-			if branch == "" || filepath.Clean(filepath.Dir(filepath.FromSlash(path))) != filepath.Clean(home) {
+			if path == "" || filepath.Clean(filepath.Dir(filepath.FromSlash(path))) != filepath.Clean(home) {
 				continue
 			}
-			if prunable {
+			name := filepath.Base(filepath.FromSlash(path))
+			// Fields are compared raw and shown with control characters
+			// quoted (batch review round 7, N5).
+			line := displayField(name) + "\t" + displayField(path)
+			switch {
+			case prunable:
 				if reason == "" {
 					reason = "Git gave no reason"
 				}
-				out.ContractLine(branch + "\t" + path + "\t(prunable: " + gitDiagnostic(reason)[2:] + "; git worktree prune removes it)")
-				continue
+				line += "\t(prunable: " + gitDiagnostic(reason)[2:] + "; git worktree prune removes it)"
+			case detached:
+				line += "\t(detached HEAD)"
+			case branch != "spec/"+name:
+				line += "\t(on branch " + displayField(branch) + ", not spec/" + displayField(name) + ")"
 			}
-			out.ContractLine(branch + "\t" + path)
+			out.ContractLine(line)
 		}
 		return 0
 	}
@@ -252,6 +265,15 @@ func cmdSpecsWorktree(root string, args []string, stdout, stderr io.Writer) int 
 		out.Failure("pose specs worktree: " + branch + " is not a valid branch name")
 		return 1
 	}
+	// A branch already there, or a ref named like its namespace, makes the
+	// add fail: preview and apply both say so first (batch review round 7,
+	// N4).
+	for _, ref := range []string{"refs/heads/" + branch, "refs/heads/spec"} {
+		if posemodel.RawGit("-C", root, "rev-parse", "--verify", "--quiet", "--end-of-options", ref).Run() == nil {
+			out.Failure("pose specs worktree: " + strings.TrimPrefix(ref, "refs/heads/") + " already exists as a branch; remove or rename it, or pick the existing worktree")
+			return 1
+		}
+	}
 	command := []string{"-C", root, "worktree", "add", "-b", branch, "--", dir, commit}
 	out.ContractLine(fmt.Sprintf("%s -> %s (branch %s from %s)", slug, dir, branch, base))
 	if !apply {
@@ -263,10 +285,15 @@ func cmdSpecsWorktree(root string, args []string, stdout, stderr io.Writer) int 
 		out.ContractLine("preview only; rerun with --apply to run: git " + strings.Join(quoted, " "))
 		return 0
 	}
-	if raw, err := posemodel.RawGit(command...).CombinedOutput(); err != nil {
+	// Git's output is kept for the diagnostic only up to a bound (batch
+	// review round 7, N6).
+	add := posemodel.RawGit(command...)
+	captured := &boundedText{limit: 64 << 10}
+	add.Stdout, add.Stderr = captured, captured
+	if err := add.Run(); err != nil {
 		// The execution error is kept beside Git's own output, which can
 		// be empty when Git did not start (batch review F13).
-		out.Failure("pose specs worktree: git worktree add: " + err.Error() + gitDiagnostic(string(raw)))
+		out.Failure("pose specs worktree: git worktree add: " + err.Error() + gitDiagnostic(captured.String()))
 		return 1
 	}
 	out.Hint("merging the branch back stays with you")
@@ -295,6 +322,15 @@ func commitHoldsSpec(root, commit, rel, slug string) bool {
 	}
 	for _, candidate := range candidates {
 		for _, file := range []string{candidate, strings.TrimSuffix(candidate, "/") + "/spec.md"} {
+			// The tree entry must be a regular file: a tracked symlink's
+			// target bytes are not a spec (batch review round 7, N3).
+			entry, err := posemodel.RawGit("-C", root, "ls-tree", "-z", "--end-of-options", commit, "--", file).Output()
+			if err != nil {
+				continue
+			}
+			if fields := strings.Fields(strings.SplitN(string(entry), "\t", 2)[0]); len(fields) != 3 || fields[1] != "blob" || (fields[0] != "100644" && fields[0] != "100755") {
+				continue
+			}
 			// The size is checked before the object is read (batch review
 			// round 6, F9).
 			size, err := posemodel.RawGit("-C", root, "cat-file", "-s", "--end-of-options", commit+":"+file).Output()
@@ -323,3 +359,32 @@ func shellWord(s string) string {
 	}
 	return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'"
 }
+
+// displayField is s for one tab-separated listing field: quoted when it holds
+// a control character, so a name cannot break the line or the terminal.
+func displayField(s string) string {
+	if strings.IndexFunc(s, func(r rune) bool { return r < 0x20 || r == 0x7f }) >= 0 {
+		return strconv.Quote(s)
+	}
+	return s
+}
+
+// boundedText keeps at most limit bytes of what is written and drops the
+// rest, never failing the writer.
+type boundedText struct {
+	limit int
+	buf   strings.Builder
+}
+
+func (b *boundedText) Write(p []byte) (int, error) {
+	if room := b.limit - b.buf.Len(); room > 0 {
+		if len(p) > room {
+			b.buf.Write(p[:room])
+		} else {
+			b.buf.Write(p)
+		}
+	}
+	return len(p), nil
+}
+
+func (b *boundedText) String() string { return b.buf.String() }

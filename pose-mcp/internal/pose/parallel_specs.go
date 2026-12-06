@@ -408,6 +408,11 @@ func (s Store) specStatuses() (map[string]string, error) {
 	}
 	statuses := make(map[string]string, len(all))
 	for _, spec := range all {
+		// A slug two specs claim has no one status: a prerequisite could be
+		// read as done while another copy is not (batch review round 7, N1).
+		if _, dup := statuses[spec.Slug]; dup {
+			return nil, fmt.Errorf("pose: two specs claim the slug %s; resolve it before planning", spec.Slug)
+		}
 		statuses[spec.Slug] = spec.Status
 	}
 	return statuses, nil

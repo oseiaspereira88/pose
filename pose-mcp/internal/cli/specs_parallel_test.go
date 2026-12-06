@@ -161,3 +161,29 @@ func TestSpecWorktreeDirIsStableAcrossLinkedCheckouts(t *testing.T) {
 		t.Fatalf("the linked checkout puts spec worktrees at %s, the main one at %s", b, a)
 	}
 }
+
+// Batch review round 7, N3: a tracked symlink whose target text looks like a
+// spec's frontmatter does not hold the spec.
+func TestCommitHoldsSpecRefusesATrackedSymlink(t *testing.T) {
+	dir := t.TempDir()
+	run := func(args ...string) {
+		t.Helper()
+		if out, err := exec.Command("git", append([]string{"-C", dir, "-c", "user.email=a@b", "-c", "user.name=a"}, args...)...).CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v %s", args, err, out)
+		}
+	}
+	run("init", "-q")
+	os.MkdirAll(filepath.Join(dir, ".pose", "specs"), 0o755)
+	if err := os.Symlink("---\nslug: s\n---\n", filepath.Join(dir, ".pose", "specs", "s.md")); err != nil {
+		t.Skip(err)
+	}
+	os.WriteFile(filepath.Join(dir, ".pose", "specs", "real.md"), []byte("---\nslug: real\n---\n# Real\n"), 0o644)
+	run("add", "-A")
+	run("commit", "-q", "-m", "x")
+	if commitHoldsSpec(dir, "HEAD", ".pose/specs/s.md", "s") {
+		t.Fatal("a tracked symlink held the spec")
+	}
+	if !commitHoldsSpec(dir, "HEAD", ".pose/specs/real.md", "real") {
+		t.Fatal("a regular spec file did not hold the spec")
+	}
+}
