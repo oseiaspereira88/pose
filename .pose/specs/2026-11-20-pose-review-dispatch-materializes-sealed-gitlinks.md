@@ -98,6 +98,8 @@ Run the CLI regression against the parent first. It must reach sealing and fail 
 The CLI fixture reached the empty gitlink identity error on the parent commit and passed after local materialization. Harne8 reached its real Opus review and confirmed cleanup on the adopted engine fixture. The focused engine review reproduced retained private metadata above 128 MiB. The correction checks tree sizes before transfer and inventories the private Git stores separately. Candidate qualification is pending.
 
 ### Follow-ups
+- [open] The private-store byte estimate still omits serialized leafless subtrees (batch review round 7, N4). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Admission counts the checkout entries only (batch review round 7, N5). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] Budget serialized tree objects or apply an independently bounded store inventory before transfer (batch review round 5, unlisted-tree-object-budget). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] Separate bounded stdout and stderr and return sanitized failure categories (batch review round 5, gitlink-setup-capture). (owner:@pose-maintainers crit:low review:2027-01-31)
 
