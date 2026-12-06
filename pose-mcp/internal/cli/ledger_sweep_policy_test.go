@@ -82,7 +82,27 @@ func TestLedgerSweepFindsARunWhoseWitnessIsGone(t *testing.T) {
 	}
 	// Its rewritten transcript is found too, not only the lost witness
 	// (batch review round 8, N9).
-	if !strings.Contains(text, run.RunID+": ") {
+	if !strings.Contains(text, run.RunID+": the transcript of the run is not the one its digest names") {
 		t.Fatalf("the rewritten transcript of a run without a witness was not reported:\n%s", text)
+	}
+}
+
+// Batch review round 9, present-invalid-witness-skips-transcript: a run whose
+// witness is present but corrupted still has its transcript checked once.
+func TestLedgerSweepChecksARunWhoseWitnessIsCorrupted(t *testing.T) {
+	root := groupInstance(t)
+	writeDelegation(t, root, delegationPolicy(roundsAgent("rounder", "other", false)))
+	run := ordinaryRun(t, root, "spec:alpha")
+	witness := filepath.Join(root, ".pose", "review-run-ledger", run.RunID+".json")
+	if err := os.WriteFile(witness, []byte("{not json"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	os.WriteFile(filepath.Join(root, filepath.FromSlash(run.TranscriptPath)), []byte("rewritten"), 0o644)
+	var out, errOut bytes.Buffer
+	checker := &nativeChecker{root: root, mode: "strict", stdout: &out, out: render(&out, &errOut)}
+	checker.checkReviewCloseout()
+	text := out.String() + errOut.String()
+	if !strings.Contains(text, run.RunID+": the transcript of the run is not the one its digest names") {
+		t.Fatalf("the transcript of a run with a corrupted witness was not checked:\n%s", text)
 	}
 }

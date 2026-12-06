@@ -472,17 +472,30 @@ func (s Store) reviewRunLedgerFindings(bundle string, budget *int64) ([]string, 
 // pose-governance-ledgers-indexed-by-scope D1; which transcripts a scope's
 // read checks is spec pose-review-scope-reads-its-own-transcripts).
 func (s Store) reviewRunLedgerFindingsMatching(match func(ReviewRun) bool, transcripts bool, budget *int64, witnessed *[]ReviewRun) ([]string, error) {
+	findings := []string{}
 	entries, err := ledgerEntriesIn(s.fsys(), s.Root, reviewRunLedgerDir)
 	if err != nil {
-		return nil, err
+		// The sweep of every transcript keeps going from the run records
+		// when the witnesses cannot be listed; the failure is a finding of
+		// its own (batch review round 9,
+		// witness-list-error-prevents-record-recovery). A scope read still
+		// stops on it.
+		if !transcripts {
+			return nil, err
+		}
+		if !errors.Is(err, fs.ErrNotExist) {
+			findings = append(findings, "the review run witnesses cannot be listed: "+err.Error())
+		}
+		entries = nil
 	}
-	findings := []string{}
 	var checkedBytes int64
 	unverified := []string{}
 	// checkTranscript checks one run's transcript under the per-file bound
 	// and the sweep's content budget, the same for every run the sweep
 	// reaches (batch review round 8, N2).
+	reached := map[string]bool{}
 	checkTranscript := func(run ReviewRun) {
+		reached[run.RunID] = true
 		target := run.TranscriptPath
 		if moved, err := s.ResolveRelocatedPath(run.TranscriptPath); err == nil {
 			target = moved
@@ -572,10 +585,12 @@ func (s Store) reviewRunLedgerFindingsMatching(match func(ReviewRun) bool, trans
 			if !match(run) {
 				continue
 			}
-			if run.LedgerVersion == 1 {
-				if _, err := s.fsys().Lstat(filepath.Join(InstancePath(s.Root, reviewRunLedgerDir), run.RunID+".json")); err == nil {
-					continue
-				}
+			// Every run whose transcript the witness pass did not reach —
+			// a version-0 run, a lost witness, a present but invalid one —
+			// is checked once (batch review round 9,
+			// present-invalid-witness-skips-transcript).
+			if reached[run.RunID] {
+				continue
 			}
 			checkTranscript(run)
 		}
