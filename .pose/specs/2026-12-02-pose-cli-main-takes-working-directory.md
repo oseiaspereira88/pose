@@ -42,6 +42,7 @@ O plano original desta draft era fazer o `Main` receber o diretório de trabalho
 ## 3. Technical Plan
 
 ### Artifacts
+- modified: pose-mcp/internal/version/engine_suite_cover_test.go
 - created: .pose/reports/2026-12-05-engine-test-slices-timing.md
 - modified: scripts/test-engine-go.sh
 - modified: .pose/indexes/validation-matrix.json
@@ -67,10 +68,11 @@ Rodar as 9 fatias juntas; conferir que cada pacote é coberto exatamente uma vez
 
 ### Requirement trace
 - R1 [satisfied] check:test
-- R2 [satisfied] check:test-cli-0
-- R3 [satisfied] check:test-pose-0
+- R2 [satisfied] test:TestValidationMatrixSlicesCoverEachPackageExactlyOnce
+- R3 [satisfied] report:.pose/reports/2026-12-05-engine-test-slices-timing.md
 
 ### Execution log
+- 2026-12-06 (follow-ups da rodada 6 julgados pelo mérito, spec `pose-follow-ups-judged-on-merit`): corrigidos slice-log-misclassified (a seleção vazia é lida da linha de resultado do pacote do Go), slice-platform-fallback (o comando sugerido roda da raiz do repositório), slice-matrix-cover (teste de que a matriz roda `rest` uma vez e cada fatia K de um único N exatamente uma vez, com controles de lacuna e duplicata), slice-requirement-trace (R2 aponta esse teste, R3 o relatório de tempos) e slice-json-inventory (resolvido pelo `GOENV=off`: nenhum flag gravado é lido, nem JSON nem outro). O mesmo arquivo de teste exige a suíte do motor nos dois pontos de entrada (shard-parity-removal da spec de shards).
 - 2026-12-06 (revisão em lote, rodada 6, run rrn-a364cc9e329fb434): slice-saved-goflags-skip — o runner também desliga o arquivo de ambiente do Go (`GOENV=off`), então flags gravados com `go env -w` não alcançam as invocações; os demais já são follow-ups da rodada 5.
 - 2026-12-05 (revisão em lote, rodada 5, run rrn-9444ac463ab7d304, sob a regra de convergência do mantenedor): slice-go-flags e slice-inventory-timeout — o runner ignora `GOFLAGS` inteiro, porque o Go aceita flags de seleção e de prazo em grafias que nenhum filtro de shell enumera, e a listagem do inventário tem prazo explícito. Os achados baixos ficam como follow-ups.
 - 2026-12-05 (R3, rodada 4 F3): a mesma carga medida em dois arranjos, no commit 5b732fd3, em `.pose/reports/2026-12-05-engine-test-slices-timing.md`: 654,3 s em sequência e 192,2 s com as nove fatias da matriz ao mesmo tempo (3,4×).

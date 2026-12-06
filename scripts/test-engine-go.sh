@@ -15,7 +15,7 @@ export LC_ALL=C
 case "$(uname -s)" in
   Linux|Darwin) ;;
   *)
-    printf 'test-engine-go: unsupported platform %s; run go test ./... directly\n' "$(uname -s)" >&2
+    printf 'test-engine-go: unsupported platform %s; run (cd pose-mcp && go test ./...) from the repository root\n' "$(uname -s)" >&2
     exit 2
     ;;
 esac
@@ -35,7 +35,9 @@ run_selected() {
   local out status=0
   out="$(go test "$@" 2>&1)" || status=$?
   printf '%s\n' "$out"
-  if [ "$status" -eq 0 ] && printf '%s\n' "$out" | grep -q 'no tests to run'; then
+  # Go's own package result line, not any output that mentions it (batch
+  # review round 6, slice-log-misclassified).
+  if [ "$status" -eq 0 ] && printf '%s\n' "$out" | grep -Eq '^ok[[:space:]].*\[no tests to run\]$'; then
     printf '%s\n' 'test-engine-go: the selection ran no test' >&2
     return 1
   fi
