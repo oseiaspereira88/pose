@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
-  "input_digest": "sha256:a98731de5f2408a4625343871088358a30042ad06a5c5b179344a32abcacfb5a",
-  "provenance_digest": "sha256:92966dd4408ab0e7ba349e1a51c202d3b86ee4812b569e2c2486411825dd9f43",
+  "input_digest": "sha256:7aa3571aa0ab85821c1485285f91846e37ff25fc61bb3a5e82a5c364ea89f874",
+  "provenance_digest": "sha256:4bb261839cf59c8f0aa357eb06b6d3549e92a63b65508c3642807a4d2f30aa0a",
   "implied_edges": [
     "changes"
   ],
@@ -7053,6 +7053,13 @@
       "type": "artifact",
       "attributes": {
         "path": ".pose/reports/2026-12-05-engine-test-slices-timing.md"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/2026-12-06-index-batched-reads-parity.md",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/2026-12-06-index-batched-reads-parity.md"
       }
     },
     {
@@ -56627,14 +56634,6 @@
       }
     },
     {
-      "id": "change-set:cs-533e2d90fe12",
-      "type": "change-set",
-      "attributes": {
-        "diff_digest": "sha256:46b307203b095e91ef4e9c0c9136c1767a15292af7eca1759b427c98e7ee4d01",
-        "selector": "trailers:pose-index-batches-trailer-commit-reads"
-      }
-    },
-    {
       "id": "change-set:cs-5352f6f7593b",
       "type": "change-set",
       "attributes": {
@@ -57440,14 +57439,6 @@
       "attributes": {
         "diff_digest": "sha256:799b5a144d98329262c8673ea6e03f2a3523a1e13de9dd61aba8c8c2b8666e51",
         "selector": "trailers:pose-abm-capability-adoption"
-      }
-    },
-    {
-      "id": "change-set:cs-7ba6acb91104",
-      "type": "change-set",
-      "attributes": {
-        "diff_digest": "sha256:fb9a4e276bb8ed9e9ea3da4b0e9b421f7f82e0c14740a7c146caf086af847c25",
-        "selector": "trailers:pose-follow-ups-judged-on-merit"
       }
     },
     {
@@ -58584,6 +58575,14 @@
       "attributes": {
         "diff_digest": "sha256:9f4748ab60fcfa6ebf8b65edd9ce8f4ce7f60451dbad4da1d197f95c1a91b20f",
         "selector": "range:504fdf3c8de09c7136775d33829446d608561483..12e58f3"
+      }
+    },
+    {
+      "id": "change-set:cs-b48fa3d256cc",
+      "type": "change-set",
+      "attributes": {
+        "diff_digest": "sha256:06a0d9e4eca31c974fb4c8f4ae21457f0940a7b7e5692cabd195b67ed9b0003c",
+        "selector": "trailers:pose-index-batches-trailer-commit-reads"
       }
     },
     {
@@ -59896,6 +59895,14 @@
       "attributes": {
         "diff_digest": "sha256:13a993f07d5a8e8cdfcde61f675ceb49fd9f2f63800c0baab5ad46ef60ae08e9",
         "selector": "range:dbee77a2..73ebafb"
+      }
+    },
+    {
+      "id": "change-set:cs-f19bfe42cc0f",
+      "type": "change-set",
+      "attributes": {
+        "diff_digest": "sha256:770a217bb4858f4bc8e26a806c259a293c98ed678feaa61d1f90795f92913d5d",
+        "selector": "trailers:pose-follow-ups-judged-on-merit"
       }
     },
     {
@@ -78386,6 +78393,11 @@
     {
       "from": "artifact:.pose/reports/2026-12-05-engine-test-slices-timing.md",
       "to": "delivery:capability:engine-tests-in-parallel-slices",
+      "type": "implemented-by"
+    },
+    {
+      "from": "artifact:.pose/reports/2026-12-06-index-batched-reads-parity.md",
+      "to": "delivery:capability:index-batches-trailer-commit-reads",
       "type": "implemented-by"
     },
     {
@@ -136290,7 +136302,7 @@
     },
     {
       "from": "spec:pose-follow-ups-judged-on-merit",
-      "to": "change-set:cs-7ba6acb91104",
+      "to": "change-set:cs-f19bfe42cc0f",
       "type": "observed-by"
     },
     {
@@ -139615,6 +139627,11 @@
     },
     {
       "from": "spec:pose-index-batches-trailer-commit-reads",
+      "to": "artifact:.pose/reports/2026-12-06-index-batched-reads-parity.md",
+      "type": "declares"
+    },
+    {
+      "from": "spec:pose-index-batches-trailer-commit-reads",
       "to": "artifact:pose-mcp/internal/cli/artifact_integrity.go",
       "type": "declares"
     },
@@ -139660,7 +139677,7 @@
     },
     {
       "from": "spec:pose-index-batches-trailer-commit-reads",
-      "to": "change-set:cs-533e2d90fe12",
+      "to": "change-set:cs-b48fa3d256cc",
       "type": "observed-by"
     },
     {
@@ -182408,6 +182425,11 @@
       "spec": "pose-index-batches-trailer-commit-reads",
       "action": "created",
       "path": ".pose/reports/2026-12-04-index-batched-reads-timing.md"
+    },
+    {
+      "spec": "pose-index-batches-trailer-commit-reads",
+      "action": "created",
+      "path": ".pose/reports/2026-12-06-index-batched-reads-parity.md"
     },
     {
       "spec": "pose-index-batches-trailer-commit-reads",
@@ -256059,83 +256081,6 @@
       }
     },
     {
-      "id": "cs-533e2d90fe12",
-      "spec": "pose-index-batches-trailer-commit-reads",
-      "selector": "trailers:pose-index-batches-trailer-commit-reads",
-      "base": "7df372eee65b63e3c882613ebef5f14cf84912cb^",
-      "head": "a50b45d5c5262d62ade87e3637c418233bd0fa47",
-      "resolved_base": "e52c651efb0d284113c5c132adb4d4304ba02668",
-      "resolved_head": "a50b45d5c5262d62ade87e3637c418233bd0fa47",
-      "commits": [
-        "7df372eee65b63e3c882613ebef5f14cf84912cb",
-        "e84b561e1ef2addbd95ba6c299b8fbe3d3dff345",
-        "bfc108ff8293c69708b1ef0bc771455e06cedc67",
-        "48240c71f55bcb50db75d0cd6f5935bf83dec857",
-        "c3d2d0565413df9db1c4f2ee0d7863e78b7e274b",
-        "a50b45d5c5262d62ade87e3637c418233bd0fa47"
-      ],
-      "paths": [
-        {
-          "action": "created",
-          "path": ".pose/reports/2026-12-04-index-batched-reads-timing.md"
-        },
-        {
-          "action": "created",
-          "path": ".pose/specs/2026-12-02-pose-index-batches-trailer-commit-reads.md"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/cli/index_batched_reads.go"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/cli/index_batched_reads_test.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/artifact_integrity.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/change_set_single_pass_test.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/delivery_later_removal_gaps_test.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/governance_operation_performance_test.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/pose/governance_read_view_git.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/pose/governance_read_view_stream_test.go"
-        }
-      ],
-      "diff_digest": "sha256:46b307203b095e91ef4e9c0c9136c1767a15292af7eca1759b427c98e7ee4d01",
-      "diff_rendering": "show/2",
-      "material_digest": "sha256:1fb62a236c273d4ce44eedc4317994752d5b91177d7d276683a7d86a50ce0d05",
-      "material_inputs": {
-        "names": [
-          ".pose/indexes/validation-matrix.json",
-          ".pose/reports/2026-12-04-index-batched-reads-timing.md",
-          ".pose/specs/2026-12-02-pose-index-batches-trailer-commit-reads.md",
-          "pose-mcp/internal/cli/artifact_integrity.go",
-          "pose-mcp/internal/cli/change_set_single_pass_test.go",
-          "pose-mcp/internal/cli/delivery_later_removal_gaps_test.go",
-          "pose-mcp/internal/cli/governance_operation_performance_test.go",
-          "pose-mcp/internal/cli/index_batched_reads.go",
-          "pose-mcp/internal/cli/index_batched_reads_test.go",
-          "pose-mcp/internal/pose/governance_read_view_git.go",
-          "pose-mcp/internal/pose/governance_read_view_stream_test.go"
-        ]
-      }
-    },
-    {
       "id": "cs-5352f6f7593b",
       "spec": "pose-historical-trust-and-review-reuse",
       "selector": "trailers:pose-historical-trust-and-review-reuse",
@@ -277742,105 +277687,6 @@
           ".pose/state/history.jsonl",
           ".pose/state/project-state.md",
           ".pose/state/refresh-log.jsonl"
-        ]
-      }
-    },
-    {
-      "id": "cs-7ba6acb91104",
-      "spec": "pose-follow-ups-judged-on-merit",
-      "selector": "trailers:pose-follow-ups-judged-on-merit",
-      "base": "0ef00236f73192ce3f414650c4619418288197ac^",
-      "head": "a75f6bcf076f6dae60d3176fa089bd35765d5b00",
-      "resolved_base": "d2900cc67bdddf56345e84a29eedc06c04d46857",
-      "resolved_head": "a75f6bcf076f6dae60d3176fa089bd35765d5b00",
-      "commits": [
-        "0ef00236f73192ce3f414650c4619418288197ac",
-        "05bf04959aef05b5453092ff840bed9c8791749b",
-        "a75f6bcf076f6dae60d3176fa089bd35765d5b00"
-      ],
-      "paths": [
-        {
-          "action": "created",
-          "path": ".pose/specs/2026-12-06-pose-follow-ups-judged-on-merit.md"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/cli/review_follow_ups_test.go"
-        },
-        {
-          "action": "modified",
-          "path": ".agents/skills/pose-delegate/SKILL.md"
-        },
-        {
-          "action": "modified",
-          "path": ".agents/skills/pose-spec-closeout/SKILL.md"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/workflows/review.md"
-        },
-        {
-          "action": "modified",
-          "path": "locales/pt-BR/.agents/skills/pose-delegate/SKILL.md"
-        },
-        {
-          "action": "modified",
-          "path": "locales/pt-BR/.agents/skills/pose-spec-closeout/SKILL.md"
-        },
-        {
-          "action": "modified",
-          "path": "locales/pt-BR/.pose/workflows/review.md"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/review_conclude.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/scaffold/dist/.agents/skills/pose-delegate/SKILL.md"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/scaffold/dist/.agents/skills/pose-spec-closeout/SKILL.md"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/scaffold/dist/.pose/workflows/review.md"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/scaffold/dist/locales/pt-BR/.agents/skills/pose-delegate/SKILL.md"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/scaffold/dist/locales/pt-BR/.agents/skills/pose-spec-closeout/SKILL.md"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/scaffold/dist/locales/pt-BR/.pose/workflows/review.md"
-        }
-      ],
-      "diff_digest": "sha256:fb9a4e276bb8ed9e9ea3da4b0e9b421f7f82e0c14740a7c146caf086af847c25",
-      "diff_rendering": "show/2",
-      "material_digest": "sha256:e194f3685df4d355852b1957ff0622d8a5f58acbd8223a62410f869e36cf18ac",
-      "material_inputs": {
-        "names": [
-          ".agents/skills/pose-delegate/SKILL.md",
-          ".agents/skills/pose-spec-closeout/SKILL.md",
-          ".pose/indexes/validation-matrix.json",
-          ".pose/specs/2026-12-06-pose-follow-ups-judged-on-merit.md",
-          ".pose/workflows/review.md",
-          "locales/pt-BR/.agents/skills/pose-delegate/SKILL.md",
-          "locales/pt-BR/.agents/skills/pose-spec-closeout/SKILL.md",
-          "locales/pt-BR/.pose/workflows/review.md",
-          "pose-mcp/internal/cli/review_conclude.go",
-          "pose-mcp/internal/cli/review_follow_ups_test.go",
-          "pose-mcp/internal/scaffold/dist/.agents/skills/pose-delegate/SKILL.md",
-          "pose-mcp/internal/scaffold/dist/.agents/skills/pose-spec-closeout/SKILL.md",
-          "pose-mcp/internal/scaffold/dist/.pose/workflows/review.md",
-          "pose-mcp/internal/scaffold/dist/locales/pt-BR/.agents/skills/pose-delegate/SKILL.md",
-          "pose-mcp/internal/scaffold/dist/locales/pt-BR/.agents/skills/pose-spec-closeout/SKILL.md",
-          "pose-mcp/internal/scaffold/dist/locales/pt-BR/.pose/workflows/review.md"
         ]
       }
     },
@@ -311171,6 +311017,89 @@
         }
       ],
       "diff_digest": "sha256:9f4748ab60fcfa6ebf8b65edd9ce8f4ce7f60451dbad4da1d197f95c1a91b20f"
+    },
+    {
+      "id": "cs-b48fa3d256cc",
+      "spec": "pose-index-batches-trailer-commit-reads",
+      "selector": "trailers:pose-index-batches-trailer-commit-reads",
+      "base": "7df372eee65b63e3c882613ebef5f14cf84912cb^",
+      "head": "741139ee53627b091bfe1e97e356edae8ef8e18d",
+      "resolved_base": "e52c651efb0d284113c5c132adb4d4304ba02668",
+      "resolved_head": "741139ee53627b091bfe1e97e356edae8ef8e18d",
+      "commits": [
+        "7df372eee65b63e3c882613ebef5f14cf84912cb",
+        "e84b561e1ef2addbd95ba6c299b8fbe3d3dff345",
+        "bfc108ff8293c69708b1ef0bc771455e06cedc67",
+        "48240c71f55bcb50db75d0cd6f5935bf83dec857",
+        "c3d2d0565413df9db1c4f2ee0d7863e78b7e274b",
+        "a50b45d5c5262d62ade87e3637c418233bd0fa47",
+        "741139ee53627b091bfe1e97e356edae8ef8e18d"
+      ],
+      "paths": [
+        {
+          "action": "created",
+          "path": ".pose/reports/2026-12-04-index-batched-reads-timing.md"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/2026-12-06-index-batched-reads-parity.md"
+        },
+        {
+          "action": "created",
+          "path": ".pose/specs/2026-12-02-pose-index-batches-trailer-commit-reads.md"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/cli/index_batched_reads.go"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/cli/index_batched_reads_test.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/artifact_integrity.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/change_set_single_pass_test.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/delivery_later_removal_gaps_test.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/governance_operation_performance_test.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/governance_read_view_git.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/governance_read_view_stream_test.go"
+        }
+      ],
+      "diff_digest": "sha256:06a0d9e4eca31c974fb4c8f4ae21457f0940a7b7e5692cabd195b67ed9b0003c",
+      "diff_rendering": "show/2",
+      "material_digest": "sha256:0d5080fe5b8afe2ba141d2b77643d7d920e042625a223e3ede08a83549993c48",
+      "material_inputs": {
+        "names": [
+          ".pose/indexes/validation-matrix.json",
+          ".pose/reports/2026-12-04-index-batched-reads-timing.md",
+          ".pose/reports/2026-12-06-index-batched-reads-parity.md",
+          ".pose/specs/2026-12-02-pose-index-batches-trailer-commit-reads.md",
+          "pose-mcp/internal/cli/artifact_integrity.go",
+          "pose-mcp/internal/cli/change_set_single_pass_test.go",
+          "pose-mcp/internal/cli/delivery_later_removal_gaps_test.go",
+          "pose-mcp/internal/cli/governance_operation_performance_test.go",
+          "pose-mcp/internal/cli/index_batched_reads.go",
+          "pose-mcp/internal/cli/index_batched_reads_test.go",
+          "pose-mcp/internal/pose/governance_read_view_git.go",
+          "pose-mcp/internal/pose/governance_read_view_stream_test.go"
+        ]
+      }
     },
     {
       "id": "cs-b4cdd3aa931d",
@@ -349314,6 +349243,127 @@
       "diff_digest": "sha256:13a993f07d5a8e8cdfcde61f675ceb49fd9f2f63800c0baab5ad46ef60ae08e9"
     },
     {
+      "id": "cs-f19bfe42cc0f",
+      "spec": "pose-follow-ups-judged-on-merit",
+      "selector": "trailers:pose-follow-ups-judged-on-merit",
+      "base": "0ef00236f73192ce3f414650c4619418288197ac^",
+      "head": "f6603368e31bc2d26a0136fc35ef0ce8eb3169be",
+      "resolved_base": "d2900cc67bdddf56345e84a29eedc06c04d46857",
+      "resolved_head": "f6603368e31bc2d26a0136fc35ef0ce8eb3169be",
+      "commits": [
+        "0ef00236f73192ce3f414650c4619418288197ac",
+        "05bf04959aef05b5453092ff840bed9c8791749b",
+        "a75f6bcf076f6dae60d3176fa089bd35765d5b00",
+        "74e1f96775d5903b5ef289ad111a816292e7ed38",
+        "f6603368e31bc2d26a0136fc35ef0ce8eb3169be"
+      ],
+      "paths": [
+        {
+          "action": "created",
+          "path": ".pose/specs/2026-12-06-pose-follow-ups-judged-on-merit.md"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/cli/review_follow_ups_test.go"
+        },
+        {
+          "action": "modified",
+          "path": ".agents/skills/pose-delegate/SKILL.md"
+        },
+        {
+          "action": "modified",
+          "path": ".agents/skills/pose-spec-closeout/SKILL.md"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/indexes/delivery-integrity.json"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/indexes/generation.json"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/indexes/roadmaps.json"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/indexes/spec-graph.json"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/workflows/review.md"
+        },
+        {
+          "action": "modified",
+          "path": "locales/pt-BR/.agents/skills/pose-delegate/SKILL.md"
+        },
+        {
+          "action": "modified",
+          "path": "locales/pt-BR/.agents/skills/pose-spec-closeout/SKILL.md"
+        },
+        {
+          "action": "modified",
+          "path": "locales/pt-BR/.pose/workflows/review.md"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/review_conclude.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/scaffold/dist/.agents/skills/pose-delegate/SKILL.md"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/scaffold/dist/.agents/skills/pose-spec-closeout/SKILL.md"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/scaffold/dist/.pose/workflows/review.md"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/scaffold/dist/locales/pt-BR/.agents/skills/pose-delegate/SKILL.md"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/scaffold/dist/locales/pt-BR/.agents/skills/pose-spec-closeout/SKILL.md"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/scaffold/dist/locales/pt-BR/.pose/workflows/review.md"
+        }
+      ],
+      "diff_digest": "sha256:770a217bb4858f4bc8e26a806c259a293c98ed678feaa61d1f90795f92913d5d",
+      "diff_rendering": "show/2",
+      "material_digest": "sha256:46109f30d7f93c97d1cf186e32ae5d34f32e3f4abbb48318f641c8133a246e52",
+      "material_inputs": {
+        "names": [
+          ".agents/skills/pose-delegate/SKILL.md",
+          ".agents/skills/pose-spec-closeout/SKILL.md",
+          ".pose/indexes/delivery-integrity.json",
+          ".pose/indexes/generation.json",
+          ".pose/indexes/roadmaps.json",
+          ".pose/indexes/spec-graph.json",
+          ".pose/indexes/validation-matrix.json",
+          ".pose/specs/2026-12-06-pose-follow-ups-judged-on-merit.md",
+          ".pose/workflows/review.md",
+          "locales/pt-BR/.agents/skills/pose-delegate/SKILL.md",
+          "locales/pt-BR/.agents/skills/pose-spec-closeout/SKILL.md",
+          "locales/pt-BR/.pose/workflows/review.md",
+          "pose-mcp/internal/cli/review_conclude.go",
+          "pose-mcp/internal/cli/review_follow_ups_test.go",
+          "pose-mcp/internal/scaffold/dist/.agents/skills/pose-delegate/SKILL.md",
+          "pose-mcp/internal/scaffold/dist/.agents/skills/pose-spec-closeout/SKILL.md",
+          "pose-mcp/internal/scaffold/dist/.pose/workflows/review.md",
+          "pose-mcp/internal/scaffold/dist/locales/pt-BR/.agents/skills/pose-delegate/SKILL.md",
+          "pose-mcp/internal/scaffold/dist/locales/pt-BR/.agents/skills/pose-spec-closeout/SKILL.md",
+          "pose-mcp/internal/scaffold/dist/locales/pt-BR/.pose/workflows/review.md"
+        ]
+      }
+    },
+    {
       "id": "cs-f1ff7086d0a4",
       "spec": "review-subject-classifies-capabilities",
       "selector": "trailers:review-subject-classifies-capabilities",
@@ -358703,6 +358753,9 @@
     ],
     ".pose/reports/2026-12-05-engine-test-slices-timing.md": [
       "pose-cli-main-takes-working-directory"
+    ],
+    ".pose/reports/2026-12-06-index-batched-reads-parity.md": [
+      "pose-index-batches-trailer-commit-reads"
     ],
     ".pose/reports/claude-review-sandbox-qualification.md": [
       "pose-claude-reviewer-runs-tests-in-sandbox"
@@ -386063,6 +386116,7 @@
     "capability:index-batches-trailer-commit-reads": [
       "spec:pose-index-batches-trailer-commit-reads",
       "artifact:.pose/reports/2026-12-04-index-batched-reads-timing.md",
+      "artifact:.pose/reports/2026-12-06-index-batched-reads-parity.md",
       "artifact:pose-mcp/internal/cli/index_batched_reads.go",
       "artifact:pose-mcp/internal/cli/index_batched_reads_test.go",
       "artifact:pose-mcp/internal/cli/artifact_integrity.go",
