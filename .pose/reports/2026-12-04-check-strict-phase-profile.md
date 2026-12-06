@@ -10,6 +10,7 @@ A medição usa o commit `f40303a0d964febb582ade91a89fd965bc3d088a`, publicado e
 git clone <pose-dist> pose-dist && cd pose-dist && git checkout f40303a0d964febb582ade91a89fd965bc3d088a
 (cd pose-mcp && go build -o ../pose ./cmd/pose)
 ./pose check --strict --timings --cpu-profile cold.pprof --json-out measure-cold.json
+./pose check --strict --timings --no-reuse   # a comparação: nenhum veredito, digest ou índice reaproveitado
 go tool pprof -top -cum -focus=checkReviewCloseout ./pose cold.pprof
 go tool pprof -top -cum -focus=checkDeliveryContracts ./pose cold.pprof
 ```

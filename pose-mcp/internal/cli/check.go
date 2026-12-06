@@ -182,6 +182,16 @@ func cmdCheckWithLocaleIn(files pose.Files, root string, args []string, stdout, 
 		// place only when it is complete, so a failure removes only the
 		// staged file and never a name someone else may now own, and the
 		// publication is part of the verdict (batch review round 6, F3–F5).
+		// A `..` after a linked directory is resolved by the kernel past the
+		// link, but lexically before it: the staged file and the link would
+		// name different directories, so such a path is refused (batch
+		// review round 7, N1).
+		for _, part := range strings.Split(filepath.ToSlash(cpuProfile), "/") {
+			if part == ".." {
+				render(stdout, stderr).Failure(fmt.Sprintf("pose check: --cpu-profile %s: name the file without `..`", cpuProfile))
+				return 2
+			}
+		}
 		if _, err := os.Lstat(cpuProfile); err == nil || !os.IsNotExist(err) {
 			why := "it already exists"
 			if err != nil {
@@ -190,7 +200,9 @@ func cmdCheckWithLocaleIn(files pose.Files, root string, args []string, stdout, 
 			render(stdout, stderr).Failure(fmt.Sprintf("pose check: --cpu-profile %s: %s (the profile is written to a new file)", cpuProfile, why))
 			return 2
 		}
-		file, err := os.CreateTemp(filepath.Dir(cpuProfile), "."+filepath.Base(cpuProfile)+".*.tmp")
+		// A short fixed prefix: a long destination name cannot push the
+		// staged name past the file-name limit (batch review round 7, N2).
+		file, err := os.CreateTemp(filepath.Dir(cpuProfile), ".pose-cpu-profile-*.tmp")
 		if err != nil {
 			render(stdout, stderr).Failure(fmt.Sprintf("pose check: --cpu-profile %s: %v (the profile is written to a new file)", cpuProfile, err))
 			return 2
@@ -275,6 +287,11 @@ func cmdCheckWithLocaleIn(files pose.Files, root string, args []string, stdout, 
 		// review-closeout phase, which holds at most 16 live scopes (batch
 		// review round 5, check-reports-worker-ceiling).
 		out.Hint(fmt.Sprintf("workers %d (%s), at most one per item of a phase; review closeout runs at most %d", workers, source, min(workers, 16)))
+	} else if !quiet && !asJSON {
+		// An ordinary run states its worker choice too (batch review round
+		// 7, N1); --quiet keeps the verdict alone and --json carries it as
+		// fields.
+		out.Hint(fmt.Sprintf("workers %d (%s)", checker.workers, checker.workerSource))
 	}
 	phase("checkRequiredStructure", checker.checkRequiredStructure)
 	phase("checkSchemaVersion", checker.checkSchemaVersion)

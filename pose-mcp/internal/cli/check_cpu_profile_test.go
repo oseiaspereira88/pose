@@ -51,6 +51,8 @@ func (failingWriter) Write([]byte) (int, error) { return 0, errors.New("device f
 // Batch review round 4: the profile and the JSON output named through a
 // linked directory are the same file, and refused.
 func TestCheckCPUProfileAndJSONThroughALinkAreOneFile(t *testing.T) {
+	// The diagnostic is read in English (batch review round 7, N3).
+	t.Setenv("POSE_LOCALE", "en")
 	root := t.TempDir()
 	// The link the command is given is the one checked (batch review round
 	// 6, F7), and the refusal names the same-destination reason.
