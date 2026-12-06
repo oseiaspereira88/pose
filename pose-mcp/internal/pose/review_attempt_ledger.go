@@ -469,7 +469,8 @@ func (s Store) reviewRunLedgerFindings(bundle string, budget *int64) ([]string, 
 // transcripts of the runs match selects when transcripts is true. A scope's
 // read checks its own runs' transcripts; the whole ledger's transcripts are
 // checked by a read of every run and once per pose check (spec
-// pose-governance-ledgers-indexed-by-scope D1).
+// pose-governance-ledgers-indexed-by-scope D1; which transcripts a scope's
+// read checks is spec pose-review-scope-reads-its-own-transcripts).
 func (s Store) reviewRunLedgerFindingsMatching(match func(ReviewRun) bool, transcripts bool, budget *int64, witnessed *[]ReviewRun) ([]string, error) {
 	entries, err := ledgerEntriesIn(s.fsys(), s.Root, reviewRunLedgerDir)
 	if err != nil {

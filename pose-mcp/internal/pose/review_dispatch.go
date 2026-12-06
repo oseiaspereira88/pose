@@ -301,7 +301,8 @@ func (s Store) reviewRunRecords() ([]ReviewRun, []string, error) {
 
 // ReadReviewRunsOfScope reads the runs of one scope; its losses name the
 // whole ledger's record and witness problems and the transcripts of the
-// scope's own runs (spec pose-governance-ledgers-indexed-by-scope D1).
+// scope's own runs (spec pose-governance-ledgers-indexed-by-scope D1; the
+// transcripts a scope reads are spec pose-review-scope-reads-its-own-transcripts).
 func (s Store) ReadReviewRunsOfScope(scope string) ([]ReviewRun, []string, error) {
 	all, err := s.readReviewRunsMemo()
 	if err != nil {
