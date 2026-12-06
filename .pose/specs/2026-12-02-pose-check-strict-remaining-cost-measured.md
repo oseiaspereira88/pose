@@ -97,6 +97,7 @@ Teste da flag; perfil e contagem no pose-dist. Revisão e fechamento aguardam o 
 Nenhum: a flag só imprime.
 
 ### Follow-ups
+- [open] Bind publication and cleanup to the staged file and its directory, and cover concurrent replacement of the staging entry (batch review round 7, N4). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] Resolve the actual destinations consistently and enforce distinct output identity at publication (batch review round 6, F1). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] Share one audited catalogue within the delivery phase and measure the before-and-after cost (batch review round 6, F2). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] filepath.Abs cleans parent traversals before symlink resolution, while OpenFile uses the original profile path (batch review round 5, profile-destination-resolution). (owner:@pose-maintainers crit:low review:2027-01-31)
