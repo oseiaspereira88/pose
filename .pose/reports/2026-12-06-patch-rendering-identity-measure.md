@@ -1,0 +1,28 @@
+# Medição: identidades dos change sets sob a renderização show/3
+
+Evidência da R4 da spec `pose-patch-rendering-full-index`.
+
+## Como reproduzir
+
+Um clone novo do pose-dist no commit `2ab209fe3518126785b0cf94060b6e51c34e038a`, com o motor compilado da árvore de trabalho que implementa a spec (Go 1.26.11, `LC_ALL=C`, sem `POSE_PROJECT_ROOT(S)`):
+
+```sh
+out=$(mktemp -d)   # fora do clone
+git clone <pose-dist> "$out/repo" && cd "$out/repo"
+pose index             # reuso normal
+pose index --no-reuse  # tudo renderizado de novo
+```
+
+A cada passo, os pares `id` e `diff_rendering` de `change_sets` em `.pose/indexes/delivery-integrity.json` são comparados com os do índice publicado.
+
+## Resultado
+
+| Passo | Change sets | Identidades que mudaram | Avisos de deriva show/2 |
+|---|---|---|---|
+| publicado | 677 | — | — |
+| `pose index` | 677 | 1 | — |
+| `pose index --no-reuse` | 677 | 1 | 545 |
+
+A única identidade que mudou é a de `pose-batch-review-checks-out-the-batch-head`: o change set ganhou um commit depois da publicação (o commit de índice, que leva o trailer dela), e por isso foi calculado de novo, já como `show/3` (regra 4 da ADR).
+
+Sob `--no-reuse`, 545 dos change sets `show/2` não reproduzem mais o digest gravado: a abreviação automática do Git cresceu com o repositório. Eles ficam com o digest e a identidade gravados, e cada um gera um aviso. Sem esta mudança, cada um deles teria ganhado identidade nova.

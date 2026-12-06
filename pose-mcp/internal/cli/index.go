@@ -56,6 +56,15 @@ func cmdIndexInGuarded(files posepkg.Files, root string, args []string, stdout, 
 	gate.root = root
 	defer gate.Close()
 	out := gate.r
+	// A show/2 change set that renders differently now keeps its recorded
+	// digest and identity: said once the run ends (ADR
+	// patch-rendering-full-index).
+	takePatchRenderingDrift()
+	defer func() {
+		for _, spec := range takePatchRenderingDrift() {
+			out.Hint("spec " + spec + ": its show/2 change set renders differently now (Git's abbreviation grew with the repository); its recorded digest and identity stand")
+		}
+	}()
 	fail := func(code, message string) int {
 		if out.Recording() {
 			out.Finding(cliout.Finding{State: cliout.StateError, Code: code, Message: message})

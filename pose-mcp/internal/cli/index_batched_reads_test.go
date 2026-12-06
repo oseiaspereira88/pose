@@ -78,7 +78,8 @@ func TestBatchedCommitReadsEqualTheReadsOneAtATime(t *testing.T) {
 		t.Fatalf("batched %d patches and %d lists for %d commits", len(patches), len(lists), len(commits))
 	}
 	for _, sha := range commits {
-		one, err := gitOutputBounded(root, 1<<20, "show", "--binary", "--no-ext-diff", "--format=", sha, "--")
+		// show/3 writes full object names in index lines.
+		one, err := gitOutputBounded(root, 1<<20, "show", "--binary", "--no-ext-diff", "--full-index", "--format=", sha, "--")
 		if err != nil {
 			t.Fatal(err)
 		}

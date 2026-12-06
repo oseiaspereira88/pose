@@ -798,6 +798,29 @@ func collectArtifactGraphInputsWithGapsIn(files posemodel.Files, root string) ([
 	// (spec pose-index-streamed-budget-follows-history; pose index and pose
 	// check --no-reuse read every patch).
 	recordedDigests := recordedTrailerPatchDigests(publishedChangeSetsIn(files, root), specTrailers)
+	// A published set keeps the rendering it was recorded with; a show/2 set
+	// is never re-identified under show/3 (ADR patch-rendering-full-index).
+	renderingOf := map[string]string{}
+	for spec, r := range recordedTrailerPatches(publishedChangeSetsIn(files, root), specTrailers) {
+		renderingOf[spec] = r.rendering
+	}
+	// Under --no-reuse and --verify, a published show/2 set whose commits are
+	// unchanged is rendered again as show/2: equal, it is confirmed; different
+	// (the abbreviation grew with the repository), its recorded digest and
+	// identity stand and the drift is reported as the known limit of show/2.
+	if patchDigestReuseDisabled.Load() && patchReuseIsSafe(files, root) {
+		for spec, r := range recordedTrailerPatches(publishedChangeSetsUnconditionalIn(files, root), specTrailers) {
+			if r.rendering != patchRenderingLegacy || !wanted[spec] {
+				continue
+			}
+			fresh, err := legacyTrailerPatchDigest(files, root, trailerOrder, spec)
+			if err == nil && !bytes.Equal(fresh, r.digest) {
+				notePatchRenderingDrift(spec)
+			}
+			recordedDigests[spec] = r.digest
+			renderingOf[spec] = patchRenderingLegacy
+		}
+	}
 	// A published digest stands in for the fresh patch read only where that
 	// read could not differ: in a partial clone a historical blob can be
 	// missing, and attributes outside the commit change the rendering (batch
@@ -829,6 +852,9 @@ func collectArtifactGraphInputsWithGapsIn(files posemodel.Files, root string) ([
 				continue
 			}
 			if set, err := resolveGitChangeSetPrefetched(files, root, spec.Slug, "", "", specTrailers[spec.Slug], patchDigests[spec.Slug], nameStatusOf); err == nil {
+				if version, ok := renderingOf[spec.Slug]; ok && recordedDigests[spec.Slug] != nil {
+					set.DiffRendering = version
+				}
 				changeSetsMap[set.ID] = set
 			} else {
 				gaps[spec.Slug] = "its trailer change set could not be read: " + err.Error()
@@ -1728,6 +1754,24 @@ func recordedTrailerPatchDigests(recorded []posemodel.ChangeSet, specTrailers ma
 	if patchDigestReuseDisabled.Load() {
 		return out
 	}
+	for spec, r := range recordedTrailerPatches(recorded, specTrailers) {
+		out[spec] = r.digest
+	}
+	return out
+}
+
+// recordedPatch is a published trailer set's digest and its rendering.
+type recordedPatch struct {
+	digest    []byte
+	rendering string
+}
+
+// recordedTrailerPatches returns, per spec, the digest and rendering of its
+// trailer change set in the published index when that set names exactly the
+// spec's current ordered trailer commits and was rendered a known way,
+// whatever the reuse bypass says.
+func recordedTrailerPatches(recorded []posemodel.ChangeSet, specTrailers map[string][]string) map[string]recordedPatch {
+	out := map[string]recordedPatch{}
 	for _, set := range recorded {
 		commits := specTrailers[set.Spec]
 		if set.Selector != "trailers:"+set.Spec || len(commits) == 0 || len(set.Commits) != len(commits) {
@@ -1740,14 +1784,14 @@ func recordedTrailerPatchDigests(recorded []posemodel.ChangeSet, specTrailers ma
 				break
 			}
 		}
-		// A digest rendered another way, or by an engine that did not say
+		// A digest rendered an unknown way, or by an engine that did not say
 		// how, is computed again (ISB-2).
-		if set.DiffRendering != patchRenderingVersion {
+		if !knownPatchRendering(set.DiffRendering) {
 			continue
 		}
 		raw, err := hex.DecodeString(strings.TrimPrefix(set.DiffDigest, "sha256:"))
 		if same && err == nil && len(raw) == sha256.Size && strings.HasPrefix(set.DiffDigest, "sha256:") {
-			out[set.Spec] = raw
+			out[set.Spec] = recordedPatch{digest: raw, rendering: set.DiffRendering}
 		}
 	}
 	return out
@@ -1760,6 +1804,12 @@ func publishedChangeSetsIn(files posemodel.Files, root string) []posemodel.Chang
 	if patchDigestReuseDisabled.Load() {
 		return nil
 	}
+	return publishedChangeSetsUnconditionalIn(files, root)
+}
+
+// publishedChangeSetsUnconditionalIn is publishedChangeSetsIn whatever the
+// reuse bypass says: --no-reuse still keeps the identity of show/2 sets.
+func publishedChangeSetsUnconditionalIn(files posemodel.Files, root string) []posemodel.ChangeSet {
 	// Read through the generation-checked index API: an edited alias or one
 	// an interrupted publication left is never a source of digests (batch
 	// review F1).
@@ -1790,19 +1840,43 @@ var patchRenderingConfig = []string{
 	// Git's defaults again, for what a configuration can still change: the
 	// root commit's patch, the abbreviation of index lines, the path order
 	// and how gitlinks render (batch review round 3, ISB-1).
-	"-c", "log.showRoot=true", "-c", "core.abbrev=auto", "-c", "diff.orderFile=" + os.DevNull,
+	"-c", "log.showRoot=true", "-c", "diff.orderFile=" + os.DevNull,
 	"-c", "diff.ignoreSubmodules=none", "-c", "diff.submodule=short",
 }
 
 // patchRenderingVersion names patchShowArgs: a published digest is reused
-// only when it was rendered the same way, and a change to the arguments
-// takes a new version (batch review round 3, ISB-2).
-const patchRenderingVersion = "show/2"
+// only when it was rendered a known way, and a change to the arguments takes
+// a new version (batch review round 3, ISB-2). show/3 writes full object
+// names in index lines (--full-index): show/2's core.abbrev=auto grows the
+// abbreviation with the repository, so the same commit rendered differently
+// over time (ADR patch-rendering-full-index).
+const patchRenderingVersion = "show/3"
 
-// patchShowArgs is git show of a patch under the pinned rendering.
+// patchRenderingLegacy is the rendering of digests published before show/3;
+// they are kept as recorded, never rendered again by ordinary reuse.
+const patchRenderingLegacy = "show/2"
+
+// patchShowArgs is git show of a patch under the current rendering.
 func patchShowArgs(rest ...string) []string {
-	args := append(append([]string{}, patchRenderingConfig...), "show", "--binary", "--no-ext-diff", "--no-textconv", "--ignore-submodules=none", "--submodule=short")
+	return patchShowArgsFor(patchRenderingVersion, rest...)
+}
+
+// patchShowArgsFor is git show of a patch under rendering version.
+func patchShowArgsFor(version string, rest ...string) []string {
+	args := append([]string{}, patchRenderingConfig...)
+	show := []string{"show", "--binary", "--no-ext-diff", "--no-textconv", "--ignore-submodules=none", "--submodule=short"}
+	if version == patchRenderingLegacy {
+		args = append(args, "-c", "core.abbrev=auto")
+	} else {
+		show = append(show, "--full-index")
+	}
+	args = append(args, show...)
 	return append(args, rest...)
+}
+
+// knownPatchRendering reports a rendering this engine can reuse and verify.
+func knownPatchRendering(version string) bool {
+	return version == patchRenderingVersion || version == patchRenderingLegacy
 }
 
 // isPartialClone reports a clone with a promisor remote, whose objects may be
@@ -1911,4 +1985,45 @@ func gitExitedOne(err error) bool {
 		return exit.ExitCode() == 1
 	}
 	return strings.Contains(err.Error(), "exit status 1")
+}
+
+// legacyTrailerPatchDigest renders spec's trailer commits again under show/2,
+// one commit at a time in log order, as the digest was first computed.
+func legacyTrailerPatchDigest(files posemodel.Files, root string, order []posemodel.SpecTrailerLogEntry, spec string) ([]byte, error) {
+	stream := changeSetGitStream(files, root)
+	h := sha256.New()
+	for _, entry := range order {
+		for _, s := range entry.Specs {
+			if s == spec {
+				if err := stream(16*1024*1024, h, patchShowArgsFor(patchRenderingLegacy, "--format=", entry.SHA, "--")...); err != nil {
+					return nil, err
+				}
+				break
+			}
+		}
+	}
+	return h.Sum(nil), nil
+}
+
+// patchRenderingDrift collects the specs whose show/2 digest renders
+// differently now; the command reports them as warnings.
+var patchRenderingDrift struct {
+	mu    sync.Mutex
+	specs []string
+}
+
+func notePatchRenderingDrift(spec string) {
+	patchRenderingDrift.mu.Lock()
+	patchRenderingDrift.specs = append(patchRenderingDrift.specs, spec)
+	patchRenderingDrift.mu.Unlock()
+}
+
+// takePatchRenderingDrift returns the collected specs and clears them.
+func takePatchRenderingDrift() []string {
+	patchRenderingDrift.mu.Lock()
+	defer patchRenderingDrift.mu.Unlock()
+	out := uniqueStrings(patchRenderingDrift.specs)
+	patchRenderingDrift.specs = nil
+	sort.Strings(out)
+	return out
 }

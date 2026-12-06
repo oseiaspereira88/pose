@@ -293,6 +293,8 @@ func cmdCheckWithLocaleIn(files pose.Files, root string, args []string, stdout, 
 		// fields.
 		out.Hint(fmt.Sprintf("workers %d (%s)", checker.workers, checker.workerSource))
 	}
+	// Drift is collected by this run's reads only.
+	takePatchRenderingDrift()
 	phase("checkRequiredStructure", checker.checkRequiredStructure)
 	phase("checkSchemaVersion", checker.checkSchemaVersion)
 	phase("checkReferences", checker.checkReferences)
@@ -303,6 +305,14 @@ func cmdCheckWithLocaleIn(files pose.Files, root string, args []string, stdout, 
 	phase("checkReviewCloseout", checker.checkReviewCloseout)
 	phase("checkArtifactContracts", checker.checkArtifactContracts)
 	phase("checkDeliveryContracts", checker.checkDeliveryContracts)
+	// A show/2 change set that no longer renders its recorded digest keeps
+	// its identity; the drift is the known limit of that rendering (ADR
+	// patch-rendering-full-index).
+	for _, spec := range takePatchRenderingDrift() {
+		checker.issue(cliout.StateWarning, checker.message(
+			"delivery contracts: spec "+spec+": its show/2 change set renders differently now (Git's abbreviation grew with the repository); its recorded digest and identity stand",
+			"contratos de entrega: spec "+spec+": o change set show/2 dela renderiza diferente agora (a abreviação do Git cresceu com o repositório); o digest e a identidade gravados ficam"))
+	}
 	phase("checkChangelogs", checker.checkChangelogs)
 	// Every check runs inside a timed phase (batch review, untimed-phases).
 	phase("checkReleasePolicy", func() { appendReleasePolicyChecks(checker) })

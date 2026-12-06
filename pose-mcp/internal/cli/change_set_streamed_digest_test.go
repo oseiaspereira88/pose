@@ -29,7 +29,7 @@ func TestAStreamedChangeSetKeepsItsDiffDigest(t *testing.T) {
 	}
 	digest := sha256.New()
 	for _, sha := range []string{first, second} {
-		out, err := exec.Command("git", "--no-replace-objects", "-C", repo.root, "show", "--binary", "--no-ext-diff", "--format=", sha, "--").Output()
+		out, err := exec.Command("git", "--no-replace-objects", "-C", repo.root, "show", "--binary", "--no-ext-diff", "--full-index", "--format=", sha, "--").Output()
 		if err != nil {
 			t.Fatal(err)
 		}

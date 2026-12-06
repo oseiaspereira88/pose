@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -125,5 +126,40 @@ func TestPatchRenderingIgnoresTheRemainingSettings(t *testing.T) {
 	}
 	if got := render(); !bytes.Equal(got, want) {
 		t.Fatal("a configuration changed the rendered patch")
+	}
+}
+
+// ADR patch-rendering-full-index: a published show/2 set whose commits are
+// unchanged is reused with its rendering, so its identity stands; an unknown
+// rendering is computed again; show/2 still renders as it did (abbreviated
+// index lines), and show/3 writes full object names.
+func TestPublishedShow2SetsKeepTheirRendering(t *testing.T) {
+	root, commits := batchedFixture(t)
+	trailers := map[string][]string{"alpha": commits[:2]}
+	digest := "sha256:" + strings.Repeat("ab", 32)
+	recorded := []posemodel.ChangeSet{
+		{Spec: "alpha", Selector: "trailers:alpha", Commits: commits[:2], DiffDigest: digest, DiffRendering: patchRenderingLegacy},
+	}
+	got := recordedTrailerPatches(recorded, trailers)
+	if got["alpha"].rendering != patchRenderingLegacy || len(got["alpha"].digest) != 32 {
+		t.Fatalf("a show/2 set was not reused with its rendering: %+v", got)
+	}
+	recorded[0].DiffRendering = "show/1"
+	if len(recordedTrailerPatches(recorded, trailers)) != 0 {
+		t.Fatal("an unknown rendering was reused")
+	}
+	legacy, err := gitOutputBounded(root, 1<<20, patchShowArgsFor(patchRenderingLegacy, "--format=", commits[1], "--")...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	current, err := gitOutputBounded(root, 1<<20, patchShowArgsFor(patchRenderingVersion, "--format=", commits[1], "--")...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// A binary patch names full objects either way; a text one is
+	// abbreviated by show/2 alone.
+	abbreviated := regexp.MustCompile(`(?m)^index [0-9a-f]{7,39}\.\.[0-9a-f]{7,39}(\s|$)`)
+	if !abbreviated.Match(legacy) || abbreviated.Match(current) {
+		t.Fatalf("show/2 must abbreviate and show/3 must not:\nshow/2: %q\nshow/3: %q", legacy, current)
 	}
 }

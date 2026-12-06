@@ -323,7 +323,9 @@ func TestGovernanceOperationPerformanceChangeSetIndependentGolden(t *testing.T) 
 	// newlines: the fixture helper normally trims command output.
 	hash := sha256.New()
 	for _, commit := range []string{first, last} {
-		raw, err := exec.Command("git", "-C", root, "show", "--binary", "--no-ext-diff", "--format=", commit, "--").Output()
+		// show/3: full object names in index lines (ADR
+		// patch-rendering-full-index).
+		raw, err := exec.Command("git", "-C", root, "show", "--binary", "--no-ext-diff", "--full-index", "--format=", commit, "--").Output()
 		if err != nil {
 			t.Fatal(err)
 		}
