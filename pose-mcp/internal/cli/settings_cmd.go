@@ -99,7 +99,13 @@ func cmdSettings(root string, args []string, stdout, stderr io.Writer) int {
 		if apply {
 			// The change is applied to the file as it is when written, so a
 			// concurrent change of another key stands.
+			// The transition reported is the one applied, read from the
+			// file as the update found it (batch review round 6,
+			// settings-update-reports-stale-before).
 			if err := posemodel.UpdateProjectSettings(root, func(current posemodel.ProjectSettings) posemodel.ProjectSettings {
+				if b, err := current.Resolve(def.Key); err == nil {
+					result["before"] = b.Value
+				}
 				return current.WithValue(def.Key, raw)
 			}); err != nil {
 				out.Failure(fmt.Sprintf("pose settings: %v", err))

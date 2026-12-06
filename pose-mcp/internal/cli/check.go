@@ -1658,7 +1658,9 @@ func (checker *nativeChecker) checkSettings() {
 	if len(invalid) > 0 {
 		return
 	}
-	gates, err := pose.Store{Root: checker.root}.DeferredGates(settings)
+	// Waiting specs are counted through the checker's own view (batch
+	// review round 6, settings-check-mixes-file-views).
+	gates, err := pose.Store{Root: checker.root, FS: checker.fsys()}.DeferredGates(settings)
 	if err != nil {
 		checker.issue(cliout.StateError, checker.message("settings: "+err.Error(), "configurações: "+err.Error()))
 		return

@@ -114,6 +114,7 @@ Unit tests of the registry and the file; CLI tests of list/get/set/unset, previe
 - R5 [satisfied] test:TestCheckReportsSettingsAndTheDeferredBatch
 
 ### Execution log
+- 2026-12-06 (follow-ups da rodada 6 julgados pelo mérito, spec `pose-follow-ups-judged-on-merit`): corrigidos os quatro baixos: a leitura respeita o limite enquanto lê, o `check` conta as specs em espera pela própria visão, o `settings set --apply` relata a transição que aplicou e um valor recusado aparece limitado (teste).
 - 2026-12-06 (revisão em lote, rodada 6, run rrn-dfb7bd9f643936dc, sob a regra de convergência): settings-update-has-no-writer-lock — a atualização roda sob um lock de arquivo do sistema operacional, no cache; settings-publisher-can-exceed-reader-limit — o documento é medido antes de ser publicado; settings-mkdir-before-confinement — os ancestrais existentes do diretório da política são conferidos antes de criar algo; settings-doctor-bypasses-bounded-reader — o `doctor` lê os arquivos de política só como regulares e limitados; settings-case-aliased-json-fields-overwrite — chaves que só diferem na caixa colidem (testes). Os não bloqueantes ficam como follow-ups.
 - 2026-12-04 (revisão em lote, run rrn-400d938cb2d604ef): set e unset publicam só sobre os bytes lidos e leem de novo num conflito (`UpdateProjectSettings`); um inteiro guardado como string é recusado; uma chave repetida é recusada; o diretório da política tem de estar dentro do projeto, e só um arquivo regular de até 1 MiB é lido; a referência descreve o teto como limiar de aviso. A leitura mista de arquivos em `checkSettings` fica como follow-up.
 - 2026-12-02: spec written; implemented under D3. The whole `pose-mcp` suite passed but for the strict-JSON guard, which required `DecodeStrictJSON`; fixed and its test passes. The command prints through `cliout` (the print guard) and is listed in help and the manuals. `gates.mode` set to `deferred` in this repository with the built engine. Review and closeout wait for the batch.
@@ -133,8 +134,4 @@ Testes de `internal/pose` e `internal/cli`; a suíte inteira do `pose-mcp` antes
 O aviso de lote vencido é só aviso: um projeto pode ficar muito tempo no modo adiado.
 
 ### Follow-ups
-- [open] Open and verify one regular file under the project root and enforce the byte limit while reading (batch review round 6, settings-read-preflight-is-not-an-opening-bound). (owner:@pose-maintainers crit:low review:2027-01-31)
-- [open] Count waiting specs through the checker's Files view, including the specs-directory existence check (batch review round 6, settings-check-mixes-file-views). (owner:@pose-maintainers crit:low review:2027-01-31)
-- [open] Produce the applied transition from the successful update (batch review round 6, settings-update-reports-stale-before). (owner:@pose-maintainers crit:low review:2027-01-31)
-- [open] Report the key and the allowed values or kind with bounded diagnostic text (batch review round 6, settings-validation-echoes-rejected-values). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] checkSettings counts the waiting specs through the same Files view it reads the settings with (batch review settings-mixed-file-view). (owner:@pose-maintainers crit:low review:2026-12-31)

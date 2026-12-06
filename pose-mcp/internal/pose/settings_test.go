@@ -2,6 +2,7 @@ package pose
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -275,10 +276,22 @@ func TestSettingsRefuseCaseAliasesAndUnreadableResults(t *testing.T) {
 	linked := t.TempDir()
 	outside := t.TempDir()
 	os.Symlink(outside, filepath.Join(linked, ".pose"))
-	if err := UpdateProjectSettings(linked, func(s ProjectSettings) ProjectSettings { return s.WithValue(SettingGatesMode, json.RawMessage(`"deferred"`)) }); err == nil {
+	if err := UpdateProjectSettings(linked, func(s ProjectSettings) ProjectSettings {
+		return s.WithValue(SettingGatesMode, json.RawMessage(`"deferred"`))
+	}); err == nil {
 		t.Fatal("settings were written through a linked instance directory")
 	}
 	if entries, _ := os.ReadDir(outside); len(entries) != 0 {
 		t.Fatalf("something was created outside the project: %v", entries)
+	}
+}
+
+// Batch review round 6, settings-validation-echoes-rejected-values: a
+// rejected value is shown bounded.
+func TestSettingsRejectedValueIsBounded(t *testing.T) {
+	def, _ := LookupSetting(SettingGatesMode)
+	_, err := ParseSettingValue(def, strings.Repeat("z", 5000))
+	if err == nil || len(err.Error()) > 400 {
+		t.Fatalf("the rejected value was echoed whole: %d bytes", len(fmt.Sprint(err)))
 	}
 }

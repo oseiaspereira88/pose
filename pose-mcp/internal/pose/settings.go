@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -163,7 +164,15 @@ func readSettingsRaw(files Files, root string) ([]byte, bool, error) {
 	if !info.Mode().IsRegular() || info.Size() > settingsMaxBytes {
 		return nil, false, fmt.Errorf("pose: %s is not a regular file of at most %d bytes", SettingsPolicyFile, settingsMaxBytes)
 	}
-	raw, err := files.ReadFile(path)
+	// The limit holds while reading, not only at the preflight: a file that
+	// grows after it is never read past the bound (batch review round 6,
+	// settings-read-preflight-is-not-an-opening-bound).
+	f, err := files.Open(path)
+	if err != nil {
+		return nil, false, fmt.Errorf("pose: read %s: %w", SettingsPolicyFile, err)
+	}
+	raw, err := io.ReadAll(io.LimitReader(f, settingsMaxBytes+1))
+	f.Close()
 	if err != nil {
 		return nil, false, fmt.Errorf("pose: read %s: %w", SettingsPolicyFile, err)
 	}
@@ -205,11 +214,11 @@ func ParseSettingValue(def SettingDefinition, text string) (json.RawMessage, err
 				return raw, nil
 			}
 		}
-		return nil, fmt.Errorf("pose: %s must be one of %s, not %q", def.Key, strings.Join(def.Allowed, ", "), text)
+		return nil, fmt.Errorf("pose: %s must be one of %s, not %q", def.Key, strings.Join(def.Allowed, ", "), boundedSettingText(text))
 	case SettingKindInt:
 		n, err := strconv.Atoi(strings.TrimSpace(text))
 		if err != nil {
-			return nil, fmt.Errorf("pose: %s must be an integer, not %q", def.Key, text)
+			return nil, fmt.Errorf("pose: %s must be an integer, not %q", def.Key, boundedSettingText(text))
 		}
 		if n < def.Min {
 			return nil, fmt.Errorf("pose: %s must be at least %d, not %d", def.Key, def.Min, n)
@@ -224,7 +233,7 @@ func ParseSettingValue(def SettingDefinition, text string) (json.RawMessage, err
 		}
 		n, err := strconv.Atoi(strings.TrimSpace(text))
 		if err != nil || n < def.Min {
-			return nil, fmt.Errorf("pose: %s must be one of %s or an integer of at least %d, not %q", def.Key, strings.Join(def.Allowed, ", "), def.Min, text)
+			return nil, fmt.Errorf("pose: %s must be one of %s or an integer of at least %d, not %q", def.Key, strings.Join(def.Allowed, ", "), def.Min, boundedSettingText(text))
 		}
 		return json.RawMessage(strconv.Itoa(n)), nil
 	}
@@ -554,7 +563,7 @@ func (s Store) DeferredGates(settings ProjectSettings) (DeferredGatesStatus, err
 	if mode.Value != GateModeDeferred {
 		return status, nil
 	}
-	if _, err := os.Stat(InstancePath(s.Root, "specs")); errors.Is(err, fs.ErrNotExist) {
+	if _, err := s.fsys().Stat(InstancePath(s.Root, "specs")); errors.Is(err, fs.ErrNotExist) {
 		return status, nil
 	}
 	specs, err := s.ListSpecs("in-progress", "")
@@ -658,4 +667,14 @@ func ancestorsInsideProject(root, rel string) error {
 		}
 	}
 	return nil
+}
+
+// boundedSettingText is a rejected value as a diagnostic shows it: at most 64
+// bytes, so an oversized argument is not echoed whole (batch review round 6,
+// settings-validation-echoes-rejected-values).
+func boundedSettingText(s string) string {
+	if len(s) > 64 {
+		return s[:64] + "…"
+	}
+	return s
 }
