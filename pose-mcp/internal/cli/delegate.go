@@ -573,6 +573,12 @@ func delegateReviewGroup(root, purpose string, args []string, f delegateFlags, s
 			note = "the member before, " + member + ", produced no run"
 		}
 	}
+	// An interruption wins the group's exit status over an earlier member's
+	// failure; the members' own results stay (batch review round 6,
+	// group-signal-masks-exit).
+	if ctx.Err() != nil {
+		code = 130
+	}
 	if f.jsonOut {
 		writeDelegateJSON(stdout, map[string]any{"schema": "pose.delegate.group/v1", "group": f.group, "members": members})
 	}
