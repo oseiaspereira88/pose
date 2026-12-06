@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"os"
 	"regexp"
 
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
@@ -138,7 +139,7 @@ func batchedCommitNameStatus(output batchedGitOutput, shas []string) map[string]
 		// So is every setting porcelain log honors and plumbing diff-tree
 		// does not: relative paths, ignored submodules and merge diffs
 		// (batch review round 3, IBR-2).
-		args := append([]string{"-c", "log.showRoot=true", "-c", "diff.relative=false", "-c", "diff.ignoreSubmodules=none", "-c", "log.diffMerges=off", "log", "--no-walk=unsorted", "--format=POSE-COMMIT %H", "--name-status", "-z", "-M", "--no-relative", "--ignore-submodules=none", "--diff-merges=off"}, chunk...)
+		args := append([]string{"-c", "log.showRoot=true", "-c", "diff.relative=false", "-c", "diff.ignoreSubmodules=none", "-c", "log.diffMerges=off", "-c", "diff.orderFile=" + os.DevNull, "log", "--no-walk=unsorted", "--format=POSE-COMMIT %H", "--name-status", "-z", "-M", "--no-relative", "--ignore-submodules=none", "--diff-merges=off"}, chunk...)
 		raw, err := output(batchedReadMaxBytes, append(args, "--")...)
 		if err != nil {
 			continue

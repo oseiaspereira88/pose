@@ -171,7 +171,9 @@ func TestBatchedNameStatusIgnoresPorcelainSettings(t *testing.T) {
 	head := git("rev-parse", "HEAD")
 	git("update-index", "--add", "--cacheinfo", "160000,"+head+",mod")
 	git("commit", "-qm", "add a gitlink")
-	for _, kv := range [][2]string{{"diff.ignoreSubmodules", "all"}, {"diff.relative", "true"}, {"log.diffMerges", "first-parent"}} {
+	order := filepath.Join(t.TempDir(), "order")
+	os.WriteFile(order, []byte("side.txt\nmod\nbin.dat\n"), 0o644)
+	for _, kv := range [][2]string{{"diff.ignoreSubmodules", "all"}, {"diff.relative", "true"}, {"log.diffMerges", "first-parent"}, {"diff.orderFile", order}} {
 		git("config", kv[0], kv[1])
 	}
 	commits := strings.Fields(git("rev-list", "--reverse", "HEAD"))
