@@ -59,6 +59,7 @@ report equal union and total counts. Each executed shard should use 10m.
 - L-win: O padrão `-run` de cada metade de `internal/pose` passa de 32.767 caracteres, o limite de linha de comando nativo do Windows. Aceito porque o runner é um script bash executado só em Linux, tanto no CI (`ubuntu-latest`) quanto na matriz de validação. A metade é conferida pelo próprio Go com `go test -list` (revisão em lote, rodada 3, F2).
 
 ### Execution log
+- 2026-12-05 (revisão em lote, rodada 5, run rrn-2930a27c5bee1365, sob a regra de convergência): shard-ambient-skip e shard-inventory-timeout — corrigidos no runner (commit da spec `pose-cli-main-takes-working-directory`): `GOFLAGS` é ignorado e o inventário tem prazo. Os baixos ficam como follow-ups.
 - 2026-12-05 (revisão em lote, rodada 4, run rrn-e20dbef0b8cca603): F1 — um inventário de `internal/pose` que falha não impede mais a lane dos outros pacotes, e o modo `all` falha no fim; F2 — o runner só roda em Linux e macOS, e recusa as outras plataformas (commit da spec `pose-cli-main-takes-working-directory`).
 - 2026-12-04 (revisão em lote, rodada 3, run rrn-f519d4e5bb98b936): F1 — o modo padrão roda todas as lanes e falha no fim se alguma falhou; F3 — modo vazio explícito sai com 2; F2 aceito como L-win; F4 e F5 já estão nos follow-ups.
 - 2026-12-04 (revisão em lote, run rrn-7ad92d9173e2c863): F1–F4 corrigidos em `scripts/test-engine-go.sh` (commit da spec `pose-cli-main-takes-working-directory`, que divide o script): fatias com o prazo de 10 minutos por processo, falhas de inventário e de exclusão propagadas, modo casado inteiro com decimais limitados. F5 e F6 ficam como follow-ups.
@@ -76,5 +77,10 @@ report equal union and total counts. Each executed shard should use 10m.
 The inventory check (1,797 tests split 899 + 898) and the engine suite through the runner. Hosted CI was not observed for this spec.
 
 ### Follow-ups
+- [open] GOFLAGS=-json turns Go's inventory into JSON records, which the anchored text filter drops (batch review round 5, shard-json-inventory). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] The substring check treats successful test output containing 'no tests to run' as an empty shard (batch review round 5, shard-log-misclassified). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] The parity test stays green if the engine runner invocation is removed from both CI and the verifier (batch review round 5, shard-parity-removal). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] The current matrix is an exact cover, but each shard verifies its own selection only (batch review round 5, shard-matrix-exact-cover). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] The verifier's prerequisites omit that its required engine test step now supports Linux and macOS only (batch review round 5, shard-verifier-platform-doc). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] Require the CI engine test invocation on both sides of the release harness parity test, with a removal negative control (batch review F5). (owner:@pose-maintainers crit:low review:2026-12-31)
 - [open] Check that the slice indices the validation matrix configures form an exact cover per package (batch review F6). (owner:@pose-maintainers crit:low review:2026-12-31)
