@@ -14,6 +14,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/harne8/pose-mcp/internal/cli/cliout"
@@ -159,6 +160,7 @@ func cmdCheckWithLocaleIn(files pose.Files, root string, args []string, stdout, 
 		render(stdout, stderr).Failure(cliText(locale, "--timings prints phase lines, which --quiet suppresses; use one of them", "--timings imprime linhas de fase, que --quiet suprime; use apenas um"))
 		return 2
 	}
+	finishProfile := func() error { return nil }
 	if cpuProfile != "" {
 		// The profile is a new regular file: an existing file, link or FIFO
 		// is refused rather than truncated or blocked on, the JSON output is
@@ -194,18 +196,32 @@ func cmdCheckWithLocaleIn(files pose.Files, root string, args []string, stdout, 
 			render(stdout, stderr).Failure(fmt.Sprintf("pose check: --cpu-profile %s: %v", cpuProfile, err))
 			return 2
 		}
-		defer func() {
-			pprof.StopCPUProfile()
-			closeErr := file.Close()
-			if sink.err == nil {
-				sink.err = closeErr
-			}
-			if sink.err != nil {
-				removeOwn()
-				render(stdout, stderr).Failure(fmt.Sprintf("pose check: --cpu-profile %s: the profile was not written: %v", cpuProfile, sink.err))
-				if code == 0 {
-					code = 1
+		// The profile is finished before the verdict is rendered, so a
+		// profile that could not be written is part of the verdict and of
+		// the JSON result, never a late exit code (batch review round 5,
+		// profile-error-after-result); the deferred call covers an early
+		// return.
+		var once sync.Once
+		finishProfile = func() error {
+			once.Do(func() {
+				pprof.StopCPUProfile()
+				closeErr := file.Close()
+				if sink.err == nil {
+					sink.err = closeErr
 				}
+				if sink.err != nil {
+					removeOwn()
+				}
+			})
+			if sink.err != nil {
+				return fmt.Errorf("pose check: --cpu-profile %s: the profile was not written: %v", cpuProfile, sink.err)
+			}
+			return nil
+		}
+		defer func() {
+			if err := finishProfile(); err != nil && code == 0 {
+				render(stdout, stderr).Failure(err.Error())
+				code = 1
 			}
 		}()
 	}
@@ -265,6 +281,9 @@ func cmdCheckWithLocaleIn(files pose.Files, root string, args []string, stdout, 
 	})
 	phase("checkDocs", checker.checkDocs)
 	phase("checkCommandReference", checker.checkCommandReference)
+	if err := finishProfile(); err != nil {
+		checker.issue(cliout.StateError, err.Error())
+	}
 	out.RecordCount("errors", checker.errors)
 	out.RecordCount("warnings", checker.warnings)
 	defer func() {

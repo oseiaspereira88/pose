@@ -73,6 +73,7 @@ Teste da flag; perfil de CPU e contagem de processos de Git no pose-dist.
 - R3 [satisfied] check:test
 
 ### Execution log
+- 2026-12-05 (revisão em lote, rodada 5, run rrn-f8535c7baa6bed7d, sob a regra de convergência do mantenedor): profile-error-after-result — o perfil é finalizado antes do veredito, e uma falha ao gravá-lo entra como erro no veredito e no JSON, e não só como código de saída tardio. Os demais médios e o baixo ficam como follow-ups.
 - 2026-12-05 (revisão em lote, rodada 4, run rrn-7b053e5e7ec9e832): profile-json-alias — perfil e saída JSON são comparados pelo destino, com os links dos diretórios resolvidos (teste); profile-cleanup-removes-replacement — a limpeza só remove o arquivo que esta execução criou, conferido por identidade.
 - 2026-12-04 (revisão em lote, rodada 3, run rrn-e32d8c4e9cf92548): profile-truncates-existing-output, profile-special-file-blocks, profile-write-errors e empty-profile-path — o perfil vai só para arquivo novo, o mesmo destino do `--json-out` é recusado, caminho vazio sai com 2 e falha de escrita faz o comando falhar (teste `check_cpu_profile_test.go`); quiet-suppresses-timings — `--quiet` com `--timings` é recusado e a ajuda diz isso; profile-evidence-unreproducible — o relatório de perfil foi refeito sobre o commit publicado f40303a0, com o binário e o Build ID identificados e tabelas de CPU do fechamento e da entrega.
 - 2026-12-04 (revisão em lote, run rrn-bf6a20c6b8ea99ee): as verificações de política de release e de instância desatualizada passam a ser fases cronometradas (`checkReleasePolicy`, `checkStaleInstance`), e o teste confere todas as 18 fases; `pose check --cpu-profile <arquivo>` grava o perfil de CPU, e o relatório `.pose/reports/2026-12-04-check-strict-phase-profile.md` registra a medição reproduzível num clone limpo e indexado e para onde vai o trabalho que depende de reaproveitar leituras entre operações.
@@ -93,6 +94,10 @@ Teste da flag; perfil e contagem no pose-dist. Revisão e fechamento aguardam o 
 Nenhum: a flag só imprime.
 
 ### Follow-ups
+- [open] filepath.Abs cleans parent traversals before symlink resolution, while OpenFile uses the original profile path (batch review round 5, profile-destination-resolution). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Lstat and Remove are separate operations (batch review round 5, profile-cleanup-race). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] The final profile filename is created before sampling (batch review round 5, profile-interrupted-publication). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] The site omits stderr routing and quiet incompatibility for timings, and both the site and native profile help omit that the profile requires a new output file distinct from the JSON destination (batch review round 5, profile-cli-documentation). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] Gravar atestações e bundles num caminho derivado do bundle e do escopo, com migração, para cada operação abrir só os seus. (owner:@pose-maintainers crit:medium review:2027-01-31)
 - [open] Decidir (ADR) se a verificação de fechamento de uma spec `done` pode ser reaproveitada entre execuções do `check` enquanto o digest dos seus insumos não muda. (owner:@pose-maintainers crit:medium review:2027-01-31)
 - [open] Conferir o bundle selado contra os insumos atuais na verificação proporcional, sem reconstruir a preparação inteira. (owner:@pose-maintainers crit:medium review:2027-01-31)
