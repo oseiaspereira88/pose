@@ -1,0 +1,185 @@
+{
+  "run": {
+    "run_id": "rrn-bdd9b196271ae3c6",
+    "proof_id": "rrp-b69ed1cfb0272f7efa22475d5554f2c9cd33fc4612487ddd659cb63065c0d540"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-a4b8e64e04575fb8",
+  "bundle_id": "rvb-bbe979ad4f38272f",
+  "bundle_digest": "sha256:bbe979ad4f38272f80f321530bcfea94cca5687f98ac2cae044aa83155067044",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "approved",
+  "criteria": [
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/validate-concurrent-steps-integration",
+      "rationale": "Reviewed the matrix execution boundary and the Go patch-only workflow edits. The sealed concurrent-step test covers the scheduler used by the batch."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "The pin-only commit changes no API, event, file or MCP implementation. The sealed parity check covers CLI and MCP result contracts."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/validate-refuses-empty-go-checks-integration",
+      "rationale": "The sealed negative test verifies that empty Go selections fail validation. Scanner invocations retain their existing arguments and failure handling."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/ci-release-obligations-integration",
+      "rationale": "Compared CI, release and security invocations and checked their existing build and scan boundaries under the new Go patch."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/typed-diagnostics-integration",
+      "rationale": "Verified that the scan steps still report native scanner results and the SARIF publication path is intact. Sealed evidence covers typed validation diagnostics."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "Compared the spec-attributed patch and both go.mod files. CLI, file and MCP contracts and the module Go floors are preserved."
+    },
+    {
+      "id": "correctness",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Confirmed all 11 replacement pins, ran WorkflowSecurityContract and both govulncheck v1.4.0 commands under Go 1.26.11, and checked the sealed build and runtime evidence."
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/distributed-instructions-parity-integration",
+      "rationale": "Compared the spec and scan report with the workflow pins and independently reproduced the scanner results. The workflows consume the updated pins directly."
+    },
+    {
+      "id": "operability",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/red-signal-contract",
+      "rationale": "Inspected the existing scan, CI and release gates and observed native govulncheck output. Scanner failures still carry the affected module and diagnostic output."
+    },
+    {
+      "id": "requirements",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "R1 is supported by the 11-pin comparison in 56e281d9f and the workflow security test. R2 is supported by independent successful executions of the pinned scanner against both modules."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-772a694168a408e7",
+      "rationale": "The attributed implementation changes only the 11 pins. The spec's intermediate test command changes were reverted in 44d95d5d8. Git blame assigns CI sharding and matrix partitioning to 4959af6f5 and 39bbb3535 under other spec trailers."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Reviewed action SHAs, permissions, cache settings, redaction and scan invocations. The workflow security test passed, and both modules had zero reachable findings in the pinned scanner run under Go 1.26.11."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" artifact-check --spec pose-ci-go-1-26-11 --strict",
+      "rationale": "The dispatched engine returned exit 0."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-772a694168a408e7",
+      "rationale": "The read-only design assessment returned observed status."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess discover --no-persist --component pose-mcp",
+      "rationale": "Read-only discovery completed for the mapped component."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/ci-release-obligations-integration",
+      "rationale": "The read-only assessment completed. The three unobserved HTTP consumers concern existing endpoints outside the pin change."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "failed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess tech-debt --no-persist",
+      "rationale": "The tool reported an incomplete scan because two unrelated specs could not be parsed. The reviewed workflow and matrix edits add no debt markers."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires the recorded review completion."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires the recorded review completion."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" suggest review --path pose-mcp",
+      "rationale": "Resolved backend Go, security and documentation rules."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Answered by the sealed batch validation results."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Answered by the sealed pose-mcp validation results."
+    }
+  ],
+  "evidence_refs": [
+    "build:pose-mcp/go/build",
+    "delegated-run:rrn-bdd9b196271ae3c6",
+    "integration:pose-mcp/go/ci-release-obligations-integration",
+    "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+    "integration:pose-mcp/go/distributed-instructions-parity-integration",
+    "integration:pose-mcp/go/red-signal-contract",
+    "integration:pose-mcp/go/typed-diagnostics-integration",
+    "integration:pose-mcp/go/validate-concurrent-steps-integration",
+    "integration:pose-mcp/go/validate-refuses-empty-go-checks-integration",
+    "structure:design-772a694168a408e7",
+    "unit:pose-mcp/go/test"
+  ],
+  "findings": null,
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:bbe979ad4f38272f80f321530bcfea94cca5687f98ac2cae044aa83155067044",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-bdd9b196271ae3c6",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-06T10:37:45Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-bbe979ad4f38272f",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "2UnyrOfxTrHn8VwZAfheCd1uKOxO+EyvpNXOHBeA/25BFC8aZafdZ0KtbgZ6wQOz3zkBW6dQD5r4caXURuQ4Cg=="
+  },
+  "attested_at": "2026-12-06T10:37:45Z",
+  "path": ".pose/review-attestations/rva-a4b8e64e04575fb8.json"
+}

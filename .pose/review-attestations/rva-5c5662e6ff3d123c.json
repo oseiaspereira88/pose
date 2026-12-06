@@ -1,0 +1,257 @@
+{
+  "run": {
+    "run_id": "rrn-c80338b1a53ac7b6",
+    "proof_id": "rrp-612ec9c8b39104172b6fedbfd049ecc22c3a1649d24feeea16181d488759bd83"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-5c5662e6ff3d123c",
+  "bundle_id": "rvb-5ab423a35b55ce3c",
+  "bundle_digest": "sha256:5ab423a35b55ce3c473fdb608fc8c903000ae60f9691d871f0c211d579f87956",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-4b02f2f22ea47525",
+      "rationale": "Reviewed D1-D3, the timing reports and Git inputs. The ordered-list and process-count behavior is supported by tests. Current Git object availability and rendering stability are separate assumptions. The published timing comparison measures combined reuse. L1 describes the intentional bypass cost and overstates the timing of overlap, as noted in N3."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "N3"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "Checked native collection, governed files, generation-bound reuse and the declared delivery entrypoint. Surface check resolved the capability with zero findings."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "N6"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-4b02f2f22ea47525",
+      "rationale": "R1 localizes work in per-commit Git patch reads, supported by the counting test and an independent 14-launch sample. D1 avoids the repeated reads and the trailer selector supplies its own commit list, eliminating the discarded rev-list. The matrix delta extends the Windows build check for the platform-specific probe and CLI package.",
+      "mappings": [
+        {
+          "delta": "SD-7d7dadfa",
+          "basis": "R1",
+          "disposition": "mapped",
+          "rationale": "The Windows vet entry now includes internal/cli, which compiles the platform-specific test helpers used to verify the patch-read optimization and D3's safe fallback on unsupported inputs."
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "N5"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N6"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-4b02f2f22ea47525",
+      "rationale": "Compared all ten sealed subject entries with the spec and design assessment. The optimization, platform probes and validation-matrix coverage support the declared capability. The timing reports provide separate context."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/governance-operation-performance-integration",
+      "rationale": "Dropping rev-list alone is the smallest process-count reduction. Published-index reuse already covers unchanged indexed lists, while a local digest cache can address the remaining unindexed warm path without persisting patch contents or adding dependencies. The additional cache is justified only if the unindexed path contributes measurable savings and reuse preserves fresh-read failures. The available full-phase numbers measure combined reuse, and N1 identifies a failed parity condition."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" artifact-check --spec pose-delivery-contracts-wait-localized --strict"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-4b02f2f22ea47525"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "Assessment completed and reported three HTTP consumer-visibility gaps outside the sealed subject."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess tech-debt --no-persist",
+      "rationale": "The assessment command exited zero and disclosed two unreadable out-of-scope legacy specs."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Its review-complete precondition is satisfied only after the engine records a conclusion."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Its review-complete precondition is satisfied only after the engine records a conclusion."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/delivery-reachability"
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Answered by the sealed validation results."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Answered by the sealed validation results for pose-mcp."
+    }
+  ],
+  "evidence_refs": [
+    "N1",
+    "N3",
+    "N5",
+    "N6",
+    "delegated-run:rrn-c80338b1a53ac7b6",
+    "integration:pose-mcp/go/delivery-integration",
+    "integration:pose-mcp/go/governance-operation-performance-integration",
+    "structure:design-4b02f2f22ea47525"
+  ],
+  "findings": [
+    {
+      "id": "N1",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:492",
+      "action": "A local hit bypasses the fresh Git patch read and its failure path. An unavailable historical blob can leave the trailer log, name-status for a simple modification, and material-tree reads intact because those reads use commit and tree data. A warm check can therefore accept an attributed change set where a fresh check records a history gap or rejects an incomplete partial clone at lines 809 and 830. This breaks the identical-output constraint and the check --no-reuse comparison contract. Require current patch availability before accepting a hit or bypass local reuse where availability cannot be established.",
+      "disposition": "open"
+    },
+    {
+      "id": "N2",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/trailer_patch_digest_cache.go:157",
+      "action": "Bound cache publication to a size the reader accepts.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The writer can publish a cache larger than the 8 MiB reader limit, repeating allocation, serialization, and an unusable write on subsequent checks in a sufficiently large instance. Guard publication with the existing size limit.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N3",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:491",
+      "action": "Describe lookup-time overlap semantics in L1 or make the broader guarantee explicit in the implementation.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "L1 overstates the process-wide overlap guarantee. The bypass counter is sampled at cache-load entry and for published digest lookup. An ordinary operation that obtained a hit before a bypass operation starts can retain that hit while both run. The bypass operation itself still reads fresh patches.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N4",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/trailer_patch_digest_cache_test.go:59",
+      "action": "Add an entrypoint test on a fixture without a reusable published index and compare normal and --no-reuse findings and patch counts.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The cache test opts the internal helper in directly, so it can stay green if check wiring stops opting in or passing through --no-reuse. The checked-in performance report measures both digest reuse paths together.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N5",
+      "severity": "low",
+      "evidence": "file:.pose/reports/2026-12-04-delivery-contracts-timing.md:13",
+      "action": "Name both binaries and full source revisions in the historical reproduction, or update the trace to point to the pinned combined-reuse comparison.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The R2 trace points to a procedure that builds pose-before but invokes whichever pose resolves from PATH for the after run. The baseline report's named batch revision ed1fda75 is also unavailable in this checkout. The later report pins the same binary for its combined-reuse comparison.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N6",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/trailer_patch_digest_cache.go:173",
+      "action": "Add bounded local patch-cache hit and miss diagnostics under --timings.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Local cache read and publication failures are silent even with --timings. Operators can see the phase slow down but cannot distinguish invalid context, rejected input, and publication failure from those timings.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:5ab423a35b55ce3c473fdb608fc8c903000ae60f9691d871f0c211d579f87956",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-c80338b1a53ac7b6",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-06T10:36:33Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-5ab423a35b55ce3c",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "9jkO9c6wfIJPay5/poAqn76hMEcVrfffpx4lNZlDtcscVPsiBkwHnmc4EL+TxpB4mCU81/Hd1D4Omzv8+M5eAQ=="
+  },
+  "attested_at": "2026-12-06T10:36:33Z",
+  "path": ".pose/review-attestations/rva-5c5662e6ff3d123c.json"
+}

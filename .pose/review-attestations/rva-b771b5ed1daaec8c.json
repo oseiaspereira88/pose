@@ -1,0 +1,278 @@
+{
+  "run": {
+    "run_id": "rrn-2057c7cad0897cb7",
+    "proof_id": "rrp-1c74240d0253ad867c7de9b404057de9adbbfd74d412d8b4454f2689ce7f5327"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-b771b5ed1daaec8c",
+  "bundle_id": "rvb-6a1a1ddb80008beb",
+  "bundle_digest": "sha256:6a1a1ddb80008beb79303595bde944373c066a10a24f529851839f22494ad769",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-051343676e8ae9f1",
+      "rationale": "Read R1-R3, the measured profile and the actual path and catalogue implementations. The timings and ordinary publication paths were exercised independently. The combined-reuse numbers do not isolate an operation-local reduction, and the scratch filesystem and Portuguese runs were blocked by the sandbox."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "N4",
+      "rationale": "The profiler is stopped before the descriptor is closed. Publication still resolves the staged path by name after that close, and cleanup is also by pathname."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "N1",
+      "rationale": "The additive timing flag keeps stderr separate, but a valid profile destination can fail and the R1-F1 alias can replace the requested profile."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N1",
+      "rationale": "The CLI rejects empty, existing and simple duplicate paths. The staging parent can differ from the publication parent, causing an error on a valid destination."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/machine-channel-integration",
+      "rationale": "Phase hints use the existing renderer result boundary. The focused machine-channel tests passed, with profile file integration defects recorded separately."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/machine-channel-integration",
+      "rationale": "Timed checks emit bounded phase labels on stderr. The profile publication error enters checker.issue before counts and verdict formatting at check.go:302-318."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "N1",
+      "rationale": "The existing timing output and machine envelope are preserved. The documented new-file profile contract fails for some valid paths and remains vulnerable to the prior dual-output alias."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N1",
+      "rationale": "The ordinary profile and all 18 timing phases passed the focused tests. Staging can reject a valid path, and R1-F1 still permits the JSON writer to replace a completed profile."
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/machine-channel-integration",
+      "rationale": "Compared the website command row with the parser and native help, and traced the CLI to the renderer. The integration evidence covers machine output. The site has no validation producer and its remaining wording gaps are recorded separately."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-051343676e8ae9f1",
+      "rationale": "D1 and R1 are implemented by the per-phase wrapper and stderr Hint. Profiling samples the run for R2, and staged linking avoids an incomplete requested filename. R1-F2 remains open because no native operation-scoped catalogue is bound. The structural assessment covered five files and emitted no deltas."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "N5",
+      "rationale": "The benchmarking recipe omits the comparison invocations. R1-F6 also remains partial because the site omits the stderr routing and quiet incompatibility."
+    },
+    {
+      "id": "operability",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/machine-channel-integration",
+      "rationale": "Compared invalid-flag, output-collision and publication diagnostics with their callers. Flag conflicts tell the user which inputs must differ. Publication failure becomes part of the gate verdict. The site and reproduction omissions are accounted for separately."
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N5",
+      "rationale": "R1 is demonstrated by the 18-phase test and R3 by the attributed hunks, which do not cache decisions. R2 is unmet: the second phase retains avoidable per-spec catalogue rebuilding (R1-F2), and the reported comparison measures combined reuse rather than a qualifying isolated delivery-phase reduction."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-051343676e8ae9f1",
+      "rationale": "Compared the scope's declared phase-timing capability and artifacts with the five sealed entries, attributed commits, and profile report. The changes implement measurement for the stated scope. Adjacent worker-policy and closeout-reuse changes were excluded from this judgment."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "N4",
+      "rationale": "The stage starts as an exclusive mode-0600 file, but name-based publication and removal can affect a replacement in a shared output directory. R1-F1 separately leaves the two output writers without a common destination guard."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-051343676e8ae9f1",
+      "rationale": "An inline clock and existing stderr renderer are sufficient for phase timings. A nearby temporary file plus non-replacing publication adds only the machinery needed for a complete profile. The implementation needs a stable destination and staging identity. An operation-local catalogue is the smaller delivery optimization before any storage migration or cross-run cache."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-check-strict-remaining-cost-measured --strict",
+      "rationale": "Exited 0 for cs-4096179320ff."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-051343676e8ae9f1",
+      "rationale": "Observed the five sealed entries with no mapped structural deltas."
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component docs-site",
+      "rationale": "Discovered the documentation component."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Discovered the Go component."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/machine-channel-integration",
+      "rationale": "Evaluated 70 contracts. The three HTTP consumer gaps are outside these timing and profiling paths."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Exited 0 with two unrelated spec parse omissions. Inspected the attributed patch independently."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires a recorded review conclusion."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires a recorded review conclusion."
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path docs-site",
+      "rationale": "Selected security and documentation rules for the site."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected Go backend, security and documentation rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/machine-channel-integration",
+      "rationale": "Strict surface check exited 0 with one target and no findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/machine-channel-integration",
+      "rationale": "Used sealed results for the module with a validation producer."
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "The matrix sets replaceDefaultChecks and an empty checks list for docs-site, so no validation producer exists."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "Used the sealed Go CLI test lane."
+    }
+  ],
+  "evidence_refs": [
+    "N1",
+    "N4",
+    "N5",
+    "delegated-run:rrn-2057c7cad0897cb7",
+    "integration:pose-mcp/go/machine-channel-integration",
+    "structure:design-051343676e8ae9f1"
+  ],
+  "findings": [
+    {
+      "id": "N1",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/check.go:193",
+      "action": "Staging uses filepath.Dir on the raw CPU profile path, so symlink-plus-parent traversal can select a different directory than the one os.Link uses. A valid new profile path can fail before the run if the lexically cleaned parent is absent, or fail at publication across filesystems. This breaks the --cpu-profile output contract even without --json-out.",
+      "disposition": "open"
+    },
+    {
+      "id": "N2",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/check.go:193",
+      "action": "Use a short fixed staging prefix. This is a small local change.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The temporary pattern includes the whole requested basename plus a prefix, suffix and random digits. A legal 255-byte basename on a filesystem with NAME_MAX=255 always fails to stage.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N3",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/check_cpu_profile_test.go:62",
+      "action": "Set POSE_LOCALE=en in the test before checking English diagnostic text.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The strengthened alias regression expects the English diagnostic without fixing the locale. POSE_LOCALE=pt-BR makes the command emit the Portuguese diagnostic and fails the test even though alias rejection succeeds.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N4",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/check.go:223",
+      "action": "Bind publication and cleanup to the staged file and its directory, and cover concurrent replacement of the staging entry.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The runtime writes through the opened staging descriptor, then publishes by looking up the staging pathname again. If that entry is replaced while sampling, a successful Link can publish the replacement as the profile. The risk requires a concurrent writer in the output directory.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N5",
+      "severity": "low",
+      "evidence": "file:.pose/reports/2026-12-04-check-strict-phase-profile.md:9",
+      "action": "List both comparison invocations, state what each run reused, and identify the timing used for each reported value.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The reproduction recipe provides the cold command and pprof invocations. It omits the warm and --no-reuse commands behind the 15.5 versus 83.2 second comparison, including which warm state and run supplied each timing.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:6a1a1ddb80008beb79303595bde944373c066a10a24f529851839f22494ad769",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-2057c7cad0897cb7",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-06T10:37:05Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-6a1a1ddb80008beb",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "SeEigMRGS2LbLA7yqt0dbKcJognp8eNrHz/fcnBm/nfSKe2wRjHkCn5LI7YB1MyFjad9Dy0P3gpVkKqYFI5vDg=="
+  },
+  "attested_at": "2026-12-06T10:37:05Z",
+  "path": ".pose/review-attestations/rva-b771b5ed1daaec8c.json"
+}

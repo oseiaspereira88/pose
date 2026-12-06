@@ -1,0 +1,231 @@
+{
+  "safety": {
+    "schema_version": 1,
+    "profile": "legacy-trusted",
+    "platform": "linux/amd64",
+    "capabilities": {
+      "automatic-expiry": "unavailable",
+      "bounded-capture": "available",
+      "cpu-limit": "unavailable",
+      "credential-filesystem-isolation": "unavailable",
+      "environment-allowlist": "available",
+      "escaped-descendant-termination": "environment-marked",
+      "filesystem-isolation": "unavailable",
+      "memory-limit": "unavailable",
+      "network-isolation": "unavailable",
+      "origin-isolation": "unavailable",
+      "parent-termination": "available",
+      "process-group-termination": "available",
+      "shared-git-isolation": "unavailable"
+    },
+    "limitations": [
+      "trusted local executable required; worktree is not a sandbox",
+      "outside writes, transient writes, shared Git and credential files are not isolated",
+      "no memory/CPU quota; the review run shim ends every process left in the run's subtree, including one in its own session",
+      "cleanup filesystem calls remain subject to operating-system I/O latency",
+      "legacy compatibility: HOME retained; other ambient credentials excluded"
+    ],
+    "stream_bytes": 8388608,
+    "output_bytes": 65536,
+    "retained_bytes": 16777216,
+    "timeout_ms": 3600000,
+    "max_runs_per_bundle": 3,
+    "retention": "retain-evidence; ttl=0; no automatic deletion",
+    "capture_complete": true,
+    "runtime_id": "pose-review-run-2a57f0d883",
+    "operation": {
+      "schema_version": 1,
+      "operation": "review.dispatch.cleanup",
+      "scope": "spec:pose-ci-keeps-complete-go-coverage-in-bounded-shards",
+      "outcome": "completed",
+      "steps_run": [
+        {
+          "id": "cleanup",
+          "result": "done"
+        }
+      ],
+      "effects": [],
+      "resumable": false
+    }
+  },
+  "provenance": {
+    "execution_state": "started",
+    "planned_wire_digest": "sha256:31c3cfcd4e4d4130fbbaf7e406b61841f5c7d3444f1bb0fc9777db9e0e7690bc",
+    "wire_bytes": 40132,
+    "wire_complete": true,
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "audience": "proj.pose-dist",
+    "worktree_digest": "sha256:9c161dc895f6496d9f800581bef8673cc9123cda65951fa2d23b0cbdbc2bac41",
+    "trust": "executor-attested",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5"
+    },
+    "reviewer": {
+      "principal": "agent:openai/gpt-6-luna",
+      "vendor": "openai",
+      "model": "gpt-6.2-sol"
+    },
+    "config_digest": "sha256:1048f1cff8c6f1a46316348a16f445740ebbde5ae2ca061aa799f6f5b9f8c670",
+    "command_template_digest": "sha256:109ebe7855c7254b644ddaac441aee9ef12c3a5b25bf17e65ec6a230379fe98c",
+    "argv_digest": "sha256:b677d28aeecf42fcae13759692175d19000d4977fad0f8634e8996a582ab2312",
+    "executable_digest": "sha256:2df5872e22d0da48d1a4bcc4791ce30ae7e00f9b9214b2dd261ba6d9baae590b",
+    "template_version": "review-brief/17",
+    "wire_digest": "sha256:31c3cfcd4e4d4130fbbaf7e406b61841f5c7d3444f1bb0fc9777db9e0e7690bc",
+    "notes_digest": "sha256:7389ba0aa6964025ebc8fad0f373cb5b98ed120dfabeb651eee488a88f086881",
+    "raw_transcript_digest": "sha256:d49997d37327b5f00647982294fc87f52e5547d0b6c628f31182f4e5b115d16a",
+    "raw_output_digest": "sha256:a4500c95581f48bad6a063da9072c74223dfa0a7d26fc068ae738266a90c2f9a",
+    "output_source": "file",
+    "output_complete": true
+  },
+  "session_digest": "sha256:2504d9814948cf1b62ad9003815a43c23ce1ce5443e448392c62f68bfda6e4c6",
+  "tree_digest": "sha256:1d74caeb4db071659ae8b26b4480bed92d6f7971a85c657cb8fdf677a7622908",
+  "brief_notes": "Implementer notes (Claude Opus 5.5, anthropic). This scope was implemented in the deferred-gates mode the maintainer adopted on 2026-12-02: tests of the touched packages, gofmt and vet ran during implementation; the whole engine suite, the index and `pose check --strict` ran before every push; the full validation matrix ran once for the whole batch, sealed in this bundle's evidence. Hosted CI was not observed.\n\nHow to review:\n- Answer `validate` from the sealed validation results named in the bundle; do not rerun the matrix.\n- Sweep the whole subject and report every finding you can establish in this round, not only the first.\n- Classify each finding as `blocker` or `follow-up`, under the maintainer's rule of 2026-12-05: a finding blocks only when it is high severity, or when it is medium and breaks a requirement the spec states (name the R-id it breaks) or a public contract (name it). Every other finding, however real, is a `follow-up` with an owner and a review date: hardening of an edge case the requirements do not name, a narrower variant of an earlier round's finding, documentation, and test coverage beyond what a requirement asks. Blockers decide the round. A follow-up is not deferred by default: the implementer judges each on its merit and fixes now the ones clearly worth it (maintainer, 2026-12-06), so say in its summary when a fix is small and safe; the rest are recorded for a later spec.\n- Cite evidence by the sealed ids the bundle lists (`unit:`, `integration:`, `structure:design-\u003cid\u003e`), a command you ran in the checkout, or file and line. A requirement id (`R3`) or a structural fact id (`SD-…`) is not evidence.\n- The implementation's own claims in the spec (execution log, final report) are statements to verify, not evidence.\n- Never write into the sealed checkout: a changed file there fails the run. A script or test that writes (the spec-archive-study `build-inventory.py`, generators, `go generate`) runs in a copy under a temporary directory, or not at all.\n",
+  "ledger_version": 1,
+  "attempt_id": "rat-691ecdfa8324da9e0af0af689907615dbefc32543f4783a24c2649502ff54153",
+  "reason": "batch review at the batch head",
+  "schema_version": 1,
+  "run_id": "rrn-3fdd91f80a13fbd2",
+  "scope": "spec:pose-ci-keeps-complete-go-coverage-in-bounded-shards",
+  "bundle_id": "rvb-bea3560e50e2e8da",
+  "bundle_digest": "sha256:bea3560e50e2e8daa65176ea9abd79eccfff707e26ffeb693b433844e6f3e546",
+  "sealed_commit": "c853899d1a161bdc60ee9b2ad2306da6a438c08b",
+  "checkout_basis": "batch-head",
+  "batch_commits": [
+    {
+      "commit": "c853899d1a161bdc60ee9b2ad2306da6a438c08b",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal the batch review bundles"
+    }
+  ],
+  "kind": "review",
+  "brief_digest": "sha256:0d0d55440b76858af0d3ab5f47c6a62ac3380d738146abde98aed272b65fddfe",
+  "adapter": "sol-medium",
+  "vendor": "openai",
+  "model": "gpt-6.2-sol",
+  "started_at": "2026-12-06T10:10:32.486681162Z",
+  "ended_at": "2026-12-06T10:16:13.412220343Z",
+  "exit_code": 0,
+  "status": "completed",
+  "transcript_digest": "sha256:1ea0eaa1fb86434cb388c9faeb0bafdc0f288ceaa3aff06aa5171b241e568523",
+  "transcript_path": ".pose/review-runs/rrn-3fdd91f80a13fbd2.transcript",
+  "output": "decision: approved\n\nGo selected **925 + 925 = 1,850** unique tests, fuzz targets, and examples across the two halves. The focused Go tests passed. A read-only synthetic probe confirmed that the runner rejects a duplicate selection and runs the second half even if the first fails. All six prior findings were addressed in their original cases. Four low-severity follow-ups remain.\n\n### Findings\n\n- **N1 · Low · Follow-up** — A comment containing the runner path can satisfy both CI and local parity checks after both calls are disabled. Check for an executable invocation and add a comment-only negative control. [engine_suite_cover_test.go:124](/var/tmp/pose-work-go/pose-review-run-2a57f0d883/worktree/pose-mcp/internal/version/engine_suite_cover_test.go:124)\n- **N2 · Low · Follow-up** — The matrix guard counts a shard even when a false `when.fileExists` predicate causes validation to skip it. Count the required engine rows that will actually run. The current nine rows form an exact cover. [engine_suite_cover_test.go:38](/var/tmp/pose-work-go/pose-review-run-2a57f0d883/worktree/pose-mcp/internal/version/engine_suite_cover_test.go:38)\n- **N3 · Low · Follow-up** — The local verifier’s macOS prerequisites omit Bash 4 or newer and `sha256sum`, both needed by its mandatory hygiene step. [verify.sh:19](/var/tmp/pose-work-go/pose-review-run-2a57f0d883/worktree/scripts/verify.sh:19), [temp-cleanup.sh:37](/var/tmp/pose-work-go/pose-review-run-2a57f0d883/worktree/tests/hygiene/temp-cleanup.sh:37), [GNU Bash release notes](https://github.com/gitGNU/gnu_bash/blob/master/NEWS)\n- **N4 · Low · Follow-up** — The spec still lists verified fixes as open and duplicates the parity and exact-cover entries. [Spec follow-ups](/var/tmp/pose-work-go/pose-review-run-2a57f0d883/worktree/.pose/specs/2026-11-19-pose-ci-keeps-complete-go-coverage-in-bounded-shards.md:83)\n\n### Criteria\n\n| Criterion | Result | Evidence |\n|---|---|---|\n| Assumption integrity | Passed | Real Go selection matched the complete inventory on Linux. Hosted CI timing and macOS execution remain unverified. |\n| Backend concurrency | Passed | The default runner is serial. Sealed `validate-concurrent-steps-integration` covers matrix scheduling. |\n| Backend contracts | Passed | Sealed `cli-mcp-operation-results-integration` and inspection of the test-only changes. |\n| Backend input errors | Passed | Synthetic runner probes rejected empty modes, empty selections, and a duplicate selection. |\n| Backend integration impact | Passed | The focused tests passed and all three entrypoints invoke the same runner. |\n| Backend observability | Passed | A synthetic lane failure preserved its output, ran the next lane, and returned status 1. |\n| Compatibility | Passed | The subject changes test scheduling. Shipped CLI, file, and MCP contracts are preserved. |\n| Correctness | Passed | The two actual Go selections exactly matched all 1,850 unique names. |\n| Cross-component integration | Passed | Verified the verifier’s SHA-256 pin and the sealed temporary-file hygiene result. |\n| Design causality | Passed | Two bounded halves address the timeout. **SD-a0f9580f maps to R3** because the matrix now invokes the same runner used by CI and the verifier. |\n| Documentation | Failed | N3 and N4 describe missing prerequisites and stale follow-ups. |\n| Operability | Passed | The runner rejects empty selections with an explicit message and preserves native Go output. |\n| Requirements | Passed | Real inventories, sealed test results, and the three entrypoints cover R1–R3. |\n| Scope | Passed | The six artifacts match the spec. Commit `963f552ec` attributes the Windows vet row to a separate spec. |\n| Security | Passed | Reviewed quoting, mode bounds, Go flag isolation, and workflow permissions. |\n| Solution proportionality | Passed | Verified shards preserve the ten-minute Go deadline and use Go’s own inventory. Revisit the split if either half exceeds that bound. |\n\nThe review applied the POSE review workflow and the backend Go, security, and documentation rules. The tech-debt scan was incomplete because two unrelated specs could not be parsed. The full verifier and validation matrix were covered by code inspection and sealed results where available. The checkout remained clean.\n\n```pose-draft\n{\n  \"schema\": \"pose.review.draft/v1\",\n  \"decision\": \"approved\",\n  \"findings\": [\n    {\"id\":\"N1\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/version/engine_suite_cover_test.go\",\"line\":124,\"summary\":\"A comment containing the runner path satisfies the CI and local parity guard even when both calls are disabled. A read-only mutation left both the presence and gate-discovery predicates green. Checking executable invocation and adding a comment-only negative control is small and safe.\",\"action\":\"accepted-risk\",\"owner\":\"@pose-maintainers\",\"review_by\":\"2027-01-31\"},\n    {\"id\":\"N2\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/version/engine_suite_cover_test.go\",\"line\":38,\"summary\":\"The matrix coverage guard counts all matching args regardless of whether the row is selected and required. Adding a false when.fileExists predicate to one shard leaves the counted modes unchanged and allows validation to skip that slice. Add a negative control for an inactive row and count only unconditional required rows of the engine module.\",\"action\":\"accepted-risk\",\"owner\":\"@pose-maintainers\",\"review_by\":\"2027-01-31\"},\n    {\"id\":\"N3\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"scripts/verify.sh\",\"line\":19,\"summary\":\"The stated macOS prerequisites omit Bash 4 or newer and sha256sum. The always-run hygiene step at line 64 invokes tests/hygiene/temp-cleanup.sh, which uses mapfile at line 37 and sha256sum at line 53. Documenting both prerequisites is small and safe.\",\"action\":\"accepted-risk\",\"owner\":\"@pose-maintainers\",\"review_by\":\"2027-01-31\"},\n    {\"id\":\"N4\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\".pose/specs/2026-11-19-pose-ci-keeps-complete-go-coverage-in-bounded-shards.md\",\"line\":83,\"summary\":\"The follow-up list still marks verified fixes open and duplicates the parity and exact-cover items at lines 88 and 89. Reconcile the stale rows with the execution log and keep any residual items distinct. This is a small documentation correction.\",\"action\":\"accepted-risk\",\"owner\":\"@pose-maintainers\",\"review_by\":\"2027-01-31\"}\n  ],\n  \"prior_findings\": [\n    {\"id\":\"R1-shard-saved-goflags-skip\",\"status\":\"fixed\",\"evidence\":\"scripts/test-engine-go.sh:27–31 clears GOFLAGS and disables GOENV. The synthetic Go probe verified both at the subprocess boundary.\"},\n    {\"id\":\"R1-shard-json-inventory\",\"status\":\"fixed\",\"evidence\":\"scripts/test-engine-go.sh:31 disables the saved Go environment before the line-based listing at line 124. The synthetic Go probe supplied both -json and a saved-environment path and the inventory passed.\"},\n    {\"id\":\"R1-shard-log-misclassified\",\"status\":\"fixed\",\"evidence\":\"scripts/test-engine-go.sh:40 anchors the package result. A read-only synthetic Go probe accepted prose containing the phrase and returned 1 for the empty-selection result line.\"},\n    {\"id\":\"R1-shard-parity-removal\",\"status\":\"fixed\",\"evidence\":\"TestBothEntrypointsRunTheEngineSuite passed including removal from either file at pose-mcp/internal/version/engine_suite_cover_test.go:113–118. Comment-only presence is a narrower case in N1.\"},\n    {\"id\":\"R1-shard-matrix-exact-cover\",\"status\":\"fixed\",\"evidence\":\"TestValidationMatrixSlicesCoverEachPackageExactlyOnce passed its missing and duplicate controls at pose-mcp/internal/version/engine_suite_cover_test.go:24–30. Inactive rows are a narrower case in N2.\"},\n    {\"id\":\"R1-shard-verifier-platform-doc\",\"status\":\"fixed\",\"evidence\":\"scripts/verify.sh:19 names both supported platforms. N3 identifies separate missing prerequisites.\"}\n  ],\n  \"sweep\": \"Swept the entire runner and all modes, CI, local verifier, matrix selection and provenance, parity and exact-cover tests, hygiene pin, requirements and prior follow-ups. Compared real Go inventories and exercised flag, log, empty-selection and usage behavior with a read-only probe. The synthetic probe confirmed rejection of a duplicate selection and verified that a failing first half does not stop the second half.\",\n  \"criteria\": [\n    {\"id\":\"assumption-integrity\",\"disposition\":\"passed\",\"evidence\":\"structure:design-a2461aba003915ea\",\"rationale\":\"Verified Go inventory and both real selections on Linux and inspected current required matrix rows. The hosted CI deadline and macOS execution were unobserved. The checker and documentation gaps are listed as low risks.\"},\n    {\"id\":\"backend-concurrency\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/validate-concurrent-steps-integration\",\"rationale\":\"CI and the verifier run the three lanes serially. The separate matrix rows use the sealed concurrent validation scheduler.\"},\n    {\"id\":\"backend-contracts\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/cli-mcp-operation-results-integration\",\"rationale\":\"The changes affect test execution only. Existing CLI and MCP result contracts are covered by sealed tests.\"},\n    {\"id\":\"backend-input-errors\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/validate-refuses-empty-go-checks-integration\",\"rationale\":\"The live runner rejected an empty mode and a synthetic Go empty-selection result. The sealed check also covers empty Go validation evidence.\"},\n    {\"id\":\"backend-integration-impact\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/ci-release-obligations-integration\",\"rationale\":\"Traced the CI and local entrypoints and the nine matrix rows to the same runner. The current matrix coverage and entrypoint tests passed.\"},\n    {\"id\":\"backend-observability\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/red-signal-contract\",\"rationale\":\"The runner preserves Go diagnostics and exits unsuccessfully on selection errors and aggregate lane failures. The synthetic probe distinguished log text from an empty result.\"},\n    {\"id\":\"compatibility\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/cli-mcp-operation-results-integration\",\"rationale\":\"Examined the six subject files. Test scheduling changes are isolated from the shipped CLI, MCP and file contracts.\"},\n    {\"id\":\"correctness\",\"disposition\":\"passed\",\"evidence\":\"unit:pose-mcp/go/test\",\"rationale\":\"Actual Go selection returned two disjoint 925-name halves matching all 1,850 unique names. Focused tests passed and the sealed unit rows cover the remaining packages and complete matrix slices.\"},\n    {\"id\":\"cross-component-integration\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/test-scripts-remove-their-temp-files-integration\",\"rationale\":\"CI, verifier and matrix share the runner. Checked the verifier's temp-cleanup hash against its pin and inspected the sealed hygiene result.\"},\n    {\"id\":\"design-causality\",\"disposition\":\"passed\",\"evidence\":\"structure:design-a2461aba003915ea\",\"rationale\":\"R1 and R2 split the package that hit the test binary deadline and use Go to verify the inventory. R3 routes the matrix through the same runner; the matrix uses finer slices under its existing per-check budget.\",\"mappings\":[{\"delta\":\"SD-a0f9580f\",\"basis\":\"R3\",\"disposition\":\"mapped\",\"rationale\":\"The changed matrix metadata invokes the same runner used by CI and the local verifier.\"}]},\n    {\"id\":\"documentation\",\"disposition\":\"finding\",\"evidence\":\"N3\",\"rationale\":\"Compared verifier prerequisites with its mandatory hygiene step. The spec's stale follow-up entries are also recorded in N4.\"},\n    {\"id\":\"operability\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/red-signal-contract\",\"rationale\":\"Reviewed usage, the explicit empty-selection diagnostic and exit statuses. The native Go output and aggregate failure signal remain visible.\"},\n    {\"id\":\"requirements\",\"disposition\":\"passed\",\"evidence\":\"unit:pose-mcp/go/test\",\"rationale\":\"Verified R1 and R2 with the real Go selections and sealed unit runs, and R3 with the three call sites and focused parity tests. Current matrix rows are required and unconditional.\"},\n    {\"id\":\"scope\",\"disposition\":\"passed\",\"evidence\":\"structure:design-a2461aba003915ea\",\"rationale\":\"Reviewed the six declared artifacts against R1 through R3. Git attributes the separate Windows vet row in the same matrix file to 963f552ec under another spec.\"},\n    {\"id\":\"security\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/validation-check-materiality-integration\",\"rationale\":\"Reviewed quoting, repository-relative execution, numeric mode bounds, and saved Go flag isolation. No workflow authority or permission changed. N1 and N2 record the gaps in the coverage guards.\"},\n    {\"id\":\"solution-proportionality\",\"disposition\":\"passed\",\"evidence\":\"structure:design-a2461aba003915ea\",\"rationale\":\"Compared two verified shards with increasing the old suite deadline or serializing all packages. The runner retains the required ten-minute Go test deadlines and avoids a second test inventory. This choice needs reevaluation if either half stops fitting its deadline.\"}\n  ],\n  \"tools\": [\n    {\"id\":\"artifact-check\",\"disposition\":\"passed\",\"evidence\":\"command:\\\"$POSE_REVIEW_CLI\\\" artifact-check --spec pose-ci-keeps-complete-go-coverage-in-bounded-shards --strict\",\"rationale\":\"Exited 0 for the sealed change set.\"},\n    {\"id\":\"assess-design\",\"disposition\":\"passed\",\"evidence\":\"structure:design-a2461aba003915ea\",\"rationale\":\"Read-only assessment reproduced the matrix structural delta.\"},\n    {\"id\":\"assess-discover\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"command:\\\"$POSE_REVIEW_CLI\\\" assess discover --no-persist --component pose-mcp\",\"rationale\":\"Read-only component discovery completed.\"},\n    {\"id\":\"assess-discover\",\"component\":\"scripts\",\"disposition\":\"passed\",\"evidence\":\"command:\\\"$POSE_REVIEW_CLI\\\" assess discover --no-persist --component scripts\",\"rationale\":\"Read-only component discovery completed.\"},\n    {\"id\":\"assess-discover\",\"component\":\"tests\",\"disposition\":\"passed\",\"evidence\":\"command:\\\"$POSE_REVIEW_CLI\\\" assess discover --no-persist --component tests\",\"rationale\":\"Read-only component discovery completed.\"},\n    {\"id\":\"assess-integrate\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/ci-release-obligations-integration\",\"rationale\":\"The command completed. Its three HTTP observations concern unrelated existing endpoints.\"},\n    {\"id\":\"assess-tech-debt\",\"disposition\":\"failed\",\"evidence\":\"command:\\\"$POSE_REVIEW_CLI\\\" assess tech-debt --no-persist\",\"rationale\":\"The command reported an incomplete scan because two unrelated specs could not be parsed.\"},\n    {\"id\":\"closeout-check\",\"disposition\":\"deferred\",\"rationale\":\"Requires the recorded review completion.\"},\n    {\"id\":\"review-check\",\"disposition\":\"deferred\",\"rationale\":\"Requires the recorded review completion.\"},\n    {\"id\":\"suggest-review\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"command:\\\"$POSE_REVIEW_CLI\\\" suggest review --path pose-mcp\",\"rationale\":\"Resolved the applicable review rules.\"},\n    {\"id\":\"suggest-review\",\"component\":\"scripts\",\"disposition\":\"passed\",\"evidence\":\"command:\\\"$POSE_REVIEW_CLI\\\" suggest review --path scripts\",\"rationale\":\"Resolved the applicable review rules.\"},\n    {\"id\":\"suggest-review\",\"component\":\"tests\",\"disposition\":\"passed\",\"evidence\":\"command:\\\"$POSE_REVIEW_CLI\\\" suggest review --path tests\",\"rationale\":\"Resolved the applicable review rules.\"},\n    {\"id\":\"validate\",\"disposition\":\"passed\",\"evidence\":\"build:pose-mcp/go/build\",\"rationale\":\"Answered from the sealed batch validation.\"},\n    {\"id\":\"validate\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"unit:pose-mcp/go/test\",\"rationale\":\"Answered from the sealed pose-mcp validation.\"},\n    {\"id\":\"validate\",\"component\":\"scripts\",\"disposition\":\"not-used\",\"rationale\":\"The review plan records no matrix producer for scripts.\"},\n    {\"id\":\"validate\",\"component\":\"tests\",\"disposition\":\"not-used\",\"rationale\":\"The review plan records no matrix producer for tests.\"}\n  ]\n}\n```",
+  "policy_digest": "sha256:dc250fcbb5987332583636d3f01b3a890a4141351590e3248f913739039eaf67",
+  "purpose": "review",
+  "env_removed": [
+    "CLAUDECODE",
+    "CLAUDE_CODE_BRIDGE_SESSION_ID",
+    "CLAUDE_CODE_CHILD_SESSION",
+    "CLAUDE_CODE_ENTRYPOINT",
+    "CLAUDE_CODE_EXECPATH",
+    "CLAUDE_CODE_MESSAGING_SOCKET",
+    "CLAUDE_CODE_MESSAGING_TOKEN",
+    "CLAUDE_CODE_SESSION_ATTENDED",
+    "CLAUDE_CODE_SESSION_ID",
+    "CLAUDE_EFFORT",
+    "CLAUDE_PID"
+  ],
+  "events": "codex-jsonl",
+  "events_digest": "sha256:f55b9a149167ddb74b6567130f19141b3fef5d9032629df6a0786ba6e30587b6",
+  "routing": {
+    "requested": "sol-medium",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5",
+      "execution_digest": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+      "source": "declared"
+    },
+    "implementation_from": "bundle",
+    "step": "explicit"
+  },
+  "independence_achieved": "different-vendor",
+  "round": 2,
+  "brief_round": {
+    "number": 2,
+    "prior_run_id": "rrn-45efca99dd47d6b0",
+    "prior_bundle_id": "rvb-b0b3109736de0f4b",
+    "prior_head": "d3cea3aacd0fdc0fae68990f1ce9fbda31511e6a",
+    "prior_draft_digest": "sha256:e075cecb5b09d9bcd96c4a74415df12f946639cec9b13cf106ebb46d46c6898a",
+    "open": [
+      {
+        "id": "R1-shard-saved-goflags-skip",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "scripts/test-engine-go.sh",
+        "line": 27,
+        "summary": "Unsetting GOFLAGS causes Go to fall back to GOENV. A saved -skip flag leaves the test visible to go test -list and omits it during execution, so the inventory and the run can both pass while R1 coverage is incomplete.",
+        "source": "rrn-45efca99dd47d6b0",
+        "origin": "shard-saved-goflags-skip"
+      },
+      {
+        "id": "R1-shard-json-inventory",
+        "round": 1,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "scripts/test-engine-go.sh",
+        "line": 118,
+        "summary": "A saved GOFLAGS=-json emits test names inside JSON records, which the anchored text filter discards, causing inventory to fail on a valid checkout.",
+        "source": "rrn-45efca99dd47d6b0",
+        "origin": "shard-json-inventory"
+      },
+      {
+        "id": "R1-shard-log-misclassified",
+        "round": 1,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "scripts/test-engine-go.sh",
+        "line": 34,
+        "summary": "A successful test log containing the text 'no tests to run' is mistaken for an empty selection.",
+        "source": "rrn-45efca99dd47d6b0",
+        "origin": "shard-log-misclassified"
+      },
+      {
+        "id": "R1-shard-parity-removal",
+        "round": 1,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/version/release_harness_discovery_test.go",
+        "line": 98,
+        "summary": "Removing the runner from both CI and the local verifier still satisfies the parity test's command-family checks.",
+        "source": "rrn-45efca99dd47d6b0",
+        "origin": "shard-parity-removal"
+      },
+      {
+        "id": "R1-shard-matrix-exact-cover",
+        "round": 1,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": ".pose/indexes/validation-matrix.json",
+        "line": 360,
+        "summary": "The current shard rows form an exact cover, but replacing a shard index with a duplicate can leave all per-shard checks green and omit one slice.",
+        "source": "rrn-45efca99dd47d6b0",
+        "origin": "shard-matrix-exact-cover"
+      },
+      {
+        "id": "R1-shard-verifier-platform-doc",
+        "round": 1,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "scripts/verify.sh",
+        "line": 19,
+        "summary": "The documented prerequisites omit the Linux or macOS restriction of the required engine-runner step.",
+        "source": "rrn-45efca99dd47d6b0",
+        "origin": "shard-verifier-platform-doc"
+      }
+    ]
+  },
+  "thread": {
+    "round": 2,
+    "mode": "continued",
+    "from": "rrn-bdd9b196271ae3c6",
+    "reason": "review group review-20261206-7f011a99e17206a2"
+  },
+  "group": "review-20261206-7f011a99e17206a2"
+}

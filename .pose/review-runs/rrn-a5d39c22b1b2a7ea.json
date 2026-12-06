@@ -1,0 +1,293 @@
+{
+  "safety": {
+    "schema_version": 1,
+    "profile": "legacy-trusted",
+    "platform": "linux/amd64",
+    "capabilities": {
+      "automatic-expiry": "unavailable",
+      "bounded-capture": "available",
+      "cpu-limit": "unavailable",
+      "credential-filesystem-isolation": "unavailable",
+      "environment-allowlist": "available",
+      "escaped-descendant-termination": "environment-marked",
+      "filesystem-isolation": "unavailable",
+      "memory-limit": "unavailable",
+      "network-isolation": "unavailable",
+      "origin-isolation": "unavailable",
+      "parent-termination": "available",
+      "process-group-termination": "available",
+      "shared-git-isolation": "unavailable"
+    },
+    "limitations": [
+      "trusted local executable required; worktree is not a sandbox",
+      "outside writes, transient writes, shared Git and credential files are not isolated",
+      "no memory/CPU quota; the review run shim ends every process left in the run's subtree, including one in its own session",
+      "cleanup filesystem calls remain subject to operating-system I/O latency",
+      "legacy compatibility: HOME retained; other ambient credentials excluded"
+    ],
+    "stream_bytes": 8388608,
+    "output_bytes": 65536,
+    "retained_bytes": 16777216,
+    "timeout_ms": 3600000,
+    "max_runs_per_bundle": 3,
+    "retention": "retain-evidence; ttl=0; no automatic deletion",
+    "capture_complete": true,
+    "runtime_id": "pose-review-run-b1aa21eff0",
+    "operation": {
+      "schema_version": 1,
+      "operation": "review.dispatch.cleanup",
+      "scope": "spec:pose-machine-use-settings",
+      "outcome": "completed",
+      "steps_run": [
+        {
+          "id": "cleanup",
+          "result": "done"
+        }
+      ],
+      "effects": [],
+      "resumable": false
+    }
+  },
+  "provenance": {
+    "execution_state": "started",
+    "planned_wire_digest": "sha256:eceffd4ab8ed0a7ffa2baafcd3a28a4fce2bb122018fcd1d52c888a593544d59",
+    "wire_bytes": 41523,
+    "wire_complete": true,
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "audience": "proj.pose-dist",
+    "worktree_digest": "sha256:9c161dc895f6496d9f800581bef8673cc9123cda65951fa2d23b0cbdbc2bac41",
+    "trust": "executor-attested",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5"
+    },
+    "reviewer": {
+      "principal": "agent:openai/gpt-6-luna",
+      "vendor": "openai",
+      "model": "gpt-6.2-sol"
+    },
+    "config_digest": "sha256:1048f1cff8c6f1a46316348a16f445740ebbde5ae2ca061aa799f6f5b9f8c670",
+    "command_template_digest": "sha256:a8b3a8b1d0a865c41c8b8f4b9df547d110380f68ed2805340cad99431fd4a541",
+    "argv_digest": "sha256:61d0f2dd8330de1afc03ac6862fa2f390dc864e06622621c501be48deef06365",
+    "executable_digest": "sha256:2df5872e22d0da48d1a4bcc4791ce30ae7e00f9b9214b2dd261ba6d9baae590b",
+    "template_version": "review-brief/17",
+    "wire_digest": "sha256:eceffd4ab8ed0a7ffa2baafcd3a28a4fce2bb122018fcd1d52c888a593544d59",
+    "notes_digest": "sha256:7389ba0aa6964025ebc8fad0f373cb5b98ed120dfabeb651eee488a88f086881",
+    "raw_transcript_digest": "sha256:abb432c6bbfc0129f00434e0fd0580c121316c4fb07d99b45ae71903c2f8090d",
+    "raw_output_digest": "sha256:6801327c171bbf7f4df7dcf68ea5e603d7e26ee96a08741755748172c845674e",
+    "output_source": "file",
+    "output_complete": true
+  },
+  "session_digest": "sha256:40d9ca3a7dd5820af5a230a8b43adbcf27b14a3e9d69e1198edaa725028e24a6",
+  "tree_digest": "sha256:1d74caeb4db071659ae8b26b4480bed92d6f7971a85c657cb8fdf677a7622908",
+  "brief_notes": "Implementer notes (Claude Opus 5.5, anthropic). This scope was implemented in the deferred-gates mode the maintainer adopted on 2026-12-02: tests of the touched packages, gofmt and vet ran during implementation; the whole engine suite, the index and `pose check --strict` ran before every push; the full validation matrix ran once for the whole batch, sealed in this bundle's evidence. Hosted CI was not observed.\n\nHow to review:\n- Answer `validate` from the sealed validation results named in the bundle; do not rerun the matrix.\n- Sweep the whole subject and report every finding you can establish in this round, not only the first.\n- Classify each finding as `blocker` or `follow-up`, under the maintainer's rule of 2026-12-05: a finding blocks only when it is high severity, or when it is medium and breaks a requirement the spec states (name the R-id it breaks) or a public contract (name it). Every other finding, however real, is a `follow-up` with an owner and a review date: hardening of an edge case the requirements do not name, a narrower variant of an earlier round's finding, documentation, and test coverage beyond what a requirement asks. Blockers decide the round. A follow-up is not deferred by default: the implementer judges each on its merit and fixes now the ones clearly worth it (maintainer, 2026-12-06), so say in its summary when a fix is small and safe; the rest are recorded for a later spec.\n- Cite evidence by the sealed ids the bundle lists (`unit:`, `integration:`, `structure:design-\u003cid\u003e`), a command you ran in the checkout, or file and line. A requirement id (`R3`) or a structural fact id (`SD-…`) is not evidence.\n- The implementation's own claims in the spec (execution log, final report) are statements to verify, not evidence.\n- Never write into the sealed checkout: a changed file there fails the run. A script or test that writes (the spec-archive-study `build-inventory.py`, generators, `go generate`) runs in a copy under a temporary directory, or not at all.\n",
+  "ledger_version": 1,
+  "attempt_id": "rat-b1aa21eff02d56c218763f44dc2f290b7698e9df2bd329541d0aef315b07647b",
+  "reason": "batch review at the batch head",
+  "schema_version": 1,
+  "run_id": "rrn-a5d39c22b1b2a7ea",
+  "scope": "spec:pose-machine-use-settings",
+  "bundle_id": "rvb-fc4c75d69b0a90e5",
+  "bundle_digest": "sha256:fc4c75d69b0a90e5ff047613913430f0942e52eb10aae3c88388932599fc0c6c",
+  "sealed_commit": "c853899d1a161bdc60ee9b2ad2306da6a438c08b",
+  "checkout_basis": "batch-head",
+  "batch_commits": [
+    {
+      "commit": "ead16c110956dc3eede8acb0c77a7ffb328e5ef8",
+      "specs": [
+        "pose-review-groups-share-a-session"
+      ],
+      "subject": "fix(pose): an interrupted group exits as interrupted, and its hint names the batch head"
+    },
+    {
+      "commit": "05bf04959aef05b5453092ff840bed9c8791749b",
+      "specs": [
+        "pose-follow-ups-judged-on-merit"
+      ],
+      "subject": "docs(pose): record the merit review of round 6 follow-ups"
+    },
+    {
+      "commit": "a75f6bcf076f6dae60d3176fa089bd35765d5b00",
+      "specs": [
+        "pose-follow-ups-judged-on-merit"
+      ],
+      "subject": "docs(pose): correct the round 6 merit review counts"
+    },
+    {
+      "commit": "74e1f96775d5903b5ef289ad111a816292e7ed38",
+      "specs": [
+        "pose-follow-ups-judged-on-merit"
+      ],
+      "subject": "chore(pose): index pose-follow-ups-judged-on-merit"
+    },
+    {
+      "commit": "741139ee53627b091bfe1e97e356edae8ef8e18d",
+      "specs": [
+        "pose-index-batches-trailer-commit-reads"
+      ],
+      "subject": "docs(pose): batched and per-commit index reads publish identical bytes"
+    },
+    {
+      "commit": "f6603368e31bc2d26a0136fc35ef0ce8eb3169be",
+      "specs": [
+        "pose-follow-ups-judged-on-merit"
+      ],
+      "subject": "docs(pose): count the parity evidence in the merit review"
+    },
+    {
+      "commit": "58f2812bb3e26e5abb4e14a635fe54d74b8206d5",
+      "specs": [
+        "pose-follow-ups-judged-on-merit"
+      ],
+      "subject": "chore(pose): index pose-follow-ups-judged-on-merit"
+    },
+    {
+      "commit": "21159da68b6c0cc71edfc64daf12fab054d4c5a8",
+      "specs": [
+        "pose-closeout-verdict-reused-by-input-digest"
+      ],
+      "subject": "fix(pose): a reused verdict expires at the claims it judged against the clock, not at midnight"
+    },
+    {
+      "commit": "366fbfc78dbdcda8648504bfc3ad07a49bfc74ab",
+      "specs": [
+        "pose-closeout-verdict-reused-by-input-digest"
+      ],
+      "subject": "chore(pose): index pose-closeout-verdict-reused-by-input-digest"
+    },
+    {
+      "commit": "ec693e3c0d66d08893aa9c3a642d3d9000ada0ca",
+      "specs": [
+        "pose-ci-keeps-complete-go-coverage-in-bounded-shards"
+      ],
+      "subject": "chore(pose): repin the verifier after its comment change"
+    },
+    {
+      "commit": "5c0100c681b3c165fe134c3816681eaca7caf949",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch validation at the batch head"
+    },
+    {
+      "commit": "123b2af517558a7f7b097daacebfef9f088a6887",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): regenerate indexes after the batch validation"
+    },
+    {
+      "commit": "c853899d1a161bdc60ee9b2ad2306da6a438c08b",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal the batch review bundles"
+    }
+  ],
+  "kind": "review",
+  "brief_digest": "sha256:e9b7c633bcffb0588a94d19d1616269ec0af1c7d22dc5b1c3a0b47af8acf4c5c",
+  "adapter": "sol-medium",
+  "vendor": "openai",
+  "model": "gpt-6.2-sol",
+  "started_at": "2026-12-06T10:06:30.643584228Z",
+  "ended_at": "2026-12-06T10:12:20.587636055Z",
+  "exit_code": 0,
+  "status": "completed",
+  "transcript_digest": "sha256:cd9f545566111ed14d6712e5f44ce697935ee1649dc17819d6a9b9b64de601d3",
+  "transcript_path": ".pose/review-runs/rrn-a5d39c22b1b2a7ea.transcript",
+  "output": "decision: changes-requested\n\nTwo blockers remain. Plain `pose check` omits the worker choice required by R4, and `machine.jobs=all` can exceed the effective memory budget required by R1 when a Linux cgroup namespace hides a constrained ancestor.\n\n### Prior findings\n\n| Finding | Status | Evidence |\n|---|---|---|\n| `R1-all-misses-hidden-cgroup-ancestors` | Partial | The probe now marks a visibly non-root mount unresolved, and the test covers that case. A namespaced mount can still appear as `/`. [Sampler](/var/tmp/pose-work-go/pose-review-run-b1aa21eff0/worktree/pose-mcp/internal/cli/validate.go:574), [test](/var/tmp/pose-work-go/pose-review-run-b1aa21eff0/worktree/pose-mcp/internal/cli/validate_concurrent_test.go:197) |\n| `R1-check-omits-worker-choice-by-default` | Partial | The pools use one preselected count and JSON reports it. Plain text still needs `--timings`. [Check](/var/tmp/pose-work-go/pose-review-run-b1aa21eff0/worktree/pose-mcp/internal/cli/check.go:266), [pool](/var/tmp/pose-work-go/pose-review-run-b1aa21eff0/worktree/pose-mcp/internal/cli/check_parallel.go:39) |\n| `R1-memory-limit-read-twice` | Fixed | One read now supplies the value used for headroom. [Sampler](/var/tmp/pose-work-go/pose-review-run-b1aa21eff0/worktree/pose-mcp/internal/cli/validate.go:545) |\n| `R1-machine-jobs-cli-reference` | Fixed | The reference now covers both per-check memory policies and the `--verbose` override. N3 identifies a separate missing fallback detail. [CLI reference](/var/tmp/pose-work-go/pose-review-run-b1aa21eff0/worktree/docs-site/docs/cli.md:65) |\n\n### Findings\n\n- **N1 · Medium · Blocker · R4.** Plain `pose check` has no JSON recorder, so the new fields produce no output. The human-readable line remains gated on `--timings`. Emit the worker choice in ordinary text mode while preserving quiet mode and JSON output. [Check](/var/tmp/pose-work-go/pose-review-run-b1aa21eff0/worktree/pose-mcp/internal/cli/check.go:272), [renderer](/var/tmp/pose-work-go/pose-review-run-b1aa21eff0/worktree/pose-mcp/internal/cli/cliout/record.go:93)\n- **N2 · Medium · Blocker · R1.** A cgroup namespace can mount a subtree as `/`. If that visible root reports `memory.max=max`, the sampler can size `all` from host memory even though a hidden ancestor enforces a finite limit. The check for `/` cannot establish ancestor visibility. [Sampler](/var/tmp/pose-work-go/pose-review-run-b1aa21eff0/worktree/pose-mcp/internal/cli/validate.go:592), [Linux cgroup namespace documentation](https://docs.kernel.org/admin-guide/cgroup-v2.html#namespace)\n- **N3 · Low · Follow-up.** The CLI reference describes the fallback only for `auto`. Document that `all` also stays at four jobs or fewer without an established memory budget and has a one-job floor. [CLI reference](/var/tmp/pose-work-go/pose-review-run-b1aa21eff0/worktree/docs-site/docs/cli.md:65)\n- **N4 · Low · Follow-up.** Each native pool rereads the settings and environment before discarding the result in favor of the run's cached count. Resolve the fallback only for callers without a preselected count. [Pool](/var/tmp/pose-work-go/pose-review-run-b1aa21eff0/worktree/pose-mcp/internal/cli/check_parallel.go:39)\n- **N5 · Low · Follow-up.** The `all` source label is identical when memory determines the job count and when the budget is unknown and the fallback caps it. Report the fallback reason. [Validate](/var/tmp/pose-work-go/pose-review-run-b1aa21eff0/worktree/pose-mcp/internal/cli/validate.go:1412)\n\n### Criteria and evidence\n\n| Criterion | Result | Evidence |\n|---|---|---|\n| Assumption integrity | Passed | Sealed design assessment and budget tests expose the assumption behind N2. The 1.5 GiB estimate remains a sizing heuristic. |\n| Backend concurrency | Passed | Focused race tests passed for ordering, overlap, exclusivity and cancellation. Sealed `validate-concurrent-steps-integration`. |\n| Backend contracts | Passed | Existing overrides and result fields retain their behavior. New fields are additive. Sealed `cli-mcp-operation-results-integration`. |\n| Backend input errors | Passed | Focused tests covered malformed `--jobs` and fallback for an invalid stored setting. Sealed `validate-concurrent-steps-integration`. |\n| Backend integration impact | Passed | The file-backed setting reaches both commands. Sealed `check-workers-integration`. |\n| Backend observability | Failed | N1, with an additional diagnostic gap in N5. |\n| Compatibility | Passed | Settings keep schema version 1, existing overrides retain precedence, and the scope adds no MCP tool contract. Sealed `cli-mcp-operation-results-integration`. |\n| Correctness | Failed | N2. |\n| Cross-component integration | Passed | The settings-to-CLI path is covered by sealed `check-workers-integration`. Strict surface check found zero findings. |\n| Design causality | Passed | `SD-8b4d5091` maps to **R1**. The attributed policy change opts pose-dist into `all` under D1 while the engine defaults to `auto`. Sealed `structure:design-507e109e72960698`. |\n| Documentation | Failed | N3. |\n| Operability | Failed | N5. |\n| Requirements | Failed | N1 breaks R4 and N2 breaks R1. |\n| Scope | Passed | All 11 subject entries were reviewed. The attributed change follows R1–R4 and leaves index tuning to D2. Sealed design assessment. |\n| Security | Passed | The setting controls worker counts through the existing file view. Scheduling labels omit rejected values. Sealed `policy-scope-validation-integration`. |\n| Solution proportionality | Passed | A flag alone cannot provide persistent project settings. The shared resolver and existing schedulers cover the requested control without an additional scheduler. Sealed design assessment. |\n\nI applied the POSE review workflow and the backend Go, security, and documentation style rules. Focused `go test -race` runs passed for `internal/cli` and `internal/pose`. The namespace finding is based on the sampler and documented Linux behavior. This environment did not run a live nested-cgroup test. The repository-wide debt scan was incomplete because two out-of-scope specs were unreadable. The draft passed POSE's read-only conclusion preflight.\n\n```pose-draft\n{\n  \"schema\": \"pose.review.draft/v1\",\n  \"decision\": \"changes-requested\",\n  \"prior_findings\": [\n    {\n      \"id\": \"R1-all-misses-hidden-cgroup-ancestors\",\n      \"status\": \"partial\",\n      \"evidence\": \"pose-mcp/internal/cli/validate.go:574-599 and pose-mcp/internal/cli/validate_concurrent_test.go:197 cover a visibly non-root mount. A cgroup namespace can rebase a subtree mount to /, which line 592 accepts as a complete hierarchy.\"\n    },\n    {\n      \"id\": \"R1-check-omits-worker-choice-by-default\",\n      \"status\": \"partial\",\n      \"evidence\": \"pose-mcp/internal/cli/check.go:239-277 records one worker choice in JSON and pose-mcp/internal/cli/check_parallel.go:39-42 uses it for the pools. pose-mcp/internal/cli/cliout/record.go:93-112 makes recording a no-op for plain text, whose hint remains gated on --timings.\"\n    },\n    {\n      \"id\": \"R1-memory-limit-read-twice\",\n      \"status\": \"fixed\",\n      \"evidence\": \"pose-mcp/internal/cli/validate.go:537-568 parses the single limit read and uses the parsed value to calculate headroom.\"\n    },\n    {\n      \"id\": \"R1-machine-jobs-cli-reference\",\n      \"status\": \"fixed\",\n      \"evidence\": \"docs-site/docs/cli.md:65 describes both memory policies and the --verbose precedence over --jobs. The fallback detail in N3 is a separate omission.\"\n    }\n  ],\n  \"sweep\": \"Reviewed all 11 sealed subject entries and attributed hunks, including settings schema, persistence and project policy, command precedence, output modes, scheduler and both check pools, cgroup discovery and failure states, tests and CLI docs. Cross-checked the batch head and sealed evidence, ran the required read-only tools and targeted race tests, and scoped unrelated assessment diagnostics out by attribution.\",\n  \"findings\": [\n    {\n      \"id\": \"N1\",\n      \"severity\": \"medium\",\n      \"disposition\": \"blocker\",\n      \"file\": \"pose-mcp/internal/cli/check.go\",\n      \"line\": 272,\n      \"summary\": \"R4: plain pose check produces neither the worker ceiling nor its source. RecordCount and RecordField only populate a JSON record, and the human hint still needs --timings. Render the worker choice for ordinary text output while preserving quiet mode and the JSON channel.\"\n    },\n    {\n      \"id\": \"N2\",\n      \"severity\": \"medium\",\n      \"disposition\": \"blocker\",\n      \"file\": \"pose-mcp/internal/cli/validate.go\",\n      \"line\": 592,\n      \"summary\": \"R1: a cgroup namespace can present its subtree as mount root /. When that visible root reports memory.max=max, the sampler accepts host MemAvailable despite a finite hidden ancestor. On 32 visible CPUs with ample host RAM the scheduler can launch 32 jobs despite that ancestor. Treat namespace-relative roots with unproven ancestor visibility as unresolved.\"\n    },\n    {\n      \"id\": \"N3\",\n      \"severity\": \"low\",\n      \"disposition\": \"follow-up\",\n      \"file\": \"docs-site/docs/cli.md\",\n      \"line\": 65,\n      \"summary\": \"The CLI reference documents the unresolved-budget fallback for auto only. With all, the effective ceiling is also at most four when the memory budget is unknown or unresolved, and it can be lower. Document that branch and the one-job floor. The documentation change is small and safe.\"\n    },\n    {\n      \"id\": \"N4\",\n      \"severity\": \"low\",\n      \"disposition\": \"follow-up\",\n      \"file\": \"pose-mcp/internal/cli/check_parallel.go\",\n      \"line\": 39,\n      \"summary\": \"Every native pool rereads machine.jobs and POSE_CHECK_WORKERS before discarding that result in favor of the run's chosen count. Use the cached count directly and resolve settings only for callers without a preselected count. The change is small and safe.\"\n    },\n    {\n      \"id\": \"N5\",\n      \"severity\": \"low\",\n      \"disposition\": \"follow-up\",\n      \"file\": \"pose-mcp/internal/cli/validate.go\",\n      \"line\": 1412,\n      \"summary\": \"The validate source label is the same whether all uses a known memory budget or falls back to the four-job ceiling because the budget is unknown. Emit a bounded fallback reason so an operator can distinguish these cases. The change is small and safe.\"\n    }\n  ],\n  \"criteria\": [\n    {\n      \"id\": \"assumption-integrity\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"structure:design-507e109e72960698\",\n      \"rationale\": \"The requirement trace and Go tests verify precedence and sampling against synthetic budgets. Linux cgroup namespaces disprove the assumption that a mountinfo root of / exposes every ancestor. The 1.5 GiB figure estimates per-check use and the spec accepts no formal limit.\"\n    },\n    {\n      \"id\": \"backend-concurrency\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/validate-concurrent-steps-integration\",\n      \"rationale\": \"The focused race run passed ordering, overlap, exclusivity, and cancellation. Both check pools use the preselected worker count, clamp to their phase size, and wait for workers.\"\n    },\n    {\n      \"id\": \"backend-contracts\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/cli-mcp-operation-results-integration\",\n      \"rationale\": \"Existing flag and environment precedence, schema version, results and exit codes remain compatible. The new JSON fields are additive.\"\n    },\n    {\n      \"id\": \"backend-input-errors\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/validate-concurrent-steps-integration\",\n      \"rationale\": \"Settings parsing rejects invalid values, validate falls back and reports the rejected setting without echoing it, and --jobs rejects malformed or non-positive arguments before dispatch.\"\n    },\n    {\n      \"id\": \"backend-integration-impact\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/check-workers-integration\",\n      \"rationale\": \"The project settings file reaches validate and check through the store's file view. The integration assessment found three unrelated HTTP consumer gaps.\"\n    },\n    {\n      \"id\": \"backend-observability\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"N1\"\n    },\n    {\n      \"id\": \"compatibility\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/cli-mcp-operation-results-integration\",\n      \"rationale\": \"I inspected the settings schema, validate result structure and check renderer. Existing CLI overrides retained precedence, JSON result changes add fields, and this scope adds no MCP tool contract.\"\n    },\n    {\n      \"id\": \"correctness\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"N2\"\n    },\n    {\n      \"id\": \"cross-component-integration\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/check-workers-integration\",\n      \"rationale\": \"Reviewed the project settings-to-Go runtime path, including file-backed CLI tests and the validate delivery entry point. Strict surface check found zero findings.\"\n    },\n    {\n      \"id\": \"design-causality\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"structure:design-507e109e72960698\",\n      \"rationale\": \"R1 needs a project-level knob and D1 keeps auto as the engine default while pose-dist chooses all in its policy. Existing validate dispatch and check worker loops consume that choice. D2 places index tuning outside this scope.\",\n      \"mappings\": [\n        {\n          \"delta\": \"SD-8b4d5091\",\n          \"basis\": \"R1\",\n          \"disposition\": \"mapped\",\n          \"rationale\": \"The scope-attributed governance hunk sets machine.jobs to all for pose-dist. The other keys in the shared file came from other specs.\"\n        }\n      ]\n    },\n    {\n      \"id\": \"documentation\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"N3\"\n    },\n    {\n      \"id\": \"operability\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"N5\"\n    },\n    {\n      \"id\": \"requirements\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"N1\"\n    },\n    {\n      \"id\": \"scope\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"structure:design-507e109e72960698\",\n      \"rationale\": \"Compared the attributed commits and 11 subject entries with R1-R4 and D2. The changes cover settings, validate, check and their CLI docs. D2 assigns index tuning elsewhere.\"\n    },\n    {\n      \"id\": \"security\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/policy-scope-validation-integration\",\n      \"rationale\": \"Reviewed the setting's path and input flow into scheduling, file-view use and result fields. The value controls counts only, and scheduling source labels omit rejected values.\"\n    },\n    {\n      \"id\": \"solution-proportionality\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"structure:design-507e109e72960698\",\n      \"rationale\": \"Compared a flag-only solution and a shared settings lookup that feeds the two existing schedulers. The flag-only approach omits persistent project choice. Shared settings plus the existing worker loops is sufficient for R1-R4, and a new scheduler or index-specific control has no role under D2. The aggressive mode's sizing depends on an established memory bound, as N2 shows.\"\n    }\n  ],\n  \"tools\": [\n    {\n      \"id\": \"artifact-check\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:\\\"$POSE_REVIEW_CLI\\\" artifact-check --spec pose-machine-use-settings --strict\",\n      \"rationale\": \"Reconciled the declared artifacts against cs-d72b8dacd1fb.\"\n    },\n    {\n      \"id\": \"assess-design\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"structure:design-507e109e72960698\",\n      \"rationale\": \"Observed all 11 subject entries and the single governance delta.\"\n    },\n    {\n      \"id\": \"assess-discover\",\n      \"component\": \"docs-site\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:\\\"$POSE_REVIEW_CLI\\\" assess discover --no-persist --component docs-site\",\n      \"rationale\": \"Checked the docs component without persistence.\"\n    },\n    {\n      \"id\": \"assess-discover\",\n      \"component\": \"pose-mcp\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:\\\"$POSE_REVIEW_CLI\\\" assess discover --no-persist --component pose-mcp\",\n      \"rationale\": \"Checked the Go component without persistence.\"\n    },\n    {\n      \"id\": \"assess-integrate\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/check-workers-integration\",\n      \"rationale\": \"Ran the assessment without persistence. Its three unobserved HTTP consumers are outside this scope.\"\n    },\n    {\n      \"id\": \"assess-tech-debt\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:\\\"$POSE_REVIEW_CLI\\\" assess tech-debt --no-persist\",\n      \"rationale\": \"Command completed. Two pre-existing out-of-scope specs were unreadable, so the repository-wide scan was incomplete.\"\n    },\n    {\n      \"id\": \"closeout-check\",\n      \"disposition\": \"deferred\",\n      \"rationale\": \"Requires the completed review.\"\n    },\n    {\n      \"id\": \"review-check\",\n      \"disposition\": \"deferred\",\n      \"rationale\": \"Requires the completed review.\"\n    },\n    {\n      \"id\": \"suggest-review\",\n      \"component\": \"docs-site\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:\\\"$POSE_REVIEW_CLI\\\" suggest review --path docs-site\",\n      \"rationale\": \"Applied security and documentation-style rules.\"\n    },\n    {\n      \"id\": \"suggest-review\",\n      \"component\": \"pose-mcp\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:\\\"$POSE_REVIEW_CLI\\\" suggest review --path pose-mcp\",\n      \"rationale\": \"Applied backend-go, security and documentation-style rules.\"\n    },\n    {\n      \"id\": \"surface-check\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"reachability:pose-mcp/go/validate-jobs-reachability\",\n      \"rationale\": \"Ran strict surface check. One target, zero findings.\"\n    },\n    {\n      \"id\": \"validate\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"build:pose-mcp/go/build\",\n      \"rationale\": \"Answered with the sealed batch validation.\"\n    },\n    {\n      \"id\": \"validate\",\n      \"component\": \"docs-site\",\n      \"disposition\": \"not-used\",\n      \"rationale\": \"The validation matrix declares no check for docs-site.\"\n    },\n    {\n      \"id\": \"validate\",\n      \"component\": \"pose-mcp\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/validate-concurrent-steps-integration\",\n      \"rationale\": \"Answered with the sealed pose-mcp validation.\"\n    }\n  ]\n}\n```",
+  "policy_digest": "sha256:dc250fcbb5987332583636d3f01b3a890a4141351590e3248f913739039eaf67",
+  "purpose": "review",
+  "env_removed": [
+    "CLAUDECODE",
+    "CLAUDE_CODE_BRIDGE_SESSION_ID",
+    "CLAUDE_CODE_CHILD_SESSION",
+    "CLAUDE_CODE_ENTRYPOINT",
+    "CLAUDE_CODE_EXECPATH",
+    "CLAUDE_CODE_MESSAGING_SOCKET",
+    "CLAUDE_CODE_MESSAGING_TOKEN",
+    "CLAUDE_CODE_SESSION_ATTENDED",
+    "CLAUDE_CODE_SESSION_ID",
+    "CLAUDE_EFFORT",
+    "CLAUDE_PID"
+  ],
+  "events": "codex-jsonl",
+  "events_digest": "sha256:c153c64bd1725de63d5b4fe6a83e0685b4efdf8341aa2daa7ac2c0b77be50536",
+  "routing": {
+    "requested": "sol-medium",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5",
+      "execution_digest": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+      "source": "declared"
+    },
+    "implementation_from": "bundle",
+    "step": "explicit"
+  },
+  "independence_achieved": "different-vendor",
+  "round": 2,
+  "brief_round": {
+    "number": 2,
+    "prior_run_id": "rrn-ca8ebead9edb1bb3",
+    "prior_bundle_id": "rvb-883d55d862772ed6",
+    "prior_head": "72b0856e493dce377cecd3b558fa56397c95beca",
+    "prior_draft_digest": "sha256:6eef538ffb9f93ce23733a06af1629688a3608f974a3238c45bb786334288df3",
+    "open": [
+      {
+        "id": "R1-all-misses-hidden-cgroup-ancestors",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/validate.go",
+        "line": 576,
+        "summary": "R1. A subtree-only cgroup mount can hide an ancestor's finite memory limit. Any matching mount is treated as resolved even when no view reaches the hierarchy root. With ample host memory and a visible subtree that reports max, all sizes jobs from host memory while the process is still constrained by the hidden ancestor.",
+        "source": "rrn-ca8ebead9edb1bb3",
+        "origin": "all-misses-hidden-cgroup-ancestors"
+      },
+      {
+        "id": "R1-check-omits-worker-choice-by-default",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/check.go",
+        "line": 255,
+        "summary": "R4. Ordinary pose check runs omit the worker ceiling and its source because the entire diagnostic is gated on --timings. The diagnostic also resolves the setting separately from the worker pools, so a settings update during a native check can make the reported choice differ from a later phase.",
+        "source": "rrn-ca8ebead9edb1bb3",
+        "origin": "check-omits-worker-choice-by-default"
+      },
+      {
+        "id": "R1-memory-limit-read-twice",
+        "round": 1,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/validate.go",
+        "line": 550,
+        "summary": "The memory sampler validates one read and consumes a second. If a readable finite limit disappears or the second read fails, the probe can drop the bound without marking the budget unresolved.",
+        "source": "rrn-ca8ebead9edb1bb3",
+        "origin": "memory-limit-read-twice"
+      },
+      {
+        "id": "R1-machine-jobs-cli-reference",
+        "round": 1,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "docs-site/docs/cli.md",
+        "line": 65,
+        "summary": "The CLI reference omits the memory behavior of auto and all and says --jobs wins without explaining that --verbose forces one job.",
+        "source": "rrn-ca8ebead9edb1bb3",
+        "origin": "machine-jobs-cli-reference"
+      }
+    ]
+  },
+  "thread": {
+    "round": 2,
+    "mode": "new",
+    "from": "rrn-ca8ebead9edb1bb3",
+    "reason": "review group review-20261206-92593eb70e2394d7: a member run on its own opens its own session"
+  },
+  "group": "review-20261206-92593eb70e2394d7"
+}

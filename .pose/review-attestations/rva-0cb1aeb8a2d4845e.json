@@ -1,0 +1,293 @@
+{
+  "run": {
+    "run_id": "rrn-ba904fc65120844f",
+    "proof_id": "rrp-eb1d08590a220330dbf9286997cf01114d41f366a3752bb48565402e5c245d94"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-0cb1aeb8a2d4845e",
+  "bundle_id": "rvb-7460ffa20e6e4714",
+  "bundle_digest": "sha256:7460ffa20e6e471486af0fba27d73e57d285a3508de3f98dcb7b4e38392720bd",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-aa120dce669875d1",
+      "rationale": "The plan assumes stable declarations and well-resolved footprint identities. The implementation and focused tests establish ordinary case folding and dependency checks. Symlink identities, repo-map component roots and edits with stable status remain unresolved."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "N1",
+      "rationale": "Ambiguous prerequisite state can be treated as safe. R1-F3 also leaves a mixed-read planning risk, and R1-F7 leaves a destination-parent race."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "N2",
+      "rationale": "The list command can omit an existing spec worktree when its branch changes, breaking the R3 listing contract."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N3",
+      "rationale": "The base must contain a spec, but the probe lacks tree-entry type validation. N6 separately records unbounded subprocess output capture."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/test-git-isolation-integration",
+      "rationale": "Traced the settings, Store and Git command boundaries and reran focused tests against disposable Git fixtures. The default create-and-list path operates through those boundaries, with exceptions recorded in findings."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "N5",
+      "rationale": "Worktree listing now parses arbitrary pathname bytes, but raw control characters still obscure the output record. The plan's JSON now identifies its maximum source."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "N2",
+      "rationale": "The command and settings additions preserve the original specs dispatcher. The new worktree listing misses existing detached or switched worktrees, and historical base layouts remain incomplete under R1-F5."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N1",
+      "rationale": "The focused overlap, dependency, cycle and worktree tests passed. Conflicting prerequisite identities and the prior overlap defects still violate the batching guarantee."
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/help-lists-every-command-integration",
+      "rationale": "Compared site command names, native help, specs dispatch and output. Both new commands are reachable through the native CLI. The remaining documentation omissions are recorded under R1-F12."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-aa120dce669875d1",
+      "rationale": "R1 provides the configured cap and the planner enforces it during deterministic batching. The footprint fallback, cycle singleton and sibling worktree address D1 through D3. Their remaining correctness gaps are recorded separately.",
+      "mappings": [
+        {
+          "delta": "SD-50e38cc1",
+          "basis": "R1",
+          "disposition": "mapped",
+          "rationale": "The governed setting selects an instance maximum of four through the registered work.max_parallel_specs setting. The engine default remains one."
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "N5",
+      "rationale": "Raw multiline worktree paths do not preserve the documented list's usability. R1-F12 separately records missing explanation of unresolved dependencies and the cycle exception."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N4",
+      "rationale": "The preview can recommend a command Git already cannot execute because the branch namespace is occupied."
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N1",
+      "rationale": "R1 is verified by the setting registry and focused test. R2 and R4 remain unsatisfied due to prerequisite identity and overlap defects. R3 remains incomplete for existing detached worktrees and valid historical base formats."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-aa120dce669875d1",
+      "rationale": "Compared the nine attributed entries with the spec's artifact list and delivery entry point. The settings, planner, worktree commands and related documentation stay within the capability."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "N3",
+      "rationale": "The base probe does not verify the tree entry type. R1-F7 separately preserves a gap between destination validation and the effect."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-aa120dce669875d1",
+      "rationale": "Deterministic greedy batching and native worktrees meet the stated design without adding a scheduler or automatic merge. The complexity is justified only if uncertain identities and destinations fail conservatively."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-parallel-spec-execution --strict",
+      "rationale": "Exited 0 for cs-7bdc1ca8ca90."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-aa120dce669875d1",
+      "rationale": "Observed nine sealed entries and the settings policy delta."
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component docs-site",
+      "rationale": "Discovered the documentation component."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Discovered the Go component."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/test-git-isolation-integration",
+      "rationale": "Evaluated 70 contracts. Three unrelated HTTP consumer gaps were reported."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Exited 0 with two unrelated spec parse omissions."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires a recorded review conclusion."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires a recorded review conclusion."
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path docs-site",
+      "rationale": "Selected security and documentation rules."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected Go backend, security and documentation rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/help-lists-every-command-integration",
+      "rationale": "Strict surface check exited 0 for one target with zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/test-git-isolation-integration",
+      "rationale": "Used sealed Go integration evidence."
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "The matrix replaces default checks with an empty list for docs-site."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "Used sealed Go CLI test-lane evidence."
+    }
+  ],
+  "evidence_refs": [
+    "N1",
+    "N2",
+    "N3",
+    "N4",
+    "N5",
+    "delegated-run:rrn-ba904fc65120844f",
+    "integration:pose-mcp/go/help-lists-every-command-integration",
+    "integration:pose-mcp/go/test-git-isolation-integration",
+    "structure:design-aa120dce669875d1"
+  ],
+  "findings": [
+    {
+      "id": "N1",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/parallel_specs.go:411",
+      "action": "The status catalogue silently overwrites duplicate slugs. With an explicitly selected dependent, an out-of-plan prerequisite that has conflicting done and unfinished records can be treated as done without resolving its identity. That schedules a dependent before its prerequisite is proven complete, breaking R2.",
+      "disposition": "open"
+    },
+    {
+      "id": "N2",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/specs_parallel.go:187",
+      "action": "The listing drops every record whose current branch lacks the spec prefix, including a real per-spec worktree detached for debugging or switched to another branch. It can also label a worktree with a different slug after a switch to another spec branch. R3 requires listing existing spec worktrees.",
+      "disposition": "open"
+    },
+    {
+      "id": "N3",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/specs_parallel.go:300",
+      "action": "The base probe checks object size but never verifies the Git tree entry mode or resolves a tracked symlink. The pretty-printer returns symlink target bytes as if they were a Markdown body. A tree entry whose bytes resemble frontmatter can clear the R3 base-spec check without the checkout containing a readable spec.",
+      "disposition": "open"
+    },
+    {
+      "id": "N4",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/specs_parallel.go:251",
+      "action": "Have preview diagnose an already occupied branch or namespace before printing the add command.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The preview checks branch syntax but not whether the branch or a conflicting ref namespace already exists. Removing a worktree while retaining its branch makes preview succeed even though Git refuses the printed add -b operation.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N5",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/specs_parallel.go:197",
+      "action": "Quote control characters in listing fields while retaining the original path for comparisons.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The NUL-safe parser now accepts legal paths containing line breaks or tabs, but the human listing writes those paths unchanged into a tab-separated line. Such a worktree splits its own row or makes the columns ambiguous.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N6",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/specs_parallel.go:266",
+      "action": "Drain subprocess output with a bounded capture for failure diagnostics.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The worktree subprocess buffers all combined output before the error diagnostic is truncated. Git checkout hooks can emit an arbitrarily large log even for one valid invocation.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:7460ffa20e6e471486af0fba27d73e57d285a3508de3f98dcb7b4e38392720bd",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-ba904fc65120844f",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-06T10:37:19Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-7460ffa20e6e4714",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "05OVXaI/fgtKuc9hlIL0fyZzYPgcoR5FwQZB+xkbYNh2/9Jc46GkZiwTU/kHKFFhN/ooc4Av6PytjEMEaIcrBw=="
+  },
+  "attested_at": "2026-12-06T10:37:19Z",
+  "path": ".pose/review-attestations/rva-0cb1aeb8a2d4845e.json"
+}
