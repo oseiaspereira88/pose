@@ -100,6 +100,10 @@ Teste do cache com um `git` de fachada; orçamento de subprocessos do coletor re
 Restam ~8 s de resolução dos change sets e ~8 s da extensão do grafo de superfícies.
 
 ### Follow-ups
+- [open] Describe lookup-time overlap semantics in L1 or make the broader guarantee explicit in the implementation (batch review round 7, N3). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Add an entrypoint test on a fixture without a reusable published index and compare normal and --no-reuse findings and patch counts (batch review round 7, N4). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Name both binaries and full source revisions in the historical reproduction, or update the trace to point to the pinned combined-reuse comparison (batch review round 7, N5). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Add bounded local patch-cache hit and miss diagnostics under --timings (batch review round 7, N6). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] The cache key omits mutable patch-rendering inputs (batch review round 5, N2). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] The native check opt-in is process-wide (batch review round 5, N3). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] The reader checks the immediate cache directory and the opened file but leaves ancestor directories unchecked (batch review round 5, N4). (owner:@pose-maintainers crit:low review:2027-01-31)
