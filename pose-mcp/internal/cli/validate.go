@@ -16,6 +16,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"runtime"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -621,7 +622,14 @@ func effectiveValidationResources(read func(string) ([]byte, error), cores int) 
 			// N2).
 			for _, mount := range mounts {
 				if mount.unified && strings.TrimRight(mount.root, "/") == "" {
-					if _, err := read(strings.TrimRight(mount.point, "/") + "/memory.max"); err == nil {
+					point := strings.TrimRight(mount.point, "/")
+					if _, err := read(point + "/memory.max"); err == nil {
+						found.unresolved = true
+					}
+					// A view whose root lists no memory controller is a
+					// namespace whose parent did not delegate it: a hidden
+					// ancestor may still limit (batch review round 9).
+					if controllers, err := read(point + "/cgroup.controllers"); err != nil || !slices.Contains(strings.Fields(string(controllers)), "memory") {
 						found.unresolved = true
 					}
 				}
@@ -647,18 +655,34 @@ func effectiveValidationResources(read func(string) ([]byte, error), cores int) 
 				// v1 reports the limit inherited from every ancestor, hidden
 				// ones included, as memory.stat's hierarchical_memory_limit
 				// (batch review round 8, N2).
+				// A limit that comes from a hidden ancestor is shared with
+				// siblings whose usage is not visible, and a sample without
+				// the field establishes nothing: either way the budget is
+				// not established (batch review round 9).
+				inherited := false
 				if stat, err := read(dir + "/memory.stat"); err == nil {
 					for _, line := range strings.Split(string(stat), "\n") {
 						if fields := strings.Fields(line); len(fields) == 2 && fields[0] == "hierarchical_memory_limit" {
-							if limit, err := strconv.ParseUint(fields[1], 10, 64); err == nil && limit < 1<<62 {
+							limit, err := strconv.ParseUint(fields[1], 10, 64)
+							if err != nil {
+								break
+							}
+							inherited = true
+							if limit < 1<<62 {
 								used, _ := number(dir + "/memory.usage_in_bytes")
 								if used > limit {
 									used = limit
 								}
 								found.limitMemory(limit - used)
+								if local, ok := number(dir + "/memory.limit_in_bytes"); !ok || limit < local {
+									found.unresolved = true
+								}
 							}
 						}
 					}
+				}
+				if !inherited {
+					found.unresolved = true
 				}
 			}
 		}
