@@ -383,3 +383,30 @@ func TestReviewGroupLaterRoundsStayInTheirInvocation(t *testing.T) {
 		t.Fatalf("an ordinary round resumed the group's session: %+v", next.Thread)
 	}
 }
+
+// Batch review round 7, N29-A: only a continuation the agent refused is
+// retried in a new session; setup, capture, interruption, containment and a
+// run that drafted are not.
+func TestOnlyARefusedContinuationIsRetried(t *testing.T) {
+	refused := posemodel.ReviewRun{RunID: "r", Status: posemodel.ReviewRunFailed, ExitCode: 1, Thread: &posemodel.ReviewThread{Mode: posemodel.ReviewThreadContinued}}
+	if !continuationRefused(refused) {
+		t.Fatal("a refused continuation was not retried")
+	}
+	notStarted := refused
+	notStarted.Provenance = &posemodel.ReviewRunProvenance{ExecutionState: "not-started"}
+	interrupted := refused
+	interrupted.Interruption = &posemodel.ReviewInterruption{Cause: "usage-limit"}
+	captureLimit := refused
+	captureLimit.Safety = &posemodel.ReviewExecutionSafety{ExecutionCause: "capture-incomplete"}
+	setup := refused
+	setup.ExitCode = -1
+	newSession := refused
+	newSession.Thread = &posemodel.ReviewThread{Mode: posemodel.ReviewThreadNew}
+	drafted := refused
+	drafted.Output = "```pose-draft\n{}\n```\n"
+	for name, run := range map[string]posemodel.ReviewRun{"not started": notStarted, "interrupted": interrupted, "capture limit": captureLimit, "setup": setup, "new session": newSession, "drafted": drafted} {
+		if continuationRefused(run) {
+			t.Errorf("%s was retried as a refused continuation", name)
+		}
+	}
+}

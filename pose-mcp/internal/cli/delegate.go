@@ -503,14 +503,35 @@ func delegateReviewGroup(root, purpose string, args []string, f delegateFlags, s
 	members := []map[string]any{}
 	// A batch group pins one batch head and checks every member against it
 	// before any member starts (review round 1, F2).
+	// A signal during that preflight is the group's interruption: every
+	// member is reported not started and the exit is 130 (batch review round
+	// 7, N29-C).
+	interruptedBeforeStart := func() int {
+		for _, member := range f.positional {
+			members = append(members, map[string]any{"scope": member, "status": "not-started", "reason": "the group was interrupted"})
+		}
+		if f.jsonOut {
+			writeDelegateJSON(stdout, map[string]any{"schema": "pose.delegate.group/v1", "group": f.group, "members": members})
+		} else {
+			render(stdout, stderr).Failure(tr("pose delegate review: the group was interrupted before any member started", "pose delegate review: o grupo foi interrompido antes de qualquer membro começar"))
+		}
+		return 130
+	}
 	if f.batchHead {
 		head, err := posemodel.ResolveBatchHead(ctx, root)
+		if ctx.Err() != nil {
+			return interruptedBeforeStart()
+		}
 		if err != nil {
 			return delegateFail(stdout, stderr, f.jsonOut, purpose, 1, err)
 		}
 		store := cliGovernedStore(root)
 		for _, member := range f.positional {
-			if err := store.CheckBatchHead(ctx, member, head); err != nil {
+			err := store.CheckBatchHead(ctx, member, head)
+			if ctx.Err() != nil {
+				return interruptedBeforeStart()
+			}
+			if err != nil {
 				return delegateFail(stdout, stderr, f.jsonOut, purpose, 1, fmt.Errorf("%s: %w", member, err))
 			}
 		}
@@ -536,15 +557,24 @@ func delegateReviewGroup(root, purpose string, args []string, f delegateFlags, s
 			out = &captured
 		}
 		c := delegatePurposeOne(ctx, root, purpose, args, one, member, prior, note, &last, out, stderr)
-		// R3: a member whose continuation of the predecessor's session was
-		// refused at launch — an expired or unknown session — is reviewed
-		// once more in a new session; the failed attempt stays recorded
-		// (batch review round 6, provider-expiry-leaves-group-member-failed).
-		if c != 0 && ctx.Err() == nil && last.RunID != "" && last.Status == posemodel.ReviewRunFailed && last.Thread != nil && last.Thread.Mode == posemodel.ReviewThreadContinued {
+		// R3: a member whose continuation of the predecessor's session the
+		// agent refused is reviewed once more in a new session; the failed
+		// attempt stays recorded and reported. Only a refusal shape is
+		// retried — the agent launched and exited non-zero with no draft,
+		// no interruption, no capture or containment cause — never a setup,
+		// capture or verification failure (batch review round 7, N29-A). The
+		// new session is a new attempt under the configured ceiling: when
+		// none is left, the member reports that refusal, not a fresh review
+		// (N29-B).
+		var first []byte
+		retried := ""
+		if c != 0 && ctx.Err() == nil && continuationRefused(last) {
 			refused := last
+			first = append([]byte(nil), captured.Bytes()...)
+			retried = refused.RunID
 			last = posemodel.ReviewRun{}
 			captured.Reset()
-			c = delegatePurposeOne(ctx, root, purpose, args, one, member, nil, "the session of the member before could not be resumed (run "+refused.RunID+" failed)", &last, out, stderr)
+			c = delegatePurposeOne(ctx, root, purpose, args, one, member, nil, "the agent refused to continue the session of the member before (run "+refused.RunID+")", &last, out, stderr)
 			if last.RunID == "" {
 				last = refused
 			}
@@ -562,6 +592,13 @@ func delegateReviewGroup(root, purpose string, args []string, f delegateFlags, s
 			var parsed map[string]any
 			if json.NewDecoder(bytes.NewReader(captured.Bytes())).Decode(&parsed) == nil {
 				doc["result"] = parsed
+			}
+			if retried != "" {
+				var original map[string]any
+				if json.NewDecoder(bytes.NewReader(first)).Decode(&original) == nil {
+					doc["refused_continuation"] = original
+				}
+				doc["retried_after"] = retried
 			}
 			members = append(members, doc)
 		}
@@ -1543,4 +1580,29 @@ func containsString(values []string, wanted string) bool {
 		}
 	}
 	return false
+}
+
+// continuationRefused reports whether run is a continued session the agent
+// refused: it launched, exited non-zero, drafted nothing, and records no
+// interruption, capture limit or containment cause. Setup, capture and
+// verification failures have one of those, or never launched.
+func continuationRefused(run posemodel.ReviewRun) bool {
+	if run.RunID == "" || run.Status != posemodel.ReviewRunFailed || run.Thread == nil || run.Thread.Mode != posemodel.ReviewThreadContinued {
+		return false
+	}
+	// Without provenance a run counts as launched, as the group's own
+	// predicate counts it (accepted limit L3).
+	if run.Provenance != nil && run.Provenance.ExecutionState == "not-started" {
+		return false
+	}
+	if run.ExitCode <= 0 || run.Interruption != nil || run.LimitOf != "" {
+		return false
+	}
+	if run.Safety != nil && run.Safety.ExecutionCause != "" {
+		return false
+	}
+	if draft, err := posemodel.ParseReviewDraft(run.Output); err != nil || draft != nil {
+		return false
+	}
+	return true
 }
