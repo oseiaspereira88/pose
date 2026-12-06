@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -228,15 +229,34 @@ func (s *reviewGitlinkSetup) git(limit int64, args ...string) ([]byte, error) {
 		"GIT_NO_LAZY_FETCH=1",
 	)
 	cmd := reviewSetupCommand(s.ctx, command)
+	// Standard output is the data and standard error never mixes into it;
+	// each is bounded, and a failure is reported by category, not by Git's
+	// text (batch review round 6, gitlink-setup-capture).
 	output := &reviewBoundedCapture{limit: limit, cancel: s.cancel}
-	cmd.Stdout, cmd.Stderr = output, output
+	diagnostics := &reviewBoundedCapture{limit: 64 << 10, cancel: s.cancel}
+	cmd.Stdout, cmd.Stderr = output, diagnostics
 	runErr := cmd.Run()
 	data, overflow := output.result()
+	_, diagOverflow := diagnostics.result()
+	overflow = overflow || diagOverflow
 	terminationErr := killProcessGroup(cmd)
 	s.captureOverflow = overflow
 	s.terminationFailure = terminationErr != nil
 	if runErr != nil || terminationErr != nil || overflow || s.ctx.Err() != nil {
-		return nil, fmt.Errorf("gitlink setup command failed: %w", errors.Join(runErr, terminationErr, s.ctx.Err()))
+		category := "exited with an error"
+		switch {
+		case s.ctx.Err() != nil:
+			category = "was cancelled or ran out of time"
+		case overflow:
+			category = "produced more output than allowed"
+		case terminationErr != nil:
+			category = "left processes that could not be stopped"
+		}
+		var exit *exec.ExitError
+		if errors.As(runErr, &exit) {
+			category += fmt.Sprintf(" (exit %d)", exit.ExitCode())
+		}
+		return nil, fmt.Errorf("gitlink setup command %s", category)
 	}
 	return data, nil
 }
