@@ -43,10 +43,13 @@ type closeoutVerdictCache struct {
 
 type closeoutVerdictScope struct {
 	Items []int `json:"items"`
+	// ValidUntil is when a clock-bound judgement of the verdict may change;
+	// the verdict is not reused from then on.
+	ValidUntil time.Time `json:"valid_until,omitempty"`
 }
 
-// Schema 2 carries the record's MAC.
-const closeoutVerdictCacheSchema = 2
+// Schema 2 carries the record's MAC; schema 3 each scope's valid_until.
+const closeoutVerdictCacheSchema = 3
 
 // closeoutVerdictCacheMaxBytes bounds the cache file a check reads.
 const closeoutVerdictCacheMaxBytes = 64 << 20
@@ -89,9 +92,6 @@ func closeoutVerdictContext(store pose.Store) string {
 	if err != nil {
 		return ""
 	}
-	// A verdict can depend on the clock (expiries, review dates): reuse is
-	// bounded to the UTC day it was computed on (batch review round 6, F7).
-	h.Write([]byte("day\x00" + time.Now().UTC().Format("2006-01-02") + "\x00"))
 	for _, rel := range []string{pose.InstanceRel(root, "policy/review.json"), pose.InstanceRel(root, "indexes/generation.json")} {
 		raw, err := files.ReadFile(filepath.Join(root, filepath.FromSlash(rel)))
 		if err != nil && !os.IsNotExist(err) {
@@ -289,7 +289,13 @@ func (c *closeoutVerdictCache) holds(ref string, replayer *pose.ReadClosureRepla
 	for _, i := range scope.Items {
 		items = append(items, c.Items[i])
 	}
+	until := scope.ValidUntil
 	c.mu.Unlock()
+	// A verdict whose clock-bound judgements may have changed is verified
+	// again (batch review round 6, F7).
+	if ok && closeoutVerdictExpired(until, time.Now()) {
+		return false
+	}
 	return ok && replayer.Holds(pose.ReadClosure{Items: items})
 }
 
@@ -307,7 +313,7 @@ func (c *closeoutVerdictCache) record(ref string, closure pose.ReadClosure) {
 		}
 		indices = append(indices, i)
 	}
-	c.Scopes[ref] = closeoutVerdictScope{Items: indices}
+	c.Scopes[ref] = closeoutVerdictScope{Items: indices, ValidUntil: closure.ValidUntil}
 }
 
 func (c *closeoutVerdictCache) forget(ref string) {
@@ -333,7 +339,7 @@ func (c *closeoutVerdictCache) save(root string) {
 			}
 			indices = append(indices, j)
 		}
-		scopes[ref] = closeoutVerdictScope{Items: indices}
+		scopes[ref] = closeoutVerdictScope{Items: indices, ValidUntil: scope.ValidUntil}
 	}
 	out := closeoutVerdictCache{SchemaVersion: closeoutVerdictCacheSchema, Context: c.Context, Items: compact, Scopes: scopes}
 	c.mu.Unlock()
@@ -408,4 +414,11 @@ func writeCatalogueDigest(files pose.Files, h io.Writer, dir string) bool {
 		h.Write([]byte(fmt.Sprintf("\x00%d\x00", n)))
 	}
 	return true
+}
+
+// closeoutVerdictExpired reports whether a verdict whose clock-bound
+// judgements change at until may have changed by now; a verdict that made
+// none never expires by the clock.
+func closeoutVerdictExpired(until, now time.Time) bool {
+	return !until.IsZero() && !now.Before(until)
 }

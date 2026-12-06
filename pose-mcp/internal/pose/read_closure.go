@@ -38,6 +38,41 @@ type ReadClosureItem struct {
 // ReadClosure is an operation's reads, sorted.
 type ReadClosure struct {
 	Items []ReadClosureItem `json:"items"`
+	// ValidUntil, when set, is the instant from which a judgement the
+	// operation made against the clock may change: what was read holds only
+	// before it.
+	ValidUntil time.Time `json:"valid_until,omitempty"`
+}
+
+// noteClockHorizon records that a judgement made at now changes at t, when t
+// is after now; the operation keeps the earliest such instant.
+func (s Store) noteClockHorizon(now, t time.Time) {
+	if !t.After(now) {
+		return
+	}
+	view, _ := governanceReadViewFromFiles(s.fsys())
+	if view == nil || view.operation == nil {
+		return
+	}
+	op := view.operation
+	op.clockMu.Lock()
+	if op.clockHorizon.IsZero() || t.Before(op.clockHorizon) {
+		op.clockHorizon = t
+	}
+	op.clockMu.Unlock()
+}
+
+// noteClaimHorizon records when a claim judged at now changes: its expiry,
+// or its issue time when that is still ahead.
+func (s Store) noteClaimHorizon(claim *ReviewAuthorityClaim, now time.Time) {
+	if claim == nil {
+		return
+	}
+	for _, raw := range []string{claim.ExpiresAt, claim.IssuedAt} {
+		if t, err := time.Parse(time.RFC3339Nano, raw); err == nil {
+			s.noteClockHorizon(now, t)
+		}
+	}
 }
 
 // ReadClosure returns the closure of the operation s reads through, and false
@@ -49,6 +84,9 @@ func (s Store) ReadClosure() (ReadClosure, bool) {
 		return ReadClosure{}, false
 	}
 	closure := ReadClosure{}
+	view.operation.clockMu.Lock()
+	closure.ValidUntil = view.operation.clockHorizon
+	view.operation.clockMu.Unlock()
 	// Every view of the operation: the scope's root and any federated root
 	// it read through.
 	views := []*governanceReadView{view}

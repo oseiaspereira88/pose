@@ -136,3 +136,24 @@ func TestCatalogueDigestReadsRecordBytes(t *testing.T) {
 		t.Fatal("a linked record allowed reuse")
 	}
 }
+
+// Batch review round 6, F7: a verdict is reused only before its valid_until,
+// and one without it is reused for as long as its reads hold.
+func TestCloseoutVerdictIsNotReusedPastItsClockHorizon(t *testing.T) {
+	now := time.Date(2026, 12, 6, 12, 0, 0, 0, time.UTC)
+	for _, c := range []struct {
+		until   time.Time
+		expired bool
+	}{{now.Add(-time.Second), true}, {now, true}, {now.Add(time.Second), false}, {time.Time{}, false}} {
+		if got := closeoutVerdictExpired(c.until, now); got != c.expired {
+			t.Errorf("valid_until %v at %v: expired = %v, want %v", c.until, now, got, c.expired)
+		}
+	}
+	// The scope record keeps the closure's valid_until through save's
+	// compaction, so a reloaded verdict carries it.
+	cache := &closeoutVerdictCache{Scopes: map[string]closeoutVerdictScope{}, index: map[string]int{}}
+	cache.record("spec:a", pose.ReadClosure{ValidUntil: now})
+	if !cache.Scopes["spec:a"].ValidUntil.Equal(now) {
+		t.Fatal("the scope record lost its valid_until")
+	}
+}

@@ -481,6 +481,7 @@ func (s Store) verifyRunProof(proof ReviewRunProof, run ReviewRun, now time.Time
 	}
 	c, p := proof.Claim, run.Provenance
 	times := &ReviewAuthorityClaim{IssuedAt: c.IssuedAt, ExpiresAt: c.ExpiresAt}
+	s.noteClaimHorizon(times, now)
 	if blocked := reviewClaimTimeBlockers(times, now, 0); len(blocked) > 0 {
 		return fail(strings.Join(blocked, "; "))
 	}

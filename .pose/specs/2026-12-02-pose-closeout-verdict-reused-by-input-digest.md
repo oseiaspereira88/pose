@@ -44,6 +44,10 @@ O que não está nos requisitos abaixo.
 ## 3. Technical Plan
 
 ### Artifacts
+- created: pose-mcp/internal/pose/read_closure_clock_test.go
+- modified: pose-mcp/internal/pose/review_run_provenance.go
+- modified: pose-mcp/internal/pose/review_trust_time.go
+- modified: pose-mcp/internal/pose/governance_read_view.go
 - created: .pose/reports/2026-12-05-check-reuse-timing.md
 - modified: pose-mcp/internal/pose/open_regular_other.go
 - modified: pose-mcp/internal/pose/open_regular_unix.go
@@ -88,6 +92,7 @@ Testes do fecho e do registro; no pose-dist, três execuções de `check --stric
 - R5 [satisfied] check:test
 
 ### Execution log
+- 2026-12-06 (F7, substitui a amarração ao dia UTC): levantamento por análise de hierarquia de classes (`golang.org/x/tools` CHA, que superestima as chamadas) das leituras de relógio alcançáveis a partir de `GetCloseoutState`: 41 leituras em 9.199 funções, quase todas prazos de lock e de timeout. Duas pesam no veredito: o `expires_at`/`issued_at` da claim de uma prova de run, em `verifyRunProof` (adjudicações), e o da claim de autoridade de uma atestação, em `reviewAuthorityTime` (garantia do `ReviewCheck`); `docStaleness` não é alcançável, `CurrentObligationSnapshot` só carimba a hora e a cadeia até `closeoutObligations` é espúria. Cada uma dessas avaliações anota na operação o próximo instante em que mudaria; a closure leva esse `valid_until`, o registro do escopo o guarda (schema 3, coberto pelo MAC) e o veredito não é reusado a partir dele. Um veredito que não julgou nada contra o relógio é reusado enquanto as leituras se mantiverem, sem expirar por dia (testes da anotação na operação e da regra de expiração).
 - 2026-12-06 (follow-ups da rodada 6 julgados pelo mérito, spec `pose-follow-ups-judged-on-merit`): corrigidos F3 (no Linux o contexto lê `/proc/self/exe`, a imagem em execução), F7 (o reuso vale só no dia UTC em que o veredito foi calculado: limita a janela de validade dependente do relógio sem rastrear cada prazo), F11 (comandos do relatório gravam fora do clone), F12 (documentação: dia, binário, Windows, caminho e as duas reproduções) e F13 (o registro maior que o limite de leitura não é publicado). Ficam: F2 (cada veredito reusado já é reproduzido de novo no fim da auditoria do coordenador; levar a confirmação além disso exige reordenar a finalização do perfil), F4 e F5 (testes de paridade pelo caminho real do comando e do fallback do Windows: valem, mas são maiores que o resto e não mudam comportamento), F6, F8, F9 e F10 (endurecimento de leitura e de chave sem caso que mude o veredito hoje).
 - 2026-12-06 (revisão em lote, rodada 6, run rrn-09ed80e3ab5e4486, sob a regra de convergência): F1 (alto) — o digest do catálogo de bundles lê os bytes de cada registro, sob os limites da verificação completa, e um registro não regular ou acima do limite desliga o reuso (teste que reprova o código anterior). F2–F7 não citam requisito e ficam como follow-ups.
 - 2026-12-05 (revisão em lote, rodada 5, run rrn-6f49a3ff615d25b0, sob a regra de convergência do mantenedor): shared-context-outside-audit — o contexto do cache é lido pela visão auditada do coordenador, e o catálogo de bundles entra por nome, tipo, tamanho, data e modo de cada registro, de modo que uma mudança depois da comparação chega à auditoria final; unverified-key-on-windows — no Windows o cache fica desligado, porque dono e ACL da chave não podem ser verificados; duplicate-replay-per-run — a R2 diz agora que cada leitura é repetida uma vez por passada, a do reaproveitamento e a de confirmação. Os demais médios e baixos ficam como follow-ups.

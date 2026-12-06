@@ -111,6 +111,7 @@ func (s Store) reviewAuthorityTime(att ReviewAttestation) ReviewTrustTime {
 		return out
 	}
 	out.CurrentBlockers = reviewNewOperationTimeBlockers(att, now)
+	s.noteClaimHorizon(att.Authority, now)
 	if err := s.verifyStoredReviewAttestationSignature(att); err != nil || att.Envelope == nil {
 		out.HistoricalBlockers = []string{"historical claim lacks authenticated time under current issuer trust"}
 		out.CurrentBlockers = append(out.CurrentBlockers, out.HistoricalBlockers...)

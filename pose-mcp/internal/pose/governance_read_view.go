@@ -90,6 +90,12 @@ type governanceReadViewRoot struct {
 }
 
 type governanceReadViewOperation struct {
+	// clockHorizon is the earliest instant after the operation's clock at
+	// which a time-bound judgement it made would change (a claim expiring or
+	// becoming issued); zero when none was made (spec
+	// pose-closeout-verdict-reused-by-input-digest, batch review round 6, F7).
+	clockMu      sync.Mutex
+	clockHorizon time.Time
 	// ledgerMemo keeps values derived from the review ledger for the life of
 	// the operation (spec pose-review-ledger-is-read-once-per-operation).
 	ledgerMemo sync.Map
