@@ -329,9 +329,12 @@ func (s Store) reviewRunTranscriptLosses(all reviewRunsRead, match func(ReviewRu
 	lost := deepCopyValue(all.lost)
 	// One budget for the whole read operation, charged only by transcripts
 	// verified for the first time in it (batch review F3).
-	budget := operationScopedValue(s.fsys(), "review-run-transcript-budget\x00"+filepath.Clean(s.Root), func() *transcriptBudget {
+	budget, err := operationScopedValue(s.fsys(), "review-run-transcript-budget\x00"+filepath.Clean(s.Root), func() *transcriptBudget {
 		return &transcriptBudget{left: reviewTranscriptOperationBudget, charged: map[string]string{}}
 	})
+	if err != nil {
+		return nil, err
+	}
 	for _, run := range all.witnessed {
 		if !match(run) {
 			continue
@@ -345,7 +348,7 @@ func (s Store) reviewRunTranscriptLosses(all reviewRunsRead, match func(ReviewRu
 			target = moved
 		}
 		_, _ = s.fsys().Lstat(filepath.Join(s.Root, filepath.FromSlash(target)))
-		read := operationScopedValue(s.fsys(), "review-run-transcript-verdict\x00"+filepath.Clean(s.Root)+"\x00"+run.RunID, func() reviewRunTranscriptRead {
+		read, err := operationScopedValue(s.fsys(), "review-run-transcript-verdict\x00"+filepath.Clean(s.Root)+"\x00"+run.RunID, func() reviewRunTranscriptRead {
 			// The file charged is the one verified, through the relocation
 			// journal (F2).
 			if why := budget.charge(s.fsys(), run.RunID, filepath.Join(s.Root, filepath.FromSlash(target))); why != "" {
@@ -353,6 +356,9 @@ func (s Store) reviewRunTranscriptLosses(all reviewRunsRead, match func(ReviewRu
 			}
 			return reviewRunTranscriptRead{why: s.reviewRunTranscriptIntact(run)}
 		})
+		if err != nil {
+			return nil, err
+		}
 		if read.why != "" {
 			lost = append(lost, run.RunID+": "+read.why)
 		}
@@ -2150,8 +2156,13 @@ func validateReviewRunRecord(name string, run ReviewRun) error {
 const reviewTranscriptMaxBytes = 256 << 20
 
 func (s Store) reviewRunTranscriptIntact(run ReviewRun) string {
-	problem, _, err := memoizedLedgerRead(s.fsys(), "transcript\x00"+filepath.Clean(s.Root)+"\x00"+run.TranscriptPath+"\x00"+run.TranscriptDigest, func() (string, error) {
-		return s.checkReviewRunTranscript(run), nil
+	// One verification per operation, whichever caller asks (scope
+	// selection, a review round, provenance); each producer still observes
+	// the transcript through its own files, so the final audit attributes a
+	// change to it (spec R3; batch review round 5, transcript-verdict-bypass).
+	_, _ = s.fsys().Lstat(filepath.Join(s.Root, filepath.FromSlash(run.TranscriptPath)))
+	problem, err := operationScopedValue(s.fsys(), "transcript\x00"+filepath.Clean(s.Root)+"\x00"+run.TranscriptPath+"\x00"+run.TranscriptDigest, func() string {
+		return s.checkReviewRunTranscript(run)
 	})
 	if err != nil {
 		// A refused read is not an intact transcript (review N1).

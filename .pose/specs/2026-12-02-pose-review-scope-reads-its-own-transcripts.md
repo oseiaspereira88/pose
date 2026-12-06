@@ -86,6 +86,7 @@ The existing ledger, provenance, round and memo tests; `pose check --strict` on 
 - R5 [satisfied] test:TestConcludeReviewRunRecordsAnUnreadableRun
 
 ### Execution log
+- 2026-12-05 (revisão em lote, rodada 5, run rrn-7849b3aac4699c8e, sob a regra de convergência do mantenedor): transcript-verdict-bypass — toda verificação de transcript (seleção de escopo, rodada de revisão, proveniência) usa o mesmo veredito da operação, uma vez, servido só com a visão aberta; cada produtor observa o arquivo pelos próprios arquivos para a auditoria (R3). Os demais médios e baixos ficam como follow-ups.
 - 2026-12-05 (revisão em lote, rodada 4, run rrn-a12290c955b0156d): F1 — o veredito de cada transcript é da operação, calculado uma vez, e cada produtor ainda observa o arquivo pelos próprios arquivos, para a auditoria; F3 — a varredura nomeia cada run que ficou sem verificar quando o orçamento acaba; F2 aceito como L-relocated.
 - 2026-12-04 (revisão em lote, rodada 3, run rrn-81e8ea47f6bb0195): F1 — política ilegível ou inválida, e falha ao listar roadmaps, são relatadas junto com os achados do ledger (teste); F2 — o orçamento cobra o transcript que é verificado, depois do journal; F3 — o orçamento é da operação, compartilhado entre produtores, e cada transcript é cobrado uma vez (a verificação continua por produtor, para a atribuição da auditoria); F4 — além do orçamento, a varredura global ainda acha transcript irregular ou ausente e diz quantos ficaram sem verificar.
 - 2026-12-04 (revisão em lote, run rrn-570c9bb690de1cc9): F2 — a varredura do ledger roda mesmo com a política de revisão ausente ou desligada (teste que reprova sem a correção); F3 — o orçamento de 512 MiB é da operação de leitura e só cobra transcripts verificados pela primeira vez nela; F4 — um transcript acima do teto por arquivo é achado do próprio run e a varredura continua; F1 aceito como limite; F5 fica como follow-up.
@@ -106,5 +107,9 @@ The `internal/pose` and `internal/cli` tests; `check --strict` on pose-dist. Rev
 Attestation and bundle reads stay O(all records) per operation.
 
 ### Follow-ups
+- [open] A later producer of an operation-wide transcript verdict only calls Lstat (batch review round 5, transcript-audit-dependency). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] The global sweep enumerates only existing witness files (batch review round 5, ledger-sweep-missing-witness). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] The budget diagnostic counts every unverified transcript but names only 50 and gives operators no way to recover the remaining identities from the result (batch review round 5, ledger-sweep-unnamed-runs). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] The scope reader and sweep comments attribute the contract to the separate ledger-indexing spec (batch review round 5, transcript-scope-source-reference). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] Cite this scope's spec, not the ledger-indexing spec, in the comments of the six files that verify scope-selected transcripts (batch review F5). (owner:@pose-maintainers crit:low review:2026-12-31)
 - [open] Store review attestations (and bundles) under a path derived from their bundle and scope, with a migration, so a scope's operation opens only its own records; they are the largest remaining cost of `check --strict` on pose-dist (about a quarter of its CPU). (owner:@pose-maintainers crit:medium review:2027-01-31)

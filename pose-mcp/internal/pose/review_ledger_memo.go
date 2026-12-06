@@ -89,13 +89,23 @@ func copyReviewRuns(runs []ReviewRun) []ReviewRun {
 // operation, shared by every producer: accounting, never a read, whose audit
 // attribution stays per producer (batch review round 3 of
 // pose-review-scope-reads-its-own-transcripts, F3).
-func operationScopedValue[V any](files Files, key string, compute func() V) V {
+func operationScopedValue[V any](files Files, key string, compute func() V) (V, error) {
 	view, _ := governanceReadViewFromFiles(files)
 	if view == nil || view.operation == nil {
-		return compute()
+		ledgerMemoComputed(key)
+		return compute(), nil
 	}
+	// Served only while the view is open, as a read is (review F4).
+	if err := view.begin(); err != nil {
+		var zero V
+		return zero, err
+	}
+	defer view.end()
 	kept, _ := view.operation.ledgerMemo.LoadOrStore("operation\x00"+key, &ledgerMemoCell[V]{})
 	cell := kept.(*ledgerMemoCell[V])
-	cell.once.Do(func() { cell.value = compute() })
-	return cell.value
+	cell.once.Do(func() {
+		ledgerMemoComputed(key)
+		cell.value = compute()
+	})
+	return cell.value, nil
 }
