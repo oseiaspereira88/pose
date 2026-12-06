@@ -104,10 +104,17 @@ func cmdSpecsParallelPlan(root string, args []string, stdout, stderr io.Writer) 
 // of one repository puts spec worktrees in the same place (batch review round
 // 6, F4).
 func specWorktreeDir(root, slug string) string {
-	if out, err := posemodel.RawGit("-C", root, "rev-parse", "--path-format=absolute", "--git-common-dir").Output(); err == nil {
-		common := filepath.Clean(strings.TrimSpace(string(out)))
-		if filepath.Base(common) == ".git" {
-			root = filepath.Dir(common)
+	// The main worktree is the first record Git lists, whatever its Git
+	// directory is called (batch review round 8, N43).
+	if out, err := posemodel.RawGit("-C", root, "worktree", "list", "--porcelain", "-z").Output(); err == nil {
+		if first, _, _ := strings.Cut(string(out), "\x00"); strings.HasPrefix(first, "worktree ") {
+			root = filepath.Clean(strings.TrimPrefix(first, "worktree "))
+			// A Git directory kept apart without core.worktree leaves Git
+			// naming that directory as the main worktree: every checkout
+			// shares it, so the family is anchored there, beside it.
+			if strings.HasSuffix(root, ".git") {
+				root = strings.TrimSuffix(root, ".git")
+			}
 		}
 	}
 	return filepath.Join(filepath.Dir(root), filepath.Base(root)+"-wt", slug)
@@ -341,8 +348,11 @@ func commitHoldsSpec(root, commit, rel, slug string) bool {
 			if err != nil || len(raw) > 4<<20 {
 				continue
 			}
+			// The slug a frontmatter names, or the one its path gives when it
+			// names none, as the live catalogue reads it (batch review round
+			// 8, N44).
 			fm, _ := posemodel.SplitFrontmatter(string(raw))
-			if fm["slug"] == slug {
+			if fm["slug"] == slug || fm["slug"] == "" && posemodel.SpecSlugForPath(file) == slug {
 				return true
 			}
 		}

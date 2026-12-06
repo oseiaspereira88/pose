@@ -187,3 +187,31 @@ func TestCommitHoldsSpecRefusesATrackedSymlink(t *testing.T) {
 		t.Fatal("a regular spec file did not hold the spec")
 	}
 }
+
+// Batch review round 8: a spec whose slug its file name gives holds at a base
+// (N44), and a repository whose Git directory lives elsewhere still puts spec
+// worktrees beside its main worktree (N43).
+func TestSpecBaseByFileNameAndSeparateGitDir(t *testing.T) {
+	base := t.TempDir()
+	main := filepath.Join(base, "proj")
+	gitDir := filepath.Join(base, "store.git")
+	run := func(dir string, args ...string) {
+		t.Helper()
+		if out, err := exec.Command("git", append([]string{"-C", dir, "-c", "user.email=a@b", "-c", "user.name=a"}, args...)...).CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v %s", args, err, out)
+		}
+	}
+	os.MkdirAll(main, 0o755)
+	run(main, "init", "-q", "--separate-git-dir", gitDir)
+	os.MkdirAll(filepath.Join(main, ".pose", "specs"), 0o755)
+	os.WriteFile(filepath.Join(main, ".pose", "specs", "2026-01-01-named.md"), []byte("---\nstatus: draft\n---\n# Named by its file\n"), 0o644)
+	run(main, "add", "-A")
+	run(main, "commit", "-q", "-m", "x")
+	if !commitHoldsSpec(main, "HEAD", ".pose/specs/2026-01-01-named.md", "named") {
+		t.Fatal("a spec named by its file did not hold at the base")
+	}
+	run(main, "worktree", "add", "-q", filepath.Join(base, "linked"))
+	if a, b := specWorktreeDir(main, "s"), specWorktreeDir(filepath.Join(base, "linked"), "s"); a != b || filepath.Dir(a) != filepath.Join(base, "store-wt") {
+		t.Fatalf("spec worktrees go to %s from the main worktree and %s from a linked one", a, b)
+	}
+}
