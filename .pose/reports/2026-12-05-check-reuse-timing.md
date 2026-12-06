@@ -7,8 +7,9 @@ Evidência da R5 de `pose-closeout-verdict-reused-by-input-digest` e da R2 de `p
 Num clone novo do pose-dist no commit publicado `403eac4d6dc842ca47be43ee3ea2a0a3cac2d929`, com o binário compilado desse mesmo commit (Go 1.26.11, `go build ./cmd/pose` em `pose-mcp/`, `pose version` = `7.4.1-dev`), as quatro execuções rodam em sequência no mesmo clone:
 
 ```sh
-pose check --strict --timings --cpu-profile <run>.pprof            # cold, warm, warm2
-pose check --strict --timings --no-reuse --cpu-profile noreuse.pprof
+out=$(mktemp -d)   # fora do clone
+pose check --strict --timings --cpu-profile "$out/<run>.pprof"            # cold, warm, warm2
+pose check --strict --timings --no-reuse --cpu-profile "$out/noreuse.pprof"
 ```
 
 Nenhuma saída é gravada dentro do projeto: um arquivo novo na raiz muda a listagem que quase toda closure lê, e a medição anterior perdeu o reuso por isso. Máquina: 16 núcleos; `LC_ALL=C`, sem `POSE_PROJECT_ROOT(S)`. As quatro terminaram com `rc=0`, com as mesmas 78 linhas de achados (77 avisos), comparadas sem as linhas de tempo e de diagnóstico do cache.

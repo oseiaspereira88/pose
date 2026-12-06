@@ -14,6 +14,7 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/harne8/pose-mcp/internal/pose"
 )
@@ -69,9 +70,15 @@ func closeoutVerdictContext(store pose.Store) string {
 	// round 5, shared-context-outside-audit).
 	files := pose.FilesOrNative(store.FS)
 	h := sha256.New()
-	exe, err := os.Executable()
-	if err != nil {
-		return ""
+	// The running image, not whatever file now sits at its path: on Linux
+	// /proc/self/exe stays the started binary after a replacement (batch
+	// review round 6, F3).
+	exe := "/proc/self/exe"
+	if runtime.GOOS != "linux" {
+		var err error
+		if exe, err = os.Executable(); err != nil {
+			return ""
+		}
 	}
 	f, err := os.Open(exe)
 	if err != nil {
@@ -82,6 +89,9 @@ func closeoutVerdictContext(store pose.Store) string {
 	if err != nil {
 		return ""
 	}
+	// A verdict can depend on the clock (expiries, review dates): reuse is
+	// bounded to the UTC day it was computed on (batch review round 6, F7).
+	h.Write([]byte("day\x00" + time.Now().UTC().Format("2006-01-02") + "\x00"))
 	for _, rel := range []string{pose.InstanceRel(root, "policy/review.json"), pose.InstanceRel(root, "indexes/generation.json")} {
 		raw, err := files.ReadFile(filepath.Join(root, filepath.FromSlash(rel)))
 		if err != nil && !os.IsNotExist(err) {
@@ -334,6 +344,10 @@ func (c *closeoutVerdictCache) save(root string) {
 	out.MAC = closeoutVerdictMAC(key, root, &out)
 	raw, err := json.Marshal(&out)
 	if err != nil {
+		return
+	}
+	// What is published can be read back (batch review round 6, F13).
+	if len(raw) > closeoutVerdictCacheMaxBytes {
 		return
 	}
 	path := closeoutVerdictCachePath(root)
