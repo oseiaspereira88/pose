@@ -25,7 +25,7 @@ Nenhuma saída é gravada dentro do projeto: um arquivo novo na raiz muda a list
 
 ## Leitura
 
-- **Contratos de entrega (R2 da spec de entrega):** com o cache local de digests de patch, a fase custa 12–13 s; sem ele (`--no-reuse`), 83,5 s, com os mesmos achados. Os dois números vêm do mesmo binário e do mesmo clone.
+- **Contratos de entrega (R2 da spec de entrega):** com o reuso ligado, a fase custa 12–13 s; com `--no-reuse`, 83,5 s, com os mesmos achados. É o reuso combinado: o `--no-reuse` desliga o cache local de digests de patch e também o reuso do índice publicado, então a diferença não é só do cache local. Os dois números vêm do mesmo binário e do mesmo clone.
 - **Vereditos de fechamento (R5):** em regime, a quente 2 reaproveita 495 de 503 vereditos e o fechamento cai de 203,4 s (`--no-reuse`) para 180,5 s (−11 %), com os mesmos achados. Capturar as closures custa caro: a execução que grava o registro leva 312,6 s, 109 s a mais que a verificação sem reuso.
 - **A primeira quente não reaproveitou nada.** A execução fria criou `.pose/cache/`, o que mudou a listagem de `.pose` lida pelas closures gravadas antes da criação. O efeito é único: depois que o diretório existe, as execuções seguintes reaproveitam.
 - **Saldo:** o reuso compensa quando o repositório não muda entre execuções de `check` (CI repetido, verificação local antes de um push). Quando muda, cada escopo afetado paga a captura de novo. O ganho de 11 % em regime é pequeno perto dos 109 s de captura, e baratear a captura (closures menores, menos itens de stat) é o próximo passo de custo.
