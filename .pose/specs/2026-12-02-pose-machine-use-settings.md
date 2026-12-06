@@ -79,6 +79,7 @@ Testes da configuração, da escolha de jobs do validate e dos workers do check.
 - R4 [satisfied] test:TestValidateAppliesMachineJobsFromTheProject
 
 ### Execution log
+- 2026-12-06 (follow-ups da rodada 6 julgados pelo mérito, spec `pose-follow-ups-judged-on-merit`): corrigidos memory-limit-read-twice (uma leitura do limite é julgada e usada) e machine-jobs-cli-reference (a referência diz as duas políticas de memória e que `--verbose` roda uma check por vez).
 - 2026-12-06 (revisão em lote, rodada 6, run rrn-ca8ebead9edb1bb3, sob a regra de convergência): all-misses-hidden-cgroup-ancestors — uma visão de cgroup só de subárvore deixa o orçamento não resolvido, porque esconde os ancestrais (caso novo na tabela); check-omits-worker-choice-by-default — a escolha de workers é resolvida uma vez por execução, usada por todas as fases e registrada em todo resultado (`workers`, `workers_source`). Os não bloqueantes ficam como follow-ups.
 - 2026-12-05 (revisão em lote, rodada 5, run rrn-cfbdb4f36f4c81a6, sob a regra de convergência do mantenedor): memory-limit-read-failure — um arquivo de limite que existe mas não pode ser lido, ou que não traz número nem `max`, deixa o orçamento não resolvido (caso novo na tabela); check-reports-worker-ceiling — `check --timings` diz o teto efetivo do fechamento de revisão, além do tamanho do pool. O baixo fica como follow-up.
 - 2026-12-04 (revisão em lote, rodada 3, run rrn-e7bd9873e0a8bb01): F1 — limite finito com uso ilegível, ou membership ilegível com cgroups montados, deixam o orçamento não resolvido, e `all` cai no padrão conservador (casos novos na tabela de orçamento); F2 — `jobs_source` é só um rótulo e não copia o valor recusado; F3 — `pose check --timings` informa o tamanho do pool e a origem (padrão, `machine.jobs` ou `POSE_CHECK_WORKERS`); F4 — a descrição embutida de `machine.jobs` diz que `auto` e `all` dimensionam o `validate`, e que `all` cai para 4 sem orçamento.
@@ -100,5 +101,3 @@ Testes de `internal/pose` e `internal/cli`. Revisão e fechamento aguardam o lot
 `all` pode sobrecarregar uma máquina onde cada check já usa todos os núcleos; o limite de memória por check é heurístico.
 
 ### Follow-ups
-- [open] Parse and use the same read for the memory limit and cover read failure with a regression test (batch review round 6, memory-limit-read-twice). (owner:@pose-maintainers crit:low review:2027-01-31)
-- [open] Document both memory policies and the verbose override in the CLI reference (batch review round 6, machine-jobs-cli-reference). (owner:@pose-maintainers crit:low review:2027-01-31)
