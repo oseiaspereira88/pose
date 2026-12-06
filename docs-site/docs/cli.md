@@ -62,7 +62,7 @@ made. See [instance operation](operate.md) and [review and trust](review-and-tru
 | `pose validate [--strict\|--tolerant] [--stack s] [--module p\|--workspace w\|--root-only] [--changed-from A --changed-to B] [--explain] [--report [--report-task T]] [--json-out P] [--junit P] [--sarif P] [--emit-plan P]` | Run the validation matrix; `--report` writes a report that lists the commands this run executed and its result |
 | `pose lint-spec <slug>\|--all [--ready-check] [--design-check]` | Section content and lifecycle gates; `--design-check` projects structured Assumption/Decision basis read-only with objective diagnostics |
 | `pose followups [--open\|--all] [--overdue] [--owner @alias] [--fail-overdue] [--similarity N] [--json]` | Aggregate follow-ups, overdue triage dates and near-duplicate candidates |
-| `pose settings [list\|get <key>\|set <key> <value> [--apply]\|unset <key> [--apply]] [--json]` | Read and change the project settings in `.pose/policy/settings.json`; `gates.mode deferred` lets in-progress specs wait for a batch review and closeout, and past `gates.batch_ceiling` waiting specs the engine warns that the batch closeout is due (a warning threshold, not a limit); `machine.jobs` (`auto`, `all` or a number) sets how many checks `pose validate` runs at once (`--jobs` wins, and `--verbose` runs one at a time to stream each output): `auto` is half the cores, at most 8 and at most one per ~1.5 GiB of available memory (4 or fewer while the container budget cannot be established); `all` is every core, still at most one per ~1.5 GiB; only a number also bounds `pose check`'s workers, and `POSE_CHECK_WORKERS` wins over it |
+| `pose settings [list\|get <key>\|set <key> <value> [--apply]\|unset <key> [--apply]] [--json]` | Read and change the project settings in `.pose/policy/settings.json`; `gates.mode deferred` lets in-progress specs wait for a batch review and closeout, and past `gates.batch_ceiling` waiting specs the engine warns that the batch closeout is due (a warning threshold, not a limit); `machine.jobs` (`auto`, `all` or a number) sets how many checks `pose validate` runs at once (`--jobs` wins, and `--verbose` runs one at a time to stream each output): `auto` is half the cores, at most 8 and at most one per ~1.5 GiB of available memory (4 or fewer while the container budget cannot be established); `all` is every core, still at most one per ~1.5 GiB, and like `auto` at most 4 while the memory budget is unknown or not established (the source says so); either way at least 1; only a number also bounds `pose check`'s workers, and `POSE_CHECK_WORKERS` wins over it |
 | `pose knowledge-check [--max-overdue N]` | Knowledge schema + overdue backlog |
 | `pose recurrence-check [--window-days N] [--threshold T]` | Recurring failing task slugs |
 | `pose history-check` | All history JSONL must be git-tracked |
@@ -589,6 +589,14 @@ detected. `pose review dispatch`, `resume` and `status` were removed;
 `pose delegate` replaces them. The returned review remains subject to the
 bundle's criteria, identity requirements and verification gates; dispatch
 does not itself approve or close the spec.
+
+A review group, `pose delegate review --group <name> <scope>...`, reviews
+its members in order in one process. From the second member on, each round
+continues the session of the member before it when the agent is the same and
+that session can be resumed; otherwise it opens a new session and the run
+says why. A continuation the agent refuses (it launched, exited non-zero and
+drafted nothing) is reviewed once more in a new session, as a new attempt
+within the adapter's ceiling; the refused run stays recorded and reported.
 
 In the deferred gate mode, specs that waited are reviewed as a batch at the
 batch head: `pose delegate review <scope> --batch-head` (or

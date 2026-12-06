@@ -36,9 +36,13 @@ func (checker *nativeChecker) failOrWarnPerItem(count int, work func(i int) []st
 		return
 	}
 	results := make([][]string, count)
-	workers := checkWorkerCountWithFiles(checker.fsys(), checker.root, count)
+	// The run's one choice is used as is; settings are read only by a
+	// checker that made none (batch review round 7, N4).
+	var workers int
 	if checker.workers > 0 {
 		workers = min(checker.workers, count)
+	} else {
+		workers = checkWorkerCountWithFiles(checker.fsys(), checker.root, count)
 	}
 	var next int64
 	var wg sync.WaitGroup

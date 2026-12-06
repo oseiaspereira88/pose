@@ -615,6 +615,17 @@ func effectiveValidationResources(read func(string) ([]byte, error), cores int) 
 		}
 		path := strings.TrimRight(parts[2], "/")
 		if parts[1] == "" {
+			// The true root of a cgroup v2 hierarchy has no memory.max: one
+			// at a view's root means a namespace presents a subtree as /,
+			// whose hidden ancestors may still bind (batch review round 7,
+			// N2).
+			for _, mount := range mounts {
+				if mount.unified && strings.TrimRight(mount.root, "/") == "" {
+					if _, err := read(strings.TrimRight(mount.point, "/") + "/memory.max"); err == nil {
+						found.unresolved = true
+					}
+				}
+			}
 			for _, dir := range resolve(path, func(m cgroupMount) bool { return m.unified }) {
 				memoryLimit(dir+"/memory.max", dir+"/memory.current")
 				if cpu, err := read(dir + "/cpu.max"); err == nil {
@@ -1410,6 +1421,12 @@ func cmdValidateWithStore(store posemodel.Store, args []string, stdout, stderr i
 			jobs, jobsSource = choice.N, "setting machine.jobs"
 		case posemodel.MachineJobsAll:
 			jobs, jobsSource = allValidationJobs(resources), "setting machine.jobs=all"
+			// Which branch all took is said: the memory budget, or the
+			// ceiling of 4 when that budget is not established (batch review
+			// round 7, N5).
+			if !resources.memoryKnown || resources.unresolved {
+				jobsSource += ", memory budget not established: at most 4"
+			}
 		default:
 			// Where auto came from is reported, and a stored value set aside
 			// says why (batch review F2).
