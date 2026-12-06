@@ -293,10 +293,12 @@ func (c *closeoutVerdictCache) holds(ref string, replayer *pose.ReadClosureRepla
 	c.mu.Unlock()
 	// A verdict whose clock-bound judgements may have changed is verified
 	// again (batch review round 6, F7).
-	if ok && closeoutVerdictExpired(until, time.Now()) {
+	if !ok || closeoutVerdictExpired(until, time.Now()) {
 		return false
 	}
-	return ok && replayer.Holds(pose.ReadClosure{Items: items})
+	// The deadline is checked again after the replay, which can take long
+	// enough to cross it (batch review round 7, N2).
+	return replayer.Holds(pose.ReadClosure{Items: items}) && !closeoutVerdictExpired(until, time.Now())
 }
 
 func (c *closeoutVerdictCache) record(ref string, closure pose.ReadClosure) {
@@ -395,6 +397,12 @@ func writeCatalogueDigest(files pose.Files, h io.Writer, dir string) bool {
 	h.Write([]byte("catalogue\x00"))
 	var read int64
 	for _, entry := range entries {
+		// The records a fresh review reads, and no other entry: a file it
+		// ignores neither changes the digest nor is opened (batch review
+		// round 7, N1).
+		if !strings.HasSuffix(entry.Name(), ".json") {
+			continue
+		}
 		path := filepath.Join(dir, entry.Name())
 		info, err := files.Lstat(path)
 		if err != nil || !info.Mode().IsRegular() || info.Size() > perRecord {
