@@ -5,7 +5,7 @@ created_at: 2026-12-06
 completed_at:
 supersedes:
 depends_on:
-remediates: pose-index-streamed-budget-follows-history
+remediates: spec:pose-index-streamed-budget-follows-history@defect-fix
 priority: 1
 components: pose-mcp
 task_type: bugfix
