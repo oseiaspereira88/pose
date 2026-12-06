@@ -80,4 +80,9 @@ func TestLedgerSweepFindsARunWhoseWitnessIsGone(t *testing.T) {
 	if !strings.Contains(text, "missing run witness "+run.RunID) {
 		t.Fatalf("a run whose witness is gone was not reported:\n%s", text)
 	}
+	// Its rewritten transcript is found too, not only the lost witness
+	// (batch review round 8, N9).
+	if !strings.Contains(text, run.RunID+": ") {
+		t.Fatalf("the rewritten transcript of a run without a witness was not reported:\n%s", text)
+	}
 }

@@ -479,6 +479,38 @@ func (s Store) reviewRunLedgerFindingsMatching(match func(ReviewRun) bool, trans
 	findings := []string{}
 	var checkedBytes int64
 	unverified := []string{}
+	// checkTranscript checks one run's transcript under the per-file bound
+	// and the sweep's content budget, the same for every run the sweep
+	// reaches (batch review round 8, N2).
+	checkTranscript := func(run ReviewRun) {
+		target := run.TranscriptPath
+		if moved, err := s.ResolveRelocatedPath(run.TranscriptPath); err == nil {
+			target = moved
+		}
+		info, statErr := s.fsys().Lstat(filepath.Join(s.Root, filepath.FromSlash(target)))
+		// A transcript past the per-file bound is a finding of its run, and
+		// the sweep goes on (batch review F4).
+		if statErr == nil && info.Size() > reviewTranscriptMaxBytes {
+			findings = append(findings, fmt.Sprintf("%s: the transcript is %d bytes, more than the %d a verification reads", run.RunID, info.Size(), int64(reviewTranscriptMaxBytes)))
+			return
+		}
+		// Past the content budget, what needs no content (a missing or
+		// irregular transcript) is still found, and the runs left
+		// unverified are counted (batch review round 3, F4).
+		if statErr == nil && checkedBytes+info.Size() > 512<<20 {
+			if !info.Mode().IsRegular() {
+				findings = append(findings, run.RunID+": the transcript of the run is not a regular file")
+			}
+			unverified = append(unverified, run.RunID)
+			return
+		}
+		if statErr == nil {
+			checkedBytes += info.Size()
+		}
+		if why := s.reviewRunTranscriptIntact(run); why != "" {
+			findings = append(findings, run.RunID+": "+why)
+		}
+	}
 	for _, e := range entries {
 		if IsPublisherStaging(e.Name()) {
 			continue
@@ -518,57 +550,34 @@ func (s Store) reviewRunLedgerFindingsMatching(match func(ReviewRun) bool, trans
 		if !transcripts || !match(run) {
 			continue
 		}
-		target := run.TranscriptPath
-		if moved, err := s.ResolveRelocatedPath(run.TranscriptPath); err == nil {
-			target = moved
-		}
-		info, statErr := s.fsys().Lstat(filepath.Join(s.Root, filepath.FromSlash(target)))
-		// A transcript past the per-file bound is a finding of its run, and
-		// the sweep goes on (batch review F4).
-		if statErr == nil && info.Size() > reviewTranscriptMaxBytes {
-			findings = append(findings, fmt.Sprintf("%s: the transcript is %d bytes, more than the %d a verification reads", w.RunID, info.Size(), int64(reviewTranscriptMaxBytes)))
-			continue
-		}
-		// Past the content budget, what needs no content (a missing or
-		// irregular transcript) is still found, and the runs left
-		// unverified are counted (batch review round 3, F4).
-		if statErr == nil && checkedBytes+info.Size() > 512<<20 {
-			if !info.Mode().IsRegular() {
-				findings = append(findings, w.RunID+": the transcript of the run is not a regular file")
-			}
-			unverified = append(unverified, w.RunID)
-			continue
-		}
-		if statErr == nil {
-			checkedBytes += info.Size()
-		}
-		if why := s.reviewRunTranscriptIntact(run); why != "" {
-			findings = append(findings, w.RunID+": "+why)
-		}
+		checkTranscript(run)
 	}
 	// Each run left unverified is named, so a rewritten transcript past the
 	// budget is never silent (batch review round 4, F3).
 	// A version-1 run whose witness is missing is found from its record, and
 	// its transcript is still checked (batch review round 6,
 	// check-sweep-omits-runs-with-lost-witnesses).
+	// Runs the witnesses do not reach are found from their records: a
+	// version-1 run whose witness is gone, and a version-0 run, which has
+	// none by design; every loss the inventory reports is a finding, and an
+	// inventory that cannot be read is one too (batch review round 8, N1,
+	// N3).
 	if transcripts {
-		if runs, lost, err := s.readAllReviewRuns(); err == nil {
-			for _, why := range lost {
-				if strings.HasPrefix(why, "missing run witness ") || strings.HasPrefix(why, "missing run record ") {
-					findings = append(findings, why)
-				}
+		runs, lost, err := s.readAllReviewRuns()
+		if err != nil {
+			findings = append(findings, "the review run records cannot be listed: "+err.Error())
+		}
+		findings = append(findings, lost...)
+		for _, run := range runs {
+			if !match(run) {
+				continue
 			}
-			for _, run := range runs {
-				if run.LedgerVersion != 1 || !match(run) {
-					continue
-				}
+			if run.LedgerVersion == 1 {
 				if _, err := s.fsys().Lstat(filepath.Join(InstancePath(s.Root, reviewRunLedgerDir), run.RunID+".json")); err == nil {
 					continue
 				}
-				if why := s.reviewRunTranscriptIntact(run); why != "" {
-					findings = append(findings, run.RunID+": "+why)
-				}
 			}
+			checkTranscript(run)
 		}
 	}
 	if len(unverified) > 0 {
