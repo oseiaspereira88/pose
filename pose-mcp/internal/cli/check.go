@@ -481,7 +481,7 @@ func (checker *nativeChecker) checkReviewCloseout() {
 		replayer := pose.NewReadClosureReplayer(checker.root)
 		defer replayer.Close()
 		if !checker.noReuse && pose.IsNativeFiles(checker.files) {
-			cache = loadCloseoutVerdictCache(checker.root, closeoutVerdictContext(checker.root))
+			cache = loadCloseoutVerdictCache(checker.root, closeoutVerdictContext(store))
 			if cache.miss != "" && checker.timings != nil {
 				checker.timings("closeout verdict cache: nothing reused: " + cache.miss)
 			}

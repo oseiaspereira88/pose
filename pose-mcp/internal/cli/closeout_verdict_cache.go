@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
@@ -61,7 +62,12 @@ func closeoutVerdictCachePath(root string) string {
 // published (batch review context-on-error); the index's current input
 // bindings stand for what the coordinator reads outside every scope (batch
 // review coordinator-closure).
-func closeoutVerdictContext(root string) string {
+func closeoutVerdictContext(store pose.Store) string {
+	root := store.Root
+	// Every shared input is read through the coordinator's audited view, so
+	// a change after this comparison reaches the final audit (batch review
+	// round 5, shared-context-outside-audit).
+	files := pose.FilesOrNative(store.FS)
 	h := sha256.New()
 	exe, err := os.Executable()
 	if err != nil {
@@ -77,7 +83,7 @@ func closeoutVerdictContext(root string) string {
 		return ""
 	}
 	for _, rel := range []string{pose.InstanceRel(root, "policy/review.json"), pose.InstanceRel(root, "indexes/generation.json")} {
-		raw, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(rel)))
+		raw, err := files.ReadFile(filepath.Join(root, filepath.FromSlash(rel)))
 		if err != nil && !os.IsNotExist(err) {
 			return ""
 		}
@@ -93,10 +99,10 @@ func closeoutVerdictContext(root string) string {
 	// The review-bundle catalogue the coordinator reads to select owners and
 	// coverage: every record's bytes, so a changed record with the same name
 	// and type is a miss (batch review round 3, unbound-shared-catalogue).
-	if !writeCatalogueDigest(h, pose.InstancePath(root, "review-bundles")) {
+	if !writeCatalogueDigest(files, h, pose.InstancePath(root, "review-bundles")) {
 		return ""
 	}
-	bindings, unknown, _ := pose.IndexInputBindingsForStoreIn(pose.Store{Root: root})
+	bindings, unknown, _ := pose.IndexInputBindingsForStoreIn(store)
 	if len(unknown) > 0 {
 		return ""
 	}
@@ -117,6 +123,12 @@ func closeoutVerdictContext(root string) string {
 // current user owns, closed to others, not a link, and outside the project
 // (batch review round 3, key-trust-boundary).
 func closeoutVerdictKey(root string) []byte {
+	// Where the key's owner and access cannot be verified, nothing is
+	// trusted and nothing is reused (batch review round 5,
+	// unverified-key-on-windows).
+	if runtime.GOOS == "windows" {
+		return nil
+	}
 	dir, err := os.UserConfigDir()
 	if err != nil {
 		return nil
@@ -343,11 +355,13 @@ func (c *closeoutVerdictCache) save(root string) {
 	_ = os.Rename(tmp.Name(), path)
 }
 
-// writeCatalogueDigest writes every entry of dir, name, type and bytes, to h;
-// false when the catalogue cannot be read whole. An absent catalogue is one
-// state among others.
-func writeCatalogueDigest(h io.Writer, dir string) bool {
-	entries, err := os.ReadDir(dir)
+// writeCatalogueDigest writes every entry of dir, read through files, to h:
+// name, type, size, modification time and mode, so a record edited in place
+// changes it without the catalogue's bytes being read whole through the
+// audited view; false when the catalogue cannot be listed. An absent
+// catalogue is one state among others.
+func writeCatalogueDigest(files pose.Files, h io.Writer, dir string) bool {
+	entries, err := files.ReadDir(dir)
 	if os.IsNotExist(err) {
 		h.Write([]byte("catalogue absent\x00"))
 		return true
@@ -357,21 +371,11 @@ func writeCatalogueDigest(h io.Writer, dir string) bool {
 	}
 	h.Write([]byte("catalogue\x00"))
 	for _, entry := range entries {
-		h.Write([]byte(entry.Name() + "\x00" + entry.Type().String() + "\x00"))
-		if !entry.Type().IsRegular() {
-			continue
-		}
-		path := filepath.Join(dir, entry.Name())
-		info, err := os.Lstat(path)
-		if err != nil || !info.Mode().IsRegular() {
-			return false
-		}
-		raw, err := pose.ReadRegularFileBounded(path, info, 64<<20)
+		info, err := files.Lstat(filepath.Join(dir, entry.Name()))
 		if err != nil {
 			return false
 		}
-		sum := sha256.Sum256(raw)
-		h.Write(sum[:])
+		fmt.Fprintf(h, "%s\x00%v\x00%d\x00%d\x00", entry.Name(), info.Mode(), info.Size(), info.ModTime().UnixNano())
 	}
 	return true
 }
