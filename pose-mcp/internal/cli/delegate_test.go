@@ -606,3 +606,28 @@ func TestDelegateLsNamesTheLossBesideAnUnknownReference(t *testing.T) {
 		t.Fatalf("an unknown reference hid the loss: %d %s", code, out)
 	}
 }
+
+// Spec pose-review-continuation-keeps-its-purpose R1: a resumed review is
+// still a review, and its reviewer is given the engine's draft check as the
+// first run was.
+func TestAResumedReviewKeepsTheReviewCLI(t *testing.T) {
+	root := dispatchInstance(t)
+	agent := strings.Replace(resumableAgent, `echo resumed $0;`, `echo resumed $0; echo cli=[$POSE_REVIEW_CLI];`, 1)
+	writeDelegation(t, root, delegationPolicy(agent))
+	if code, out, errOut := runPoseSplit(t, root, "delegate", "review", "spec:alpha", "--label", "keeper"); code != 1 || !strings.Contains(out, "interrupted") {
+		t.Fatalf("first run: %d %s %s", code, out, errOut)
+	}
+	if code, out, errOut := runPoseSplit(t, root, "delegate", "resume", "keeper", "--json"); code != 0 {
+		t.Fatalf("resume: %d %s %s", code, out, errOut)
+	}
+	runs, _ := posemodel.Store{Root: root}.ListReviewRuns("")
+	for _, r := range runs {
+		if r.Resumes != "" {
+			if r.Purpose != posemodel.DelegationPurposeReview || strings.Contains(r.Output, "cli=[]") || !strings.Contains(r.Output, "cli=[/") {
+				t.Fatalf("the resumed review lost its purpose or the review CLI: purpose=%q output=%q", r.Purpose, r.Output)
+			}
+			return
+		}
+	}
+	t.Fatal("no resumed run was recorded")
+}

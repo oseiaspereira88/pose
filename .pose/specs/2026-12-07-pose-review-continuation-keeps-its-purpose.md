@@ -1,0 +1,72 @@
+---
+slug: pose-review-continuation-keeps-its-purpose
+status: in-progress
+created_at: 2026-12-07
+completed_at:
+supersedes:
+depends_on:
+remediates:
+priority: 1
+components: pose-mcp
+task_type: bugfix
+surface: minimal
+delivers: capability:review-continuation-purpose
+---
+
+# Spec: Uma revisão retomada continua sendo revisão
+
+## 1. Intent
+
+### Goal
+
+Um run de revisão retomado (`pose delegate resume`) ou passado a outro agente (`pose delegate handoff`) recebe o mesmo propósito, rótulo e líder do run original, e o revisor recebe a verificação de rascunho do motor (`POSE_REVIEW_CLI`) como na primeira execução.
+
+### Business value
+
+Na revisão em lote do pose-dist, runs retomados depois do limite de uso terminaram sem o bloco `pose-draft`: o revisor respondeu "Review blocked. `POSE_REVIEW_CLI` is unset in the review shell", porque o plano de continuação não carregava o propósito do run e o motor só entrega a CLI a um plano de revisão. O trabalho retomado era descartado e a conclusão recusada.
+
+### Constraints
+
+Nada muda para um run que não é de revisão.
+
+### Non-goals
+
+O que não está nos requisitos abaixo.
+
+## 2. Requirements
+
+- R1: O plano de retomada e o de handoff herdam do run anterior o propósito (revisão para um run de revisão gravado antes de os runs nomearem o propósito), o rótulo e o líder; um run de revisão continuado recebe `POSE_REVIEW_CLI`.
+
+## 3. Technical Plan
+
+### Artifacts
+- created: .pose/specs/2026-12-07-pose-review-continuation-keeps-its-purpose.md
+- modified: pose-mcp/internal/pose/review_run_continuity.go
+- modified: pose-mcp/internal/pose/delegation_handoff.go
+- modified: pose-mcp/internal/cli/delegate_test.go
+
+### Delivery targets
+- capability:review-continuation-purpose module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/pose/review_run_continuity.go
+
+## 4. Tasks
+
+- [x] Propósito, rótulo e líder herdados (R1)
+
+## 5. Decisions
+- D1: O propósito vem do run, não do comando: retomar ou passar adiante não muda o que o run é.
+
+## 6. Validation
+
+### Strategy
+Teste com um agente que atinge o limite e é retomado: o run retomado registra o propósito de revisão e recebe a CLI do motor; sem a correção, recebe a variável vazia.
+
+### Requirement trace
+- R1 [satisfied] test:TestAResumedReviewKeepsTheReviewCLI
+
+## 7. Final Report
+
+### Delivered scope
+A continuação herda o propósito e a CLI de revisão.
+
+### Execution log
+- 2026-12-07: causa medida no clone da rodada 11 (o transcript do run retomado `rrn-4c8e596c62109e59` termina com "Review blocked. `POSE_REVIEW_CLI` is unset"); corrigido, com teste que reprova sem a correção.

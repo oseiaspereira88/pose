@@ -327,7 +327,7 @@ func (s Store) PlanReviewHandoffContext(ctx context.Context, id, agent string) (
 	batchSection := reviewBatchSection(prior.CheckoutBasis, prior.SealedCommit, prior.BatchCommits, prior.BatchTouched)
 	handoffBrief := brief
 	handoffBrief.Text = brief.Text + batchSection + section
-	plan := DispatchPlan{predecessor: prior, handoff: true, handoffSection: section, notes: prior.BriefNotes, Reason: prior.Reason,
+	plan := DispatchPlan{Purpose: continuedPurpose(*prior), Label: prior.Label, Lead: prior.Lead, predecessor: prior, handoff: true, handoffSection: section, notes: prior.BriefNotes, Reason: prior.Reason,
 		PolicyDigest: directoryDigestIn(s.fsys(), InstancePath(s.Root, "policy")), OriginWorktree: origin, Adapter: agent, Config: config,
 		Brief: handoffBrief, Bundle: bundle, SealedCommit: prior.SealedCommit,
 		checkoutBasis: prior.CheckoutBasis, batchCommits: prior.BatchCommits, batchTouched: prior.BatchTouched, batchSection: batchSection}

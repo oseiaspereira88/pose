@@ -439,7 +439,11 @@ func (s Store) PlanReviewResumeContext(ctx context.Context, id string) (Dispatch
 	if prior.Safety != nil && prior.Safety.Operation.Outcome != OutcomeCompleted {
 		return DispatchPlan{}, fmt.Errorf("predecessor cleanup incomplete; refusing continuation beside possible orphan")
 	}
-	plan := DispatchPlan{predecessor: prior, notes: prior.BriefNotes, Reason: prior.Reason, PolicyDigest: prior.PolicyDigest, OriginWorktree: origin, Adapter: prior.Adapter, Config: config, Brief: brief, Bundle: bundle, SealedCommit: prior.SealedCommit,
+	// A continuation is the same purpose as its run: a review resumed is
+	// still a review, and its reviewer is given the engine's draft check
+	// (POSE_REVIEW_CLI) as the first run was (spec
+	// pose-review-continuation-keeps-its-purpose R1).
+	plan := DispatchPlan{Purpose: continuedPurpose(*prior), Label: prior.Label, Lead: prior.Lead, predecessor: prior, notes: prior.BriefNotes, Reason: prior.Reason, PolicyDigest: prior.PolicyDigest, OriginWorktree: origin, Adapter: prior.Adapter, Config: config, Brief: brief, Bundle: bundle, SealedCommit: prior.SealedCommit,
 		checkoutBasis: prior.CheckoutBasis, batchCommits: prior.BatchCommits, batchTouched: prior.BatchTouched, batchSection: batchSection}
 	continuationRound(&plan, *prior, false)
 	// Only the process running a review group continues the group's session
@@ -722,4 +726,16 @@ type PendingReviewContinuation struct {
 
 func (p *PendingReviewContinuation) Error() string {
 	return "continuation " + p.ID + " already reserved; result pending, no second process launched"
+}
+
+// continuedPurpose is the purpose a continuation of run carries: its own, or,
+// for a review run recorded before runs named their purpose, review.
+func continuedPurpose(run ReviewRun) string {
+	if run.Purpose != "" {
+		return run.Purpose
+	}
+	if run.Kind == ReviewBriefKindReview {
+		return DelegationPurposeReview
+	}
+	return ""
 }
