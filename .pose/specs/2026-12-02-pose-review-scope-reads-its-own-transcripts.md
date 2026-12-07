@@ -86,6 +86,7 @@ The existing ledger, provenance, round and memo tests; `pose check --strict` on 
 - R5 [satisfied] test:TestConcludeReviewRunRecordsAnUnreadableRun
 
 ### Execution log
+- 2026-12-07 (revisão em lote, rodada 11, de confirmação; conclusões registradas depois da correção do orçamento do ledger, spec `pose-review-ledger-read-budget-scales`): N401 (leituras de escopo filtram transcripts pelos runs testemunhados) não é regressão das correções recentes; fica follow-up com os demais.
 - 2026-12-06 (revisão em lote, rodada 9; o mantenedor decidiu corrigir os médios concretos e fazer a rodada 10 como rodada de confirmação): present-invalid-witness-skips-transcript — a recuperação confere uma vez todo run cujo transcript a passada das testemunhas não alcançou, inclusive com testemunha presente e inválida (teste que reprova sem a correção); witness-list-error-prevents-record-recovery — testemunhas que não se listam são um achado, e a varredura segue pelos registros. Os baixos ficam follow-ups.
 - 2026-12-06 (revisão em lote, rodada 8, sob a regra de convergência com a reclassificação pelo implementador decidida pelo mantenedor: baixos e follow-ups já adiados com motivo e reabertos continuam follow-ups): N1 — um inventário de runs ilegível vira achado, e toda perda que ele relata também; N2 — a recuperação usa a mesma checagem de transcript, com o limite por arquivo e o orçamento da varredura; N3 — os runs da versão 0, sem testemunha por desenho, são conferidos; N8 — testemunhas que não podem ser listadas com o diretório de runs ausente são erro (commit da spec `pose-review-dispatch-materializes-sealed-gitlinks`); N9 — o teste exige também o achado do transcript reescrito. N4–N7 ficam follow-ups.
 - 2026-12-06 (follow-ups da rodada 6 julgados pelo mérito, spec `pose-follow-ups-judged-on-merit`): corrigido transcript-comments-point-to-other-spec (os comentários citam esta spec). Ficam transcript-verdict-omits-byte-dependency e relocated-transcript-resolution-precedes-budget-and-memo (reorganizam a contabilidade da visão de leitura, sem caso que mude o veredito) e sweep-truncates-unverified-run-identities (um comando de diagnóstico paginado é uma superfície nova).
@@ -111,6 +112,14 @@ The `internal/pose` and `internal/cli` tests; `check --strict` on pose-dist. Rev
 Attestation and bundle reads stay O(all records) per operation.
 
 ### Follow-ups
+- [open] R1 (batch review round 11, N401). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Register later consumers on the original byte observation and add a two-producer transcript test (batch review round 11, N402). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Resolve and account for the destination once through the audited operation (batch review round 11, N403). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Provide a bounded diagnostic continuation or an explicit command (batch review round 11, N404). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Correct the references and consolidate the follow-ups (batch review round 11, N405). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Preserve the underlying error and use the incomplete-history classification for both (batch review round 11, N406). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Merge identical ledger diagnostics before returning the sweep (batch review round 11, N407). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Assert both diagnostics and the transcript count, and add a directory-listing error fixture (batch review round 11, N408). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] A producer consuming a memoized transcript verdict gets a metadata dependency only (batch review round 9, transcript-memo-audit-attribution). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] Selection resolves and hashes a file-relocation target before budget admission and before checking the verdict memo (batch review round 9, relocation-hash-precedes-transcript-admission). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] The budget diagnostic reports the total unverified run count but lists at most 50 identifiers, with no continuation or recovery command for the rest (batch review round 9, sweep-unverified-identity-cap). (owner:@pose-maintainers crit:low review:2027-01-31)
