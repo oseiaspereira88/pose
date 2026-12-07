@@ -55,3 +55,6 @@ The original test failed with LC_ALL=C.UTF-8 on f7b2fcc7. The check emitted the 
 
 ### Delivered scope
 The regression uses the structured check response to identify a warning.
+
+### Follow-ups
+- [open] Check the severity of every matching finding and preserve the missing-finding assertion (batch review round 11, N1). (owner:@pose-maintainers crit:low review:2027-01-31)
