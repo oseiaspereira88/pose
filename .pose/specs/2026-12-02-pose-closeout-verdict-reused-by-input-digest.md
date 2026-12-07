@@ -92,6 +92,7 @@ Testes do fecho e do registro; no pose-dist, três execuções de `check --stric
 - R5 [satisfied] check:test
 
 ### Execution log
+- 2026-12-07 (revisão em lote, rodada 11, de confirmação; conclusões registradas depois da correção do orçamento do ledger, spec `pose-review-ledger-read-budget-scales`): N51–N57 consolidam F2–F7 e N47, adiados com motivo; nenhum é regressão das correções recentes. Ficam follow-ups com os baixos.
 - 2026-12-06 (revisão em lote, rodada 9; o mantenedor decidiu corrigir os médios concretos e fazer a rodada 10 como rodada de confirmação): N43 — sem escopo elegível o cache não é preparado, então o `check` lê o mesmo que o `--no-reuse` (commit da spec `pose-check-strict-remaining-cost-measured`, que leva `check.go`). N41, N42, N44, N45 e N46 reabrem F2–F7 adiados; N47 (ACLs do macOS sobre a chave) é novo, de plataforma, e fica follow-up com os baixos N48–N50.
 - 2026-12-06 (revisão em lote, rodada 8, sob a regra de convergência com a reclassificação pelo implementador decidida pelo mantenedor: baixos e follow-ups já adiados com motivo e reabertos continuam follow-ups): N20–N26 reabrem F2–F7 e N3 da rodada 7, adiados com motivo registrado (confirmação além da auditoria do coordenador, imagem fora do Linux, paridade pelo comando real, teste do Windows, bits especiais de modo, retrocesso de relógio, elegibilidade antes do contexto); ficam follow-ups. Nenhum bloqueio novo.
 - 2026-12-06 (revisão em lote, rodada 7, sob a regra de convergência; os não bloqueantes julgados pelo mérito): N1 — o digest do catálogo considera só os registros `.json`, como a revisão nova, e não abre os outros; N2 — o prazo do veredito é conferido de novo depois da reprodução das leituras. Ficam N3 (decidir a elegibilidade antes de calcular o contexto: otimização), N4 (teste com registro autenticado de referência inválida) e N5 (codificar o sucesso do readlink à parte dos erros: sem caso que mude o veredito).
@@ -118,6 +119,27 @@ Testes do fecho e do registro; medição contra o oráculo no pose-dist. Revisã
 Todo escopo lê `rev-parse --verify HEAD` e os arquivos inteiros do índice, então um commit seguido de `pose index` invalida todos os vereditos; o ganho é no check repetido no mesmo estado.
 
 ### Follow-ups
+- [open] R2: confirmation precedes the ledger sweep and later check phases (batch review round 11, N51). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] R1/R3: on cache-enabled non-Linux systems, the executable pathname can identify a replacement binary while the previous image is still running (batch review round 11, N52). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] R4: the parity test injects noReuse and invokes a single phase (batch review round 11, N53). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Windows test contract: production refuses keys on Windows, while the privacy, round-trip and warm parity tests require successful key admission or reuse (batch review round 11, N54). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] R1/R2: the replay digest omits setuid, setgid and sticky mode bits that the governed audit compares (batch review round 11, N55). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] R2/R4: replay checks only an upper time boundary (batch review round 11, N56). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] R3: mode and owner alone cannot establish that a key is private on macOS with extended ACLs (batch review round 11, N57). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Constrain replay to audited forms (batch review round 11, N58). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Use a nonblocking directory-only open with descriptor validation (batch review round 11, N59). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Anchor admission and creation to a verified directory (batch review round 11, N60). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Describe the two passes, terminal-only cache records and the JSON file location (batch review round 11, N61). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Emit a bounded publication outcome without including paths or key data (batch review round 11, N62). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Skip cache-only work once reuse and publication are known to be unavailable (batch review round 11, N63). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Use an authenticated current-schema fixture to reach the bounds check (batch review round 11, N64). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Tag successful replay results separately from errors and test the distinction (batch review round 11, N65). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Match the fresh filter (batch review round 11, N66). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Charge or hash the retained names and types (batch review round 11, N67). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Report a bounded reason in timings (batch review round 11, N68). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Set an explicit path outside the clone and use it for every run and the version check (batch review round 11, N69). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Close each replayer deterministically with scoped cleanup (batch review round 11, N70). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Capture the first time after the inclusive expiry boundary and add a boundary test (batch review round 11, N71). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] R2 final confirmation is inside the closeout phase (batch review round 9, N41). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] R1/R2 stat parity is broken (batch review round 9, N42). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] R1/R3 still permit engine misbinding on cache-enabled non-Linux platforms (batch review round 9, N44). (owner:@pose-maintainers crit:low review:2027-01-31)
