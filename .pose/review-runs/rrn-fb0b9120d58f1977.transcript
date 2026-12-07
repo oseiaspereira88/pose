@@ -1,0 +1,15 @@
+WARNING: This thread is configured to ask a human for approval. `codex exec` runs non-interactively and immediately rejects approval requests it receives.
+- To review requests yourself, run this turn from the TUI.
+- To change the thread's saved reviewer, pass `--config 'approvals_reviewer="auto_review"'` to `codex exec resume`.
+- To disable approval prompts for this and future turns, pass `--config 'approval_policy="never"'` to `codex exec resume`.
+{"type":"thread.started","thread_id":"[private-session]"}
+{"type":"turn.started"}
+{"type":"item.completed","item":{"id":"item_0","type":"agent_message","text":"I’ll verify that the sealed bundle and review round match the completed review, then recheck the draft with the dispatch engine."}}
+{"type":"item.started","item":{"id":"item_1","type":"command_execution","command":"/usr/bin/bash -lc 'git rev-parse HEAD'","aggregated_output":"","exit_code":null,"status":"in_progress"}}
+{"type":"item.completed","item":{"id":"item_1","type":"command_execution","command":"/usr/bin/bash -lc 'git rev-parse HEAD'","aggregated_output":"708deb7ad3f3e1ea19f7cad2169a70d7afd06e07\n","exit_code":0,"status":"completed"}}
+{"type":"item.started","item":{"id":"item_2","type":"command_execution","command":"/usr/bin/bash -lc \"jq '{bundle: .bundle.bundle_id, round, open: ((.open // []) | map({id, severity}))}' \\\"\"'$POSE_REVIEW_DRAFT_CONTEXT\"'","aggregated_output":"","exit_code":null,"status":"in_progress"}}
+{"type":"item.completed","item":{"id":"item_2","type":"command_execution","command":"/usr/bin/bash -lc \"jq '{bundle: .bundle.bundle_id, round, open: ((.open // []) | map({id, severity}))}' \\\"\"'$POSE_REVIEW_DRAFT_CONTEXT\"'","aggregated_output":"jq: error: Could not open file : No such file or directory\n","exit_code":2,"status":"failed"}}
+{"type":"item.started","item":{"id":"item_3","type":"command_execution","command":"/usr/bin/bash -lc 'test -n \"$POSE_REVIEW_CLI\" && test -x \"$POSE_REVIEW_CLI\"'","aggregated_output":"","exit_code":null,"status":"in_progress"}}
+{"type":"item.completed","item":{"id":"item_3","type":"command_execution","command":"/usr/bin/bash -lc 'test -n \"$POSE_REVIEW_CLI\" && test -x \"$POSE_REVIEW_CLI\"'","aggregated_output":"","exit_code":1,"status":"failed"}}
+{"type":"item.completed","item":{"id":"item_4","type":"agent_message","text":"The earlier review of bundle `rvb-1f28ccf8c71a51b7` returned `changes-requested` with four R1 blockers, and the dispatch engine accepted that draft.\n\nThis invocation is missing `POSE_REVIEW_CLI` and `POSE_REVIEW_DRAFT_CONTEXT`. I verified the batch checkout is still at `708deb7ad3f3e1ea19f7cad2169a70d7afd06e07`. A fresh review is blocked until POSE supplies the dispatch engine and sealed draft context."}}
+{"type":"turn.completed","usage":{"input_tokens":1670537,"cached_input_tokens":1484416,"cache_write_input_tokens":0,"output_tokens":10376,"reasoning_output_tokens":1133}}
