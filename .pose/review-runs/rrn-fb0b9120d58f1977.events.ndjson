@@ -1,0 +1,10 @@
+{"v":1,"seq":1,"kind":"turn"}
+{"v":1,"seq":2,"kind":"message","text":"I’ll verify that the sealed bundle and review round match the completed review, then recheck the draft with the dispatch engine."}
+{"v":1,"seq":3,"kind":"tool_call","tool":"shell","text":"git rev-parse HEAD","call":"call-1"}
+{"v":1,"seq":4,"kind":"tool_output","tool":"shell","text":"708deb7ad3f3e1ea19f7cad2169a70d7afd06e07","exit_code":0,"call":"call-1"}
+{"v":1,"seq":5,"kind":"tool_call","tool":"shell","text":"\"jq '{bundle: .bundle.bundle_id, round, open: ((.open // []) | map({id, severity}))}' \\\"\"'$POSE_REVIEW_DRAFT_CONTEXT\"'","call":"call-2"}
+{"v":1,"seq":6,"kind":"tool_output","tool":"shell","text":"jq: error: Could not open file : No such file or directory","exit_code":2,"call":"call-2"}
+{"v":1,"seq":7,"kind":"tool_call","tool":"shell","text":"test -n \"$POSE_REVIEW_CLI\" \u0026\u0026 test -x \"$POSE_REVIEW_CLI\"","call":"call-3"}
+{"v":1,"seq":8,"kind":"tool_output","tool":"shell","exit_code":1,"call":"call-3"}
+{"v":1,"seq":9,"kind":"message","text":"The earlier review of bundle `rvb-1f28ccf8c71a51b7` returned `changes-requested` with four R1 blockers, and the dispatch engine accepted that draft.\n\nThis invocation is missing `POSE_REVIEW_CLI` and `POSE_REVIEW_DRAFT_CONTEXT`. I verified the batch checkout is still at `708deb7ad3f3e1ea19f7cad2169a70d7afd06e07`. A fresh review is blocked until POSE supplies the dispatch engine and sealed draft context."}
+{"v":1,"seq":10,"kind":"final","text":"The earlier review of bundle `rvb-1f28ccf8c71a51b7` returned `changes-requested` with four R1 blockers, and the dispatch engine accepted that draft.\n\nThis invocation is missing `POSE_REVIEW_CLI` and `POSE_REVIEW_DRAFT_CONTEXT`. I verified the batch checkout is still at `708deb7ad3f3e1ea19f7cad2169a70d7afd06e07`. A fresh review is blocked until POSE supplies the dispatch engine and sealed draft context."}
