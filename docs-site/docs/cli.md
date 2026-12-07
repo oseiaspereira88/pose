@@ -49,6 +49,9 @@ for deprecated spellings and supported aliases. The published baseline reviewed 
 | `pose close spec:<slug> --plan` | Inspect ordered closeout steps and current blockers |
 | `pose close spec:<slug> --apply --reviewer <id>` | Execute closeout; stop where a judgment or authorization remains owed |
 | `pose close spec:<slug> --apply --commit-records <batch slug> --commit` | Commit the uncommitted review records under the batch's trailer first, then, once the spec transitioned, commit the closeout under the spec's own trailer; a close that does not transition commits nothing |
+| `pose review batch prepare --trailer <slug> --lead <vendor/model>` | Open a review batch in a worktree beside the repository: one validation, the index and the seals at the batch head, committed under the batch's trailer; approved scopes and resumable interrupted runs are skipped with the reason |
+| `pose review batch run [--agent <name>] [--now]` | Resume the batch's interrupted runs first, then review the groups one at a time; record each conclusion and close each approval at once; stop at a usage limit (`--now` resumes before a recorded reset) |
+| `pose review batch status` / `finish` | Show each scope's state and the next command; bring the batch branch into its origin without rewriting history, then remove the worktree |
 | `pose close spec:<slug> --resume --reviewer <id>` | Resume a recoverable closeout from its checkpoint |
 
 Use digests from the current preview rather than reusing a stale plan. The

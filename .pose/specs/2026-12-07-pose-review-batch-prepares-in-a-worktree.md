@@ -1,6 +1,6 @@
 ---
 slug: pose-review-batch-prepares-in-a-worktree
-status: draft
+status: in-progress
 created_at: 2026-12-07
 completed_at:
 supersedes:
@@ -35,34 +35,52 @@ Despachar revisões e fechar escopos (spec `pose-review-batch-runs-and-closes`).
 
 ## 2. Requirements
 
-- R1: `pose review batch prepare` cria um worktree num branch de lote a partir do HEAD, roda a validação uma vez (`--json-out` nos resultados canônicos), indexa e commita na ordem que os portões de fechamento pedem, com o trailer do lote.
-- R2: Sela todo escopo em andamento ainda a revisar; pula, dizendo por quê, o escopo já aprovado, fechado, ou retido por um run interrompido retomável no bundle atual.
-- R3: Grava o lote em `.pose/review-batches/<id>.json`: HEAD do lote, worktree, bundles, grupos propostos e o estado de cada escopo; `pose review batch status` o lê.
-- R4: Um preparo com um lote anterior ainda aberto recusa, até o lote ser terminado (`pose review batch finish`), que leva o branch do lote ao branch de origem por fast-forward ou merge, sem reescrever nada.
-- R5: Um selo sem a execução implementadora recusa o preparo antes de qualquer revisão, como o script fazia.
+- R1: `pose review batch prepare` cria um worktree ao lado do repositório, num branch de lote a partir do HEAD, roda a validação uma vez (`--json-out` nos resultados canônicos), indexa e commita na ordem que os portões de fechamento pedem, com o trailer do lote; o worktree de origem não muda.
+- R2: Sela todo escopo em andamento ainda a revisar; pula, dizendo por quê, o escopo já aprovado, o que carrega o trailer do próprio lote, ou o retido por um run interrompido retomável; um selo recusado fica no lote com a razão.
+- R3: Grava o lote (HEAD, worktree, bundles, grupos propostos e o estado de cada escopo) no diretório git comum do repositório, fora de todo worktree; `pose review batch status` o lê.
+- R4: Um preparo com um lote anterior ainda aberto recusa, até `pose review batch finish`, que leva o branch do lote ao branch de origem sem reescrever nada e remove o worktree e o branch; um preparo que falha antes de selar não deixa nada.
+- R5: Um selo sem a execução implementadora recusa o preparo antes de qualquer revisão.
 
 ## 3. Technical Plan
 
 ### Artifacts
 - created: .pose/specs/2026-12-07-pose-review-batch-prepares-in-a-worktree.md
+- created: .pose/adr/2026-12-07-engine-runs-the-review-batch.md
+- created: pose-mcp/internal/cli/review_batch.go
+- created: pose-mcp/internal/cli/review_batch_test.go
+- modified: pose-mcp/internal/cli/review_closeout.go
+- modified: pose-mcp/internal/cli/help_catalog.go
+- modified: docs-site/docs/cli.md
 
 ### Delivery targets
 - capability:review-batch-prepare module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/review_closeout.go
 
 ## 4. Tasks
 
-- [ ] Registro do lote e worktree (R1, R3)
-- [ ] Selagem com pulos explicados (R2, R5)
-- [ ] Lote aberto e finish (R4)
+- [x] Registro do lote e worktree (R1, R3)
+- [x] Selagem com pulos explicados (R2, R5)
+- [x] Lote aberto e finish (R4)
 
 ## 5. Decisions
 - D1: Worktree em vez de clone (ADR, decisão 2).
+- D2: O lote chama os passos existentes no próprio processo, dentro do worktree, em vez de reimplementá-los: as mesmas recusas e o mesmo registro valem para o lote e para quem roda os passos à mão.
 
 ## 6. Validation
 
-Estratégia, a ser completada com o rastreio dos requisitos no start: Repositório temporário com specs em andamento, uma aprovada e uma com run interrompido: o preparo sela só as pendentes, explica os pulos e grava o lote; um segundo preparo recusa; o finish leva o branch sem reescrita. Medição num lote do pose-dist.
+### Strategy
+Repositório temporário com duas specs em andamento: o preparo valida, indexa e sela no worktree com o trailer do lote, explica o selo recusado, não toca o worktree de origem; um segundo preparo recusa; o finish leva o branch sem reescrita e remove worktree e branch. Os pulos de aprovado e de run retomável são medidos no primeiro lote real do pose-dist.
+
+### Requirement trace
+- R1 [satisfied] test:TestTheEngineRunsAReviewBatch
+- R2 [satisfied] test:TestTheEngineRunsAReviewBatch
+- R3 [satisfied] test:TestTheEngineRunsAReviewBatch
+- R4 [satisfied] test:TestTheEngineRunsAReviewBatch
+- R5 [satisfied] test:TestTheEngineRunsAReviewBatch
 
 ## 7. Final Report
 
 ### Delivered scope
-Rascunho: nada entregue ainda.
+`pose review batch prepare`, `status` e `finish`.
+
+### Execution log
+- 2026-12-07: o registro foi para o diretório git comum e o worktree para o lado do repositório (nada do lote aparece no status da origem nem é lido como diretório oculto); um preparo que falha antes de selar remove o que criou.

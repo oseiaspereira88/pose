@@ -1,0 +1,736 @@
+package cli
+
+import (
+	"bytes"
+	"crypto/rand"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"sort"
+	"strings"
+	"time"
+
+	posemodel "github.com/harne8/pose-mcp/internal/pose"
+)
+
+// The review batch (ADR engine-runs-the-review-batch; specs
+// pose-review-batch-prepares-in-a-worktree and
+// pose-review-batch-runs-and-closes): the engine owns the order that every
+// batch round needs — one validation at the batch head, the seals, one group
+// at a time, each conclusion recorded and each approval closed at once — in a
+// worktree of the repository itself, so every commit is ordinary history.
+
+const reviewBatchSchema = "pose.review.batch/v1"
+
+// States of a scope in a batch.
+const (
+	batchSealed           = "sealed"
+	batchSkipped          = "skipped"
+	batchInterrupted      = "interrupted"
+	batchNotStarted       = "not-started"
+	batchApproved         = "approved"
+	batchChangesRequested = "changes-requested"
+	batchClosed           = "closed"
+	batchFailed           = "failed"
+)
+
+type reviewBatchScope struct {
+	Slug    string `json:"slug"`
+	State   string `json:"state"`
+	Reason  string `json:"reason,omitempty"`
+	Bundle  string `json:"bundle,omitempty"`
+	Group   string `json:"group,omitempty"`
+	Run     string `json:"run,omitempty"`
+	ResetAt string `json:"reset_at,omitempty"`
+	// FollowUps are the conclusion's follow-ups, each to be judged on its
+	// merit (spec pose-follow-ups-judged-on-merit).
+	FollowUps []string `json:"follow_ups,omitempty"`
+}
+
+type reviewBatchGroup struct {
+	Name    string   `json:"name"`
+	Members []string `json:"members"`
+	Done    bool     `json:"done"`
+}
+
+type reviewBatch struct {
+	Schema     string             `json:"schema"`
+	ID         string             `json:"id"`
+	State      string             `json:"state"`
+	Branch     string             `json:"branch"`
+	Worktree   string             `json:"worktree"`
+	Origin     string             `json:"origin"`
+	BaseCommit string             `json:"base_commit"`
+	Head       string             `json:"head,omitempty"`
+	Trailer    string             `json:"trailer"`
+	Lead       string             `json:"lead"`
+	CreatedAt  string             `json:"created_at"`
+	Scopes     []reviewBatchScope `json:"scopes"`
+	Groups     []reviewBatchGroup `json:"groups"`
+}
+
+func (b *reviewBatch) scope(slug string) *reviewBatchScope {
+	for i := range b.Scopes {
+		if b.Scopes[i].Slug == slug {
+			return &b.Scopes[i]
+		}
+	}
+	return nil
+}
+
+// batchGitDir is the repository's common git directory: the batch's record
+// and worktree are local operational state, outside every worktree's status.
+func batchGitDir(root string) (string, error) {
+	out, err := exec.Command("git", "-C", root, "rev-parse", "--path-format=absolute", "--git-common-dir").Output()
+	if err != nil {
+		return "", fmt.Errorf("git rev-parse --git-common-dir: %w", err)
+	}
+	return filepath.Join(strings.TrimSpace(string(out)), "pose-batches"), nil
+}
+
+func batchRecordPath(dir, id string) string { return filepath.Join(dir, id+".json") }
+
+func loadOpenBatch(root string) (*reviewBatch, error) {
+	dir, err := batchGitDir(root)
+	if err != nil {
+		return nil, err
+	}
+	entries, err := os.ReadDir(dir)
+	if err != nil && !os.IsNotExist(err) {
+		return nil, err
+	}
+	for _, e := range entries {
+		if !strings.HasSuffix(e.Name(), ".json") {
+			continue
+		}
+		raw, err := os.ReadFile(filepath.Join(dir, e.Name()))
+		if err != nil {
+			return nil, err
+		}
+		var b reviewBatch
+		if err := json.Unmarshal(raw, &b); err != nil || b.Schema != reviewBatchSchema {
+			return nil, fmt.Errorf("%s does not read as a review batch", e.Name())
+		}
+		if b.State == "open" {
+			return &b, nil
+		}
+	}
+	return nil, nil
+}
+
+func saveBatch(root string, b *reviewBatch) error {
+	dir, err := batchGitDir(root)
+	if err != nil {
+		return err
+	}
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return err
+	}
+	raw, err := json.MarshalIndent(b, "", "  ")
+	if err != nil {
+		return err
+	}
+	tmp := batchRecordPath(dir, b.ID) + ".tmp"
+	if err := os.WriteFile(tmp, append(raw, '\n'), 0o644); err != nil {
+		return err
+	}
+	return os.Rename(tmp, batchRecordPath(dir, b.ID))
+}
+
+// batchStep runs one pose command in dir, in this process, and returns its
+// exit code and output.
+func batchStep(dir string, args ...string) (int, string, string) {
+	old, err := os.Getwd()
+	if err != nil {
+		return 1, "", err.Error()
+	}
+	if err := os.Chdir(dir); err != nil {
+		return 1, "", err.Error()
+	}
+	defer func() { _ = os.Chdir(old) }()
+	var out, errOut bytes.Buffer
+	code := Main(args, &out, &errOut)
+	return code, out.String(), errOut.String()
+}
+
+func batchGit(dir string, args ...string) (string, error) {
+	out, err := exec.Command("git", append([]string{"-C", dir}, args...)...).CombinedOutput()
+	if err != nil {
+		return "", fmt.Errorf("git %s: %v: %s", strings.Join(args, " "), err, strings.TrimSpace(string(out)))
+	}
+	return strings.TrimSpace(string(out)), nil
+}
+
+// commitAllUnder commits every change of the worktree under one trailer.
+func commitAllUnder(dir, subject, slug string) (string, error) {
+	paths, err := worktreeChanges(dir)
+	if err != nil || len(paths) == 0 {
+		return "", err
+	}
+	return commitPaths(dir, paths, subject, slug)
+}
+
+// commitRecordsUnder commits the worktree's review records under one trailer.
+func commitRecordsUnder(dir, subject, slug string) (string, error) {
+	paths, err := worktreeChanges(dir)
+	if err != nil {
+		return "", err
+	}
+	records, _ := splitReviewRecords(dir, paths)
+	return commitPaths(dir, records, subject, slug)
+}
+
+func cmdReviewBatch(root string, args []string, stdout, stderr io.Writer) int {
+	const usage = "Usage: pose review batch prepare --trailer <spec slug> --lead <vendor/model> [--json]\n" +
+		"       pose review batch run [--agent <name>] [--note-file <path>] [--now] [--json]\n" +
+		"       pose review batch status [--json]\n" +
+		"       pose review batch finish [--json]"
+	if len(args) == 0 {
+		return usageError(stderr, usage)
+	}
+	opts := map[string]string{}
+	flags := map[string]bool{}
+	for i := 1; i < len(args); i++ {
+		switch args[i] {
+		case "--json", "--now":
+			flags[args[i]] = true
+		case "--trailer", "--lead", "--agent", "--note-file":
+			if i+1 >= len(args) || strings.HasPrefix(args[i+1], "-") {
+				render(io.Discard, stderr).Failure("pose review batch: " + args[i] + " needs a value")
+				return usageError(stderr, usage)
+			}
+			opts[args[i]] = args[i+1]
+			i++
+		default:
+			return usageError(stderr, usage)
+		}
+	}
+	var b *reviewBatch
+	var err error
+	switch args[0] {
+	case "prepare":
+		if opts["--trailer"] == "" || opts["--lead"] == "" {
+			render(io.Discard, stderr).Failure("pose review batch prepare: --trailer and --lead are required: the batch's commits carry the trailer, and every seal names the implementing lead")
+			return usageError(stderr, usage)
+		}
+		b, err = prepareReviewBatch(root, strings.TrimPrefix(opts["--trailer"], "spec:"), opts["--lead"], stderr)
+	case "run":
+		b, err = runReviewBatch(root, opts["--agent"], opts["--note-file"], flags["--now"], stderr)
+	case "status":
+		b, err = loadOpenBatch(root)
+		if err == nil && b == nil {
+			err = errors.New("no review batch is open; `pose review batch prepare` opens one")
+		}
+	case "finish":
+		b, err = finishReviewBatch(root)
+	default:
+		return usageError(stderr, usage)
+	}
+	if flags["--json"] {
+		doc := map[string]any{"schema": reviewBatchSchema + "/result", "command": args[0]}
+		if b != nil {
+			doc["batch"] = b
+			doc["next_action"] = batchNextAction(b)
+		}
+		if err != nil {
+			doc["error"] = err.Error()
+		}
+		if writeJSON(stdout, doc) != 0 || err != nil {
+			return 1
+		}
+		return 0
+	}
+	out := render(stdout, stderr)
+	if b != nil {
+		renderBatch(out, b)
+	}
+	if err != nil {
+		out.Failure("pose review batch " + args[0] + ": " + err.Error())
+		return 1
+	}
+	return 0
+}
+
+func renderBatch(out interface{ Field(string, string) }, b *reviewBatch) {
+	out.Field("review_batch.id", b.ID)
+	out.Field("review_batch.state", b.State)
+	out.Field("review_batch.worktree", b.Worktree)
+	out.Field("review_batch.branch", b.Branch)
+	if b.Head != "" {
+		out.Field("review_batch.head", b.Head)
+	}
+	for _, s := range b.Scopes {
+		line := s.State
+		if s.Group != "" {
+			line += " group=" + s.Group
+		}
+		if s.Run != "" {
+			line += " run=" + s.Run
+		}
+		if s.ResetAt != "" {
+			line += " reset_at=" + s.ResetAt
+		}
+		if s.Reason != "" {
+			line += " — " + s.Reason
+		}
+		out.Field("review_batch.scope."+s.Slug, line)
+		for _, f := range s.FollowUps {
+			out.Field("review_batch.follow_up."+s.Slug, f)
+		}
+	}
+	for _, s := range b.Scopes {
+		if len(s.FollowUps) > 0 {
+			out.Field("review_batch.follow_up_guidance", reviewFollowUpGuidance())
+			break
+		}
+	}
+	out.Field("review_batch.next_action", batchNextAction(b))
+}
+
+// batchNextAction names the command that moves the batch on (R5).
+func batchNextAction(b *reviewBatch) string {
+	if b.State != "open" {
+		return "the batch is finished"
+	}
+	pending, limited := false, ""
+	for _, g := range b.Groups {
+		if !g.Done {
+			pending = true
+		}
+	}
+	for _, s := range b.Scopes {
+		if s.State == batchInterrupted {
+			pending = true
+			if s.ResetAt != "" {
+				limited = s.ResetAt
+			}
+		}
+	}
+	switch {
+	case limited != "":
+		return "the reviewer is limited until " + limited + ": `pose review batch run` after it, or `pose review batch run --now` if the agent is available again"
+	case pending:
+		return "`pose review batch run` reviews the remaining groups"
+	default:
+		return "every group is reviewed: fix what was requested, then `pose review batch finish` brings the batch into " + b.Origin
+	}
+}
+
+func newBatchID() string {
+	var raw [4]byte
+	_, _ = rand.Read(raw[:])
+	return time.Now().UTC().Format("20060102T150405") + "-" + hex.EncodeToString(raw[:])
+}
+
+// prepareReviewBatch is R1–R5 of pose-review-batch-prepares-in-a-worktree.
+func prepareReviewBatch(root, trailer, lead string, stderr io.Writer) (retBatch *reviewBatch, retErr error) {
+	if open, err := loadOpenBatch(root); err != nil {
+		return nil, err
+	} else if open != nil {
+		return open, errors.New("batch " + open.ID + " is still open: `pose review batch run` continues it, `pose review batch finish` ends it")
+	}
+	origin, err := batchGit(root, "symbolic-ref", "--short", "HEAD")
+	if err != nil {
+		return nil, errors.New("the batch starts from a branch, and HEAD is detached")
+	}
+	base, err := batchGit(root, "rev-parse", "HEAD")
+	if err != nil {
+		return nil, err
+	}
+	dir, err := batchGitDir(root)
+	if err != nil {
+		return nil, err
+	}
+	_ = dir
+	top, err := batchGit(root, "rev-parse", "--show-toplevel")
+	if err != nil {
+		return nil, err
+	}
+	id := newBatchID()
+	// The worktree sits beside the repository, not inside it: nothing of it
+	// shows in the origin's status, and no tool reads it as a dot directory.
+	worktree := filepath.Join(filepath.Dir(top), "."+filepath.Base(top)+".pose-batch-"+id)
+	b := &reviewBatch{Schema: reviewBatchSchema, ID: id, State: "open", Branch: "pose-batch/" + id, Worktree: worktree, Origin: origin, BaseCommit: base, Trailer: trailer, Lead: lead, CreatedAt: time.Now().UTC().Format(time.RFC3339)}
+	if _, err := batchGit(root, "worktree", "add", "-q", "-b", b.Branch, b.Worktree, base); err != nil {
+		return nil, err
+	}
+	if err := saveBatch(root, b); err != nil {
+		return b, err
+	}
+	// A preparation that fails before sealing leaves nothing worth keeping:
+	// the worktree, the branch and the record go, and a new prepare can run.
+	sealing := false
+	defer func() {
+		if retErr != nil && !sealing {
+			_, _ = batchGit(root, "worktree", "remove", "--force", b.Worktree)
+			_, _ = batchGit(root, "branch", "-D", b.Branch)
+			if d, derr := batchGitDir(root); derr == nil {
+				_ = os.Remove(batchRecordPath(d, b.ID))
+			}
+			retBatch = nil
+		}
+	}()
+	wt := b.Worktree
+	progress := render(io.Discard, stderr)
+	// One validation at the batch head, into the results the closeout gates
+	// read (results_path), committed under the batch's trailer.
+	policy, err := posemodel.LoadDeliveryPolicy(wt)
+	if err != nil {
+		return b, err
+	}
+	results := policy.ResultsPath
+	if results == "" {
+		results = ".pose/results/delivery-validation.json"
+	}
+	progress.Hint("pose review batch: validating at " + base[:12])
+	if code, out, errOut := batchStep(wt, "validate", "--strict", "--json-out", results); code != 0 {
+		return b, fmt.Errorf("the batch validation failed (%d): %s", code, lastLine(strings.TrimSpace(out+"\n"+errOut)))
+	}
+	for i, subject := range []string{"chore(pose): record the batch validation at the batch head", "chore(pose): regenerate indexes after the batch validation"} {
+		if code, out, errOut := batchStep(wt, "index"); code != 0 {
+			return b, fmt.Errorf("pose index failed: %s", lastLine(strings.TrimSpace(out+"\n"+errOut)))
+		}
+		if _, err := commitAllUnder(wt, subject, trailer); err != nil {
+			return b, err
+		}
+		_ = i
+	}
+	// Seal every in-progress scope still to review (R2).
+	sealing = true
+	store := cliGovernedStore(wt)
+	specs, err := store.ListSpecs("in-progress", "")
+	if err != nil {
+		return b, err
+	}
+	runs, _ := store.ListReviewRuns("")
+	sort.Slice(specs, func(i, j int) bool { return specs[i].Slug < specs[j].Slug })
+	sealed := map[string]bool{}
+	for _, spec := range specs {
+		scope := reviewBatchScope{Slug: spec.Slug}
+		ref := "spec:" + spec.Slug
+		switch {
+		case spec.Slug == trailer:
+			scope.State, scope.Reason = batchSkipped, "carries the batch's own trailer; its change set spans the batch"
+		case batchApprovalHolds(store, ref):
+			scope.State, scope.Reason = batchSkipped, "already approved: close it (`pose close "+ref+" --apply --commit`) instead of reviewing it again"
+		default:
+			if run := resumableRun(runs, ref); run != nil {
+				scope.State, scope.Run, scope.Reason = batchInterrupted, run.RunID, "an interrupted run is resumable in its session; `pose review batch run` resumes it before anything else"
+				if run.Interruption != nil {
+					scope.ResetAt = run.Interruption.ResetAt
+				}
+				break
+			}
+			code, out, errOut := batchStep(wt, "review", "bundle", ref, "--seal", "--lead", lead)
+			text := out + "\n" + errOut
+			// A seal without the implementing execution can never be
+			// approved: the whole preparation stops (R5).
+			if strings.Contains(text, "names no implementation execution") || strings.Contains(text, "unknown implementation vendor") {
+				return b, fmt.Errorf("%s was sealed without the implementing execution; prepare the batch from the implementing session", ref)
+			}
+			if code != 0 {
+				scope.State, scope.Reason = batchFailed, "seal refused: "+lastLine(strings.TrimSpace(text))
+				break
+			}
+			scope.State = batchSealed
+			for _, line := range strings.Split(out, "\n") {
+				if v, ok := strings.CutPrefix(line, "review_bundle.id="); ok {
+					scope.Bundle = strings.TrimSpace(v)
+				}
+			}
+			sealed[spec.Slug] = true
+		}
+		b.Scopes = append(b.Scopes, scope)
+	}
+	if _, err := commitAllUnder(wt, "chore(pose): seal the batch review bundles", trailer); err != nil {
+		return b, err
+	}
+	if b.Head, err = batchGit(wt, "rev-parse", "HEAD"); err != nil {
+		return b, err
+	}
+	// The proposed groups, restricted to what was sealed; the rest alone.
+	code, out, _ := batchStep(wt, "review", "groups", "--json")
+	var proposed struct {
+		Groups []reviewBatchGroup `json:"groups"`
+	}
+	if code == 0 {
+		_ = json.Unmarshal([]byte(out), &proposed)
+	}
+	placed := map[string]bool{}
+	for _, g := range proposed.Groups {
+		members := []string{}
+		for _, m := range g.Members {
+			if sealed[m] && !placed[m] {
+				members = append(members, m)
+				placed[m] = true
+			}
+		}
+		if len(members) > 0 {
+			b.Groups = append(b.Groups, reviewBatchGroup{Name: g.Name, Members: members})
+		}
+	}
+	for _, s := range b.Scopes {
+		if s.State == batchSealed && !placed[s.Slug] {
+			b.Groups = append(b.Groups, reviewBatchGroup{Name: "solo-" + id + "-" + s.Slug, Members: []string{s.Slug}})
+		}
+	}
+	for _, g := range b.Groups {
+		for _, m := range g.Members {
+			b.scope(m).Group = g.Name
+		}
+	}
+	return b, saveBatch(root, b)
+}
+
+func batchApprovalHolds(store posemodel.Store, ref string) bool {
+	v, err := store.VerifyReviewBundle(ref)
+	return err == nil && v.Approved
+}
+
+// resumableRun is the latest run of ref when it stopped resumably and was
+// not continued.
+func resumableRun(runs []posemodel.ReviewRun, ref string) *posemodel.ReviewRun {
+	var latest *posemodel.ReviewRun
+	for i := range runs {
+		if runs[i].Scope == ref && (latest == nil || runs[i].StartedAt > latest.StartedAt) {
+			latest = &runs[i]
+		}
+	}
+	if latest == nil || latest.Interruption == nil || !latest.Interruption.Resumable {
+		return nil
+	}
+	for i := range runs {
+		if runs[i].Resumes == latest.RunID || runs[i].HandsOffFrom == latest.RunID {
+			return nil
+		}
+	}
+	return latest
+}
+
+func latestRunOf(runs []posemodel.ReviewRun, ref, group string) *posemodel.ReviewRun {
+	var latest *posemodel.ReviewRun
+	for i := range runs {
+		if runs[i].Scope == ref && (group == "" || runs[i].Group == group) && (latest == nil || runs[i].StartedAt > latest.StartedAt) {
+			latest = &runs[i]
+		}
+	}
+	return latest
+}
+
+// runReviewBatch is pose-review-batch-runs-and-closes R1–R4 and R6.
+func runReviewBatch(root, agent, noteFile string, now bool, stderr io.Writer) (*reviewBatch, error) {
+	b, err := loadOpenBatch(root)
+	if err != nil {
+		return nil, err
+	}
+	if b == nil {
+		return nil, errors.New("no review batch is open; `pose review batch prepare` opens one")
+	}
+	wt := b.Worktree
+	progress := render(io.Discard, stderr)
+	limited := func(s *reviewBatchScope) bool {
+		if s.ResetAt == "" || now {
+			return false
+		}
+		at, err := time.Parse(time.RFC3339Nano, s.ResetAt)
+		return err == nil && at.After(time.Now())
+	}
+	// Interrupted runs first, in their own sessions (R1).
+	for i := range b.Scopes {
+		s := &b.Scopes[i]
+		if s.State != batchInterrupted || s.Run == "" {
+			continue
+		}
+		if limited(s) {
+			return b, saveBatch(root, b)
+		}
+		progress.Hint("pose review batch: resuming " + s.Run + " (" + s.Slug + ")")
+		_, out, errOut := batchStep(wt, "delegate", "resume", s.Run, "--json")
+		if err := settleScope(wt, b, s, "", dispatchNote(out, errOut)); err != nil {
+			return b, err
+		}
+		if s.State == batchInterrupted {
+			return b, saveBatch(root, b)
+		}
+	}
+	// Then the groups, one at a time; a usage limit stops the batch (R2).
+	for gi := range b.Groups {
+		g := &b.Groups[gi]
+		if g.Done {
+			continue
+		}
+		// Only members still to review are dispatched: a resumed run already
+		// settled its member, and an interrupted one waits for its resume.
+		pending := []string{}
+		for _, m := range g.Members {
+			if st := b.scope(m).State; st == batchSealed || st == batchNotStarted {
+				pending = append(pending, m)
+			}
+		}
+		if len(pending) == 0 {
+			g.Done = true
+			continue
+		}
+		args := []string{"delegate", "review", "--group", g.Name, "--batch-head", "--reason", "batch review " + b.ID, "--json"}
+		if agent != "" {
+			args = append(args, "--agent", agent)
+		}
+		if noteFile != "" {
+			abs, _ := filepath.Abs(noteFile)
+			args = append(args, "--note-file", abs)
+		}
+		for _, m := range pending {
+			args = append(args, "spec:"+m)
+		}
+		progress.Hint("pose review batch: reviewing group " + g.Name + " (" + strings.Join(pending, ", ") + ")")
+		_, out, errOut := batchStep(wt, args...)
+		note := dispatchNote(out, errOut)
+		g.Done = true
+		stop := false
+		for _, m := range pending {
+			s := b.scope(m)
+			if err := settleScope(wt, b, s, g.Name, note); err != nil {
+				return b, err
+			}
+			if s.State == batchInterrupted || s.State == batchNotStarted {
+				g.Done = false
+				stop = stop || s.ResetAt != "" || s.State == batchNotStarted
+			}
+		}
+		if err := saveBatch(root, b); err != nil {
+			return b, err
+		}
+		if stop {
+			break
+		}
+	}
+	return b, saveBatch(root, b)
+}
+
+// settleScope reads where the scope's latest run left it, records a completed
+// run's conclusion, commits the records under the batch's trailer and closes
+// an approval at once (R3, R4).
+func settleScope(wt string, b *reviewBatch, s *reviewBatchScope, group, note string) error {
+	ref := "spec:" + s.Slug
+	store := cliGovernedStore(wt)
+	runs, err := store.ListReviewRuns("")
+	if err != nil {
+		return err
+	}
+	run := latestRunOf(runs, ref, group)
+	if run == nil || (group != "" && s.Run != "" && run.RunID == s.Run) {
+		// Nothing ran: a group stopped before this member.
+		if s.State != batchInterrupted {
+			s.State, s.Reason = batchNotStarted, "no run started for this member"
+			if note != "" {
+				s.Reason += ": " + note
+			}
+		}
+		return nil
+	}
+	// A resume is the run that continues s.Run.
+	if s.State == batchInterrupted && s.Run != "" {
+		for i := range runs {
+			if runs[i].Resumes == s.Run || runs[i].HandsOffFrom == s.Run {
+				run = &runs[i]
+			}
+		}
+	}
+	s.Run, s.ResetAt, s.Reason = run.RunID, "", ""
+	if run.Status != "completed" {
+		if run.Interruption != nil && run.Interruption.Resumable {
+			s.State, s.ResetAt = batchInterrupted, run.Interruption.ResetAt
+			s.Reason = "stopped: " + run.Interruption.Cause
+			return nil
+		}
+		s.State, s.Reason = batchFailed, "the run ended "+run.Status+": "+run.Failure
+		return nil
+	}
+	code, out, errOut := batchStep(wt, "review", "conclude", run.RunID, "--apply", "--json")
+	var concluded struct {
+		FollowUps []reviewFollowUp `json:"follow_ups"`
+	}
+	if json.Unmarshal([]byte(out), &concluded) == nil {
+		s.FollowUps = nil
+		for _, f := range concluded.FollowUps {
+			where := f.File
+			if where != "" && f.Line > 0 {
+				where += fmt.Sprintf(":%d", f.Line)
+			}
+			s.FollowUps = append(s.FollowUps, strings.TrimSpace(f.ID+" "+f.Severity+" "+where+" — "+f.Summary))
+		}
+	}
+	if code != 0 {
+		var c posemodel.ReviewConclusion
+		reason := lastLine(strings.TrimSpace(errOut))
+		if json.Unmarshal([]byte(out), &c) == nil && c.State != "" {
+			reason = c.State + ": " + strings.Join(c.Reasons, "; ")
+		}
+		s.State, s.Reason = batchFailed, "conclusion not recorded: "+reason
+		return nil
+	}
+	if _, err := commitRecordsUnder(wt, "chore(pose): record the batch review of "+ref, b.Trailer); err != nil {
+		return err
+	}
+	if !batchApprovalHolds(store, ref) {
+		s.State = batchChangesRequested
+		return nil
+	}
+	s.State = batchApproved
+	code, out, errOut = batchStep(wt, "close", ref, "--apply", "--commit")
+	if code == 0 && strings.Contains(out, "closeout_plan.result=closed") {
+		s.State = batchClosed
+		return nil
+	}
+	s.Reason = "approved; the close stopped: " + lastLine(strings.TrimSpace(out+"\n"+errOut))
+	return nil
+}
+
+// finishReviewBatch brings the batch branch into its origin without
+// rewriting anything, then removes the worktree and the branch (R4).
+func finishReviewBatch(root string) (*reviewBatch, error) {
+	b, err := loadOpenBatch(root)
+	if err != nil || b == nil {
+		if err == nil {
+			err = errors.New("no review batch is open")
+		}
+		return nil, err
+	}
+	if paths, err := worktreeChanges(b.Worktree); err != nil {
+		return b, err
+	} else if len(paths) > 0 {
+		return b, errors.New("the batch worktree has uncommitted changes (" + strings.Join(paths, ", ") + "); commit or discard them in " + b.Worktree + " first")
+	}
+	current, err := batchGit(root, "symbolic-ref", "--short", "HEAD")
+	if err != nil || current != b.Origin {
+		return b, errors.New("finish runs on " + b.Origin + ", the branch the batch started from")
+	}
+	if _, err := batchGit(root, "merge", "--no-edit", "-m", "chore(pose): bring in review batch "+b.ID, b.Branch); err != nil {
+		return b, err
+	}
+	if _, err := batchGit(root, "worktree", "remove", b.Worktree); err != nil {
+		return b, err
+	}
+	if _, err := batchGit(root, "branch", "-d", b.Branch); err != nil {
+		return b, err
+	}
+	b.State = "finished"
+	return b, saveBatch(root, b)
+}
+
+// dispatchNote is what a dispatch said when it failed: its error field under
+// --json, or its last line.
+func dispatchNote(out, errOut string) string {
+	var doc struct {
+		Error string `json:"error"`
+	}
+	if json.Unmarshal([]byte(out), &doc) == nil && doc.Error != "" {
+		return doc.Error
+	}
+	return lastLine(strings.TrimSpace(errOut))
+}

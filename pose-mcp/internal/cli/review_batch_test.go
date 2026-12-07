@@ -1,0 +1,197 @@
+package cli
+
+import (
+	"encoding/json"
+	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	posemodel "github.com/harne8/pose-mcp/internal/pose"
+)
+
+type batchDoc struct {
+	Batch      reviewBatch `json:"batch"`
+	NextAction string      `json:"next_action"`
+	Error      string      `json:"error"`
+}
+
+func runBatch(t *testing.T, root string, args ...string) (int, batchDoc, string) {
+	t.Helper()
+	code, out, errOut := runPoseSplit(t, root, append(append([]string{"review", "batch"}, args...), "--json")...)
+	var doc batchDoc
+	if err := json.Unmarshal([]byte(out), &doc); err != nil {
+		t.Fatalf("batch %v: %v\n%s\n%s", args, err, out, errOut)
+	}
+	return code, doc, out + errOut
+}
+
+// batchInstance is the group fixture with what a real batch reads committed:
+// a validation matrix, a delegation policy with a signing issuer, and the
+// test beta's trace cites. alpha has no attributed change set, so its seal
+// is refused and the batch says why.
+func batchInstance(t *testing.T, limitFile string, findings ...string) string {
+	t.Helper()
+	root := groupInstance(t)
+	withCommitIdentity(t, root)
+	t.Setenv("CODEX_THREAD_ID", "implementing-thread")
+	t.Setenv("POSE_ISSUER_HOME", filepath.Join(t.TempDir(), "issuers"))
+	key, err := posemodel.CreateIssuerKey("", "fixture-executor", time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	writeCloseoutCLIFile(t, root, ".pose/indexes/validation-matrix.json", `{"defaults":{"mode":"strict"},"stacks":{"go":{"checks":[{"name":"ok","program":"true","severity":"required"}]}}}`)
+	policy := map[string]any{"schema_version": 2, "enabled": true, "adopted_at": "2026-08-02", "profiles": map[string]string{"spec": "spec-closeout@1"}, "review_bundles": true, "review_bundles_adopted_at": "2026-08-14", "delegated_review": true, "reviewer_independence": map[string]string{"spec": "different-actor"}, "authority_project": "proj.fixture", "authority_audience": "fixture-audience", "trusted_attestation_issuers": []string{key.Pin()}}
+	raw, _ := json.Marshal(policy)
+	writeCloseoutCLIFile(t, root, ".pose/policy/review.json", string(raw))
+	writeDelegation(t, root, strings.Replace(delegationPolicy(approvingBatchAgent("approver", limitFile, findings...)), `"purposes"`, `"provenance": {"trust": "executor-attested"}, "conclusions": {"issuer": "fixture-executor"}, "purposes"`, 1))
+	writeCloseoutCLIFile(t, root, "pose-mcp/fixture_test.go", "package posemcp\n\nimport \"testing\"\n\nfunc TestFixture(t *testing.T) {}\n")
+	groupGit(t, root, "add", "-A")
+	groupGit(t, root, "commit", "-q", "-m", "batch fixture", "-m", "POSE-Spec: batchspec")
+	return root
+}
+
+func batchLog(t *testing.T, dir string, n int) []string {
+	t.Helper()
+	out, err := exec.Command("git", "-C", dir, "log", "--format=%s|%(trailers:key=POSE-Spec,valueonly,separator=)", "-"+fmt.Sprint(n)).Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return strings.Split(strings.TrimSpace(string(out)), "\n")
+}
+
+// Specs pose-review-batch-prepares-in-a-worktree and
+// pose-review-batch-runs-and-closes: one validation and the seals at the
+// batch head in a worktree beside the repository, each record committed in
+// order, the approval closed at once, and the batch brought back without
+// rewriting anything.
+func TestTheEngineRunsAReviewBatch(t *testing.T) {
+	root := batchInstance(t, "")
+	base := groupGit(t, root, "rev-parse", "HEAD")
+	code, doc, out := runBatch(t, root, "prepare", "--trailer", "batchspec", "--lead", "openai/implementation-model")
+	b := doc.Batch
+	if code != 0 || b.State != "open" || b.Head == "" {
+		t.Fatalf("prepare: %d %s", code, out)
+	}
+	if strings.HasPrefix(b.Worktree, root+string(filepath.Separator)) {
+		t.Fatalf("R1: the worktree is inside the repository: %s", b.Worktree)
+	}
+	if a, bt := b.scope("alpha"), b.scope("beta"); a == nil || a.State != batchFailed || !strings.Contains(a.Reason, "POSE-Spec: alpha") || bt == nil || bt.State != batchSealed || bt.Bundle == "" || bt.Group == "" {
+		t.Fatalf("R2: scopes %+v", b.Scopes)
+	}
+	if log := batchLog(t, b.Worktree, 3); log[0] != "chore(pose): seal the batch review bundles|batchspec" || log[1] != "chore(pose): record the batch validation at the batch head|batchspec" {
+		t.Fatalf("R1: the preparation commits are %q", log)
+	}
+	if groupGit(t, root, "rev-parse", "HEAD") != base || groupGit(t, root, "status", "--porcelain") != "" {
+		t.Fatal("R1: the preparation touched the origin's worktree")
+	}
+	if code, doc, _ := runBatch(t, root, "prepare", "--trailer", "batchspec", "--lead", "openai/implementation-model"); code == 0 || !strings.Contains(doc.Error, "still open") {
+		t.Fatalf("R4: a second prepare was not refused: %d %+v", code, doc)
+	}
+	code, doc, out = runBatch(t, root, "run", "--agent", "approver")
+	if code != 0 || doc.Batch.scope("beta").State != batchClosed {
+		t.Fatalf("run: %d %s", code, out)
+	}
+	log := batchLog(t, b.Worktree, 2)
+	if log[0] != "chore(pose): close beta|beta" || log[1] != "chore(pose): record the batch review of spec:beta|batchspec" {
+		t.Fatalf("R3/R4: the records and the close were committed as %q", log)
+	}
+	if code, out, _ := runPoseSplit(t, root, "review", "batch", "status"); code != 0 || !strings.Contains(out, "review_batch.scope.beta=closed") || !strings.Contains(out, "review_batch.next_action=") {
+		t.Fatalf("R5: status: %d %s", code, out)
+	}
+	code, doc, out = runBatch(t, root, "finish")
+	if code != 0 || doc.Batch.State != "finished" {
+		t.Fatalf("finish: %d %s", code, out)
+	}
+	if _, err := exec.Command("git", "-C", root, "merge-base", "--is-ancestor", base, "HEAD").Output(); err != nil {
+		t.Fatal("R4: the finish rewrote the origin's history")
+	}
+	if !strings.Contains(groupGit(t, root, "log", "--format=%s", "-3"), "chore(pose): close beta") {
+		t.Fatal("R4: the close did not reach the origin")
+	}
+	if _, err := os.Stat(b.Worktree); !os.IsNotExist(err) || strings.Contains(groupGit(t, root, "branch", "--list"), b.Branch) {
+		t.Fatal("R4: the worktree or the branch survived the finish")
+	}
+	if code, _, _ := runBatch(t, root, "status"); code == 0 {
+		t.Fatal("a finished batch is still reported open")
+	}
+}
+
+// R1, R2 and R6 of pose-review-batch-runs-and-closes: a usage limit stops the
+// batch with the reset; the next run resumes the interrupted run in its
+// session before anything else, and --now does so before the reset.
+func TestABatchStopsAtTheLimitAndResumesFirst(t *testing.T) {
+	limit := filepath.Join(t.TempDir(), "limited")
+	if err := os.WriteFile(limit, nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	root := batchInstance(t, limit)
+	if code, _, out := runBatch(t, root, "prepare", "--trailer", "batchspec", "--lead", "openai/implementation-model"); code != 0 {
+		t.Fatalf("prepare: %s", out)
+	}
+	code, doc, out := runBatch(t, root, "run", "--agent", "approver")
+	beta := doc.Batch.scope("beta")
+	if code != 0 || beta.State != batchInterrupted || beta.ResetAt == "" || !strings.Contains(doc.NextAction, "--now") {
+		t.Fatalf("R2: the limit did not stop the batch with its reset: %d %s", code, out)
+	}
+	interrupted := beta.Run
+	if code, doc, _ := runBatch(t, root, "run", "--agent", "approver"); code != 0 || doc.Batch.scope("beta").Run != interrupted {
+		t.Fatalf("R6: a run before the reset dispatched without --now: %+v", doc.Batch.Scopes)
+	}
+	if err := os.Remove(limit); err != nil {
+		t.Fatal(err)
+	}
+	code, doc, out = runBatch(t, root, "run", "--agent", "approver", "--now")
+	beta = doc.Batch.scope("beta")
+	if code != 0 || beta.State != batchClosed || beta.Run == interrupted {
+		t.Fatalf("R1/R6: the interrupted run was not resumed and closed: %d %s", code, out)
+	}
+	runs, _ := posemodel.Store{Root: doc.Batch.Worktree}.ListReviewRuns("")
+	for _, r := range runs {
+		if r.RunID == beta.Run && r.Resumes != interrupted {
+			t.Fatalf("R1: the closing run %s does not resume %s: it was a new dispatch", r.RunID, interrupted)
+		}
+	}
+}
+
+// approvingBatchAgent approves every review, citing the first sealed
+// evidence of its brief for the one criterion. While limitFile exists, a
+// first dispatch stops at a usage limit two days ahead, after naming its
+// session; a resume goes through.
+func approvingBatchAgent(name, limitFile string, findings ...string) string {
+	listed := "[" + strings.Join(findings, ",") + "]"
+	fence := "```"
+	draft := `{"schema":"pose.review.draft/v1","decision":"approved","findings":` + listed + `,"sweep":"the whole change","criteria":[{"id":"correctness","disposition":"passed","evidence":"%s","rationale":"reviewed"}]}`
+	limit := ""
+	if limitFile != "" {
+		later := time.Now().Add(48 * time.Hour).Format("Jan 2, 2006 3:04 PM")
+		limit = `[ -f '` + limitFile + `' ] && { echo 'usage limit reached; try again at ` + later + `.'; exit 75; }; `
+	}
+	script := `in=$(cat); echo "session: batch-sess-01"; ` + limit + `ev=$(printf '%s\n' "$in" | sed -n '/^## Sealed evidence/,$p' | grep -m1 '^- ' | cut -d' ' -f2); ` +
+		`printf '%s\n' 'decision: approved' '` + fence + `pose-draft'; printf '` + draft + `\n' "$ev"; printf '%s\n' '` + fence + `'`
+	argv, _ := json.Marshal([]string{"sh", "-c", script, "x"})
+	resume, _ := json.Marshal([]string{"sh", "-c", script, "x", "{session}"})
+	return `"` + name + `": {"vendor": "anthropic", "model": "review-model", "executor": "agent:reviewer", "timeout": "30s",
+      "commands": {"read": ` + string(argv) + `},
+      "session": {"pattern": "session: (\\S+)"},
+      "limit": {"exit_codes": [75]},
+      "resume": {"command": ` + string(resume) + `}}`
+}
+
+// R3: the batch lists each conclusion's follow-ups, to be judged on merit.
+func TestABatchListsTheFollowUps(t *testing.T) {
+	root := batchInstance(t, "", `{"id":"F1","severity":"low","disposition":"follow-up","file":"pose-mcp/beta.go","line":1,"summary":"name the package after its role","action":"rename it","owner":"@pose-maintainers","review_by":"2027-01-31"}`)
+	if code, _, out := runBatch(t, root, "prepare", "--trailer", "batchspec", "--lead", "openai/implementation-model"); code != 0 {
+		t.Fatalf("prepare: %s", out)
+	}
+	if code, _, out := runBatch(t, root, "run", "--agent", "approver"); code != 0 {
+		t.Fatalf("run: %s", out)
+	}
+	code, out, _ := runPoseSplit(t, root, "review", "batch", "status")
+	if code != 0 || !strings.Contains(out, "review_batch.follow_up.beta=F1 low pose-mcp/beta.go:1 — name the package after its role") || !strings.Contains(out, "review_batch.follow_up_guidance=") {
+		t.Fatalf("the follow-up is not listed: %d %s", code, out)
+	}
+}

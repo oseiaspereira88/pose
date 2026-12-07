@@ -436,6 +436,8 @@ func cmdReview(root string, args []string, stdout, stderr io.Writer) int {
 		return cmdReviewDraftCheck(root, args[1:], stdout, stderr)
 	case "groups":
 		return cmdReviewGroups(root, args[1:], stdout, stderr)
+	case "batch":
+		return cmdReviewBatch(root, args[1:], stdout, stderr)
 	case "request":
 		return cmdReviewRequest(root, args[1:], stdout, stderr)
 	// The aliases pose-delegation-surface deprecated are removed (spec
