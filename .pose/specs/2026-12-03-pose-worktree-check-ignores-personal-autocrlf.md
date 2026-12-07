@@ -65,6 +65,7 @@ Teste com repositório temporário e configuração global isolada (`GIT_CONFIG_
 - R1 [satisfied] test:TestWorktreeDivergenceIgnoresPersonalAutocrlf
 
 ### Execution log
+- 2026-12-07 (revisão em lote, rodada 12, de confirmação; os runs que o limite interrompeu foram retomados na própria sessão): nenhum achado é alto ou regressão das correções recentes (o N34 da autocrlf aponta o commit 075f43443, de 2026-12-04, anterior a elas); todos ficam follow-ups.
 - 2026-12-07 (revisão em lote, rodada 11, de confirmação; conclusões registradas depois da correção do orçamento do ledger, spec `pose-review-ledger-read-budget-scales`): N6, N7 e N11 reabrem N1 e N2 adiados; ficam follow-ups com os demais.
 - 2026-12-07 (revisão em lote, rodada 10, de confirmação: só bloqueia achado alto ou regressão das correções recentes; o resto fica follow-up): N1 e N2 (configuração pessoal e atributos ambientes na verificação do checkout) não são regressões das correções recentes e ficam follow-ups, com os baixos.
 - 2026-12-04 (revisão em lote, run rrn-9c4224b26252345a): 1 bloqueio — um checkout novo sob `core.autocrlf=true` grava CRLF para um blob LF e era dado como alterado. Um arquivo agora conta como inalterado quando bate com o blob sem conversão ou com a conversão da configuração; uma edição real não bate com nenhum dos dois (teste `TestWorktreeDivergenceIgnoresAutocrlfTrueCheckout`, que reprova sem a correção).
@@ -79,6 +80,14 @@ A comparação do checkout selado ignora o `core.autocrlf` pessoal.
 Teste de unidade; a revisão delegada que falhava volta a rodar.
 
 ### Follow-ups
+- [open] D1 and the sealed-checkout contract still depend on the verification-time autocrlf setting (batch review round 12, N31). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] R1 still fails for an unchanged CRLF blob with no project text rule when a personal attributes file supplies one (batch review round 12, N32). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] R1 remains exposed through ambient status even after materialized hashing is corrected (batch review round 12, N33). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] The fallback introduced by 075f43443 accepts a mixed-ending edit even when the setting stays true throughout (batch review round 12, N34). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Return the existing typed snapshot error for a failed verification hash (batch review round 12, N35). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Propagate a verification context if a second comparison remains (batch review round 12, N36). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Align the decision and final report with the fixed conversion policy (batch review round 12, N37). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Check a fresh checkout and force a stat-cache miss without changing the file bytes (batch review round 12, N38). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] D1 and the sealed-checkout contract: the fallback makes the verdict depend on the verification-time core.autocrlf setting (batch review round 11, N6). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] R1 and the project-attributes constraint: the pinned hash still consults ambient attributes (batch review round 11, N7). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] A failed second hash falls through to ordinary divergence (batch review round 11, N8). (owner:@pose-maintainers crit:low review:2027-01-31)
