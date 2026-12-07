@@ -1,6 +1,6 @@
 ---
 slug: pose-review-batch-runs-and-closes
-status: draft
+status: in-progress
 created_at: 2026-12-07
 completed_at:
 supersedes:
@@ -36,11 +36,11 @@ Corrigir achados; julgar follow-ups.
 ## 2. Requirements
 
 - R1: Antes de despachar, o run retoma na própria sessão cada run interrompido do lote cujo bundle continua atual.
-- R2: Despacha os grupos propostos um por vez (a política pode permitir mais); um grupo para no primeiro limite de uso, e o run do lote para com ele, dizendo a liberação gravada.
+- R2: Despacha os grupos propostos um por vez, cada um só com os membros ainda a revisar; um grupo para no primeiro limite de uso, e o run do lote para com ele, dizendo a liberação gravada.
 - R3: Registra a conclusão de cada run completo (`pose review conclude --apply`) e mostra os follow-ups com a orientação de julgá-los pelo mérito.
 - R4: Fecha cada escopo aprovado logo depois da conclusão, no HEAD do lote, antes de qualquer validação nova.
-- R6: `pose review batch run --now` retoma os runs interrompidos sem esperar a liberação gravada (spec `pose-delegate-resume-overrides-a-stale-reset`).
 - R5: `pose review batch status` mostra, por escopo: revisado, aprovado, fechado, interrompido (com a liberação) ou a revisar, e o próximo comando.
+- R6: `pose review batch run --now` retoma os runs interrompidos sem esperar a liberação gravada (spec `pose-delegate-resume-overrides-a-stale-reset`).
 
 ## 3. Technical Plan
 
@@ -52,19 +52,32 @@ Corrigir achados; julgar follow-ups.
 
 ## 4. Tasks
 
-- [ ] Retomada antes do despacho (R1)
-- [ ] Grupos um por vez e parada no limite (R2)
-- [ ] Conclusão e fechamento imediato (R3, R4)
-- [ ] Status (R5)
+- [x] Retomada antes do despacho (R1)
+- [x] Grupos um por vez e parada no limite (R2)
+- [x] Conclusão e fechamento imediato (R3, R4)
+- [x] Status (R5)
+- [x] `--now` (R6)
 
 ## 5. Decisions
 - D1: Segue a ADR `engine-runs-the-review-batch`.
 
 ## 6. Validation
 
-Estratégia, a ser completada com o rastreio dos requisitos no start: Agentes falsos: um aprova, um pede mudanças, um atinge o limite; o run conclui os dois primeiros, fecha o aprovado, para no limite; o run seguinte retoma o interrompido antes de qualquer grupo. Medição num lote do pose-dist.
+### Strategy
+Agente falso que aprova citando a evidência selada do brief, e que atinge o limite enquanto um arquivo existe: o run conclui, commita os registros com o trailer do lote e fecha o aprovado com o trailer da spec; no limite para com a liberação; o run seguinte sem `--now` não despacha; com `--now` retoma o run interrompido na sessão dele e fecha.
+
+### Requirement trace
+- R1 [satisfied] test:TestABatchStopsAtTheLimitAndResumesFirst
+- R2 [satisfied] test:TestABatchStopsAtTheLimitAndResumesFirst
+- R3 [satisfied] test:TestTheEngineRunsAReviewBatch test:TestABatchListsTheFollowUps
+- R4 [satisfied] test:TestTheEngineRunsAReviewBatch
+- R5 [satisfied] test:TestTheEngineRunsAReviewBatch
+- R6 [satisfied] test:TestABatchStopsAtTheLimitAndResumesFirst
 
 ## 7. Final Report
 
 ### Delivered scope
-Rascunho: nada entregue ainda.
+`pose review batch run`.
+
+### Execution log
+- 2026-12-07: o código do run (`pose-mcp/internal/cli/review_batch.go`, testes em `review_batch_test.go`) entrou no commit da spec `pose-review-batch-prepares-in-a-worktree`, que o declara: os dois comandos são um arquivo. Um grupo só despacha os membros ainda a revisar (um run retomado já resolveu o seu).
