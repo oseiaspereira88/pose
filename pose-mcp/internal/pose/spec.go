@@ -723,8 +723,10 @@ func specFilenameSlug(name string) string { return datedSpecName.ReplaceAllStrin
 func SpecSlugForPath(path string) string {
 	dir := filepath.Dir(path)
 	// A spec.md directly under the specs directory is a flat spec named
-	// spec, as the catalogue lists it (batch review round 10, F1).
-	if filepath.Base(dir) != "specs" {
+	// spec, as the catalogue lists it (batch review round 10, F1); a folder
+	// spec named specs, .pose/specs/specs/spec.md, is still a folder spec
+	// (round 11, N13).
+	if filepath.Base(dir) != "specs" || filepath.Base(filepath.Dir(dir)) == "specs" {
 		// A file of a directory spec: the directory names it.
 		return specFilenameSlug(filepath.Base(dir))
 	}

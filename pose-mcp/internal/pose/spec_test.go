@@ -369,6 +369,9 @@ func TestSpecSlugForAFlatSpecMd(t *testing.T) {
 	if got := SpecSlugForPath(filepath.Join("x", ".pose", "specs", "2026-01-01-dir", "spec.md")); got != "dir" {
 		t.Fatalf("a directory spec is named %q", got)
 	}
+	if got := SpecSlugForPath(filepath.Join("x", ".pose", "specs", "specs", "spec.md")); got != "specs" {
+		t.Fatalf("a folder spec named specs is named %q", got)
+	}
 	if CleanFrontmatterValue("# optional") != "" {
 		t.Fatal("a template comment was kept as a slug")
 	}

@@ -43,6 +43,8 @@ O que não está nos requisitos abaixo.
 ## 3. Technical Plan
 
 ### Artifacts
+- modified: pose-mcp/internal/pose/spec_test.go
+- modified: pose-mcp/internal/pose/spec.go
 - created: pose-mcp/internal/pose/parallel_specs.go
 - created: pose-mcp/internal/pose/parallel_specs_test.go
 - created: pose-mcp/internal/cli/specs_parallel.go
@@ -79,6 +81,7 @@ Testes do planejador (sobreposição, dependência, máximo, ciclo) e da CLI (co
 - R4 [satisfied] test:TestParallelSpecPlanEndsOnADependencyCycle test:TestFootprintsConflictWhereTheyMayOverlap
 
 ### Execution log
+- 2026-12-07 (revisão em lote, rodada 11, de confirmação; conclusões registradas depois da correção do orçamento do ledger, spec `pose-review-ledger-read-budget-scales`): N13 (regressão da correção F1 da rodada 10 em `SpecSlugForPath`) — `.pose/specs/specs/spec.md` volta a ser a spec de diretório `specs` (teste). Os demais reabrem itens já adiados e ficam follow-ups.
 - 2026-12-07 (revisão em lote, rodada 10, de confirmação: só bloqueia achado alto ou regressão das correções recentes; o resto fica follow-up): nenhum achado é regressão das correções recentes: N1–N3 reabrem F1–F3; N4 descreve o desenho escolhido na rodada 8 (a família ancorada no diretório Git quando ele está apartado); N5 e N6 refinam as correções da rodada 8 sem quebrar um caso que antes funcionava; N11 e N12 são novos (N12: a R2 documenta que `--max` substitui `work.max_parallel_specs`, como faz). Todos ficam follow-ups.
 - 2026-12-06 (revisão em lote, rodada 8, sob a regra de convergência com a reclassificação pelo implementador decidida pelo mantenedor: baixos e follow-ups já adiados com motivo e reabertos continuam follow-ups): N43 — a família de worktrees vem do worktree principal que o Git lista, e com o diretório Git separado sem `core.worktree` ela fica ao lado desse diretório, a mesma para todo checkout; N44 — a base vale para uma spec cujo slug vem do nome do arquivo (teste dos dois). N40, N41 e N42 reabrem F1–F3 adiados; N45 (troca concorrente do diretório pai) fica follow-up.
 - 2026-12-06 (revisão em lote, rodada 7, sob a regra de convergência; os não bloqueantes julgados pelo mérito): N1 — um slug que duas specs reivindicam interrompe o plano (teste); N2 — a listagem mostra todo worktree do diretório de specs pelo slug do diretório, e diz quando está em HEAD destacado ou noutro branch; N3 — a base só vale com uma entrada de árvore de arquivo regular, nunca um link rastreado (teste); N4 — preview e apply recusam um branch já existente ou um ref `spec` que ocupe o namespace; N5 — campos com caracteres de controle saem entre aspas; N6 — a saída do `git worktree add` é guardada até 64 KiB.
@@ -103,6 +106,19 @@ Testes de `internal/pose` e `internal/cli`. Revisão e fechamento aguardam o lot
 O plano é tão bom quanto os artefatos declarados; specs sem artefatos ficam em série.
 
 ### Follow-ups
+- [open] R2/R4: An in-project symlink and its target can put two specs touching the same artifact in one batch (batch review round 11, N1). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] R2/R4 and D1: A component ID mapped to services/api is treated as the literal path api, allowing a component-only spec to share a batch with a claim under services/api (batch review round 11, N2). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] R2/R4: The before-and-after check sees only statuses (batch review round 11, N3). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] R3/D3: Separate Git storage can move the family beside metadata instead of the project (batch review round 11, N4). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] R3: Base validation rejects a current section-split spec with intent.md and STATUS.md, and a valid historical spec at a different catalogue path after a flat-to-folder migration (batch review round 11, N5). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] R3/D3: A replacement of the destination parent between Lstat and Git's use of the path can redirect creation outside the intended family (batch review round 11, N6). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] The invalid-base error and preview render raw fields, Git diagnostics preserve non-whitespace controls, and the list and prerequisite renderers leave Unicode formatting controls (batch review round 11, N7). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Worktree listing buffers unbounded stdout and stderr and repeats the listing for the family lookup (batch review round 11, N8). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] The CLI reference omits unresolved prerequisites and D2's singleton cycle break (batch review round 11, N9). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] A descendant ref such as refs/heads/spec/sample/child still lets preview claim that spec/sample can be created (batch review round 11, N10). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] R2/D2: With A/B and C/D forming separate cycles and A also depending on C, prioritizing A can place A before C (batch review round 11, N11). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] R2: An explicit --max larger than work.max_parallel_specs bypasses the configured ceiling (batch review round 11, N12). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] The default planner calls GetSpec once per selected slug, and GetSpec rediscovers the catalogue on each uncached call at spec.go:165–194 (batch review round 11, N14). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] R2/R4: Two specs can share a batch when their declared paths reach the same file through an in-project symlink (batch review round 10, N1). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] R2/R4 and D1: A component ID is used as a literal path (batch review round 10, N2). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] R2/R4: A status-preserving edit can yield a plan that was never valid (batch review round 10, N3). (owner:@pose-maintainers crit:low review:2027-01-31)
