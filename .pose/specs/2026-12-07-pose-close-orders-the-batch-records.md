@@ -1,6 +1,6 @@
 ---
 slug: pose-close-orders-the-batch-records
-status: draft
+status: in-progress
 created_at: 2026-12-07
 completed_at:
 supersedes:
@@ -43,24 +43,39 @@ O que não está nos requisitos abaixo.
 
 ### Artifacts
 - created: .pose/specs/2026-12-07-pose-close-orders-the-batch-records.md
+- created: pose-mcp/internal/cli/close_commit.go
+- created: pose-mcp/internal/cli/close_commit_test.go
+- modified: pose-mcp/internal/cli/closeout_plan.go
+- modified: pose-mcp/internal/pose/closeout_plan.go
+- modified: pose-mcp/internal/cli/help_catalog.go
+- modified: docs-site/docs/cli.md
 
 ### Delivery targets
 - capability:close-orders-batch-records module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/closeout_plan.go
 
 ## 4. Tasks
 
-- [ ] Recusa que nomeia os registros (R1)
-- [ ] `--commit-records` (R2)
-- [ ] `--commit` (R3)
+- [x] Recusa que nomeia os registros (R1)
+- [x] `--commit-records` (R2)
+- [x] `--commit` (R3)
 
 ## 5. Decisions
 - D1: O motor passa a commitar só quando pedido; uma aprovação não commitada não fecha nada (ADR `engine-runs-the-review-batch`, decisão 3).
 
 ## 6. Validation
 
-Estratégia, a ser completada com o rastreio dos requisitos no start: Repositório temporário: a recusa nomeia os registros e o comando; `--commit-records` commita só eles e recusa com outra mudança; `--commit` commita o fechamento sob o trailer da spec só depois da transição, e a evidência de entrega continua atual.
+### Strategy
+Repositório temporário: a recusa nomeia os registros e o comando; `--commit-records` commita só eles e recusa com outra mudança; `--commit` commita o fechamento sob o trailer da spec só depois da transição, e a evidência de entrega continua atual.
+
+### Requirement trace
+- R1 [satisfied] test:TestCloseCommitsTheReviewRecordsThenTheCloseout
+- R2 [satisfied] test:TestCloseCommitsTheReviewRecordsThenTheCloseout
+- R3 [satisfied] test:TestCloseCommitsTheReviewRecordsThenTheCloseout test:TestCloseCommitsNothingWithoutATransition
 
 ## 7. Final Report
 
 ### Delivered scope
-Rascunho: nada entregue ainda.
+A recusa que nomeia os registros de revisão, `--commit-records` e `--commit`.
+
+### Execution log
+- 2026-12-07: implementado; os registros da revisão que bloqueiam são os da lista do próprio plano (as saídas do fechamento, como índices, ficam para ele regenerar).

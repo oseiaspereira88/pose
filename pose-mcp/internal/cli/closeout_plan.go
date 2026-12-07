@@ -27,8 +27,9 @@ import (
 // pose-cli-mcp-operation-results); --json writes it as the only document on
 // stdout and the human renderer reads the same value.
 func cmdClosePlan(root string, args []string, stdout, stderr io.Writer) int {
-	const usage = "Usage: pose close spec:<slug> --plan [--json] | --apply|--resume [--digest <plan digest>] [--reviewer agent:<id>] [--skip-evidence] [--json]"
+	const usage = "Usage: pose close spec:<slug> --plan [--json] | --apply|--resume [--digest <plan digest>] [--reviewer agent:<id>] [--skip-evidence] [--commit-records <batch spec slug>] [--commit] [--json]"
 	ref, mode, digest, reviewer, jsonOutput, skipEvidence := "", "", "", "", false, false
+	commitRecords, commitClose := "", false
 	refuse := func(reason string) int {
 		render(io.Discard, stderr).Failure("pose close: " + reason)
 		return usageError(stderr, usage)
@@ -47,6 +48,14 @@ func cmdClosePlan(root string, args []string, stdout, stderr io.Writer) int {
 			jsonOutput = true
 		case "--skip-evidence":
 			skipEvidence = true
+		case "--commit":
+			commitClose = true
+		case "--commit-records":
+			if i+1 >= len(args) || strings.HasPrefix(args[i+1], "-") {
+				return refuse("--commit-records needs the batch spec slug its trailer names")
+			}
+			i++
+			commitRecords = strings.TrimPrefix(args[i], "spec:")
 		case "--digest", "--reviewer":
 			if i+1 >= len(args) || strings.HasPrefix(args[i+1], "-") {
 				return refuse(args[i] + " needs a value")
@@ -73,8 +82,8 @@ func cmdClosePlan(root string, args []string, stdout, stderr io.Writer) int {
 	if scope, perr := posemodel.ParseScopeRef(ref); perr == nil && scope.Kind != "spec" {
 		return refuse("--" + mode + " is the closeout plan of a spec; a " + scope.Kind + " scope closes with `pose close " + ref + "` and no --plan, --apply or --resume (it verifies the gate and names the next closeout), and is read with `pose closeout-check " + ref + "`")
 	}
-	if mode == "plan" && (digest != "" || reviewer != "" || skipEvidence) {
-		return refuse("--digest, --reviewer and --skip-evidence are taken only by --apply and --resume")
+	if mode == "plan" && (digest != "" || reviewer != "" || skipEvidence || commitRecords != "" || commitClose) {
+		return refuse("--digest, --reviewer, --skip-evidence, --commit-records and --commit are taken only by --apply and --resume")
 	}
 	store := cliGovernedStore(root)
 	out := render(stdout, stderr)
@@ -108,7 +117,38 @@ func cmdClosePlan(root string, args []string, stdout, stderr io.Writer) int {
 		}
 		return 0
 	}
+	// The review records go into history first, under the batch's trailer:
+	// an approval closes a spec only once it is committed, and a commit under
+	// the spec's own trailer would change the change set its delivery
+	// evidence names (spec pose-close-orders-the-batch-records R2).
+	recordsCommit := ""
+	if commitRecords != "" {
+		commit, records, err := commitReviewRecords(store, root, ref, commitRecords)
+		if err != nil && jsonOutput {
+			return writeOperationFailure(stdout, stderr, "close."+mode, ref, "records-not-committed", "pose close: "+err.Error())
+		}
+		if err != nil {
+			out.Failure("pose close: " + err.Error())
+			return 1
+		}
+		recordsCommit = commit
+		if commit != "" && !jsonOutput {
+			out.Field("closeout_plan.records_committed", fmt.Sprintf("%d review record(s) in %s under POSE-Spec: %s", len(records), commit, commitRecords))
+		}
+	}
 	result := applyClosePlan(root, store, ref, mode, digest, reviewer, skipEvidence)
+	if recordsCommit != "" {
+		result.Effects = append(result.Effects, posemodel.OperationEffect{Step: "records", Effect: "records-committed", Ref: recordsCommit})
+	}
+	if result.Outcome == posemodel.OutcomeBlocked && (result.Step == "" || result.Step == posemodel.CloseoutStepContext) {
+		if hint := recordsCommitHint(store, root, ref); hint != "" {
+			result.NextAction = hint
+		}
+	}
+	commitNote := ""
+	if commitClose {
+		commitNote = commitCloseout(root, ref, &result)
+	}
 	if result.Outcome == posemodel.OutcomeWaiting {
 		// A stop on another actor is not a failed execution (R8).
 		noteCommandUsage(stdout, commandUsageResult{SemanticOutcome: "unknown", ExecutionOutcome: "waiting"})
@@ -119,6 +159,9 @@ func cmdClosePlan(root string, args []string, stdout, stderr io.Writer) int {
 		}
 	} else {
 		renderClosePlanResult(out, result)
+		if commitNote != "" {
+			out.Field("closeout_plan.commit", commitNote)
+		}
 	}
 	return closePlanExitCode(result)
 }
@@ -618,6 +661,9 @@ func renderClosePlanResult(out *cliout.Renderer, result posemodel.OperationResul
 			out.Failure("pose close: " + message)
 			break
 		}
+		if result.NextAction != "" {
+			out.Field("closeout_plan.next_action", result.NextAction)
+		}
 		out.Failure("pose close: step " + result.Step + " is blocked: " + message)
 	case posemodel.OutcomeConflict:
 		out.Failure("pose close: " + message + "; " + result.NextAction)
@@ -757,4 +803,39 @@ func closeoutAttestTemplate(store posemodel.Store, plan posemodel.CloseoutPlan) 
 	}
 	parts = append(parts, "--apply")
 	return refs, strings.Join(parts, " ")
+}
+
+// commitCloseout commits what a close generated under the spec's own trailer,
+// and only after its transition (spec pose-close-orders-the-batch-records R3):
+// a close that did not transition commits nothing and names what it left.
+func commitCloseout(root, ref string, result *posemodel.OperationResult) string {
+	transitioned := false
+	for _, effect := range result.Effects {
+		if effect.Effect == "spec-closed" {
+			transitioned = true
+		}
+	}
+	paths, err := worktreeChanges(root)
+	if err != nil {
+		result.Unconfirmed = append(result.Unconfirmed, posemodel.OperationUncertain{Step: "commit", Reason: err.Error()})
+		return "not committed: " + err.Error()
+	}
+	if result.Outcome != posemodel.OutcomeCompleted || !transitioned {
+		if len(paths) == 0 {
+			return "nothing committed: the spec did not transition, and the close left no change"
+		}
+		return "nothing committed: the spec did not transition; it left " + strings.Join(paths, ", ") + " (a later --resume continues from them; nothing of it belongs under the spec's trailer yet)"
+	}
+	slug := strings.TrimPrefix(ref, "spec:")
+	commit, err := commitPaths(root, paths, "chore(pose): close "+slug, slug)
+	if err != nil {
+		result.Unconfirmed = append(result.Unconfirmed, posemodel.OperationUncertain{Step: "commit", Reason: "the close took effect, and its commit failed: " + err.Error()})
+		return "not committed: " + err.Error()
+	}
+	if commit == "" {
+		return "nothing to commit"
+	}
+	result.Effects = append(result.Effects, posemodel.OperationEffect{Step: "commit", Effect: "closeout-committed", Ref: commit})
+	result.NextAction = "the closeout is committed in " + commit + " under POSE-Spec: " + slug
+	return fmt.Sprintf("%d path(s) in %s under POSE-Spec: %s", len(paths), commit, slug)
 }

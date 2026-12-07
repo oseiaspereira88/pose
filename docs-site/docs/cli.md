@@ -48,6 +48,7 @@ for deprecated spellings and supported aliases. The published baseline reviewed 
 | `pose amend <slug> --nodes --json` | Project versioned requirement, assumption and decision nodes |
 | `pose close spec:<slug> --plan` | Inspect ordered closeout steps and current blockers |
 | `pose close spec:<slug> --apply --reviewer <id>` | Execute closeout; stop where a judgment or authorization remains owed |
+| `pose close spec:<slug> --apply --commit-records <batch slug> --commit` | Commit the uncommitted review records under the batch's trailer first, then, once the spec transitioned, commit the closeout under the spec's own trailer; a close that does not transition commits nothing |
 | `pose close spec:<slug> --resume --reviewer <id>` | Resume a recoverable closeout from its checkpoint |
 
 Use digests from the current preview rather than reusing a stale plan. The

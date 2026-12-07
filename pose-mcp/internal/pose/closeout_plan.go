@@ -590,3 +590,19 @@ func RequirementTraceCloseoutBlockers(text string) []string {
 	}
 	return blockers
 }
+
+// CloseoutBlockingChanges lists the worktree changes that keep the close of
+// ref from planning: every change outside the paths the closeout itself
+// produces (spec pose-close-orders-the-batch-records R1).
+func (s Store) CloseoutBlockingChanges(ref string) ([]string, error) {
+	scope, err := ParseScopeRef(ref)
+	if err != nil {
+		return nil, err
+	}
+	files := s.fsys()
+	head, err := captureGovernanceGit(files, s.Root, governanceProducerFromFiles(files, "closeout-plan"), "rev-parse", "--verify", "HEAD")
+	if err != nil {
+		return nil, err
+	}
+	return s.ungeneratedChanges(scope.Slug, strings.TrimSpace(string(head)))
+}
