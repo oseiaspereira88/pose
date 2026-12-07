@@ -1992,6 +1992,11 @@ func patchReuseIsSafe(files posemodel.Files, root string) bool {
 	if os.Getenv("GIT_ATTR_SOURCE") != "" {
 		return false
 	}
+	// GIT_CONFIG makes git config read another file than every other Git
+	// command reads (batch review round 11, config-selector-mismatch).
+	if os.Getenv("GIT_CONFIG") != "" {
+		return false
+	}
 	cfg, err := gitOutputBoundedIn(files, root, 1<<20, "config", "--get-regexp", `^(extensions\.partialclone|remote\..*\.partialclonefilter|remote\..*\.promisor|core\.attributesfile)$`)
 	// git config exits 1 when no key matches: that is the answer "none".
 	if err != nil && !gitExitedOne(err) {
@@ -2012,7 +2017,9 @@ func patchReuseIsSafe(files posemodel.Files, root string) bool {
 		}
 		return false
 	}
-	if localRepositoryShallow(files, root) {
+	// The depth is read through the operation, as the rest of the
+	// collection reads it (batch review round 11, shallow-memo-mismatch).
+	if depth, err := gitOutputBoundedIn(files, root, 4096, "rev-parse", "--is-shallow-repository"); err != nil || strings.TrimSpace(string(depth)) != "false" {
 		return false
 	}
 	// Every .gitattributes in the worktree, tracked, untracked or ignored.
@@ -2032,7 +2039,9 @@ func patchReuseIsSafe(files posemodel.Files, root string) bool {
 	} else if home, err := os.UserHomeDir(); err == nil {
 		candidates = append(candidates, filepath.Join(home, ".config", "git", "attributes"))
 	}
-	if os.Getenv("GIT_ATTR_NOSYSTEM") == "" {
+	// Read as Git reads a boolean variable: 0, false, no and off are false
+	// (batch review round 11, system-attribute-boolean).
+	if !gitEnvTrue(os.Getenv("GIT_ATTR_NOSYSTEM")) {
 		if sys, err := gitOutputBoundedIn(files, root, 4096, "var", "GIT_ATTR_SYSTEM"); err == nil && strings.TrimSpace(string(sys)) != "" {
 			candidates = append(candidates, strings.TrimSpace(string(sys)))
 		} else {
@@ -2127,4 +2136,14 @@ func patchRenderingDriftMessage(entry string) (string, string) {
 	}
 	return "spec " + spec + ": its show/2 change set renders differently now (Git's abbreviation grew with the repository); its recorded digest and identity stand",
 		"spec " + spec + ": o change set show/2 dela renderiza diferente agora (a abreviação do Git cresceu com o repositório); o digest e a identidade gravados ficam"
+}
+
+// gitEnvTrue reads a boolean environment variable as Git does: unset, empty,
+// 0, false, no and off are false; any other value is true.
+func gitEnvTrue(v string) bool {
+	switch strings.ToLower(strings.TrimSpace(v)) {
+	case "", "0", "false", "no", "off":
+		return false
+	}
+	return true
 }

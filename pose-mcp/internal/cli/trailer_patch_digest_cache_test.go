@@ -192,6 +192,18 @@ func TestPatchReuseIsSafeOnlyWithoutPromisorsOrAttributes(t *testing.T) {
 	if !patchReuseIsSafe(nil, dir) {
 		t.Fatal("a plain repository was judged unsafe")
 	}
+	// GIT_CONFIG makes git config read another file (round 11).
+	t.Setenv("GIT_CONFIG", "/dev/null")
+	if patchReuseIsSafe(nil, dir) {
+		t.Fatal("GIT_CONFIG was ignored")
+	}
+	os.Unsetenv("GIT_CONFIG")
+	// GIT_ATTR_NOSYSTEM is a Git boolean (round 11).
+	for v, want := range map[string]bool{"": false, "0": false, "false": false, "No": false, "off": false, "1": true, "yes": true, "true": true} {
+		if gitEnvTrue(v) != want {
+			t.Errorf("GIT_ATTR_NOSYSTEM=%q read as %v", v, !want)
+		}
+	}
 	os.WriteFile(filepath.Join(dir, ".gitattributes"), []byte("*.go -diff\n"), 0o644)
 	if patchReuseIsSafe(nil, dir) {
 		t.Fatal("an untracked .gitattributes was ignored")
