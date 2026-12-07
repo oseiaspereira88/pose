@@ -609,13 +609,10 @@ func effectiveValidationResources(read func(string) ([]byte, error), cores int) 
 			return false
 		}
 	}
-	v1Memory, v1RootVisible := false, false
+	v1Memory := false
 	for _, mount := range mounts {
 		if !mount.unified && slices.Contains(mount.controllers, "memory") {
 			v1Memory = true
-			if strings.TrimRight(mount.root, "/") == "" {
-				v1RootVisible = true
-			}
 		}
 	}
 	for _, line := range strings.Split(strings.TrimSpace(string(membership)), "\n") {
@@ -661,7 +658,17 @@ func effectiveValidationResources(read func(string) ([]byte, error), cores int) 
 		}
 		controllers := "," + parts[1] + ","
 		if strings.Contains(controllers, ",memory,") {
-			for _, dir := range resolve(path, hasController("memory")) {
+			// The smallest limit any visible directory sets: an inherited
+			// limit below it comes from an ancestor this view hides (batch
+			// review round 12, N59).
+			dirs := resolve(path, hasController("memory"))
+			visibleMin := uint64(1 << 62)
+			for _, dir := range dirs {
+				if local, ok := number(dir + "/memory.limit_in_bytes"); ok && local < visibleMin {
+					visibleMin = local
+				}
+			}
+			for _, dir := range dirs {
 				memoryLimit(dir+"/memory.limit_in_bytes", dir+"/memory.usage_in_bytes")
 				// v1 reports the limit inherited from every ancestor, hidden
 				// ones included, as memory.stat's hierarchical_memory_limit
@@ -690,12 +697,13 @@ func effectiveValidationResources(read func(string) ([]byte, error), cores int) 
 									used = limit
 								}
 								found.limitMemory(limit - used)
-								// A smaller inherited limit is only a hidden
-								// ancestor's when the view does not reach the
-								// hierarchy root; otherwise that ancestor is
-								// visible and its own limit and usage were
-								// read (round 11, N53).
-								if local, ok := number(dir + "/memory.limit_in_bytes"); !v1RootVisible && (!ok || limit < local) {
+								// An inherited limit that some visible
+								// directory sets is a visible ancestor's,
+								// whose own limit and usage were read (round
+								// 11, N53); one below every visible limit is
+								// a hidden ancestor's, shared with siblings
+								// this view cannot see (round 12, N59).
+								if limit < visibleMin {
 									found.unresolved = true
 								}
 							}
