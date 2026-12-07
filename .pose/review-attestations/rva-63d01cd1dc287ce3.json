@@ -1,0 +1,312 @@
+{
+  "run": {
+    "run_id": "rrn-daea7867a80f3975",
+    "proof_id": "rrp-b78efc3951fa44ff2270c4375f9c952baf0b8e30599a566384b0f5366f126c3f"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-63d01cd1dc287ce3",
+  "bundle_id": "rvb-b200e1bb1cd69519",
+  "bundle_digest": "sha256:b200e1bb1cd69519ae70898d886a857f4fcf68820979098698b6f302e58d7a3b",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "N302",
+      "rationale": "Default and explicit opt-in behavior were verified. A path checked before lock creation was assumed to stay confined, which the open does not establish."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "N303",
+      "rationale": "The race-enabled package tests passed. The check-to-open and comparison reads still lack an opened-file admission bound."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "N301",
+      "rationale": "The policy file decoder can accept a conflicting duplicate that hides an invalid registered value."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N301",
+      "rationale": "The recursive token scanner loses the duplicate signal when the key is empty."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/configuration-review-integration",
+      "rationale": "Traced the CLI through the shared settings registry and confirmation into project policy publication, then to check and doctor consumers."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "N305",
+      "rationale": "The check channel returns context but bounds only part of the rejected input."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/configuration-review-integration",
+      "rationale": "Reviewed the optional file and additive CLI routes. Absent-file projects keep full mode and the scope adds no MCP method. Legacy doctor scanner behavior has the separate N306 follow-up."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N301",
+      "rationale": "Focused normal, negative and concurrent tests passed. The source trace exposes an unchecked conflicting policy document."
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/common-domain-and-cli-mcp-handoff-integration",
+      "rationale": "Checked the Go command, domain registry, scaffold exclusions and CLI documentation. The scaffold tests confirm project settings are excluded from distributed policy templates."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-e8a0f5c19eba67c1",
+      "rationale": "D1 puts registry-backed settings in an optional policy file, and D2 derives the queue from spec status while preserving gate standing.",
+      "mappings": [
+        {
+          "delta": "SD-b781626a",
+          "basis": "R4",
+          "disposition": "mapped",
+          "rationale": "The scope-owned policy change raises the threshold used to decide when the deferred batch is due."
+        },
+        {
+          "delta": "SD-be47aabd",
+          "basis": "R2",
+          "disposition": "mapped",
+          "rationale": "The scope introduces the project-local settings document used for explicit persisted overrides, with the initial R3 gate settings."
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "N308",
+      "rationale": "English and Portuguese manuals, their shipped copies and site instructions describe the command. The scope artifact list omits the policy change itself."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N307",
+      "rationale": "The lock wait can misdiagnose a permanent failure as another writer and send the operator to the wrong cause."
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N301",
+      "rationale": "R1–R4 have normal-path coverage. The duplicate bypass breaks R5 error reporting."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-e8a0f5c19eba67c1",
+      "rationale": "The scope owns the registry, deferred status, CLI, policy and manuals. Compared the attributed policy changes with their parents to exclude later settings from other scopes."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "N302",
+      "rationale": "Checked where the potentially mutating create occurs relative to pathname validation and descriptor checks."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-e8a0f5c19eba67c1",
+      "rationale": "Compared the flat registry and status-derived queue with hard-coded CLI flags and a separate queue. The chosen design supports shared persistence and preserves gate ownership without duplicating state. Per-scope mode or durable batch membership would invalidate deriving the queue solely from current spec status."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-settings-and-deferred-gates-mode --strict",
+      "rationale": "Strict attribution exited 0 for cs-be7ca08dcf51."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-e8a0f5c19eba67c1",
+      "rationale": "Resolved the two governance-contract observations against the scope."
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component docs-site",
+      "rationale": "Discovery completed without persistence."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Discovery completed without persistence."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/configuration-review-integration",
+      "rationale": "Integration assessment completed. Three unobserved HTTP consumers are outside this delivery."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Completed with an incomplete-scan warning for two unrelated specs."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires a completed review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires a completed review."
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path docs-site",
+      "rationale": "Reviewed the suggested domain coverage."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Reviewed the suggested domain coverage."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/spec-surface-integration",
+      "rationale": "Strict surface check found one target and zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Used the sealed batch validation result."
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "The matrix declares no producer for docs-site."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Used sealed component validation."
+    }
+  ],
+  "evidence_refs": [
+    "N301",
+    "N302",
+    "N303",
+    "N305",
+    "N307",
+    "N308",
+    "delegated-run:rrn-daea7867a80f3975",
+    "integration:pose-mcp/go/common-domain-and-cli-mcp-handoff-integration",
+    "integration:pose-mcp/go/configuration-review-integration",
+    "structure:design-e8a0f5c19eba67c1"
+  ],
+  "findings": [
+    {
+      "id": "N301",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/settings.go:435",
+      "action": "R5. A duplicate empty member name returns the same sentinel as no duplicate and leaves the token walk inside a child. With a repeated empty member whose second value is an empty array, the parent can stop at the child's closing brace and miss a repeated top-level values member. The strict decoder then accepts the later valid gates.mode over the earlier invalid value. Return duplicate presence separately from the key text.",
+      "disposition": "open"
+    },
+    {
+      "id": "N302",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/relocation_journal.go:275",
+      "action": "R2. The lock create still follows intermediate symlinks if a checked cache directory is replaced between validation and open. On platforms using open_regular_other.go it also lacks an atomic no-follow check on the final component. Post-open refusal comes after possible creation outside the project. Open relative to a confined directory handle.",
+      "disposition": "open"
+    },
+    {
+      "id": "N303",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/settings.go:175",
+      "action": "A concurrent replacement after the file-type check can change the opened object or block the read. Publication also reopens with unbounded os.ReadFile at writer_publication.go:175–189. Apply the regular-file and byte bounds to the actual handles.",
+      "disposition": "open"
+    },
+    {
+      "id": "N304",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/settings_cmd.go:118",
+      "action": "After a same-key concurrent write, the text result reports the preview value as the prior value. JSON also keeps the preview when the actual preceding value is invalid. Render the prior state captured during the successful update.",
+      "disposition": "open"
+    },
+    {
+      "id": "N305",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/check.go:1683",
+      "action": "Unknown keys can occupy most of the admissible settings file and are emitted in full. Invalid values also disclose their first 64 bytes. Bound and escape key context and report the expected type or domain without echoing rejected values.",
+      "disposition": "open"
+    },
+    {
+      "id": "N306",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/doctor.go:1257",
+      "action": "Doctor silently skips policy inputs it cannot read, including policy symlinks the former scanner followed. Its generic size limit also permits a clean key report on a settings file above the dedicated settings limit. Report skipped inputs and use settings admission for this file.",
+      "disposition": "open"
+    },
+    {
+      "id": "N307",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/relocation_journal.go:284",
+      "action": "Permanent advisory-lock errors are retried and reported as another writer. The directory fallback similarly obscures non-contention failures. Retry contention only and preserve the underlying cause.",
+      "disposition": "open"
+    },
+    {
+      "id": "N308",
+      "severity": "low",
+      "evidence": "file:.pose/specs/2026-12-02-pose-settings-and-deferred-gates-mode.md:61",
+      "action": "The artifact list omits the attributed .pose/policy/settings.json that selects deferred gates and sets the project ceiling. Add the existing policy file to the list.",
+      "disposition": "open"
+    },
+    {
+      "id": "N309",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/settings.go:397",
+      "action": "Settings updates request mode 0644 even on an existing more restrictive file. writer_publication.go:138 applies the requested mode to the replacement. Preserve the prior file's restrictive permissions when replacing it.",
+      "disposition": "open"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:b200e1bb1cd69519ae70898d886a857f4fcf68820979098698b6f302e58d7a3b",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-daea7867a80f3975",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-07T16:48:58Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-b200e1bb1cd69519",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "D4pG29pqckCIFmriLj66JDxA1DzhQFHpOMoJ+irGW6UGpIxtmbNnKb78uufAMyelPTZM1Pp2w3wqz6eEMa/wDg=="
+  },
+  "attested_at": "2026-12-07T16:48:58Z",
+  "path": ".pose/review-attestations/rva-63d01cd1dc287ce3.json"
+}

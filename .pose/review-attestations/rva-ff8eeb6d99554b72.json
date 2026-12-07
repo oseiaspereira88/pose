@@ -1,0 +1,276 @@
+{
+  "run": {
+    "run_id": "rrn-38299d4049c0b26e",
+    "proof_id": "rrp-bdeeaf656f89a7c817c2bffd4f44bd4b63d7279da3a951995a1ad579ae67b101"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-ff8eeb6d99554b72",
+  "bundle_id": "rvb-8bf755a2ca1d0bf6",
+  "bundle_digest": "sha256:8bf755a2ca1d0bf6ba94155d2b7d94697174ed0c014ee6732d068385629dfb59",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-5498bf3ebf277497",
+      "rationale": "Confirmed both sealed files are unchanged since the prior subject. The focused Git fixtures passed, and the read-only probes independently tested ambient attributes and the competing byte conversions. Alternate OS behavior and end-to-end mixed-ending rejection were not exercised."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "N36",
+      "rationale": "The new retry is outside a caller-controlled cancellation deadline."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "N34",
+      "rationale": "The sealed-checkout contract can classify an edited materialization as unchanged."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N35",
+      "rationale": "A fallback subprocess error is collapsed into ordinary change detection."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "N33",
+      "rationale": "The materialized hash and Git status readers can disagree on conversion, while the enclosing dispatch verifier treats the union as divergence."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "N35",
+      "rationale": "The fallback loses the path-specific subprocess failure as an error cause."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "N31",
+      "rationale": "No CLI or MCP schema changed, but the dispatch caller can get different sealed-checkout verdicts for identical bytes and commit."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N34",
+      "rationale": "The read-only hash probe reproduced identical hashes for the uniform and mixed-ending materializations under true."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-5498bf3ebf277497",
+      "rationale": "Traced the original CRLF false positive to Git clean conversion. D1 pins autocrlf and safecrlf for the first hash, addressing the narrow fixture. The ambient retry and status path reintroduce configuration dependence. The design assessment reported no structural deltas."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "N37",
+      "rationale": "Compared D1 and the final report with both hash invocations."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N35",
+      "rationale": "The first hash gives a typed error, while a failed retry tells the operator that the checkout changed."
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N32",
+      "rationale": "R1's isolated regression passes, but ambient attributes can still make the clean CRLF checkout fail."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-5498bf3ebf277497",
+      "rationale": "Checked both sealed entries, the spec and the attributed commits. The change concerns snapshot hashing and the new regressions. Other commits in the broad history range are outside the subject."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "N34",
+      "rationale": "The changed materialized verification can accept bytes that differ from the checkout expected by the project policy."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-5498bf3ebf277497",
+      "rationale": "Pinning one Git comparison is the smallest fix for the narrow input fixture. Supporting true-created checkouts needs a fixed materialization policy or comparison to its expected bytes. An ambient retry adds a process without establishing that property. Clean filters whose semantics cannot be reconstructed would require the checkout and verifier to share an explicit policy."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" artifact-check --spec pose-worktree-check-ignores-personal-autocrlf --strict",
+      "rationale": "Exited zero and identified cs-dd8be4cc3d31."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-5498bf3ebf277497",
+      "rationale": "Covered both subject files and reported no structural deltas."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess discover --no-persist --component pose-mcp",
+      "rationale": "Confirmed the Go component."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/git-and-dispatch-snapshot-integrity-integration",
+      "rationale": "Ran the read-only assessment. Its HTTP consumer observations are outside this change."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess tech-debt --no-persist",
+      "rationale": "Exited zero and disclosed two unreadable out-of-scope specs."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires the recorded review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires the recorded review."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" suggest review --path pose-mcp",
+      "rationale": "Selected the Go, documentation and security rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/git-and-dispatch-snapshot-integrity-integration",
+      "rationale": "Strict surface check exited zero with one target and zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Answered with the sealed batch validation."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Answered with the sealed module validation."
+    }
+  ],
+  "evidence_refs": [
+    "N31",
+    "N32",
+    "N33",
+    "N34",
+    "N35",
+    "N36",
+    "N37",
+    "delegated-run:rrn-38299d4049c0b26e",
+    "structure:design-5498bf3ebf277497"
+  ],
+  "findings": [
+    {
+      "id": "N31",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/git_snapshot_integrity.go:437",
+      "action": "D1 and the sealed-checkout contract still depend on the verification-time autocrlf setting. The same clean CRLF materialization of an LF blob matches under true/input and fails under false. Consolidates R1-N1 and R2-N6. Bind checkout and verification to a fixed conversion policy.",
+      "disposition": "open"
+    },
+    {
+      "id": "N32",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/git_snapshot_integrity.go:422",
+      "action": "R1 still fails for an unchanged CRLF blob with no project text rule when a personal attributes file supplies one. The pinned Git hash converted the synthetic CRLF bytes to LF in a read-only probe. Consolidates R1-N2 and R2-N7. Isolate personal attributes while preserving the project's declared conversion.",
+      "disposition": "open"
+    },
+    {
+      "id": "N33",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/git_snapshot_integrity.go:632",
+      "action": "R1 remains exposed through ambient status even after materialized hashing is corrected. A tracked worktree-only status entry is appended unconditionally after the materialized comparison. This carries R2-N11. Use the same conversion policy for tracked comparisons while retaining staged and untracked evidence.",
+      "disposition": "open"
+    },
+    {
+      "id": "N34",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/git_snapshot_integrity.go:439",
+      "action": "The fallback introduced by 075f43443 accepts a mixed-ending edit even when the setting stays true throughout. For an LF blob and no project conversion rule, a genuine CRLF checkout and the same bytes with one line changed back to LF both hash to the blob. The read-only probe verified both matches. The fallback cannot distinguish the edit when status omits the path, breaking the sealed-checkout contract. Compare against the expected checkout bytes.",
+      "disposition": "open"
+    },
+    {
+      "id": "N35",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/git_snapshot_integrity.go:439",
+      "action": "Return the existing typed snapshot error for a failed verification hash.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The fallback reports an ordinary edit when its Git subprocess fails. This consolidates R1-N3 and R2-N8. Preserving a typed hash failure with the path is a small, safe change.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N36",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/git_snapshot_integrity.go:437",
+      "action": "Propagate a verification context if a second comparison remains.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The new per-file retry inherits a background context, extending verification without a caller-controlled deadline. This carries R2-N13.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N37",
+      "severity": "low",
+      "evidence": "file:.pose/specs/2026-12-03-pose-worktree-check-ignores-personal-autocrlf.md:51",
+      "action": "Align the decision and final report with the fixed conversion policy.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "D1 and the final report describe personal configuration as excluded, while the second hash still uses it. This consolidates R1-N4 and R2-N9.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N38",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/worktree_autocrlf_test.go:41",
+      "action": "Check a fresh checkout and force a stat-cache miss without changing the file bytes.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The R1 positive fixture checks the same workspace used to commit the file and leaves its cached file metadata valid. It does not exercise a fresh linked checkout with a tracked path whose metadata Git has to recheck. That leaves the ambient status path untested.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:8bf755a2ca1d0bf6ba94155d2b7d94697174ed0c014ee6732d068385629dfb59",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-38299d4049c0b26e",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-07T16:48:14Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-8bf755a2ca1d0bf6",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "9IgCfNoj9wBgWW5A6VOO5+bc5mvwVLdz24lfCfkooPKBBwHEU8GjoxITzvDiwldxhKx0lCvVR0hDkXh3YA4nAw=="
+  },
+  "attested_at": "2026-12-07T16:48:14Z",
+  "path": ".pose/review-attestations/rva-ff8eeb6d99554b72.json"
+}

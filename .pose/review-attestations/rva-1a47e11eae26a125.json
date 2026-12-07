@@ -1,0 +1,292 @@
+{
+  "run": {
+    "run_id": "rrn-0d4c484cde3fbf9b",
+    "proof_id": "rrp-19f8fe540f32de08cb648ea2cf539f200cea87badda9d62595dcf9046e4ed943"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-1a47e11eae26a125",
+  "bundle_id": "rvb-311ff151f80e2762",
+  "bundle_digest": "sha256:311ff151f80e2762857f21aee5834a4079d712b3a021df362bdba33035734720",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "N59",
+      "rationale": "The fixture tests establish hybrid and visible-parent handling. A namespace-relative slash does not prove all ancestors are visible, and 1.5 GiB per check is a sizing heuristic. The spec declares no accepted limit."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/validate-concurrent-steps-integration",
+      "rationale": "Focused race-enabled tests passed for job limits, matrix-order results, exclusive checks and cancellation."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "Existing overrides retain precedence in their execution modes and report fields are additive."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N62",
+      "rationale": "Invalid overrides and invalid settings are covered. The diagnostic collapses file failures and value errors."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/check-workers-integration",
+      "rationale": "Both CLI consumers obtain settings through MachineJobsIn. The validate and check paths apply their distinct documented policies."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "N62",
+      "rationale": "Jobs and source are reported in timing and JSON output. The fallback label misidentifies whole-file errors."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/validate-concurrent-steps-integration",
+      "rationale": "Reviewed the CLI overrides, quiet and machine-output behavior and schema-1 additive settings and result fields. Existing callers retain their flags and environment precedence."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N59",
+      "rationale": "Focused fixtures pass, but the namespace-relative root inference can overstate shared memory headroom."
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/common-domain-and-cli-mcp-handoff-integration",
+      "rationale": "Reviewed settings-to-CLI wiring and command-path tests. Integration assessment reported no gap in the changed paths."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-9face075f90054ec",
+      "rationale": "A project setting gives operators a repeatable choice while the existing overrides serve one run. R1 preserves conservative auto and makes memory-aware all opt-in. D2 keeps index scheduling outside the change.",
+      "mappings": [
+        {
+          "delta": "SD-8b4d5091",
+          "basis": "R1",
+          "disposition": "mapped",
+          "rationale": "The policy sets machine.jobs to all for this project, exercising the opt-in setting introduced by R1 and the project choice explained by D1."
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "N61",
+      "rationale": "The machine-use CLI reference describes the normal precedence and fallback. The same patch also claims unrelated review-group documentation."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N62",
+      "rationale": "The run explains the chosen source and all fallback. Operators cannot distinguish file failure from an invalid stored value."
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N59",
+      "rationale": "R2-R4 are exercised by the focused command and settings tests. The stricter hidden-parent case fails R1 by source trace."
+    },
+    {
+      "id": "scope",
+      "disposition": "finding",
+      "evidence": "N61",
+      "rationale": "R1 authorizes the project policy change. The review-group hunk has no machine-use basis and the policy artifact is missing from the spec list."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/configuration-review-integration",
+      "rationale": "Reviewed bounded confined settings loading and diagnostics that omit rejected values. The knob changes local scheduling and does not authorize new commands."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-9face075f90054ec",
+      "rationale": "A flag-only solution would keep the scheduler simple but cannot persist a project default. One registered setting reuses storage and both pools. Resource detection is justified for all while sample coverage is established. An unproven hierarchy should trigger conservative fallback without adding a second scheduler or an index control."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-machine-use-settings --strict",
+      "rationale": "Exit 0 for cs-ec1f9f525269 with repository-wide warnings. N63 records the omitted policy artifact."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-9face075f90054ec",
+      "rationale": "Observed SD-8b4d5091 with 11 of 11 subject entries covered."
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component docs-site",
+      "rationale": "Discovered the documentation component."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Discovered the Go component."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/check-workers-integration",
+      "rationale": "Ran assess integrate --no-persist. Three unobserved HTTP consumers are outside the changed boundary."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Completed with an incomplete-scan warning for two unrelated specs. Inspected the changed paths directly."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path docs-site",
+      "rationale": "Applied security and documentation rules."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Applied Go backend, security and documentation rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/validate-jobs-reachability",
+      "rationale": "Strict surface check returned one target and zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Batch-sealed build evidence covers the delivery."
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "The validation matrix declares no check for docs-site."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Batch-sealed unit evidence for pose-mcp."
+    }
+  ],
+  "evidence_refs": [
+    "N59",
+    "N61",
+    "N62",
+    "delegated-run:rrn-0d4c484cde3fbf9b",
+    "integration:pose-mcp/go/check-workers-integration",
+    "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+    "integration:pose-mcp/go/common-domain-and-cli-mcp-handoff-integration",
+    "integration:pose-mcp/go/configuration-review-integration",
+    "integration:pose-mcp/go/validate-concurrent-steps-integration",
+    "structure:design-9face075f90054ec"
+  ],
+  "findings": [
+    {
+      "id": "N59",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/validate.go:698",
+      "action": "R1 regression in 20a713df0. A namespace-relative / now suppresses the check for a stricter hidden v1 ancestor. With a 24 GiB local limit, 12 GiB inherited limit, zero local usage and 11 GiB used by a sibling, the previous revision fell back to four jobs. The new code marks 12 GiB resolved and chooses eight with all, despite 1 GiB of parent headroom. This is distinct from the previously deferred equal-limit case. Require evidence that the matching ancestor was actually sampled.",
+      "disposition": "open"
+    },
+    {
+      "id": "N60",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/validate.go:635",
+      "action": "The v2 probe and walk sample the same root memory.max separately. Reuse a single read for classification and sizing.",
+      "disposition": "open"
+    },
+    {
+      "id": "N61",
+      "severity": "low",
+      "evidence": "file:docs-site/docs/cli.md:593",
+      "action": "Commit 45c971535 gave the review-group continuation and retry hunk only the machine-use trailer. Correct ownership through forward attribution.",
+      "disposition": "open"
+    },
+    {
+      "id": "N62",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/validate.go:1506",
+      "action": "A whole-file read or decode failure is reported as an invalid machine.jobs value. Use distinct bounded labels without echoing raw input.",
+      "disposition": "open"
+    },
+    {
+      "id": "N63",
+      "severity": "low",
+      "evidence": "file:.pose/specs/2026-12-02-pose-machine-use-settings.md:55",
+      "action": "The artifact list omits the governed settings policy change that selects all. Declare the file already present in the subject.",
+      "disposition": "open"
+    },
+    {
+      "id": "N64",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/validate.go:685",
+      "action": "Finite v1 local and inherited limits can cause duplicate usage and limit reads for one group. This adds I/O and can make a sound first sample unresolved if the second read fails. Reuse one local sample and separately account for ancestor coverage.",
+      "disposition": "open"
+    },
+    {
+      "id": "N65",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/validate_concurrent_test.go:208",
+      "action": "The hidden-ancestor fixture only checks the resulting default worker count with a 3 GiB limit. The memory clamp produces two jobs whether the budget was resolved or not, so it misses the regression. Assert unresolved and exercise all above the fallback ceiling.",
+      "disposition": "open"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:311ff151f80e2762857f21aee5834a4079d712b3a021df362bdba33035734720",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-0d4c484cde3fbf9b",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-07T16:48:31Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-311ff151f80e2762",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "4jd84wFs1m+61MdPeol6CEUMRX0KMvbM3D0aatq2/7SfIeCTkol3PZfKR/DpfGwxE15+DyvIlP70ZxDuWyphAQ=="
+  },
+  "attested_at": "2026-12-07T16:48:31Z",
+  "path": ".pose/review-attestations/rva-1a47e11eae26a125.json"
+}

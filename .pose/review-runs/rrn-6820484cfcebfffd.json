@@ -1,0 +1,279 @@
+{
+  "safety": {
+    "schema_version": 1,
+    "profile": "legacy-trusted",
+    "platform": "linux/amd64",
+    "capabilities": {
+      "automatic-expiry": "unavailable",
+      "bounded-capture": "available",
+      "cpu-limit": "unavailable",
+      "credential-filesystem-isolation": "unavailable",
+      "environment-allowlist": "available",
+      "escaped-descendant-termination": "environment-marked",
+      "filesystem-isolation": "unavailable",
+      "memory-limit": "unavailable",
+      "network-isolation": "unavailable",
+      "origin-isolation": "unavailable",
+      "parent-termination": "available",
+      "process-group-termination": "available",
+      "shared-git-isolation": "unavailable"
+    },
+    "limitations": [
+      "trusted local executable required; worktree is not a sandbox",
+      "outside writes, transient writes, shared Git and credential files are not isolated",
+      "no memory/CPU quota; the review run shim ends every process left in the run's subtree, including one in its own session",
+      "cleanup filesystem calls remain subject to operating-system I/O latency",
+      "legacy compatibility: HOME retained; other ambient credentials excluded"
+    ],
+    "stream_bytes": 8388608,
+    "output_bytes": 65536,
+    "retained_bytes": 16777216,
+    "timeout_ms": 3600000,
+    "max_runs_per_bundle": 3,
+    "retention": "retain-evidence; ttl=0; no automatic deletion",
+    "capture_complete": true,
+    "runtime_id": "pose-review-run-69bd12cfd0",
+    "operation": {
+      "schema_version": 1,
+      "operation": "review.dispatch.cleanup",
+      "scope": "spec:pose-check-index-regression-reads-structured-severity",
+      "outcome": "completed",
+      "steps_run": [
+        {
+          "id": "cleanup",
+          "result": "done"
+        }
+      ],
+      "effects": [],
+      "resumable": false
+    }
+  },
+  "provenance": {
+    "execution_state": "started",
+    "planned_wire_digest": "sha256:244d48735644d58574d927d255bbdceb6341f8c217201b44546937ad56e10ae9",
+    "wire_bytes": 40578,
+    "wire_complete": true,
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "audience": "proj.pose-dist",
+    "worktree_digest": "sha256:9c161dc895f6496d9f800581bef8673cc9123cda65951fa2d23b0cbdbc2bac41",
+    "trust": "executor-attested",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5"
+    },
+    "reviewer": {
+      "principal": "agent:openai/gpt-6-luna",
+      "vendor": "openai",
+      "model": "gpt-6.2-sol"
+    },
+    "config_digest": "sha256:1048f1cff8c6f1a46316348a16f445740ebbde5ae2ca061aa799f6f5b9f8c670",
+    "command_template_digest": "sha256:a8b3a8b1d0a865c41c8b8f4b9df547d110380f68ed2805340cad99431fd4a541",
+    "argv_digest": "sha256:aec0d921ec3c3bbd3cd9ada364e26d8ea62995171f8d7f90ffd37dab0951eeef",
+    "executable_digest": "sha256:2df5872e22d0da48d1a4bcc4791ce30ae7e00f9b9214b2dd261ba6d9baae590b",
+    "template_version": "review-brief/17",
+    "wire_digest": "sha256:244d48735644d58574d927d255bbdceb6341f8c217201b44546937ad56e10ae9",
+    "notes_digest": "sha256:e839875311e6569dd6099fbbb6f13bd18f1500c0b3fbf250eec418bf29fa13ad",
+    "raw_transcript_digest": "sha256:06ef24e9d0700154daa54b5e10f5a4667344ac22a501ac96ac3a282dbac08080",
+    "raw_output_digest": "sha256:d92f2f528b73b4d865f23f00ae2a023cb7b839ab6da1a6748d68e929ed666963",
+    "output_source": "file",
+    "output_complete": true
+  },
+  "session_digest": "sha256:0f4aff33a7fafcd52335daad12cb73d38a28b391d8a8110b8c10e74e1a0cd4e7",
+  "tree_digest": "sha256:5df3bfe47ef1847380e3924abeb360a0bc46a5a1fad491b7a56d8bf2ce27f725",
+  "brief_notes": "Implementer notes (Claude Opus 5.5, anthropic). This scope was implemented in the deferred-gates mode the maintainer adopted on 2026-12-02: tests of the touched packages, gofmt and vet ran during implementation; the whole engine suite, the index and `pose check --strict` ran before every push; the full validation matrix ran once for the whole batch, sealed in this bundle's evidence. Hosted CI was not observed.\n\nHow to review:\n- Answer `validate` from the sealed validation results named in the bundle; do not rerun the matrix.\n- Sweep the whole subject and report every finding you can establish in this round, not only the first.\n- Classify each finding as `blocker` or `follow-up`, under the maintainer's rule of 2026-12-05: a finding blocks only when it is high severity, or when it is medium and breaks a requirement the spec states (name the R-id it breaks) or a public contract (name it). Every other finding, however real, is a `follow-up` with an owner and a review date: hardening of an edge case the requirements do not name, a narrower variant of an earlier round's finding, documentation, and test coverage beyond what a requirement asks. Blockers decide the round. A follow-up is not deferred by default: the implementer judges each on its merit and fixes now the ones clearly worth it (maintainer, 2026-12-06), so say in its summary when a fix is small and safe; the rest are recorded for a later spec.\n- Since round 8 (maintainer, 2026-12-06) the implementer reclassifies the round's output under that rule: a low finding is never a blocker; a finding the spec's execution log or follow-ups already record as deferred, with its reason, is not a blocker again unless you show a concrete scenario, not covered by that reason, that breaks a named R-id or contract. First confirm whether each blocker of the previous round is fixed, and say which. A scope whose remaining findings are all follow-ups is approved, with those follow-ups recorded.\n- Rounds 10 and later are confirmation rounds (maintainer, 2026-12-06). For each blocker the previous round raised, say whether it is fixed. A new finding blocks only when it is high severity, or when it is a regression the latest fixes introduced (name the commit or file and the behavior that changed). Every other finding, however real, is a `follow-up`. A scope whose previous blockers are fixed and that has no new blocker under this rule is approved, with its follow-ups recorded.\n- Cite evidence by the sealed ids the bundle lists (`unit:`, `integration:`, `structure:design-\u003cid\u003e`), a command you ran in the checkout, or file and line. A requirement id (`R3`) or a structural fact id (`SD-…`) is not evidence.\n- The implementation's own claims in the spec (execution log, final report) are statements to verify, not evidence.\n- Never write into the sealed checkout: a changed file there fails the run. A script or test that writes (the spec-archive-study `build-inventory.py`, generators, `go generate`) runs in a copy under a temporary directory, or not at all.\n",
+  "ledger_version": 1,
+  "attempt_id": "rat-69bd12cfd06e87abff9759c2bf6e38a053f19c1d5cd01ae23540cbbb7855a927",
+  "reason": "batch review at the batch head",
+  "schema_version": 1,
+  "run_id": "rrn-6820484cfcebfffd",
+  "scope": "spec:pose-check-index-regression-reads-structured-severity",
+  "bundle_id": "rvb-d0b0863188a1e3d8",
+  "bundle_digest": "sha256:d0b0863188a1e3d8e700e771921f1359877e3e9a18a31b05686be1dfad9f351b",
+  "sealed_commit": "3d45ac4f0b133c81877b01f72e5af5bd9cb320e5",
+  "checkout_basis": "batch-head",
+  "batch_commits": [
+    {
+      "commit": "97c513b4c5fc29e636b099a9cd06f90d1c56ac87",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): index pose-batch-review-checks-out-the-batch-head"
+    },
+    {
+      "commit": "f6843c2a83142d603ab338c1b70e362fcb97096f",
+      "specs": [
+        "pose-ci-go-1-26-11"
+      ],
+      "subject": "docs(pose): close pose-ci-go-1-26-11"
+    },
+    {
+      "commit": "1f1fa822c09772c9afc9857eeb20f507680491f9",
+      "specs": [
+        "pose-ci-keeps-complete-go-coverage-in-bounded-shards"
+      ],
+      "subject": "chore(pose): record the closeout plan of pose-ci-keeps-complete-go-coverage-in-bounded-shards"
+    },
+    {
+      "commit": "3e7c296f294228ba920285f7de8d50c3a4e2b5e5",
+      "specs": [
+        "pose-ci-go-1-26-11"
+      ],
+      "subject": "chore(pose): index the ci-go closeout"
+    },
+    {
+      "commit": "b598b29735fdd863e082d8221f5e97b1fc57af6f",
+      "specs": [
+        "pose-review-group-stops-at-the-usage-limit"
+      ],
+      "subject": "fix(pose): a review group stops at the usage limit, and the skill says to close approvals at once and resume interrupted"
+    },
+    {
+      "commit": "e0e098dbc8ea7091f5cff4ad817ec1c5175c019a",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the resumed round 11 runs"
+    },
+    {
+      "commit": "b3654107623706425aa380f2a21628369f20f186",
+      "subject": "chore(pose): bring in the resumed round 11 runs"
+    },
+    {
+      "commit": "3c8fc73cde8cf1774701b4c61573bf2892a948ff",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): index pose-batch-review-checks-out-the-batch-head"
+    },
+    {
+      "commit": "e4d5b23ab5f71830d7018d3a97e5be8d2e36f1bb",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch validation at the batch head"
+    },
+    {
+      "commit": "d055bd7f473a1182c4d3205cbc9b9e6d54727c02",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): regenerate indexes after the batch validation"
+    },
+    {
+      "commit": "3d45ac4f0b133c81877b01f72e5af5bd9cb320e5",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal the batch review bundles"
+    }
+  ],
+  "kind": "review",
+  "brief_digest": "sha256:6af70c8bc6ecc7a44dd812490c86599e9d318c01fe702a5f4867fec2d09aa3c9",
+  "adapter": "sol-medium",
+  "vendor": "openai",
+  "model": "gpt-6.2-sol",
+  "started_at": "2026-12-07T16:03:41.326677524Z",
+  "ended_at": "2026-12-07T16:08:42.468640506Z",
+  "exit_code": 0,
+  "status": "completed",
+  "transcript_digest": "sha256:53fa6474f9080724214a8264db7e1235e77ebcc716cae5e5f6ef73437c3fd1d0",
+  "transcript_path": ".pose/review-runs/rrn-6820484cfcebfffd.transcript",
+  "output": "decision: approved\n\nThe focused regression passed independently with both `LC_ALL=C` and `LC_ALL=C.UTF-8`. It reads the JSON severity for both a diverged index file and an unavailable generation, and retains the strict exit and repair-guidance assertions. The review found no new defects. All four prior low-severity follow-ups still apply.\n\n| Prior finding | Status | Evidence |\n|---|---|---|\n| R1-F1 | Not fixed | Line 20 merges stdout and stderr. The helper decodes that combined stream at lines 80–82. |\n| R1-F2 | Not fixed | Line 87 takes the expected wire spelling from `StateWarning.Key()`, which also supplies the serialized value. |\n| R2-N1 | Not fixed | Line 80 discards the tolerant exit code. |\n| R5-N1 | Not fixed | Line 90 returns after the first match, so a later match with a conflicting severity would be missed. |\n\nAll four locations are in [check_index_generation_test.go](/var/tmp/pose-work-go/pose-review-run-69bd12cfd0/worktree/pose-mcp/internal/cli/check_index_generation_test.go). Checking every matching record is a small change already listed in the spec’s follow-ups.\n\nAll 15 criteria passed. The draft gives the evidence for each. I applied the POSE review workflow and the Go, security, and documentation rules to this test-only bugfix. Artifact and surface checks exited successfully. The integration assessment reported three HTTP consumer gaps outside this scope, and the repository-wide debt scan reported two unreadable specs. The focused review covered the sole changed file in full. The validation matrix is covered by the batch’s sealed evidence. Hosted CI and the historical failing revision were not independently rerun.\n\n```pose-draft\n{\n  \"schema\": \"pose.review.draft/v1\",\n  \"decision\": \"approved\",\n  \"findings\": [],\n  \"prior_findings\": [\n    {\"id\":\"R1-F1\",\"status\":\"not-fixed\",\"evidence\":\"pose-mcp/internal/cli/check_index_generation_test.go:16-20 and :80-82 combine the streams before decoding.\"},\n    {\"id\":\"R1-F2\",\"status\":\"not-fixed\",\"evidence\":\"pose-mcp/internal/cli/check_index_generation_test.go:87 uses StateWarning.Key(), also used by the producer at pose-mcp/internal/cli/cliout/render.go:138.\"},\n    {\"id\":\"R2-N1\",\"status\":\"not-fixed\",\"evidence\":\"pose-mcp/internal/cli/check_index_generation_test.go:80 discards the tolerant exit code.\"},\n    {\"id\":\"R5-N1\",\"status\":\"not-fixed\",\"evidence\":\"pose-mcp/internal/cli/check_index_generation_test.go:85-91 returns after the first matching finding.\"}\n  ],\n  \"sweep\": \"Reviewed the sole attributed file and checked its identity at batch head and against the prior round. Traced the no-generation, whole, diverged, unavailable and repaired fixtures through the check command and renderer. Examined locale selection, stream handling, wire values, missing and duplicate findings, exit status, fixture Git and filesystem isolation, strict operator guidance, and the validation matrix entry. The focused test passed with LC_ALL=C and LC_ALL=C.UTF-8. No new defects found.\",\n  \"criteria\": [\n    {\"id\":\"assumption-integrity\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/check-index-generation-integration\",\"rationale\":\"Verified the scoped file is identical at batch head and ran its focused regression in both locales. At check_index_generation_test.go:27 English is pinned for message matching while cliout/profile.go:153 still reads LC_ALL for glyph selection. The historical CI failure was not rerun. The prior low-severity gaps remain as accounted above.\"},\n    {\"id\":\"backend-concurrency\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/parallel-gate-integration\",\"rationale\":\"The changed test runs synchronously without t.Parallel, scopes the locale through t.Setenv, and owns a temporary fixture. Runtime worker and cancellation code are outside the diff.\"},\n    {\"id\":\"backend-contracts\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/machine-channel-integration\",\"rationale\":\"The helper consumes the existing check JSON record. The diff changes no producer, persisted schema, API or MCP surface. The known stream and wire-literal coverage gaps are accounted separately.\"},\n    {\"id\":\"backend-input-errors\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/check-index-generation-integration\",\"rationale\":\"Both damaged-index branches require a strict failure with the affected file and repair command. The tolerant decoder fails on malformed JSON or a missing target finding.\"},\n    {\"id\":\"backend-integration-impact\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/check-index-generation-integration\",\"rationale\":\"The regression composes cmdCheck, the existing renderer, and an isolated Git and index fixture. The integration assessment's HTTP consumer observations concern paths outside this subject.\"},\n    {\"id\":\"backend-observability\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/check-index-generation-integration\",\"rationale\":\"The strict assertions preserve the file name and pose index remediation. New test failures report the decode cause, absent match, or actual severity with synthetic fixture context.\"},\n    {\"id\":\"compatibility\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/cli-mcp-operation-results-integration\",\"rationale\":\"Reviewed check.go, cliout/record.go and the subject diff. The test consumes existing CLI JSON fields, and CLI options, file formats and MCP handlers are outside the patch.\"},\n    {\"id\":\"correctness\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/check-index-generation-integration\",\"rationale\":\"The focused test passed in both locales. Each corruption fixture exercises strict failure and a matching tolerant warning, with regeneration exercised by the same test.\"},\n    {\"id\":\"design-causality\",\"disposition\":\"passed\",\"evidence\":\"structure:design-c5a2ad1174f336ab\",\"rationale\":\"The spec's R1 and R2 call for the existing JSON severity across both locales. The old helper depended on the ASCII prefix. cliout/render.go:135-145 records the state key and returns before rendering a glyph. The design assessment covered the single subject file and reported zero structural deltas.\",\"mappings\":[]},\n    {\"id\":\"documentation\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/check-index-generation-integration\",\"rationale\":\"Reviewed the spec and the root and scaffold POSE manuals. The documented tolerant hook and strict gate still match the runtime path, and the regression retains the strict remediation assertions.\"},\n    {\"id\":\"operability\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/check-index-generation-integration\",\"rationale\":\"The strict checks at check_index_generation_test.go:42-47 and :61-66 require the affected file and pose index guidance. The test then exercises regeneration.\"},\n    {\"id\":\"requirements\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/check-index-generation-integration\",\"rationale\":\"R1 is exercised in the diverged and unavailable cases at check_index_generation_test.go:49 and :69. R2 was independently checked by running the named regression with LC_ALL=C and LC_ALL=C.UTF-8.\"},\n    {\"id\":\"scope\",\"disposition\":\"passed\",\"evidence\":\"structure:design-c5a2ad1174f336ab\",\"rationale\":\"The attributed implementation and the spec's artifact declaration identify the same single test file. The test diff preserves strict human checks and changes the tolerant severity assertions.\"},\n    {\"id\":\"security\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/test-git-isolation-integration\",\"rationale\":\"Reviewed the diff and artifactGitFixture. The test uses fixed options, synthetic fixture contents, and paths beneath t.TempDir. It introduces no new runtime path, dependency, credential handling or authority boundary.\"},\n    {\"id\":\"solution-proportionality\",\"disposition\":\"passed\",\"evidence\":\"structure:design-c5a2ad1174f336ab\",\"rationale\":\"A shared decoder and assertion are sufficient for the two fixtures and avoid duplicating parsing. Adding UTF-8 glyphs to the old predicate would leave R1 unsatisfied. The design needs no new renderer API, schema or general assertion framework. If diagnostic identity must survive localization or multiple similar messages, English substring matching would cease to suffice.\"}\n  ],\n  \"tools\": [\n    {\"id\":\"artifact-check\",\"disposition\":\"passed\",\"evidence\":\"command:\\\"$POSE_REVIEW_CLI\\\" artifact-check --spec pose-check-index-regression-reads-structured-severity --strict\",\"rationale\":\"Exited zero and resolved cs-7e888b956588. The patch review was bounded to the attributed subject.\"},\n    {\"id\":\"assess-design\",\"disposition\":\"passed\",\"evidence\":\"structure:design-c5a2ad1174f336ab\",\"rationale\":\"The selected engine observed the one subject file and reported no structural deltas.\"},\n    {\"id\":\"assess-discover\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"command:\\\"$POSE_REVIEW_CLI\\\" assess discover --no-persist --component pose-mcp\",\"rationale\":\"Confirmed the affected component with persistence disabled.\"},\n    {\"id\":\"assess-integrate\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/check-index-generation-integration\",\"rationale\":\"Ran the read-only assessment to check adjacent boundaries. Its three HTTP observations are outside the test-only subject.\"},\n    {\"id\":\"assess-tech-debt\",\"disposition\":\"passed\",\"evidence\":\"command:\\\"$POSE_REVIEW_CLI\\\" assess tech-debt --no-persist\",\"rationale\":\"The command exited zero and disclosed two unreadable specs in the broader scan. The full changed test was read directly and adds no debt markers.\"},\n    {\"id\":\"closeout-check\",\"disposition\":\"deferred\",\"rationale\":\"Requires the recorded independent review first.\"},\n    {\"id\":\"review-check\",\"disposition\":\"deferred\",\"rationale\":\"Requires the recorded independent review first.\"},\n    {\"id\":\"suggest-review\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"command:\\\"$POSE_REVIEW_CLI\\\" suggest review --path pose-mcp\",\"rationale\":\"Confirmed the Go backend, security and documentation rules.\"},\n    {\"id\":\"surface-check\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/check-index-generation-integration\",\"rationale\":\"Strict surface check exited zero with one declared target and zero findings.\"},\n    {\"id\":\"validate\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/check-index-generation-integration\",\"rationale\":\"The sealed batch validation contains the required component result.\"},\n    {\"id\":\"validate\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/check-index-generation-integration\",\"rationale\":\"The sealed result is from pose-mcp and exercises the scoped regression.\"}\n  ]\n}\n```",
+  "policy_digest": "sha256:dc250fcbb5987332583636d3f01b3a890a4141351590e3248f913739039eaf67",
+  "purpose": "review",
+  "env_removed": [
+    "CLAUDECODE",
+    "CLAUDE_CODE_BRIDGE_SESSION_ID",
+    "CLAUDE_CODE_CHILD_SESSION",
+    "CLAUDE_CODE_ENTRYPOINT",
+    "CLAUDE_CODE_EXECPATH",
+    "CLAUDE_CODE_MESSAGING_SOCKET",
+    "CLAUDE_CODE_MESSAGING_TOKEN",
+    "CLAUDE_CODE_SESSION_ATTENDED",
+    "CLAUDE_CODE_SESSION_ID",
+    "CLAUDE_EFFORT",
+    "CLAUDE_PID"
+  ],
+  "events": "codex-jsonl",
+  "events_digest": "sha256:57f5fba792490912fabd9b919fdf508ca4e9643d3b4f2cd67b5c130d6d54e104",
+  "routing": {
+    "requested": "sol-medium",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5",
+      "execution_digest": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+      "source": "declared"
+    },
+    "implementation_from": "bundle",
+    "step": "explicit"
+  },
+  "independence_achieved": "different-vendor",
+  "round": 6,
+  "brief_round": {
+    "number": 6,
+    "prior_run_id": "rrn-3f3dd303e8348b95",
+    "prior_bundle_id": "rvb-fd4fbbe1929cc075",
+    "prior_head": "16c31b8c58b89bd1bdebe87a9927db17d1add744",
+    "prior_draft_digest": "sha256:3dbbdd6e4b2c2719a983e68a70c611f1473c21e1179952999bc656d0ab4c5478",
+    "open": [
+      {
+        "id": "R1-F1",
+        "round": 1,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/check_index_generation_test.go",
+        "line": 80,
+        "summary": "The JSON assertion decodes concatenated stdout and stderr. Any legitimate stderr diagnostic turns valid stdout JSON into a false failure, and JSON emitted only on stderr would pass.",
+        "carried": "not-fixed",
+        "source": "rrn-d24b4021e9ef362a",
+        "origin": "F1"
+      },
+      {
+        "id": "R1-F2",
+        "round": 1,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/check_index_generation_test.go",
+        "line": 87,
+        "summary": "The test derives its expected wire value from the same StateWarning.Key method the renderer uses. A change to the public warning string would pass both assertions.",
+        "carried": "not-fixed",
+        "source": "rrn-d24b4021e9ef362a",
+        "origin": "F2"
+      },
+      {
+        "id": "R2-N1",
+        "round": 2,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/check_index_generation_test.go",
+        "line": 80,
+        "summary": "The helper discards the tolerant exit status, so valid warning JSON plus a failing process status can satisfy both cases. This is an existing test coverage gap beyond the severity assertion.",
+        "carried": "not-fixed",
+        "source": "rrn-fe63a1f851148ebd",
+        "origin": "N1"
+      },
+      {
+        "id": "R5-N1",
+        "round": 5,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/check_index_generation_test.go",
+        "line": 90,
+        "summary": "Returning on the first matching warning lets a later copy of the same diagnostic carry a conflicting severity without failing the test. The current reporter emits one match per fixture. Checking all matches is a small, safe change.",
+        "source": "rrn-3f3dd303e8348b95",
+        "origin": "N1"
+      }
+    ]
+  },
+  "thread": {
+    "round": 6,
+    "mode": "new",
+    "from": "rrn-3f3dd303e8348b95",
+    "reason": "review group review-20261207-75d877ebb5a0d8e5: a member run on its own opens its own session"
+  },
+  "group": "review-20261207-75d877ebb5a0d8e5"
+}
