@@ -35,7 +35,7 @@ O que não está nos requisitos abaixo.
 
 ## 2. Requirements
 
-- R1: `pose review conclude` e a conclusão automática de `pose delegate review` listam os follow-ups do rascunho do revisor (achados `follow-up` fora de um limite aceito declarado) e, quando há algum, dizem para julgar cada um pelo mérito e corrigir agora os que claramente valem a pena; em JSON, como `follow_ups` e `follow_up_guidance`, ao lado dos campos do registro.
+- R1: `pose review conclude` e a conclusão automática de `pose delegate review` listam os follow-ups do rascunho do revisor (achados `follow-up`, com o limite que um deles cite) e, quando há algum, dizem para julgar cada um pelo mérito e corrigir agora os que claramente valem a pena; em JSON, como `follow_ups` e `follow_up_guidance`, ao lado dos campos do registro.
 - R2: O workflow de revisão e as skills `pose-spec-closeout` e `pose-delegate`, distribuídos em inglês e pt-BR, dizem o mesmo: a revisão decide o que bloqueia, o implementador decide o que corrige agora.
 - R3: Os follow-ups da rodada 6 da revisão em lote do pose-dist são revistos sob essa regra: os que valem a pena são corrigidos, e cada um que fica diz por que espera.
 
@@ -69,7 +69,7 @@ O que não está nos requisitos abaixo.
 
 ## 5. Decisions
 - D1: A orientação fica na saída do comando, não no registro assinado da conclusão: muda o que o leitor faz, não o que foi decidido, e não exige nova versão do registro.
-- D2: Achados dentro de um limite aceito declarado ficam fora da lista: a política já os aceita.
+- D2: Um follow-up que cita um limite aparece com o limite citado; se o limite é declarado é a conclusão que confere (rodada 12, N2).
 
 ## 6. Validation
 
@@ -87,6 +87,14 @@ Teste da conclusão em texto e JSON com um follow-up, um bloqueio e um achado de
 A orientação na conclusão e nos documentos distribuídos, e a revisão dos follow-ups da rodada 6 sob ela.
 
 ### Execution log
+- 2026-12-07 (revisão em lote, rodada 12, de confirmação; os runs que o limite interrompeu foram retomados na própria sessão): N1 — a conclusão automática do `pose delegate` lista os follow-ups como dicas no stderr, e o stdout fica com o documento único do comando sob `--json`; N2 — um follow-up que cita um limite aparece com o limite citado, em vez de sumir (D2 revista: se o limite é declarado é a conclusão que confere).
 - 2026-12-06 (R3): os achados não bloqueantes da rodada 6 foram julgados um a um; o registro de cada spec diz o que foi corrigido e por que o resto espera. Corrigidos 49: parallel-spec 10 de 13, closeout-verdict 5 de 12, mais o N5 da spec de contratos de entrega, sobre o mesmo relatório, check-strict 7 de 9, settings 4 de 4, cli-main e shards 10 de 10 (cinco em cada; os espelhados foram corrigidos uma vez), machine-use 2 de 2, review-groups 2 de 3, index-batches 5 de 6, gitlinks 2 de 3, transcripts 1 de 4. Ficam com motivo os que pedem infraestrutura que o motor não tem (resolvedor de raiz de componente), reorganizam a contabilidade da visão de leitura sem caso que mude o veredito, ou abrem superfície nova. Não foram mexidas as specs já aprovadas (`pose-delivery-contracts-wait-localized`, N2–N4 e N6–N8, e `pose-check-index-regression-reads-structured-severity`, F1–F2, só de teste): mudar código ou spec delas torna a aprovação obsoleta, e nenhum desses achados muda comportamento; ficam para quando essas specs forem reabertas. A paridade de publicação da spec de leituras em lote foi medida: o mesmo motor com e sem as leituras em lote publica índices idênticos byte a byte.
 - 2026-12-06: a nota da revisão em lote passou a pedir que o revisor diga quando um follow-up é pequeno e seguro de corrigir.
 - 2026-12-06: R1 e R2 implementados.
+
+### Follow-ups
+- [open] File and summary can contain embedded newlines or terminal controls (batch review round 12, N3). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Explicit conclude performs a separate ledger read, discards integrity losses and silently drops the follow-up list on a read error (batch review round 12, N4). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] The R1 test calls helpers directly and supplies a limit label without a bundle declaring it (batch review round 12, N5). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Automatic conclusion prints merits guidance after a refused conclusion, including when the run's proof cannot be verified (batch review round 12, N6). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] The distributed closeout skill says severity and absence of a cited requirement decide what blocks (batch review round 12, N7). (owner:@pose-maintainers crit:low review:2027-01-31)

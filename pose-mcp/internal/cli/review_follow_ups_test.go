@@ -21,8 +21,9 @@ func TestConclusionListsFollowUpsWithTheMeritGuidance(t *testing.T) {
 	}}
 	raw, _ := json.Marshal(draft)
 	followUps := draftFollowUps("decision: approved\n```pose-draft\n" + string(raw) + "\n```\n")
-	if len(followUps) != 1 || followUps[0].ID != "F1" {
-		t.Fatalf("follow-ups = %+v, want only F1", followUps)
+	// Round 12, N2: a follow-up that cites a limit is listed with it.
+	if len(followUps) != 2 || followUps[0].ID != "F1" || followUps[1].ID != "F3" || !strings.Contains(followUps[1].Summary, "within limit L1") {
+		t.Fatalf("follow-ups = %+v, want F1 and F3 with its limit", followUps)
 	}
 	c := posemodel.ReviewConclusion{RunID: "rrn-1", State: posemodel.ReviewConclusionRecorded, Decision: "approved"}
 	var out, errOut bytes.Buffer

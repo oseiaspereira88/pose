@@ -102,11 +102,18 @@ func draftFollowUps(output string) []reviewFollowUp {
 		return nil
 	}
 	var out []reviewFollowUp
+	// Every follow-up is listed, one that cites a limit with the limit it
+	// cites: whether that limit is declared is the conclusion's check, not
+	// this list's (batch review round 12, N2).
 	for _, f := range draft.Findings {
-		if f.Disposition != "follow-up" || f.Limit != "" {
+		if f.Disposition != "follow-up" {
 			continue
 		}
-		out = append(out, reviewFollowUp{ID: f.ID, Severity: f.Severity, File: f.File, Line: f.Line, Summary: f.Summary})
+		summary := f.Summary
+		if f.Limit != "" {
+			summary = "(within limit " + f.Limit + ") " + summary
+		}
+		out = append(out, reviewFollowUp{ID: f.ID, Severity: f.Severity, File: f.File, Line: f.Line, Summary: summary})
 	}
 	return out
 }
@@ -202,7 +209,19 @@ func delegateAutoConclude(store posemodel.Store, run posemodel.ReviewRun, err er
 	}
 	out := render(stdout, stderr)
 	out.Hint(line)
-	printFollowUps(out, "delegate", draftFollowUps(run.Output))
+	// As hints, on stderr: stdout carries the delegate command's own
+	// document, one JSON value under --json (batch review round 12, N1).
+	followUps := draftFollowUps(run.Output)
+	for _, f := range followUps {
+		where := f.File
+		if where != "" && f.Line > 0 {
+			where += fmt.Sprintf(":%d", f.Line)
+		}
+		out.Hint(strings.TrimSpace("pose delegate: follow-up " + f.ID + " " + f.Severity + " " + where + " — " + f.Summary))
+	}
+	if len(followUps) > 0 {
+		out.Hint(reviewFollowUpGuidance())
+	}
 }
 
 // delegateConcludeNextStep is the command that records the conclusion of a
