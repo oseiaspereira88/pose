@@ -159,6 +159,7 @@ Teste de ponta a ponta com o agente falso de rodadas (sessão e resume), teste d
 - R5 [withdrawn: movido para a R5 de pose-batch-review-checks-out-the-batch-head]
 
 ### Execution log
+- 2026-12-07 (revisão em lote, rodada 12, de confirmação; os runs que o limite interrompeu foram retomados na própria sessão): nenhum achado é alto ou regressão das correções recentes (o N34 da autocrlf aponta o commit 075f43443, de 2026-12-04, anterior a elas); todos ficam follow-ups.
 - 2026-12-07 (revisão em lote, rodada 11, de confirmação; conclusões registradas depois da correção do orçamento do ledger, spec `pose-review-ledger-read-budget-scales`): N3201 e N3202 reabrem a falta de sinal de recusa do vendor, já adiada; ficam follow-ups com os demais.
 - 2026-12-06 (revisão em lote, rodada 9; o mantenedor decidiu corrigir os médios concretos e fazer a rodada 10 como rodada de confirmação): batch-preflight-error-loses-group-results — uma falha na checagem prévia do HEAD do lote sai como documento de grupo, com o membro que falhou e todos os não iniciados (teste). nonrefusal-retried e last-attempt-prevents-fresh-session reabrem N30A/N30B, adiados por falta de sinal de recusa do vendor; ficam follow-ups com os demais.
 - 2026-12-06 (revisão em lote, rodada 8, sob a regra de convergência com a reclassificação pelo implementador decidida pelo mantenedor: baixos e follow-ups já adiados com motivo e reabertos continuam follow-ups): N30C — a interrupção da checagem prévia nomeia cada membro também no texto. N30A e N30B: nenhum vendor dá um sinal de recusa de sessão, então a nova tentativa segue a forma de recusa (lançado, saída não zero, sem rascunho, sem causa de captura ou contenção) e fica sob o teto de tentativas; ficam follow-ups até haver o sinal. N30D–N30I ficam follow-ups.
@@ -207,6 +208,25 @@ Teste de ponta a ponta com o agente falso de rodadas (sessão e resume), teste d
 Teste de ponta a ponta com o agente falso de rodadas, testes de unidade das condições de continuação e da proposta de grupos.
 
 ### Follow-ups
+- [open] R3 (batch review round 12, N3301). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] R3 (batch review round 12, N3302). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] The root and distributed manuals omit group invocation, process ownership and cold fallback (batch review round 12, N3303). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] The checkout contention, marker and stalled-release fixtures are separate (batch review round 12, N3304). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Escalation waits for a non-cancellable lock and can prepare a request after cancellation (batch review round 12, N3305). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] The cancellation fixture cancels before entry (batch review round 12, N3306). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] An empty dispatch result after cancellation still renders a generic member error while the outer JSON reports exit 130 (batch review round 12, N3307). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Later-round tests exercise thread selection and display (batch review round 12, N3308). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] The record-standing test and the CLI transcript-loss display fixture do not exercise signed issuance and replay of a grouped member after foreign transcript loss together (batch review round 12, N3309). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Routing does not receive group cancellation (batch review round 12, N3310). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Text-mode batch preflight failure reports only the error (batch review round 12, N3311). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] The proposal says to change the group name to start a distinct group (batch review round 12, N3312). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Commit abc5b1327 attributes a formatting-only module discovery hunk to review groups (batch review round 12, N3313). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] L1 covers global witness or reservation loss blocking planning (batch review round 12, N3314). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] L2 covers checkout exclusion rooted in the process temporary directory (batch review round 12, N3315). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] L3 covers counting an unprovenanced failed run as launched (batch review round 12, N3316). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] L4 covers older engines that cannot reconstruct grouped brief bytes or read historical grouped IDs (batch review round 12, N3317). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] L8 covers an ordinary continuation started after the group reads history and before the next launch (batch review round 12, N3318). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Affinity placement recomputes every singleton-to-group pair after each merge (batch review round 12, N3319). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] R3 (batch review round 11, N3201). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] R3 (batch review round 11, N3202). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] Use the pre-dispatch interruption result for text and JSON (batch review round 11, N3203). (owner:@pose-maintainers crit:low review:2027-01-31)
