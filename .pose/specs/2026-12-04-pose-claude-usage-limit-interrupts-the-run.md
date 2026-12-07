@@ -65,6 +65,7 @@ Teste de unidade da classificação com um stream Claude gravado e com uma falha
 - R1 [satisfied] test:TestRunContinuityReadsTheClaudeRateLimitEvent
 
 ### Execution log
+- 2026-12-07 (revisão em lote, rodada 12, de confirmação; os runs que o limite interrompeu foram retomados na própria sessão): nenhum achado é alto ou regressão das correções recentes (o N34 da autocrlf aponta o commit 075f43443, de 2026-12-04, anterior a elas); todos ficam follow-ups.
 - 2026-12-04: os 15 runs Sonnet da rodada 3 falharam com `rate_limit_event` rejeitado no stream; a classificação agora os interrompe por `usage-limit`.
 
 ## 7. Final Report
@@ -74,3 +75,12 @@ O limite de uso do Claude interrompe o run.
 
 ### Validation
 Teste de unidade.
+
+### Follow-ups
+- [open] R1: A rejected rate_limit_event with a valid resetsAt followed by an is_error result saying “usage limit reached” loses the event reset (batch review round 12, N1). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] R1: An ordinary Claude failure with an is_error result containing “rate limit” is classified as interrupted even without a rejected rate_limit_event (batch review round 12, N2). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] R1: An otherwise valid Claude profile with limit.exit_codes containing 1 skips event parsing on exit 1 (batch review round 12, N3). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] R1: A Claude profile selecting claude-stream-json with all three optional continuity fields omitted records a rejected event as unknown and drops its reset (batch review round 12, N4). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] The operational manual describes exit codes and output patterns as the limit-recognition path and says the engine does not infer vendor vocabulary (batch review round 12, N5). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] A rejected event with an out-of-range positive numeric resetsAt can produce a year outside RFC3339 (for example 253402300800 produces year 10000) (batch review round 12, N6). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] R1: The shared classifier parses only the primary transcript (batch review round 12, N7). (owner:@pose-maintainers crit:low review:2027-01-31)
