@@ -163,6 +163,13 @@ func cmdInstallIn(files posemodel.Files, args []string, stdout, stderr io.Writer
 	// broke.
 	preExistingFailure := false
 	instanceDir := filepath.Join(target, ".pose")
+	// An instance directory reached through a link is refused before any
+	// write, the layout declaration included (batch review round 10,
+	// layout-declaration-follows-instance-symlink).
+	if info, err := files.Lstat(instanceDir); err == nil && info.Mode()&os.ModeSymlink != 0 {
+		render(stdout, stderr).Failure("pose install: " + instanceDir + " is a symbolic link; POSE writes its instance only into a real directory of the project")
+		return 1
+	}
 	_, poseDirErr := files.Stat(instanceDir)
 	// Only an absent or empty instance directory is a fresh install: one
 	// that holds anything, even without a project file, holds layout-1

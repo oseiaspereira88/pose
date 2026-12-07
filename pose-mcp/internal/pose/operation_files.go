@@ -18,6 +18,8 @@ package pose
 
 import (
 	"bytes"
+	"crypto/rand"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
@@ -115,7 +117,21 @@ func (nativeFiles) CreateExclusive(name string, data []byte, perm fs.FileMode, s
 	// or an interruption never sees it partly written (batch review round 3
 	// of pose-instance-layout-docs-and-scaffold, F2).
 	path := layoutPath(name)
-	tmp, err := os.CreateTemp(filepath.Dir(path), "."+filepath.Base(path)+".*.tmp")
+	// The staged file is created with the requested mode, so the process
+	// umask applies as it did to a direct open (batch review round 10,
+	// exclusive-publication-bypasses-umask).
+	var tmp *os.File
+	var err error
+	for attempt := 0; attempt < 16; attempt++ {
+		var suffix [8]byte
+		if _, err = rand.Read(suffix[:]); err != nil {
+			return err
+		}
+		tmp, err = os.OpenFile(filepath.Join(filepath.Dir(path), "."+filepath.Base(path)+"."+hex.EncodeToString(suffix[:])+".tmp"), os.O_CREATE|os.O_EXCL|os.O_WRONLY, perm)
+		if !errors.Is(err, fs.ErrExist) {
+			break
+		}
+	}
 	if err != nil {
 		return err
 	}
@@ -128,9 +144,6 @@ func (nativeFiles) CreateExclusive(name string, data []byte, perm fs.FileMode, s
 	if closeErr := tmp.Close(); err == nil {
 		err = closeErr
 	}
-	if err == nil {
-		err = os.Chmod(tmpName, perm)
-	}
 	if err != nil {
 		return err
 	}
@@ -138,22 +151,11 @@ func (nativeFiles) CreateExclusive(name string, data []byte, perm fs.FileMode, s
 		if errors.Is(err, fs.ErrExist) {
 			return err
 		}
-		// Without hard links the exclusive open is the fallback.
-		if _, statErr := os.Lstat(path); statErr == nil {
-			return &fs.PathError{Op: "open", Path: path, Err: fs.ErrExist}
-		}
-		file, openErr := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, perm)
-		if openErr != nil {
-			return openErr
-		}
-		_, err = file.Write(data)
-		if err == nil && sync {
-			err = file.Sync()
-		}
-		if closeErr := file.Close(); err == nil {
-			err = closeErr
-		}
-		return err
+		// Without hard links there is no way to place a whole file under a
+		// name that must not exist yet: the publication stops before
+		// creating the destination, never leaving it partly written (batch
+		// review round 10, exclusive-fallback-publishes-partial-layout).
+		return fmt.Errorf("pose: %s cannot be published whole here (the file system refused a hard link: %v)", filepath.Base(path), err)
 	}
 	if sync {
 		if dir, err := os.Open(filepath.Dir(path)); err == nil {

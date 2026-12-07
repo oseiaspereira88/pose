@@ -43,6 +43,8 @@ O que não está nos requisitos abaixo.
 ## 3. Technical Plan
 
 ### Artifacts
+- created: pose-mcp/internal/pose/create_exclusive_umask_unix_test.go
+- created: pose-mcp/internal/cli/install_layout_test.go
 - modified: pose-mcp/internal/pose/operation_files.go
 - modified: .pose/roadmaps/pose-instance-layout.md
 - created: pose-mcp/internal/cli/install_layout_ready_test.go
@@ -90,6 +92,7 @@ Instalação nova com um binário de prontidão (`-ldflags -X ...layoutV2Readine
 - R4 [deferred-integration: o gate de documentação para caminhos .pose inexistentes entra com a virada, spec pose-instance-layout-switch]
 
 ### Execution log
+- 2026-12-07 (revisão em lote, rodada 10, de confirmação: só bloqueia achado alto ou regressão das correções recentes; o resto fica follow-up): regressões do commit af94b2dc3 corrigidas — o arquivo temporário é criado com o modo pedido, então a umask vale de novo (teste sob umask 077); sem hard link a publicação para antes de criar o destino, em vez de escrever o `project.json` aos poucos; e uma instalação com `.pose` ligado a outro lugar é recusada antes de qualquer escrita (teste). concurrent-install-stale-layout não é regressão das correções e fica follow-up com os baixos.
 - 2026-12-04 (revisão em lote, rodada 3, revisor Sonnet 5.5, run rrn-850182b345b56114): F1 — só um `.pose/` ausente ou vazio é instalação nova; com conteúdo do layout 1 e sem `project.json`, nada é declarado layout 2; F2 — um `project.json` existente é validado antes de qualquer escrita, e o `CreateExclusive` nativo escreve ao lado e publica por link, de modo que nenhum leitor vê a declaração pela metade (casos novos em `install_layout_ready_test.go`). F3–F6 (saída do install com caminhos do layout 1, normalização redundante em `IsDerivedRegeneration`, cobertura do layout 2 nas jornadas, caminho do `doctor`) ficam como follow-ups; F7 já está no limite L1.
 - 2026-12-04 (revisão em lote, run rrn-fe6193c88d72fb60): F1–F4 resolvidos pela emenda explícita (D-batch, L1, marco do roadmap); F5 — teste compila um motor pronto e confere uma instalação nova, com e sem `.pose/` pré-criado; F6–F8 corrigidos; F9 fica como follow-up.
 - 2026-12-02: com o binário de prontidão, `pose install` num repositório vazio declara `layout_version: 2`, grava nas famílias certas e passa no `check --strict` e no `doctor`. As jornadas 1 (instalação nova) e 1b (spec de onboarding iniciada, revisada, atestada e fechada, índice, `check --strict` e lint) passam no layout 2; a jornada 2 recebe HTTP 403 da API do GitHub ao listar releases. Corrigidos no caminho: a trava de escrita de governança cria e verifica o diretório da família (`execution/`) e deixava de verificar a pasta de transferências no layout 2 (lia `.pose/transfers` direto); o `doctor` lia caminhos do layout 1 com `os.Stat`; o fechamento classificava os arquivos gerados pelo vocabulário do layout 1 sem normalizar; o script das jornadas procurava as specs só em `.pose/specs`.
@@ -103,6 +106,13 @@ Uma instalação nova declara o layout antes da primeira escrita sob `.pose/` (l
 Com o binário de prontidão, as jornadas 1 e 1b (instalação nova; spec de onboarding revisada, atestada e fechada) passam no layout 2; teste da fronteira de I/O.
 
 ### Follow-ups
+- [open] R3 can fail when two ready installers see a fresh target (batch review round 10, concurrent-install-stale-layout). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Assert the actual legacy directory inventory and make fixture setup and installer outcome explicit (batch review round 10, ready-install-test-incomplete). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Resolve the paths from the active declaration and seal a ready-binary upgrade journey (batch review round 10, upgrade-journey-checks-legacy-paths). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Emit the identity publication and the instance-relative onboarding destination on a layout-2 install (batch review round 10, layout-two-install-summary). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Remove redundant normalization and keep any transfer-lock exception restricted to the active layout (batch review round 10, derived-transfer-lock-normalization). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Print the resolved instance-relative destination (batch review round 10, doctor-reports-unresolved-destination). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] The standard binary still installs layout 1 and distributed paths are still layout 1 (batch review round 10, rollout-documentation-deferred). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] Name layout-2 paths in the install summary and print the project identity line on a layout-2 install (batch review round 3, F3). (owner:@pose-maintainers crit:low review:2026-12-31)
 - [open] Drop the redundant LayoutV1Path call in IsDerivedRegeneration and accept the transfer lock only in the active layout spelling (batch review round 3, F4). (owner:@pose-maintainers crit:low review:2026-12-31)
 - [open] Cover the closeout classifier and the transfer lock on layout 2, and seal a journey run with a ready binary (batch review round 3, F5). (owner:@pose-maintainers crit:low review:2026-12-31)
