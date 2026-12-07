@@ -1,0 +1,205 @@
+{
+  "run": {
+    "run_id": "rrn-6820484cfcebfffd",
+    "proof_id": "rrp-65cd07ed53916d5ba1b14b9ed65a8f53ab021b17b7eacecde78a031e38ba21c0"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-b91d1ec28a63d98f",
+  "bundle_id": "rvb-d0b0863188a1e3d8",
+  "bundle_digest": "sha256:d0b0863188a1e3d8e700e771921f1359877e3e9a18a31b05686be1dfad9f351b",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "approved",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/check-index-generation-integration",
+      "rationale": "Verified the scoped file is identical at batch head and ran its focused regression in both locales. At check_index_generation_test.go:27 English is pinned for message matching while cliout/profile.go:153 still reads LC_ALL for glyph selection. The historical CI failure was not rerun. The prior low-severity gaps remain as accounted above."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/parallel-gate-integration",
+      "rationale": "The changed test runs synchronously without t.Parallel, scopes the locale through t.Setenv, and owns a temporary fixture. Runtime worker and cancellation code are outside the diff."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/machine-channel-integration",
+      "rationale": "The helper consumes the existing check JSON record. The diff changes no producer, persisted schema, API or MCP surface. The known stream and wire-literal coverage gaps are accounted separately."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/check-index-generation-integration",
+      "rationale": "Both damaged-index branches require a strict failure with the affected file and repair command. The tolerant decoder fails on malformed JSON or a missing target finding."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/check-index-generation-integration",
+      "rationale": "The regression composes cmdCheck, the existing renderer, and an isolated Git and index fixture. The integration assessment's HTTP consumer observations concern paths outside this subject."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/check-index-generation-integration",
+      "rationale": "The strict assertions preserve the file name and pose index remediation. New test failures report the decode cause, absent match, or actual severity with synthetic fixture context."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "Reviewed check.go, cliout/record.go and the subject diff. The test consumes existing CLI JSON fields, and CLI options, file formats and MCP handlers are outside the patch."
+    },
+    {
+      "id": "correctness",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/check-index-generation-integration",
+      "rationale": "The focused test passed in both locales. Each corruption fixture exercises strict failure and a matching tolerant warning, with regeneration exercised by the same test."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-c5a2ad1174f336ab",
+      "rationale": "The spec's R1 and R2 call for the existing JSON severity across both locales. The old helper depended on the ASCII prefix. cliout/render.go:135-145 records the state key and returns before rendering a glyph. The design assessment covered the single subject file and reported zero structural deltas."
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/check-index-generation-integration",
+      "rationale": "Reviewed the spec and the root and scaffold POSE manuals. The documented tolerant hook and strict gate still match the runtime path, and the regression retains the strict remediation assertions."
+    },
+    {
+      "id": "operability",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/check-index-generation-integration",
+      "rationale": "The strict checks at check_index_generation_test.go:42-47 and :61-66 require the affected file and pose index guidance. The test then exercises regeneration."
+    },
+    {
+      "id": "requirements",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/check-index-generation-integration",
+      "rationale": "R1 is exercised in the diverged and unavailable cases at check_index_generation_test.go:49 and :69. R2 was independently checked by running the named regression with LC_ALL=C and LC_ALL=C.UTF-8."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-c5a2ad1174f336ab",
+      "rationale": "The attributed implementation and the spec's artifact declaration identify the same single test file. The test diff preserves strict human checks and changes the tolerant severity assertions."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/test-git-isolation-integration",
+      "rationale": "Reviewed the diff and artifactGitFixture. The test uses fixed options, synthetic fixture contents, and paths beneath t.TempDir. It introduces no new runtime path, dependency, credential handling or authority boundary."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-c5a2ad1174f336ab",
+      "rationale": "A shared decoder and assertion are sufficient for the two fixtures and avoid duplicating parsing. Adding UTF-8 glyphs to the old predicate would leave R1 unsatisfied. The design needs no new renderer API, schema or general assertion framework. If diagnostic identity must survive localization or multiple similar messages, English substring matching would cease to suffice."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" artifact-check --spec pose-check-index-regression-reads-structured-severity --strict",
+      "rationale": "Exited zero and resolved cs-7e888b956588. The patch review was bounded to the attributed subject."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-c5a2ad1174f336ab",
+      "rationale": "The selected engine observed the one subject file and reported no structural deltas."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess discover --no-persist --component pose-mcp",
+      "rationale": "Confirmed the affected component with persistence disabled."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/check-index-generation-integration",
+      "rationale": "Ran the read-only assessment to check adjacent boundaries. Its three HTTP observations are outside the test-only subject."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess tech-debt --no-persist",
+      "rationale": "The command exited zero and disclosed two unreadable specs in the broader scan. The full changed test was read directly and adds no debt markers."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires the recorded independent review first."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires the recorded independent review first."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" suggest review --path pose-mcp",
+      "rationale": "Confirmed the Go backend, security and documentation rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/check-index-generation-integration",
+      "rationale": "Strict surface check exited zero with one declared target and zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/check-index-generation-integration",
+      "rationale": "The sealed batch validation contains the required component result."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/check-index-generation-integration",
+      "rationale": "The sealed result is from pose-mcp and exercises the scoped regression."
+    }
+  ],
+  "evidence_refs": [
+    "delegated-run:rrn-6820484cfcebfffd",
+    "integration:pose-mcp/go/check-index-generation-integration",
+    "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+    "integration:pose-mcp/go/machine-channel-integration",
+    "integration:pose-mcp/go/parallel-gate-integration",
+    "integration:pose-mcp/go/test-git-isolation-integration",
+    "structure:design-c5a2ad1174f336ab"
+  ],
+  "findings": null,
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:d0b0863188a1e3d8e700e771921f1359877e3e9a18a31b05686be1dfad9f351b",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-6820484cfcebfffd",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-07T16:47:31Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-d0b0863188a1e3d8",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "hzSFtMYWwZ7xndeyUXrhcN+wRtsh6Oq5wDkVb+R2SuRcGjbePmHtlxhjt5eR22J41oGOr23uCae6vqfkUDy6Dg=="
+  },
+  "attested_at": "2026-12-07T16:47:31Z",
+  "path": ".pose/review-attestations/rva-b91d1ec28a63d98f.json"
+}

@@ -1,0 +1,943 @@
+{
+  "safety": {
+    "schema_version": 1,
+    "profile": "legacy-trusted",
+    "platform": "linux/amd64",
+    "capabilities": {
+      "automatic-expiry": "unavailable",
+      "bounded-capture": "available",
+      "cpu-limit": "unavailable",
+      "credential-filesystem-isolation": "unavailable",
+      "environment-allowlist": "available",
+      "escaped-descendant-termination": "environment-marked",
+      "filesystem-isolation": "unavailable",
+      "memory-limit": "unavailable",
+      "network-isolation": "unavailable",
+      "origin-isolation": "unavailable",
+      "parent-termination": "available",
+      "process-group-termination": "available",
+      "shared-git-isolation": "unavailable"
+    },
+    "limitations": [
+      "trusted local executable required; worktree is not a sandbox",
+      "outside writes, transient writes, shared Git and credential files are not isolated",
+      "no memory/CPU quota; the review run shim ends every process left in the run's subtree, including one in its own session",
+      "cleanup filesystem calls remain subject to operating-system I/O latency",
+      "legacy compatibility: HOME retained; other ambient credentials excluded"
+    ],
+    "stream_bytes": 8388608,
+    "output_bytes": 65536,
+    "retained_bytes": 16777216,
+    "timeout_ms": 3600000,
+    "max_runs_per_bundle": 3,
+    "retention": "retain-evidence; ttl=0; no automatic deletion",
+    "capture_complete": true,
+    "runtime_id": "pose-review-run-f427789127",
+    "operation": {
+      "schema_version": 1,
+      "operation": "review.dispatch.cleanup",
+      "scope": "spec:pose-follow-ups-judged-on-merit",
+      "outcome": "completed",
+      "steps_run": [
+        {
+          "id": "cleanup",
+          "result": "done"
+        }
+      ],
+      "effects": [],
+      "resumable": false
+    }
+  },
+  "provenance": {
+    "execution_state": "started",
+    "planned_wire_digest": "sha256:1c7449a567f359c4709ac150dffbc21105875c1f35688fee0d13d8fbbd467d67",
+    "wire_bytes": 60440,
+    "wire_complete": true,
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "audience": "proj.pose-dist",
+    "worktree_digest": "sha256:9c161dc895f6496d9f800581bef8673cc9123cda65951fa2d23b0cbdbc2bac41",
+    "trust": "executor-attested",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5"
+    },
+    "reviewer": {
+      "principal": "agent:openai/gpt-6-luna",
+      "vendor": "openai",
+      "model": "gpt-6.2-sol"
+    },
+    "config_digest": "sha256:1048f1cff8c6f1a46316348a16f445740ebbde5ae2ca061aa799f6f5b9f8c670",
+    "command_template_digest": "sha256:a8b3a8b1d0a865c41c8b8f4b9df547d110380f68ed2805340cad99431fd4a541",
+    "argv_digest": "sha256:770aabc4a7db2846ea53d00c1d035cace4e2867c8907885ab53defacf4a93271",
+    "executable_digest": "sha256:2df5872e22d0da48d1a4bcc4791ce30ae7e00f9b9214b2dd261ba6d9baae590b",
+    "template_version": "review-brief/17",
+    "wire_digest": "sha256:1c7449a567f359c4709ac150dffbc21105875c1f35688fee0d13d8fbbd467d67",
+    "notes_digest": "sha256:e839875311e6569dd6099fbbb6f13bd18f1500c0b3fbf250eec418bf29fa13ad",
+    "raw_transcript_digest": "sha256:6e16d6d0cd762405252b6e75316a436bf36afafc662646458dcda458722dd5c0",
+    "raw_output_digest": "sha256:6e16d6d0cd762405252b6e75316a436bf36afafc662646458dcda458722dd5c0",
+    "output_source": "transcript-tail",
+    "output_complete": true
+  },
+  "interruption": {
+    "cause": "usage-limit",
+    "resumable": true,
+    "reset_at": "2026-12-07T20:06:00Z"
+  },
+  "session_digest": "sha256:92e7981287a914e8174e2102008ebbfb715278ead5f80938d9e969cddc9858ca",
+  "tree_digest": "sha256:5df3bfe47ef1847380e3924abeb360a0bc46a5a1fad491b7a56d8bf2ce27f725",
+  "brief_notes": "Implementer notes (Claude Opus 5.5, anthropic). This scope was implemented in the deferred-gates mode the maintainer adopted on 2026-12-02: tests of the touched packages, gofmt and vet ran during implementation; the whole engine suite, the index and `pose check --strict` ran before every push; the full validation matrix ran once for the whole batch, sealed in this bundle's evidence. Hosted CI was not observed.\n\nHow to review:\n- Answer `validate` from the sealed validation results named in the bundle; do not rerun the matrix.\n- Sweep the whole subject and report every finding you can establish in this round, not only the first.\n- Classify each finding as `blocker` or `follow-up`, under the maintainer's rule of 2026-12-05: a finding blocks only when it is high severity, or when it is medium and breaks a requirement the spec states (name the R-id it breaks) or a public contract (name it). Every other finding, however real, is a `follow-up` with an owner and a review date: hardening of an edge case the requirements do not name, a narrower variant of an earlier round's finding, documentation, and test coverage beyond what a requirement asks. Blockers decide the round. A follow-up is not deferred by default: the implementer judges each on its merit and fixes now the ones clearly worth it (maintainer, 2026-12-06), so say in its summary when a fix is small and safe; the rest are recorded for a later spec.\n- Since round 8 (maintainer, 2026-12-06) the implementer reclassifies the round's output under that rule: a low finding is never a blocker; a finding the spec's execution log or follow-ups already record as deferred, with its reason, is not a blocker again unless you show a concrete scenario, not covered by that reason, that breaks a named R-id or contract. First confirm whether each blocker of the previous round is fixed, and say which. A scope whose remaining findings are all follow-ups is approved, with those follow-ups recorded.\n- Rounds 10 and later are confirmation rounds (maintainer, 2026-12-06). For each blocker the previous round raised, say whether it is fixed. A new finding blocks only when it is high severity, or when it is a regression the latest fixes introduced (name the commit or file and the behavior that changed). Every other finding, however real, is a `follow-up`. A scope whose previous blockers are fixed and that has no new blocker under this rule is approved, with its follow-ups recorded.\n- Cite evidence by the sealed ids the bundle lists (`unit:`, `integration:`, `structure:design-\u003cid\u003e`), a command you ran in the checkout, or file and line. A requirement id (`R3`) or a structural fact id (`SD-…`) is not evidence.\n- The implementation's own claims in the spec (execution log, final report) are statements to verify, not evidence.\n- Never write into the sealed checkout: a changed file there fails the run. A script or test that writes (the spec-archive-study `build-inventory.py`, generators, `go generate`) runs in a copy under a temporary directory, or not at all.\n",
+  "partial_digest": "sha256:ada069e180e97332a9e4fc6213dcea5c3666c2c42aef7961b280836cf4254a96",
+  "ledger_version": 1,
+  "attempt_id": "rat-f427789127420669a139cf12ff718e815cbcc6f9bae901755ef19b2f1713625e",
+  "reason": "batch review at the batch head",
+  "schema_version": 1,
+  "run_id": "rrn-3e91d7a87796e5bd",
+  "scope": "spec:pose-follow-ups-judged-on-merit",
+  "bundle_id": "rvb-ba3a4166a25e817c",
+  "bundle_digest": "sha256:ba3a4166a25e817c9a023c7367a7a6c50f9a7d69622cabbff55be0d5b197c8d5",
+  "sealed_commit": "3d45ac4f0b133c81877b01f72e5af5bd9cb320e5",
+  "checkout_basis": "batch-head",
+  "batch_commits": [
+    {
+      "commit": "21159da68b6c0cc71edfc64daf12fab054d4c5a8",
+      "specs": [
+        "pose-closeout-verdict-reused-by-input-digest"
+      ],
+      "subject": "fix(pose): a reused verdict expires at the claims it judged against the clock, not at midnight"
+    },
+    {
+      "commit": "366fbfc78dbdcda8648504bfc3ad07a49bfc74ab",
+      "specs": [
+        "pose-closeout-verdict-reused-by-input-digest"
+      ],
+      "subject": "chore(pose): index pose-closeout-verdict-reused-by-input-digest"
+    },
+    {
+      "commit": "ec693e3c0d66d08893aa9c3a642d3d9000ada0ca",
+      "specs": [
+        "pose-ci-keeps-complete-go-coverage-in-bounded-shards"
+      ],
+      "subject": "chore(pose): repin the verifier after its comment change"
+    },
+    {
+      "commit": "5c0100c681b3c165fe134c3816681eaca7caf949",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch validation at the batch head"
+    },
+    {
+      "commit": "123b2af517558a7f7b097daacebfef9f088a6887",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): regenerate indexes after the batch validation"
+    },
+    {
+      "commit": "c853899d1a161bdc60ee9b2ad2306da6a438c08b",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal the batch review bundles"
+    },
+    {
+      "commit": "eb451bca48f466177d7c89fc7e2e4af7b47a645d",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review runs"
+    },
+    {
+      "commit": "5d3fbd21f388187aaf7d832e96a6ccb1dffbc405",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): index pose-batch-review-checks-out-the-batch-head"
+    },
+    {
+      "commit": "36739e3c9e3f0e0e7e8df9dac97af61ac8ea58d6",
+      "specs": [
+        "pose-check-strict-remaining-cost-measured"
+      ],
+      "subject": "fix(pose): the CPU profile path takes no .., and its staging name is short"
+    },
+    {
+      "commit": "a5742620f788e94884d9f1e1a662fe00341b679a",
+      "specs": [
+        "pose-closeout-verdict-reused-by-input-digest"
+      ],
+      "subject": "fix(pose): the verdict digest reads only catalogue records, and the deadline holds after replay"
+    },
+    {
+      "commit": "1103214516e01a85692ff95b0dadf4b5677da1cf",
+      "specs": [
+        "pose-delivery-contracts-wait-localized"
+      ],
+      "subject": "fix(pose): the local patch-digest cache is not used in a partial clone, and is bounded on publication"
+    },
+    {
+      "commit": "7320c7231aa29c3137b0b991807ae802fc1a0954",
+      "specs": [
+        "pose-index-batches-trailer-commit-reads"
+      ],
+      "subject": "fix(pose): refused batched reads spend a bounded allowance of the shared budget"
+    },
+    {
+      "commit": "45c97153533dd5f15f9769324e35873fb1081965",
+      "specs": [
+        "pose-machine-use-settings"
+      ],
+      "subject": "fix(pose): a namespaced cgroup root leaves the budget unresolved, and the jobs choice is said and reused"
+    },
+    {
+      "commit": "999343797645dcea1694bc10bcb730cf82828c0c",
+      "specs": [
+        "pose-parallel-spec-execution"
+      ],
+      "subject": "fix(pose): parallel planning refuses duplicate slugs, and spec worktrees are listed, checked and diagnosed safely"
+    },
+    {
+      "commit": "492d7e7d5ab1e471f31672c87d148bbd2e85ac94",
+      "specs": [
+        "pose-review-dispatch-materializes-sealed-gitlinks"
+      ],
+      "subject": "fix(pose): the no-fetch guard follows nested gitlinks, fails closed, and runs inside the setup deadline"
+    },
+    {
+      "commit": "77f139eef1ac3dad3a2e979a0fb5277bf4979ee5",
+      "specs": [
+        "pose-review-groups-share-a-session"
+      ],
+      "subject": "fix(pose): a group retries only a refused continuation, keeps both results, and reports an interrupted preflight"
+    },
+    {
+      "commit": "a921e9adfce379bdb6ed533a2c60aa4925dd15af",
+      "specs": [
+        "pose-cli-main-takes-working-directory"
+      ],
+      "subject": "fix(pose): the engine test runner repeats failed test names at its end"
+    },
+    {
+      "commit": "2d3cd409ffdd29256f114de4e890c2c684926c33",
+      "specs": [
+        "pose-check-strict-remaining-cost-measured"
+      ],
+      "subject": "docs(pose): record the round 7 follow-ups that wait"
+    },
+    {
+      "commit": "992d0208fe417a33236c58e743d8655169780d77",
+      "specs": [
+        "pose-closeout-verdict-reused-by-input-digest"
+      ],
+      "subject": "docs(pose): record the round 7 follow-ups that wait"
+    },
+    {
+      "commit": "30981009840a3e517606b50344d4ddcb2ced8261",
+      "specs": [
+        "pose-delivery-contracts-wait-localized"
+      ],
+      "subject": "docs(pose): record the round 7 follow-ups that wait"
+    },
+    {
+      "commit": "dd12db97473f197baf8c28b4c7f03ad83b355567",
+      "specs": [
+        "pose-index-batches-trailer-commit-reads"
+      ],
+      "subject": "docs(pose): record the round 7 follow-ups that wait"
+    },
+    {
+      "commit": "e2832d71c68c8820096c596e7a3a8a51d4af388b",
+      "specs": [
+        "pose-review-dispatch-materializes-sealed-gitlinks"
+      ],
+      "subject": "docs(pose): record the round 7 follow-ups that wait"
+    },
+    {
+      "commit": "3f87888e0e403d2776470d8178e47327ee4c4bb4",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): index pose-batch-review-checks-out-the-batch-head"
+    },
+    {
+      "commit": "cb2555f355d01774343d481039db3bb88a03adf1",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch validation at the batch head"
+    },
+    {
+      "commit": "3884b48ff5084205023eef8c7a6aad73675f30a3",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): regenerate indexes after the batch validation"
+    },
+    {
+      "commit": "1e63cc1008424276df7b833eff2ecf10b4dd1762",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal the batch review bundles"
+    },
+    {
+      "commit": "187f56bca9852a7ea47228a7b4a05cde55f3a74f",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review runs"
+    },
+    {
+      "commit": "7fd73bc13fab77fb27ceb673cba1ec507f823a4c",
+      "specs": [
+        "pose-codex-limit-reset-is-read"
+      ],
+      "subject": "fix(pose): a Codex usage limit records when it resets"
+    },
+    {
+      "commit": "4971a2b7510290305357cc8d3dda594b2cc0641f",
+      "specs": [
+        "pose-codex-limit-reset-is-read"
+      ],
+      "subject": "chore(pose): index pose-codex-limit-reset-is-read"
+    },
+    {
+      "commit": "da2b6cfd18d3aa513f6f9c794f2175f86711fd9d",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review runs"
+    },
+    {
+      "commit": "3029eaa043838095e4b54e06691ddc69758e4da6",
+      "specs": [
+        "pose-check-strict-remaining-cost-measured"
+      ],
+      "subject": "fix(pose): profile and JSON destinations differing only in case are one"
+    },
+    {
+      "commit": "65312fe6184b66b59a8c42b5800e081a7532557d",
+      "specs": [
+        "pose-closeout-verdict-reused-by-input-digest"
+      ],
+      "subject": "docs(pose): record round 8 of the closeout verdict cache"
+    },
+    {
+      "commit": "e1d1133ad5690c05251ba51706cd4a201d0e351c",
+      "specs": [
+        "pose-delivery-contracts-wait-localized"
+      ],
+      "subject": "fix(pose): no patch digest is reused where attributes or a shallow boundary can change the rendering"
+    },
+    {
+      "commit": "52ff2657b4e97c3dcbe0fa7f81895154c69d9d4a",
+      "specs": [
+        "pose-index-streamed-budget-follows-history"
+      ],
+      "subject": "docs(pose): record round 8 of the streamed index budget"
+    },
+    {
+      "commit": "72f0401e05a053e622dc480cebecf06c379d141d",
+      "specs": [
+        "pose-index-batches-trailer-commit-reads"
+      ],
+      "subject": "docs(pose): record round 8 of the batched index reads"
+    },
+    {
+      "commit": "7a1411584be3c45c62c23b768263528067635b4f",
+      "specs": [
+        "pose-machine-use-settings"
+      ],
+      "subject": "fix(pose): a v1 cgroup reads its inherited limit, and a fixed jobs value samples nothing"
+    },
+    {
+      "commit": "b4aff93a07cb66f81882c8cda583f8e3fc980179",
+      "specs": [
+        "pose-parallel-spec-execution"
+      ],
+      "subject": "fix(pose): spec worktrees share one family under a separate Git directory, and filename slugs hold at a base"
+    },
+    {
+      "commit": "0407373644a06ab66d57f947c3d1b447e1b72673",
+      "specs": [
+        "pose-review-dispatch-materializes-sealed-gitlinks"
+      ],
+      "subject": "fix(pose): the no-fetch guard reads the repository's own config, bounded, under the caller's context, and again after th"
+    },
+    {
+      "commit": "6f08e90dc85c5bfbb26961c4b0ef5206205b4c18",
+      "specs": [
+        "pose-review-scope-reads-its-own-transcripts"
+      ],
+      "subject": "fix(pose): the ledger sweep reports every loss and checks every run the witnesses miss"
+    },
+    {
+      "commit": "78a8b5805e2840f9f4898a9ab6cdad65d4b80011",
+      "specs": [
+        "pose-review-groups-share-a-session"
+      ],
+      "subject": "fix(pose): an interrupted group preflight names each unstarted member in text"
+    },
+    {
+      "commit": "9871d5665155643c490f21f26e84cd3fa496820b",
+      "specs": [
+        "pose-delivery-contracts-wait-localized"
+      ],
+      "subject": "fix(pose): the patch reuse guard costs three Git reads and runs only when something would be reused"
+    },
+    {
+      "commit": "2ab209fe3518126785b0cf94060b6e51c34e038a",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): index pose-batch-review-checks-out-the-batch-head"
+    },
+    {
+      "commit": "bf271755cd4fb1bf22b9cea9d7800dfa9170c422",
+      "specs": [
+        "pose-patch-rendering-full-index"
+      ],
+      "subject": "fix(pose): patch digests name full objects, and published digests keep their rendering"
+    },
+    {
+      "commit": "89653b984ad3dd789b7598a8fd4bc1e955c97225",
+      "specs": [
+        "pose-patch-rendering-full-index"
+      ],
+      "subject": "docs(pose): link the rendering fix to the spec it remediates"
+    },
+    {
+      "commit": "e82836d9378488b4a006ff930a524772b00a69e9",
+      "specs": [
+        "pose-patch-rendering-full-index"
+      ],
+      "subject": "chore(pose): index pose-patch-rendering-full-index"
+    },
+    {
+      "commit": "aa8024fc1713fbe3da295ea020b42a2f523372c3",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch validation at the batch head"
+    },
+    {
+      "commit": "d67170ce8926b768d249f3db1a0a4df5f9e28044",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): regenerate indexes after the batch validation"
+    },
+    {
+      "commit": "4ab9830670248109d06c60c3d8e9ead55cbf050b",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal the batch review bundles"
+    },
+    {
+      "commit": "abfa779b53a3217b5208959f4ee6111f20b83105",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review runs"
+    },
+    {
+      "commit": "55da2f31d39d0d7a8492ed35cef990e3c61dd250",
+      "specs": [
+        "pose-codex-limit-reset-is-read"
+      ],
+      "subject": "fix(pose): a usage limit found by profile patterns reads its reset from the run's text"
+    },
+    {
+      "commit": "e2301a76b401b6d07c5102449b9635363099e2af",
+      "specs": [
+        "pose-codex-limit-reset-is-read"
+      ],
+      "subject": "chore(pose): index pose-codex-limit-reset-is-read"
+    },
+    {
+      "commit": "936152f014935601c5a8eb79ce0fe31bb8d7d885",
+      "specs": [
+        "pose-check-strict-remaining-cost-measured"
+      ],
+      "subject": "fix(pose): profile and JSON destinations are compared in one Unicode normalization"
+    },
+    {
+      "commit": "5087735f277e6d0a757d625cdbb20e260ed1a7c6",
+      "specs": [
+        "pose-closeout-verdict-reused-by-input-digest"
+      ],
+      "subject": "docs(pose): record round 9 of the closeout verdict cache"
+    },
+    {
+      "commit": "e5dfa7a6b799e353ea01d7678c7e5b923132700f",
+      "specs": [
+        "pose-delivery-contracts-wait-localized"
+      ],
+      "subject": "fix(pose): the patch reuse guard covers every attribute source, any promisor value and shallow history"
+    },
+    {
+      "commit": "6a5a9b179236f319b556ee25ed98f916cf3afdfd",
+      "specs": [
+        "pose-index-batches-trailer-commit-reads"
+      ],
+      "subject": "docs(pose): record round 9 of the batched index reads"
+    },
+    {
+      "commit": "05dda36cac161b26b8cd372e0ff4731a0395e537",
+      "specs": [
+        "pose-machine-use-settings"
+      ],
+      "subject": "fix(pose): a cgroup budget hidden by a namespace or a shared ancestor is not established"
+    },
+    {
+      "commit": "378b236bce7fb4b3a1b71671ac3b0197a8022c5d",
+      "specs": [
+        "pose-review-dispatch-materializes-sealed-gitlinks"
+      ],
+      "subject": "fix(pose): every origin check needs the no-fetch prerequisite, and injected Git configuration is refused on old Git"
+    },
+    {
+      "commit": "46243ee0573aa24b4233807ce9b4f0ec275435cb",
+      "specs": [
+        "pose-review-groups-share-a-session"
+      ],
+      "subject": "fix(pose): a failed batch-head preflight is reported as the group's document"
+    },
+    {
+      "commit": "67984e706168dd4cd8a7468825db848b710ca941",
+      "specs": [
+        "pose-review-scope-reads-its-own-transcripts"
+      ],
+      "subject": "fix(pose): the ledger sweep checks every run the witnesses did not reach, and keeps going when they cannot be listed"
+    },
+    {
+      "commit": "6cc7116fd02103717b5f84157a24c82d3e262102",
+      "specs": [
+        "pose-instance-cache-family"
+      ],
+      "subject": "test(pose): the cache journey caches a settings lock now that an empty verdict cache is not prepared"
+    },
+    {
+      "commit": "295d1154ad4c7f40db6e8f7991b9450f79171743",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): index pose-batch-review-checks-out-the-batch-head"
+    },
+    {
+      "commit": "efce0e10af36f978395b858200533f68c218b5e5",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch validation at the batch head"
+    },
+    {
+      "commit": "725733fac67600a440850a2fba1b0221bf3b533c",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): regenerate indexes after the batch validation"
+    },
+    {
+      "commit": "6ac5babcbaf0e238610c551073ce3b5fe8b57389",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal the batch review bundles"
+    },
+    {
+      "commit": "df1e1f8ab6b66778feac821e42280f356d2cb05a",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review runs"
+    },
+    {
+      "commit": "e95adf6e458be8670cbd8c30279f649787dfa9cd",
+      "subject": "chore(pose): bring in the round 9 batch head"
+    },
+    {
+      "commit": "faff67eca9e2f4baaf4f66b98bddd6a2015ef080",
+      "subject": "chore(pose): bring in the round 10 batch head"
+    },
+    {
+      "commit": "b697323918a33b6447a7082ae1a7890ed4f192b9",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): index pose-batch-review-checks-out-the-batch-head"
+    },
+    {
+      "commit": "95bc53b88b334b8b9aee75ce9866966dd6ab487f",
+      "specs": [
+        "pose-patch-rendering-full-index"
+      ],
+      "subject": "fix(pose): artifact-check reports the published identity, and show/2 re-reads that cannot finish are reported"
+    },
+    {
+      "commit": "71365cffac6774734202a96d5b9a1f5ebb7bfb9b",
+      "specs": [
+        "pose-settings-and-deferred-gates-mode"
+      ],
+      "subject": "fix(pose): settings fields fold as encoding/json folds them, values keys are exact, and the lock follows no link"
+    },
+    {
+      "commit": "98c73369db8c5890ed3e9dd282c1fd7eb39ebf35",
+      "specs": [
+        "pose-instance-layout-docs-and-scaffold"
+      ],
+      "subject": "fix(pose): whole publication keeps the umask and never writes partly, and a linked instance directory is refused"
+    },
+    {
+      "commit": "b9d9f15a4430b2c1434dbe3771bae051fa245977",
+      "specs": [
+        "pose-lint-spec-validates-delivery-profiles"
+      ],
+      "subject": "fix(pose): lint resolves a spec's identity as the catalogue does"
+    },
+    {
+      "commit": "72a581c2647514ebada0b2dc0eec06279a038f0a",
+      "specs": [
+        "pose-instance-layout-decision"
+      ],
+      "subject": "docs(pose): the layout ADR names the migrator's real invocations"
+    },
+    {
+      "commit": "f5efe5e35ad3c7abb44a8f165c75f4d6d42eaca5",
+      "specs": [
+        "pose-index-streamed-budget-follows-history"
+      ],
+      "subject": "fix(pose): the batched read waste allowance leaves room for halving to recover"
+    },
+    {
+      "commit": "acb4ef7d567ff20cb47d00df3a041802417dc675",
+      "specs": [
+        "pose-patch-rendering-full-index"
+      ],
+      "subject": "docs(pose): record the round 10 follow-ups of the rendering change"
+    },
+    {
+      "commit": "dc2e6111a9ac1a4e548f50fd06536e2ed779af46",
+      "specs": [
+        "pose-parallel-spec-execution"
+      ],
+      "subject": "docs(pose): record round 10 of parallel planning"
+    },
+    {
+      "commit": "d54c2b697f7b69724dd15f7ce2e69d0a6870c42c",
+      "specs": [
+        "pose-instance-cache-family"
+      ],
+      "subject": "docs(pose): record round 10 of the cache family"
+    },
+    {
+      "commit": "ea41dfd651a18454b95a7fbd52f250b3a15a7789",
+      "specs": [
+        "pose-worktree-check-ignores-personal-autocrlf"
+      ],
+      "subject": "docs(pose): record round 10 of the autocrlf check"
+    },
+    {
+      "commit": "4df52c2f444bc073b4d96047b5fecce97161b295",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): index pose-batch-review-checks-out-the-batch-head"
+    },
+    {
+      "commit": "feeac1b453305cbe2df88c99f9b54e52b90bc645",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch validation at the batch head"
+    },
+    {
+      "commit": "a770897d3748326cedb8cdd886d7904b258d7b8b",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): regenerate indexes after the batch validation"
+    },
+    {
+      "commit": "708deb7ad3f3e1ea19f7cad2169a70d7afd06e07",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal the batch review bundles"
+    },
+    {
+      "commit": "37eba29ddeb75d4c47291599ef78cef51786fa8f",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review runs"
+    },
+    {
+      "commit": "b68c3f6aad8e97a41eea5d83795dc1fecf187fda",
+      "subject": "Merge branch 'main' of /var/tmp/closeout/pose-dist"
+    },
+    {
+      "commit": "ba9658612702b08890576a7dcdbcd2ad2a3d99e3",
+      "specs": [
+        "pose-review-ledger-read-budget-scales"
+      ],
+      "subject": "fix(pose): the review ledger is read under a bound that fits its history, and an unread refusal is concluded again"
+    },
+    {
+      "commit": "ea7d73d64b4f49d692764d60aaeafd45465319f7",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the round 11 conclusions"
+    },
+    {
+      "commit": "96e79dc6236afe54f2773431fc3ce7765c004c30",
+      "subject": "chore(pose): bring in the round 11 batch head and its conclusions"
+    },
+    {
+      "commit": "d33da2dfe8fe0b0f1c7b18ea328794bed3759190",
+      "specs": [
+        "pose-check-strict-remaining-cost-measured"
+      ],
+      "subject": "fix(pose): a profile nested with the JSON report is refused, and an unwritten report fails the check"
+    },
+    {
+      "commit": "329d0f64884e3fb6abf4372edebe3157a7435c0b",
+      "specs": [
+        "pose-delivery-contracts-wait-localized"
+      ],
+      "subject": "fix(pose): the reuse guard reads Git booleans and configuration as Git does"
+    },
+    {
+      "commit": "20a713df096933c1d71547cb9b8841383f61402a",
+      "specs": [
+        "pose-machine-use-settings"
+      ],
+      "subject": "fix(pose): a hybrid host and a visible v1 ancestor keep a resolved memory budget"
+    },
+    {
+      "commit": "729b61c0f1a5e4853cca4076870b57a35fc0193b",
+      "specs": [
+        "pose-parallel-spec-execution"
+      ],
+      "subject": "fix(pose): a folder spec named specs keeps its name"
+    },
+    {
+      "commit": "1bb5bbfaf8edec01de5b8f7ed95775410a7821e4",
+      "specs": [
+        "pose-closeout-verdict-reused-by-input-digest"
+      ],
+      "subject": "docs(pose): record round 11 of the closeout verdict cache"
+    },
+    {
+      "commit": "9af6a8aa1e85c0b0b2c4200cdbd4f3cd7531d8bf",
+      "specs": [
+        "pose-review-groups-share-a-session"
+      ],
+      "subject": "docs(pose): record round 11 of review groups"
+    },
+    {
+      "commit": "73f623e660dec9b55af5c8f5191cc3bef8e67e6a",
+      "specs": [
+        "pose-review-scope-reads-its-own-transcripts"
+      ],
+      "subject": "docs(pose): record round 11 of transcript reads"
+    },
+    {
+      "commit": "139d358d4fa5f45d5a816658cd6a4f09b016c9d9",
+      "specs": [
+        "pose-worktree-check-ignores-personal-autocrlf"
+      ],
+      "subject": "docs(pose): record round 11 of the autocrlf check"
+    },
+    {
+      "commit": "3b4da18ed97999294f686d0d853c3246280490f4",
+      "specs": [
+        "pose-check-index-regression-reads-structured-severity"
+      ],
+      "subject": "docs(pose): record the round 11 follow-up of the index regression check"
+    },
+    {
+      "commit": "97c513b4c5fc29e636b099a9cd06f90d1c56ac87",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): index pose-batch-review-checks-out-the-batch-head"
+    },
+    {
+      "commit": "f6843c2a83142d603ab338c1b70e362fcb97096f",
+      "specs": [
+        "pose-ci-go-1-26-11"
+      ],
+      "subject": "docs(pose): close pose-ci-go-1-26-11"
+    },
+    {
+      "commit": "1f1fa822c09772c9afc9857eeb20f507680491f9",
+      "specs": [
+        "pose-ci-keeps-complete-go-coverage-in-bounded-shards"
+      ],
+      "subject": "chore(pose): record the closeout plan of pose-ci-keeps-complete-go-coverage-in-bounded-shards"
+    },
+    {
+      "commit": "3e7c296f294228ba920285f7de8d50c3a4e2b5e5",
+      "specs": [
+        "pose-ci-go-1-26-11"
+      ],
+      "subject": "chore(pose): index the ci-go closeout"
+    },
+    {
+      "commit": "b598b29735fdd863e082d8221f5e97b1fc57af6f",
+      "specs": [
+        "pose-review-group-stops-at-the-usage-limit"
+      ],
+      "subject": "fix(pose): a review group stops at the usage limit, and the skill says to close approvals at once and resume interrupted"
+    },
+    {
+      "commit": "e0e098dbc8ea7091f5cff4ad817ec1c5175c019a",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the resumed round 11 runs"
+    },
+    {
+      "commit": "b3654107623706425aa380f2a21628369f20f186",
+      "subject": "chore(pose): bring in the resumed round 11 runs"
+    },
+    {
+      "commit": "3c8fc73cde8cf1774701b4c61573bf2892a948ff",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): index pose-batch-review-checks-out-the-batch-head"
+    },
+    {
+      "commit": "e4d5b23ab5f71830d7018d3a97e5be8d2e36f1bb",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch validation at the batch head"
+    },
+    {
+      "commit": "d055bd7f473a1182c4d3205cbc9b9e6d54727c02",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): regenerate indexes after the batch validation"
+    },
+    {
+      "commit": "3d45ac4f0b133c81877b01f72e5af5bd9cb320e5",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal the batch review bundles"
+    }
+  ],
+  "kind": "review",
+  "brief_digest": "sha256:36ecea11067ac98de1044238dbcc5698a81457e13d37baea87943a2051832585",
+  "adapter": "sol-medium",
+  "vendor": "openai",
+  "model": "gpt-6.2-sol",
+  "started_at": "2026-12-07T16:46:03.528119918Z",
+  "ended_at": "2026-12-07T16:46:36.267145796Z",
+  "exit_code": 1,
+  "status": "interrupted",
+  "failure": "review interrupted: usage-limit (supervisor: usage-limit)",
+  "transcript_digest": "sha256:ada069e180e97332a9e4fc6213dcea5c3666c2c42aef7961b280836cf4254a96",
+  "transcript_path": ".pose/review-runs/rrn-3e91d7a87796e5bd.transcript",
+  "output": "WARNING: This thread is configured to ask a human for approval. `codex exec` runs non-interactively and immediately rejects approval requests it receives.\n- To review requests yourself, run this turn from the TUI.\n- To change the thread's saved reviewer, pass `--config 'approvals_reviewer=\"auto_review\"'` to `codex exec resume`.\n- To disable approval prompts for this and future turns, pass `--config 'approval_policy=\"never\"'` to `codex exec resume`.\n{\"type\":\"thread.started\",\"thread_id\":\"[private-session]\"}\n{\"type\":\"turn.started\"}\n{\"type\":\"error\",\"message\":\"You’ve hit your usage limit. Upgrade to Pro (https://chatgpt.com/explore/pro), visit https://chatgpt.com/settings/usage to purchase more credits or try again at 5:06 PM.\"}\n{\"type\":\"turn.failed\",\"error\":{\"message\":\"You’ve hit your usage limit. Upgrade to Pro (https://chatgpt.com/explore/pro), visit https://chatgpt.com/settings/usage to purchase more credits or try again at 5:06 PM.\"}}\n",
+  "policy_digest": "sha256:dc250fcbb5987332583636d3f01b3a890a4141351590e3248f913739039eaf67",
+  "purpose": "review",
+  "env_removed": [
+    "CLAUDECODE",
+    "CLAUDE_CODE_BRIDGE_SESSION_ID",
+    "CLAUDE_CODE_CHILD_SESSION",
+    "CLAUDE_CODE_ENTRYPOINT",
+    "CLAUDE_CODE_EXECPATH",
+    "CLAUDE_CODE_MESSAGING_SOCKET",
+    "CLAUDE_CODE_MESSAGING_TOKEN",
+    "CLAUDE_CODE_SESSION_ATTENDED",
+    "CLAUDE_CODE_SESSION_ID",
+    "CLAUDE_EFFORT",
+    "CLAUDE_PID"
+  ],
+  "events": "codex-jsonl",
+  "events_digest": "sha256:c4c9a1984539e472ef272ff2a3558118b4a08ae5b142615707ebb32a6d4c798a",
+  "routing": {
+    "requested": "sol-medium",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5",
+      "execution_digest": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+      "source": "declared"
+    },
+    "implementation_from": "bundle",
+    "step": "explicit"
+  },
+  "independence_achieved": "different-vendor",
+  "round": 2,
+  "brief_round": {
+    "number": 2,
+    "prior_run_id": "rrn-0a3e1c1d5c1d4b97",
+    "prior_bundle_id": "rvb-9be97c12f041fb01",
+    "prior_head": "58f2812bb3e26e5abb4e14a635fe54d74b8206d5",
+    "prior_draft_digest": "sha256:d558f3707ed4417848b877a9d8fecedf11efde90877343ea52eb005f2f8da9ca",
+    "open": [
+      {
+        "id": "R1-delegate-json-corrupted",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/review_conclude.go",
+        "line": 205,
+        "summary": "R1 and the single-JSON-document stdout contract fail for automatic conclusions with an eligible follow-up. delegateAutoConclude prints a text delegate.follow_up field to stdout before delegatePrintRun writes JSON, and neither follow_ups nor follow_up_guidance is in that JSON. Carry the details into the existing JSON renderer and exercise delegate review --json with automatic conclusion enabled.",
+        "source": "rrn-0a3e1c1d5c1d4b97",
+        "origin": "delegate-json-corrupted"
+      },
+      {
+        "id": "R1-undeclared-limit-hides-follow-up",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/review_conclude.go",
+        "line": 106,
+        "summary": "R1 and D2 exclude only declared accepted limits. A valid changes-requested draft can name an undeclared limit, which the conclusion recorder treats as an ordinary follow-up, but both command outputs hide it and can omit the guidance entirely. Check the sealed bundle's accepted limits using the same rule as the recorder.",
+        "source": "rrn-0a3e1c1d5c1d4b97",
+        "origin": "undeclared-limit-hides-follow-up"
+      },
+      {
+        "id": "R1-unescaped-finding-text",
+        "round": 1,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/review_conclude.go",
+        "line": 128,
+        "summary": "The draft bounds File and Summary by length and permits embedded newlines and control characters. Field prints those values verbatim, so even a multiline summary can create an apparent conclusion field in text output. Escape controls at the text rendering boundary. This is a small, local fix.",
+        "source": "rrn-0a3e1c1d5c1d4b97",
+        "origin": "unescaped-finding-text"
+      },
+      {
+        "id": "R1-follow-up-read-hides-loss",
+        "round": 1,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/review_conclude.go",
+        "line": 87,
+        "summary": "Explicit conclude rereads the run ledger after the conclusion returns, discards integrity losses, and silently returns no follow-ups on a read error. A replay can therefore present guidance from a run with a reported integrity mismatch or silently lose the list when history is unavailable. Reuse the selected verified run where possible and surface a bounded diagnostic when it cannot be read.",
+        "source": "rrn-0a3e1c1d5c1d4b97",
+        "origin": "follow-up-read-hides-loss"
+      }
+    ]
+  },
+  "thread": {
+    "round": 2,
+    "mode": "new",
+    "from": "rrn-0a3e1c1d5c1d4b97",
+    "reason": "review group review-20261207-e8305b0709d326f4: a member run on its own opens its own session"
+  },
+  "group": "review-20261207-e8305b0709d326f4"
+}

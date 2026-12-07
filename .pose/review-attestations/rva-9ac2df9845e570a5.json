@@ -1,0 +1,354 @@
+{
+  "run": {
+    "run_id": "rrn-e57119b5309253e4",
+    "proof_id": "rrp-e7632132c2847be6ece9e77b4e1624437198f476bc42a4a35a8b581d471d64e1"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-9ac2df9845e570a5",
+  "bundle_id": "rvb-7968656aef16e043",
+  "bundle_digest": "sha256:7968656aef16e043883fea45246695ef6a77f80e6479138766a75bea2494c0c1",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "N3301",
+      "rationale": "Fixture evidence establishes session reuse under its stated eligibility conditions. A bare exit code and absent draft do not establish refusal. L1-L4 and L8 cover the separate declared residuals."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegation-marker-stop-joins-heartbeat-integration",
+      "rationale": "Group members run sequentially and the checkout fallback aligns the active marker before launch. Cancellation latency is tracked separately."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegation-surface-integration",
+      "rationale": "Reviewed additive group fields, versioned group JSON, single-scope CLI forms and existing run readers."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N3301",
+      "rationale": "Invalid flags and group names are refused. Retry still misclassifies engine verification failures."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-provenance-integration",
+      "rationale": "The CLI reuses the normal dispatcher, ledger and proof paths. The integration assessment reported no new gap in these boundaries."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "N3307",
+      "rationale": "Group and per-member results retain the retry history. Empty cancellation can disagree across the two output levels."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-continuity-integration",
+      "rationale": "Reviewed single-scope continuation, grouped IDs and brief replay. Existing invocations retain continuity and L4 covers downgrade behavior."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N3302",
+      "rationale": "The cold fallback can be refused at the attempt ceiling. N3301 separately covers misclassified failures."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-0ec21935d90d59a2",
+      "rationale": "D16 replaces cross-process session ownership with a single sequential process. D1 and R4 reuse the established thread and brief machinery. The design assessment observed no structural delta requiring a mapping."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "N3303",
+      "rationale": "CLI help shows separate forms. The shipped manuals omit ownership and fallback rules."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N3311",
+      "rationale": "JSON identifies unstarted members after preflight failure. The text output gives the preflight error alone."
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N3302",
+      "rationale": "Focused fixtures support R1 proposals and R4 brief separation. The final-attempt condition still violates R3."
+    },
+    {
+      "id": "scope",
+      "disposition": "finding",
+      "evidence": "N3313",
+      "rationale": "Group proposal, dispatch and provenance are in scope. The formatting-only module discovery hunk has no requirement basis."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "N3301",
+      "rationale": "Reviewed per-scope evidence, bounded transcript checks, signed replay and checkout verification. The retry can turn an engine-detected integrity failure into a successful group exit."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-0ec21935d90d59a2",
+      "rationale": "Separate cold invocations would avoid continuity machinery but lose the needed session reuse. D16 reuses the dispatcher and needs no cross-process session claim. Reconsider this choice only if cross-process continuity becomes a requirement."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-groups-share-a-session --strict",
+      "rationale": "Exit 0 for cs-04f71ef94a40 with repository-wide warnings."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-0ec21935d90d59a2",
+      "rationale": "Observed 22 of 22 sealed entries with zero structural deltas."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Discovered the Go component."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegation-surface-integration",
+      "rationale": "Ran without persistence. Three unobserved HTTP consumers are outside the scope."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Completed with an incomplete-scan warning for two unrelated specs."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Applied Go backend, security and documentation rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegation-surface-integration",
+      "rationale": "Strict surface check returned one target and zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed batch build covers the component."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Sealed batch unit evidence for pose-mcp."
+    }
+  ],
+  "evidence_refs": [
+    "N3301",
+    "N3302",
+    "N3303",
+    "N3307",
+    "N3311",
+    "N3313",
+    "delegated-run:rrn-e57119b5309253e4",
+    "integration:pose-mcp/go/delegated-run-continuity-integration",
+    "integration:pose-mcp/go/delegated-run-provenance-integration",
+    "integration:pose-mcp/go/delegation-marker-stop-joins-heartbeat-integration",
+    "integration:pose-mcp/go/delegation-surface-integration",
+    "structure:design-0ec21935d90d59a2"
+  ],
+  "findings": [
+    {
+      "id": "N3301",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/delegate.go:1625",
+      "action": "R3. A positive exit without a draft still triggers a fresh dispatch for unrelated failures. In particular, review_dispatch.go:1570-1593 can return an engine-detected integrity failure with the same shape. A successful retry can yield group exit 0. Preserve that typed engine failure independently of provider-specific refusal classification.",
+      "disposition": "open"
+    },
+    {
+      "id": "N3302",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/delegate.go:610",
+      "action": "R3. A continuation can consume the member's only permitted attempt. A genuine expired session then cannot receive the promised cold review because review_attempt_ledger.go:421 denies the retry. This admission problem is independent of provider refusal classification. If only one attempt remains, choose a fresh session before spending it.",
+      "disposition": "open"
+    },
+    {
+      "id": "N3303",
+      "severity": "low",
+      "evidence": "file:POSE.md:252",
+      "action": "The root and distributed manuals omit group invocation, process ownership and cold fallback. The help synopsis separates the command forms. Carry those forms and the session rules into the manuals.",
+      "disposition": "open"
+    },
+    {
+      "id": "N3304",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_groups_test.go:244",
+      "action": "The checkout contention, marker and stalled-release fixtures are separate. Exercise a hard stop after a forced fresh fallback and assert that release records no continuation.",
+      "disposition": "open"
+    },
+    {
+      "id": "N3305",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/delegated_review_escalation.go:70",
+      "action": "Escalation waits for a non-cancellable lock and can prepare a request after cancellation. The publication guard still prevents a cancelled request. Make lock acquisition context-aware and check cancellation before preparation.",
+      "disposition": "open"
+    },
+    {
+      "id": "N3306",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_groups_test.go:247",
+      "action": "The cancellation fixture cancels before entry. Exercise cancellation during preparation or the guarded journal lookup and assert that no journal exists.",
+      "disposition": "open"
+    },
+    {
+      "id": "N3307",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/delegate.go:870",
+      "action": "An empty dispatch result after cancellation still renders a generic member error while the outer JSON reports exit 130. Use the pre-dispatch interruption result for both output modes.",
+      "disposition": "open"
+    },
+    {
+      "id": "N3308",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/delegate_review_group_test.go:345",
+      "action": "Later-round tests exercise thread selection and display. Add signed historical same-scope proof replay and refusal of standalone resume after interrupting a later cross-scope member.",
+      "disposition": "open"
+    },
+    {
+      "id": "N3309",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_run_provenance_test.go:522",
+      "action": "The record-standing test and the CLI transcript-loss display fixture do not exercise signed issuance and replay of a grouped member after foreign transcript loss together.",
+      "disposition": "open"
+    },
+    {
+      "id": "N3310",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/delegate.go:713",
+      "action": "Routing does not receive group cancellation. The later check prevents dispatch but the caller can still wait for routing to finish.",
+      "disposition": "open"
+    },
+    {
+      "id": "N3311",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/delegate.go:528",
+      "action": "Text-mode batch preflight failure reports only the error. JSON names each unstarted member. Extend the existing text renderer to name them.",
+      "disposition": "open"
+    },
+    {
+      "id": "N3312",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_groups.go:109",
+      "action": "The proposal says to change the group name to start a distinct group. D16 gives a new invocation its own session even when it reuses the label.",
+      "disposition": "open"
+    },
+    {
+      "id": "N3313",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/module_discovery.go:315",
+      "action": "Commit abc5b1327 attributes a formatting-only module discovery hunk to review groups. R1, R3 and R4 do not account for it.",
+      "disposition": "open"
+    },
+    {
+      "id": "N3314",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_rounds.go:465",
+      "action": "L1 covers global witness or reservation loss blocking planning. This is fail-closed because the ledger cannot reliably scope the loss.",
+      "disposition": "within-limit",
+      "rationale": "L1 covers global witness or reservation loss blocking planning. This is fail-closed because the ledger cannot reliably scope the loss.",
+      "limit": "L1"
+    },
+    {
+      "id": "N3315",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:2492",
+      "action": "L2 covers checkout exclusion rooted in the process temporary directory. Processes using distinct temporary roots have distinct exclusion paths.",
+      "disposition": "within-limit",
+      "rationale": "L2 covers checkout exclusion rooted in the process temporary directory. Processes using distinct temporary roots have distinct exclusion paths.",
+      "limit": "L2"
+    },
+    {
+      "id": "N3316",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_rounds.go:1141",
+      "action": "L3 covers counting an unprovenanced failed run as launched. This may conservatively start a new session after an ambiguous prelaunch failure.",
+      "disposition": "within-limit",
+      "rationale": "L3 covers counting an unprovenanced failed run as launched. This may conservatively start a new session after an ambiguous prelaunch failure.",
+      "limit": "L3"
+    },
+    {
+      "id": "N3317",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_run_provenance.go:554",
+      "action": "L4 covers older engines that cannot reconstruct grouped brief bytes or read historical grouped IDs. Keep a compatible reader or relocate grouped records before downgrade.",
+      "disposition": "within-limit",
+      "rationale": "L4 covers older engines that cannot reconstruct grouped brief bytes or read historical grouped IDs. Keep a compatible reader or relocate grouped records before downgrade.",
+      "limit": "L4"
+    },
+    {
+      "id": "N3318",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_rounds.go:1066",
+      "action": "L8 covers an ordinary continuation started after the group reads history and before the next launch. Published serial successors are checked.",
+      "disposition": "within-limit",
+      "rationale": "L8 covers an ordinary continuation started after the group reads history and before the next launch. Published serial successors are checked.",
+      "limit": "L8"
+    },
+    {
+      "id": "N3319",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_groups.go:232",
+      "action": "Affinity placement recomputes every singleton-to-group pair after each merge. A batch of otherwise isolated specs sharing a slug word can take cubic affinity comparisons. Cache scores or update only the group affected by each merge.",
+      "disposition": "open"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:7968656aef16e043883fea45246695ef6a77f80e6479138766a75bea2494c0c1",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-e57119b5309253e4",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-07T16:48:40Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-7968656aef16e043",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "U37JqOcjKVkQwWz4SOJLswaxD9qxr+h6H3LcMhujJZRASZvs7h9h3gTZ11eD8L15DVQgR+HdCp8WfX0+cc3AAg=="
+  },
+  "attested_at": "2026-12-07T16:48:40Z",
+  "path": ".pose/review-attestations/rva-9ac2df9845e570a5.json"
+}

@@ -1,0 +1,769 @@
+{
+  "safety": {
+    "schema_version": 1,
+    "profile": "legacy-trusted",
+    "platform": "linux/amd64",
+    "capabilities": {
+      "automatic-expiry": "unavailable",
+      "bounded-capture": "available",
+      "cpu-limit": "unavailable",
+      "credential-filesystem-isolation": "unavailable",
+      "environment-allowlist": "available",
+      "escaped-descendant-termination": "environment-marked",
+      "filesystem-isolation": "unavailable",
+      "memory-limit": "unavailable",
+      "network-isolation": "unavailable",
+      "origin-isolation": "unavailable",
+      "parent-termination": "available",
+      "process-group-termination": "available",
+      "shared-git-isolation": "unavailable"
+    },
+    "limitations": [
+      "trusted local executable required; worktree is not a sandbox",
+      "outside writes, transient writes, shared Git and credential files are not isolated",
+      "no memory/CPU quota; the review run shim ends every process left in the run's subtree, including one in its own session",
+      "cleanup filesystem calls remain subject to operating-system I/O latency",
+      "legacy compatibility: HOME retained; other ambient credentials excluded"
+    ],
+    "stream_bytes": 8388608,
+    "output_bytes": 65536,
+    "retained_bytes": 16777216,
+    "timeout_ms": 3600000,
+    "max_runs_per_bundle": 3,
+    "retention": "retain-evidence; ttl=0; no automatic deletion",
+    "capture_complete": true,
+    "runtime_id": "pose-review-run-69bd12cfd0",
+    "operation": {
+      "schema_version": 1,
+      "operation": "review.dispatch.cleanup",
+      "scope": "spec:pose-parallel-spec-execution",
+      "outcome": "completed",
+      "steps_run": [
+        {
+          "id": "cleanup",
+          "result": "done"
+        }
+      ],
+      "effects": [],
+      "resumable": false
+    }
+  },
+  "provenance": {
+    "execution_state": "started",
+    "planned_wire_digest": "sha256:16f2c470a666d99c74c5d7c7beddb6ffa063f91d123563b5706d860b322b07e3",
+    "wire_bytes": 56223,
+    "wire_complete": true,
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "audience": "proj.pose-dist",
+    "worktree_digest": "sha256:9c161dc895f6496d9f800581bef8673cc9123cda65951fa2d23b0cbdbc2bac41",
+    "trust": "executor-attested",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5"
+    },
+    "reviewer": {
+      "principal": "agent:openai/gpt-6-luna",
+      "vendor": "openai",
+      "model": "gpt-6.2-sol"
+    },
+    "config_digest": "sha256:1048f1cff8c6f1a46316348a16f445740ebbde5ae2ca061aa799f6f5b9f8c670",
+    "command_template_digest": "sha256:109ebe7855c7254b644ddaac441aee9ef12c3a5b25bf17e65ec6a230379fe98c",
+    "argv_digest": "sha256:5651168386505adedb3a440afe5fc72aeb36bf27719ccba752816a4a1e134f19",
+    "executable_digest": "sha256:2df5872e22d0da48d1a4bcc4791ce30ae7e00f9b9214b2dd261ba6d9baae590b",
+    "template_version": "review-brief/17",
+    "wire_digest": "sha256:16f2c470a666d99c74c5d7c7beddb6ffa063f91d123563b5706d860b322b07e3",
+    "notes_digest": "sha256:e839875311e6569dd6099fbbb6f13bd18f1500c0b3fbf250eec418bf29fa13ad",
+    "raw_transcript_digest": "sha256:b9fc31c256fd0b1b7587332cce66a951f57ed2c73eb9d79602657c076a1bde42",
+    "raw_output_digest": "sha256:aed97f42ee3e9c1752b10356286cdc1d27570c136a3d9a11bc47afdd81e60e55",
+    "output_source": "file",
+    "output_complete": true
+  },
+  "session_digest": "sha256:0f4aff33a7fafcd52335daad12cb73d38a28b391d8a8110b8c10e74e1a0cd4e7",
+  "tree_digest": "sha256:5df3bfe47ef1847380e3924abeb360a0bc46a5a1fad491b7a56d8bf2ce27f725",
+  "brief_notes": "Implementer notes (Claude Opus 5.5, anthropic). This scope was implemented in the deferred-gates mode the maintainer adopted on 2026-12-02: tests of the touched packages, gofmt and vet ran during implementation; the whole engine suite, the index and `pose check --strict` ran before every push; the full validation matrix ran once for the whole batch, sealed in this bundle's evidence. Hosted CI was not observed.\n\nHow to review:\n- Answer `validate` from the sealed validation results named in the bundle; do not rerun the matrix.\n- Sweep the whole subject and report every finding you can establish in this round, not only the first.\n- Classify each finding as `blocker` or `follow-up`, under the maintainer's rule of 2026-12-05: a finding blocks only when it is high severity, or when it is medium and breaks a requirement the spec states (name the R-id it breaks) or a public contract (name it). Every other finding, however real, is a `follow-up` with an owner and a review date: hardening of an edge case the requirements do not name, a narrower variant of an earlier round's finding, documentation, and test coverage beyond what a requirement asks. Blockers decide the round. A follow-up is not deferred by default: the implementer judges each on its merit and fixes now the ones clearly worth it (maintainer, 2026-12-06), so say in its summary when a fix is small and safe; the rest are recorded for a later spec.\n- Since round 8 (maintainer, 2026-12-06) the implementer reclassifies the round's output under that rule: a low finding is never a blocker; a finding the spec's execution log or follow-ups already record as deferred, with its reason, is not a blocker again unless you show a concrete scenario, not covered by that reason, that breaks a named R-id or contract. First confirm whether each blocker of the previous round is fixed, and say which. A scope whose remaining findings are all follow-ups is approved, with those follow-ups recorded.\n- Rounds 10 and later are confirmation rounds (maintainer, 2026-12-06). For each blocker the previous round raised, say whether it is fixed. A new finding blocks only when it is high severity, or when it is a regression the latest fixes introduced (name the commit or file and the behavior that changed). Every other finding, however real, is a `follow-up`. A scope whose previous blockers are fixed and that has no new blocker under this rule is approved, with its follow-ups recorded.\n- Cite evidence by the sealed ids the bundle lists (`unit:`, `integration:`, `structure:design-\u003cid\u003e`), a command you ran in the checkout, or file and line. A requirement id (`R3`) or a structural fact id (`SD-…`) is not evidence.\n- The implementation's own claims in the spec (execution log, final report) are statements to verify, not evidence.\n- Never write into the sealed checkout: a changed file there fails the run. A script or test that writes (the spec-archive-study `build-inventory.py`, generators, `go generate`) runs in a copy under a temporary directory, or not at all.\n",
+  "ledger_version": 1,
+  "attempt_id": "rat-9916855d69db919e116082199b8d01989e80a98b6196717db5c8c3f6c9c18884",
+  "reason": "batch review at the batch head",
+  "schema_version": 1,
+  "run_id": "rrn-69e20303e2ed458b",
+  "scope": "spec:pose-parallel-spec-execution",
+  "bundle_id": "rvb-de121e85ae59ad3f",
+  "bundle_digest": "sha256:de121e85ae59ad3f3e97d051a2b8fbed20796f4b4a7861233e826cef48ae0af3",
+  "sealed_commit": "3d45ac4f0b133c81877b01f72e5af5bd9cb320e5",
+  "checkout_basis": "batch-head",
+  "batch_commits": [
+    {
+      "commit": "1bb5bbfaf8edec01de5b8f7ed95775410a7821e4",
+      "specs": [
+        "pose-closeout-verdict-reused-by-input-digest"
+      ],
+      "subject": "docs(pose): record round 11 of the closeout verdict cache"
+    },
+    {
+      "commit": "9af6a8aa1e85c0b0b2c4200cdbd4f3cd7531d8bf",
+      "specs": [
+        "pose-review-groups-share-a-session"
+      ],
+      "subject": "docs(pose): record round 11 of review groups"
+    },
+    {
+      "commit": "73f623e660dec9b55af5c8f5191cc3bef8e67e6a",
+      "specs": [
+        "pose-review-scope-reads-its-own-transcripts"
+      ],
+      "subject": "docs(pose): record round 11 of transcript reads"
+    },
+    {
+      "commit": "139d358d4fa5f45d5a816658cd6a4f09b016c9d9",
+      "specs": [
+        "pose-worktree-check-ignores-personal-autocrlf"
+      ],
+      "subject": "docs(pose): record round 11 of the autocrlf check"
+    },
+    {
+      "commit": "3b4da18ed97999294f686d0d853c3246280490f4",
+      "specs": [
+        "pose-check-index-regression-reads-structured-severity"
+      ],
+      "subject": "docs(pose): record the round 11 follow-up of the index regression check"
+    },
+    {
+      "commit": "97c513b4c5fc29e636b099a9cd06f90d1c56ac87",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): index pose-batch-review-checks-out-the-batch-head"
+    },
+    {
+      "commit": "f6843c2a83142d603ab338c1b70e362fcb97096f",
+      "specs": [
+        "pose-ci-go-1-26-11"
+      ],
+      "subject": "docs(pose): close pose-ci-go-1-26-11"
+    },
+    {
+      "commit": "1f1fa822c09772c9afc9857eeb20f507680491f9",
+      "specs": [
+        "pose-ci-keeps-complete-go-coverage-in-bounded-shards"
+      ],
+      "subject": "chore(pose): record the closeout plan of pose-ci-keeps-complete-go-coverage-in-bounded-shards"
+    },
+    {
+      "commit": "3e7c296f294228ba920285f7de8d50c3a4e2b5e5",
+      "specs": [
+        "pose-ci-go-1-26-11"
+      ],
+      "subject": "chore(pose): index the ci-go closeout"
+    },
+    {
+      "commit": "b598b29735fdd863e082d8221f5e97b1fc57af6f",
+      "specs": [
+        "pose-review-group-stops-at-the-usage-limit"
+      ],
+      "subject": "fix(pose): a review group stops at the usage limit, and the skill says to close approvals at once and resume interrupted"
+    },
+    {
+      "commit": "e0e098dbc8ea7091f5cff4ad817ec1c5175c019a",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the resumed round 11 runs"
+    },
+    {
+      "commit": "b3654107623706425aa380f2a21628369f20f186",
+      "subject": "chore(pose): bring in the resumed round 11 runs"
+    },
+    {
+      "commit": "3c8fc73cde8cf1774701b4c61573bf2892a948ff",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): index pose-batch-review-checks-out-the-batch-head"
+    },
+    {
+      "commit": "e4d5b23ab5f71830d7018d3a97e5be8d2e36f1bb",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch validation at the batch head"
+    },
+    {
+      "commit": "d055bd7f473a1182c4d3205cbc9b9e6d54727c02",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): regenerate indexes after the batch validation"
+    },
+    {
+      "commit": "3d45ac4f0b133c81877b01f72e5af5bd9cb320e5",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal the batch review bundles"
+    }
+  ],
+  "kind": "review",
+  "brief_digest": "sha256:b000bab816aaf51b2be195c659e6ebd22f30be30175574169bea99f25edc1d7f",
+  "adapter": "sol-medium",
+  "vendor": "openai",
+  "model": "gpt-6.2-sol",
+  "started_at": "2026-12-07T16:15:03.844147721Z",
+  "ended_at": "2026-12-07T16:21:46.587956765Z",
+  "exit_code": 0,
+  "status": "completed",
+  "transcript_digest": "sha256:870e491e22ab3c133b913c08a17b1646baa20838f65f105707b9b06add89ac84",
+  "transcript_path": ".pose/review-runs/rrn-69e20303e2ed458b.transcript",
+  "output": "decision: changes-requested\n\nThe focused planner and worktree tests passed, including under the race detector. The latest commit fixes R5-N13, the filename-derived identity of a folder spec named `specs`. The other prior blockers remain open or partially fixed. A read-only CLI probe confirmed that `--max 5` overrides this checkout’s configured ceiling of 4. Both strict POSE checks passed, and the validation matrix is covered by the sealed evidence.\n\n| Finding | Severity | Defect |\n|---|---|---|\n| N61 | Medium | Two paths to the same artifact can be batched together when one uses an in-project symlink. R2/R4. [parallel_specs.go:332](/var/tmp/pose-work-go/pose-review-run-69bd12cfd0/worktree/pose-mcp/internal/pose/parallel_specs.go:332) |\n| N62 | Medium | Component fallback misses mapped roots and nested footprints. R2/R4, D1. [parallel_specs.go:347](/var/tmp/pose-work-go/pose-review-run-69bd12cfd0/worktree/pose-mcp/internal/pose/parallel_specs.go:347) |\n| N63 | Medium | The status-only check can accept a plan assembled from conflicting versions of the declarations. R2/R4. [parallel_specs.go:141](/var/tmp/pose-work-go/pose-review-run-69bd12cfd0/worktree/pose-mcp/internal/pose/parallel_specs.go:141) |\n| N64 | Medium | Separate Git storage can move the worktree family away from the checkout. A checkout whose name ends in `.git` also gets the wrong family name. R3/D3. [specs_parallel.go:109](/var/tmp/pose-work-go/pose-review-run-69bd12cfd0/worktree/pose-mcp/internal/cli/specs_parallel.go:109) |\n| N65 | Medium | Base validation rejects valid section-split specs and historical spec paths. R3. [specs_parallel.go:330](/var/tmp/pose-work-go/pose-review-run-69bd12cfd0/worktree/pose-mcp/internal/cli/specs_parallel.go:330) |\n| N66 | Medium | Git uses the destination pathname after the parent check, so a concurrent replacement can change where the worktree is created. R3/D3. [specs_parallel.go:261](/var/tmp/pose-work-go/pose-review-run-69bd12cfd0/worktree/pose-mcp/internal/cli/specs_parallel.go:261) |\n| N67 | Medium | Breaking one dependency cycle can place a spec ahead of its prerequisite in another cycle. R2/D2. [parallel_specs.go:244](/var/tmp/pose-work-go/pose-review-run-69bd12cfd0/worktree/pose-mcp/internal/pose/parallel_specs.go:244) |\n| N68 | Medium | Explicit `--max` bypasses the configured ceiling. R2. [specs_parallel.go:49](/var/tmp/pose-work-go/pose-review-run-69bd12cfd0/worktree/pose-mcp/internal/cli/specs_parallel.go:49) |\n| N69 | Medium | Base validation accepts one matching blob even when another file in that base claims the same slug. The live catalogue would refuse the ambiguous identity in the created worktree. R3. Verified by source tracing. [specs_parallel.go:355](/var/tmp/pose-work-go/pose-review-run-69bd12cfd0/worktree/pose-mcp/internal/cli/specs_parallel.go:355) |\n\nSD-50e38cc1 maps to R1. This scope registers a default of 1 and configures the current project to use 4. The draft accounts for all 43 prior findings and gives the evidence for each criterion. Hosted CI and the concurrent filesystem scenarios were not independently exercised. [.pose/policy/settings.json:7](/var/tmp/pose-work-go/pose-review-run-69bd12cfd0/worktree/.pose/policy/settings.json:7)\n\n```pose-draft\n{\n  \"schema\": \"pose.review.draft/v1\",\n  \"decision\": \"changes-requested\",\n  \"prior_findings\": [\n    {\"id\":\"R1-F1\",\"status\":\"partial\",\"evidence\":\"parallel_specs.go:84-86,370-372 folds layout and case. Symlink aliases remain distinct.\"},\n    {\"id\":\"R1-F2\",\"status\":\"not-fixed\",\"evidence\":\"parallel_specs.go:342-356 compares component IDs literally and tests component pairs for equality.\"},\n    {\"id\":\"R1-F3\",\"status\":\"not-fixed\",\"evidence\":\"parallel_specs.go:121-142 and :421-430 compare status only across body reads.\"},\n    {\"id\":\"R1-F4\",\"status\":\"partial\",\"evidence\":\"specs_parallel.go:109-120 and TestSpecWorktreeDirIsStableAcrossLinkedCheckouts cover ordinary linked checkouts. Separate Git storage and fallback still break family selection.\"},\n    {\"id\":\"R1-F5\",\"status\":\"partial\",\"evidence\":\"specs_parallel.go:325-355 handles filename identity including the fixed folder case, but searches only the current path and its other layout spelling, with spec.md optional.\"},\n    {\"id\":\"R1-F7\",\"status\":\"partial\",\"evidence\":\"specs_parallel.go:254-266 refuses inspection errors. The later Git invocation at :284-300 consumes the name independently.\"},\n    {\"id\":\"R1-F11\",\"status\":\"partial\",\"evidence\":\"parallel_specs.go:66-79 replaces ASCII controls but leaves Unicode formatting controls.\"},\n    {\"id\":\"R1-F12\",\"status\":\"partial\",\"evidence\":\"docs-site/docs/cli.md:33-34 describes preview, apply and a committed base, but omits unresolved prerequisite types and singleton cycle breaking.\"},\n    {\"id\":\"R2-N4\",\"status\":\"partial\",\"evidence\":\"specs_parallel.go:278-283 checks the exact branch and refs/heads/spec, with no descendant lookup.\"},\n    {\"id\":\"R3-N40\",\"status\":\"not-fixed\",\"evidence\":\"parallel_specs.go:159,332,370-372 compares lexical paths, without filesystem alias resolution.\"},\n    {\"id\":\"R3-N41\",\"status\":\"not-fixed\",\"evidence\":\"parallel_specs.go:347-356 has no component map resolution or nested component comparison.\"},\n    {\"id\":\"R3-N42\",\"status\":\"not-fixed\",\"evidence\":\"parallel_specs.go:121-142 and :421-430 do not compare changed dependency, artifact, component or priority data.\"},\n    {\"id\":\"R3-N43\",\"status\":\"partial\",\"evidence\":\"specs_parallel.go:109-120 aligns linked checkouts but specs_parallel_test.go:214 explicitly expects the metadata-derived store-wt family.\"},\n    {\"id\":\"R3-N44\",\"status\":\"partial\",\"evidence\":\"specs_parallel.go:325-355 accepts filename-derived regular files but still does not read split files.\"},\n    {\"id\":\"R3-N45\",\"status\":\"not-fixed\",\"evidence\":\"specs_parallel.go:261-266 and :284-300 do not bind the inspected directory to Git's write.\"},\n    {\"id\":\"R3-N46\",\"status\":\"not-fixed\",\"evidence\":\"specs_parallel.go:239,285,311-319 still print raw or whitespace-only-normalized values.\"},\n    {\"id\":\"R3-N47\",\"status\":\"not-fixed\",\"evidence\":\"specs_parallel.go:167-170 still buffers both streams before parsing.\"},\n    {\"id\":\"R4-N1\",\"status\":\"not-fixed\",\"evidence\":\"parallel_specs.go:332,370-372 do not resolve in-project symlinks.\"},\n    {\"id\":\"R4-N2\",\"status\":\"not-fixed\",\"evidence\":\"parallel_specs.go:347-356 treats mapped and nested component names as literal equality candidates.\"},\n    {\"id\":\"R4-N3\",\"status\":\"not-fixed\",\"evidence\":\"parallel_specs.go:121-142,421-430 accepts a status-preserving edit during reads.\"},\n    {\"id\":\"R4-N4\",\"status\":\"not-fixed\",\"evidence\":\"specs_parallel.go:109-120 anchors to the first Git record and unconditionally strips .git; specs_parallel_test.go:214 pins the metadata-based family.\"},\n    {\"id\":\"R4-N5\",\"status\":\"not-fixed\",\"evidence\":\"specs_parallel.go:325-355 only looks at the current path, another layout spelling and spec.md, while spec.go:367-377 accepts split specs.\"},\n    {\"id\":\"R4-N6\",\"status\":\"not-fixed\",\"evidence\":\"specs_parallel.go:261-266,284-300 still separates inspection and pathname consumption.\"},\n    {\"id\":\"R4-N7\",\"status\":\"not-fixed\",\"evidence\":\"specs_parallel.go:239,285,311-319,375-379 still leaves some controls unescaped; parallel_specs.go:69-74 covers ASCII only.\"},\n    {\"id\":\"R4-N8\",\"status\":\"not-fixed\",\"evidence\":\"specs_parallel.go:109,167-180 still obtains two unbounded listings.\"},\n    {\"id\":\"R4-N9\",\"status\":\"not-fixed\",\"evidence\":\"docs-site/docs/cli.md:33 omits unresolved prerequisite types and the singleton cycle behavior.\"},\n    {\"id\":\"R4-N10\",\"status\":\"not-fixed\",\"evidence\":\"specs_parallel.go:278-283 does not look for a descendant ref.\"},\n    {\"id\":\"R4-N11\",\"status\":\"not-fixed\",\"evidence\":\"parallel_specs.go:244,262-291 still chooses the first vertex on any remaining cycle.\"},\n    {\"id\":\"R4-N12\",\"status\":\"not-fixed\",\"evidence\":\"specs_parallel.go:49-59 still bypasses the setting. The CLI probe returned max_parallel_specs 5 while the project setting is 4.\"},\n    {\"id\":\"R5-N1\",\"status\":\"not-fixed\",\"evidence\":\"parallel_specs.go:84-86 and :370-372 leave physical aliases distinct.\"},\n    {\"id\":\"R5-N2\",\"status\":\"not-fixed\",\"evidence\":\"parallel_specs.go:347-356 uses component tags as paths and compares component-only pairs by equality.\"},\n    {\"id\":\"R5-N3\",\"status\":\"not-fixed\",\"evidence\":\"parallel_specs.go:129-142 only checks status stability.\"},\n    {\"id\":\"R5-N4\",\"status\":\"not-fixed\",\"evidence\":\"specs_parallel.go:109-120 uses the first Git record, trims .git and silently falls back if the read fails.\"},\n    {\"id\":\"R5-N5\",\"status\":\"not-fixed\",\"evidence\":\"specs_parallel.go:325-355 does not resolve split or historical catalogue paths.\"},\n    {\"id\":\"R5-N6\",\"status\":\"not-fixed\",\"evidence\":\"specs_parallel.go:261-266,284-300 still allows directory identity to change between check and use.\"},\n    {\"id\":\"R5-N7\",\"status\":\"not-fixed\",\"evidence\":\"specs_parallel.go:239,285,311-319,375-379 and parallel_specs.go:69-74 leave the reported control-character cases.\"},\n    {\"id\":\"R5-N8\",\"status\":\"not-fixed\",\"evidence\":\"specs_parallel.go:109,167-180 leaves both listing reads unbounded.\"},\n    {\"id\":\"R5-N9\",\"status\":\"not-fixed\",\"evidence\":\"docs-site/docs/cli.md:33-34 still omits both planner exceptions and the separate-storage family behavior.\"},\n    {\"id\":\"R5-N10\",\"status\":\"not-fixed\",\"evidence\":\"specs_parallel.go:278-283 has no descendant namespace check.\"},\n    {\"id\":\"R5-N11\",\"status\":\"not-fixed\",\"evidence\":\"parallel_specs.go:244,262-291 does not order cycles by dependencies between them.\"},\n    {\"id\":\"R5-N12\",\"status\":\"not-fixed\",\"evidence\":\"specs_parallel.go:49-59 and the --max 5 CLI probe show that the configured limit of 4 is bypassed.\"},\n    {\"id\":\"R5-N13\",\"status\":\"fixed\",\"evidence\":\"729b61c0f changes spec.go:729 to recognize a nested specs folder. TestSpecSlugForAFlatSpecMd in spec_test.go:365-374 passed and covers both spellings. specs_parallel.go:355 calls this helper.\"},\n    {\"id\":\"R5-N14\",\"status\":\"not-fixed\",\"evidence\":\"parallel_specs.go:121 calls GetSpec per selected slug. spec.go:177,310-311 still takes the full catalogue path for the CLI's plain store.\"}\n  ],\n  \"sweep\": \"Reviewed the eleven sealed paths, subject attribution and batch-head equality. Traced settings and both CLI routes, planner selection and priority, overlap and component identity, dependency blocking and cycles, catalogue consistency, worktree family, historical lookup, destination checks, Git execution, diagnostics, tests, native help and site text. Ran the focused planner and worktree tests normally and with the race detector, and probed the effective CLI limit.\",\n  \"findings\": [\n    {\"id\":\"N61\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/pose/parallel_specs.go\",\"line\":332,\"summary\":\"R2/R4 fail when a declared in-project symlink alias and its target refer to the same artifact. Layout and case folding leave them distinct. Compare resolved repository footprints and fail conservatively when identity is uncertain.\"},\n    {\"id\":\"N62\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/pose/parallel_specs.go\",\"line\":347,\"summary\":\"R2/R4 and D1 fail when component api maps to services/api, or when component roots nest. The fallback compares literal tags. Use mapped roots and compare their ancestor relationships.\"},\n    {\"id\":\"N63\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/pose/parallel_specs.go\",\"line\":141,\"summary\":\"R2/R4 permit a mixed-version plan. If A and B initially claim x, reading A before both switch to y and B afterward yields x/y, although both the initial and final plans conflict. Verify actual declaration inputs and the policy in one audited operation.\"},\n    {\"id\":\"N64\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/cli/specs_parallel.go\",\"line\":109,\"summary\":\"R3/D3 still place worktrees beside separately located Git metadata, and strip .git from an ordinary checkout's name. Resolve the project checkout explicitly and surface an ambiguous family rather than falling back.\"},\n    {\"id\":\"N65\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/cli/specs_parallel.go\",\"line\":330,\"summary\":\"R3 rejects valid split specs and valid historical flat-to-folder moves. Look up the slug in the selected commit's catalogue with the live format rules.\"},\n    {\"id\":\"N66\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/cli/specs_parallel.go\",\"line\":261,\"summary\":\"R3/D3 check the named destination parent before Git starts but cannot guarantee Git uses the same directory. Bind the operation to a stable parent identity or use a creation protocol that detects and contains a concurrent replacement.\"},\n    {\"id\":\"N67\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/pose/parallel_specs.go\",\"line\":244,\"summary\":\"R2/D2 can ignore a prerequisite outside the chosen cycle. With A/B and C/D cyclic, A depending on C, and A ranked first, A can be placed before C. Break a cycle whose external prerequisites are already placed.\"},\n    {\"id\":\"N68\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/cli/specs_parallel.go\",\"line\":49,\"summary\":\"R2 caps batches at work.max_parallel_specs, but --max bypasses the setting. The read-only CLI probe returned 5 on a checkout configured for 4. Enforce the ceiling or amend R2 through the governing process.\"},\n    {\"id\":\"N69\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/cli/specs_parallel.go\",\"line\":355,\"summary\":\"R3 can accept a base in which the spec cannot be resolved. If an older base contains the current spec path and a second file claiming the same slug, preflight accepts the first matching blob, while GetSpec refuses that base's ambiguous identity. Resolve the base catalogue and require a unique match before creating the worktree.\"}\n  ],\n  \"criteria\": [\n    {\"id\":\"assumption-integrity\",\"disposition\":\"passed\",\"evidence\":\"structure:design-76f52a478e3c5227\",\"rationale\":\"Verified the batch-head subject paths, configured limit, ordinary worktree layout tests, and the folder-name correction. The alias, read consistency and separate-storage assumptions fail in the source cases cited in the findings. Hosted CI was not independently observed.\"},\n    {\"id\":\"backend-concurrency\",\"disposition\":\"finding\",\"evidence\":\"N63\",\"rationale\":\"Lifecycle-only checks do not establish a coherent plan across concurrent declaration edits. N66 records a separate destination race.\"},\n    {\"id\":\"backend-contracts\",\"disposition\":\"finding\",\"evidence\":\"N69\",\"rationale\":\"Historical base validation does not promise the same identity as the live catalogue.\"},\n    {\"id\":\"backend-input-errors\",\"disposition\":\"finding\",\"evidence\":\"N65\",\"rationale\":\"Valid base layouts are rejected by an incomplete path search.\"},\n    {\"id\":\"backend-integration-impact\",\"disposition\":\"finding\",\"evidence\":\"N62\",\"rationale\":\"The planner does not resolve the repo-map boundary for component fallback.\"},\n    {\"id\":\"backend-observability\",\"disposition\":\"finding\",\"evidence\":\"N64\",\"rationale\":\"A failed family lookup silently falls back and can hide the intended worktrees.\"},\n    {\"id\":\"compatibility\",\"disposition\":\"finding\",\"evidence\":\"N65\",\"rationale\":\"The worktree command does not support formats already supported by GetSpec.\"},\n    {\"id\":\"correctness\",\"disposition\":\"finding\",\"evidence\":\"N61\",\"rationale\":\"Artifact alias equality is insufficient to guarantee nonoverlapping batches.\"},\n    {\"id\":\"cross-component-integration\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/help-lists-every-command-integration\",\"rationale\":\"Confirmed that native help and the site advertise the routed commands. The docs-site matrix declares no producer. Runtime mismatches are recorded separately.\"},\n    {\"id\":\"design-causality\",\"disposition\":\"passed\",\"evidence\":\"structure:design-76f52a478e3c5227\",\"rationale\":\"R1 registers a positive-integer setting with default 1. D1 motivates conservative footprints, D2 an explicit singleton cycle break, and D3 sibling checkout placement. The findings identify where those designs fall short.\",\"mappings\":[{\"delta\":\"SD-50e38cc1\",\"basis\":\"R1\",\"disposition\":\"mapped\",\"rationale\":\"The scope's settings commit sets work.max_parallel_specs to 4 for this project. The registered default stays 1. The setting supplies the intended R2 ceiling.\"}]},\n    {\"id\":\"documentation\",\"disposition\":\"finding\",\"evidence\":\"N64\",\"rationale\":\"The site says worktrees go beside the main checkout. The separate-storage fixture expects placement beside metadata. Earlier documentation omissions are carried in prior_findings.\"},\n    {\"id\":\"operability\",\"disposition\":\"finding\",\"evidence\":\"N65\",\"rationale\":\"The base error instructs users to commit the spec even when it is already present in a recognised split or historical layout.\"},\n    {\"id\":\"requirements\",\"disposition\":\"finding\",\"evidence\":\"N68\",\"rationale\":\"R1 is implemented and tested. The ceiling and dependency/overlap findings leave R2/R4 incomplete, while base and family findings leave R3 incomplete.\"},\n    {\"id\":\"scope\",\"disposition\":\"passed\",\"evidence\":\"structure:design-76f52a478e3c5227\",\"rationale\":\"Reviewed the eleven sealed subject entries and relevant attributed commits. The unrelated machine.jobs and batch-ceiling values visible in the settings path came from other commits.\"},\n    {\"id\":\"security\",\"disposition\":\"finding\",\"evidence\":\"N66\",\"rationale\":\"The preflight checks do not enforce the intended destination identity during creation.\"},\n    {\"id\":\"solution-proportionality\",\"disposition\":\"passed\",\"evidence\":\"structure:design-76f52a478e3c5227\",\"rationale\":\"A deterministic greedy planner and native Git worktree command fit the advisory scope. Reusing catalogue and component resolution would be smaller than adding another scheduler or launcher. A changing catalogue or a checkout whose Git storage is separate invalidates the current shortcuts.\"}\n  ],\n  \"tools\": [\n    {\"id\":\"artifact-check\",\"disposition\":\"passed\",\"evidence\":\"command:\\\"$POSE_REVIEW_CLI\\\" artifact-check --spec pose-parallel-spec-execution --strict\",\"rationale\":\"Exited zero and identified cs-7028847eb719.\"},\n    {\"id\":\"assess-design\",\"disposition\":\"passed\",\"evidence\":\"structure:design-76f52a478e3c5227\",\"rationale\":\"Observed eleven subject entries and the settings governance change.\"},\n    {\"id\":\"assess-discover\",\"component\":\"docs-site\",\"disposition\":\"passed\",\"evidence\":\"command:\\\"$POSE_REVIEW_CLI\\\" assess discover --no-persist --component docs-site\",\"rationale\":\"Confirmed the documentation component.\"},\n    {\"id\":\"assess-discover\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"command:\\\"$POSE_REVIEW_CLI\\\" assess discover --no-persist --component pose-mcp\",\"rationale\":\"Confirmed the Go component.\"},\n    {\"id\":\"assess-integrate\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/cli-mcp-operation-results-integration\",\"rationale\":\"Ran the read-only assessment. Its three HTTP consumer observations are outside the subject.\"},\n    {\"id\":\"assess-tech-debt\",\"disposition\":\"passed\",\"evidence\":\"command:\\\"$POSE_REVIEW_CLI\\\" assess tech-debt --no-persist\",\"rationale\":\"Exited zero and reported two unreadable out-of-scope specs.\"},\n    {\"id\":\"closeout-check\",\"disposition\":\"deferred\",\"rationale\":\"Requires the recorded review.\"},\n    {\"id\":\"review-check\",\"disposition\":\"deferred\",\"rationale\":\"Requires the recorded review.\"},\n    {\"id\":\"suggest-review\",\"component\":\"docs-site\",\"disposition\":\"passed\",\"evidence\":\"command:\\\"$POSE_REVIEW_CLI\\\" suggest review --path docs-site\",\"rationale\":\"Identified the documentation and security rules.\"},\n    {\"id\":\"suggest-review\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"command:\\\"$POSE_REVIEW_CLI\\\" suggest review --path pose-mcp\",\"rationale\":\"Identified the Go, documentation and security rules.\"},\n    {\"id\":\"surface-check\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/help-lists-every-command-integration\",\"rationale\":\"Strict surface check exited zero with one target and zero findings.\"},\n    {\"id\":\"validate\",\"disposition\":\"passed\",\"evidence\":\"build:pose-mcp/go/build\",\"rationale\":\"Answered with the sealed batch validation.\"},\n    {\"id\":\"validate\",\"component\":\"docs-site\",\"disposition\":\"not-used\",\"rationale\":\"The validation matrix explicitly declares no check for docs-site.\"},\n    {\"id\":\"validate\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"unit:pose-mcp/go/test\",\"rationale\":\"Answered with the sealed module validation.\"}\n  ]\n}\n```",
+  "policy_digest": "sha256:dc250fcbb5987332583636d3f01b3a890a4141351590e3248f913739039eaf67",
+  "purpose": "review",
+  "env_removed": [
+    "CLAUDECODE",
+    "CLAUDE_CODE_BRIDGE_SESSION_ID",
+    "CLAUDE_CODE_CHILD_SESSION",
+    "CLAUDE_CODE_ENTRYPOINT",
+    "CLAUDE_CODE_EXECPATH",
+    "CLAUDE_CODE_MESSAGING_SOCKET",
+    "CLAUDE_CODE_MESSAGING_TOKEN",
+    "CLAUDE_CODE_SESSION_ATTENDED",
+    "CLAUDE_CODE_SESSION_ID",
+    "CLAUDE_EFFORT",
+    "CLAUDE_PID"
+  ],
+  "events": "codex-jsonl",
+  "events_digest": "sha256:b59220bb698f26fad4bf1486fcccb2310ff74431953ba0fc2d823dbc5c3c2fad",
+  "routing": {
+    "requested": "sol-medium",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5",
+      "execution_digest": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+      "source": "declared"
+    },
+    "implementation_from": "bundle",
+    "step": "explicit"
+  },
+  "independence_achieved": "different-vendor",
+  "round": 6,
+  "brief_round": {
+    "number": 6,
+    "prior_run_id": "rrn-fbed8cdb7934d2ae",
+    "prior_bundle_id": "rvb-db9fd622f7c611cd",
+    "prior_head": "dc2e6111a9ac1a4e548f50fd06536e2ed779af46",
+    "prior_draft_digest": "sha256:68fb0efeaf556807bdc8156b336e3f480051d5dd2e4cf03a63fbf833f62cd592",
+    "open": [
+      {
+        "id": "R1-F1",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/parallel_specs.go",
+        "line": 322,
+        "summary": "R2/R4: artifact overlap only compares lexical paths after layout normalization. An in-project symlink alias or case-only spelling on a case-insensitive filesystem can put two specs touching the same artifact in one batch.",
+        "carried": "partial",
+        "source": "rrn-3ba5a8739325446d",
+        "origin": "F1"
+      },
+      {
+        "id": "R1-F2",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/parallel_specs.go",
+        "line": 337,
+        "summary": "R2/R4 and D1: fallback treats component tags as literal paths and compares component pairs for exact equality. It misses known component IDs whose repo-map paths differ and nested component roots.",
+        "carried": "not-fixed",
+        "source": "rrn-3ba5a8739325446d",
+        "origin": "F2"
+      },
+      {
+        "id": "R1-F3",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/parallel_specs.go",
+        "line": 129,
+        "summary": "R2/R4: the before-and-after catalogue check compares only lifecycle status. Edits to dependencies, artifacts, component assignments or priority between selected reads can leave the status map unchanged and produce a mixed-version plan.",
+        "carried": "not-fixed",
+        "source": "rrn-3ba5a8739325446d",
+        "origin": "F3"
+      },
+      {
+        "id": "R1-F4",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/specs_parallel.go",
+        "line": 103,
+        "summary": "R3/D3: the sibling directory is derived from the current checkout top level. Running from a linked worktree derives a different worktree family and --list filters out the original project's siblings.",
+        "carried": "partial",
+        "source": "rrn-3ba5a8739325446d",
+        "origin": "F4"
+      },
+      {
+        "id": "R1-F5",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/specs_parallel.go",
+        "line": 262,
+        "summary": "R3: base validation checks only the current path and one layout spelling, and requires an explicit frontmatter slug. GetSpec also supports filename-derived identities, section-split specs, and other supported historical path forms. A commit containing one of those valid specs can be refused.",
+        "carried": "partial",
+        "source": "rrn-3ba5a8739325446d",
+        "origin": "F5"
+      },
+      {
+        "id": "R1-F7",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/specs_parallel.go",
+        "line": 215,
+        "summary": "R3/D3: the destination parent is checked before starting Git and can change before Git uses the pathname. Unclassified Lstat failures also fall through. The check does not ensure creation remains in the intended sibling directory.",
+        "carried": "partial",
+        "source": "rrn-3ba5a8739325446d",
+        "origin": "F7"
+      },
+      {
+        "id": "R1-F11",
+        "round": 1,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/parallel_specs.go",
+        "line": 54,
+        "summary": "Malformed prerequisite text is copied into the plan. The text limiter collapses whitespace but does not escape terminal control characters before the human renderer prints it verbatim.",
+        "carried": "partial",
+        "source": "rrn-3ba5a8739325446d",
+        "origin": "F11"
+      },
+      {
+        "id": "R1-F12",
+        "round": 1,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "docs-site/docs/cli.md",
+        "line": 33,
+        "summary": "The reference omits unresolved prerequisites and the dependency-cycle exception, and does not explain that worktree creation requires --apply after preview or that the base must already contain the spec.",
+        "carried": "partial",
+        "source": "rrn-3ba5a8739325446d",
+        "origin": "F12"
+      },
+      {
+        "id": "R2-N4",
+        "round": 2,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/specs_parallel.go",
+        "line": 251,
+        "summary": "The preview checks branch syntax but not whether the branch or a conflicting ref namespace already exists. Removing a worktree while retaining its branch makes preview succeed even though Git refuses the printed add -b operation.",
+        "carried": "partial",
+        "source": "rrn-ba904fc65120844f",
+        "origin": "N4"
+      },
+      {
+        "id": "R3-N40",
+        "round": 3,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/parallel_specs.go",
+        "line": 332,
+        "summary": "R2/R4 still permit two declared paths to share a batch when one reaches the other's artifact through a local symlink. Case folding and layout normalization leave local aliases unresolved.",
+        "carried": "not-fixed",
+        "source": "rrn-08eeedcb48ebb0d6",
+        "origin": "N40"
+      },
+      {
+        "id": "R3-N41",
+        "round": 3,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/parallel_specs.go",
+        "line": 349,
+        "summary": "R2/R4 and D1 require conservative component footprints. The component fallback compares tags as paths and component pairs by equality. A named component and an artifact under its mapped root, or two nested component roots, can be scheduled together.",
+        "carried": "not-fixed",
+        "source": "rrn-08eeedcb48ebb0d6",
+        "origin": "N41"
+      },
+      {
+        "id": "R3-N42",
+        "round": 3,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/parallel_specs.go",
+        "line": 141,
+        "summary": "R2/R4 can use a mixed-version plan. An edit that keeps status unchanged can change dependencies or artifact paths between individual reads and pass the final status comparison.",
+        "carried": "not-fixed",
+        "source": "rrn-08eeedcb48ebb0d6",
+        "origin": "N42"
+      },
+      {
+        "id": "R3-N43",
+        "round": 3,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/specs_parallel.go",
+        "line": 109,
+        "summary": "R3/D3 require one sibling worktree family. With Git metadata stored in a separately named common directory, linked checkouts derive their own family and can omit the main checkout's spec worktrees from --list.",
+        "carried": "partial",
+        "source": "rrn-08eeedcb48ebb0d6",
+        "origin": "N43"
+      },
+      {
+        "id": "R3-N44",
+        "round": 3,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/specs_parallel.go",
+        "line": 345,
+        "summary": "R3 refuses a valid base for a filename-derived or section-split spec. The historical lookup requires the explicit slug in one of its candidate Markdown files while the live lookup derives identity for both formats.",
+        "carried": "partial",
+        "source": "rrn-08eeedcb48ebb0d6",
+        "origin": "N44"
+      },
+      {
+        "id": "R3-N45",
+        "round": 3,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/specs_parallel.go",
+        "line": 293,
+        "summary": "R3/D3 require creation in the project's sibling directory. Preflight does not tie the checked parent identity to Git's eventual destination, so a concurrently replaced parent can redirect creation.",
+        "carried": "not-fixed",
+        "source": "rrn-08eeedcb48ebb0d6",
+        "origin": "N45"
+      },
+      {
+        "id": "R3-N46",
+        "round": 3,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/specs_parallel.go",
+        "line": 232,
+        "summary": "The invalid-base diagnostic and preview echo the base argument, and Git diagnostics preserve non-whitespace control characters. Quoting these displayed values is a small, safe extension of the listing fix.",
+        "carried": "not-fixed",
+        "source": "rrn-08eeedcb48ebb0d6",
+        "origin": "N46"
+      },
+      {
+        "id": "R3-N47",
+        "round": 3,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/specs_parallel.go",
+        "line": 163,
+        "summary": "Worktree listing still buffers stdout and stderr in full before parsing. The add path has a bound, but listing many worktrees or large prunable reasons has no corresponding limit.",
+        "carried": "not-fixed",
+        "source": "rrn-08eeedcb48ebb0d6",
+        "origin": "N47"
+      },
+      {
+        "id": "R4-N1",
+        "round": 4,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/parallel_specs.go",
+        "line": 332,
+        "summary": "R2/R4: Two specs can share a batch when their declared paths reach the same file through an in-project symlink. Layout normalization and case folding compare spellings only.",
+        "carried": "not-fixed",
+        "source": "rrn-c5cade354ecc6557",
+        "origin": "N1"
+      },
+      {
+        "id": "R4-N2",
+        "round": 4,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/parallel_specs.go",
+        "line": 347,
+        "summary": "R2/R4 and D1: A component ID is used as a literal path. A component mapped to services/api and an artifact under services/api can be batched together when the ID is api. Component-only specs for nested roots can also share a batch because the roots are compared for equality.",
+        "carried": "not-fixed",
+        "source": "rrn-c5cade354ecc6557",
+        "origin": "N2"
+      },
+      {
+        "id": "R4-N3",
+        "round": 4,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/parallel_specs.go",
+        "line": 141,
+        "summary": "R2/R4: A status-preserving edit can yield a plan that was never valid. If A initially claims x and B claims x, read A, change A to y, then change B to y and read B. The planner sees x/y while the final catalogue has y/y, and the status check accepts it.",
+        "carried": "not-fixed",
+        "source": "rrn-c5cade354ecc6557",
+        "origin": "N3"
+      },
+      {
+        "id": "R4-N4",
+        "round": 4,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/specs_parallel.go",
+        "line": 109,
+        "summary": "R3/D3: The new family lookup makes linked checkouts agree but places worktrees beside separate Git storage when Git reports that location as the main record. Git storage on another path or volume gives the wrong project sibling. The unconditional .git suffix trim also renames the family for an ordinary checkout whose directory name ends in .git. The new test at line 214 asserts the storage-based name.",
+        "carried": "not-fixed",
+        "source": "rrn-c5cade354ecc6557",
+        "origin": "N4"
+      },
+      {
+        "id": "R4-N5",
+        "round": 4,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/specs_parallel.go",
+        "line": 330,
+        "summary": "R3: Base lookup still rejects catalogued section-split specs, such as a committed directory containing intent.md and STATUS.md without spec.md. It also rejects valid historical bases where the same slug was stored at a different catalogue path, such as before a flat-to-folder migration. It tests only the current path, a second instance-layout spelling and spec.md beneath those paths.",
+        "carried": "not-fixed",
+        "source": "rrn-c5cade354ecc6557",
+        "origin": "N5"
+      },
+      {
+        "id": "R4-N6",
+        "round": 4,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/specs_parallel.go",
+        "line": 261,
+        "summary": "R3/D3: The Lstat checks reject an existing symlink and inspection errors, but Git later consumes the original pathname independently. A concurrent replacement of the checked parent can redirect creation outside the intended sibling directory.",
+        "carried": "not-fixed",
+        "source": "rrn-c5cade354ecc6557",
+        "origin": "N6"
+      },
+      {
+        "id": "R4-N7",
+        "round": 4,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/specs_parallel.go",
+        "line": 239,
+        "summary": "Invalid-base and preview output interpolate raw values, and gitDiagnostic at line 311 retains terminal controls. Listing and malformed prerequisite sanitizers cover ASCII controls only, leaving Unicode control characters unescaped. Apply consistent bounded display escaping to these output paths.",
+        "carried": "not-fixed",
+        "source": "rrn-c5cade354ecc6557",
+        "origin": "N7"
+      },
+      {
+        "id": "R4-N8",
+        "round": 4,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/specs_parallel.go",
+        "line": 167,
+        "summary": "Both listing paths capture full Git stdout, and the list command captures full stderr and runs the listing twice to determine the family. Large listings and prunable reasons are buffered before the output limit is applied.",
+        "carried": "not-fixed",
+        "source": "rrn-c5cade354ecc6557",
+        "origin": "N8"
+      },
+      {
+        "id": "R4-N9",
+        "round": 4,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "docs-site/docs/cli.md",
+        "line": 33,
+        "summary": "The planner reference omits unresolved prerequisites and D2's singleton cycle break. The worktree reference now explains preview and base requirements. Add the planner exceptions and describe the actual base and family behavior after the R3 defects are corrected.",
+        "carried": "not-fixed",
+        "source": "rrn-c5cade354ecc6557",
+        "origin": "N9"
+      },
+      {
+        "id": "R4-N10",
+        "round": 4,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/specs_parallel.go",
+        "line": 278,
+        "summary": "Preview now detects exact branch and ancestor namespace conflicts, but a descendant ref such as spec/sample/child still occupies the namespace for spec/sample. Preview succeeds and Git rejects the printed operation.",
+        "carried": "not-fixed",
+        "source": "rrn-c5cade354ecc6557",
+        "origin": "N10"
+      },
+      {
+        "id": "R4-N11",
+        "round": 4,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/parallel_specs.go",
+        "line": 244,
+        "summary": "R2/D2: The cycle fallback can skip a prerequisite outside the cycle it breaks. With A/B and C/D forming two cycles, A also depending on C, and A ranked first, A is placed before C. Break only a cycle whose external prerequisites are already placed.",
+        "carried": "not-fixed",
+        "source": "rrn-c5cade354ecc6557",
+        "origin": "N11"
+      },
+      {
+        "id": "R4-N12",
+        "round": 4,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/specs_parallel.go",
+        "line": 37,
+        "summary": "R2 states a work.max_parallel_specs ceiling. An explicit --max greater than the configured value bypasses the setting entirely at lines 49–59. Apply the documented spec ceiling or explicitly revise R2 to authorize replacing it.",
+        "carried": "not-fixed",
+        "source": "rrn-c5cade354ecc6557",
+        "origin": "N12"
+      },
+      {
+        "id": "R5-N1",
+        "round": 5,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/parallel_specs.go",
+        "line": 332,
+        "summary": "R2/R4: An in-project symlink and its target can put two specs touching the same artifact in one batch. The canonicalizer folds layout spelling and the comparator folds case, leaving physical aliases distinct.",
+        "source": "rrn-fbed8cdb7934d2ae",
+        "origin": "N1"
+      },
+      {
+        "id": "R5-N2",
+        "round": 5,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/parallel_specs.go",
+        "line": 347,
+        "summary": "R2/R4 and D1: A component ID mapped to services/api is treated as the literal path api, allowing a component-only spec to share a batch with a claim under services/api. Nested component footprints can also be treated as independent.",
+        "source": "rrn-fbed8cdb7934d2ae",
+        "origin": "N2"
+      },
+      {
+        "id": "R5-N3",
+        "round": 5,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/parallel_specs.go",
+        "line": 141,
+        "summary": "R2/R4: The before-and-after check sees only statuses. If A and B both claim x, reading A before A and then B switch to y and reading B afterward produces x/y although the final catalogue has y/y.",
+        "source": "rrn-fbed8cdb7934d2ae",
+        "origin": "N3"
+      },
+      {
+        "id": "R5-N4",
+        "round": 5,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/specs_parallel.go",
+        "line": 109,
+        "summary": "R3/D3: Separate Git storage can move the family beside metadata instead of the project. An ordinary checkout named project.git also incorrectly uses project-wt. A failed family lookup silently falls back to the current checkout.",
+        "source": "rrn-fbed8cdb7934d2ae",
+        "origin": "N4"
+      },
+      {
+        "id": "R5-N5",
+        "round": 5,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/specs_parallel.go",
+        "line": 330,
+        "summary": "R3: Base validation rejects a current section-split spec with intent.md and STATUS.md, and a valid historical spec at a different catalogue path after a flat-to-folder migration.",
+        "source": "rrn-fbed8cdb7934d2ae",
+        "origin": "N5"
+      },
+      {
+        "id": "R5-N6",
+        "round": 5,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/specs_parallel.go",
+        "line": 261,
+        "summary": "R3/D3: A replacement of the destination parent between Lstat and Git's use of the path can redirect creation outside the intended family.",
+        "source": "rrn-fbed8cdb7934d2ae",
+        "origin": "N6"
+      },
+      {
+        "id": "R5-N7",
+        "round": 5,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/specs_parallel.go",
+        "line": 239,
+        "summary": "The invalid-base error and preview render raw fields, Git diagnostics preserve non-whitespace controls, and the list and prerequisite renderers leave Unicode formatting controls. Apply bounded display escaping to all of these user-visible fields.",
+        "source": "rrn-fbed8cdb7934d2ae",
+        "origin": "N7"
+      },
+      {
+        "id": "R5-N8",
+        "round": 5,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/specs_parallel.go",
+        "line": 167,
+        "summary": "Worktree listing buffers unbounded stdout and stderr and repeats the listing for the family lookup. Derive the family and rows from a single bounded or streamed porcelain read.",
+        "source": "rrn-fbed8cdb7934d2ae",
+        "origin": "N8"
+      },
+      {
+        "id": "R5-N9",
+        "round": 5,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "docs-site/docs/cli.md",
+        "line": 33,
+        "summary": "The CLI reference omits unresolved prerequisites and D2's singleton cycle break. Its family description also misses separate Git storage behavior. Synchronize the reference with the corrected behavior.",
+        "source": "rrn-fbed8cdb7934d2ae",
+        "origin": "N9"
+      },
+      {
+        "id": "R5-N10",
+        "round": 5,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/specs_parallel.go",
+        "line": 278,
+        "summary": "A descendant ref such as refs/heads/spec/sample/child still lets preview claim that spec/sample can be created. Git rejects that namespace conflict on apply.",
+        "source": "rrn-fbed8cdb7934d2ae",
+        "origin": "N10"
+      },
+      {
+        "id": "R5-N11",
+        "round": 5,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/parallel_specs.go",
+        "line": 244,
+        "summary": "R2/D2: With A/B and C/D forming separate cycles and A also depending on C, prioritizing A can place A before C. Select a cycle whose external prerequisites are already placed.",
+        "source": "rrn-fbed8cdb7934d2ae",
+        "origin": "N11"
+      },
+      {
+        "id": "R5-N12",
+        "round": 5,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/specs_parallel.go",
+        "line": 49,
+        "summary": "R2: An explicit --max larger than work.max_parallel_specs bypasses the configured ceiling. The CLI test exercises only a smaller override.",
+        "source": "rrn-fbed8cdb7934d2ae",
+        "origin": "N12"
+      },
+      {
+        "id": "R5-N13",
+        "round": 5,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/specs_parallel.go",
+        "line": 355,
+        "summary": "R3: The base rejects a filename-derived folder spec named specs at .pose/specs/specs/spec.md. The live catalogue derives specs at spec.go:359–366, while SpecSlugForPath derives spec because it checks only the immediate parent's basename at spec.go:723–731.",
+        "source": "rrn-fbed8cdb7934d2ae",
+        "origin": "N13"
+      },
+      {
+        "id": "R5-N14",
+        "round": 5,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/parallel_specs.go",
+        "line": 121,
+        "summary": "The default planner calls GetSpec once per selected slug, and GetSpec rediscovers the catalogue on each uncached call at spec.go:165–194. Reuse the existing catalogue traversal so catalogue reads do not grow quadratically when most specs are open.",
+        "source": "rrn-fbed8cdb7934d2ae",
+        "origin": "N14"
+      }
+    ]
+  },
+  "thread": {
+    "round": 6,
+    "mode": "continued",
+    "from": "rrn-8c8b7563741be4d2",
+    "reason": "review group review-20261207-75d877ebb5a0d8e5"
+  },
+  "group": "review-20261207-75d877ebb5a0d8e5"
+}
