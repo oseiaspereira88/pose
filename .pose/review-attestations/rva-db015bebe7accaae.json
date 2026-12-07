@@ -1,0 +1,263 @@
+{
+  "run": {
+    "run_id": "rrn-5e1c9d8299d575b0",
+    "proof_id": "rrp-3813ad657c33c0e2784000a4b657f5331a351a0b74fd4bede4711dbf2f25d188"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-db015bebe7accaae",
+  "bundle_id": "rvb-dd0a4dd571e03b7d",
+  "bundle_digest": "sha256:dd0a4dd571e03b7d6eb47f60a804bd41ce1017d55563e29b4a4b88e3ae08bb48",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-8006ea7647e761c9",
+      "rationale": "Reviewed D1–D3, the full-index migration and fresh-read probes. Ordered commits and pinned arguments support reuse only when rendering inputs and object availability are established. Complete-clone blob availability remains a recorded residual. L1 is disputed at lookup overlap."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "overlap-limit-disputed"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "config-selector-mismatch"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "Checked malformed, foreign, oversized and special cache inputs and bounded Git failures. shallow-memo-mismatch and external-attribute-audit separately cover decisions that skip the fresh read."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "Traced check through the Git collector to change-set identity and delivery graph consumers. The integration assessment reported three unobserved HTTP consumers outside this diff."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "cache-failure-timings"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "system-attribute-boolean"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "shallow-memo-mismatch"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-8006ea7647e761c9",
+      "rationale": "The timing report and Git launch counter identify repeated patch reads as the cost. D1 reuses work by ordered commit list, with D2 and D3 limiting local cache use. Rendering qualification has concrete defects.",
+      "mappings": [
+        {
+          "delta": "SD-7d7dadfa",
+          "basis": "R1",
+          "disposition": "mapped",
+          "rationale": "The R1 cache-read measurement adds CLI tests and platform helpers. Validation matrix line 2597 adds internal/cli to the Windows vet build check to compile those tests."
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "overlap-limit-disputed"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "cache-failure-timings"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "system-attribute-boolean",
+      "rationale": "The Git launch test supports R1. The 2026-12-05 timing report records 12–13 s versus 83.5 s for combined reuse on commit 403eac4d, which supports R2 for that measured checkout. It does not isolate the local cache or demonstrate identical output in the failing cases."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-8006ea7647e761c9",
+      "rationale": "Reviewed the ten sealed subjects and the attributed commits. The scoped behavior and verification changes address patch-read cost and the guard required to preserve output."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "external-attribute-audit"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-8006ea7647e761c9",
+      "rationale": "Compared the local cache with keeping published-index reuse alone and always rereading. Published reuse cannot accelerate an unindexed native check. A bounded memo is sufficient only when equivalent fresh rendering and availability can be established. The guard should favor a fresh read when they cannot; a new store or service is unnecessary."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-delivery-contracts-wait-localized --strict"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-8006ea7647e761c9"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "The assessment completed and reported three unobserved HTTP consumers outside the scope."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "The scanner completed with an incomplete repository-wide scan and named two unreadable out-of-scope specs."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Completion precondition follows the verified review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Completion precondition follows the verified review."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/delivery-reachability",
+      "rationale": "Strict surface check completed with one target and zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed build evidence for the delivered component."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed build evidence for pose-mcp."
+    }
+  ],
+  "evidence_refs": [
+    "cache-failure-timings",
+    "config-selector-mismatch",
+    "delegated-run:rrn-5e1c9d8299d575b0",
+    "external-attribute-audit",
+    "integration:pose-mcp/go/delivery-integration",
+    "overlap-limit-disputed",
+    "shallow-memo-mismatch",
+    "structure:design-8006ea7647e761c9",
+    "system-attribute-boolean",
+    "unit:pose-mcp/go/test-cli-0"
+  ],
+  "findings": [
+    {
+      "id": "system-attribute-boolean",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:2035",
+      "action": "The system-attribute guard treats any nonempty GIT_ATTR_NOSYSTEM as true. Git 2.56 reports /etc/gitattributes with GIT_ATTR_NOSYSTEM=0, false, no or off, so both reuse paths can keep old patch bytes when effective system attributes change. The show/3 probe on 110321451 changed from 6f2262f515d1 to 14843b0deba1 with equivalent Go diff attributes. This breaks identical output and D1. Resolve the effective path under Git's boolean semantics and bypass reuse if the path cannot be established.",
+      "disposition": "open"
+    },
+    {
+      "id": "config-selector-mismatch",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:1995",
+      "action": "The guard invokes git config with inherited GIT_CONFIG, which selects a different file for that subcommand only. GIT_CONFIG=/dev/null hid even an explicit -c core.attributesFile in the config probe, while show/3 still used that attribute override and changed its digest. Both caches can therefore accept stale output. This breaks identical output and D1. Bind the guard to the same effective config as git show or bypass on ambiguity.",
+      "disposition": "open"
+    },
+    {
+      "id": "shallow-memo-mismatch",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:2063",
+      "action": "The new published guard obtains depth through a process memo keyed by root and the host .git/shallow marker at lines 1761–1791, while line 811 discards the direct depth result for digest reuse. The raw Git launcher preserves GIT_SHALLOW_FILE. With an alternate shallow file, the standard marker can stay unchanged after a full-history lookup while Git reports true and show/3 changes from 6f2262f515d1 to 1694a97ba5a7. The warm collector can retain a full-history digest. This breaks identical output and D1. Gate both reuse paths on the depth captured for the current operation.",
+      "disposition": "open"
+    },
+    {
+      "id": "external-attribute-audit",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:2045",
+      "action": "The in-project test for stat routing uses a lexical root comparison. In this sealed linked worktree, git rev-parse --show-toplevel --path-format=absolute --git-common-dir --git-path info/attributes confirmed that info/attributes is outside the worktree, so the new guard still uses unaudited os.Stat for that repository input. User and system attribute file state also goes unaudited when their paths are outside the root. A transition from absent to nonempty leaves the captured Git path and list outputs unchanged while altering fresh patch bytes. The published hit can therefore pass a governed read without accounting for changed rendering inputs. Bind and audit the effective sources or skip reuse where the operation cannot bind them.",
+      "disposition": "open"
+    },
+    {
+      "id": "guard-fixture-coverage",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/trailer_patch_digest_cache_test.go:210",
+      "action": "Add hermetic guard coverage for the effective Git state and the governed Files path.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The new guard test exercises ignored attributes but leaves system boolean handling, alternate shallow state and governed linked-worktree routing uncovered. The positive case also inherits the host's default attributes. Isolate the fixture environment and add independent cases for those guard branches.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "overlap-limit-disputed",
+      "severity": "low",
+      "evidence": "file:.pose/specs/2026-12-02-pose-delivery-contracts-wait-localized.md:65",
+      "action": "Describe lookup-time sampling in L1 and the collector comments, or enforce the broader guarantee.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "L1 is disputed as written. The counter is reference-counted, but the collector retains a hit selected before a bypass holder arrives, so an overlapping ordinary operation does not always reread the patches. The bypass holder still gets fresh reads.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "cache-failure-timings",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/trailer_patch_digest_cache.go:174",
+      "action": "Expose bounded failure-reason counters only under --timings.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Cache publication errors are discarded and bounded cache reads return an empty cache for several distinct reasons. Phase timings cannot explain repeated misses due to a publication failure. Default findings parity is preserved by rereading on misses.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:dd0a4dd571e03b7d6eb47f60a804bd41ce1017d55563e29b4a4b88e3ae08bb48",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-5e1c9d8299d575b0",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-07T04:30:13Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-dd0a4dd571e03b7d",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "jMWMQxh+xAYFWrjdOtQ9Jhqp7adqs6mEFWVvJ5axx6H8+V0W9Bzw9x07Fk0CT32MiWcA0z27c30rAon2VKp0Dw=="
+  },
+  "attested_at": "2026-12-07T04:30:13Z",
+  "path": ".pose/review-attestations/rva-db015bebe7accaae.json"
+}

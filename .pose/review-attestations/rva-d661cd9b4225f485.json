@@ -1,0 +1,287 @@
+{
+  "run": {
+    "run_id": "rrn-49db243d12182879",
+    "proof_id": "rrp-89ec22a364167757c1b726b61fd7f4dad9c516679240fedb3fa72fe99a773547"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-d661cd9b4225f485",
+  "bundle_id": "rvb-12879d0c275c5d4d",
+  "bundle_digest": "sha256:12879d0c275c5d4d99cbdcaced412b69b9ac1730dce5583f4ad6093c2a67cc51",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-5c1b277d4b460c97",
+      "rationale": "I distinguished the measured profile report from current source observations, confirmed the sealed versus batch check.go delta is unrelated to the cited paths, and did not infer an APFS run from the NFC unit test. Directory stability remains a prerequisite for staging by pathname."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "The command stops and joins the profiler before consuming the sink error, and sync.Once protects finalization. The command test confirms publication and cleanup without concurrent directory mutation. R1-F4 and R2-N4 carry the shared-directory cases."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "N52",
+      "rationale": "The requested JSON artifact can be absent even though the command and stdout verdict indicate success."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N52",
+      "rationale": "The parser admits two destinations that cannot coexist and the later output failure never sets a failing status."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/machine-channel-integration",
+      "rationale": "The renderer still produces a JSON document and directs timing hints to stderr. The no-persist integration assessment found only unrelated HTTP consumer gaps."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "The timing wrapper emits named durations and profile completion errors become findings before verdict rendering. The nested report error does print to stderr, with the inconsistent status tracked separately."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "N52",
+      "rationale": "Existing invocations can keep using the same flags and machine channel. The new combination can break the documented --json-out file contract."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N52",
+      "rationale": "The targeted Go tests passed, but the file/directory collision follows from the actual profile and JSON publication order."
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/help-lists-every-command-integration",
+      "rationale": "The docs-site is a reference consumer of the pose-mcp CLI, not a runtime dependency. I compared its command entry with parser and native help. The documentation omissions remain as follow-ups and the sealed CLI suite exercises the command inventory."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-5c1b277d4b460c97",
+      "rationale": "D1 explains using Hint for wall-clock diagnostics so stdout and JSON remain usable. R2 explains pprof output for profiling the expensive phases. The dependency change normalizes names to prevent loss of that profile, and it does not change the selected module version.",
+      "mappings": [
+        {
+          "delta": "SD-c0148acb",
+          "basis": "R2",
+          "disposition": "mapped",
+          "rationale": "check.go:1746 uses unicode/norm to keep canonically equivalent output names from replacing the requested CPU profile. go.mod:17 promotes the existing v0.42.0 requirement from indirect to direct."
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "N54",
+      "rationale": "I compared the report, site and help with the implementation. The risk statement contradicts actual writes and the listed follow-ups. R1-F6 and R3-N12 carry the reference omissions."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N52",
+      "rationale": "A JSON write diagnostic with a successful exit and stdout verdict gives automation conflicting outcomes."
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N51",
+      "rationale": "R1 is covered by the named timing wrapper and test. The profiling changes add no authorization cache. R2 leaves a measured repeated catalogue cost outside the spec's two deferral conditions."
+    },
+    {
+      "id": "scope",
+      "disposition": "finding",
+      "evidence": "N55",
+      "rationale": "The six sealed files are declared and the timing, profile and reference changes fit the scope. The tagged normalization commit also changes zero-scope closeout cache behavior."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/authority-project-integration",
+      "rationale": "The profile is staged with CreateTemp permissions, published with an exclusive link, and does not authorize anything. This patch adds no reusable authority record. The shared-directory staging and cleanup risks remain tracked in the prior findings."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-5c1b277d4b460c97",
+      "rationale": "I compared the single phase wrapper with adding probes at each call site. A wrapper and built-in pprof are sufficient for this measurement, without a tracing service or a storage change. NFC at the existing dependency version is a small guard for the cited alias, but a purely textual guard is insufficient when the filesystem equates other names or distinguishes the normalized spellings."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-check-strict-remaining-cost-measured --strict",
+      "rationale": "Exited zero for the attributed change set."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-5c1b277d4b460c97",
+      "rationale": "Observed all six sealed entries and the x/text dependency delta."
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component docs-site",
+      "rationale": "Discovered the documentation component."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Discovered the Go component."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "The command exited zero. Its three HTTP consumer gaps are outside this change. The sealed CLI and MCP results integration supports the active boundary."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Exited zero and disclosed two unrelated unreadable specs. Scoped changes were inspected directly."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires the completed review and recorded attestation."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires the completed review and recorded attestation."
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path docs-site",
+      "rationale": "Selected security and documentation rules."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected Go, security and documentation rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/check-workers-integration",
+      "rationale": "Strict surface check exited zero with one target and zero findings. Sealed worker integration exercises check."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Used the sealed component results, including integration, unit and end-to-end."
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "The plan declares no validation producer for docs-site."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "Used sealed module validation, including the passing CLI test shards."
+    }
+  ],
+  "evidence_refs": [
+    "N51",
+    "N52",
+    "N54",
+    "N55",
+    "delegated-run:rrn-49db243d12182879",
+    "integration:pose-mcp/go/authority-project-integration",
+    "integration:pose-mcp/go/help-lists-every-command-integration",
+    "integration:pose-mcp/go/machine-channel-integration",
+    "structure:design-5c1b277d4b460c97",
+    "unit:pose-mcp/go/test-cli-0"
+  ],
+  "findings": [
+    {
+      "id": "N51",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/check.go:414",
+      "action": "R2 remains incomplete. This consolidates R1-F2, R3-N11 and R4-N41. The measured delivery phase still opens a native store and calls GetSpec once per eligible spec. With two eligible specs and fixed workers=1, each call takes the separate ListSpecs/listSpecs path and walks the same catalogue. The existing audited operation view can share metadata within the same invocation while preserving live body reads and audit. The deferral cites a need for another measurement, but this work requires neither storage changes nor reuse across operations.",
+      "disposition": "open"
+    },
+    {
+      "id": "N52",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/check.go:337",
+      "action": "The new profile option can prevent the promised --json-out artifact while the CLI exits successfully. On an otherwise passing run, choose an absent profile filename that is also the parent directory of the requested JSON report. The profile links first at line 236. JSON publication then cannot create that directory (output.go:154), and the deferred error only prints to stderr without changing the exit status or verdict.",
+      "disposition": "open"
+    },
+    {
+      "id": "N53",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/check.go:1746",
+      "action": "Test both normalization-sensitive and normalization-insensitive volumes and distinguish true aliases at publication.",
+      "disposition": "accepted-risk",
+      "owner": "POSE maintainers",
+      "rationale": "Commit 936152f014935 adds unconditional NFC folding. It now rejects two absent canonically equivalent names even on volumes that distinguish them, an additional false refusal alongside the existing case-fold limitation. The dispatch CLI rejected the composed/decomposed pair before any write on the ext filesystem with directory casefold off.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N54",
+      "severity": "low",
+      "evidence": "file:.pose/specs/2026-12-02-pose-check-strict-remaining-cost-measured.md:100",
+      "action": "Describe the profile publication and cleanup limits in the residual-risk paragraph.",
+      "disposition": "accepted-risk",
+      "owner": "POSE maintainers",
+      "rationale": "The final report says there are no residual risks because the flag only prints. The delivered profile option creates files and this same report lists outstanding publication and cleanup risks. Updating the residual-risk paragraph is small and safe.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N55",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/check.go:553",
+      "action": "Attribute the zero-scope cache change to its owning spec.",
+      "disposition": "accepted-risk",
+      "owner": "POSE maintainers",
+      "rationale": "The scope-tagged normalization commit 936152f014935 also changes when the closeout cache is prepared in a run with zero eligible scopes. That change belongs to the separate closeout cache behavior and the spec gives no decision connecting it to this profiling fix.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:12879d0c275c5d4d99cbdcaced412b69b9ac1730dce5583f4ad6093c2a67cc51",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-49db243d12182879",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-07T04:32:02Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-12879d0c275c5d4d",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "DNjXOsI9AACBdzNbbwAGe9DJHkN47PQOtpiSArAsjieq4cvcmxTIXe3fBC2O2jf3mChQJ90VVYnX6IvfkuEcBg=="
+  },
+  "attested_at": "2026-12-07T04:32:02Z",
+  "path": ".pose/review-attestations/rva-d661cd9b4225f485.json"
+}

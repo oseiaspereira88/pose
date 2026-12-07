@@ -1,0 +1,263 @@
+{
+  "run": {
+    "run_id": "rrn-594584d35e5b84b1",
+    "proof_id": "rrp-da7ca1700cf97b1373ee39b98558e267608cf1fe80452f59f2d4aa3b9063b678"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-7c4514889833f17c",
+  "bundle_id": "rvb-634c63c9b7945ae5",
+  "bundle_digest": "sha256:634c63c9b7945ae59a4db6bc4a5db68d157981f6f3332653c535fdeda3b3c695",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "N6",
+      "rationale": "Nominal fixtures pass. Direct Git hashing varied with both personal configuration and ambient attributes. The spec declares no accepted limits."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "N13",
+      "rationale": "The added fallback runs without a subprocess deadline."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "N6",
+      "rationale": "The public sealed-worktree cleanliness verdict varies with the same bytes and commit."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N8",
+      "rationale": "A failed hash can be reported as a material edit."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "N11",
+      "rationale": "The materialized byte comparison and Git status are composed under different policies."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "N8",
+      "rationale": "The fallback loses the typed path-and-cause diagnostic."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "N6",
+      "rationale": "The checkout can change its cleanliness verdict when personal config changes after materialization."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N7",
+      "rationale": "A personal text attribute can invalidate a clean project checkout of a CRLF blob."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "finding",
+      "evidence": "N6",
+      "rationale": "D1 correctly targets the original CRLF-to-LF clean-filter conversion with explicit command flags. The second hash and status union reintroduce the ambient configuration dependence that this decision removes in the first comparison."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "N9",
+      "rationale": "The spec decision and final report disagree with runtime behavior."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N8",
+      "rationale": "A user cannot distinguish a failed verification command from an edit using the resulting diagnostic."
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N7",
+      "rationale": "The focused R1 test proves the nominal case. Ambient attributes still defeat R1 when the project leaves a CRLF-committed file alone."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-5498bf3ebf277497",
+      "rationale": "I checked the two sealed subject entries and their attribution. The changes are confined to checkout hashing and its regression tests. The design assessment reports no structural delta."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "N6",
+      "rationale": "An ambient conversion can accept a content delta that neither the project checkout policy nor the pinned comparison authorizes."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "finding",
+      "evidence": "N6",
+      "rationale": "A single comparison using the same deterministic checkout conversion and project attributes is sufficient for sealed checkout verification. Supporting arbitrary developer worktrees would require an authoritative record of their materialization settings. The ambient retry adds a process and still cannot reconstruct those settings."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" artifact-check --spec pose-worktree-check-ignores-personal-autocrlf --strict",
+      "rationale": "Exited zero with repository-wide provenance warnings."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-5498bf3ebf277497",
+      "rationale": "Observed both sealed subject entries and no structural deltas."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess discover --no-persist --component pose-mcp",
+      "rationale": "Discovered pose-mcp without persisting results."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/git-dispatch-snapshot-integrity-integration",
+      "rationale": "Assessment completed. Its three unobserved HTTP consumers are outside scope."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess tech-debt --no-persist",
+      "rationale": "Completed and reported two unreadable specs outside the subject."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Completion requires the recorded review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Completion requires the recorded review."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" suggest review --path pose-mcp",
+      "rationale": "Selected the review workflow and Go, security and documentation rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/git-and-dispatch-snapshot-integrity-integration",
+      "rationale": "Strict check reported one target and zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed build result for the delivery component."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Sealed Go suite for the delivery component."
+    }
+  ],
+  "evidence_refs": [
+    "N11",
+    "N13",
+    "N6",
+    "N7",
+    "N8",
+    "N9",
+    "delegated-run:rrn-594584d35e5b84b1",
+    "structure:design-5498bf3ebf277497"
+  ],
+  "findings": [
+    {
+      "id": "N6",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/git_snapshot_integrity.go:437",
+      "action": "D1 and the sealed-checkout contract: the fallback makes the verdict depend on the verification-time core.autocrlf setting. Identical CRLF bytes for an LF blob match under true or input and fail under false. The same fallback can accept an LF-to-CRLF edit under input when index flags hide it from status, even though input did not produce those checkout bytes.",
+      "disposition": "open"
+    },
+    {
+      "id": "N7",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/git_snapshot_integrity.go:422",
+      "action": "R1 and the project-attributes constraint: the pinned hash still consults ambient attributes. With no project rule for a CRLF-committed file, a personal text rule makes the computed hash match LF bytes instead of the committed CRLF bytes. A read-only hash-object probe using core.attributesFile confirmed the conversion.",
+      "disposition": "open"
+    },
+    {
+      "id": "N8",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/git_snapshot_integrity.go:439",
+      "action": "A failed second hash falls through to ordinary divergence. Returning the existing typed GitSnapshotError with the path and cause is a small change that would distinguish inability to verify from a proven edit.",
+      "disposition": "open"
+    },
+    {
+      "id": "N9",
+      "severity": "low",
+      "evidence": "file:.pose/specs/2026-12-03-pose-worktree-check-ignores-personal-autocrlf.md:51",
+      "action": "D1 and the final report describe a verifier independent of personal settings, while the fallback uses them. Align the decision and report with the fixed conversion policy.",
+      "disposition": "open"
+    },
+    {
+      "id": "N10",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/worktree_autocrlf_test.go:85",
+      "action": "The autocrlf=true fixture ignores the checkout-file read error and skips when CRLF is absent. Checking the error and asserting the expected checkout bytes would make the fixture fail when it loses coverage.",
+      "disposition": "open"
+    },
+    {
+      "id": "N11",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/git_snapshot_integrity.go:621",
+      "action": "R1 and the project-attributes constraint also apply to the status path. The verifier appends every status path, including worktree-only changes, from a second Git reader with ambient settings at lines 541–552. When Git rechecks cached file metadata and normalizes the bytes under ambient attributes, this can override a correct materialized comparison. Keep staged and untracked changes visible while making tracked worktree comparison use the same conversion policy.",
+      "disposition": "open"
+    },
+    {
+      "id": "N12",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/worktree_autocrlf_test.go:45",
+      "action": "The R1 edit assertion checks the combined status-and-materialization result with ordinary index flags. Git status alone can satisfy it. Mark the fixture path assume-unchanged or test the materialized comparison separately to exercise real-edit detection in the changed branch.",
+      "disposition": "open"
+    },
+    {
+      "id": "N13",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/git_snapshot_integrity.go:437",
+      "action": "The fallback adds a second Git process for every mismatching regular file. It inherits the background context at line 662 and has no subprocess deadline. If a second comparison is retained, bound it under the verification context.",
+      "disposition": "open"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:634c63c9b7945ae59a4db6bc4a5db68d157981f6f3332653c535fdeda3b3c695",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-594584d35e5b84b1",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-07T04:32:18Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-634c63c9b7945ae5",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "wqhiE3x11EPTf3gROCAcKWBeU6MXAvci68uFbzlCdkN2Yc6sHAXCihw2tdtmtW89Q2nFkCSUFD68/Sumv5SgBA=="
+  },
+  "attested_at": "2026-12-07T04:32:18Z",
+  "path": ".pose/review-attestations/rva-7c4514889833f17c.json"
+}
