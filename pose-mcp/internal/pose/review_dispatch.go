@@ -702,6 +702,28 @@ func (s Store) planReviewDispatch(target, kind, notes, adapter string, member *R
 	if err != nil {
 		return DispatchPlan{}, err
 	}
+	// The policy's convergence rule goes before the implementer's notes, for
+	// the round this brief is (spec pose-review-convergence-is-policy R2).
+	if policy, perr := s.GetReviewPolicy(); perr == nil && policy.Convergence != nil {
+		round := 1
+		if brief.round != nil {
+			round = brief.round.Number
+		}
+		rule, err := ReviewConvergenceNote(policy.Convergence, round)
+		if err != nil {
+			return DispatchPlan{}, err
+		}
+		if strings.TrimSpace(notes) != "" {
+			rule += "\n" + notes
+		}
+		if err := validateReviewNotes(rule); err != nil {
+			return DispatchPlan{}, fmt.Errorf("pose: the convergence rule and the notes together are too long: %w", err)
+		}
+		notes = rule
+		if brief, err = s.RenderReviewBrief(target, kind, notes); err != nil {
+			return DispatchPlan{}, err
+		}
+	}
 	bundle, err := s.LoadReviewBundle(brief.BundleID)
 	if err != nil {
 		return DispatchPlan{}, err

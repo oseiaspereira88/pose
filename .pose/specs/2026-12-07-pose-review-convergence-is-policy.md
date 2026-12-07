@@ -1,6 +1,6 @@
 ---
 slug: pose-review-convergence-is-policy
-status: draft
+status: in-progress
 created_at: 2026-12-07
 completed_at:
 supersedes:
@@ -35,32 +35,55 @@ Reclassificar achados no lugar do revisor.
 
 ## 2. Requirements
 
-- R1: A política de revisão aceita `convergence.blocks` (padrão: alto, ou médio que quebra um requisito declarado ou um contrato público) e `convergence.confirmation_after_round` (a partir de qual rodada só bloqueia alto ou regressão das correções mais recentes).
-- R2: O brief de cada run nomeia a regra em vigor e, numa rodada de confirmação, pede o estado de cada bloqueio da rodada anterior.
-- R3: `pose review draft-check` aponta um achado baixo disposto como bloqueio e, numa rodada de confirmação, um bloqueio médio que não se declara regressão nem cita um requisito.
+- R1: A política de revisão aceita `convergence.blocks` (`high`, `high-or-contract` — o padrão: alto, ou médio que quebra um requisito declarado ou um contrato público — ou `any`) e `convergence.confirmation_after_round` (a partir de qual rodada só bloqueia alto ou regressão das correções mais recentes); um valor desconhecido recusa o despacho.
+- R2: Com a regra na política, o brief de cada run a leva nas notas gravadas no run, antes das notas do implementador e identificada como da política; numa rodada de confirmação pede o estado de cada bloqueio da rodada anterior.
+- R3: `pose review draft-check` aconselha, sem recusar, sobre um achado baixo disposto como bloqueio, um médio que não cita requisito nem contrato e, numa rodada de confirmação, um médio que não se declara regressão.
+- R4: A skill `pose-delegate` aponta a regra na política e o comando de lote.
 
 ## 3. Technical Plan
 
 ### Artifacts
 - created: .pose/specs/2026-12-07-pose-review-convergence-is-policy.md
+- created: pose-mcp/internal/pose/review_convergence.go
+- created: pose-mcp/internal/pose/review_convergence_test.go
+- created: pose-mcp/internal/cli/review_convergence_test.go
+- modified: pose-mcp/internal/pose/review_closeout.go
+- modified: pose-mcp/internal/pose/review_dispatch.go
+- modified: pose-mcp/internal/cli/review_draft_check.go
+- modified: .agents/skills/pose-delegate/SKILL.md
+- modified: locales/pt-BR/.agents/skills/pose-delegate/SKILL.md
+- modified: pose-mcp/internal/scaffold/dist/.agents/skills/pose-delegate/SKILL.md
+- modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/.agents/skills/pose-delegate/SKILL.md
 
 ### Delivery targets
-- capability:review-convergence-policy module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/pose/review_brief.go
+- capability:review-convergence-policy module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/pose/review_dispatch.go
 
 ## 4. Tasks
 
-- [ ] Política (R1)
-- [ ] Brief (R2)
-- [ ] Draft-check (R3)
+- [x] Política (R1)
+- [x] Brief (R2)
+- [x] Draft-check (R3)
+- [x] Skill (R4)
 
 ## 5. Decisions
-- D1: A versão do brief muda; os registros antigos continuam verificados pela versão que gravaram (memória do projeto sobre conteúdo assinado re-renderizado).
+- D1: A regra vai nas notas do brief, gravadas no run: o brief de um run é verificado como foi dado, sem versão nova do renderizador, e uma política mudada depois não muda o que um run recebeu.
+- D2: O `draft-check` aconselha e não recusa: severidade e disposição continuam do revisor; o líder reclassifica quando o revisor não segue a regra.
 
 ## 6. Validation
 
-Estratégia, a ser completada com o rastreio dos requisitos no start: Brief renderizado com e sem a política; draft-check com um baixo bloqueando e com um médio sem requisito numa rodada de confirmação.
+### Strategy
+Unidade: o texto da regra por rodada e os conselhos por achado. Integração: um lote com a regra na política grava-a nas notas do run, e o `draft-check` aconselha sobre um bloqueio baixo.
+
+### Requirement trace
+- R1 [satisfied] test:TestTheConvergenceRuleIsBriefedAndAdvised
+- R2 [satisfied] test:TestTheConvergenceRuleIsBriefedAndAdvised test:TestTheConvergenceRuleReachesTheReviewer
+- R3 [satisfied] test:TestTheConvergenceRuleIsBriefedAndAdvised test:TestTheConvergenceRuleReachesTheReviewer
+- R4 [satisfied] test:TestLocaleCoverage
 
 ## 7. Final Report
 
 ### Delivered scope
-Rascunho: nada entregue ainda.
+A regra de convergência na política, no brief e no `draft-check`.
+
+### Execution log
+- 2026-12-07: implementado; substitui a nota escrita à mão que o líder passava com `--note-file`.

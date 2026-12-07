@@ -43,10 +43,14 @@ policy, contenção e configuração de assinaturas.
    com follow-ups não os encerra: julgue cada um pelo mérito e corrija agora os
    que claramente valem a pena, seja qual for a severidade; a conclusão os
    lista em `follow_ups`.
-   Num lote, feche cada escopo aprovado (`pose close spec:<slug> --apply`)
-   logo depois da conclusão dele, no mesmo HEAD e antes de qualquer validação
-   nova: evidência nova derruba uma aprovação que não foi fechada. Um grupo de
-   revisão para no limite de uso do agente; retome o run interrompido na
+   Revise specs em andamento em lote com `pose review batch prepare`, `run`,
+   `status` e `finish`: ele valida e sela uma vez no HEAD do lote, revisa um
+   grupo por vez, registra cada conclusão e fecha cada aprovação na hora
+   (evidência nova derruba uma aprovação que não foi fechada), num worktree
+   cujos commits chegam ao branch sem reescrita. A regra do que bloqueia, e de
+   a partir de qual rodada a revisão só confirma, é a `convergence` da
+   política de revisão (`blocks`, `confirmation_after_round`): o motor a leva
+   ao revisor no brief. Um grupo de revisão para no limite de uso do agente; retome o run interrompido na
    própria sessão antes de abrir uma rodada nova, para o trabalho dele não se
    perder: `pose delegate resume <attempt>` já, quando o agente voltou a estar
    disponível (outra conta, limite renovado; o reset gravado era da conta

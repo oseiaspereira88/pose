@@ -43,10 +43,14 @@ policy, containment and signing configuration.
    An approval with follow-ups does not settle them: judge each on its merit
    and fix now those clearly worth it, whatever their severity; the
    conclusion lists them as `follow_ups`.
-   In a batch, close each approved scope (`pose close spec:<slug> --apply`)
-   right after its conclusion, at the same head and before any new
-   validation: new evidence supersedes an approval that has not been closed.
-   A review group stops at the agent's usage limit; resume the interrupted
+   Review in-progress specs as a batch with `pose review batch prepare`,
+   `run`, `status` and `finish`: it validates and seals once at the batch
+   head, reviews one group at a time, records each conclusion and closes each
+   approval at once (new evidence supersedes an approval that has not been
+   closed), in a worktree whose commits reach the branch unrewritten. The
+   rule on what blocks, and from which round a review only confirms, is the
+   review policy's `convergence` (`blocks`, `confirmation_after_round`): the
+   engine briefs it to the reviewer. A review group stops at the agent's usage limit; resume the interrupted
    run in its own session before starting a new round, so its work is not
    thrown away: `pose delegate resume <attempt>` now when the agent is
    available again (another account, a renewed limit; the recorded reset was

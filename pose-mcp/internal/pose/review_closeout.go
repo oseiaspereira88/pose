@@ -190,25 +190,28 @@ type ReviewPolicy struct {
 	// OverlayAdoptedAt dates an overlay adopted after work was under way: a
 	// dated overlay selects only scopes with a spec created on or after its
 	// date. An overlay without a date applies to every scope, as before.
-	OverlayAdoptedAt                 map[string]string `json:"overlay_adopted_at,omitempty"`
-	SchemaVersion                    int               `json:"schema_version"`
-	Enabled                          bool              `json:"enabled"`
-	AdoptedAt                        string            `json:"adopted_at,omitempty"`
-	Profiles                         map[string]string `json:"profiles"`
-	AllowApprovedWithReservations    bool              `json:"allow_approved_with_reservations,omitempty"`
-	AcceptedRiskSeverities           []string          `json:"accepted_risk_severities,omitempty"`
-	ReviewerIndependence             map[string]string `json:"reviewer_independence,omitempty"`
-	ContinuousCloseout               bool              `json:"continuous_closeout,omitempty"`
-	AllowInScopeRemediationSpec      bool              `json:"allow_in_scope_remediation_spec,omitempty"`
-	RequireReviewForLegacyDoneScopes bool              `json:"require_review_for_legacy_done_scopes,omitempty"`
-	ComponentAware                   bool              `json:"component_aware,omitempty"`
-	ComponentAwareAdoptedAt          string            `json:"component_aware_adopted_at,omitempty"`
-	EvidenceVocabularyReconciledAt   string            `json:"evidence_vocabulary_reconciled_at,omitempty"`
-	ContractAdoptions                map[string]string `json:"contract_adoptions,omitempty"`
-	UnmappedComponentBehavior        string            `json:"unmapped_component_behavior,omitempty"`
-	OverlayProfiles                  []string          `json:"overlay_profiles,omitempty"`
-	ReviewBundles                    bool              `json:"review_bundles,omitempty"`
-	ReviewBundlesAdoptedAt           string            `json:"review_bundles_adopted_at,omitempty"`
+	OverlayAdoptedAt              map[string]string `json:"overlay_adopted_at,omitempty"`
+	SchemaVersion                 int               `json:"schema_version"`
+	Enabled                       bool              `json:"enabled"`
+	AdoptedAt                     string            `json:"adopted_at,omitempty"`
+	Profiles                      map[string]string `json:"profiles"`
+	AllowApprovedWithReservations bool              `json:"allow_approved_with_reservations,omitempty"`
+	AcceptedRiskSeverities        []string          `json:"accepted_risk_severities,omitempty"`
+	ReviewerIndependence          map[string]string `json:"reviewer_independence,omitempty"`
+	// Convergence is the rule a reviewer is briefed with (spec
+	// pose-review-convergence-is-policy); absent, briefs say nothing of it.
+	Convergence                      *ReviewConvergence `json:"convergence,omitempty"`
+	ContinuousCloseout               bool               `json:"continuous_closeout,omitempty"`
+	AllowInScopeRemediationSpec      bool               `json:"allow_in_scope_remediation_spec,omitempty"`
+	RequireReviewForLegacyDoneScopes bool               `json:"require_review_for_legacy_done_scopes,omitempty"`
+	ComponentAware                   bool               `json:"component_aware,omitempty"`
+	ComponentAwareAdoptedAt          string             `json:"component_aware_adopted_at,omitempty"`
+	EvidenceVocabularyReconciledAt   string             `json:"evidence_vocabulary_reconciled_at,omitempty"`
+	ContractAdoptions                map[string]string  `json:"contract_adoptions,omitempty"`
+	UnmappedComponentBehavior        string             `json:"unmapped_component_behavior,omitempty"`
+	OverlayProfiles                  []string           `json:"overlay_profiles,omitempty"`
+	ReviewBundles                    bool               `json:"review_bundles,omitempty"`
+	ReviewBundlesAdoptedAt           string             `json:"review_bundles_adopted_at,omitempty"`
 	// ExplicitJudgmentAdoptedAt and StructuralCausalityAdoptedAt are the legacy
 	// keys the registry names for the two 6.0.0 contracts. They were declared
 	// in policies and named by the registry long before the typed policy read

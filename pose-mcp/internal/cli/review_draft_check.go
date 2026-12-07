@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"encoding/json"
 	"fmt"
 	"io"
 	"os"
@@ -72,8 +73,13 @@ func cmdReviewDraftCheck(root string, args []string, stdout, stderr io.Writer) i
 			return 1
 		}
 	}
+	advice := convergenceAdvice(store, ctx, string(raw))
 	if jsonOut {
-		writeJSON(stdout, map[string]any{"ok": len(reasons) == 0, "reasons": nonNilStrings(reasons)})
+		doc := map[string]any{"ok": len(reasons) == 0, "reasons": nonNilStrings(reasons)}
+		if len(advice) > 0 {
+			doc["convergence"] = advice
+		}
+		writeJSON(stdout, doc)
 	} else if len(reasons) == 0 {
 		render(stdout, stderr).ContractLine("Draft check: the conclusion step would accept this draft.")
 	} else {
@@ -83,10 +89,41 @@ func cmdReviewDraftCheck(root string, args []string, stdout, stderr io.Writer) i
 			out.ContractLine("  - " + r)
 		}
 	}
+	if !jsonOut && len(advice) > 0 {
+		out := render(stdout, stderr)
+		out.ContractLine("Convergence rule (advisory; the conclusion step does not refuse on it):")
+		for _, a := range advice {
+			out.ContractLine("  - " + a)
+		}
+	}
 	if len(reasons) > 0 {
 		return 1
 	}
 	return 0
+}
+
+// convergenceAdvice applies the policy's convergence rule to the draft, at
+// the round of the run's context (spec pose-review-convergence-is-policy R3).
+func convergenceAdvice(store posemodel.Store, ctx *posemodel.ReviewDraftContext, raw string) []string {
+	policy, err := store.GetReviewPolicy()
+	if err != nil || policy.Convergence == nil {
+		return nil
+	}
+	// The draft is read as the conclusion reads it: the fenced block of an
+	// agent's output, or the bare document.
+	draft, err := posemodel.ParseReviewDraft(raw)
+	if err != nil || draft == nil {
+		var bare posemodel.ReviewDraft
+		if json.Unmarshal([]byte(strings.TrimSpace(raw)), &bare) != nil {
+			return nil
+		}
+		draft = &bare
+	}
+	round := 1
+	if ctx != nil {
+		round = ctx.Round
+	}
+	return posemodel.ReviewConvergenceAdvisories(policy.Convergence, round, draft)
 }
 
 func nonNilStrings(v []string) []string {
