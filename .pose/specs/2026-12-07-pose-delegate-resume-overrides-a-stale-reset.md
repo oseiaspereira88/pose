@@ -1,6 +1,6 @@
 ---
 slug: pose-delegate-resume-overrides-a-stale-reset
-status: draft
+status: in-progress
 created_at: 2026-12-07
 completed_at:
 supersedes:
@@ -13,13 +13,13 @@ surface: minimal
 delivers: capability:resume-stale-reset
 ---
 
-# Spec: Uma retomada pode ignorar uma liberação gravada que deixou de valer
+# Spec: Uma retomada pode vir antes de uma liberação gravada que deixou de valer
 
 ## 1. Intent
 
 ### Goal
 
-Quando o agente volta a estar disponível antes da liberação gravada — outra conta, limite renovado —, a pessoa pode retomar já, e o motor diz quando uma liberação gravada pode estar velha.
+Quando o agente volta a estar disponível antes da liberação gravada — outra conta, limite renovado —, retomar já continua oferecido, e o motor diz que a liberação gravada pode estar velha.
 
 ### Business value
 
@@ -27,7 +27,7 @@ Em 2026-12-07 um lote ficou horas esperando a liberação gravada pela conta ant
 
 ### Constraints
 
-Sem pedido explícito, a liberação gravada continua respeitada.
+`--wait-until-reset` continua esperando a liberação gravada.
 
 ### Non-goals
 
@@ -35,32 +35,49 @@ Descobrir sozinho a conta em uso pelo agente.
 
 ## 2. Requirements
 
-- R1: `pose delegate resume <run> --now` retoma antes da liberação gravada, e o registro do run diz que ela foi ignorada a pedido.
-- R2: `pose delegate ls` e `next_actions` oferecem `--now` ao lado de esperar, quando a liberação está no futuro.
-- R3: `pose review batch run --now` aplica o mesmo a todos os runs interrompidos do lote.
+- R1: `pose delegate resume <run>` sem `--wait-until-reset` retoma antes da liberação gravada, e diz que retomou antes dela (se o agente continua limitado, o run para de novo).
+- R2: `next_actions` oferece a retomada como disponível ao lado de esperar, quando a liberação gravada está no futuro, com a nota de que ela era da conta limitada.
+- R3: A skill `pose-delegate` diz quando retomar já e quando esperar.
 
 ## 3. Technical Plan
 
 ### Artifacts
 - created: .pose/specs/2026-12-07-pose-delegate-resume-overrides-a-stale-reset.md
+- created: pose-mcp/internal/cli/delegate_stale_reset_test.go
+- modified: pose-mcp/internal/cli/delegate.go
+- modified: pose-mcp/internal/cli/delegate_handoff.go
+- modified: pose-mcp/internal/cli/delegate_task.go
+- modified: .agents/skills/pose-delegate/SKILL.md
+- modified: locales/pt-BR/.agents/skills/pose-delegate/SKILL.md
+- modified: pose-mcp/internal/scaffold/dist/.agents/skills/pose-delegate/SKILL.md
+- modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/.agents/skills/pose-delegate/SKILL.md
 
 ### Delivery targets
 - capability:resume-stale-reset module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/delegate.go
 
 ## 4. Tasks
 
-- [ ] `--now` (R1)
-- [ ] Oferta em ls e next_actions (R2)
-- [ ] No run do lote (R3)
+- [x] Aviso na retomada antecipada (R1)
+- [x] Oferta em next_actions (R2)
+- [x] Skill (R3)
 
 ## 5. Decisions
 - D1: Segue a ADR `engine-runs-the-review-batch`.
 
 ## 6. Validation
 
-Estratégia, a ser completada com o rastreio dos requisitos no start: Run interrompido com liberação no futuro: sem `--now` a retomada respeita a espera; com `--now` retoma e grava que a liberação foi ignorada.
+### Strategy
+Agente que atinge o limite com uma liberação dois dias à frente: `pose delegate ls --json` oferece esperar e retomar, a retomada disponível com a nota; a retomada sem espera avisa que rodou antes da liberação. O run do lote aplica o mesmo (spec `pose-review-batch-runs-and-closes` R6).
+
+### Requirement trace
+- R1 [satisfied] test:TestAResumeBeforeTheRecordedResetStaysAvailable
+- R2 [satisfied] test:TestAResumeBeforeTheRecordedResetStaysAvailable
+- R3 [satisfied] test:TestLocaleCoverage
 
 ## 7. Final Report
 
 ### Delivered scope
-Rascunho: nada entregue ainda.
+A retomada antes da liberação gravada continua oferecida e avisada.
+
+### Execution log
+- 2026-12-07: medido que a retomada sem `--wait-until-reset` já não esperava; a falha era o `next_actions` marcar a retomada indisponível até a liberação gravada e a skill mandar esperar.

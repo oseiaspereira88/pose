@@ -47,8 +47,10 @@ policy, contenção e configuração de assinaturas.
    logo depois da conclusão dele, no mesmo HEAD e antes de qualquer validação
    nova: evidência nova derruba uma aprovação que não foi fechada. Um grupo de
    revisão para no limite de uso do agente; retome o run interrompido na
-   própria sessão (`pose delegate resume <attempt> --wait-until-reset`) antes
-   de abrir uma rodada nova, para o trabalho dele não se perder.
+   própria sessão antes de abrir uma rodada nova, para o trabalho dele não se
+   perder: `pose delegate resume <attempt>` já, quando o agente voltou a estar
+   disponível (outra conta, limite renovado; o reset gravado era da conta
+   limitada), e `--wait-until-reset` nos outros casos.
 6. Responda à rejeição com mudança e validação atual; sele outro bundle para a
    próxima rodada. Não procure aprovação repetindo o sujeito rejeitado sem
    mudanças com outro revisor. Preserve a rejeição.

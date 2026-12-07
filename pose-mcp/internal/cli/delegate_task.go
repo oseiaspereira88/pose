@@ -402,7 +402,11 @@ func delegateTaskNextActions(store posemodel.Store, a posemodel.DelegationAttemp
 					wait.Available = true
 				}
 				actions = append(actions, wait)
-				resume.Why = tr("the agent is limited until ", "o agente está limitado até ") + i.ResetAt
+				// The reset belongs to the account that hit the limit: after a
+				// switch of account or a renewed limit, resuming now is right
+				// (spec pose-delegate-resume-overrides-a-stale-reset R2).
+				resume.Available = true
+				resume.Why = staleResetNote(i.ResetAt)
 			} else {
 				resume.Available = true
 			}

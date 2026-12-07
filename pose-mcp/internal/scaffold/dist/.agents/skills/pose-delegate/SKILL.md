@@ -47,8 +47,10 @@ policy, containment and signing configuration.
    right after its conclusion, at the same head and before any new
    validation: new evidence supersedes an approval that has not been closed.
    A review group stops at the agent's usage limit; resume the interrupted
-   run in its own session (`pose delegate resume <attempt> --wait-until-reset`)
-   before starting a new round, so its work is not thrown away.
+   run in its own session before starting a new round, so its work is not
+   thrown away: `pose delegate resume <attempt>` now when the agent is
+   available again (another account, a renewed limit; the recorded reset was
+   the limited account's), `--wait-until-reset` otherwise.
 6. Answer a rejection with a change and current validation, then seal a new
    bundle for the next round. Do not seek an approval by rerunning an unchanged
    rejected subject with another reviewer. Keep the rejecting record.

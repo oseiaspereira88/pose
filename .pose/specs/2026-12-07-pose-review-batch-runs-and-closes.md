@@ -39,6 +39,7 @@ Corrigir achados; julgar follow-ups.
 - R2: Despacha os grupos propostos um por vez (a política pode permitir mais); um grupo para no primeiro limite de uso, e o run do lote para com ele, dizendo a liberação gravada.
 - R3: Registra a conclusão de cada run completo (`pose review conclude --apply`) e mostra os follow-ups com a orientação de julgá-los pelo mérito.
 - R4: Fecha cada escopo aprovado logo depois da conclusão, no HEAD do lote, antes de qualquer validação nova.
+- R6: `pose review batch run --now` retoma os runs interrompidos sem esperar a liberação gravada (spec `pose-delegate-resume-overrides-a-stale-reset`).
 - R5: `pose review batch status` mostra, por escopo: revisado, aprovado, fechado, interrompido (com a liberação) ou a revisar, e o próximo comando.
 
 ## 3. Technical Plan
