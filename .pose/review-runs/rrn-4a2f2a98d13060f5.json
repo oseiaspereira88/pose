@@ -1,0 +1,264 @@
+{
+  "safety": {
+    "schema_version": 1,
+    "profile": "legacy-trusted",
+    "platform": "linux/amd64",
+    "capabilities": {
+      "automatic-expiry": "unavailable",
+      "bounded-capture": "available",
+      "cpu-limit": "unavailable",
+      "credential-filesystem-isolation": "unavailable",
+      "environment-allowlist": "available",
+      "escaped-descendant-termination": "environment-marked",
+      "filesystem-isolation": "unavailable",
+      "memory-limit": "unavailable",
+      "network-isolation": "unavailable",
+      "origin-isolation": "unavailable",
+      "parent-termination": "available",
+      "process-group-termination": "available",
+      "shared-git-isolation": "unavailable"
+    },
+    "limitations": [
+      "trusted local executable required; worktree is not a sandbox",
+      "outside writes, transient writes, shared Git and credential files are not isolated",
+      "no memory/CPU quota; the review run shim ends every process left in the run's subtree, including one in its own session",
+      "cleanup filesystem calls remain subject to operating-system I/O latency",
+      "legacy compatibility: HOME retained; other ambient credentials excluded"
+    ],
+    "stream_bytes": 8388608,
+    "output_bytes": 65536,
+    "retained_bytes": 16777216,
+    "timeout_ms": 3600000,
+    "max_runs_per_bundle": 3,
+    "retention": "retain-evidence; ttl=0; no automatic deletion",
+    "capture_complete": true,
+    "runtime_id": "pose-review-run-a79f959c44",
+    "operation": {
+      "schema_version": 1,
+      "operation": "review.dispatch.cleanup",
+      "scope": "spec:pose-patch-rendering-full-index",
+      "outcome": "completed",
+      "steps_run": [
+        {
+          "id": "cleanup",
+          "result": "done"
+        }
+      ],
+      "effects": [],
+      "resumable": false
+    }
+  },
+  "provenance": {
+    "execution_state": "started",
+    "planned_wire_digest": "sha256:0fe920eb5b3d2d42f9aa1feac9e030c0b23138cdf43ff43aef5cc6029dc82b12",
+    "wire_bytes": 40354,
+    "wire_complete": true,
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "audience": "proj.pose-dist",
+    "worktree_digest": "sha256:9c161dc895f6496d9f800581bef8673cc9123cda65951fa2d23b0cbdbc2bac41",
+    "trust": "executor-attested",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5"
+    },
+    "reviewer": {
+      "principal": "agent:openai/gpt-6-luna",
+      "vendor": "openai",
+      "model": "gpt-6.2-sol"
+    },
+    "config_digest": "sha256:1048f1cff8c6f1a46316348a16f445740ebbde5ae2ca061aa799f6f5b9f8c670",
+    "command_template_digest": "sha256:109ebe7855c7254b644ddaac441aee9ef12c3a5b25bf17e65ec6a230379fe98c",
+    "argv_digest": "sha256:4e8418793619912f7af8a8600a285c3de3aba1f1a73c357d8978897325ae895b",
+    "executable_digest": "sha256:2df5872e22d0da48d1a4bcc4791ce30ae7e00f9b9214b2dd261ba6d9baae590b",
+    "template_version": "review-brief/17",
+    "wire_digest": "sha256:0fe920eb5b3d2d42f9aa1feac9e030c0b23138cdf43ff43aef5cc6029dc82b12",
+    "notes_digest": "sha256:54575011be87ce8aa5b17394759a401de861b115abbcaff64219387aaed720bd",
+    "raw_transcript_digest": "sha256:33bdc9007e845263459d0c6fc9912a5699bce858b35c9c0bc326726378b2d55d",
+    "raw_output_digest": "sha256:7c8397790ffbcbe65c81ec8e693b8e007dcaf1653feeaa0eea83a7fbac4f3bcd",
+    "output_source": "file",
+    "output_complete": true
+  },
+  "session_digest": "sha256:7a66d0e5729e4e39e3e32a6684ae771ca2136d99e6f575df449d5c198b3a5e43",
+  "tree_digest": "sha256:6b5cfa78858a0a0b7daf5733dda15329e8e170a735298e37fee781593937132d",
+  "brief_notes": "Implementer notes (Claude Opus 5.5, anthropic). This scope was implemented in the deferred-gates mode the maintainer adopted on 2026-12-02: tests of the touched packages, gofmt and vet ran during implementation; the whole engine suite, the index and `pose check --strict` ran before every push; the full validation matrix ran once for the whole batch, sealed in this bundle's evidence. Hosted CI was not observed.\n\nHow to review:\n- Answer `validate` from the sealed validation results named in the bundle; do not rerun the matrix.\n- Sweep the whole subject and report every finding you can establish in this round, not only the first.\n- Classify each finding as `blocker` or `follow-up`, under the maintainer's rule of 2026-12-05: a finding blocks only when it is high severity, or when it is medium and breaks a requirement the spec states (name the R-id it breaks) or a public contract (name it). Every other finding, however real, is a `follow-up` with an owner and a review date: hardening of an edge case the requirements do not name, a narrower variant of an earlier round's finding, documentation, and test coverage beyond what a requirement asks. Blockers decide the round. A follow-up is not deferred by default: the implementer judges each on its merit and fixes now the ones clearly worth it (maintainer, 2026-12-06), so say in its summary when a fix is small and safe; the rest are recorded for a later spec.\n- Since round 8 (maintainer, 2026-12-06) the implementer reclassifies the round's output under that rule: a low finding is never a blocker; a finding the spec's execution log or follow-ups already record as deferred, with its reason, is not a blocker again unless you show a concrete scenario, not covered by that reason, that breaks a named R-id or contract. First confirm whether each blocker of the previous round is fixed, and say which. A scope whose remaining findings are all follow-ups is approved, with those follow-ups recorded.\n- Round 10 is a confirmation round (maintainer, 2026-12-06). For each blocker the previous round raised, say whether it is fixed. A new finding blocks only when it is high severity, or when it is a regression the latest fixes introduced (name the commit or file and the behavior that changed). Every other finding, however real, is a `follow-up`. A scope whose previous blockers are fixed and that has no new blocker under this rule is approved, with its follow-ups recorded.\n- Cite evidence by the sealed ids the bundle lists (`unit:`, `integration:`, `structure:design-\u003cid\u003e`), a command you ran in the checkout, or file and line. A requirement id (`R3`) or a structural fact id (`SD-…`) is not evidence.\n- The implementation's own claims in the spec (execution log, final report) are statements to verify, not evidence.\n- Never write into the sealed checkout: a changed file there fails the run. A script or test that writes (the spec-archive-study `build-inventory.py`, generators, `go generate`) runs in a copy under a temporary directory, or not at all.\n",
+  "ledger_version": 1,
+  "attempt_id": "rat-fbfe9cafd3319dfef34ffd0544feddd85ed07994d3f87e9193df3e2695127d58",
+  "reason": "batch review at the batch head",
+  "schema_version": 1,
+  "run_id": "rrn-4a2f2a98d13060f5",
+  "scope": "spec:pose-patch-rendering-full-index",
+  "bundle_id": "rvb-88b99724077b9acc",
+  "bundle_digest": "sha256:88b99724077b9acc05cb812610f94866687740b20348754dfb63368a1d25c8b6",
+  "sealed_commit": "6ac5babcbaf0e238610c551073ce3b5fe8b57389",
+  "checkout_basis": "batch-head",
+  "batch_commits": [
+    {
+      "commit": "abfa779b53a3217b5208959f4ee6111f20b83105",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review runs"
+    },
+    {
+      "commit": "55da2f31d39d0d7a8492ed35cef990e3c61dd250",
+      "specs": [
+        "pose-codex-limit-reset-is-read"
+      ],
+      "subject": "fix(pose): a usage limit found by profile patterns reads its reset from the run's text"
+    },
+    {
+      "commit": "e2301a76b401b6d07c5102449b9635363099e2af",
+      "specs": [
+        "pose-codex-limit-reset-is-read"
+      ],
+      "subject": "chore(pose): index pose-codex-limit-reset-is-read"
+    },
+    {
+      "commit": "936152f014935601c5a8eb79ce0fe31bb8d7d885",
+      "specs": [
+        "pose-check-strict-remaining-cost-measured"
+      ],
+      "subject": "fix(pose): profile and JSON destinations are compared in one Unicode normalization"
+    },
+    {
+      "commit": "5087735f277e6d0a757d625cdbb20e260ed1a7c6",
+      "specs": [
+        "pose-closeout-verdict-reused-by-input-digest"
+      ],
+      "subject": "docs(pose): record round 9 of the closeout verdict cache"
+    },
+    {
+      "commit": "e5dfa7a6b799e353ea01d7678c7e5b923132700f",
+      "specs": [
+        "pose-delivery-contracts-wait-localized"
+      ],
+      "subject": "fix(pose): the patch reuse guard covers every attribute source, any promisor value and shallow history"
+    },
+    {
+      "commit": "6a5a9b179236f319b556ee25ed98f916cf3afdfd",
+      "specs": [
+        "pose-index-batches-trailer-commit-reads"
+      ],
+      "subject": "docs(pose): record round 9 of the batched index reads"
+    },
+    {
+      "commit": "05dda36cac161b26b8cd372e0ff4731a0395e537",
+      "specs": [
+        "pose-machine-use-settings"
+      ],
+      "subject": "fix(pose): a cgroup budget hidden by a namespace or a shared ancestor is not established"
+    },
+    {
+      "commit": "378b236bce7fb4b3a1b71671ac3b0197a8022c5d",
+      "specs": [
+        "pose-review-dispatch-materializes-sealed-gitlinks"
+      ],
+      "subject": "fix(pose): every origin check needs the no-fetch prerequisite, and injected Git configuration is refused on old Git"
+    },
+    {
+      "commit": "46243ee0573aa24b4233807ce9b4f0ec275435cb",
+      "specs": [
+        "pose-review-groups-share-a-session"
+      ],
+      "subject": "fix(pose): a failed batch-head preflight is reported as the group's document"
+    },
+    {
+      "commit": "67984e706168dd4cd8a7468825db848b710ca941",
+      "specs": [
+        "pose-review-scope-reads-its-own-transcripts"
+      ],
+      "subject": "fix(pose): the ledger sweep checks every run the witnesses did not reach, and keeps going when they cannot be listed"
+    },
+    {
+      "commit": "6cc7116fd02103717b5f84157a24c82d3e262102",
+      "specs": [
+        "pose-instance-cache-family"
+      ],
+      "subject": "test(pose): the cache journey caches a settings lock now that an empty verdict cache is not prepared"
+    },
+    {
+      "commit": "295d1154ad4c7f40db6e8f7991b9450f79171743",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): index pose-batch-review-checks-out-the-batch-head"
+    },
+    {
+      "commit": "efce0e10af36f978395b858200533f68c218b5e5",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch validation at the batch head"
+    },
+    {
+      "commit": "725733fac67600a440850a2fba1b0221bf3b533c",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): regenerate indexes after the batch validation"
+    },
+    {
+      "commit": "6ac5babcbaf0e238610c551073ce3b5fe8b57389",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal the batch review bundles"
+    }
+  ],
+  "kind": "review",
+  "brief_digest": "sha256:a0deef20d893632d248fd0462f5b82c4afbbc349a8cf865ea904137ed1855c31",
+  "adapter": "sol-medium",
+  "vendor": "openai",
+  "model": "gpt-6.2-sol",
+  "started_at": "2026-12-07T02:45:04.450434902Z",
+  "ended_at": "2026-12-07T02:50:25.194300691Z",
+  "exit_code": 0,
+  "status": "completed",
+  "transcript_digest": "sha256:586a29981d5f8387f5e0ecc8989db3b901319f375a9e7133c66b4abcd5d7094b",
+  "transcript_path": ".pose/review-runs/rrn-4a2f2a98d13060f5.transcript",
+  "output": "decision: changes-requested\n\n`pose index --verify` returned a current generation without a drift warning. I independently re-rendered 20 published `show/2` sets with the pinned legacy options, and all 20 differed from their recorded digests. The verification path checks the generation and its bindings but skips the patch comparison required by R3.\n\nThe new `show/3` digest for this scope matched a fresh Git render. Comparing the committed indexes before and after the implementation, all 676 entries with unchanged selectors and ordered commits kept their IDs. Standalone attribution still reports a different ID for an unchanged legacy set. I checked that mismatch against both renderings.\n\nAll eight sealed files matched their digests. Strict `artifact-check` and `surface-check` passed for this scope, and the focused Go race tests passed. The debt assessment reported two unreadable specs outside this scope. The checkout is clean.\n\n**Structural mapping.** SD-0a13020d maps to R2 through D1. The added ADR defines the two rendering versions, retention of published identities, and the legacy comparison behavior.\n\n| Criterion | Result | Evidence |\n|---|---|---|\n| assumption-integrity | Failed | N5. The guard misses an effective Git attribute source. |\n| backend-concurrency | Failed | N4. A concurrent bypass can separate a digest from its rendering tag. |\n| backend-contracts | Failed | N2. Standalone attribution and the delivery graph disagree on identity. |\n| backend-input-errors | Failed | N3. A failed legacy read can be treated as a completed comparison. |\n| backend-integration-impact | Failed | N2. Two consumers publish different IDs for the same trailer set. |\n| backend-observability | Failed | N1 and N6. Verification omits drift, and concurrent operations can consume each other's warnings. |\n| compatibility | Failed | N2. The legacy identity contract is inconsistent across commands. |\n| correctness | Failed | N1 and N3. One verification path skips the comparison, and the other can swallow a read failure. |\n| design-causality | Passed | `structure:design-09a6cd61b096e661`. Full object names remove abbreviation drift from new digests. Versioned retention preserves the historical IDs in the index comparison. |\n| documentation | Failed | N10. The reproduction commands can compare against a baseline already changed by the new engine. |\n| operability | Failed | N3 and N8. A failed read can go unexplained, and the index JSON omits drift warnings. |\n| requirements | Failed | N1 and N3 break R3. N2 and N4 break R2. |\n| scope | Passed | `structure:design-09a6cd61b096e661`. The eight sealed files implement and document the trailer rendering migration. |\n| security | Failed | N5. A published hit can hide a Git patch-read error. |\n| solution-proportionality | Passed | `structure:design-09a6cd61b096e661`. Versioned reuse avoids rewriting sealed history. A fixed abbreviation still allows Git to lengthen ambiguous prefixes. |\n\n```pose-draft\n{\n\"schema\": \"pose.review.draft/v1\",\n\"decision\": \"changes-requested\",\n\"sweep\": \"Checked all eight sealed entries, the spec and migration report. Traced fresh and legacy rendering, published graph selection, standalone attribution, verify and no-reuse paths, error and drift reporting, process overlap, shared-commit read cost and test coverage. Compared committed generations by spec, selector and ordered commits.\",\n\"findings\": [\n{\"id\":\"N1\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/cli/index.go\",\"line\":218,\"summary\":\"R3 requires index --verify to re-render legacy patches and report drift. The verification callback checks the published files and input bindings, and never calls the patch comparison. The sealed engine returned a current generation, zero findings and no warning. Independently rendering 20 published show/2 sets with the pinned legacy options produced 20 digest mismatches.\"},\n{\"id\":\"N2\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/cli/artifact_integrity.go\",\"line\":1058,\"summary\":\"R2 and the public trailer change-set identity contract diverge at standalone attribution. On the batch head, artifact-check resolves the unchanged pose-index-streamed-budget-follows-history trailer set as cs-897d18ec0d78. The published graph retains cs-7a0cd55fdeda for the same nine commits and endpoints. I independently reproduced both digests with full object names and the published nine-character abbreviation. Use the same versioned identity policy across trailer consumers.\"},\n{\"id\":\"N3\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/cli/artifact_integrity.go\",\"line\":840,\"summary\":\"R3's no-reuse comparison can finish without a complete read. A patch cap, deadline or Git error stops the legacy loop at line 2062. The caller discards the error, injects the published digest and excludes the spec from fresh work at line 857. Return an actionable error or complete a bounded retry before accepting the comparison.\"},\n{\"id\":\"N4\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/cli/artifact_integrity.go\",\"line\":828,\"summary\":\"R2 requires the stored rendering to stay with its digest. An overlapping no-reuse holder can appear after the digest lookup and disappear between the rendering lookup and the legacy comparison. The first call can select a show/2 digest while the second returns no metadata, and the reconstructed record then carries show/3. Read and apply one digest-and-rendering record per selection.\"},\n{\"id\":\"N5\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/cli/artifact_integrity.go\",\"line\":852,\"summary\":\"D1 excludes reuse wherever external attributes can change a fresh read. The guard called here at line 1968 overlooks GIT_ATTR_SOURCE. On the current checkout with an invalid override, the attribute listing was empty and diff-tree --name-status exited 0 while git show exited 128. A published hit can mask the patch failure. Include this input in reuse eligibility or constrain it consistently for both rendering versions.\"},\n{\"id\":\"N6\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/cli/index.go\",\"line\":62,\"summary\":\"The process-wide drift list is drained at index entry and exit and at check.go:298 and :312. Overlapping operations can lose or exchange warnings, including across roots. A retried capture can also leave warnings from an earlier attempt.\",\"action\":\"Carry diagnostics with the operation and publish those from its final attempt.\",\"owner\":\"@pose-maintainers\",\"review_by\":\"2027-01-31\"},\n{\"id\":\"N7\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/cli/artifact_integrity.go\",\"line\":2058,\"summary\":\"Legacy comparison scans the full trailer order for every matching spec and reruns git show for commits shared across those specs. The batch publication contains 4,566 legacy commit memberships for 4,176 unique commits. Repeated streams spend the shared budget even when the final audit can deduplicate their observation.\",\"action\":\"Reuse the existing ordered fan-out pattern for legacy comparisons, or bound and document the extra work.\",\"owner\":\"@pose-maintainers\",\"review_by\":\"2027-01-31\"},\n{\"id\":\"N8\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/cli/index.go\",\"line\":65,\"summary\":\"Index reports drift via Hint, which goes only to stderr and is suppressed by --quiet at cliout/render.go:210–215. The JSON document has no typed drift finding. This makes the comparison result unavailable to a JSON-only consumer.\",\"action\":\"Record a typed drift warning in the result and keep the human-readable warning.\",\"owner\":\"@pose-maintainers\",\"review_by\":\"2027-01-31\"},\n{\"id\":\"N9\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/cli/index_recorded_digests_test.go\",\"line\":136,\"summary\":\"The test cited for R3 checks helper output and abbreviated index lines. It never invokes index verification or no-reuse with a published legacy generation, so it passes with the missing and failed comparison paths.\",\"action\":\"Cover both command entry points with a seeded legacy generation, actual drift, and a failed patch read.\",\"owner\":\"@pose-maintainers\",\"review_by\":\"2027-01-31\"},\n{\"id\":\"N10\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\".pose/reports/2026-12-06-patch-rendering-identity-measure.md\",\"line\":11,\"summary\":\"The R4 recipe describes a historical baseline, but the commands use the clone's default checkout and run no-reuse after overwriting the baseline with the normal run. That sequence can mask a migration error by letting the second run consume the first run's new rendering labels.\",\"action\":\"Pin the stated revision in two independent temporary clones and compare each result to the preserved published graph.\",\"owner\":\"@pose-maintainers\",\"review_by\":\"2027-01-31\"}\n],\n\"criteria\": [\n{\"id\":\"assumption-integrity\",\"disposition\":\"finding\",\"evidence\":\"N5\"},\n{\"id\":\"backend-concurrency\",\"disposition\":\"finding\",\"evidence\":\"N4\"},\n{\"id\":\"backend-contracts\",\"disposition\":\"finding\",\"evidence\":\"N2\"},\n{\"id\":\"backend-input-errors\",\"disposition\":\"finding\",\"evidence\":\"N3\"},\n{\"id\":\"backend-integration-impact\",\"disposition\":\"finding\",\"evidence\":\"N2\"},\n{\"id\":\"backend-observability\",\"disposition\":\"finding\",\"evidence\":\"N1\"},\n{\"id\":\"compatibility\",\"disposition\":\"finding\",\"evidence\":\"N2\"},\n{\"id\":\"correctness\",\"disposition\":\"finding\",\"evidence\":\"N1\"},\n{\"id\":\"design-causality\",\"disposition\":\"passed\",\"evidence\":\"structure:design-09a6cd61b096e661\",\"rationale\":\"D1 specifies full object names for new patches and versioned reuse to protect published identities. The fresh pinned show/3 digest for this scope matched the published digest. The assessment observed eight sealed entries and one structural fact, the ADR. The comparison findings identify gaps in the implementation.\",\"mappings\":[{\"delta\":\"SD-0a13020d\",\"basis\":\"R2\",\"disposition\":\"mapped\",\"rationale\":\"The ADR records how R2 preserves the digest, rendering and identity of unchanged published trailer sets. D1 adopts that decision.\"}]},\n{\"id\":\"documentation\",\"disposition\":\"finding\",\"evidence\":\"N10\"},\n{\"id\":\"operability\",\"disposition\":\"finding\",\"evidence\":\"N3\"},\n{\"id\":\"requirements\",\"disposition\":\"finding\",\"evidence\":\"N1\"},\n{\"id\":\"scope\",\"disposition\":\"passed\",\"evidence\":\"structure:design-09a6cd61b096e661\",\"rationale\":\"The ADR and implementation entries match the versioned trailer-rendering scope. Their hashes match the sealed bundle. The explicit-range resolver is outside the migration and retained its separate hashing path.\"},\n{\"id\":\"security\",\"disposition\":\"finding\",\"evidence\":\"N5\"},\n{\"id\":\"solution-proportionality\",\"disposition\":\"passed\",\"evidence\":\"structure:design-09a6cd61b096e661\",\"rationale\":\"Full object names and one legacy rendering version keep the existing generation schema and avoid rewriting sealed history. A fixed abbreviation can expand on collision, and a full migration changes published IDs. The additional version is sufficient only if all trailer consumers select the same identity and verification actually re-renders the intended bytes.\"}\n],\n\"tools\": [\n{\"id\":\"artifact-check\",\"disposition\":\"passed\",\"evidence\":\"command:\\\"$POSE_REVIEW_CLI\\\" artifact-check --spec pose-patch-rendering-full-index --strict\",\"rationale\":\"Exited 0 and reproduced this scope's sealed cs-669ad3c400ff.\"},\n{\"id\":\"assess-design\",\"disposition\":\"passed\",\"evidence\":\"structure:design-09a6cd61b096e661\",\"rationale\":\"Observed eight sealed entries and one added governance contract.\"},\n{\"id\":\"assess-discover\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"command:\\\"$POSE_REVIEW_CLI\\\" assess discover --no-persist --component pose-mcp\",\"rationale\":\"Discovered the Go component and its debt inventory.\"},\n{\"id\":\"assess-integrate\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/index-generation-integrity-integration\",\"rationale\":\"Completed the no-persist assessment and read its 70 contract observations. The three reported HTTP consumer gaps were outside the rendering scope.\"},\n{\"id\":\"assess-tech-debt\",\"disposition\":\"failed\",\"evidence\":\"command:\\\"$POSE_REVIEW_CLI\\\" assess tech-debt --no-persist\",\"rationale\":\"The live scan exited 0 and reported incomplete coverage because two outside specs could not be read.\"},\n{\"id\":\"closeout-check\",\"disposition\":\"deferred\",\"rationale\":\"Requires a recorded completed review.\"},\n{\"id\":\"review-check\",\"disposition\":\"deferred\",\"rationale\":\"Requires a recorded completed review.\"},\n{\"id\":\"suggest-review\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"command:\\\"$POSE_REVIEW_CLI\\\" suggest review --path pose-mcp\",\"rationale\":\"Selected Go backend, security and documentation rules.\"},\n{\"id\":\"surface-check\",\"disposition\":\"passed\",\"evidence\":\"reachability:pose-mcp/go/spec-surface-reachability\",\"rationale\":\"Strict surface check exited 0 and reported one delivery target and zero findings.\"},\n{\"id\":\"validate\",\"disposition\":\"passed\",\"evidence\":\"build:pose-mcp/go/build\",\"rationale\":\"Answered from the sealed build, E2E, integration and unit results.\"},\n{\"id\":\"validate\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"unit:pose-mcp/go/test\",\"rationale\":\"Answered from the sealed pose-mcp build, E2E, integration and unit results.\"}\n]\n}\n```",
+  "policy_digest": "sha256:dc250fcbb5987332583636d3f01b3a890a4141351590e3248f913739039eaf67",
+  "purpose": "review",
+  "env_removed": [
+    "CLAUDECODE",
+    "CLAUDE_CODE_BRIDGE_SESSION_ID",
+    "CLAUDE_CODE_CHILD_SESSION",
+    "CLAUDE_CODE_ENTRYPOINT",
+    "CLAUDE_CODE_EXECPATH",
+    "CLAUDE_CODE_MESSAGING_SOCKET",
+    "CLAUDE_CODE_MESSAGING_TOKEN",
+    "CLAUDE_CODE_SESSION_ATTENDED",
+    "CLAUDE_CODE_SESSION_ID",
+    "CLAUDE_EFFORT",
+    "CLAUDE_PID"
+  ],
+  "events": "codex-jsonl",
+  "events_digest": "sha256:66436ef3e4b5f5c4b625e540a030db2647a8012890d76da841471887c532fbcc",
+  "routing": {
+    "requested": "sol-medium",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5",
+      "execution_digest": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+      "source": "declared"
+    },
+    "implementation_from": "bundle",
+    "step": "explicit"
+  },
+  "independence_achieved": "different-vendor",
+  "round": 1,
+  "brief_round": {
+    "number": 1
+  },
+  "thread": {
+    "round": 1,
+    "mode": "continued",
+    "from": "rrn-e0476e8f48458e11",
+    "reason": "review group review-20261207-905add50c6ac1b98"
+  },
+  "group": "review-20261207-905add50c6ac1b98"
+}

@@ -1,0 +1,237 @@
+{
+  "run": {
+    "run_id": "rrn-3dac491e25a17dc6",
+    "proof_id": "rrp-ea8236e5b6a3a923223d5e467ed3ec0f40150e34ee5523c6ecde277922e8d264"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-d13703234eda6d6d",
+  "bundle_id": "rvb-49a3d4e45610a2be",
+  "bundle_digest": "sha256:49a3d4e45610a2be50f12c190636db193f4027b8757eb4c0ec692bdec72269b9",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "The focused tests verified Git ignore creation and repair with ordinary project directories and path resolution in both layouts. The settings fixture confirms deletion with an idle lock present. Verdict and patch-digest reuse across eviction remain unverified by that fixture. The spec declares no accepted limits."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/writer-coordination-and-atomic-publication-integration",
+      "rationale": "Cache ignore publication uses a complete temporary file and a rename. The focused Go tests also passed under the race detector. The cache deletion journey covers eviction between commands."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "delivery-results-migration"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "delivery-results-resolved-family"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "delivery-results-migration"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "cache-init-silent"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "delivery-results-migration"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "delivery-results-resolved-family"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-ff561bef197606f3",
+      "rationale": "D1 gives the cache its own Git rule, and the resolver keeps governance inputs and the published index in their respective families under R2. This addresses the mixed authority of indexes/. The observed design assessment covered all 13 subject files and emitted no structural deltas."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "validation-help-layout"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "cache-init-silent"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "delivery-results-migration"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-ff561bef197606f3",
+      "rationale": "I compared the 13 sealed subject entries with the spec artifacts and its single capability target. The attributed implementation fits the declared scope. The wider Git range includes separately attributed work."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "delivery-results-resolved-family"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-ff561bef197606f3",
+      "rationale": "A cache-local ignore rule and the shared path resolver cover the requirements with less project-specific maintenance than rewriting every project ignore file. The design leaves published index material and referenced results versioned. A need for simultaneous destructive cache eviction and active writers would invalidate treating the cache directory as freely disposable without further coordination."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-instance-cache-family --strict"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-ff561bef197606f3",
+      "rationale": "The dispatch engine observed all 13 files and emitted zero structural deltas."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "The live assessment completed and reported three HTTP provider references with no observed repository consumer, outside this cache change. The cited sealed result covers CLI and MCP integration."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist"
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "The plan requires a completed review before this command can pass."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "The plan requires a completed review before this command can pass."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/spec-surface-reachability",
+      "rationale": "The live strict surface check passed for the one target with zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed build evidence for the plan's sole component."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Sealed pose-mcp unit validation, alongside the bundle's build, integration and e2e results."
+    }
+  ],
+  "evidence_refs": [
+    "cache-init-silent",
+    "delegated-run:rrn-3dac491e25a17dc6",
+    "delivery-results-migration",
+    "delivery-results-resolved-family",
+    "integration:pose-mcp/go/writer-coordination-and-atomic-publication-integration",
+    "structure:design-ff561bef197606f3",
+    "unit:pose-mcp/go/test",
+    "validation-help-layout"
+  ],
+  "findings": [
+    {
+      "id": "delivery-results-migration",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/delivery_surface.go:186",
+      "action": "R4 and the delivery policy results_path contract break for valid layout-1 policies that name a repository-relative file outside .pose/results. The migrator enumerates .pose only, so it neither moves the configured file nor rejects the plan before publishing layout 2. The loader then rejects the still-present result. Migrate the configured artifact with its historical reference, or stop before publishing layout 2 with a concrete remediation.",
+      "disposition": "open"
+    },
+    {
+      "id": "delivery-results-resolved-family",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/delivery_surface.go:186",
+      "action": "R4 is checked against the lexical delivery prefix only. A directory alias inside .pose/delivery can resolve to another project-local family, and the delivery policy then accepts and consumes results outside delivery. Check the resolved destination with the same operation filesystem used to read the policy, and cover in-project aliases.",
+      "disposition": "open"
+    },
+    {
+      "id": "cache-journey-does-not-exercise-reuse",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/instance_cache_journey_test.go:71",
+      "action": "Seed a reusable verdict and patch digest, assert a warm read, then compare checked exit status and published bytes after deletion.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Commit 6cc7116fd makes the R3 cache-use assertion pass on an idle settings lock even when neither index nor check uses an instance cache entry. The test also drops the check exit status and index file read errors.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "validation-help-layout",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/help_catalog.go:121",
+      "action": "Name the active layout's validation matrix in both languages.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "English and Portuguese validate help name the layout-1 validation matrix path on layout 2.",
+      "review_by": "2026-12-31"
+    },
+    {
+      "id": "cache-init-silent",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/closeout_verdict_cache.go:362",
+      "action": "Return a bounded diagnostic without changing the authoritative verdict.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Failure to initialize the verdict cache silently disables reuse, including when the cache ignore file is invalid.",
+      "review_by": "2026-12-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:49a3d4e45610a2be50f12c190636db193f4027b8757eb4c0ec692bdec72269b9",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-3dac491e25a17dc6",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-07T03:07:55Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-49a3d4e45610a2be",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "d1Ez3h7j4NuUS0jiWPvNduszHLNwzcDfjvy8xrcAxJglQWNZJulPIg/DyvXSTmrzu9KBkAiEUi64HajL0i8TDQ=="
+  },
+  "attested_at": "2026-12-07T03:07:55Z",
+  "path": ".pose/review-attestations/rva-d13703234eda6d6d.json"
+}

@@ -1,0 +1,573 @@
+{
+  "safety": {
+    "schema_version": 1,
+    "profile": "legacy-trusted",
+    "platform": "linux/amd64",
+    "capabilities": {
+      "automatic-expiry": "unavailable",
+      "bounded-capture": "available",
+      "cpu-limit": "unavailable",
+      "credential-filesystem-isolation": "unavailable",
+      "environment-allowlist": "available",
+      "escaped-descendant-termination": "environment-marked",
+      "filesystem-isolation": "unavailable",
+      "memory-limit": "unavailable",
+      "network-isolation": "unavailable",
+      "origin-isolation": "unavailable",
+      "parent-termination": "available",
+      "process-group-termination": "available",
+      "shared-git-isolation": "unavailable"
+    },
+    "limitations": [
+      "trusted local executable required; worktree is not a sandbox",
+      "outside writes, transient writes, shared Git and credential files are not isolated",
+      "no memory/CPU quota; the review run shim ends every process left in the run's subtree, including one in its own session",
+      "cleanup filesystem calls remain subject to operating-system I/O latency",
+      "legacy compatibility: HOME retained; other ambient credentials excluded"
+    ],
+    "stream_bytes": 8388608,
+    "output_bytes": 65536,
+    "retained_bytes": 16777216,
+    "timeout_ms": 3600000,
+    "max_runs_per_bundle": 3,
+    "retention": "retain-evidence; ttl=0; no automatic deletion",
+    "capture_complete": true,
+    "runtime_id": "pose-review-run-d507750008",
+    "operation": {
+      "schema_version": 1,
+      "operation": "review.dispatch.cleanup",
+      "scope": "spec:pose-follow-ups-judged-on-merit",
+      "outcome": "completed",
+      "steps_run": [
+        {
+          "id": "cleanup",
+          "result": "done"
+        }
+      ],
+      "effects": [],
+      "resumable": false
+    }
+  },
+  "provenance": {
+    "execution_state": "started",
+    "planned_wire_digest": "sha256:2416882f8820c8e9f01db02a56e2bfff3535ad87484bb8ff50d57be5b664709e",
+    "wire_bytes": 49157,
+    "wire_complete": true,
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "audience": "proj.pose-dist",
+    "worktree_digest": "sha256:9c161dc895f6496d9f800581bef8673cc9123cda65951fa2d23b0cbdbc2bac41",
+    "trust": "executor-attested",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5"
+    },
+    "reviewer": {
+      "principal": "agent:openai/gpt-6-luna",
+      "vendor": "openai",
+      "model": "gpt-6.2-sol"
+    },
+    "config_digest": "sha256:1048f1cff8c6f1a46316348a16f445740ebbde5ae2ca061aa799f6f5b9f8c670",
+    "command_template_digest": "sha256:a8b3a8b1d0a865c41c8b8f4b9df547d110380f68ed2805340cad99431fd4a541",
+    "argv_digest": "sha256:fbb0fd42c8e98a0ff6b4561c5481aedef90799601b51d0f43d0e2aeb7b24f202",
+    "executable_digest": "sha256:2df5872e22d0da48d1a4bcc4791ce30ae7e00f9b9214b2dd261ba6d9baae590b",
+    "template_version": "review-brief/17",
+    "wire_digest": "sha256:2416882f8820c8e9f01db02a56e2bfff3535ad87484bb8ff50d57be5b664709e",
+    "notes_digest": "sha256:54575011be87ce8aa5b17394759a401de861b115abbcaff64219387aaed720bd",
+    "raw_transcript_digest": "sha256:0fa6f136a456bb94042699776a02fa29c0829b7570faeb57da924f9f0b4033b2",
+    "raw_output_digest": "sha256:d558f3707ed4417848b877a9d8fecedf11efde90877343ea52eb005f2f8da9ca",
+    "output_source": "file",
+    "output_complete": true
+  },
+  "session_digest": "sha256:07447b4df8cc035e10f041ee712c4a734ed3b1ecd9be81af9de9d413babd7bb2",
+  "tree_digest": "sha256:6b5cfa78858a0a0b7daf5733dda15329e8e170a735298e37fee781593937132d",
+  "brief_notes": "Implementer notes (Claude Opus 5.5, anthropic). This scope was implemented in the deferred-gates mode the maintainer adopted on 2026-12-02: tests of the touched packages, gofmt and vet ran during implementation; the whole engine suite, the index and `pose check --strict` ran before every push; the full validation matrix ran once for the whole batch, sealed in this bundle's evidence. Hosted CI was not observed.\n\nHow to review:\n- Answer `validate` from the sealed validation results named in the bundle; do not rerun the matrix.\n- Sweep the whole subject and report every finding you can establish in this round, not only the first.\n- Classify each finding as `blocker` or `follow-up`, under the maintainer's rule of 2026-12-05: a finding blocks only when it is high severity, or when it is medium and breaks a requirement the spec states (name the R-id it breaks) or a public contract (name it). Every other finding, however real, is a `follow-up` with an owner and a review date: hardening of an edge case the requirements do not name, a narrower variant of an earlier round's finding, documentation, and test coverage beyond what a requirement asks. Blockers decide the round. A follow-up is not deferred by default: the implementer judges each on its merit and fixes now the ones clearly worth it (maintainer, 2026-12-06), so say in its summary when a fix is small and safe; the rest are recorded for a later spec.\n- Since round 8 (maintainer, 2026-12-06) the implementer reclassifies the round's output under that rule: a low finding is never a blocker; a finding the spec's execution log or follow-ups already record as deferred, with its reason, is not a blocker again unless you show a concrete scenario, not covered by that reason, that breaks a named R-id or contract. First confirm whether each blocker of the previous round is fixed, and say which. A scope whose remaining findings are all follow-ups is approved, with those follow-ups recorded.\n- Round 10 is a confirmation round (maintainer, 2026-12-06). For each blocker the previous round raised, say whether it is fixed. A new finding blocks only when it is high severity, or when it is a regression the latest fixes introduced (name the commit or file and the behavior that changed). Every other finding, however real, is a `follow-up`. A scope whose previous blockers are fixed and that has no new blocker under this rule is approved, with its follow-ups recorded.\n- Cite evidence by the sealed ids the bundle lists (`unit:`, `integration:`, `structure:design-\u003cid\u003e`), a command you ran in the checkout, or file and line. A requirement id (`R3`) or a structural fact id (`SD-…`) is not evidence.\n- The implementation's own claims in the spec (execution log, final report) are statements to verify, not evidence.\n- Never write into the sealed checkout: a changed file there fails the run. A script or test that writes (the spec-archive-study `build-inventory.py`, generators, `go generate`) runs in a copy under a temporary directory, or not at all.\n",
+  "ledger_version": 1,
+  "attempt_id": "rat-d5077500088669f7d23c1d991db90f304081c95b98f56438ae50ddbab2f931bf",
+  "reason": "batch review at the batch head",
+  "schema_version": 1,
+  "run_id": "rrn-0a3e1c1d5c1d4b97",
+  "scope": "spec:pose-follow-ups-judged-on-merit",
+  "bundle_id": "rvb-9be97c12f041fb01",
+  "bundle_digest": "sha256:9be97c12f041fb015f40737dd4951b534c78d359f44580483dac6f23cca65460",
+  "sealed_commit": "6ac5babcbaf0e238610c551073ce3b5fe8b57389",
+  "checkout_basis": "batch-head",
+  "batch_commits": [
+    {
+      "commit": "21159da68b6c0cc71edfc64daf12fab054d4c5a8",
+      "specs": [
+        "pose-closeout-verdict-reused-by-input-digest"
+      ],
+      "subject": "fix(pose): a reused verdict expires at the claims it judged against the clock, not at midnight"
+    },
+    {
+      "commit": "366fbfc78dbdcda8648504bfc3ad07a49bfc74ab",
+      "specs": [
+        "pose-closeout-verdict-reused-by-input-digest"
+      ],
+      "subject": "chore(pose): index pose-closeout-verdict-reused-by-input-digest"
+    },
+    {
+      "commit": "ec693e3c0d66d08893aa9c3a642d3d9000ada0ca",
+      "specs": [
+        "pose-ci-keeps-complete-go-coverage-in-bounded-shards"
+      ],
+      "subject": "chore(pose): repin the verifier after its comment change"
+    },
+    {
+      "commit": "5c0100c681b3c165fe134c3816681eaca7caf949",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch validation at the batch head"
+    },
+    {
+      "commit": "123b2af517558a7f7b097daacebfef9f088a6887",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): regenerate indexes after the batch validation"
+    },
+    {
+      "commit": "c853899d1a161bdc60ee9b2ad2306da6a438c08b",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal the batch review bundles"
+    },
+    {
+      "commit": "eb451bca48f466177d7c89fc7e2e4af7b47a645d",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review runs"
+    },
+    {
+      "commit": "5d3fbd21f388187aaf7d832e96a6ccb1dffbc405",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): index pose-batch-review-checks-out-the-batch-head"
+    },
+    {
+      "commit": "36739e3c9e3f0e0e7e8df9dac97af61ac8ea58d6",
+      "specs": [
+        "pose-check-strict-remaining-cost-measured"
+      ],
+      "subject": "fix(pose): the CPU profile path takes no .., and its staging name is short"
+    },
+    {
+      "commit": "a5742620f788e94884d9f1e1a662fe00341b679a",
+      "specs": [
+        "pose-closeout-verdict-reused-by-input-digest"
+      ],
+      "subject": "fix(pose): the verdict digest reads only catalogue records, and the deadline holds after replay"
+    },
+    {
+      "commit": "1103214516e01a85692ff95b0dadf4b5677da1cf",
+      "specs": [
+        "pose-delivery-contracts-wait-localized"
+      ],
+      "subject": "fix(pose): the local patch-digest cache is not used in a partial clone, and is bounded on publication"
+    },
+    {
+      "commit": "7320c7231aa29c3137b0b991807ae802fc1a0954",
+      "specs": [
+        "pose-index-batches-trailer-commit-reads"
+      ],
+      "subject": "fix(pose): refused batched reads spend a bounded allowance of the shared budget"
+    },
+    {
+      "commit": "45c97153533dd5f15f9769324e35873fb1081965",
+      "specs": [
+        "pose-machine-use-settings"
+      ],
+      "subject": "fix(pose): a namespaced cgroup root leaves the budget unresolved, and the jobs choice is said and reused"
+    },
+    {
+      "commit": "999343797645dcea1694bc10bcb730cf82828c0c",
+      "specs": [
+        "pose-parallel-spec-execution"
+      ],
+      "subject": "fix(pose): parallel planning refuses duplicate slugs, and spec worktrees are listed, checked and diagnosed safely"
+    },
+    {
+      "commit": "492d7e7d5ab1e471f31672c87d148bbd2e85ac94",
+      "specs": [
+        "pose-review-dispatch-materializes-sealed-gitlinks"
+      ],
+      "subject": "fix(pose): the no-fetch guard follows nested gitlinks, fails closed, and runs inside the setup deadline"
+    },
+    {
+      "commit": "77f139eef1ac3dad3a2e979a0fb5277bf4979ee5",
+      "specs": [
+        "pose-review-groups-share-a-session"
+      ],
+      "subject": "fix(pose): a group retries only a refused continuation, keeps both results, and reports an interrupted preflight"
+    },
+    {
+      "commit": "a921e9adfce379bdb6ed533a2c60aa4925dd15af",
+      "specs": [
+        "pose-cli-main-takes-working-directory"
+      ],
+      "subject": "fix(pose): the engine test runner repeats failed test names at its end"
+    },
+    {
+      "commit": "2d3cd409ffdd29256f114de4e890c2c684926c33",
+      "specs": [
+        "pose-check-strict-remaining-cost-measured"
+      ],
+      "subject": "docs(pose): record the round 7 follow-ups that wait"
+    },
+    {
+      "commit": "992d0208fe417a33236c58e743d8655169780d77",
+      "specs": [
+        "pose-closeout-verdict-reused-by-input-digest"
+      ],
+      "subject": "docs(pose): record the round 7 follow-ups that wait"
+    },
+    {
+      "commit": "30981009840a3e517606b50344d4ddcb2ced8261",
+      "specs": [
+        "pose-delivery-contracts-wait-localized"
+      ],
+      "subject": "docs(pose): record the round 7 follow-ups that wait"
+    },
+    {
+      "commit": "dd12db97473f197baf8c28b4c7f03ad83b355567",
+      "specs": [
+        "pose-index-batches-trailer-commit-reads"
+      ],
+      "subject": "docs(pose): record the round 7 follow-ups that wait"
+    },
+    {
+      "commit": "e2832d71c68c8820096c596e7a3a8a51d4af388b",
+      "specs": [
+        "pose-review-dispatch-materializes-sealed-gitlinks"
+      ],
+      "subject": "docs(pose): record the round 7 follow-ups that wait"
+    },
+    {
+      "commit": "3f87888e0e403d2776470d8178e47327ee4c4bb4",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): index pose-batch-review-checks-out-the-batch-head"
+    },
+    {
+      "commit": "cb2555f355d01774343d481039db3bb88a03adf1",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch validation at the batch head"
+    },
+    {
+      "commit": "3884b48ff5084205023eef8c7a6aad73675f30a3",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): regenerate indexes after the batch validation"
+    },
+    {
+      "commit": "1e63cc1008424276df7b833eff2ecf10b4dd1762",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal the batch review bundles"
+    },
+    {
+      "commit": "187f56bca9852a7ea47228a7b4a05cde55f3a74f",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review runs"
+    },
+    {
+      "commit": "7fd73bc13fab77fb27ceb673cba1ec507f823a4c",
+      "specs": [
+        "pose-codex-limit-reset-is-read"
+      ],
+      "subject": "fix(pose): a Codex usage limit records when it resets"
+    },
+    {
+      "commit": "4971a2b7510290305357cc8d3dda594b2cc0641f",
+      "specs": [
+        "pose-codex-limit-reset-is-read"
+      ],
+      "subject": "chore(pose): index pose-codex-limit-reset-is-read"
+    },
+    {
+      "commit": "da2b6cfd18d3aa513f6f9c794f2175f86711fd9d",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review runs"
+    },
+    {
+      "commit": "3029eaa043838095e4b54e06691ddc69758e4da6",
+      "specs": [
+        "pose-check-strict-remaining-cost-measured"
+      ],
+      "subject": "fix(pose): profile and JSON destinations differing only in case are one"
+    },
+    {
+      "commit": "65312fe6184b66b59a8c42b5800e081a7532557d",
+      "specs": [
+        "pose-closeout-verdict-reused-by-input-digest"
+      ],
+      "subject": "docs(pose): record round 8 of the closeout verdict cache"
+    },
+    {
+      "commit": "e1d1133ad5690c05251ba51706cd4a201d0e351c",
+      "specs": [
+        "pose-delivery-contracts-wait-localized"
+      ],
+      "subject": "fix(pose): no patch digest is reused where attributes or a shallow boundary can change the rendering"
+    },
+    {
+      "commit": "52ff2657b4e97c3dcbe0fa7f81895154c69d9d4a",
+      "specs": [
+        "pose-index-streamed-budget-follows-history"
+      ],
+      "subject": "docs(pose): record round 8 of the streamed index budget"
+    },
+    {
+      "commit": "72f0401e05a053e622dc480cebecf06c379d141d",
+      "specs": [
+        "pose-index-batches-trailer-commit-reads"
+      ],
+      "subject": "docs(pose): record round 8 of the batched index reads"
+    },
+    {
+      "commit": "7a1411584be3c45c62c23b768263528067635b4f",
+      "specs": [
+        "pose-machine-use-settings"
+      ],
+      "subject": "fix(pose): a v1 cgroup reads its inherited limit, and a fixed jobs value samples nothing"
+    },
+    {
+      "commit": "b4aff93a07cb66f81882c8cda583f8e3fc980179",
+      "specs": [
+        "pose-parallel-spec-execution"
+      ],
+      "subject": "fix(pose): spec worktrees share one family under a separate Git directory, and filename slugs hold at a base"
+    },
+    {
+      "commit": "0407373644a06ab66d57f947c3d1b447e1b72673",
+      "specs": [
+        "pose-review-dispatch-materializes-sealed-gitlinks"
+      ],
+      "subject": "fix(pose): the no-fetch guard reads the repository's own config, bounded, under the caller's context, and again after th"
+    },
+    {
+      "commit": "6f08e90dc85c5bfbb26961c4b0ef5206205b4c18",
+      "specs": [
+        "pose-review-scope-reads-its-own-transcripts"
+      ],
+      "subject": "fix(pose): the ledger sweep reports every loss and checks every run the witnesses miss"
+    },
+    {
+      "commit": "78a8b5805e2840f9f4898a9ab6cdad65d4b80011",
+      "specs": [
+        "pose-review-groups-share-a-session"
+      ],
+      "subject": "fix(pose): an interrupted group preflight names each unstarted member in text"
+    },
+    {
+      "commit": "9871d5665155643c490f21f26e84cd3fa496820b",
+      "specs": [
+        "pose-delivery-contracts-wait-localized"
+      ],
+      "subject": "fix(pose): the patch reuse guard costs three Git reads and runs only when something would be reused"
+    },
+    {
+      "commit": "2ab209fe3518126785b0cf94060b6e51c34e038a",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): index pose-batch-review-checks-out-the-batch-head"
+    },
+    {
+      "commit": "bf271755cd4fb1bf22b9cea9d7800dfa9170c422",
+      "specs": [
+        "pose-patch-rendering-full-index"
+      ],
+      "subject": "fix(pose): patch digests name full objects, and published digests keep their rendering"
+    },
+    {
+      "commit": "89653b984ad3dd789b7598a8fd4bc1e955c97225",
+      "specs": [
+        "pose-patch-rendering-full-index"
+      ],
+      "subject": "docs(pose): link the rendering fix to the spec it remediates"
+    },
+    {
+      "commit": "e82836d9378488b4a006ff930a524772b00a69e9",
+      "specs": [
+        "pose-patch-rendering-full-index"
+      ],
+      "subject": "chore(pose): index pose-patch-rendering-full-index"
+    },
+    {
+      "commit": "abfa779b53a3217b5208959f4ee6111f20b83105",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review runs"
+    },
+    {
+      "commit": "55da2f31d39d0d7a8492ed35cef990e3c61dd250",
+      "specs": [
+        "pose-codex-limit-reset-is-read"
+      ],
+      "subject": "fix(pose): a usage limit found by profile patterns reads its reset from the run's text"
+    },
+    {
+      "commit": "e2301a76b401b6d07c5102449b9635363099e2af",
+      "specs": [
+        "pose-codex-limit-reset-is-read"
+      ],
+      "subject": "chore(pose): index pose-codex-limit-reset-is-read"
+    },
+    {
+      "commit": "936152f014935601c5a8eb79ce0fe31bb8d7d885",
+      "specs": [
+        "pose-check-strict-remaining-cost-measured"
+      ],
+      "subject": "fix(pose): profile and JSON destinations are compared in one Unicode normalization"
+    },
+    {
+      "commit": "5087735f277e6d0a757d625cdbb20e260ed1a7c6",
+      "specs": [
+        "pose-closeout-verdict-reused-by-input-digest"
+      ],
+      "subject": "docs(pose): record round 9 of the closeout verdict cache"
+    },
+    {
+      "commit": "e5dfa7a6b799e353ea01d7678c7e5b923132700f",
+      "specs": [
+        "pose-delivery-contracts-wait-localized"
+      ],
+      "subject": "fix(pose): the patch reuse guard covers every attribute source, any promisor value and shallow history"
+    },
+    {
+      "commit": "6a5a9b179236f319b556ee25ed98f916cf3afdfd",
+      "specs": [
+        "pose-index-batches-trailer-commit-reads"
+      ],
+      "subject": "docs(pose): record round 9 of the batched index reads"
+    },
+    {
+      "commit": "05dda36cac161b26b8cd372e0ff4731a0395e537",
+      "specs": [
+        "pose-machine-use-settings"
+      ],
+      "subject": "fix(pose): a cgroup budget hidden by a namespace or a shared ancestor is not established"
+    },
+    {
+      "commit": "378b236bce7fb4b3a1b71671ac3b0197a8022c5d",
+      "specs": [
+        "pose-review-dispatch-materializes-sealed-gitlinks"
+      ],
+      "subject": "fix(pose): every origin check needs the no-fetch prerequisite, and injected Git configuration is refused on old Git"
+    },
+    {
+      "commit": "46243ee0573aa24b4233807ce9b4f0ec275435cb",
+      "specs": [
+        "pose-review-groups-share-a-session"
+      ],
+      "subject": "fix(pose): a failed batch-head preflight is reported as the group's document"
+    },
+    {
+      "commit": "67984e706168dd4cd8a7468825db848b710ca941",
+      "specs": [
+        "pose-review-scope-reads-its-own-transcripts"
+      ],
+      "subject": "fix(pose): the ledger sweep checks every run the witnesses did not reach, and keeps going when they cannot be listed"
+    },
+    {
+      "commit": "6cc7116fd02103717b5f84157a24c82d3e262102",
+      "specs": [
+        "pose-instance-cache-family"
+      ],
+      "subject": "test(pose): the cache journey caches a settings lock now that an empty verdict cache is not prepared"
+    },
+    {
+      "commit": "295d1154ad4c7f40db6e8f7991b9450f79171743",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): index pose-batch-review-checks-out-the-batch-head"
+    },
+    {
+      "commit": "efce0e10af36f978395b858200533f68c218b5e5",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch validation at the batch head"
+    },
+    {
+      "commit": "725733fac67600a440850a2fba1b0221bf3b533c",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): regenerate indexes after the batch validation"
+    },
+    {
+      "commit": "6ac5babcbaf0e238610c551073ce3b5fe8b57389",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal the batch review bundles"
+    }
+  ],
+  "kind": "review",
+  "brief_digest": "sha256:1f5966afec1785995a2bfa5640a322972051f38b9d97264a8aa5d5ffe7c56c16",
+  "adapter": "sol-medium",
+  "vendor": "openai",
+  "model": "gpt-6.2-sol",
+  "started_at": "2026-12-07T02:43:16.98772748Z",
+  "ended_at": "2026-12-07T02:48:10.483854287Z",
+  "exit_code": 0,
+  "status": "completed",
+  "transcript_digest": "sha256:f329fb14ebd35a58fbf7b5ea7b3d7e91d8a7ebb582bf01393c3bdf478f2d541b",
+  "transcript_path": ".pose/review-runs/rrn-0a3e1c1d5c1d4b97.transcript",
+  "output": "decision: changes-requested\n\nTwo medium findings break R1. Automatic delegation corrupts JSON stdout when it has a follow-up to report, and both conclusion paths hide follow-ups that cite an undeclared limit. The sealed review context is round 1 for this scope and carries no prior blockers.\n\n### Findings\n\n- **Medium · blocker · `delegate-json-corrupted`.** `delegate review --json` emits a plain-text `delegate.follow_up` line before the JSON document whenever automatic conclusion returns an eligible follow-up. The JSON object also lacks both R1 fields. The focused test calls the explicit-conclusion renderer directly and misses the delegation path. [review_conclude.go](/var/tmp/pose-work-go/pose-review-run-d507750008/worktree/pose-mcp/internal/cli/review_conclude.go:205), [delegate.go](/var/tmp/pose-work-go/pose-review-run-d507750008/worktree/pose-mcp/internal/cli/delegate.go:1029), [review_follow_ups_test.go](/var/tmp/pose-work-go/pose-review-run-d507750008/worktree/pose-mcp/internal/cli/review_follow_ups_test.go:35)\n- **Medium · blocker · `undeclared-limit-hides-follow-up`.** Both paths discard any finding with a nonempty `limit`. The recorder checks whether the bundle sealed that limit and otherwise keeps the finding as an ordinary follow-up. A changes-requested draft citing an undeclared limit can therefore lose its sole follow-up and guidance in the output. `TestOnlyASealedLimitIsRecordedWithinLimit` passed and confirms the recorder's behavior. [review_conclude.go](/var/tmp/pose-work-go/pose-review-run-d507750008/worktree/pose-mcp/internal/cli/review_conclude.go:106), [review_conclusions.go](/var/tmp/pose-work-go/pose-review-run-d507750008/worktree/pose-mcp/internal/pose/review_conclusions.go:195)\n- **Low · follow-up · `unescaped-finding-text`.** A multiline finding summary can create apparent POSE fields in text output. Quote or escape line breaks and control characters in the displayed file and summary. [review_conclude.go](/var/tmp/pose-work-go/pose-review-run-d507750008/worktree/pose-mcp/internal/cli/review_conclude.go:128), [render.go](/var/tmp/pose-work-go/pose-review-run-d507750008/worktree/pose-mcp/internal/cli/cliout/render.go:177)\n- **Low · follow-up · `follow-up-read-hides-loss`.** Explicit conclusion rereads the run ledger and discards integrity-loss reports. On replay, a damaged run can supply displayed guidance, while a read error can silently remove it. Reuse the selected verified run where available and report a bounded diagnostic when it cannot be read. [review_conclude.go](/var/tmp/pose-work-go/pose-review-run-d507750008/worktree/pose-mcp/internal/cli/review_conclude.go:87)\n\n### Criteria\n\n| Criterion | Result | Evidence |\n|---|---|---|\n| Assumption integrity | Passed | `structure:design-9c9431937a8a24cc` and the code comparison establish the signed-record boundary. JSON routing and limit membership are disproved by the findings. I checked the R3 disposition records and the index parity report. The complete original round-six inventory was unavailable for an independent reconciliation, and I did not rerun the historical parity comparison. |\n| Backend concurrency | Passed | `TestConcludeReviewRunConcurrently` passed. The presentation adds no writers or shared state. |\n| Backend contracts | Failed | `delegate-json-corrupted` breaks the single-document stdout contract. |\n| Backend input errors | Failed | `undeclared-limit-hides-follow-up` shows the output and recorder disagree on an undeclared limit. |\n| Backend integration impact | Failed | `delegate-json-corrupted` breaks consumers that decode the delegation response as JSON. |\n| Backend observability | Failed | `follow-up-read-hides-loss` shows the display suppresses ledger diagnostics. |\n| Compatibility | Failed | `delegate-json-corrupted` regresses a public CLI mode. The signed record and MCP operations retain their existing shape. |\n| Correctness | Failed | `undeclared-limit-hides-follow-up` loses an eligible finding and can suppress the guidance. |\n| Design causality | Passed | `structure:design-9c9431937a8a24cc`. D1 puts the guidance at the point where the implementer acts. D2 excludes findings that the sealed plan already accepts. |\n| Documentation | Failed | The delegate skill promises `follow_ups`, which the automatic JSON response omits. The English and pt-BR instructions otherwise state the same triage rule and match their scaffold copies byte for byte. `TestLocaleCoverage` passed. |\n| Operability | Failed | `follow-up-read-hides-loss` leaves the operator unable to distinguish missing guidance from an empty list. |\n| Requirements | Failed | Both blockers break R1. R2 is supported by locale coverage and the file comparison. The R3 disposition records give reasons for deferrals, including the group-routing item and the index-read item awaiting a reproduction. |\n| Scope | Passed | `structure:design-9c9431937a8a24cc` identifies the 14 sealed subject entries. The implementation covers presentation, tests and distributed instructions. |\n| Security | Failed | `unescaped-finding-text` allows reviewer-controlled text to resemble an engine field. Signing and authority checks remain in the existing conclusion path. |\n| Solution proportionality | Passed | `structure:design-9c9431937a8a24cc`. A generic hint alone would omit the required list. Shared output formatting can meet the requirement using the checked draft and sealed limit decision. A requirement to recover the list after source-run loss would change that design choice. |\n\n### Structural mappings\n\n- **SD-2df86f63 → R2.** The delegate skill tells the implementer how to act on follow-ups after conclusion.\n- **SD-5941f65d → R2.** The workflow assigns the blocking decision to review and immediate remediation to the implementer.\n- **SD-a7dcccd1 → R2.** The closeout skill requires merit triage before backlog entry and a reason for each deferral.\n\nThe review applied the Go backend, security, documentation and knowledge-governance rules. The strict artifact, skills and surface checks exited successfully. Artifact attribution emitted repository-wide warnings, and the tech-debt scan reported two unreadable specs outside this scope. Both validation entries use sealed evidence. The dispatched engine accepted the draft below and separately accepted the validation dispositions in an approval-mode check.\n\n```pose-draft\n{\n  \"schema\": \"pose.review.draft/v1\",\n  \"decision\": \"changes-requested\",\n  \"findings\": [\n    {\"id\":\"delegate-json-corrupted\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/cli/review_conclude.go\",\"line\":205,\"summary\":\"R1 and the single-JSON-document stdout contract fail for automatic conclusions with an eligible follow-up. delegateAutoConclude prints a text delegate.follow_up field to stdout before delegatePrintRun writes JSON, and neither follow_ups nor follow_up_guidance is in that JSON. Carry the details into the existing JSON renderer and exercise delegate review --json with automatic conclusion enabled.\"},\n    {\"id\":\"undeclared-limit-hides-follow-up\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/cli/review_conclude.go\",\"line\":106,\"summary\":\"R1 and D2 exclude only declared accepted limits. A valid changes-requested draft can name an undeclared limit, which the conclusion recorder treats as an ordinary follow-up, but both command outputs hide it and can omit the guidance entirely. Check the sealed bundle's accepted limits using the same rule as the recorder.\"},\n    {\"id\":\"unescaped-finding-text\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/cli/review_conclude.go\",\"line\":128,\"summary\":\"The draft bounds File and Summary by length and permits embedded newlines and control characters. Field prints those values verbatim, so even a multiline summary can create an apparent conclusion field in text output. Escape controls at the text rendering boundary. This is a small, local fix.\"},\n    {\"id\":\"follow-up-read-hides-loss\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/cli/review_conclude.go\",\"line\":87,\"summary\":\"Explicit conclude rereads the run ledger after the conclusion returns, discards integrity losses, and silently returns no follow-ups on a read error. A replay can therefore present guidance from a run with a reported integrity mismatch or silently lose the list when history is unavailable. Reuse the selected verified run where possible and surface a bounded diagnostic when it cannot be read.\"}\n  ],\n  \"criteria\": [\n    {\"id\":\"assumption-integrity\",\"disposition\":\"passed\",\"evidence\":\"structure:design-9c9431937a8a24cc\",\"rationale\":\"I traced the conclusion, recorded decisions, and the round-six follow-up dispositions. The sealed record shape is verified. Independent reproduction of the historical parity measurement was outside this read-only review. The implementation's assumptions about JSON routing and declared limit membership fail in the cases reported. No accepted limit applies.\"},\n    {\"id\":\"backend-concurrency\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/writer-coordination-and-atomic-publication-integration\",\"rationale\":\"TestConcludeReviewRunConcurrently passed. The guidance has no new shared state or writer. The freshness and read-loss issue is recorded separately.\"},\n    {\"id\":\"backend-contracts\",\"disposition\":\"finding\",\"evidence\":\"delegate-json-corrupted\"},\n    {\"id\":\"backend-input-errors\",\"disposition\":\"finding\",\"evidence\":\"undeclared-limit-hides-follow-up\"},\n    {\"id\":\"backend-integration-impact\",\"disposition\":\"finding\",\"evidence\":\"delegate-json-corrupted\"},\n    {\"id\":\"backend-observability\",\"disposition\":\"finding\",\"evidence\":\"follow-up-read-hides-loss\"},\n    {\"id\":\"compatibility\",\"disposition\":\"finding\",\"evidence\":\"delegate-json-corrupted\"},\n    {\"id\":\"correctness\",\"disposition\":\"finding\",\"evidence\":\"undeclared-limit-hides-follow-up\"},\n    {\"id\":\"design-causality\",\"disposition\":\"passed\",\"evidence\":\"structure:design-9c9431937a8a24cc\",\"rationale\":\"The spec identifies backlog deferral based on severity, so D1 puts the instruction where the implementer reads the outcome while preserving signed records. D2 gives sealed declared limits separate treatment. I compared the three structural deltas and the shared renderer. The reported defects concern the implementation of these decisions.\",\"mappings\":[{\"delta\":\"SD-2df86f63\",\"basis\":\"R2\",\"disposition\":\"mapped\",\"rationale\":\"The delegate skill tells the implementer to judge follow-ups after the verified conclusion.\"},{\"delta\":\"SD-5941f65d\",\"basis\":\"R2\",\"disposition\":\"mapped\",\"rationale\":\"The review workflow assigns blocking to review and immediate fixes to implementer judgment.\"},{\"delta\":\"SD-a7dcccd1\",\"basis\":\"R2\",\"disposition\":\"mapped\",\"rationale\":\"The closeout skill requires merit triage before backlog entry and a reason for waiting.\"}]},\n    {\"id\":\"documentation\",\"disposition\":\"finding\",\"evidence\":\"delegate-json-corrupted\"},\n    {\"id\":\"operability\",\"disposition\":\"finding\",\"evidence\":\"follow-up-read-hides-loss\"},\n    {\"id\":\"requirements\",\"disposition\":\"finding\",\"evidence\":\"delegate-json-corrupted\"},\n    {\"id\":\"scope\",\"disposition\":\"passed\",\"evidence\":\"structure:design-9c9431937a8a24cc\",\"rationale\":\"I checked the 14 attributed entries against the spec. They cover conclusion presentation, tests and distributed instructions, with round-six disposition records tracked in the relevant specs. There is no gate or signed record expansion.\"},\n    {\"id\":\"security\",\"disposition\":\"finding\",\"evidence\":\"unescaped-finding-text\"},\n    {\"id\":\"solution-proportionality\",\"disposition\":\"passed\",\"evidence\":\"structure:design-9c9431937a8a24cc\",\"rationale\":\"A generic tip would be smaller but would omit the required per-finding list. A shared presentation helper using the already validated draft and sealed limit decision satisfies R1 without new persistence, schema versioning or gate policy. If downstream readers must recover guidance independently of the source run, the output-only choice would need reconsideration.\"}\n  ],\n  \"tools\": [\n    {\"id\":\"artifact-check\",\"disposition\":\"passed\",\"evidence\":\"command:\\\"$POSE_REVIEW_CLI\\\" artifact-check --spec pose-follow-ups-judged-on-merit --strict\",\"rationale\":\"Exit 0. The command reports repository-wide provenance warnings. The sealed design and supplied brief define the review subject.\"},\n    {\"id\":\"assess-design\",\"disposition\":\"passed\",\"evidence\":\"structure:design-9c9431937a8a24cc\"},\n    {\"id\":\"assess-discover\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"command:\\\"$POSE_REVIEW_CLI\\\" assess discover --no-persist --component pose-mcp\"},\n    {\"id\":\"assess-integrate\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/delegation-surface-integration\",\"rationale\":\"The live assessment completed and its three unobserved HTTP consumers are outside the changed CLI path.\"},\n    {\"id\":\"assess-tech-debt\",\"disposition\":\"passed\",\"evidence\":\"command:\\\"$POSE_REVIEW_CLI\\\" assess tech-debt --no-persist\",\"rationale\":\"Exit 0. The assessment reported an incomplete scan due to two unreadable out-of-scope specs. The touched code has no added debt markers.\"},\n    {\"id\":\"closeout-check\",\"disposition\":\"deferred\",\"rationale\":\"The gate requires the recorded attestation for this review.\"},\n    {\"id\":\"review-check\",\"disposition\":\"deferred\",\"rationale\":\"The gate requires the recorded attestation for this review.\"},\n    {\"id\":\"skills-check\",\"disposition\":\"passed\",\"evidence\":\"command:\\\"$POSE_REVIEW_CLI\\\" skills-check --strict\"},\n    {\"id\":\"suggest-review\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"command:\\\"$POSE_REVIEW_CLI\\\" suggest review --path pose-mcp\"},\n    {\"id\":\"surface-check\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/spec-surface-integration\",\"rationale\":\"The strict surface check returned one target, no findings, and exit 0.\"},\n    {\"id\":\"validate\",\"disposition\":\"passed\",\"evidence\":\"unit:pose-mcp/go/test-cli-0\"},\n    {\"id\":\"validate\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"unit:pose-mcp/go/test-cli-0\"}\n  ]\n}\n```",
+  "policy_digest": "sha256:dc250fcbb5987332583636d3f01b3a890a4141351590e3248f913739039eaf67",
+  "purpose": "review",
+  "env_removed": [
+    "CLAUDECODE",
+    "CLAUDE_CODE_BRIDGE_SESSION_ID",
+    "CLAUDE_CODE_CHILD_SESSION",
+    "CLAUDE_CODE_ENTRYPOINT",
+    "CLAUDE_CODE_EXECPATH",
+    "CLAUDE_CODE_MESSAGING_SOCKET",
+    "CLAUDE_CODE_MESSAGING_TOKEN",
+    "CLAUDE_CODE_SESSION_ATTENDED",
+    "CLAUDE_CODE_SESSION_ID",
+    "CLAUDE_EFFORT",
+    "CLAUDE_PID"
+  ],
+  "events": "codex-jsonl",
+  "events_digest": "sha256:d85550f1bbe6b09c735578db95e3c56593e270c91fe94217b4bc656b5e294a0e",
+  "routing": {
+    "requested": "sol-medium",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5",
+      "execution_digest": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+      "source": "declared"
+    },
+    "implementation_from": "bundle",
+    "step": "explicit"
+  },
+  "independence_achieved": "different-vendor",
+  "round": 1,
+  "brief_round": {
+    "number": 1
+  },
+  "group": "review-20261207-4179a21bbc0341c7"
+}

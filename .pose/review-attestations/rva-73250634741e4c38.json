@@ -1,0 +1,296 @@
+{
+  "run": {
+    "run_id": "rrn-8847f37d4b9f36d3",
+    "proof_id": "rrp-c995024ebdc0ba266ad85f6ffffdefa271bbe1d74a0a175c23271efae768324a"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-73250634741e4c38",
+  "bundle_id": "rvb-81eff9f045021422",
+  "bundle_digest": "sha256:81eff9f045021422cc9974e5f168e42081e961fd332e801e3d54d3dfa6ed18d3",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-6ec4fc8325902791",
+      "rationale": "The registry defaults and strict greater-than ceiling are verified by settings.go and focused tests. The counter assumes in-progress status is the source of truth, as D2 states. The warning is advisory by design. Hosted CI was outside the evidence examined."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "N3"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "N2"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/fresh-install-health-integration",
+      "rationale": "The CLI and checker reach the settings registry and the scaffold excludes the project's live settings. The integration assessment returned three unrelated HTTP observations."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "N5"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "N2"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/distributed-instructions-parity-integration",
+      "rationale": "The CLI setting and check entry points are wired, the templates include the command, and surface-check found the delivery reachable."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-6ec4fc8325902791",
+      "rationale": "The project needed a versioned operating choice. D1 centralizes settings while D2 derives the advisory warning from existing status. D4 keeps the project's overrides out of fresh installs.",
+      "mappings": [
+        {
+          "delta": "SD-b781626a",
+          "basis": "R2",
+          "disposition": "mapped",
+          "rationale": "The repository changed its persisted batch ceiling through the settings file, exercising the configurable value that R4 consumes."
+        },
+        {
+          "delta": "SD-be47aabd",
+          "basis": "R2",
+          "disposition": "mapped",
+          "rationale": "R2 requires the persisted policy file. D1 specifies the registry-backed document and D3 explains the initial explicit deferred-mode choice."
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/distributed-instructions-parity-integration",
+      "rationale": "The English and Portuguese manuals and scaffold include the settings CLI syntax, and the CLI reference describes when the ceiling produces a warning."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N4"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N2"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-6ec4fc8325902791",
+      "rationale": "The attributed changes introduce settings, advisory reporting, help, documentation, and scaffold exclusion. Batch execution and MCP settings tools are outside this spec."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "N8"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-6ec4fc8325902791",
+      "rationale": "A hard-coded mode or environment flag could implement a warning but would lose the project-owned persisted value and source required by R1–R2. One registry, one optional document, and the existing spec list suffice. A separate ledger would be justified only if waiting ceased to equal in-progress status."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-settings-and-deferred-gates-mode --strict",
+      "rationale": "Exited zero with repository-wide provenance warnings."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-6ec4fc8325902791",
+      "rationale": "Observed both structural facts."
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component docs-site",
+      "rationale": "Read-only component inventory completed."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Read-only component inventory completed."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/fresh-install-health-integration",
+      "rationale": "Read-only assessment completed. Its unobserved HTTP consumers are outside this change."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Command completed and marked its repository-wide scan incomplete for two unrelated specs."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires the completed review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires the completed review."
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path docs-site",
+      "rationale": "Confirmed applicable review rules."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Confirmed applicable review rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/spec-surface-reachability",
+      "rationale": "Strict surface check found one target and no findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Answered from the sealed component results."
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "The validation matrix declares no producer for docs-site."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Answered from the sealed pose-mcp results."
+    }
+  ],
+  "evidence_refs": [
+    "N1",
+    "N2",
+    "N3",
+    "N4",
+    "N5",
+    "N8",
+    "delegated-run:rrn-8847f37d4b9f36d3",
+    "integration:pose-mcp/go/distributed-instructions-parity-integration",
+    "integration:pose-mcp/go/fresh-install-health-integration",
+    "structure:design-6ec4fc8325902791"
+  ],
+  "findings": [
+    {
+      "id": "N1",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/settings.go:428",
+      "action": "R5. Duplicate detection lowercases fields, while encoding/json uses Unicode simple folding. Equivalent spellings of the document's values field can still be accepted twice and replace the same registered value before check validates it.",
+      "disposition": "open"
+    },
+    {
+      "id": "N2",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/settings.go:428",
+      "action": "R5. The duplicate scan folds keys inside the values map even though the registry matches those keys exactly. A valid registered key alongside its differently capitalized, unregistered spelling causes a document error instead of the required unknown-setting warning.",
+      "disposition": "open"
+    },
+    {
+      "id": "N3",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/settings.go:170",
+      "action": "The byte limit holds during the initial read, but the open is separate from the type and containment checks. A concurrent replacement can stall the read or change the opened object. The publication comparison also reopens the destination through an unbounded read.",
+      "disposition": "open"
+    },
+    {
+      "id": "N4",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/settings_cmd.go:118",
+      "action": "A concurrent same-key write can leave the human-readable apply result reporting the initial preview value. The callback corrects only the JSON result, and preserves the stale value even there if the final prior value is invalid.",
+      "disposition": "open"
+    },
+    {
+      "id": "N5",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/check.go:1653",
+      "action": "Unknown keys are printed at full length and rejected values still disclose their first 64 bytes. A bounded settings file can produce a very large warning, and accidentally stored text can appear in diagnostics. Report bounded, escaped key context and describe the expected value without echoing rejected text.",
+      "disposition": "open"
+    },
+    {
+      "id": "N6",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/doctor.go:1256",
+      "action": "The shared doctor scanner now silently drops existing policy-key checks when a policy is unreadable by the new bounded regular-file reader, including previously followed policy-file symlinks. It can also report settings keys as OK for a file above the settings reader's smaller limit. Explain skipped checks and use the settings file's own admission rules.",
+      "disposition": "open"
+    },
+    {
+      "id": "N7",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/relocation_journal.go:286",
+      "action": "Permanent file-lock errors are retried as contention, then reported as another writer. The fallback directory path also reports non-contention failures as a held lock. Preserve the underlying error and retry only lock contention.",
+      "disposition": "open"
+    },
+    {
+      "id": "N8",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/relocation_journal.go:269",
+      "action": "R2 applies a project-local settings update, but the new lock path is opened with create before its type is checked. Opening a dangling lock symlink can create its target outside the instance before the command refuses the lock. Validate and open the lock without following links.",
+      "disposition": "open"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:81eff9f045021422cc9974e5f168e42081e961fd332e801e3d54d3dfa6ed18d3",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-8847f37d4b9f36d3",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-07T03:07:48Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-81eff9f045021422",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "l5HufSYkXdJJSrzadwIUJdKG6Okl7QTC/Ru8ylRlNv+3ers/Di4mow04gZB+ODLZV8vIZHnje7+da6EXHeHVCg=="
+  },
+  "attested_at": "2026-12-07T03:07:48Z",
+  "path": ".pose/review-attestations/rva-73250634741e4c38.json"
+}

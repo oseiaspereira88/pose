@@ -1,0 +1,243 @@
+{
+  "run": {
+    "run_id": "rrn-e2bf3c895f2a1b27",
+    "proof_id": "rrp-c50c5ebb9f847679de527166600dc99404f5ebc74895f556510816017c39de6c"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-ade6b5bd296b7d3e",
+  "bundle_id": "rvb-808df1af6d220b6c",
+  "bundle_digest": "sha256:808df1af6d220b6c29f1de3af8a56caf32febc3f91e71a14e3ff5cae2d94c297",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-2",
+      "rationale": "The focused rerun verified ordinary directory-spec profile rejection with policy on, off, and without a matrix. The unit test's index side is a collector call. I traced the public index wiring and the flat-path discrepancy in source. Hosted CI and timing at scale remain unverified. The spec declares no accepted limit."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-2",
+      "rationale": "The new branch executes synchronously through native reads and local maps, and creates no worker, shared mutable state, or lifecycle resource."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "F1"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "F2"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "Traced index_generation_build.go:228 through artifact_integrity.go:991 to surface_check.go:141–159, and both lint modes into the same loader and collector. No new service boundary."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "F4"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "F1"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "F1"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-c4e0f53cb91e540d",
+      "rationale": "D1 addresses validator drift by sharing both catalog loading and target validation. The live design read observed all five subject entries and emitted no structural deltas. The remaining parity defect is in the identity passed to that shared code."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "F6"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "F1"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "F3"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-c4e0f53cb91e540d",
+      "rationale": "Compared the five sealed subject paths, scope-attributed commits and R1/R2. The shared check and its identity and test changes are within scope."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/spec-surface-integration",
+      "rationale": "Reviewed the target path checks in delivery_surface.go:280–299 and authoritative spec containment in spec.go:197–219. The new call applies the existing confined file checks and grants no write or execution authority. F4 tracks diagnostic size."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-c4e0f53cb91e540d",
+      "rationale": "Sharing the loader and validator is the smallest way to prevent profile drift. The existing collector also supplies the index's contextual errors. Passing the resolved spec through the same validation would preserve that behavior with less identity and catalogue work. A second profile registry or new service would add no value. If index acquires a separate profile source or spec view, sharing only the target validator would no longer guarantee parity."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" artifact-check --spec pose-lint-spec-validates-delivery-profiles --strict",
+      "rationale": "Exit 0 and five declared claims. The command also reported repository-wide attribution warnings."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-c4e0f53cb91e540d",
+      "rationale": "Observed all five subject entries and no structural deltas."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess discover --no-persist --component pose-mcp",
+      "rationale": "Discovered the Go component without persisting the scan."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "The non-persisting assessment completed. Its three unobserved HTTP consumers are outside the changed CLI path."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess tech-debt --no-persist",
+      "rationale": "Exit 0 with an incomplete-scan warning for two unrelated specs. Reviewed changed source directly for debt markers."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "The review must be recorded before closeout can be checked."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "The current review must be recorded before its coverage can be checked."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" suggest review --path pose-mcp",
+      "rationale": "Selected the review workflow and Go, security and documentation rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/spec-surface-integration",
+      "rationale": "Strict check exited 0 with one target and zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Answered by sealed pose-mcp validation at the batch head."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-2",
+      "rationale": "Answered by the sealed pose-mcp CLI shard containing the delivery-profile test."
+    }
+  ],
+  "evidence_refs": [
+    "F1",
+    "F2",
+    "F3",
+    "F4",
+    "F6",
+    "delegated-run:rrn-e2bf3c895f2a1b27",
+    "integration:pose-mcp/go/delivery-integration",
+    "integration:pose-mcp/go/spec-surface-integration",
+    "structure:design-c4e0f53cb91e540d",
+    "unit:pose-mcp/go/test-cli-2"
+  ],
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/spec.go:720",
+      "action": "R1 and the flat-spec CLI contract: fc9984bcc treats a top-level .pose/specs/spec.md without slug as a directory spec. Store.ListSpecs derives spec at line 382, but lint derives specs, so both lint modes report a lookup error instead of the profile diagnostic and can reject an otherwise valid target.",
+      "disposition": "open"
+    },
+    {
+      "id": "F2",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/lintspec.go:456",
+      "action": "R1: the new delivery lookup uses lint's frontmatter value. For a comment-only slug written as slug:# optional, the Store treats it as absent (spec.go:664), while lint retains # optional and returns an invalid-slug error before reaching profile validation. Use the resolved spec identity for delivery lookup.",
+      "disposition": "open"
+    },
+    {
+      "id": "F3",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/lint_delivery_profiles_test.go:27",
+      "action": "R2: the parity test calls the same collector that lint calls and reconstructs the matrix fallback. It can stay green if the public index path drops, bypasses, or changes delivery validation. Run pose index on the same fixture and assert both exit status and the shared diagnostic against each lint mode.",
+      "disposition": "open"
+    },
+    {
+      "id": "F4",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/surface_check.go:528",
+      "action": "The delivery finding forwards the full parser error. The validator quotes the entire invalid profile token (delivery_surface.go:299), so the new readiness output can echo an arbitrarily long token. Bound the display while retaining the diagnostic category and target.",
+      "disposition": "open"
+    },
+    {
+      "id": "F5",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/lintspec.go:841",
+      "action": "The unconditional delivery check performs a fresh GetSpec for each entry in lint-spec --all. Each native Store lookup lists and parses the whole catalogue again, adding quadratic catalogue work even with delivery policy disabled. Reuse the catalogue during the batch or pass through the resolved spec.",
+      "disposition": "open"
+    },
+    {
+      "id": "F6",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/scaffold/dist/POSE.md:371",
+      "action": "The shipped lint-spec and ready-check description omits the new delivery-profile failure and the validation matrix as its profile source. Update the matching root and scaffold command documentation.",
+      "disposition": "open"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:808df1af6d220b6c29f1de3af8a56caf32febc3f91e71a14e3ff5cae2d94c297",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-e2bf3c895f2a1b27",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-07T03:07:15Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-808df1af6d220b6c",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "JJXgSOVUsAavvSeWrmgbn+JQDSHm02TxdnifJLrEE8O4G29zlYEPa/1xAYGe95HlJnGqTSduRcsm7Apt/tKcDQ=="
+  },
+  "attested_at": "2026-12-07T03:07:15Z",
+  "path": ".pose/review-attestations/rva-ade6b5bd296b7d3e.json"
+}

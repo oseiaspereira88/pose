@@ -1,0 +1,250 @@
+{
+  "safety": {
+    "schema_version": 1,
+    "profile": "legacy-trusted",
+    "platform": "linux/amd64",
+    "capabilities": {
+      "automatic-expiry": "unavailable",
+      "bounded-capture": "available",
+      "cpu-limit": "unavailable",
+      "credential-filesystem-isolation": "unavailable",
+      "environment-allowlist": "available",
+      "escaped-descendant-termination": "environment-marked",
+      "filesystem-isolation": "unavailable",
+      "memory-limit": "unavailable",
+      "network-isolation": "unavailable",
+      "origin-isolation": "unavailable",
+      "parent-termination": "available",
+      "process-group-termination": "available",
+      "shared-git-isolation": "unavailable"
+    },
+    "limitations": [
+      "trusted local executable required; worktree is not a sandbox",
+      "outside writes, transient writes, shared Git and credential files are not isolated",
+      "no memory/CPU quota; the review run shim ends every process left in the run's subtree, including one in its own session",
+      "cleanup filesystem calls remain subject to operating-system I/O latency",
+      "legacy compatibility: HOME retained; other ambient credentials excluded"
+    ],
+    "stream_bytes": 8388608,
+    "output_bytes": 65536,
+    "retained_bytes": 16777216,
+    "timeout_ms": 3600000,
+    "max_runs_per_bundle": 3,
+    "retention": "retain-evidence; ttl=0; no automatic deletion",
+    "capture_complete": true,
+    "runtime_id": "pose-review-run-17690319f5",
+    "operation": {
+      "schema_version": 1,
+      "operation": "review.dispatch.cleanup",
+      "scope": "spec:pose-codex-limit-reset-is-read",
+      "outcome": "completed",
+      "steps_run": [
+        {
+          "id": "cleanup",
+          "result": "done"
+        }
+      ],
+      "effects": [],
+      "resumable": false
+    }
+  },
+  "provenance": {
+    "execution_state": "started",
+    "planned_wire_digest": "sha256:a6e878e04ad8cf1261914f93ecc67842b48bf3a87e5a07ee317b22c99a4f0c93",
+    "wire_bytes": 38712,
+    "wire_complete": true,
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "audience": "proj.pose-dist",
+    "worktree_digest": "sha256:9c161dc895f6496d9f800581bef8673cc9123cda65951fa2d23b0cbdbc2bac41",
+    "trust": "executor-attested",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5"
+    },
+    "reviewer": {
+      "principal": "agent:openai/gpt-6-luna",
+      "vendor": "openai",
+      "model": "gpt-6.2-sol"
+    },
+    "config_digest": "sha256:1048f1cff8c6f1a46316348a16f445740ebbde5ae2ca061aa799f6f5b9f8c670",
+    "command_template_digest": "sha256:a8b3a8b1d0a865c41c8b8f4b9df547d110380f68ed2805340cad99431fd4a541",
+    "argv_digest": "sha256:d463083a046bb5078a10e83cf13890977c0b6a06c5c60332d0d5eaf51580e0cf",
+    "executable_digest": "sha256:2df5872e22d0da48d1a4bcc4791ce30ae7e00f9b9214b2dd261ba6d9baae590b",
+    "template_version": "review-brief/17",
+    "wire_digest": "sha256:a6e878e04ad8cf1261914f93ecc67842b48bf3a87e5a07ee317b22c99a4f0c93",
+    "notes_digest": "sha256:54575011be87ce8aa5b17394759a401de861b115abbcaff64219387aaed720bd",
+    "raw_transcript_digest": "sha256:3acacd09812192bb4fb18d6ac57a1b8e3b12dc48c219d257dfa0bba15031af72",
+    "raw_output_digest": "sha256:4acd47deaea12b49a864a466c2b6bf58f53dde14b3b53fbd24ea4f0263fd6572",
+    "output_source": "file",
+    "output_complete": true
+  },
+  "interruption": {
+    "cause": "usage-limit",
+    "resumable": true,
+    "reset_at": "2026-12-07T15:06:00Z"
+  },
+  "session_digest": "sha256:ad1463f1159034651007d34cfd672c5d0e598c3cf99ee66bdd3b647c765ed71e",
+  "tree_digest": "sha256:6b5cfa78858a0a0b7daf5733dda15329e8e170a735298e37fee781593937132d",
+  "brief_notes": "Implementer notes (Claude Opus 5.5, anthropic). This scope was implemented in the deferred-gates mode the maintainer adopted on 2026-12-02: tests of the touched packages, gofmt and vet ran during implementation; the whole engine suite, the index and `pose check --strict` ran before every push; the full validation matrix ran once for the whole batch, sealed in this bundle's evidence. Hosted CI was not observed.\n\nHow to review:\n- Answer `validate` from the sealed validation results named in the bundle; do not rerun the matrix.\n- Sweep the whole subject and report every finding you can establish in this round, not only the first.\n- Classify each finding as `blocker` or `follow-up`, under the maintainer's rule of 2026-12-05: a finding blocks only when it is high severity, or when it is medium and breaks a requirement the spec states (name the R-id it breaks) or a public contract (name it). Every other finding, however real, is a `follow-up` with an owner and a review date: hardening of an edge case the requirements do not name, a narrower variant of an earlier round's finding, documentation, and test coverage beyond what a requirement asks. Blockers decide the round. A follow-up is not deferred by default: the implementer judges each on its merit and fixes now the ones clearly worth it (maintainer, 2026-12-06), so say in its summary when a fix is small and safe; the rest are recorded for a later spec.\n- Since round 8 (maintainer, 2026-12-06) the implementer reclassifies the round's output under that rule: a low finding is never a blocker; a finding the spec's execution log or follow-ups already record as deferred, with its reason, is not a blocker again unless you show a concrete scenario, not covered by that reason, that breaks a named R-id or contract. First confirm whether each blocker of the previous round is fixed, and say which. A scope whose remaining findings are all follow-ups is approved, with those follow-ups recorded.\n- Round 10 is a confirmation round (maintainer, 2026-12-06). For each blocker the previous round raised, say whether it is fixed. A new finding blocks only when it is high severity, or when it is a regression the latest fixes introduced (name the commit or file and the behavior that changed). Every other finding, however real, is a `follow-up`. A scope whose previous blockers are fixed and that has no new blocker under this rule is approved, with its follow-ups recorded.\n- Cite evidence by the sealed ids the bundle lists (`unit:`, `integration:`, `structure:design-\u003cid\u003e`), a command you ran in the checkout, or file and line. A requirement id (`R3`) or a structural fact id (`SD-…`) is not evidence.\n- The implementation's own claims in the spec (execution log, final report) are statements to verify, not evidence.\n- Never write into the sealed checkout: a changed file there fails the run. A script or test that writes (the spec-archive-study `build-inventory.py`, generators, `go generate`) runs in a copy under a temporary directory, or not at all.\n",
+  "partial_digest": "sha256:4acd47deaea12b49a864a466c2b6bf58f53dde14b3b53fbd24ea4f0263fd6572",
+  "ledger_version": 1,
+  "attempt_id": "rat-17690319f5732bcc090e8e7389efeb2139c16bf292d6e975d681907b4a78fb45",
+  "reason": "batch review at the batch head",
+  "schema_version": 1,
+  "run_id": "rrn-e3367f9dce0fe03a",
+  "scope": "spec:pose-codex-limit-reset-is-read",
+  "bundle_id": "rvb-f12340dd28159380",
+  "bundle_digest": "sha256:f12340dd28159380cc33cd4cbcca9d1b59bcb0f17e65d3ea6e14e76679f0d86e",
+  "sealed_commit": "6ac5babcbaf0e238610c551073ce3b5fe8b57389",
+  "checkout_basis": "batch-head",
+  "batch_commits": [
+    {
+      "commit": "936152f014935601c5a8eb79ce0fe31bb8d7d885",
+      "specs": [
+        "pose-check-strict-remaining-cost-measured"
+      ],
+      "subject": "fix(pose): profile and JSON destinations are compared in one Unicode normalization"
+    },
+    {
+      "commit": "5087735f277e6d0a757d625cdbb20e260ed1a7c6",
+      "specs": [
+        "pose-closeout-verdict-reused-by-input-digest"
+      ],
+      "subject": "docs(pose): record round 9 of the closeout verdict cache"
+    },
+    {
+      "commit": "e5dfa7a6b799e353ea01d7678c7e5b923132700f",
+      "specs": [
+        "pose-delivery-contracts-wait-localized"
+      ],
+      "subject": "fix(pose): the patch reuse guard covers every attribute source, any promisor value and shallow history"
+    },
+    {
+      "commit": "6a5a9b179236f319b556ee25ed98f916cf3afdfd",
+      "specs": [
+        "pose-index-batches-trailer-commit-reads"
+      ],
+      "subject": "docs(pose): record round 9 of the batched index reads"
+    },
+    {
+      "commit": "05dda36cac161b26b8cd372e0ff4731a0395e537",
+      "specs": [
+        "pose-machine-use-settings"
+      ],
+      "subject": "fix(pose): a cgroup budget hidden by a namespace or a shared ancestor is not established"
+    },
+    {
+      "commit": "378b236bce7fb4b3a1b71671ac3b0197a8022c5d",
+      "specs": [
+        "pose-review-dispatch-materializes-sealed-gitlinks"
+      ],
+      "subject": "fix(pose): every origin check needs the no-fetch prerequisite, and injected Git configuration is refused on old Git"
+    },
+    {
+      "commit": "46243ee0573aa24b4233807ce9b4f0ec275435cb",
+      "specs": [
+        "pose-review-groups-share-a-session"
+      ],
+      "subject": "fix(pose): a failed batch-head preflight is reported as the group's document"
+    },
+    {
+      "commit": "67984e706168dd4cd8a7468825db848b710ca941",
+      "specs": [
+        "pose-review-scope-reads-its-own-transcripts"
+      ],
+      "subject": "fix(pose): the ledger sweep checks every run the witnesses did not reach, and keeps going when they cannot be listed"
+    },
+    {
+      "commit": "6cc7116fd02103717b5f84157a24c82d3e262102",
+      "specs": [
+        "pose-instance-cache-family"
+      ],
+      "subject": "test(pose): the cache journey caches a settings lock now that an empty verdict cache is not prepared"
+    },
+    {
+      "commit": "295d1154ad4c7f40db6e8f7991b9450f79171743",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): index pose-batch-review-checks-out-the-batch-head"
+    },
+    {
+      "commit": "efce0e10af36f978395b858200533f68c218b5e5",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch validation at the batch head"
+    },
+    {
+      "commit": "725733fac67600a440850a2fba1b0221bf3b533c",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): regenerate indexes after the batch validation"
+    },
+    {
+      "commit": "6ac5babcbaf0e238610c551073ce3b5fe8b57389",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal the batch review bundles"
+    }
+  ],
+  "kind": "review",
+  "brief_digest": "sha256:53d1dfe3a7514f327ac289710cd820c169645799b65b4f65b2e4265d9c0a12f7",
+  "adapter": "sol-medium",
+  "vendor": "openai",
+  "model": "gpt-6.2-sol",
+  "started_at": "2026-12-07T02:38:13.895867189Z",
+  "ended_at": "2026-12-07T02:43:05.82284451Z",
+  "exit_code": 0,
+  "status": "interrupted",
+  "failure": "review interrupted: usage-limit (supervisor: usage-limit)",
+  "transcript_digest": "sha256:8133326dbd22f177f5cf24e3eb886170e45c628436757f84d30f24df930c6b12",
+  "transcript_path": ".pose/review-runs/rrn-e3367f9dce0fe03a.transcript",
+  "output": "decision: changes-requested\n\nThe pattern-only interruption now records a reset in the positive fixture added by `55da2f31d`. The sealed dispatch context reports round 1 with no prior findings to reconcile. The change still lets unrelated output set the retry schedule and can compute the wrong time at clock boundaries.\n\n## Findings\n\n| ID | Severity | Location | Defect |\n|---|---|---|---|\n| N1 | Medium · blocker | [review_run_continuity.go:285](/var/tmp/pose-work-go/pose-review-run-17690319f5/worktree/pose-mcp/internal/pose/review_run_continuity.go:285) | The fallback takes the first retry phrase in the captured channels. A tool line saying “try again at 1:00 PM” can supply a reset for a later genuine limit message that gives no time. Routing treats the timestamp as authoritative and resume can wait until it. This breaks R2 and can override the vendor time required by R3. |\n| N2 | Medium · blocker | [delegation_events.go:525](/var/tmp/pose-work-go/pose-review-run-17690319f5/worktree/pose-mcp/internal/pose/delegation_events.go:525) | On November 1, 2026 in New York, the next 1:30 AM after 1:45 AM EDT is 1:30 AM EST on the same day. The code selects the first 1:30 AM and advances to November 2. Spring-forward gaps can also normalize to the wrong wall-clock hour. This breaks R1 and D1. |\n| N3 | Low · follow-up | [delegation_events.go:499](/var/tmp/pose-work-go/pose-review-run-17690319f5/worktree/pose-mcp/internal/pose/delegation_events.go:499) | The regex accepts the valid-looking prefix of malformed text such as “try again at 1:00 PMish” and invents a reset. A time-token boundary and negative parser cases are a small fix. |\n| N4 | Medium · blocker | [delegation_events.go:269](/var/tmp/pose-work-go/pose-review-run-17690319f5/worktree/pose-mcp/internal/pose/delegation_events.go:269) | Live and completed event publication parse the same text with separate clocks. A noon reset streamed just before noon and normalized again after noon changes from today to tomorrow. This breaks R1 and the consistency of the published `reset_at` field. |\n\n## Criteria\n\n| Criterion | Result | Evidence |\n|---|---|---|\n| assumption-integrity | Passed | `structure:design-3f88aa99f367cd85` and the fixed-offset fixture. The tested English forms are supported. Other live vendor formats remain unverified, and the spec accepts no residual limits. |\n| backend-concurrency | Passed | Focused Go race tests and the concurrent CLI resume test passed. |\n| backend-contracts | Failed | N4. Live and completed events can disagree on the reset. |\n| backend-input-errors | Failed | N3. A malformed time can produce a valid-looking timestamp. |\n| backend-integration-impact | Failed | N1. Routing and resume consume the incorrect value. |\n| backend-observability | Failed | N1. The fallback publishes the unrelated timestamp without a diagnostic. |\n| compatibility | Passed | `integration:pose-mcp/go/delegated-run-continuity-integration`. The existing optional RFC3339 field and CLI, file, and MCP wire shapes remain compatible. |\n| correctness | Failed | N2. The local-time conversion can skip the next real occurrence. |\n| design-causality | Passed | `structure:design-3f88aa99f367cd85`. D1 supplies the time rule and the two call sites address the event and pattern-only paths. The assessment reported zero structural deltas. |\n| documentation | Passed | The CLI help and `ReviewResumeDelay` agree on waiting for a recorded reset within a 24-hour bound. |\n| operability | Failed | N1. A spurious timestamp can produce a misleading wait instruction. |\n| requirements | Failed | N1 and N2. The positive fixtures pass, but the code violates R1 through R3 in the cases above. |\n| scope | Passed | The four sealed subject files match the spec and were identical at the subject and batch heads. |\n| security | Failed | N1. Model or tool output can supply scheduling metadata reserved for the vendor diagnostic. |\n| solution-proportionality | Passed | One parser and two call sites fit the two paths. An event-only change would miss pattern-only limits. The fallback needs to use the diagnostic that established the limit. |\n\nThe Go race run covered the new parser and pattern-only tests plus the continuity unit tests. Four focused CLI continuity tests also passed. The independent temporary-overlay probe could not start because its execution approval request failed. The four findings are based on source inspection.\n\nThe required artifact and surface checks exited successfully. The surface check reported zero findings. The debt assessment completed with incomplete coverage for two out-of-scope historical specs. Both validation entries use the sealed build result. The review and closeout checks are deferred until attestation. The checkout remained clean.\n\n```pose-draft\n{\n  \"schema\": \"pose.review.draft/v1\",\n  \"decision\": \"changes-requested\",\n  \"findings\": [\n    {\n      \"id\": \"N1\",\n      \"severity\": \"medium\",\n      \"disposition\": \"blocker\",\n      \"file\": \"pose-mcp/internal/pose/review_run_continuity.go\",\n      \"line\": 285,\n      \"summary\": \"The fallback takes the first retry phrase across whole captured channels without tying it to the vendor limit message. An agent or tool output line saying try again at 1:00 PM before a genuine usage-limit notice with no time supplies a spurious reset to routing and resume. This breaks R2 and can replace the vendor instant required by R3. Select the phrase from the matched limit diagnostic and handle conflicting candidates.\"\n    },\n    {\n      \"id\": \"N2\",\n      \"severity\": \"medium\",\n      \"disposition\": \"blocker\",\n      \"file\": \"pose-mcp/internal/pose/delegation_events.go\",\n      \"line\": 525,\n      \"summary\": \"R1 and D1 require the next actual occurrence of an undated local clock time. At 01:45 EDT on November 1, 2026 in New York, 1:30 AM next occurs at 06:30 UTC on the same day, but selecting the first occurrence and adding one day yields November 2. A spring-forward gap can also normalize an advertised wall time to another hour. Resolve transitions using actual matching wall-clock instants.\"\n    },\n    {\n      \"id\": \"N3\",\n      \"severity\": \"low\",\n      \"disposition\": \"follow-up\",\n      \"file\": \"pose-mcp/internal/pose/delegation_events.go\",\n      \"line\": 499,\n      \"summary\": \"The regex accepts a clock prefix inside malformed text such as try again at 1:00 PMish, so R2 can receive an invented reset. Require a token boundary and cover malformed and explicitly past inputs in the existing parser test.\"\n    },\n    {\n      \"id\": \"N4\",\n      \"severity\": \"medium\",\n      \"disposition\": \"blocker\",\n      \"file\": \"pose-mcp/internal/pose/delegation_events.go\",\n      \"line\": 269,\n      \"summary\": \"Independent time.Now calls can give the same vendor event different reset_at values in the live stream and the completed event file. If a 12:00 PM limit is streamed immediately before noon and normalized again after noon, the same text changes from today to tomorrow. The event contract and R1 need a consistent reference instant for the same event across publication paths.\"\n    }\n  ],\n  \"criteria\": [\n    {\n      \"id\": \"assumption-integrity\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"structure:design-3f88aa99f367cd85\",\n      \"rationale\": \"I checked D1, the machine-local clock assumption, and the fixed-offset fixture. The fixture verifies the shown English forms. It leaves timezone transitions, attribution of raw-channel output, and other live vendor formats unverified. The spec accepts no residual limits.\"\n    },\n    {\n      \"id\": \"backend-concurrency\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/delegated-run-continuity-integration\"\n    },\n    {\n      \"id\": \"backend-contracts\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"N4\"\n    },\n    {\n      \"id\": \"backend-input-errors\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"N3\"\n    },\n    {\n      \"id\": \"backend-integration-impact\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"N1\"\n    },\n    {\n      \"id\": \"backend-observability\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"N1\"\n    },\n    {\n      \"id\": \"compatibility\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/delegated-run-continuity-integration\",\n      \"rationale\": \"I checked the delegate resume and routing readers, the optional RFC3339 reset_at field, and the normalizer schema version. Existing CLI, file and MCP wire shapes still read the field as before. N4 covers inconsistent event values across publication paths.\"\n    },\n    {\n      \"id\": \"correctness\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"N2\"\n    },\n    {\n      \"id\": \"design-causality\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"structure:design-3f88aa99f367cd85\",\n      \"rationale\": \"D1 defines the undated-time anchor. I checked the shared parser in the vendor event path and the profile-pattern fallback that previously bypassed extraction. Those are the two relevant decision points. The design assessment found zero structural deltas.\"\n    },\n    {\n      \"id\": \"documentation\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/delegated-run-continuity-integration\",\n      \"rationale\": \"I compared the spec and the existing delegate help with ReviewResumeDelay. The help accurately describes waiting on a recorded reset under the existing 24-hour bound. No configuration migration or scaffold change is needed.\"\n    },\n    {\n      \"id\": \"operability\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"N1\"\n    },\n    {\n      \"id\": \"requirements\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"N1\"\n    },\n    {\n      \"id\": \"scope\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"structure:design-3f88aa99f367cd85\",\n      \"rationale\": \"The sealed subject has four attributed files. I checked the parser, classification and tests against R1 through R3, and verified that none of the four changed between the subject head and the batch head.\"\n    },\n    {\n      \"id\": \"security\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"N1\"\n    },\n    {\n      \"id\": \"solution-proportionality\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"structure:design-3f88aa99f367cd85\",\n      \"rationale\": \"A shared timestamp parser for the two classification paths is sufficient. I checked the alternative of handling only structured events, which leaves pattern-only interruptions without a reset. The fallback should consume the matched diagnostic because the retained channels also contain model and tool output. The change needs no format registry, new configuration, or scheduler.\"\n    }\n  ],\n  \"tools\": [\n    {\n      \"id\": \"artifact-check\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:\\\"$POSE_REVIEW_CLI\\\" artifact-check --spec pose-codex-limit-reset-is-read --strict\"\n    },\n    {\n      \"id\": \"assess-design\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"structure:design-3f88aa99f367cd85\"\n    },\n    {\n      \"id\": \"assess-discover\",\n      \"component\": \"pose-mcp\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:\\\"$POSE_REVIEW_CLI\\\" assess discover --no-persist --component pose-mcp\"\n    },\n    {\n      \"id\": \"assess-integrate\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/delegated-run-continuity-integration\",\n      \"rationale\": \"Assessment completed and reported three unrelated HTTP consumer gaps. The sealed continuity integration covers the reviewed boundary.\"\n    },\n    {\n      \"id\": \"assess-tech-debt\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:\\\"$POSE_REVIEW_CLI\\\" assess tech-debt --no-persist\",\n      \"rationale\": \"Command completed. It reported an incomplete repository-wide scan for two unrelated historical specs. The four reviewed paths introduce no debt markers.\"\n    },\n    {\n      \"id\": \"closeout-check\",\n      \"disposition\": \"deferred\",\n      \"rationale\": \"Requires the completed review and its attestation.\"\n    },\n    {\n      \"id\": \"review-check\",\n      \"disposition\": \"deferred\",\n      \"rationale\": \"Requires the completed review and its attestation.\"\n    },\n    {\n      \"id\": \"suggest-review\",\n      \"component\": \"pose-mcp\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:\\\"$POSE_REVIEW_CLI\\\" suggest review --path pose-mcp\"\n    },\n    {\n      \"id\": \"surface-check\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/delegation-surface-integration\"\n    },\n    {\n      \"id\": \"validate\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"build:pose-mcp/go/build\"\n    },\n    {\n      \"id\": \"validate\",\n      \"component\": \"pose-mcp\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"build:pose-mcp/go/build\"\n    }\n  ]\n}\n```",
+  "policy_digest": "sha256:dc250fcbb5987332583636d3f01b3a890a4141351590e3248f913739039eaf67",
+  "purpose": "review",
+  "env_removed": [
+    "CLAUDECODE",
+    "CLAUDE_CODE_BRIDGE_SESSION_ID",
+    "CLAUDE_CODE_CHILD_SESSION",
+    "CLAUDE_CODE_ENTRYPOINT",
+    "CLAUDE_CODE_EXECPATH",
+    "CLAUDE_CODE_MESSAGING_SOCKET",
+    "CLAUDE_CODE_MESSAGING_TOKEN",
+    "CLAUDE_CODE_SESSION_ATTENDED",
+    "CLAUDE_CODE_SESSION_ID",
+    "CLAUDE_EFFORT",
+    "CLAUDE_PID"
+  ],
+  "events": "codex-jsonl",
+  "events_digest": "sha256:ad9ca42480dfd2f725536bca71c480eb43356af1650b0e9b5d6855e4076241fe",
+  "routing": {
+    "requested": "sol-medium",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5",
+      "execution_digest": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+      "source": "declared"
+    },
+    "implementation_from": "bundle",
+    "step": "explicit"
+  },
+  "independence_achieved": "different-vendor",
+  "round": 1,
+  "brief_round": {
+    "number": 1
+  },
+  "thread": {
+    "round": 1,
+    "mode": "new",
+    "from": "rrn-2b740f59f3a022fe",
+    "reason": "review group review-20261207-285d704b4bfa758e: the previous member's run rrn-2b740f59f3a022fe did not complete"
+  },
+  "group": "review-20261207-285d704b4bfa758e"
+}
