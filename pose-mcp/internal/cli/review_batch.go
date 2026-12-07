@@ -9,7 +9,6 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -86,7 +85,7 @@ func (b *reviewBatch) scope(slug string) *reviewBatchScope {
 // batchGitDir is the repository's common git directory: the batch's record
 // and worktree are local operational state, outside every worktree's status.
 func batchGitDir(root string) (string, error) {
-	out, err := exec.Command("git", "-C", root, "rev-parse", "--path-format=absolute", "--git-common-dir").Output()
+	out, err := posemodel.RawHistoryGit(root, "rev-parse", "--path-format=absolute", "--git-common-dir").Output()
 	if err != nil {
 		return "", fmt.Errorf("git rev-parse --git-common-dir: %w", err)
 	}
@@ -159,7 +158,7 @@ func batchStep(dir string, args ...string) (int, string, string) {
 }
 
 func batchGit(dir string, args ...string) (string, error) {
-	out, err := exec.Command("git", append([]string{"-C", dir}, args...)...).CombinedOutput()
+	out, err := posemodel.RawHistoryGit(dir, args...).CombinedOutput()
 	if err != nil {
 		return "", fmt.Errorf("git %s: %v: %s", strings.Join(args, " "), err, strings.TrimSpace(string(out)))
 	}
@@ -385,7 +384,7 @@ func prepareReviewBatch(root, trailer, lead string, stderr io.Writer) (retBatch 
 	}
 	results := policy.ResultsPath
 	if results == "" {
-		results = ".pose/results/delivery-validation.json"
+		results = posemodel.InstanceRel(wt, "results/delivery-validation.json")
 	}
 	progress.Hint("pose review batch: validating at " + base[:12])
 	if code, out, errOut := batchStep(wt, "validate", "--strict", "--json-out", results); code != 0 {
