@@ -1,0 +1,1123 @@
+{
+  "safety": {
+    "schema_version": 1,
+    "profile": "legacy-trusted",
+    "platform": "linux/amd64",
+    "capabilities": {
+      "automatic-expiry": "unavailable",
+      "bounded-capture": "available",
+      "cpu-limit": "unavailable",
+      "credential-filesystem-isolation": "unavailable",
+      "environment-allowlist": "available",
+      "escaped-descendant-termination": "environment-marked",
+      "filesystem-isolation": "unavailable",
+      "memory-limit": "unavailable",
+      "network-isolation": "unavailable",
+      "origin-isolation": "unavailable",
+      "parent-termination": "available",
+      "process-group-termination": "available",
+      "shared-git-isolation": "unavailable"
+    },
+    "limitations": [
+      "trusted local executable required; worktree is not a sandbox",
+      "outside writes, transient writes, shared Git and credential files are not isolated",
+      "no memory/CPU quota; the review run shim ends every process left in the run's subtree, including one in its own session",
+      "cleanup filesystem calls remain subject to operating-system I/O latency",
+      "legacy compatibility: HOME retained; other ambient credentials excluded"
+    ],
+    "stream_bytes": 8388608,
+    "output_bytes": 65536,
+    "retained_bytes": 16777216,
+    "timeout_ms": 3600000,
+    "max_runs_per_bundle": 3,
+    "retention": "retain-evidence; ttl=0; no automatic deletion",
+    "capture_complete": true,
+    "runtime_id": "pose-review-run-680961f4e2",
+    "operation": {
+      "schema_version": 1,
+      "operation": "review.dispatch.cleanup",
+      "scope": "spec:pose-closeout-verdict-reused-by-input-digest",
+      "outcome": "completed",
+      "steps_run": [
+        {
+          "id": "cleanup",
+          "result": "done"
+        }
+      ],
+      "effects": [],
+      "resumable": false
+    }
+  },
+  "provenance": {
+    "execution_state": "started",
+    "planned_wire_digest": "sha256:57155272a49238ab1830593f895cd71d804b3781b20683b1a3e02ecdfa1a987e",
+    "wire_bytes": 63656,
+    "wire_complete": true,
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "audience": "proj.pose-dist",
+    "worktree_digest": "sha256:9c161dc895f6496d9f800581bef8673cc9123cda65951fa2d23b0cbdbc2bac41",
+    "trust": "executor-attested",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5"
+    },
+    "reviewer": {
+      "principal": "agent:openai/gpt-6-luna",
+      "vendor": "openai",
+      "model": "gpt-6.2-sol"
+    },
+    "config_digest": "sha256:1048f1cff8c6f1a46316348a16f445740ebbde5ae2ca061aa799f6f5b9f8c670",
+    "command_template_digest": "sha256:a8b3a8b1d0a865c41c8b8f4b9df547d110380f68ed2805340cad99431fd4a541",
+    "argv_digest": "sha256:d5791bb7ecb5e8300ae9084298a7171146fd3c6813e7fec30556070f8ed84b4a",
+    "executable_digest": "sha256:2df5872e22d0da48d1a4bcc4791ce30ae7e00f9b9214b2dd261ba6d9baae590b",
+    "template_version": "review-brief/17",
+    "wire_digest": "sha256:57155272a49238ab1830593f895cd71d804b3781b20683b1a3e02ecdfa1a987e",
+    "notes_digest": "sha256:e839875311e6569dd6099fbbb6f13bd18f1500c0b3fbf250eec418bf29fa13ad",
+    "raw_transcript_digest": "sha256:6b776379bc56a292af943eeaa86f5d7c133c2450803971d4ba063f3056ce9e27",
+    "raw_output_digest": "sha256:dbc93de19fc54b346a96eafd66a53329134b9d89fd58d783e10296d8856f9aa3",
+    "output_source": "file",
+    "output_complete": true
+  },
+  "session_digest": "sha256:856425c1d2003c58040592995f27ade6de6d2beade60db1396d155ea25c62663",
+  "tree_digest": "sha256:f2035b66a6b152e49de71f5fd1209b26083e073c50726e0dbb77b5c382b9d4f2",
+  "brief_notes": "Implementer notes (Claude Opus 5.5, anthropic). This scope was implemented in the deferred-gates mode the maintainer adopted on 2026-12-02: tests of the touched packages, gofmt and vet ran during implementation; the whole engine suite, the index and `pose check --strict` ran before every push; the full validation matrix ran once for the whole batch, sealed in this bundle's evidence. Hosted CI was not observed.\n\nHow to review:\n- Answer `validate` from the sealed validation results named in the bundle; do not rerun the matrix.\n- Sweep the whole subject and report every finding you can establish in this round, not only the first.\n- Classify each finding as `blocker` or `follow-up`, under the maintainer's rule of 2026-12-05: a finding blocks only when it is high severity, or when it is medium and breaks a requirement the spec states (name the R-id it breaks) or a public contract (name it). Every other finding, however real, is a `follow-up` with an owner and a review date: hardening of an edge case the requirements do not name, a narrower variant of an earlier round's finding, documentation, and test coverage beyond what a requirement asks. Blockers decide the round. A follow-up is not deferred by default: the implementer judges each on its merit and fixes now the ones clearly worth it (maintainer, 2026-12-06), so say in its summary when a fix is small and safe; the rest are recorded for a later spec.\n- Since round 8 (maintainer, 2026-12-06) the implementer reclassifies the round's output under that rule: a low finding is never a blocker; a finding the spec's execution log or follow-ups already record as deferred, with its reason, is not a blocker again unless you show a concrete scenario, not covered by that reason, that breaks a named R-id or contract. First confirm whether each blocker of the previous round is fixed, and say which. A scope whose remaining findings are all follow-ups is approved, with those follow-ups recorded.\n- Rounds 10 and later are confirmation rounds (maintainer, 2026-12-06). For each blocker the previous round raised, say whether it is fixed. A new finding blocks only when it is high severity, or when it is a regression the latest fixes introduced (name the commit or file and the behavior that changed). Every other finding, however real, is a `follow-up`. A scope whose previous blockers are fixed and that has no new blocker under this rule is approved, with its follow-ups recorded.\n- Cite evidence by the sealed ids the bundle lists (`unit:`, `integration:`, `structure:design-\u003cid\u003e`), a command you ran in the checkout, or file and line. A requirement id (`R3`) or a structural fact id (`SD-…`) is not evidence.\n- The implementation's own claims in the spec (execution log, final report) are statements to verify, not evidence.\n- Never write into the sealed checkout: a changed file there fails the run. A script or test that writes (the spec-archive-study `build-inventory.py`, generators, `go generate`) runs in a copy under a temporary directory, or not at all.\n",
+  "ledger_version": 1,
+  "attempt_id": "rat-680961f4e2fcb70969d2bd86d4bf5b7324bc15ee45dac18e41d3e81c671b5ae5",
+  "reason": "batch review at the batch head",
+  "schema_version": 1,
+  "run_id": "rrn-a46ebd14ae962bbe",
+  "scope": "spec:pose-closeout-verdict-reused-by-input-digest",
+  "bundle_id": "rvb-313bd394ede0248a",
+  "bundle_digest": "sha256:313bd394ede0248a84603233aae40556935cf6bc63669ee42e041c6c97803e63",
+  "sealed_commit": "6c9d1d818fbf7ba6c98bca9f661b5a51a573a796",
+  "checkout_basis": "batch-head",
+  "batch_commits": [
+    {
+      "commit": "7bfa1e8dba127e6c48fafb94940b57081d3fd92e",
+      "specs": [
+        "pose-parallel-spec-execution"
+      ],
+      "subject": "docs(pose): record round 12 under the confirmation rule"
+    },
+    {
+      "commit": "45fe9871cab9d36d2d1d797a882c1c64ec431653",
+      "specs": [
+        "pose-review-dispatch-materializes-sealed-gitlinks"
+      ],
+      "subject": "docs(pose): record round 12 under the confirmation rule"
+    },
+    {
+      "commit": "536f5b4900e8d58f6102145a684f56ac1c996b57",
+      "specs": [
+        "pose-review-groups-share-a-session"
+      ],
+      "subject": "docs(pose): record round 12 under the confirmation rule"
+    },
+    {
+      "commit": "a584bad7ef0132e01c3a793b0ae047a7cc7aad58",
+      "specs": [
+        "pose-review-scope-reads-its-own-transcripts"
+      ],
+      "subject": "docs(pose): record round 12 under the confirmation rule"
+    },
+    {
+      "commit": "ee2a245f0101be4258e5b2f92816c2aaf2863b0e",
+      "specs": [
+        "pose-settings-and-deferred-gates-mode"
+      ],
+      "subject": "docs(pose): record round 12 under the confirmation rule"
+    },
+    {
+      "commit": "2f1213261f9002121b49a68581812bd36759b030",
+      "specs": [
+        "pose-worktree-check-ignores-personal-autocrlf"
+      ],
+      "subject": "docs(pose): record round 12 under the confirmation rule"
+    },
+    {
+      "commit": "095bd6766c8007b913c369dd73fc0e830b32e465",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): index pose-batch-review-checks-out-the-batch-head"
+    },
+    {
+      "commit": "3bf7ef1bf1ac50ffd881271bb8c6db6424b61e03",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the resumed round 12 runs"
+    },
+    {
+      "commit": "3e0539e699606002c925b2c421a4e1868dd170bc",
+      "subject": "chore(pose): bring in the later resumed round 12 runs"
+    },
+    {
+      "commit": "de3c235b39bef7444f9d4d2438a568e6e2eab53e",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): index pose-batch-review-checks-out-the-batch-head"
+    },
+    {
+      "commit": "73e5a92c7df5e6a2c6d4b68f270c359f69a561b3",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch validation at the batch head"
+    },
+    {
+      "commit": "4435434dc3ee2166686bce57527c1edc2ab2a863",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): regenerate indexes after the batch validation"
+    },
+    {
+      "commit": "6c9d1d818fbf7ba6c98bca9f661b5a51a573a796",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal the batch review bundles"
+    }
+  ],
+  "kind": "review",
+  "brief_digest": "sha256:687d042d0b6d542d52c423e1d49e51ffbdd0f96221a5c02a1b461d9e0df4bd73",
+  "adapter": "sol-medium",
+  "vendor": "openai",
+  "model": "gpt-6.2-sol",
+  "started_at": "2026-12-07T22:59:39.289141719Z",
+  "ended_at": "2026-12-07T23:07:22.11407244Z",
+  "exit_code": 0,
+  "status": "completed",
+  "transcript_digest": "sha256:892a82c18defe991b70fd0adfd4a785ea8d3cc02e1912244ca9f583571184f31",
+  "transcript_path": ".pose/review-runs/rrn-a46ebd14ae962bbe.transcript",
+  "output": "decision: changes-requested\n\nThe second replay still runs before the ledger sweep and later gate phases. Cache preflight can also add a coordinator error that forced verification would avoid. The prior round’s blockers remain unresolved. The draft below accounts for all 75 carried findings and consolidates duplicates.\n\nThe focused Linux tests passed with and without the race detector. Windows and macOS findings are based on source inspection. The sandbox disallowed temporary overlay files, and the escalation request was rejected, so the two additional probes did not run. The required artifact, integration and surface checks exited successfully. The technical-debt assessment reported incomplete coverage for two unrelated specs. Validation is covered by the sealed evidence.\n\nI applied the POSE review workflow and the Go, security, documentation-style and delivery-evidence rules. The ADR maps SD-7dac5734 to R1. It records D1’s decision to derive cache identity from the governed read closure. The benchmark records a warm closeout of 180.5 seconds versus 203.4 seconds with forced verification on the measured revision.\n\n```pose-draft\n{\n  \"schema\": \"pose.review.draft/v1\",\n  \"decision\": \"changes-requested\",\n  \"prior_findings\": [\n    {\"id\":\"R1-F2\",\"status\":\"not-fixed\",\"evidence\":\"pose-mcp/internal/cli/check.go:609,633 and :308-330. Replay precedes the ledger sweep and later phases.\"},\n    {\"id\":\"R1-F3\",\"status\":\"partial\",\"evidence\":\"pose-mcp/internal/cli/closeout_verdict_cache.go:76-86. Linux now uses the running image. Other platforms still use the executable pathname.\"},\n    {\"id\":\"R1-F4\",\"status\":\"not-fixed\",\"evidence\":\"pose-mcp/internal/cli/closeout_verdict_parity_test.go:28-31. It bypasses public command dispatch.\"},\n    {\"id\":\"R1-F5\",\"status\":\"not-fixed\",\"evidence\":\"pose-mcp/internal/cli/closeout_verdict_cache.go:139-140 and pose-mcp/internal/cli/closeout_verdict_parity_test.go:45-47,85-87. Windows returns no key but the tests require one or a warm hit.\"},\n    {\"id\":\"R1-F6\",\"status\":\"not-fixed\",\"evidence\":\"pose-mcp/internal/pose/read_closure.go:181 versus pose-mcp/internal/pose/governance_read_view.go:2924. Replay omits special mode bits.\"},\n    {\"id\":\"R1-F7\",\"status\":\"partial\",\"evidence\":\"pose-mcp/internal/cli/closeout_verdict_cache.go:296-301 and pose-mcp/internal/pose/review_trust_time.go:121-126. Upper bound is checked twice but rollback remains.\"},\n    {\"id\":\"R1-F8\",\"status\":\"not-fixed\",\"evidence\":\"pose-mcp/internal/pose/read_closure.go:334-381. Whole commands are accepted with selected options denied.\"},\n    {\"id\":\"R1-F9\",\"status\":\"not-fixed\",\"evidence\":\"pose-mcp/internal/pose/read_closure.go:475-490. Separate stat followed by blocking open.\"},\n    {\"id\":\"R1-F10\",\"status\":\"not-fixed\",\"evidence\":\"pose-mcp/internal/cli/closeout_verdict_cache.go:146-161. Resolution and open or creation remain separate.\"},\n    {\"id\":\"R1-F12\",\"status\":\"partial\",\"evidence\":\"docs-site/docs/cli.md:61 covers Windows and both replays. .pose/adr/2026-12-02-closeout-verdicts-reused-by-their-read-closure.md:29,37,44 still diverge from runtime.\"},\n    {\"id\":\"R1-F13\",\"status\":\"partial\",\"evidence\":\"pose-mcp/internal/cli/closeout_verdict_cache.go:357-377. Size is capped but publication failure is silent.\"},\n    {\"id\":\"R2-N3\",\"status\":\"partial\",\"evidence\":\"pose-mcp/internal/cli/check.go:560,573 and pose-mcp/internal/cli/closeout_verdict_cache.go:348-350. No-scope preflight is skipped but unsupported or empty-context runs still capture.\"},\n    {\"id\":\"R2-N4\",\"status\":\"not-fixed\",\"evidence\":\"pose-mcp/internal/cli/closeout_verdict_cache_test.go:48 and pose-mcp/internal/cli/closeout_verdict_cache.go:246,259,263. Old schema and missing MAC precede bounds validation.\"},\n    {\"id\":\"R2-N5\",\"status\":\"not-fixed\",\"evidence\":\"pose-mcp/internal/pose/read_closure.go:210-217,519-526. Error and success can still coincide.\"},\n    {\"id\":\"R3-N20\",\"status\":\"not-fixed\",\"evidence\":\"pose-mcp/internal/cli/check.go:609,633 and :308-330. Replay precedes the ledger sweep and later phases.\"},\n    {\"id\":\"R3-N21\",\"status\":\"not-fixed\",\"evidence\":\"pose-mcp/internal/cli/closeout_verdict_cache.go:80-86. The non-Linux pathname fallback remains.\"},\n    {\"id\":\"R3-N22\",\"status\":\"not-fixed\",\"evidence\":\"pose-mcp/internal/cli/closeout_verdict_parity_test.go:28-31. It bypasses public command dispatch.\"},\n    {\"id\":\"R3-N23\",\"status\":\"not-fixed\",\"evidence\":\"pose-mcp/internal/cli/closeout_verdict_cache.go:139-140 and pose-mcp/internal/cli/closeout_verdict_parity_test.go:45-47,85-87. Windows returns no key but the tests require one or a warm hit.\"},\n    {\"id\":\"R3-N24\",\"status\":\"not-fixed\",\"evidence\":\"pose-mcp/internal/pose/read_closure.go:181 versus pose-mcp/internal/pose/governance_read_view.go:2924. Replay omits special mode bits.\"},\n    {\"id\":\"R3-N25\",\"status\":\"not-fixed\",\"evidence\":\"pose-mcp/internal/cli/closeout_verdict_cache.go:296-301 and pose-mcp/internal/pose/review_trust_time.go:121-126. Still no lower bound.\"},\n    {\"id\":\"R3-N27\",\"status\":\"not-fixed\",\"evidence\":\"pose-mcp/internal/cli/closeout_verdict_cache.go:403 versus pose-mcp/internal/pose/review_operation_view.go:527. Cache lacks the directory filter.\"},\n    {\"id\":\"R3-N28\",\"status\":\"not-fixed\",\"evidence\":\"pose-mcp/internal/pose/read_closure.go:400-409,490-499. Directory answers are retained without an aggregate charge.\"},\n    {\"id\":\"R4-N41\",\"status\":\"not-fixed\",\"evidence\":\"pose-mcp/internal/cli/check.go:609,633 and :308-330. Replay precedes the ledger sweep and later phases.\"},\n    {\"id\":\"R4-N42\",\"status\":\"not-fixed\",\"evidence\":\"pose-mcp/internal/pose/read_closure.go:181 versus pose-mcp/internal/pose/governance_read_view.go:2924. Replay omits special mode bits.\"},\n    {\"id\":\"R4-N44\",\"status\":\"not-fixed\",\"evidence\":\"pose-mcp/internal/cli/closeout_verdict_cache.go:80-86. The non-Linux pathname fallback remains.\"},\n    {\"id\":\"R4-N45\",\"status\":\"not-fixed\",\"evidence\":\"pose-mcp/internal/cli/closeout_verdict_cache.go:296-301 and pose-mcp/internal/pose/review_trust_time.go:121-126. Still no lower bound.\"},\n    {\"id\":\"R4-N46\",\"status\":\"not-fixed\",\"evidence\":\"pose-mcp/internal/cli/closeout_verdict_cache.go:139-140 and pose-mcp/internal/cli/closeout_verdict_parity_test.go:45-47,85-87. Windows returns no key but the tests require one or a warm hit.\"},\n    {\"id\":\"R4-N47\",\"status\":\"not-fixed\",\"evidence\":\"pose-mcp/internal/cli/closeout_verdict_cache.go:161-170,175-187. Mode and owner checks exclude effective ACL access.\"},\n    {\"id\":\"R4-N48\",\"status\":\"not-fixed\",\"evidence\":\"pose-mcp/internal/cli/closeout_verdict_cache.go:227-228. Empty context still returns no reason.\"},\n    {\"id\":\"R4-N49\",\"status\":\"not-fixed\",\"evidence\":\".pose/reports/2026-12-05-check-reuse-timing.md:7-12. The examples still invoke bare pose.\"},\n    {\"id\":\"R4-N50\",\"status\":\"not-fixed\",\"evidence\":\"pose-mcp/internal/pose/read_closure_test.go:25-39,48-57. Replayers that can open root descriptors lack cleanup.\"},\n    {\"id\":\"R5-N51\",\"status\":\"not-fixed\",\"evidence\":\"pose-mcp/internal/cli/check.go:609,633 and :308-330. Replay precedes the ledger sweep and later phases.\"},\n    {\"id\":\"R5-N52\",\"status\":\"not-fixed\",\"evidence\":\"pose-mcp/internal/cli/closeout_verdict_cache.go:80-86. The non-Linux pathname fallback remains.\"},\n    {\"id\":\"R5-N53\",\"status\":\"not-fixed\",\"evidence\":\"pose-mcp/internal/cli/closeout_verdict_parity_test.go:28-31. It bypasses public command dispatch.\"},\n    {\"id\":\"R5-N54\",\"status\":\"not-fixed\",\"evidence\":\"pose-mcp/internal/cli/closeout_verdict_cache.go:139-140 and pose-mcp/internal/cli/closeout_verdict_parity_test.go:45-47,85-87. Windows returns no key but the tests require one or a warm hit.\"},\n    {\"id\":\"R5-N55\",\"status\":\"not-fixed\",\"evidence\":\"pose-mcp/internal/pose/read_closure.go:181 versus pose-mcp/internal/pose/governance_read_view.go:2924. Replay omits special mode bits.\"},\n    {\"id\":\"R5-N56\",\"status\":\"not-fixed\",\"evidence\":\"pose-mcp/internal/cli/closeout_verdict_cache.go:296-301 and pose-mcp/internal/pose/review_trust_time.go:121-126. Still no lower bound.\"},\n    {\"id\":\"R5-N57\",\"status\":\"not-fixed\",\"evidence\":\"pose-mcp/internal/cli/closeout_verdict_cache.go:161-170,175-187. Mode and owner checks exclude effective ACL access.\"},\n    {\"id\":\"R5-N58\",\"status\":\"not-fixed\",\"evidence\":\"pose-mcp/internal/pose/read_closure.go:334-381. Whole commands are accepted with selected options denied.\"},\n    {\"id\":\"R5-N59\",\"status\":\"not-fixed\",\"evidence\":\"pose-mcp/internal/pose/read_closure.go:475-490. Separate stat followed by blocking open.\"},\n    {\"id\":\"R5-N60\",\"status\":\"not-fixed\",\"evidence\":\"pose-mcp/internal/cli/closeout_verdict_cache.go:146-161. Resolution and open or creation remain separate.\"},\n    {\"id\":\"R5-N61\",\"status\":\"not-fixed\",\"evidence\":\".pose/adr/2026-12-02-closeout-verdicts-reused-by-their-read-closure.md:29,37,44. Next action, replay count and cache path remain inaccurate.\"},\n    {\"id\":\"R5-N62\",\"status\":\"not-fixed\",\"evidence\":\"pose-mcp/internal/cli/closeout_verdict_cache.go:362-377. Publication failures remain silent.\"},\n    {\"id\":\"R5-N63\",\"status\":\"not-fixed\",\"evidence\":\"pose-mcp/internal/cli/check.go:560,573 and pose-mcp/internal/cli/closeout_verdict_cache.go:328-350. Capture and compaction happen before key or context rejection.\"},\n    {\"id\":\"R5-N64\",\"status\":\"not-fixed\",\"evidence\":\"pose-mcp/internal/cli/closeout_verdict_cache_test.go:48 and pose-mcp/internal/cli/closeout_verdict_cache.go:246,259,263. Old schema and missing MAC precede bounds validation.\"},\n    {\"id\":\"R5-N65\",\"status\":\"not-fixed\",\"evidence\":\"pose-mcp/internal/pose/read_closure.go:210-217,519-526. Error and success can still coincide.\"},\n    {\"id\":\"R5-N66\",\"status\":\"not-fixed\",\"evidence\":\"pose-mcp/internal/cli/closeout_verdict_cache.go:403 versus pose-mcp/internal/pose/review_operation_view.go:527. Cache lacks the directory filter.\"},\n    {\"id\":\"R5-N67\",\"status\":\"not-fixed\",\"evidence\":\"pose-mcp/internal/pose/read_closure.go:400-409,490-499. Directory answers are retained without an aggregate charge.\"},\n    {\"id\":\"R5-N68\",\"status\":\"not-fixed\",\"evidence\":\"pose-mcp/internal/cli/closeout_verdict_cache.go:227-228. Empty context still returns no reason.\"},\n    {\"id\":\"R5-N69\",\"status\":\"not-fixed\",\"evidence\":\".pose/reports/2026-12-05-check-reuse-timing.md:7-12. The examples still invoke bare pose.\"},\n    {\"id\":\"R5-N70\",\"status\":\"not-fixed\",\"evidence\":\"pose-mcp/internal/pose/read_closure_test.go:25-39,48-57. Replayers that can open root descriptors lack cleanup.\"},\n    {\"id\":\"R5-N71\",\"status\":\"not-fixed\",\"evidence\":\"pose-mcp/internal/pose/read_closure.go:50 and pose-mcp/internal/pose/review_trust_time.go:86. Capture drops equality but verification accepts it.\"},\n    {\"id\":\"R6-N72\",\"status\":\"not-fixed\",\"evidence\":\"pose-mcp/internal/cli/check.go:609,633 and :308-330. Replay precedes the ledger sweep and later phases.\"},\n    {\"id\":\"R6-N73\",\"status\":\"not-fixed\",\"evidence\":\"pose-mcp/internal/cli/closeout_verdict_cache.go:80-86. The non-Linux pathname fallback remains.\"},\n    {\"id\":\"R6-N74\",\"status\":\"not-fixed\",\"evidence\":\"pose-mcp/internal/cli/closeout_verdict_parity_test.go:28-31. It bypasses public command dispatch.\"},\n    {\"id\":\"R6-N75\",\"status\":\"not-fixed\",\"evidence\":\"pose-mcp/internal/cli/closeout_verdict_cache.go:139-140 and pose-mcp/internal/cli/closeout_verdict_parity_test.go:45-47,85-87. Windows returns no key but the tests require one or a warm hit.\"},\n    {\"id\":\"R6-N76\",\"status\":\"not-fixed\",\"evidence\":\"pose-mcp/internal/pose/read_closure.go:181 versus pose-mcp/internal/pose/governance_read_view.go:2924. Replay omits special mode bits.\"},\n    {\"id\":\"R6-N77\",\"status\":\"not-fixed\",\"evidence\":\"pose-mcp/internal/cli/closeout_verdict_cache.go:296-301 and pose-mcp/internal/pose/review_trust_time.go:121-126. Still no lower bound.\"},\n    {\"id\":\"R6-N78\",\"status\":\"not-fixed\",\"evidence\":\"pose-mcp/internal/cli/closeout_verdict_cache.go:161-170,175-187. Mode and owner checks exclude effective ACL access.\"},\n    {\"id\":\"R6-N79\",\"status\":\"not-fixed\",\"evidence\":\"pose-mcp/internal/pose/read_closure.go:334-381. Whole commands are accepted with selected options denied.\"},\n    {\"id\":\"R6-N80\",\"status\":\"not-fixed\",\"evidence\":\"pose-mcp/internal/pose/read_closure.go:475-490. Separate stat followed by blocking open.\"},\n    {\"id\":\"R6-N81\",\"status\":\"not-fixed\",\"evidence\":\"pose-mcp/internal/cli/closeout_verdict_cache.go:146-161. Resolution and open or creation remain separate.\"},\n    {\"id\":\"R6-N82\",\"status\":\"not-fixed\",\"evidence\":\".pose/adr/2026-12-02-closeout-verdicts-reused-by-their-read-closure.md:29,37,44. Next action, replay count and cache path remain inaccurate.\"},\n    {\"id\":\"R6-N83\",\"status\":\"not-fixed\",\"evidence\":\"pose-mcp/internal/cli/closeout_verdict_cache.go:362-377. Publication failures remain silent.\"},\n    {\"id\":\"R6-N84\",\"status\":\"not-fixed\",\"evidence\":\"pose-mcp/internal/cli/check.go:560,573 and pose-mcp/internal/cli/closeout_verdict_cache.go:328-350. Capture and compaction happen before key or context rejection.\"},\n    {\"id\":\"R6-N85\",\"status\":\"not-fixed\",\"evidence\":\"pose-mcp/internal/cli/closeout_verdict_cache_test.go:48 and pose-mcp/internal/cli/closeout_verdict_cache.go:246,259,263. Old schema and missing MAC precede bounds validation.\"},\n    {\"id\":\"R6-N86\",\"status\":\"not-fixed\",\"evidence\":\"pose-mcp/internal/pose/read_closure.go:210-217,519-526. Error and success can still coincide.\"},\n    {\"id\":\"R6-N87\",\"status\":\"not-fixed\",\"evidence\":\"pose-mcp/internal/cli/closeout_verdict_cache.go:403 versus pose-mcp/internal/pose/review_operation_view.go:527. Cache lacks the directory filter.\"},\n    {\"id\":\"R6-N88\",\"status\":\"not-fixed\",\"evidence\":\"pose-mcp/internal/pose/read_closure.go:400-409,490-499. Directory answers are retained without an aggregate charge.\"},\n    {\"id\":\"R6-N89\",\"status\":\"not-fixed\",\"evidence\":\"pose-mcp/internal/cli/closeout_verdict_cache.go:227-228. Empty context still returns no reason.\"},\n    {\"id\":\"R6-N90\",\"status\":\"not-fixed\",\"evidence\":\".pose/reports/2026-12-05-check-reuse-timing.md:7-12. The examples still invoke bare pose.\"},\n    {\"id\":\"R6-N91\",\"status\":\"not-fixed\",\"evidence\":\"pose-mcp/internal/pose/read_closure_test.go:25-39,48-57. Replayers that can open root descriptors lack cleanup.\"},\n    {\"id\":\"R6-N92\",\"status\":\"not-fixed\",\"evidence\":\"pose-mcp/internal/pose/read_closure.go:50 and pose-mcp/internal/pose/review_trust_time.go:86. Capture drops equality but verification accepts it.\"},\n    {\"id\":\"R6-N93\",\"status\":\"not-fixed\",\"evidence\":\"pose-mcp/internal/pose/read_closure_test.go:25-36. The test uses replay to produce expected digests.\"},\n    {\"id\":\"R6-N94\",\"status\":\"not-fixed\",\"evidence\":\"pose-mcp/internal/cli/closeout_verdict_cache.go:96 and pose-mcp/internal/pose/governance_read_view.go:1501-1505. Cache preflight can mark the verdict coordinator unknown.\"}\n  ],\n  \"sweep\": \"Swept the sealed scope hunks and requirements R1–R5, including CLI dispatch, gate ordering, coordinator and scope reads, worker lifecycle, cache admission and publication, engine and key identity, catalogue bytes, path confinement, Git and stat replay, trust time, tests, ignore and path classification, CLI reference, ADR and benchmark. Reviewed sealed build, unit and integration evidence and ran focused Linux tests with and without the race detector. Compared prior round implementation and checked the batch head for later changes in subject entries.\",\n  \"findings\": [\n    {\"id\":\"N7-LateConfirmation\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/cli/check.go\",\"line\":609,\"summary\":\"R2. The second replay finishes before the ledger sweep, coordinator audit and later check phases. A scope-only input can change afterward without another check.\",\"action\":\"Confirm at the final gate boundary and reverify misses.\"},\n    {\"id\":\"N7-EngineIdentity\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/cli/closeout_verdict_cache.go\",\"line\":80,\"summary\":\"R1/R3. On cache-enabled non-Linux hosts the executable pathname can name a newer file while an older process is still running, binding the old verdict to the wrong engine.\",\"action\":\"Bind the running image or decline reuse.\"},\n    {\"id\":\"N7-FlagParity\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/cli/closeout_verdict_parity_test.go\",\"line\":28,\"summary\":\"R4. The parity test sets an internal boolean and calls one phase, leaving the public flag, command findings and exit status untested.\",\"action\":\"Exercise pose check with and without --no-reuse.\"},\n    {\"id\":\"N7-WindowsTests\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/cli/closeout_verdict_parity_test.go\",\"line\":86,\"summary\":\"The Windows Go test contract fails. The key function returns nil, but the privacy, cache round-trip and warm parity fixtures require a key or cache hit.\",\"action\":\"Cover fallback on Windows and restrict hit assertions to supported hosts.\"},\n    {\"id\":\"N7-StatMode\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/pose/read_closure.go\",\"line\":181,\"summary\":\"R1/R2. Splitting Mode into Type and Perm discards setuid, setgid and sticky bits which the governed audit compares.\",\"action\":\"Encode the full mode and compare real capture against replay.\"},\n    {\"id\":\"N7-ClockRollback\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/cli/closeout_verdict_cache.go\",\"line\":296,\"summary\":\"R2/R4. The cached interval has only an upper bound. Rolling the clock back before signed attested_at can keep replay green while fresh verification blocks.\",\"action\":\"Bind the lower clock boundary or decline time-sensitive reuse.\"},\n    {\"id\":\"N7-KeyACL\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/cli/closeout_verdict_cache.go\",\"line\":180,\"summary\":\"R3. macOS ACLs can grant access to a key even when its Unix mode is 0600. Neither admission nor creation establishes effective access.\",\"action\":\"Verify effective access or disable reuse on unsupported platforms.\"},\n    {\"id\":\"N7-FallbackView\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/cli/closeout_verdict_cache.go\",\"line\":96,\"summary\":\"R3/R4. Cache-only preflight reads the generation descriptor in the coordinator. A nonregular input marks the shared view unknown before fallback, which cannot clear that finding.\",\"action\":\"Isolate cache preflight failures from verdict-producing reads.\"},\n    {\"id\":\"N7-GitForms\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/pose/read_closure.go\",\"line\":363,\"summary\":\"Replay admits whole Git subcommands and excludes selected options, leaving the read-only contract dependent on the MAC and engine-produced arguments.\",\"action\":\"Restrict replay to audited read forms.\",\"owner\":\"@pose-maintainers\",\"review_by\":\"2027-01-31\"},\n    {\"id\":\"N7-DirectoryOpen\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/pose/read_closure.go\",\"line\":483,\"summary\":\"Directory replay opens a pathname in blocking mode after a separate stat. A concurrent type replacement can block before descriptor validation.\",\"action\":\"Use a nonblocking directory-only open and validate the descriptor.\",\"owner\":\"@pose-maintainers\",\"review_by\":\"2027-01-31\"},\n    {\"id\":\"N7-KeyPath\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/cli/closeout_verdict_cache.go\",\"line\":150,\"summary\":\"Key directory resolution and key admission or creation use separate pathname operations without a verified ancestor chain.\",\"action\":\"Anchor both to a verified directory descriptor.\",\"owner\":\"@pose-maintainers\",\"review_by\":\"2027-01-31\"},\n    {\"id\":\"N7-ADR\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\".pose/adr/2026-12-02-closeout-verdicts-reused-by-their-read-closure.md\",\"line\":29,\"summary\":\"The ADR describes recording next actions, a directory-shaped cache path and one replay per execution. Runtime caches terminal results in one JSON file and performs two passes.\",\"action\":\"Align the ADR with D2 and runtime.\",\"owner\":\"@pose-maintainers\",\"review_by\":\"2027-01-31\"},\n    {\"id\":\"N7-PublishReason\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/cli/closeout_verdict_cache.go\",\"line\":377,\"summary\":\"Cache publication failures are silent even with timings enabled.\",\"action\":\"Emit a bounded publication outcome.\",\"owner\":\"@pose-maintainers\",\"review_by\":\"2027-01-31\"},\n    {\"id\":\"N7-IneligibleCapture\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/cli/check.go\",\"line\":573,\"summary\":\"Eligible scopes still capture and compact closures when an unsupported host or unusable context precludes publication.\",\"action\":\"Skip cache-only work when publication is unavailable.\",\"owner\":\"@pose-maintainers\",\"review_by\":\"2027-01-31\"},\n    {\"id\":\"N7-IndexFixture\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/cli/closeout_verdict_cache_test.go\",\"line\":48,\"summary\":\"The invalid-index fixture uses an obsolete schema and has no MAC, so rejection precedes the intended bounds check.\",\"action\":\"Authenticate a current-schema invalid-index fixture.\",\"owner\":\"@pose-maintainers\",\"review_by\":\"2027-01-31\"},\n    {\"id\":\"N7-ReadlinkEncoding\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/pose/read_closure.go\",\"line\":522,\"summary\":\"Missing readlink and a successful target named missing share an encoding.\",\"action\":\"Tag error and success separately.\",\"owner\":\"@pose-maintainers\",\"review_by\":\"2027-01-31\"},\n    {\"id\":\"N7-CatalogueDirectory\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/cli/closeout_verdict_cache.go\",\"line\":403,\"summary\":\"A directory ending in .json prevents reuse even though fresh catalogue discovery skips it.\",\"action\":\"Apply the same directory filter.\",\"owner\":\"@pose-maintainers\",\"review_by\":\"2027-01-31\"},\n    {\"id\":\"N7-DirectoryBudget\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/pose/read_closure.go\",\"line\":499,\"summary\":\"The replay memo retains joined directory results without charging their bytes to the aggregate budget.\",\"action\":\"Charge their size or retain a digest.\",\"owner\":\"@pose-maintainers\",\"review_by\":\"2027-01-31\"},\n    {\"id\":\"N7-EmptyContextReason\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/cli/closeout_verdict_cache.go\",\"line\":227,\"summary\":\"An empty context returns without assigning a miss reason, despite the timings promise.\",\"action\":\"Record a bounded context miss reason.\",\"owner\":\"@pose-maintainers\",\"review_by\":\"2027-01-31\"},\n    {\"id\":\"N7-BenchmarkBinary\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\".pose/reports/2026-12-05-check-reuse-timing.md\",\"line\":11,\"summary\":\"The benchmark builds an engine but invokes bare pose, allowing PATH to select a different binary.\",\"action\":\"Invoke the explicitly built binary throughout the recipe.\",\"owner\":\"@pose-maintainers\",\"review_by\":\"2027-01-31\"},\n    {\"id\":\"N7-TestDescriptors\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/pose/read_closure_test.go\",\"line\":34,\"summary\":\"The test creates replay root descriptors without deterministic cleanup, including in its per-item helper.\",\"action\":\"Close each replayer in its owning test scope.\",\"owner\":\"@pose-maintainers\",\"review_by\":\"2027-01-31\"},\n    {\"id\":\"N7-InclusiveExpiry\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/pose/read_closure.go\",\"line\":50,\"summary\":\"R2. Capture drops a run proof expiry equal to the operation clock, although verification accepts the inclusive boundary. That verdict can retain no expiry bound.\",\"action\":\"Record the first instant after inclusive expiry and test equality.\",\"owner\":\"@pose-maintainers\",\"review_by\":\"2027-01-31\"},\n    {\"id\":\"N7-SelfGeneratedTrace\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/pose/read_closure_test.go\",\"line\":34,\"summary\":\"The trace test derives expected digests by replay, so mismatches with production capture can escape the test.\",\"action\":\"Obtain expected digests from Store.ReadClosure after actual governed reads.\",\"owner\":\"@pose-maintainers\",\"review_by\":\"2027-01-31\"},\n    {\"id\":\"N7-ZeroHitReason\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/cli/check.go\",\"line\":623,\"summary\":\"A successfully loaded cache can report only zero hits when all scopes miss on replay or time, despite the CLI reference promising a reason.\",\"action\":\"Report a bounded reason or counts for all-miss replays.\",\"owner\":\"@pose-maintainers\",\"review_by\":\"2027-01-31\"},\n    {\"id\":\"N7-CacheReadPath\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/cli/closeout_verdict_cache.go\",\"line\":231,\"summary\":\"Cache reads check the final path component, while a symlink in the cache directory path can redirect the bounded read outside the project. Project-bound MAC still gates admission.\",\"action\":\"Open the cache through the project root and apply the intended cache directory policy.\",\"owner\":\"@pose-maintainers\",\"review_by\":\"2027-01-31\"}\n  ],\n  \"criteria\": [\n    {\"id\":\"assumption-integrity\",\"disposition\":\"finding\",\"evidence\":\"N7-EngineIdentity\",\"rationale\":\"Linux running-image binding is visible in code. Non-Linux image identity and effective key privacy remain unresolved, and the spec declares no accepted limit.\"},\n    {\"id\":\"backend-concurrency\",\"disposition\":\"finding\",\"evidence\":\"N7-DirectoryOpen\",\"rationale\":\"Worker completion and memo synchronization are present. The directory open can still wait after a concurrent change of file type.\"},\n    {\"id\":\"backend-contracts\",\"disposition\":\"finding\",\"evidence\":\"N7-FlagParity\",\"rationale\":\"The sealed check-verdict-mode integration covers existing mode handling. The new full-command parity contract is absent from the new test.\"},\n    {\"id\":\"backend-input-errors\",\"disposition\":\"finding\",\"evidence\":\"N7-FallbackView\",\"rationale\":\"The malformed cache itself falls back. A cache-only descriptor read can leave a verdict-producing error.\"},\n    {\"id\":\"backend-integration-impact\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/cli-mcp-operation-results-integration\",\"rationale\":\"Reuse is composed in the native CLI with existing Store operations. The MCP entry points and response schemas keep their existing contracts.\"},\n    {\"id\":\"backend-observability\",\"disposition\":\"finding\",\"evidence\":\"N7-PublishReason\",\"rationale\":\"Cache load can explain several misses. Cache publication failure does not produce a bounded diagnostic.\"},\n    {\"id\":\"compatibility\",\"disposition\":\"finding\",\"evidence\":\"N7-FallbackView\",\"rationale\":\"CLI flag parsing is present and the cache schema is private. Cache-only preflight can add a closeout finding to the default path.\"},\n    {\"id\":\"correctness\",\"disposition\":\"finding\",\"evidence\":\"N7-LateConfirmation\",\"rationale\":\"A reused scope-only observation can change after confirmation and before the final verdict.\"},\n    {\"id\":\"cross-component-integration\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/spec-surface-integration\",\"rationale\":\"The strict surface check reported one composed target and zero findings. The integration assessment found no gap in a changed interface.\"},\n    {\"id\":\"design-causality\",\"disposition\":\"passed\",\"evidence\":\"structure:design-08f7476e79e634ec\",\"rationale\":\"The ADR uses the governed observations already needed for full verification to derive the closure. This addresses hidden dependencies in manually enumerated cache keys.\",\"mappings\":[{\"delta\":\"SD-7dac5734\",\"basis\":\"R1\",\"disposition\":\"mapped\",\"rationale\":\"The ADR records D1's use of governed observations and implements R1 by binding verdicts to the operation's read closure.\"}]},\n    {\"id\":\"documentation\",\"disposition\":\"finding\",\"evidence\":\"N7-ADR\",\"rationale\":\"The public reference describes the intended dual replay. The ADR still describes stale persistence and replay behavior.\"},\n    {\"id\":\"operability\",\"disposition\":\"finding\",\"evidence\":\"N7-ZeroHitReason\",\"rationale\":\"Timings can report zero hits from a loaded record without the reason promised by the CLI reference.\"},\n    {\"id\":\"requirements\",\"disposition\":\"finding\",\"evidence\":\"N7-FlagParity\",\"rationale\":\"R5 has measured runs in the benchmark report. R1–R3 retain correctness gaps and R4 lacks complete command-level parity evidence.\"},\n    {\"id\":\"scope\",\"disposition\":\"passed\",\"evidence\":\"structure:design-08f7476e79e634ec\",\"rationale\":\"I matched the sealed subject and scope-specific hunks to the CLI capability, supporting read and trust machinery, cache classification, tests and reference. I consulted the excluded timing report for R5.\"},\n    {\"id\":\"security\",\"disposition\":\"finding\",\"evidence\":\"N7-KeyACL\",\"rationale\":\"The MAC prevents ordinary edits to repository records from supplying verdicts if the local key remains private. macOS key admission does not establish that premise.\"},\n    {\"id\":\"solution-proportionality\",\"disposition\":\"passed\",\"evidence\":\"structure:design-08f7476e79e634ec\",\"rationale\":\"I compared the terminal-only local record with unconditional verification and a handwritten key. Existing read capture is the smallest sufficient basis for safe reuse if it preserves audit semantics. The measurement shows a cold cost and a steady-state gain on unchanged inputs. Loss of read parity or insufficient repeat-run volume invalidates the trade-off.\"}\n  ],\n  \"tools\": [\n    {\"id\":\"artifact-check\",\"disposition\":\"passed\",\"evidence\":\"command:\\\"$POSE_REVIEW_CLI\\\" artifact-check --spec pose-closeout-verdict-reused-by-input-digest --strict\",\"rationale\":\"Exit 0 for cs-8ab4b6466b75. The command also reported repository-wide provenance warnings.\"},\n    {\"id\":\"assess-design\",\"disposition\":\"passed\",\"evidence\":\"structure:design-08f7476e79e634ec\",\"rationale\":\"The command observed the sealed subject and the added governance contract.\"},\n    {\"id\":\"assess-discover\",\"component\":\"docs-site\",\"disposition\":\"passed\",\"evidence\":\"command:\\\"$POSE_REVIEW_CLI\\\" assess discover --no-persist --component docs-site\",\"rationale\":\"Read-only component discovery completed.\"},\n    {\"id\":\"assess-discover\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"command:\\\"$POSE_REVIEW_CLI\\\" assess discover --no-persist --component pose-mcp\",\"rationale\":\"Read-only component discovery completed.\"},\n    {\"id\":\"assess-integrate\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/cli-mcp-operation-results-integration\",\"rationale\":\"The command completed with 70 contracts evaluated. Its three consumer warnings concern existing HTTP routes outside the scope.\"},\n    {\"id\":\"assess-tech-debt\",\"disposition\":\"passed\",\"evidence\":\"command:\\\"$POSE_REVIEW_CLI\\\" assess tech-debt --no-persist\",\"rationale\":\"The command exited 0 and reported an incomplete scan for two unrelated specs. The changed implementation was also inspected directly.\"},\n    {\"id\":\"closeout-check\",\"disposition\":\"deferred\",\"rationale\":\"The plan requires review completion before this tool can pass.\"},\n    {\"id\":\"review-check\",\"disposition\":\"deferred\",\"rationale\":\"The plan requires review completion before this tool can pass.\"},\n    {\"id\":\"suggest-review\",\"component\":\"docs-site\",\"disposition\":\"passed\",\"evidence\":\"command:\\\"$POSE_REVIEW_CLI\\\" suggest review --path docs-site\",\"rationale\":\"Selected security and documentation style.\"},\n    {\"id\":\"suggest-review\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"command:\\\"$POSE_REVIEW_CLI\\\" suggest review --path pose-mcp\",\"rationale\":\"Selected backend Go, security and documentation style.\"},\n    {\"id\":\"surface-check\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/spec-surface-integration\",\"rationale\":\"The strict run reported one composed target and zero findings.\"},\n    {\"id\":\"validate\",\"disposition\":\"passed\",\"evidence\":\"build:pose-mcp/go/build\",\"rationale\":\"Answered by sealed validation under rule (n).\"},\n    {\"id\":\"validate\",\"component\":\"docs-site\",\"disposition\":\"not-used\",\"rationale\":\"The validation matrix declares no producer for docs-site.\"},\n    {\"id\":\"validate\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"unit:pose-mcp/go/test\",\"rationale\":\"Answered by the sealed module validation under rule (n).\"}\n  ]\n}\n```",
+  "policy_digest": "sha256:dc250fcbb5987332583636d3f01b3a890a4141351590e3248f913739039eaf67",
+  "purpose": "review",
+  "env_removed": [
+    "CLAUDECODE",
+    "CLAUDE_CODE_BRIDGE_SESSION_ID",
+    "CLAUDE_CODE_CHILD_SESSION",
+    "CLAUDE_CODE_ENTRYPOINT",
+    "CLAUDE_CODE_EXECPATH",
+    "CLAUDE_CODE_MESSAGING_SOCKET",
+    "CLAUDE_CODE_MESSAGING_TOKEN",
+    "CLAUDE_CODE_SESSION_ATTENDED",
+    "CLAUDE_CODE_SESSION_ID",
+    "CLAUDE_EFFORT",
+    "CLAUDE_PID"
+  ],
+  "events": "codex-jsonl",
+  "events_digest": "sha256:c9695449122ffdd3f178e45f26c3aaf8dfb1101935ef5420d1148add829f1f17",
+  "routing": {
+    "requested": "sol-medium",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5",
+      "execution_digest": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+      "source": "declared"
+    },
+    "implementation_from": "bundle",
+    "step": "explicit"
+  },
+  "independence_achieved": "different-vendor",
+  "round": 7,
+  "brief_round": {
+    "number": 7,
+    "prior_run_id": "rrn-0e4d615a284bf19a",
+    "prior_bundle_id": "rvb-f4b963194ee642e2",
+    "prior_head": "1bb5bbfaf8edec01de5b8f7ed95775410a7821e4",
+    "prior_draft_digest": "sha256:3a6ec0cb51deb3ecd8dc1f5612a138ab8df2aebab7a74f9a4e30ca6ed0432bd7",
+    "open": [
+      {
+        "id": "R1-F2",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/check.go",
+        "line": 553,
+        "summary": "R2: confirmation happens inside the closeout phase, before the ledger sweep and later gate phases. A scope-only read that changes after its second replay need not be observed again before the command verdict.",
+        "carried": "not-fixed",
+        "source": "rrn-09ed80e3ab5e4486",
+        "origin": "F2"
+      },
+      {
+        "id": "R1-F3",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/closeout_verdict_cache.go",
+        "line": 76,
+        "summary": "R1/R3: the engine binding opens the pathname from os.Executable. An executable replaced during an update can cause a running old process to bind its cache to the replacement binary.",
+        "carried": "partial",
+        "source": "rrn-09ed80e3ab5e4486",
+        "origin": "F3"
+      },
+      {
+        "id": "R1-F4",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/closeout_verdict_parity_test.go",
+        "line": 25,
+        "summary": "R4 requires a test through pose check --no-reuse. The parity test sets the internal boolean directly and calls only checkReviewCloseout. A broken flag, dispatch, or final verdict can pass it.",
+        "carried": "not-fixed",
+        "source": "rrn-09ed80e3ab5e4486",
+        "origin": "F4"
+      },
+      {
+        "id": "R1-F5",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/closeout_verdict_parity_test.go",
+        "line": 82,
+        "summary": "The Windows production path always returns no key, while the private-key test expects a 32-byte key and the parity and cache round-trip tests require warm hits. These tests fail on Windows by construction.",
+        "carried": "not-fixed",
+        "source": "rrn-09ed80e3ab5e4486",
+        "origin": "F5"
+      },
+      {
+        "id": "R1-F6",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/read_closure.go",
+        "line": 143,
+        "summary": "R1/R2: the stat encoding omits special mode bits although the governed audit compares the full file mode. A changed stat can compare equal on replay.",
+        "carried": "not-fixed",
+        "source": "rrn-09ed80e3ab5e4486",
+        "origin": "F6"
+      },
+      {
+        "id": "R1-F7",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/check.go",
+        "line": 541,
+        "summary": "R2/R4: a reused verdict does not re-evaluate the verification clock. Full verification rejects authenticated attested_at values in the future of its operation clock, so a clock rollback can change the fresh outcome with identical file bytes.",
+        "carried": "partial",
+        "source": "rrn-09ed80e3ab5e4486",
+        "origin": "F7"
+      },
+      {
+        "id": "R1-F8",
+        "round": 1,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/read_closure.go",
+        "line": 325,
+        "summary": "Git replay admits whole subcommands and excludes selected option spellings. This does not establish that every admitted invocation preserves the project's read-only authority boundary.",
+        "carried": "not-fixed",
+        "source": "rrn-09ed80e3ab5e4486",
+        "origin": "F8"
+      },
+      {
+        "id": "R1-F9",
+        "round": 1,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/read_closure.go",
+        "line": 445,
+        "summary": "Directory replay checks the pathname type and then performs a blocking open. A concurrent replacement can cause a block before ReadDir can validate the opened object.",
+        "carried": "not-fixed",
+        "source": "rrn-09ed80e3ab5e4486",
+        "origin": "F9"
+      },
+      {
+        "id": "R1-F10",
+        "round": 1,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/closeout_verdict_cache.go",
+        "line": 137,
+        "summary": "Key admission checks the final file and resolves the directory separately, without checking that its ancestors prevent concurrent replacement by other users. The pathname trust check and the key open are not bound to the same directory object.",
+        "carried": "not-fixed",
+        "source": "rrn-09ed80e3ab5e4486",
+        "origin": "F10"
+      },
+      {
+        "id": "R1-F12",
+        "round": 1,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "docs-site/docs/cli.md",
+        "line": 61,
+        "summary": "The public reference omits the unconditional Windows fallback. The ADR also describes one replay per execution and a directory-shaped cache path, while the shipped design performs two passes and uses a JSON file.",
+        "carried": "partial",
+        "source": "rrn-09ed80e3ab5e4486",
+        "origin": "F12"
+      },
+      {
+        "id": "R1-F13",
+        "round": 1,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/closeout_verdict_cache.go",
+        "line": 335,
+        "summary": "The cache writer can save a record larger than the reader's 64 MiB limit, guaranteeing a miss and repeated capture on the next run. Publication failures are also silent under timings.",
+        "carried": "partial",
+        "source": "rrn-09ed80e3ab5e4486",
+        "origin": "F13"
+      },
+      {
+        "id": "R2-N3",
+        "round": 2,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/check.go",
+        "line": 523,
+        "summary": "Ineligible runs still build the context and capture every successful scope closure. Windows has no trusted key and an empty context cannot be published, but both pay capture and compaction overhead with no possible hit.",
+        "carried": "partial",
+        "source": "rrn-b1bef71904ee5e9d",
+        "origin": "N3"
+      },
+      {
+        "id": "R2-N4",
+        "round": 2,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/closeout_verdict_cache_test.go",
+        "line": 48,
+        "summary": "The out-of-range item test uses schema 1 without a MAC and is rejected before the item-index validation it claims to exercise.",
+        "carried": "not-fixed",
+        "source": "rrn-b1bef71904ee5e9d",
+        "origin": "N4"
+      },
+      {
+        "id": "R2-N5",
+        "round": 2,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/read_closure.go",
+        "line": 519,
+        "summary": "The replay of a missing link returns the literal missing, which is also a valid successful Readlink target. The closure represents these two read results identically. This is a replay encoding defect even where another observation would force a miss.",
+        "carried": "not-fixed",
+        "source": "rrn-b1bef71904ee5e9d",
+        "origin": "N5"
+      },
+      {
+        "id": "R3-N20",
+        "round": 3,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/check.go",
+        "line": 596,
+        "summary": "R2 requires confirmation at the end of the gate. The surviving boundary problem in R1-F2 permits a changed scope-only input after confirmation to escape the subsequent verdict.",
+        "carried": "not-fixed",
+        "source": "rrn-c5d5b8dd5a1b2ea9",
+        "origin": "N20"
+      },
+      {
+        "id": "R3-N21",
+        "round": 3,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/closeout_verdict_cache.go",
+        "line": 86,
+        "summary": "R1 and R3 require binding to the engine that verified the verdict. Outside Linux, closing the R1-F3 gap still requires verifying the executing image or declining reuse. A replacement at os.Executable's pathname can otherwise be hashed for the old process.",
+        "carried": "not-fixed",
+        "source": "rrn-c5d5b8dd5a1b2ea9",
+        "origin": "N21"
+      },
+      {
+        "id": "R3-N22",
+        "round": 3,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/closeout_verdict_parity_test.go",
+        "line": 28,
+        "summary": "R4 requires test evidence through pose check --no-reuse. The remaining R1-F4 coverage gap allows flag parsing, dispatch and final verdict regressions to pass the phase-only test.",
+        "carried": "not-fixed",
+        "source": "rrn-c5d5b8dd5a1b2ea9",
+        "origin": "N22"
+      },
+      {
+        "id": "R3-N23",
+        "round": 3,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/closeout_verdict_parity_test.go",
+        "line": 86,
+        "summary": "The Windows test contract still fails as identified in R1-F5. Cache-dependent tests demand a private key and warm hits that the Windows production path intentionally refuses.",
+        "carried": "not-fixed",
+        "source": "rrn-c5d5b8dd5a1b2ea9",
+        "origin": "N23"
+      },
+      {
+        "id": "R3-N24",
+        "round": 3,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/read_closure.go",
+        "line": 181,
+        "summary": "The R1/R2 stat mismatch in R1-F6 remains: replay encodes Mode.Type and Mode.Perm separately, so a change in special mode bits can compare equal despite a changed audited observation.",
+        "carried": "not-fixed",
+        "source": "rrn-c5d5b8dd5a1b2ea9",
+        "origin": "N24"
+      },
+      {
+        "id": "R3-N25",
+        "round": 3,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/closeout_verdict_cache.go",
+        "line": 301,
+        "summary": "R2/R4 clock parity remains incomplete for R1-F7. A cached verdict has an upper deadline only. After clock rollback, full verification can reject signed attested_at as future while reuse still accepts the unchanged reads.",
+        "carried": "not-fixed",
+        "source": "rrn-c5d5b8dd5a1b2ea9",
+        "origin": "N25"
+      },
+      {
+        "id": "R3-N27",
+        "round": 3,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/closeout_verdict_cache.go",
+        "line": 403,
+        "summary": "A directory with a .json suffix makes the cache context unusable although fresh bundle discovery skips directories. Matching its filter is small and safe.",
+        "carried": "not-fixed",
+        "source": "rrn-c5d5b8dd5a1b2ea9",
+        "origin": "N27"
+      },
+      {
+        "id": "R3-N28",
+        "round": 3,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/read_closure.go",
+        "line": 499,
+        "summary": "Replayed directory listings have a per-directory entry limit but retain names in the replay memo without charging the aggregate byte budget. Many distinct listings can retain substantially more replay data than the budget suggests.",
+        "carried": "not-fixed",
+        "source": "rrn-c5d5b8dd5a1b2ea9",
+        "origin": "N28"
+      },
+      {
+        "id": "R4-N41",
+        "round": 4,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/check.go",
+        "line": 596,
+        "summary": "R2 final confirmation is inside the closeout phase. A scope-local input can change during a later phase without another replay before the verdict. The coordinator audit covers its own observations and does not repeat the replayed scope closure.",
+        "carried": "not-fixed",
+        "source": "rrn-52b303a543d1e017",
+        "origin": "N41"
+      },
+      {
+        "id": "R4-N42",
+        "round": 4,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/read_closure.go",
+        "line": 181,
+        "summary": "R1/R2 stat parity is broken. Changing only a special mode bit makes the governed audit reject the observation while cache replay continues to match. An independent temporary-overlay test reproduced the disagreement.",
+        "carried": "not-fixed",
+        "source": "rrn-52b303a543d1e017",
+        "origin": "N42"
+      },
+      {
+        "id": "R4-N44",
+        "round": 4,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/closeout_verdict_cache.go",
+        "line": 86,
+        "summary": "R1/R3 still permit engine misbinding on cache-enabled non-Linux platforms. When an installed binary is replaced while the old process runs, opening the installer pathname can bind a record to bytes other than the executing image. Decline reuse where image identity cannot be proved.",
+        "carried": "not-fixed",
+        "source": "rrn-52b303a543d1e017",
+        "origin": "N44"
+      },
+      {
+        "id": "R4-N45",
+        "round": 4,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/closeout_verdict_cache.go",
+        "line": 301,
+        "summary": "R2/R4 omit the lower clock boundary. After rollback to before signed attested_at, fresh verification rejects the timestamp while unchanged cached observations and an unexpired upper deadline can still match.",
+        "carried": "not-fixed",
+        "source": "rrn-52b303a543d1e017",
+        "origin": "N45"
+      },
+      {
+        "id": "R4-N46",
+        "round": 4,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/closeout_verdict_parity_test.go",
+        "line": 86,
+        "summary": "The Windows Go test contract fails by construction. Production refuses keys, but the privacy, round-trip and warm-hit tests require a key or successful reuse. Test the supported Windows fallback and gate hit-only assertions by platform.",
+        "carried": "not-fixed",
+        "source": "rrn-52b303a543d1e017",
+        "origin": "N46"
+      },
+      {
+        "id": "R4-N47",
+        "round": 4,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/closeout_verdict_cache.go",
+        "line": 180,
+        "summary": "R3 relies on a genuinely private MAC key. On macOS, filesystem ACL grants can allow another user to read a key whose Unix permission bits are 0600. Admission checks Unix mode and owner only, and creation does not verify the effective ACL. Disable reuse where key privacy cannot be established.",
+        "carried": "not-fixed",
+        "source": "rrn-52b303a543d1e017",
+        "origin": "N47"
+      },
+      {
+        "id": "R4-N48",
+        "round": 4,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/closeout_verdict_cache.go",
+        "line": 227,
+        "summary": "An empty cache context returns before assigning a miss reason. Timings can report zero hits without saying why even though the CLI reference promises an explanation.",
+        "carried": "not-fixed",
+        "source": "rrn-52b303a543d1e017",
+        "origin": "N48"
+      },
+      {
+        "id": "R4-N49",
+        "round": 4,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": ".pose/reports/2026-12-05-check-reuse-timing.md",
+        "line": 11,
+        "summary": "The benchmark recipe builds in pose-mcp but invokes bare pose, so a PATH installation can silently supply a different binary. Selecting the built binary explicitly is a small documentation correction.",
+        "carried": "not-fixed",
+        "source": "rrn-52b303a543d1e017",
+        "origin": "N49"
+      },
+      {
+        "id": "R4-N50",
+        "round": 4,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/read_closure_test.go",
+        "line": 34,
+        "summary": "The test repeatedly creates replayers and opens directory descriptors without closing them, including one instance per item in the capture helper.",
+        "carried": "not-fixed",
+        "source": "rrn-52b303a543d1e017",
+        "origin": "N50"
+      },
+      {
+        "id": "R5-N51",
+        "round": 5,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/check.go",
+        "line": 609,
+        "summary": "R2: confirmation precedes the ledger sweep and later check phases. A scope-local observation can change during those phases and escape the final verdict. Move confirmation to the final gate boundary and fully verify failed replays.",
+        "carried": "not-fixed",
+        "source": "rrn-c5ef0b680f09b78c",
+        "origin": "N51"
+      },
+      {
+        "id": "R5-N52",
+        "round": 5,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/closeout_verdict_cache.go",
+        "line": 86,
+        "summary": "R1/R3: on cache-enabled non-Linux systems, the executable pathname can identify a replacement binary while the previous image is still running. Bind to the executing image or decline reuse.",
+        "carried": "not-fixed",
+        "source": "rrn-c5ef0b680f09b78c",
+        "origin": "N52"
+      },
+      {
+        "id": "R5-N53",
+        "round": 5,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/closeout_verdict_parity_test.go",
+        "line": 28,
+        "summary": "R4: the parity test injects noReuse and invokes a single phase. Exercise check dispatch, flag parsing, complete findings and exit status through the real command.",
+        "carried": "not-fixed",
+        "source": "rrn-c5ef0b680f09b78c",
+        "origin": "N53"
+      },
+      {
+        "id": "R5-N54",
+        "round": 5,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/closeout_verdict_parity_test.go",
+        "line": 86,
+        "summary": "Windows test contract: production refuses keys on Windows, while the privacy, round-trip and warm parity tests require successful key admission or reuse. Cover the fallback there and gate hit-specific assertions.",
+        "carried": "not-fixed",
+        "source": "rrn-c5ef0b680f09b78c",
+        "origin": "N54"
+      },
+      {
+        "id": "R5-N55",
+        "round": 5,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/read_closure.go",
+        "line": 181,
+        "summary": "R1/R2: the replay digest omits setuid, setgid and sticky mode bits that the governed audit compares. Use the full mode representation in capture and replay.",
+        "carried": "not-fixed",
+        "source": "rrn-c5ef0b680f09b78c",
+        "origin": "N55"
+      },
+      {
+        "id": "R5-N56",
+        "round": 5,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/closeout_verdict_cache.go",
+        "line": 301,
+        "summary": "R2/R4: replay checks only an upper time boundary. A clock rollback across an authenticated attested_at lets unchanged observations reuse a verdict that fresh verification can reject. Track a lower bound or decline reuse of time-sensitive verdicts.",
+        "carried": "not-fixed",
+        "source": "rrn-c5ef0b680f09b78c",
+        "origin": "N56"
+      },
+      {
+        "id": "R5-N57",
+        "round": 5,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/closeout_verdict_cache.go",
+        "line": 180,
+        "summary": "R3: mode and owner alone cannot establish that a key is private on macOS with extended ACLs. Check effective access on admission and creation or disable reuse there.",
+        "carried": "not-fixed",
+        "source": "rrn-c5ef0b680f09b78c",
+        "origin": "N57"
+      },
+      {
+        "id": "R5-N58",
+        "round": 5,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/read_closure.go",
+        "line": 363,
+        "summary": "Git replay admits subcommand names with a denylist of options. This leaves the read-only contract dependent on the MAC and on forms produced by the engine. Constrain replay to audited forms.",
+        "carried": "not-fixed",
+        "source": "rrn-c5ef0b680f09b78c",
+        "origin": "N58"
+      },
+      {
+        "id": "R5-N59",
+        "round": 5,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/read_closure.go",
+        "line": 483,
+        "summary": "Directory replay performs a blocking open after a separate stat. A concurrent type replacement can block before ReadDir. Use a nonblocking directory-only open with descriptor validation.",
+        "carried": "not-fixed",
+        "source": "rrn-c5ef0b680f09b78c",
+        "origin": "N59"
+      },
+      {
+        "id": "R5-N60",
+        "round": 5,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/closeout_verdict_cache.go",
+        "line": 150,
+        "summary": "The key-directory resolution and subsequent open or creation are separate pathname operations, with no verified private ancestor chain. Anchor admission and creation to a verified directory.",
+        "carried": "not-fixed",
+        "source": "rrn-c5ef0b680f09b78c",
+        "origin": "N60"
+      },
+      {
+        "id": "R5-N61",
+        "round": 5,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": ".pose/adr/2026-12-02-closeout-verdicts-reused-by-their-read-closure.md",
+        "line": 37,
+        "summary": "The ADR describes a single replay per execution and a directory-shaped cache path. Describe the two passes, terminal-only cache records and the JSON file location.",
+        "carried": "not-fixed",
+        "source": "rrn-c5ef0b680f09b78c",
+        "origin": "N61"
+      },
+      {
+        "id": "R5-N62",
+        "round": 5,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/closeout_verdict_cache.go",
+        "line": 377,
+        "summary": "Cache save and rename failures are silent under timings. Emit a bounded publication outcome without including paths or key data.",
+        "carried": "not-fixed",
+        "source": "rrn-c5ef0b680f09b78c",
+        "origin": "N62"
+      },
+      {
+        "id": "R5-N63",
+        "round": 5,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/check.go",
+        "line": 554,
+        "summary": "With eligible scopes, an unsupported host or unusable context still pays context or capture and compaction costs. Skip cache-only work once reuse and publication are known to be unavailable.",
+        "carried": "not-fixed",
+        "source": "rrn-c5ef0b680f09b78c",
+        "origin": "N63"
+      },
+      {
+        "id": "R5-N64",
+        "round": 5,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/closeout_verdict_cache_test.go",
+        "line": 48,
+        "summary": "The malformed item-index fixture is unauthenticated and uses an obsolete schema. Use an authenticated current-schema fixture to reach the bounds check.",
+        "carried": "not-fixed",
+        "source": "rrn-c5ef0b680f09b78c",
+        "origin": "N64"
+      },
+      {
+        "id": "R5-N65",
+        "round": 5,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/read_closure.go",
+        "line": 522,
+        "summary": "Readlink missing and a successful target named missing share an encoding. Tag successful replay results separately from errors and test the distinction.",
+        "carried": "not-fixed",
+        "source": "rrn-c5ef0b680f09b78c",
+        "origin": "N65"
+      },
+      {
+        "id": "R5-N66",
+        "round": 5,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/closeout_verdict_cache.go",
+        "line": 403,
+        "summary": "A directory ending in .json disables reuse even though the fresh catalogue skips it. Match the fresh filter.",
+        "carried": "not-fixed",
+        "source": "rrn-c5ef0b680f09b78c",
+        "origin": "N66"
+      },
+      {
+        "id": "R5-N67",
+        "round": 5,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/read_closure.go",
+        "line": 499,
+        "summary": "Directory answers are retained in the replay memo without charging the aggregate budget. Charge or hash the retained names and types.",
+        "carried": "not-fixed",
+        "source": "rrn-c5ef0b680f09b78c",
+        "origin": "N67"
+      },
+      {
+        "id": "R5-N68",
+        "round": 5,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/closeout_verdict_cache.go",
+        "line": 227,
+        "summary": "An empty context returns without a miss reason. Report a bounded reason in timings.",
+        "carried": "not-fixed",
+        "source": "rrn-c5ef0b680f09b78c",
+        "origin": "N68"
+      },
+      {
+        "id": "R5-N69",
+        "round": 5,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": ".pose/reports/2026-12-05-check-reuse-timing.md",
+        "line": 11,
+        "summary": "The benchmark invokes bare pose after building a binary. Set an explicit path outside the clone and use it for every run and the version check.",
+        "carried": "not-fixed",
+        "source": "rrn-c5ef0b680f09b78c",
+        "origin": "N69"
+      },
+      {
+        "id": "R5-N70",
+        "round": 5,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/read_closure_test.go",
+        "line": 34,
+        "summary": "The capture helper and assertions leave replay root descriptors open. Close each replayer deterministically with scoped cleanup.",
+        "carried": "not-fixed",
+        "source": "rrn-c5ef0b680f09b78c",
+        "origin": "N70"
+      },
+      {
+        "id": "R5-N71",
+        "round": 5,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/read_closure.go",
+        "line": 50,
+        "summary": "R2: when the operation clock exactly equals a consulted run proof expiry, verification accepts that boundary (review_trust_time.go:86), but horizon capture drops the equal timestamp. The terminal record can then outlive that proof without an expiry bound. Capture the first instant at which the judgment changes and test the exact boundary.",
+        "carried": "not-fixed",
+        "source": "rrn-c5ef0b680f09b78c",
+        "origin": "N71"
+      },
+      {
+        "id": "R6-N72",
+        "round": 6,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/check.go",
+        "line": 609,
+        "summary": "R2. Confirmation precedes the ledger sweep, coordinator audit and later check phases. A scope-local read can change before the published verdict without another observed read. Confirm at the final gate boundary and verify misses in full.",
+        "source": "rrn-0e4d615a284bf19a",
+        "origin": "N72"
+      },
+      {
+        "id": "R6-N73",
+        "round": 6,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/closeout_verdict_cache.go",
+        "line": 80,
+        "summary": "R1/R3. On cache-enabled non-Linux hosts the executable pathname can name an updated binary while the old image is still running. Bind to the executing image or disable reuse on those hosts.",
+        "source": "rrn-0e4d615a284bf19a",
+        "origin": "N73"
+      },
+      {
+        "id": "R6-N74",
+        "round": 6,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/closeout_verdict_parity_test.go",
+        "line": 28,
+        "summary": "R4. The test sets noReuse on the checker and calls only the closeout phase. Exercise the actual check dispatch and flag with complete findings and exit-code parity.",
+        "source": "rrn-0e4d615a284bf19a",
+        "origin": "N74"
+      },
+      {
+        "id": "R6-N75",
+        "round": 6,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/closeout_verdict_parity_test.go",
+        "line": 86,
+        "summary": "Windows Go test contract. Key admission unconditionally fails on Windows, but the privacy, warm parity and round-trip tests require success. Test fallback on Windows and gate hit-only expectations.",
+        "source": "rrn-0e4d615a284bf19a",
+        "origin": "N75"
+      },
+      {
+        "id": "R6-N76",
+        "round": 6,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/read_closure.go",
+        "line": 181,
+        "summary": "R1/R2. The stat digest drops setuid, setgid and sticky bits that the governed audit compares. Use the full file mode in both capture and replay.",
+        "source": "rrn-0e4d615a284bf19a",
+        "origin": "N76"
+      },
+      {
+        "id": "R6-N77",
+        "round": 6,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/closeout_verdict_cache.go",
+        "line": 296,
+        "summary": "R2/R4. The cached clock interval lacks a lower bound. A rollback across authenticated attested_at can leave replay green while fresh verification rejects the timestamp.",
+        "source": "rrn-0e4d615a284bf19a",
+        "origin": "N77"
+      },
+      {
+        "id": "R6-N78",
+        "round": 6,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/closeout_verdict_cache.go",
+        "line": 180,
+        "summary": "R3. macOS ACLs can grant access despite mode 0600. Key admission and creation need effective privacy checks or a platform fallback.",
+        "source": "rrn-0e4d615a284bf19a",
+        "origin": "N78"
+      },
+      {
+        "id": "R6-N79",
+        "round": 6,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/read_closure.go",
+        "line": 363,
+        "summary": "The Git replay allowlist admits whole subcommands and excludes selected option spellings. Constrain replay to the read forms the engine produces.",
+        "source": "rrn-0e4d615a284bf19a",
+        "origin": "N79"
+      },
+      {
+        "id": "R6-N80",
+        "round": 6,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/read_closure.go",
+        "line": 483,
+        "summary": "Directory replay uses a blocking open after a separate pathname stat. Use a nonblocking directory-only open with descriptor validation.",
+        "source": "rrn-0e4d615a284bf19a",
+        "origin": "N80"
+      },
+      {
+        "id": "R6-N81",
+        "round": 6,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/closeout_verdict_cache.go",
+        "line": 150,
+        "summary": "Key directory resolution and key admission or creation are separate pathname operations. Anchor them to a verified directory chain.",
+        "source": "rrn-0e4d615a284bf19a",
+        "origin": "N81"
+      },
+      {
+        "id": "R6-N82",
+        "round": 6,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": ".pose/adr/2026-12-02-closeout-verdicts-reused-by-their-read-closure.md",
+        "line": 37,
+        "summary": "The ADR describes a single replay per execution and a directory-shaped path. It also describes saving a next action despite terminal-only publication. Align it with D2 and runtime.",
+        "source": "rrn-0e4d615a284bf19a",
+        "origin": "N82"
+      },
+      {
+        "id": "R6-N83",
+        "round": 6,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/closeout_verdict_cache.go",
+        "line": 377,
+        "summary": "Cache publication failures, including rename failures, are silent under timings. Report a bounded publication outcome.",
+        "source": "rrn-0e4d615a284bf19a",
+        "origin": "N83"
+      },
+      {
+        "id": "R6-N84",
+        "round": 6,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/check.go",
+        "line": 573,
+        "summary": "Eligible scopes still capture and compact closures when the platform or context makes publication unavailable. Skip cache-only work on those paths.",
+        "source": "rrn-0e4d615a284bf19a",
+        "origin": "N84"
+      },
+      {
+        "id": "R6-N85",
+        "round": 6,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/closeout_verdict_cache_test.go",
+        "line": 48,
+        "summary": "The invalid-index fixture is rejected on obsolete schema before bounds validation. Authenticate a current-schema record carrying the invalid index.",
+        "source": "rrn-0e4d615a284bf19a",
+        "origin": "N85"
+      },
+      {
+        "id": "R6-N86",
+        "round": 6,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/read_closure.go",
+        "line": 522,
+        "summary": "A missing readlink and a successful target named missing share one replay encoding. Tag the two outcomes distinctly.",
+        "source": "rrn-0e4d615a284bf19a",
+        "origin": "N86"
+      },
+      {
+        "id": "R6-N87",
+        "round": 6,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/closeout_verdict_cache.go",
+        "line": 403,
+        "summary": "A directory with a .json suffix disables the cache context even though the fresh catalogue skips it. Add the directory filter.",
+        "source": "rrn-0e4d615a284bf19a",
+        "origin": "N87"
+      },
+      {
+        "id": "R6-N88",
+        "round": 6,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/read_closure.go",
+        "line": 499,
+        "summary": "Directory replay retains names in its memo without charging them to the aggregate budget. Charge retained data or retain a bounded digest.",
+        "source": "rrn-0e4d615a284bf19a",
+        "origin": "N88"
+      },
+      {
+        "id": "R6-N89",
+        "round": 6,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/closeout_verdict_cache.go",
+        "line": 227,
+        "summary": "An empty context yields no miss reason despite the timings promise. Emit a bounded reason.",
+        "source": "rrn-0e4d615a284bf19a",
+        "origin": "N89"
+      },
+      {
+        "id": "R6-N90",
+        "round": 6,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": ".pose/reports/2026-12-05-check-reuse-timing.md",
+        "line": 11,
+        "summary": "The benchmark builds a binary but invokes bare pose. Use the same explicitly built binary for every run and the version check.",
+        "source": "rrn-0e4d615a284bf19a",
+        "origin": "N90"
+      },
+      {
+        "id": "R6-N91",
+        "round": 6,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/read_closure_test.go",
+        "line": 34,
+        "summary": "The fixture replayers that open directory descriptors lack deterministic cleanup. Close each with scoped cleanup.",
+        "source": "rrn-0e4d615a284bf19a",
+        "origin": "N91"
+      },
+      {
+        "id": "R6-N92",
+        "round": 6,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/read_closure.go",
+        "line": 50,
+        "summary": "The horizon drops a consulted run proof expiry equal to the operation clock. Verification accepts that instant, so a terminal record can retain no expiry bound. Record the first instant after the inclusive boundary.",
+        "source": "rrn-0e4d615a284bf19a",
+        "origin": "N92"
+      },
+      {
+        "id": "R6-N93",
+        "round": 6,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/read_closure_test.go",
+        "line": 34,
+        "summary": "The R2 trace test generates expected digests with replay itself. It can pass when actual capture and replay disagree. Drive the reads through a governance view and obtain expected digests from Store.ReadClosure.",
+        "source": "rrn-0e4d615a284bf19a",
+        "origin": "N93"
+      },
+      {
+        "id": "R6-N94",
+        "round": 6,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/closeout_verdict_cache.go",
+        "line": 96,
+        "summary": "R3/R4. Cache preflight reads the generation descriptor in the verdict coordinator before it loads any cache record. A nonregular descriptor marks that coordinator unknown via governance_read_view.go:1501. Full fallback cannot clear the preflight finding. Isolate cache-only failures from the verdict-producing reads.",
+        "source": "rrn-0e4d615a284bf19a",
+        "origin": "N94"
+      }
+    ]
+  },
+  "thread": {
+    "round": 7,
+    "mode": "new",
+    "from": "rrn-0e4d615a284bf19a",
+    "reason": "review group review-20261207-31b27cd3b31ddaaa: a member run on its own opens its own session"
+  },
+  "group": "review-20261207-31b27cd3b31ddaaa"
+}

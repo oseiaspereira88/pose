@@ -1,11 +1,12 @@
 ---
 slug: pose-ci-keeps-complete-go-coverage-in-bounded-shards
-status: in-progress
+status: done
 created_at: 2026-11-19
 components: pose-mcp
 task_type: bugfix
 surface: minimal
 changelog: none
+completed_at: 2026-12-07
 ---
 
 # Spec: Preserve complete engine tests in bounded Go processes
