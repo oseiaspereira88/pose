@@ -65,6 +65,7 @@ Teste com repositório temporário e configuração global isolada (`GIT_CONFIG_
 - R1 [satisfied] test:TestWorktreeDivergenceIgnoresPersonalAutocrlf
 
 ### Execution log
+- 2026-12-07 (revisão em lote, rodada 10, de confirmação: só bloqueia achado alto ou regressão das correções recentes; o resto fica follow-up): N1 e N2 (configuração pessoal e atributos ambientes na verificação do checkout) não são regressões das correções recentes e ficam follow-ups, com os baixos.
 - 2026-12-04 (revisão em lote, run rrn-9c4224b26252345a): 1 bloqueio — um checkout novo sob `core.autocrlf=true` grava CRLF para um blob LF e era dado como alterado. Um arquivo agora conta como inalterado quando bate com o blob sem conversão ou com a conversão da configuração; uma edição real não bate com nenhum dos dois (teste `TestWorktreeDivergenceIgnoresAutocrlfTrueCheckout`, que reprova sem a correção).
 - 2026-12-03: reproduzido no clone de fechamento (os `.tsv` de `.pose/reports/spec-archive-study/` divergiam num worktree recém-criado); o teste falha sem a correção e passa com ela.
 
@@ -75,3 +76,10 @@ A comparação do checkout selado ignora o `core.autocrlf` pessoal.
 
 ### Validation
 Teste de unidade; a revisão delegada que falhava volta a rodar.
+
+### Follow-ups
+- [open] The new fallback uses whatever personal core.autocrlf is active at verification (batch review round 10, N1). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] R1 and the project-attributes constraint: both hash invocations use Git's ambient attribute sources (batch review round 10, N2). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] The new fallback discards its subprocess error and reports ordinary worktree divergence instead (batch review round 10, N3). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] D1 describes only the pinned comparison (batch review round 10, N4). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] The autocrlf=true fixture discards the read error and skips when the read buffer has no CRLF (batch review round 10, N5). (owner:@pose-maintainers crit:low review:2027-01-31)
