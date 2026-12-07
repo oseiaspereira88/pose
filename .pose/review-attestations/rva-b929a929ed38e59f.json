@@ -1,0 +1,322 @@
+{
+  "run": {
+    "run_id": "rrn-696946a3e5c31eef",
+    "proof_id": "rrp-baff298fb9b03be4188569aa193b187a28fd5a968b0db474c4230ae542d78209"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-b929a929ed38e59f",
+  "bundle_id": "rvb-6ff14388e3491b9a",
+  "bundle_digest": "sha256:6ff14388e3491b9a159d6a6ceb3023a122a71e235928d0793adad0e4c40fb3ee",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "N6-LegacyReaders",
+      "rationale": "I distinguished readable runs from witness-backed runs. The assumptions coincide for intact modern records but differ for legacy records, and the sealed bundle declares no accepted limit."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "N6-MemoAudit",
+      "rationale": "The memo is synchronized and bound to an open operation. Later consumers can still miss byte-level audit attribution during a concurrent content change."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "N6-LegacyReaders",
+      "rationale": "The new scope reader implements the witnessed rule. The existing bundle and project readers omit readable unwitnessed transcripts despite R1."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N6-FatalInventory",
+      "rationale": "Partial loss is classified as incomplete history. A fatal inventory error reaches conclusion as a raw error."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-provenance-integration",
+      "rationale": "Scoped selection is wired into review rounds, summaries and provenance. The CLI sweep is composed separately in the review closeout phase."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "N6-SkippedIdentities",
+      "rationale": "The sweep gives a bounded total but can omit the identities an operator needs to inspect."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "N6-LegacyReaders",
+      "rationale": "The storage format is unchanged. The documented project and bundle transcript coverage is incomplete for readable legacy records."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N6-MissingRecord",
+      "rationale": "The valid-witness and missing-record case preserves an overall failure, but can omit an independent transcript finding."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-52a5ab85e9fb542d",
+      "rationale": "D1 separates selection of transcript bytes from global record and witness integrity, which addresses the repeated whole-ledger reads. D2 binds a transcript verdict to the current read operation. The design observation contains no structural delta to map."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "N6-ScopeReferences",
+      "rationale": "The spec documents the new API. Source comments and the scope backlog still misattribute or duplicate parts of the transcript contract."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N6-SkippedIdentities",
+      "rationale": "The diagnostic explains the budget but gives no bounded way to recover the skipped identities beyond the first 50."
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N6-LegacyReaders",
+      "rationale": "The bundle and project readers fail R1. The sweep also misses a surviving witness's transcript when its record is missing under R4."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-52a5ab85e9fb542d",
+      "rationale": "I matched all seven sealed entries to the reader split, memo and global sweep and their consumers and fixtures. The change uses the current storage format and avoids a new index."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "N6-MissingRecord",
+      "rationale": "Record loss still fails closed. A well-formed surviving witness retains a digest that the sweep can use to expose independent transcript tampering."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-52a5ab85e9fb542d",
+      "rationale": "Selecting transcript verification by scope and keeping one global sweep addresses repeated hashing with the current layout. An index alone would leave broad transcript verification in place. A cross-operation cache would require a stronger freshness boundary and is outside this scope."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" artifact-check --spec pose-review-scope-reads-its-own-transcripts --strict",
+      "rationale": "Exited successfully for cs-fb3ec629bc58."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-52a5ab85e9fb542d",
+      "rationale": "Observed all seven sealed entries and zero structural deltas."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess discover --no-persist --component pose-mcp",
+      "rationale": "Completed read-only component discovery."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-provenance-integration",
+      "rationale": "Evaluated 70 contracts. Three existing HTTP consumer warnings concern routes outside the scope."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess tech-debt --no-persist",
+      "rationale": "Exited successfully with incomplete scan coverage for two unrelated specs."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Review completion is the tool's precondition."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Review completion is the tool's precondition."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" suggest review --path pose-mcp",
+      "rationale": "Selected Go backend, security and documentation-style rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/spec-surface-integration",
+      "rationale": "Strict surface check reported one composed target and zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Answered by sealed validation under rule (n)."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Answered by sealed module validation under rule (n)."
+    }
+  ],
+  "evidence_refs": [
+    "N6-FatalInventory",
+    "N6-LegacyReaders",
+    "N6-MemoAudit",
+    "N6-MissingRecord",
+    "N6-ScopeReferences",
+    "N6-SkippedIdentities",
+    "delegated-run:rrn-696946a3e5c31eef",
+    "integration:pose-mcp/go/delegated-run-provenance-integration",
+    "structure:design-52a5ab85e9fb542d"
+  ],
+  "findings": [
+    {
+      "id": "N6-LegacyReaders",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:339",
+      "action": "Verify every readable selected run in the bundle and project readers while keeping the witnessed-only scope rule.",
+      "disposition": "open"
+    },
+    {
+      "id": "N6-MissingRecord",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_attempt_ledger.go:551",
+      "action": "Verify a safely resolved witnessed transcript even when the corresponding run record is unavailable. Preserve the record-loss finding and deduplicate by run ID.",
+      "disposition": "open"
+    },
+    {
+      "id": "N6-MemoAudit",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:2196",
+      "action": "Attach later consumers to the existing byte observation and test a two-producer transcript change.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "A later producer receives the cached transcript verdict after recording metadata only. A content change that preserves observed metadata can be attributed solely to the producer that read the bytes.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N6-RelocationBudget",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:348",
+      "action": "Resolve and account for the destination once through the audited operation.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Relocation can hash a moved transcript before budget admission and on memo hits. The sweep also resolves before admission. This concerns repeated and pre-admission reads beyond the ordinary journal and run digest checks.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N6-SkippedIdentities",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_attempt_ledger.go:607",
+      "action": "Provide a bounded continuation or a diagnostic command.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The sweep counts all unverified transcripts but names at most 50. Operators have no bounded way to obtain the rest from the result.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N6-ScopeReferences",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/check.go:632",
+      "action": "Correct the comments and consolidate the follow-up list.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Several comments still credit ledger indexing for transcript selection, and the spec repeats follow-ups and leaves the fixed missing-witness case open. Correcting the references and list is a small documentation change.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N6-FatalInventory",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_run_provenance.go:279",
+      "action": "Wrap both inventory failure cases with the incomplete-history classification and retain the cause.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Fatal inventory errors escape the incomplete-history classification used for partial inventory loss. The conclusion path then returns a raw error instead of its typed refusal.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N6-DuplicateWitness",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_attempt_ledger.go:590",
+      "action": "Deduplicate identical findings before rendering.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The sweep appends inventory losses after scanning witnesses itself. A malformed witness can therefore produce the same diagnostic twice.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N6-CorruptWitnessFixture",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/ledger_sweep_policy_test.go:105",
+      "action": "Assert both findings and their counts, and add a listing-failure case.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The fixture can pass when the witness loss is omitted or the transcript message appears twice. It leaves witness directory listing failure uncovered.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N6-HistoryDoubleRead",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_attempt_ledger.go:687",
+      "action": "Keep one project-wide transcript selection per history check.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Native ReviewRunHistoryFindings selects the full project transcript set at entry and again after the Git checks, with separate verification budgets.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N6-MissingDirectoryBranch",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:398",
+      "action": "Consolidate the absence handling and retain the witness scan.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Ordinary directory absence returns nil error from ledgerEntriesIn, bypassing this explicit branch. The later witness scan handles that case.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N6-ProvenanceInventory",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_run_provenance.go:295",
+      "action": "Reuse the first inventory for scope selection or keep lookup and selection in one read view.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Native provenance lookup reads the whole record inventory to identify the scope, then reads it again through the scope reader. Without an active view these are two complete enumerations and can join different snapshots.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:6ff14388e3491b9a159d6a6ceb3023a122a71e235928d0793adad0e4c40fb3ee",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-696946a3e5c31eef",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-07T23:45:57Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-6ff14388e3491b9a",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "BC8jUCz/P2exazZDumFTjruKFabC6zozTgYlLIvWBa3lMqMkDpV19JHMuz8KgpRxpXdiKOHVRzVZqrxBZUvRBQ=="
+  },
+  "attested_at": "2026-12-07T23:45:57Z",
+  "path": ".pose/review-attestations/rva-b929a929ed38e59f.json"
+}

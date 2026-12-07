@@ -1,0 +1,256 @@
+{
+  "run": {
+    "run_id": "rrn-2b943a1dab8750af",
+    "proof_id": "rrp-569430b898accc39582600a1aaa57902cce9a0146c150347995de40dfc6ae55c"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-eb42ab7eb0ebbc4c",
+  "bundle_id": "rvb-24e2d7b61fc7c7ed",
+  "bundle_digest": "sha256:24e2d7b61fc7c7ed69b76725a790f68545f2c0e9edb9ecf42b0222a7a0e7adfe",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "approved",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-044f16e68da86880",
+      "rationale": "I verified current Go inventories and all entrypoints. The sealed unit rows cover the matrix slices. Hosted timing and macOS execution remain unverified, and the bundle carries no accepted limit."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/validate-concurrent-steps-integration",
+      "rationale": "CI lanes run sequentially. The matrix runs separate checks, and validation cancels the process group on a deadline."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/ci-release-obligations-integration",
+      "rationale": "Workflow identity and the release dependency still refer to the CI workflow. The verifier keeps its entrypoint and release history signal."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/validate-refuses-empty-go-checks-integration",
+      "rationale": "Fixture checks confirmed exit 2 for explicit empty and out-of-range modes and failure for an incomplete inventory."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/validation-matrix-run-patterns-integration",
+      "rationale": "The engine matrix invokes Bash in the Go module and all nine runner rows are required and unconditional."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "shard-output-buffering"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "The scoped Go diff changes a test. Public CLI, MCP and persisted production interfaces retain their existing contracts. The local verifier still accepts the existing invocation and --fast."
+    },
+    {
+      "id": "correctness",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0",
+      "rationale": "Go selected exactly 930 + 930 internal/pose items in the default halves and the expected names in the eight matrix slices. In a read-only fixture, a missing test caused inventory mode to fail and an inventory error left the other-package lane running with an overall failure."
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/test-scripts-remove-their-temp-files-integration",
+      "rationale": "I traced CI, the verifier and validation to the runner. The verifier still traps temporary-directory cleanup, and its current SHA-256 matches the hygiene pin."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-044f16e68da86880",
+      "rationale": "The spec ties the problem to internal/pose exceeding Go's test deadline on a serialized hosted run. Dividing that inventory gives each half its own deadline and checking Go's selection preserves completeness. The matrix records separate required invocations of the same runner.",
+      "mappings": [
+        {
+          "delta": "SD-a0f9580f",
+          "basis": "R3",
+          "disposition": "mapped",
+          "rationale": "The matrix invokes the same script used by CI and the local verifier, with selectable modes whose required rows cover all packages."
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "structure:design-044f16e68da86880",
+      "rationale": "The spec and verifier identify the shared runner and its purpose. The existing platform prerequisite, follow-up list and accepted-limit wording gaps are accounted for under their original IDs."
+    },
+    {
+      "id": "operability",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/typed-diagnostics-integration",
+      "rationale": "Invalid modes show usage, incomplete inventories name the problem, and the default runner returns failure after attempting its independent lanes. The output buffering and prior timeout and exit-status diagnostic gaps are follow-ups."
+    },
+    {
+      "id": "requirements",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "R1 is covered by the exact default split and 10-minute invocations. R2 is covered by Go's full and selected listings and a missing-test negative fixture. R3 is covered by the three live entrypoints and all nine sealed unit rows."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-044f16e68da86880",
+      "rationale": "I compared the six attributed subject paths with the spec, verified that all six match the batch checkout, and read related guards as supporting evidence."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "structure:design-044f16e68da86880",
+      "rationale": "I inspected input parsing, argument quoting and the execution boundary. Modes allow only bounded numeric fields and fixed package names, source-controlled invocations are quoted, and the scoped change adds no credentials or authority."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-044f16e68da86880",
+      "rationale": "Two verified Go selections and a shared shell entrypoint directly address the timed-out package. A longer deadline would violate the 10-minute constraint and package serialization already failed. Four-way matrix modes reuse the same mechanism. Revisiting the split is warranted if a half exceeds 10 minutes on the hosted runner."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-ci-keeps-complete-go-coverage-in-bounded-shards --strict"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-044f16e68da86880"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-discover",
+      "component": "scripts",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component scripts"
+    },
+    {
+      "id": "assess-discover",
+      "component": "tests",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component tests"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/validation-matrix-run-patterns-integration"
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist"
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "The sealed plan requires a completed review and a recorded attestation first."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "The sealed plan requires a completed review and a recorded attestation first."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "suggest-review",
+      "component": "scripts",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path scripts"
+    },
+    {
+      "id": "suggest-review",
+      "component": "tests",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path tests"
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test"
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0"
+    },
+    {
+      "id": "validate",
+      "component": "scripts",
+      "disposition": "not-used",
+      "rationale": "The sealed plan declares no matrix producer for this component."
+    },
+    {
+      "id": "validate",
+      "component": "tests",
+      "disposition": "not-used",
+      "rationale": "The sealed plan declares no matrix producer for this component."
+    }
+  ],
+  "evidence_refs": [
+    "delegated-run:rrn-2b943a1dab8750af",
+    "integration:pose-mcp/go/ci-release-obligations-integration",
+    "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+    "integration:pose-mcp/go/test-scripts-remove-their-temp-files-integration",
+    "integration:pose-mcp/go/typed-diagnostics-integration",
+    "integration:pose-mcp/go/validate-concurrent-steps-integration",
+    "integration:pose-mcp/go/validate-refuses-empty-go-checks-integration",
+    "integration:pose-mcp/go/validation-matrix-run-patterns-integration",
+    "shard-output-buffering",
+    "structure:design-044f16e68da86880",
+    "unit:pose-mcp/go/test",
+    "unit:pose-mcp/go/test-pose-0"
+  ],
+  "findings": [
+    {
+      "id": "shard-output-buffering",
+      "severity": "low",
+      "evidence": "file:scripts/test-engine-go.sh:36",
+      "action": "Stream the Go output while retaining a bounded diagnostic summary and preserve the original exit status.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The shell accumulates all Go output before relaying it to POSE. A read-only Go fixture emitted 1.5 MB and then paused. The caller received none of that test output until the fixture exited. POSE's byte limiter cannot react to output still held by Bash.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:24e2d7b61fc7c7ed69b76725a790f68545f2c0e9edb9ecf42b0222a7a0e7adfe",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-2b943a1dab8750af",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-07T23:46:15Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-24e2d7b61fc7c7ed",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "6HzKT1V8HAmP1CX6D+JNWJ8gyOY8BXMxgOZtkpXY7XYG41+uiLzD2C7mX6+AV/S20GiE0mWoCKzcK/kXzNxmAg=="
+  },
+  "attested_at": "2026-12-07T23:46:15Z",
+  "path": ".pose/review-attestations/rva-eb42ab7eb0ebbc4c.json"
+}
