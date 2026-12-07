@@ -80,7 +80,10 @@ func batchedCommitPatches(stream batchedGitStream, shas []string) map[string][]b
 // batchedReadWasteAllowance bounds the bytes streamed by batched patch reads
 // that passed their own limit and were thrown away: those bytes count against
 // the read view's shared budget, which the per-commit reads still need.
-const batchedReadWasteAllowance = 128 << 20
+// 512 MiB, a sixteenth of the shared 8 GiB budget: enough for the halving to
+// recover the small batches beside a few large patches (batch review round
+// 10, index-streamed N4), never enough to starve the per-commit reads.
+const batchedReadWasteAllowance = 512 << 20
 
 // readBatchedPatches reads chunk in one show. A chunk that passed its own
 // byte limit, or whose output does not split, is read again as two halves,
