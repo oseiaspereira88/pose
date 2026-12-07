@@ -468,6 +468,14 @@ func (s Store) concludeReviewRunOperation(id, issuer string, apply bool, now tim
 		return ReviewConclusion{}, err
 	}
 	var over []byte
+	if existing != nil && reviewConclusionRefusalIsRetryable(*existing) {
+		// A refusal that judged nothing — the run's record could not be read
+		// (for instance the ledger past a read budget the engine has since
+		// raised) — is concluded again in its place, never replayed as final
+		// (spec pose-review-ledger-read-budget-scales R2).
+		over = existingRaw
+		existing = nil
+	}
 	if existing != nil {
 		if existing.State != ReviewConclusionPending {
 			existing.Replayed = true
@@ -747,4 +755,19 @@ func (s Store) autoConcludeReviewRun(run ReviewRun, now time.Time) (*ReviewConcl
 		return nil, err
 	}
 	return &conclusion, nil
+}
+
+// reviewConclusionRefusalIsRetryable reports a refusal recorded only because
+// the run's record could not be read: it judged nothing, so concluding again
+// is not a second judgment of the same run.
+func reviewConclusionRefusalIsRetryable(c ReviewConclusion) bool {
+	if c.State != ReviewConclusionRefused || len(c.Reasons) == 0 {
+		return false
+	}
+	for _, reason := range c.Reasons {
+		if !strings.HasPrefix(reason, "the run's record cannot be read: ") {
+			return false
+		}
+	}
+	return true
 }

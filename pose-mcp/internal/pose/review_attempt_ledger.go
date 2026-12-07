@@ -136,7 +136,14 @@ func readBoundedRegularIn(files Files, path string, limit int64) ([]byte, error)
 	return raw, nil
 }
 
-var errReviewLedgerBudget = errors.New("review ledger exceeds 32 MiB inventory read budget")
+// reviewLedgerReadBudget bounds one read of the review ledger's inventory:
+// run records, attempts and receipts together. The ledger grows with every
+// round; 32 MiB was passed by pose-dist's own history after eleven batch
+// rounds (spec pose-review-ledger-read-budget-scales), so the bound is set
+// well above it and still inside the operation's 512 MiB read view.
+const reviewLedgerReadBudget = 256 << 20
+
+var errReviewLedgerBudget = errors.New("review ledger exceeds the 256 MiB inventory read budget")
 
 func readLedgerRawBudget(path string, remaining *int64) ([]byte, error) {
 	info, err := os.Lstat(path)
@@ -201,7 +208,7 @@ func reviewReadBudget(provided []*int64) *int64 {
 	if len(provided) > 0 {
 		return provided[0]
 	}
-	budget := int64(32 << 20)
+	budget := int64(reviewLedgerReadBudget)
 	return &budget
 }
 
@@ -389,7 +396,7 @@ func (s Store) reviewAttemptAdmission(plan DispatchPlan) ([]DelegatedReviewAttem
 	}
 	knownAttempts := map[string]bool{}
 	count := 0
-	receiptBudget := int64(32 << 20)
+	receiptBudget := int64(reviewLedgerReadBudget)
 	for _, a := range attempts {
 		knownAttempts[a.AttemptID] = true
 		if _, err := s.readAttemptReceipt(a, &receiptBudget); err != nil {
@@ -458,7 +465,7 @@ func (s Store) finishDelegatedReviewAttempt(a DelegatedReviewAttempt, run Review
 // ReviewRunLedgerFindings detects loss using immutable witnesses. No witness
 // exists for legacy records; their content identity remains independently checked.
 func (s Store) ReviewRunLedgerFindings(bundle string) ([]string, error) {
-	budget := int64(32 << 20)
+	budget := int64(reviewLedgerReadBudget)
 	return s.reviewRunLedgerFindings(bundle, &budget)
 }
 func (s Store) reviewRunLedgerFindings(bundle string, budget *int64) ([]string, error) {
@@ -685,7 +692,7 @@ func (s Store) ReviewRunHistoryFindings() ([]string, error) {
 	findings = append(findings, lost...)
 	attempts, losses := s.allDelegatedReviewAttempts()
 	findings = append(findings, losses...)
-	receiptBudget := int64(32 << 20)
+	receiptBudget := int64(reviewLedgerReadBudget)
 	for _, a := range attempts {
 		if _, err := s.readAttemptReceipt(a, &receiptBudget); err != nil {
 			findings = append(findings, err.Error())
@@ -762,7 +769,7 @@ func (s Store) reviewRunSummaries(scope string) ([]ReviewRunSummary, []string) {
 	}
 	attempts, losses := s.allDelegatedReviewAttempts()
 	lost = append(lost, losses...)
-	receiptBudget := int64(32 << 20)
+	receiptBudget := int64(reviewLedgerReadBudget)
 	for _, a := range attempts {
 		if a.Scope == scope {
 			if _, err := s.readAttemptReceipt(a, &receiptBudget); err != nil {
@@ -808,7 +815,7 @@ func (s Store) allDelegatedReviewAttempts() ([]DelegatedReviewAttempt, []string)
 	out := []DelegatedReviewAttempt{}
 	losses := []string{}
 	visited := 0
-	budget := int64(32 << 20)
+	budget := int64(reviewLedgerReadBudget)
 	for _, dir := range dirs {
 		if IsPublisherStaging(dir.Name()) {
 			continue
@@ -866,7 +873,7 @@ func (s Store) delegatedReviewInsights(sinceDays int) *DelegatedReviewInsights {
 	}
 	attempts, attemptLoss := s.allDelegatedReviewAttempts()
 	lost = append(lost, attemptLoss...)
-	receiptBudget := int64(32 << 20)
+	receiptBudget := int64(reviewLedgerReadBudget)
 	for _, a := range attempts {
 		if _, err := s.readAttemptReceipt(a, &receiptBudget); err != nil {
 			lost = append(lost, err.Error())

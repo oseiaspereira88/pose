@@ -1,0 +1,76 @@
+---
+slug: pose-review-ledger-read-budget-scales
+status: in-progress
+created_at: 2026-12-07
+completed_at:
+supersedes:
+depends_on:
+remediates:
+priority: 1
+components: pose-mcp
+task_type: bugfix
+surface: minimal
+delivers: capability:review-ledger-read-budget
+---
+
+# Spec: O orçamento de leitura do ledger de revisão acompanha o histórico
+
+## 1. Intent
+
+### Goal
+
+Um projeto com muitas rodadas de revisão continua concluindo e derivando rodadas: o inventário do ledger é lido sob um limite bem acima do que o histórico real produz, e uma conclusão recusada só porque o registro não pôde ser lido pode ser concluída de novo.
+
+### Business value
+
+Na rodada 11 da revisão em lote do pose-dist, o inventário do ledger passou dos 32 MiB de leitura: o POSE recusou todas as conclusões ("histórico de runs incompleto") e não derivou a rodada de 11 specs. As recusas ficaram gravadas como finais, embora não tivessem julgado nada.
+
+### Constraints
+
+O limite continua dentro dos 512 MiB da visão de leitura da operação. Uma recusa que julgou o run continua final.
+
+### Non-goals
+
+O que não está nos requisitos abaixo.
+
+## 2. Requirements
+
+- R1: Toda leitura do inventário do ledger de revisão (registros de run, tentativas, recibos) usa um único limite de 256 MiB.
+- R2: Uma conclusão recusada só porque o registro do run não pôde ser lido é concluída de novo no lugar dela; uma recusa com qualquer outro motivo é repetida como final.
+
+## 3. Technical Plan
+
+### Artifacts
+- created: .pose/specs/2026-12-07-pose-review-ledger-read-budget-scales.md
+- modified: pose-mcp/internal/pose/review_attempt_ledger.go
+- modified: pose-mcp/internal/pose/review_dispatch.go
+- modified: pose-mcp/internal/pose/review_conclusions.go
+- created: pose-mcp/internal/pose/review_ledger_budget_test.go
+
+### Delivery targets
+- capability:review-ledger-read-budget module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/pose/review_conclusions.go
+
+## 4. Tasks
+
+- [x] Limite único de 256 MiB (R1)
+- [x] Recusa por leitura refeita (R2)
+
+## 5. Decisions
+- D1: 256 MiB é metade da visão de 512 MiB da operação, e deixa a outra metade para o resto dela; o pose-dist tinha cerca de 17 MB de registros de run depois de onze rodadas.
+
+## 6. Validation
+
+### Strategy
+Teste do limite e da classificação das recusas; no clone da rodada 11, a prévia de uma conclusão antes recusada passa a registrar.
+
+### Requirement trace
+- R1 [satisfied] test:TestReviewLedgerBudgetAndRetryableRefusals
+- R2 [satisfied] test:TestReviewLedgerBudgetAndRetryableRefusals
+
+## 7. Final Report
+
+### Delivered scope
+O limite único e a recusa por leitura refeita.
+
+### Execution log
+- 2026-12-07: no clone da rodada 11, `pose review conclude rrn-3f3dd303e8348b95` antes repetia a recusa gravada; com o motor novo, a prévia registra a aprovação.

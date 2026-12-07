@@ -424,7 +424,7 @@ func (s Store) readAllReviewRunsWitnessed(witnessed *[]ReviewRun) ([]ReviewRun, 
 	}
 	out := []ReviewRun{}
 	var lost []string
-	readBudget := int64(32 << 20)
+	readBudget := int64(reviewLedgerReadBudget)
 	for _, e := range entries {
 		if !strings.HasSuffix(e.Name(), ".json") {
 			continue
