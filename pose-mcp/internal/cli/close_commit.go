@@ -3,7 +3,6 @@ package cli
 import (
 	"bytes"
 	"fmt"
-	"os/exec"
 	"sort"
 	"strings"
 
@@ -23,7 +22,7 @@ var reviewRecordDirs = []string{
 // ledger record in root's layout.
 func isReviewRecordPath(root, path string) bool {
 	for _, dir := range reviewRecordDirs {
-		prefix := posemodel.InstanceRel(root, ".pose/"+dir)
+		prefix := posemodel.InstanceRel(root, dir)
 		if strings.HasPrefix(path, prefix) && len(path) > len(prefix) {
 			return true
 		}
@@ -35,11 +34,11 @@ func isReviewRecordPath(root, path string) bool {
 // relative to root. A rename or copy is reported by both its paths, so it is
 // never mistaken for a record alone.
 func worktreeChanges(root string) ([]string, error) {
-	prefix, err := exec.Command("git", "-C", root, "rev-parse", "--show-prefix").Output()
+	prefix, err := posemodel.RawHistoryGit(root, "rev-parse", "--show-prefix").Output()
 	if err != nil {
 		return nil, fmt.Errorf("git rev-parse: %w", err)
 	}
-	raw, err := exec.Command("git", "-C", root, "status", "--porcelain=v1", "-z", "--untracked-files=all", "--no-renames").Output()
+	raw, err := posemodel.RawHistoryGit(root, "status", "--porcelain=v1", "-z", "--untracked-files=all", "--no-renames").Output()
 	if err != nil {
 		return nil, fmt.Errorf("git status: %w", err)
 	}
@@ -88,15 +87,15 @@ func commitPaths(root string, paths []string, subject, slug string) (string, err
 	if len(paths) == 0 {
 		return "", nil
 	}
-	add := append([]string{"-C", root, "add", "-A", "--"}, paths...)
-	if out, err := exec.Command("git", add...).CombinedOutput(); err != nil {
+	add := append([]string{"add", "-A", "--"}, paths...)
+	if out, err := posemodel.RawHistoryGit(root, add...).CombinedOutput(); err != nil {
 		return "", fmt.Errorf("git add: %v: %s", err, strings.TrimSpace(string(out)))
 	}
-	commit := append([]string{"-C", root, "commit", "-q", "-m", subject, "-m", "POSE-Spec: " + slug, "--"}, paths...)
-	if out, err := exec.Command("git", commit...).CombinedOutput(); err != nil {
+	commit := append([]string{"commit", "-q", "-m", subject, "-m", "POSE-Spec: " + slug, "--"}, paths...)
+	if out, err := posemodel.RawHistoryGit(root, commit...).CombinedOutput(); err != nil {
 		return "", fmt.Errorf("git commit: %v: %s", err, strings.TrimSpace(string(out)))
 	}
-	head, err := exec.Command("git", "-C", root, "rev-parse", "HEAD").Output()
+	head, err := posemodel.RawHistoryGit(root, "rev-parse", "HEAD").Output()
 	if err != nil {
 		return "", fmt.Errorf("git rev-parse HEAD: %w", err)
 	}
