@@ -26,3 +26,7 @@ A cada passo, os pares `id` e `diff_rendering` de `change_sets` em `.pose/indexe
 A única identidade que mudou é a de `pose-batch-review-checks-out-the-batch-head`: o change set ganhou um commit depois da publicação (o commit de índice, que leva o trailer dela), e por isso foi calculado de novo, já como `show/3` (regra 4 da ADR).
 
 Sob `--no-reuse`, 545 dos change sets `show/2` não reproduzem mais o digest gravado: a abreviação automática do Git cresceu com o repositório. Eles ficam com o digest e a identidade gravados, e cada um gera um aviso. Sem esta mudança, cada um deles teria ganhado identidade nova.
+
+## Adendo de 2026-12-07 (R5)
+
+No HEAD do pose-dist, `pose artifact-check --spec pose-index-streamed-budget-follows-history` dava `cs-897d18ec0d78`, uma identidade calculada em `show/3`, enquanto o índice publicado dava `cs-7a0cd55fdeda` (`show/2`) para os mesmos nove commits. Com o `artifact-check` lendo o change set publicado de commits iguais, ele passa a dar `cs-7a0cd55fdeda`.

@@ -17,6 +17,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -821,36 +822,39 @@ func collectArtifactGraphInputsWithGapsIn(files posemodel.Files, root string) ([
 	// nothing of it is streamed again. Only specs with new commits are read
 	// (spec pose-index-streamed-budget-follows-history; pose index and pose
 	// check --no-reuse read every patch).
-	recordedDigests := recordedTrailerPatchDigests(publishedChangeSetsIn(files, root), specTrailers)
-	// A published set keeps the rendering it was recorded with; a show/2 set
-	// is never re-identified under show/3 (ADR patch-rendering-full-index).
+	// The reuse bypass is read once: a holder that starts or ends during
+	// this collection cannot separate a digest from its rendering (batch
+	// review round 10, N4).
+	bypass := patchDigestReuseDisabled.Load()
+	recorded := recordedTrailerPatches(publishedChangeSetsUnconditionalIn(files, root), specTrailers)
+	safe := len(recorded) > 0 && patchReuseIsSafe(files, root)
+	// A published set keeps its digest and the rendering it was recorded
+	// with; a show/2 set is never re-identified under show/3 (ADR
+	// patch-rendering-full-index). Where a fresh read could differ — a
+	// promisor, attributes outside the commit — nothing is reused.
+	recordedDigests := map[string][]byte{}
 	renderingOf := map[string]string{}
-	for spec, r := range recordedTrailerPatches(publishedChangeSetsIn(files, root), specTrailers) {
-		renderingOf[spec] = r.rendering
-	}
-	// Under --no-reuse and --verify, a published show/2 set whose commits are
-	// unchanged is rendered again as show/2: equal, it is confirmed; different
-	// (the abbreviation grew with the repository), its recorded digest and
-	// identity stand and the drift is reported as the known limit of show/2.
-	if patchDigestReuseDisabled.Load() && patchReuseIsSafe(files, root) {
-		for spec, r := range recordedTrailerPatches(publishedChangeSetsUnconditionalIn(files, root), specTrailers) {
-			if r.rendering != patchRenderingLegacy || !wanted[spec] {
-				continue
-			}
+	for spec, r := range recorded {
+		if !safe {
+			break
+		}
+		switch {
+		case !bypass:
+			recordedDigests[spec], renderingOf[spec] = r.digest, r.rendering
+		case r.rendering == patchRenderingLegacy && wanted[spec]:
+			// Under --no-reuse, a show/2 set is rendered again as show/2:
+			// equal, it is confirmed; different (the abbreviation grew with
+			// the repository), its digest and identity stand and the drift
+			// is reported; a read that cannot finish is reported as such,
+			// never as a confirmation (batch review round 10, N3).
 			fresh, err := legacyTrailerPatchDigest(files, root, trailerOrder, spec)
-			if err == nil && !bytes.Equal(fresh, r.digest) {
+			if err != nil {
+				notePatchRenderingDrift(spec + "\x00" + err.Error())
+			} else if !bytes.Equal(fresh, r.digest) {
 				notePatchRenderingDrift(spec)
 			}
-			recordedDigests[spec] = r.digest
-			renderingOf[spec] = patchRenderingLegacy
+			recordedDigests[spec], renderingOf[spec] = r.digest, patchRenderingLegacy
 		}
-	}
-	// A published digest stands in for the fresh patch read only where that
-	// read could not differ: in a partial clone a historical blob can be
-	// missing, and attributes outside the commit change the rendering (batch
-	// review round 8, index-streamed N2).
-	if len(recordedDigests) > 0 && !patchReuseIsSafe(files, root) {
-		recordedDigests = map[string][]byte{}
 	}
 	toRead := map[string]bool{}
 	for spec, want := range wanted {
@@ -1056,9 +1060,25 @@ func cmdArtifactCheck(root string, args []string, stdout, stderr io.Writer) int 
 			}
 		}
 		if set, err := resolveGitChangeSet(root, spec, "", ""); err == nil {
+			// A recorded set with the same ordered commits, in a rendering
+			// this engine knows, is that change set: its recorded identity
+			// stands, as it does for index and check (batch review round 10,
+			// patch-rendering N2).
+			safe := patchReuseIsSafe(nil, root)
+			// The published index's trailer set of the same commits is the
+			// same change set too: its identity is the one index and check
+			// report, whatever the current rendering.
+			if safe {
+				for _, published := range publishedChangeSetsUnconditionalIn(nil, root) {
+					if published.Spec == spec && published.Selector == set.Selector && knownPatchRendering(published.DiffRendering) && slices.Equal(published.Commits, set.Commits) {
+						set = published
+						break
+					}
+				}
+			}
 			alreadyPresent := false
 			for _, existing := range sets {
-				if existing.ID == set.ID {
+				if existing.ID == set.ID || safe && knownPatchRendering(existing.DiffRendering) && slices.Equal(existing.Commits, set.Commits) {
 					alreadyPresent = true
 					break
 				}
@@ -1967,6 +1987,11 @@ func preBaselinePathsOf(files posemodel.Files, root string, gitOutput func(int, 
 // established (batch review rounds 8 and 9).
 func patchReuseIsSafe(files posemodel.Files, root string) bool {
 	files = posemodel.FilesOrNative(files)
+	// An attribute source chosen by the environment replaces the worktree's
+	// for every rendering (batch review round 10, N5).
+	if os.Getenv("GIT_ATTR_SOURCE") != "" {
+		return false
+	}
 	cfg, err := gitOutputBoundedIn(files, root, 1<<20, "config", "--get-regexp", `^(extensions\.partialclone|remote\..*\.partialclonefilter|remote\..*\.promisor|core\.attributesfile)$`)
 	// git config exits 1 when no key matches: that is the answer "none".
 	if err != nil && !gitExitedOne(err) {
@@ -2089,4 +2114,17 @@ func takePatchRenderingDrift() []string {
 	patchRenderingDrift.specs = nil
 	sort.Strings(out)
 	return out
+}
+
+// patchRenderingDriftMessage is the warning for one collected entry, in
+// English and Portuguese: a show/2 set that renders differently now, or one
+// that could not be rendered again.
+func patchRenderingDriftMessage(entry string) (string, string) {
+	spec, reason, unreadable := strings.Cut(entry, "\x00")
+	if unreadable {
+		return "spec " + spec + ": its show/2 change set could not be rendered again (" + reason + "); its recorded digest and identity stand, unverified",
+			"spec " + spec + ": o change set show/2 dela não pôde ser renderizado de novo (" + reason + "); o digest e a identidade gravados ficam, sem verificação"
+	}
+	return "spec " + spec + ": its show/2 change set renders differently now (Git's abbreviation grew with the repository); its recorded digest and identity stand",
+		"spec " + spec + ": o change set show/2 dela renderiza diferente agora (a abreviação do Git cresceu com o repositório); o digest e a identidade gravados ficam"
 }

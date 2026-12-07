@@ -37,7 +37,8 @@ O que não está nos requisitos abaixo.
 
 - R1: Digests novos de change set de trailers usam a renderização `show/3`, com `--full-index`; nada nela depende do tamanho do repositório.
 - R2: Um change set publicado cujos commits não mudaram é mantido com o digest, a renderização (`show/2` ou `show/3`) e a identidade gravados; uma renderização desconhecida é calculada de novo.
-- R3: Sob `--no-reuse` e `--verify`, um change set `show/2` é renderizado de novo como `show/2`; se os bytes diferirem, o digest e a identidade gravados ficam e o comando avisa a deriva.
+- R3: Sob `--no-reuse` (`pose index` e `pose check`), um change set `show/2` é renderizado de novo como `show/2`; se os bytes diferirem, ou a leitura não terminar, o digest e a identidade gravados ficam e o comando avisa.
+- R5: `pose artifact-check` dá a um change set de trailers publicado, de commits inalterados, a identidade que o índice e o `check` dão.
 - R4: No pose-dist, `pose index` e `pose index --no-reuse` com o motor novo mantêm as identidades de todos os change sets publicados.
 
 ## 3. Technical Plan
@@ -65,6 +66,7 @@ O que não está nos requisitos abaixo.
 
 ## 5. Decisions
 - D1: Ver ADR patch-rendering-full-index.
+- D2 (rodada 10 da revisão em lote, N1): o `pose index --verify` confere os arquivos publicados contra as entradas gravadas e não renderiza patches; a reverificação de `show/2` fica com o `--no-reuse`, que é quem renderiza de novo.
 
 ## 6. Validation
 
@@ -75,6 +77,7 @@ Testes das duas renderizações e do reuso pela renderização gravada; mediçã
 - R1 [satisfied] test:TestPublishedShow2SetsKeepTheirRendering
 - R2 [satisfied] test:TestPublishedShow2SetsKeepTheirRendering
 - R3 [satisfied] test:TestPublishedShow2SetsKeepTheirRendering
+- R5 [satisfied] report:.pose/reports/2026-12-06-patch-rendering-identity-measure.md
 - R4 [satisfied] report:.pose/reports/2026-12-06-patch-rendering-identity-measure.md
 
 ## 7. Final Report
@@ -83,5 +86,6 @@ Testes das duas renderizações e do reuso pela renderização gravada; mediçã
 A renderização show/3, o reuso pela renderização gravada e a reverificação show/2 sem identidade nova, medidos no pose-dist.
 
 ### Execution log
+- 2026-12-07 (revisão em lote, rodada 10): N2 — o `artifact-check` lia só o histórico de fechamento e calculava a spec em andamento de novo em `show/3`; passa a dar a identidade do change set publicado de commits iguais (no pose-dist, `pose-index-streamed-budget-follows-history` volta a `cs-7a0cd55fdeda`, a do índice). N3 — uma releitura `show/2` que não termina avisa que ficou sem verificação, em vez de passar calada. N4 — o desvio do reuso é lido uma vez por coleta. N5 — `GIT_ATTR_SOURCE` desliga o reuso. N1 — a R3 nomeava o `--verify`, que não renderiza patches: restrita ao `--no-reuse` (D2).
 - 2026-12-06 (R4): num clone do pose-dist, `pose index` e `pose index --no-reuse` com o motor novo mantêm 676 das 677 identidades publicadas; a outra é a da spec que ganhou um commit depois da publicação, calculada de novo como `show/3`. Sob `--no-reuse`, 545 change sets `show/2` avisam deriva e ficam com a identidade gravada.
 - 2026-12-06: R1–R3 implementados. Os change sets de intervalo explícito (`git diff <base> <head>`) são uma consulta histórica, nunca reaproveitados, e ficam fora desta mudança.

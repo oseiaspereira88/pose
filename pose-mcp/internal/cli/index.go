@@ -61,8 +61,9 @@ func cmdIndexInGuarded(files posepkg.Files, root string, args []string, stdout, 
 	// patch-rendering-full-index).
 	takePatchRenderingDrift()
 	defer func() {
-		for _, spec := range takePatchRenderingDrift() {
-			out.Hint("spec " + spec + ": its show/2 change set renders differently now (Git's abbreviation grew with the repository); its recorded digest and identity stand")
+		for _, entry := range takePatchRenderingDrift() {
+			en, _ := patchRenderingDriftMessage(entry)
+			out.Hint(en)
 		}
 	}()
 	fail := func(code, message string) int {

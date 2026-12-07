@@ -25,7 +25,7 @@ therefore rendered differently as the repository grew: pose-dist now renders
    set whose ordered commits are unchanged is kept with its recorded digest,
    rendering and identity, whether `show/2` or `show/3`. A set is never
    re-identified because the engine's rendering changed.
-3. **`--no-reuse` and `--verify` check `show/2` sets under `show/2`.** The set
+3. **`--no-reuse` checks `show/2` sets under `show/2`** (`pose index --verify` checks the published files against their recorded inputs and renders no patch). The set
    is rendered again the old way; when the bytes differ, its recorded digest
    and identity stand and the command reports the drift as the known limit
    of `show/2` (a warning, never a new identity). `show/3` sets are rendered
