@@ -609,6 +609,15 @@ func effectiveValidationResources(read func(string) ([]byte, error), cores int) 
 			return false
 		}
 	}
+	v1Memory, v1RootVisible := false, false
+	for _, mount := range mounts {
+		if !mount.unified && slices.Contains(mount.controllers, "memory") {
+			v1Memory = true
+			if strings.TrimRight(mount.root, "/") == "" {
+				v1RootVisible = true
+			}
+		}
+	}
 	for _, line := range strings.Split(strings.TrimSpace(string(membership)), "\n") {
 		parts := strings.SplitN(line, ":", 3)
 		if len(parts) != 3 {
@@ -629,7 +638,9 @@ func effectiveValidationResources(read func(string) ([]byte, error), cores int) 
 					// A view whose root lists no memory controller is a
 					// namespace whose parent did not delegate it: a hidden
 					// ancestor may still limit (batch review round 9).
-					if controllers, err := read(point + "/cgroup.controllers"); err != nil || !slices.Contains(strings.Fields(string(controllers)), "memory") {
+					// On a hybrid host memory belongs to a v1 hierarchy and
+					// is absent from v2 by design (round 11, N51).
+					if controllers, err := read(point + "/cgroup.controllers"); !v1Memory && (err != nil || !slices.Contains(strings.Fields(string(controllers)), "memory")) {
 						found.unresolved = true
 					}
 				}
@@ -669,12 +680,22 @@ func effectiveValidationResources(read func(string) ([]byte, error), cores int) 
 							}
 							inherited = true
 							if limit < 1<<62 {
-								used, _ := number(dir + "/memory.usage_in_bytes")
+								// Usage that cannot be read is not zero (round
+								// 11, N54).
+								used, usedOK := number(dir + "/memory.usage_in_bytes")
+								if !usedOK {
+									found.unresolved = true
+								}
 								if used > limit {
 									used = limit
 								}
 								found.limitMemory(limit - used)
-								if local, ok := number(dir + "/memory.limit_in_bytes"); !ok || limit < local {
+								// A smaller inherited limit is only a hidden
+								// ancestor's when the view does not reach the
+								// hierarchy root; otherwise that ancestor is
+								// visible and its own limit and usage were
+								// read (round 11, N53).
+								if local, ok := number(dir + "/memory.limit_in_bytes"); !v1RootVisible && (!ok || limit < local) {
 									found.unresolved = true
 								}
 							}

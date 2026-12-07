@@ -190,6 +190,12 @@ func TestDefaultValidationJobsFollowsTheBudget(t *testing.T) {
 		// Batch review round 9: an inherited limit below the local one comes
 		// from a hidden ancestor shared with unseen siblings, and a sample
 		// without the field establishes nothing: at most 4.
+		// Batch review round 11: a hybrid host keeps memory in v1, so its v2
+		// root lists no memory controller by design (N51); with the v1 root
+		// visible, a smaller inherited limit is a visible ancestor's, read
+		// with its usage (N53).
+		{"a hybrid host with memory in v1", map[string]string{"/proc/meminfo": meminfo, "/proc/self/mountinfo": "30 20 0:26 / /sys/fs/cgroup/unified rw - cgroup2 cgroup2 rw\n31 20 0:27 / /sys/fs/cgroup/memory rw - cgroup cgroup rw,memory\n", "/proc/self/cgroup": "4:memory:/\n0::/\n", "/sys/fs/cgroup/unified/cgroup.controllers": "cpu io pids\n", "/sys/fs/cgroup/memory/memory.limit_in_bytes": "9223372036854771712", "/sys/fs/cgroup/memory/memory.stat": "hierarchical_memory_limit 9223372036854771712\n"}, 16, 8},
+		{"cgroup v1 with a visible limiting ancestor", map[string]string{"/proc/meminfo": meminfo, "/proc/self/mountinfo": v1, "/proc/self/cgroup": "4:memory:/a\n", "/sys/fs/cgroup/memory/a/memory.limit_in_bytes": "9223372036854771712", "/sys/fs/cgroup/memory/a/memory.usage_in_bytes": "0", "/sys/fs/cgroup/memory/a/memory.stat": "hierarchical_memory_limit " + fmt.Sprint(12*gib) + "\n", "/sys/fs/cgroup/memory/memory.limit_in_bytes": fmt.Sprint(12 * gib), "/sys/fs/cgroup/memory/memory.usage_in_bytes": "0", "/sys/fs/cgroup/memory/memory.stat": "hierarchical_memory_limit " + fmt.Sprint(12*gib) + "\n"}, 64, 8},
 		{"cgroup v1 without an inherited limit field", map[string]string{"/proc/meminfo": meminfo, "/proc/self/mountinfo": v1, "/proc/self/cgroup": "4:memory:/\n", "/sys/fs/cgroup/memory/memory.limit_in_bytes": "9223372036854771712", "/sys/fs/cgroup/memory/memory.stat": "cache 0\n"}, 16, 4},
 		{"cgroup v2 namespace root without the memory controller", map[string]string{"/proc/meminfo": meminfo, "/proc/self/mountinfo": "30 20 0:26 / /sys/fs/cgroup rw - cgroup2 cgroup2 rw\n", "/proc/self/cgroup": "0::/\n", "/sys/fs/cgroup/cgroup.controllers": "cpu io pids\n"}, 64, 4},
 		{"malformed cgroup files", map[string]string{"/proc/meminfo": meminfo, "/proc/self/mountinfo": v2, "/proc/self/cgroup": "garbage\n0::/a\n", "/sys/fs/cgroup/a/memory.max": "x", "/sys/fs/cgroup/a/cpu.max": "y z w"}, 8, 4},
