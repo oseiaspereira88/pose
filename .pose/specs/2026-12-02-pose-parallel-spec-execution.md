@@ -81,6 +81,7 @@ Testes do planejador (sobreposição, dependência, máximo, ciclo) e da CLI (co
 - R4 [satisfied] test:TestParallelSpecPlanEndsOnADependencyCycle test:TestFootprintsConflictWhereTheyMayOverlap
 
 ### Execution log
+- 2026-12-07 (revisão em lote, rodada 12, de confirmação; os runs que o limite interrompeu foram retomados na própria sessão): nenhum achado é alto ou regressão das correções recentes (o N34 da autocrlf aponta o commit 075f43443, de 2026-12-04, anterior a elas); todos ficam follow-ups.
 - 2026-12-07 (revisão em lote, rodada 11, de confirmação; conclusões registradas depois da correção do orçamento do ledger, spec `pose-review-ledger-read-budget-scales`): N13 (regressão da correção F1 da rodada 10 em `SpecSlugForPath`) — `.pose/specs/specs/spec.md` volta a ser a spec de diretório `specs` (teste). Os demais reabrem itens já adiados e ficam follow-ups.
 - 2026-12-07 (revisão em lote, rodada 10, de confirmação: só bloqueia achado alto ou regressão das correções recentes; o resto fica follow-up): nenhum achado é regressão das correções recentes: N1–N3 reabrem F1–F3; N4 descreve o desenho escolhido na rodada 8 (a família ancorada no diretório Git quando ele está apartado); N5 e N6 refinam as correções da rodada 8 sem quebrar um caso que antes funcionava; N11 e N12 são novos (N12: a R2 documenta que `--max` substitui `work.max_parallel_specs`, como faz). Todos ficam follow-ups.
 - 2026-12-06 (revisão em lote, rodada 8, sob a regra de convergência com a reclassificação pelo implementador decidida pelo mantenedor: baixos e follow-ups já adiados com motivo e reabertos continuam follow-ups): N43 — a família de worktrees vem do worktree principal que o Git lista, e com o diretório Git separado sem `core.worktree` ela fica ao lado desse diretório, a mesma para todo checkout; N44 — a base vale para uma spec cujo slug vem do nome do arquivo (teste dos dois). N40, N41 e N42 reabrem F1–F3 adiados; N45 (troca concorrente do diretório pai) fica follow-up.
@@ -106,6 +107,15 @@ Testes de `internal/pose` e `internal/cli`. Revisão e fechamento aguardam o lot
 O plano é tão bom quanto os artefatos declarados; specs sem artefatos ficam em série.
 
 ### Follow-ups
+- [open] R2/R4 fail when a declared in-project symlink alias and its target refer to the same artifact (batch review round 12, N61). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] R2/R4 and D1 fail when component api maps to services/api, or when component roots nest (batch review round 12, N62). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] R2/R4 permit a mixed-version plan (batch review round 12, N63). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] R3/D3 still place worktrees beside separately located Git metadata, and strip .git from an ordinary checkout's name (batch review round 12, N64). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] R3 rejects valid split specs and valid historical flat-to-folder moves (batch review round 12, N65). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] R3/D3 check the named destination parent before Git starts but cannot guarantee Git uses the same directory (batch review round 12, N66). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] R2/D2 can ignore a prerequisite outside the chosen cycle (batch review round 12, N67). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] R2 caps batches at work.max_parallel_specs, but --max bypasses the setting (batch review round 12, N68). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] R3 can accept a base in which the spec cannot be resolved (batch review round 12, N69). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] R2/R4: An in-project symlink and its target can put two specs touching the same artifact in one batch (batch review round 11, N1). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] R2/R4 and D1: A component ID mapped to services/api is treated as the literal path api, allowing a component-only spec to share a batch with a claim under services/api (batch review round 11, N2). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] R2/R4: The before-and-after check sees only statuses (batch review round 11, N3). (owner:@pose-maintainers crit:low review:2027-01-31)
