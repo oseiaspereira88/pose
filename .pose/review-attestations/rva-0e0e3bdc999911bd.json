@@ -1,0 +1,272 @@
+{
+  "run": {
+    "run_id": "rrn-14a13c17bc399bb7",
+    "proof_id": "rrp-5de86a8bcf88bd20b293f13254d558f9faf6fe8da3a80ded5fea4d63557c46cd"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-0e0e3bdc999911bd",
+  "bundle_id": "rvb-ba3a4166a25e817c",
+  "bundle_digest": "sha256:ba3a4166a25e817c9a023c7367a7a6c50f9a7d69622cabbff55be0d5b197c8d5",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-ec589c148071c44b",
+      "rationale": "Verified the sealed range and unchanged runtime subject at batch head. The two R1 failure paths are established by source inspection; focused tests cover explicit rendering and locale coverage. Hosted CI was unobserved, and this draft accepts no risks."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/writer-coordination-and-atomic-publication-integration",
+      "rationale": "The signed lifecycle keeps its existing guard and reservation flow. TestConcludeReviewRunConcurrently passed. N4 covers the separate presentation read."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N2"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "N2"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "N4"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-ec589c148071c44b",
+      "rationale": "D1 puts guidance in CLI output to change implementer behavior while preserving the signed record. D2 delegates exclusion to declared policy; the current filter diverges as described in N2. R2 carries the same decision into distributed workflows.",
+      "mappings": [
+        {
+          "delta": "SD-2df86f63",
+          "basis": "R2",
+          "disposition": "mapped",
+          "rationale": "The delegation skill instructs readers to judge follow-ups after approval and fix worthwhile items."
+        },
+        {
+          "delta": "SD-5941f65d",
+          "basis": "R2",
+          "disposition": "mapped",
+          "rationale": "Review workflow step 13 assigns blocking to the review and fix timing to the implementer."
+        },
+        {
+          "delta": "SD-a7dcccd1",
+          "basis": "R2",
+          "disposition": "mapped",
+          "rationale": "The closeout skill applies merit before remaining work enters the backlog."
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "N7"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N4"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-ec589c148071c44b",
+      "rationale": "The sealed subject confines the runtime change to the conclusion CLI and its tests, with the declared English and pt-BR workflow and skill copies. Round-six triage is recorded in the companion specs and commits."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "N3"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-ec589c148071c44b",
+      "rationale": "Documentation alone cannot reach the recipient of a command in another session. Reusing the existing conclusion data and renderers is sufficient, with no signed schema change, new gate or extension point. This choice depends on delivery through both output paths and classification against the verified bundle."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-follow-ups-judged-on-merit --strict",
+      "rationale": "Exit 0. Attributed 15 claims to cs-7d5afcb89e40. The repository-wide scan also reported warnings."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-ec589c148071c44b",
+      "rationale": "The command observed all 14 subject paths and matched the sealed design digest."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Found the mapped Go component without persisting assessment data."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-review-capability-integration",
+      "rationale": "The command evaluated 70 contracts and reported three HTTP consumer gaps outside this change. The cited sealed integration covers the delegated-review boundary."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Exit 0 with an incomplete scan due to two unrelated legacy spec files. The changed implementation contains no new debt marker."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires the completed review attestation."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires the completed review attestation."
+    },
+    {
+      "id": "skills-check",
+      "disposition": "passed",
+      "evidence": "command:pose skills-check --strict",
+      "rationale": "24 skills checked, zero errors or warnings."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Confirmed the backend Go, security and documentation rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/spec-surface-integration",
+      "rationale": "Strict surface check exited 0 with one target and zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed passing build evidence for the delivery component. The matrix was not rerun."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed passing pose-mcp build evidence. The matrix was not rerun."
+    }
+  ],
+  "evidence_refs": [
+    "N1",
+    "N2",
+    "N3",
+    "N4",
+    "N7",
+    "delegated-run:rrn-14a13c17bc399bb7",
+    "integration:pose-mcp/go/writer-coordination-and-atomic-publication-integration",
+    "structure:design-ec589c148071c44b"
+  ],
+  "findings": [
+    {
+      "id": "N1",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_conclude.go:205",
+      "action": "R1 and the delegate --json single-document stdout contract fail when automatic conclusion has an eligible follow-up. Field writes text to stdout before the delegate JSON renderer runs, and that renderer includes neither follow_ups nor follow_up_guidance. Pass the presentation data to the JSON renderer and test the automatic CLI path.",
+      "disposition": "open"
+    },
+    {
+      "id": "N2",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_conclude.go:106",
+      "action": "R1 and D2 require a declared accepted limit. Both command paths suppress a follow-up whenever Limit is nonempty. A changes-requested draft with an undeclared limit is an ordinary follow-up to the recorder, yet the presentation hides it and can omit all guidance. Use the recorder's sealed-limit predicate.",
+      "disposition": "open"
+    },
+    {
+      "id": "N3",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_conclude.go:128",
+      "action": "File and summary can contain embedded newlines or terminal controls. Field writes them verbatim, so a finding can add apparent contract lines to text output. Escaping controls at the renderer call is a small, local fix.",
+      "disposition": "open"
+    },
+    {
+      "id": "N4",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_conclude.go:87",
+      "action": "Explicit conclude performs a separate ledger read, discards integrity losses and silently drops the follow-up list on a read error. A replay can display guidance despite a reported integrity mismatch or lose the list without an explanation. Reuse the verified run where available and emit a bounded diagnostic when its findings cannot be read.",
+      "disposition": "open"
+    },
+    {
+      "id": "N5",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_follow_ups_test.go:22",
+      "action": "The R1 test calls helpers directly and supplies a limit label without a bundle declaring it. It passes while automatic CLI stdout is invalid JSON and undeclared limits disappear. Add focused CLI coverage for automatic JSON and test declared and undeclared limits against a sealed bundle.",
+      "disposition": "open"
+    },
+    {
+      "id": "N6",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_conclude.go:205",
+      "action": "Automatic conclusion prints merits guidance after a refused conclusion, including when the run's proof cannot be verified. Explicit conclusion also renders follow-ups after a refusal at line 59. Label such findings as unverified or withhold merits guidance when the engine refuses the draft or proof.",
+      "disposition": "open"
+    },
+    {
+      "id": "N7",
+      "severity": "low",
+      "evidence": "file:.agents/skills/pose-spec-closeout/SKILL.md:41",
+      "action": "The distributed closeout skill says severity and absence of a cited requirement decide what blocks. That generalizes the batch convergence rule to other review policies and conflicts with the review workflow's assignment of blocking to the review. Align both locales and scaffold copies with the workflow wording.",
+      "disposition": "open"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:ba3a4166a25e817c9a023c7367a7a6c50f9a7d69622cabbff55be0d5b197c8d5",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-14a13c17bc399bb7",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-07T20:26:28Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-ba3a4166a25e817c",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "YBou5//WOJOeU9kIlGKn9C6Jtg5wv3lSxztUre/J7kl4Ugp/wqI6R79XKZn2swOZw4Azf7pUOHrvxx80TQh1Aw=="
+  },
+  "attested_at": "2026-12-07T20:26:28Z",
+  "path": ".pose/review-attestations/rva-0e0e3bdc999911bd.json"
+}
