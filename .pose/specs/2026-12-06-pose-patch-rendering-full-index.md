@@ -89,3 +89,10 @@ A renderização show/3, o reuso pela renderização gravada e a reverificação
 - 2026-12-07 (revisão em lote, rodada 10): N2 — o `artifact-check` lia só o histórico de fechamento e calculava a spec em andamento de novo em `show/3`; passa a dar a identidade do change set publicado de commits iguais (no pose-dist, `pose-index-streamed-budget-follows-history` volta a `cs-7a0cd55fdeda`, a do índice). N3 — uma releitura `show/2` que não termina avisa que ficou sem verificação, em vez de passar calada. N4 — o desvio do reuso é lido uma vez por coleta. N5 — `GIT_ATTR_SOURCE` desliga o reuso. N1 — a R3 nomeava o `--verify`, que não renderiza patches: restrita ao `--no-reuse` (D2).
 - 2026-12-06 (R4): num clone do pose-dist, `pose index` e `pose index --no-reuse` com o motor novo mantêm 676 das 677 identidades publicadas; a outra é a da spec que ganhou um commit depois da publicação, calculada de novo como `show/3`. Sob `--no-reuse`, 545 change sets `show/2` avisam deriva e ficam com a identidade gravada.
 - 2026-12-06: R1–R3 implementados. Os change sets de intervalo explícito (`git diff <base> <head>`) são uma consulta histórica, nunca reaproveitados, e ficam fora desta mudança.
+
+### Follow-ups
+- [open] Carry diagnostics with the operation and publish those from its final attempt (batch review round 10, N6). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Reuse the existing ordered fan-out pattern for legacy comparisons, or bound and document the extra work (batch review round 10, N7). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Record a typed drift warning in the result and keep the human-readable warning (batch review round 10, N8). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Cover both command entry points with a seeded legacy generation, actual drift, and a failed patch read (batch review round 10, N9). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Pin the stated revision in two independent temporary clones and compare each result to the preserved published graph (batch review round 10, N10). (owner:@pose-maintainers crit:low review:2027-01-31)
