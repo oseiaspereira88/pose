@@ -74,6 +74,7 @@ Teste da flag; perfil de CPU e contagem de processos de Git no pose-dist.
 - R3 [satisfied] check:test
 
 ### Execution log
+- 2026-12-07 (revisão em lote, rodada 12, de confirmação; os runs que o limite interrompeu foram retomados na própria sessão): nenhum achado é alto ou regressão das correções recentes (o N34 da autocrlf aponta o commit 075f43443, de 2026-12-04, anterior a elas); todos ficam follow-ups.
 - 2026-12-07 (revisão em lote, rodada 11, de confirmação; conclusões registradas depois da correção do orçamento do ledger, spec `pose-review-ledger-read-budget-scales`): N52 (regressão) — um perfil dentro do caminho do `--json-out`, ou o contrário, é recusado antes da execução (teste), e uma falha ao gravar o JSON reprova o comando. N51 consolida o F2 adiado; follow-ups com os demais.
 - 2026-12-06 (revisão em lote, rodada 9; o mantenedor decidiu corrigir os médios concretos e fazer a rodada 10 como rodada de confirmação): N43 — os destinos são comparados também numa mesma normalização Unicode (NFC), como faz o APFS (teste com as formas composta e decomposta). N41 reabre o F2 adiado e N42 é baixo: follow-ups.
 - 2026-12-06 (revisão em lote, rodada 8, sob a regra de convergência com a reclassificação pelo implementador decidida pelo mantenedor: baixos e follow-ups já adiados com motivo e reabertos continuam follow-ups): N10 — destinos que só diferem na caixa são o mesmo arquivo e recusados como um (teste). N11 reabre o F2 adiado (catálogo auditado único: otimização) e fica follow-up.
@@ -101,6 +102,11 @@ Teste da flag; perfil e contagem no pose-dist. Revisão e fechamento aguardam o 
 Nenhum: a flag só imprime.
 
 ### Follow-ups
+- [open] R2 remains incomplete, consolidating R1-F2, R3-N11, R4-N41 and R5-N51 (batch review round 12, N61). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] The d33da2dfe nesting guard compares lexical prefixes (batch review round 12, N62). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] d33da2dfe returns exit 1 on JSON-file publication failure after deciding the output verdict (batch review round 12, N63). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Check alias identity using filesystem semantics and cover a genuinely distinct pair (batch review round 12, N64). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Name the ancestor conflict in the diagnostic and document it in the CLI reference and native help (batch review round 12, N65). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] R2 remains incomplete (batch review round 11, N51). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] Test both normalization-sensitive and normalization-insensitive volumes and distinguish true aliases at publication (batch review round 11, N53). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] Describe the profile publication and cleanup limits in the residual-risk paragraph (batch review round 11, N54). (owner:@pose-maintainers crit:low review:2027-01-31)
