@@ -116,6 +116,7 @@ Unit tests of the registry and the file; CLI tests of list/get/set/unset, previe
 - R5 [satisfied] test:TestCheckReportsSettingsAndTheDeferredBatch
 
 ### Execution log
+- 2026-12-07 (revisão em lote, rodada 12, de confirmação; os runs que o limite interrompeu foram retomados na própria sessão): nenhum achado é alto ou regressão das correções recentes (o N34 da autocrlf aponta o commit 075f43443, de 2026-12-04, anterior a elas); todos ficam follow-ups.
 - 2026-12-07 (revisão em lote, rodada 10, de confirmação: só bloqueia achado alto ou regressão das correções recentes; o resto fica follow-up): regressões da rodada 6 corrigidas — N1: os campos do documento colidem por dobra Unicode simples, como o `encoding/json` os casa; N2: chaves dentro de `values` são comparadas exatamente, então uma grafia não registrada vira aviso de configuração desconhecida, não erro de documento (teste); N8: o lock é conferido antes de abrir e aberto sem seguir link.
 - 2026-12-06 (follow-ups da rodada 6 julgados pelo mérito, spec `pose-follow-ups-judged-on-merit`): corrigidos os quatro baixos: a leitura respeita o limite enquanto lê, o `check` conta as specs em espera pela própria visão, o `settings set --apply` relata a transição que aplicou e um valor recusado aparece limitado (teste).
 - 2026-12-06 (revisão em lote, rodada 6, run rrn-dfb7bd9f643936dc, sob a regra de convergência): settings-update-has-no-writer-lock — a atualização roda sob um lock de arquivo do sistema operacional, no cache; settings-publisher-can-exceed-reader-limit — o documento é medido antes de ser publicado; settings-mkdir-before-confinement — os ancestrais existentes do diretório da política são conferidos antes de criar algo; settings-doctor-bypasses-bounded-reader — o `doctor` lê os arquivos de política só como regulares e limitados; settings-case-aliased-json-fields-overwrite — chaves que só diferem na caixa colidem (testes). Os não bloqueantes ficam como follow-ups.
@@ -137,6 +138,15 @@ Testes de `internal/pose` e `internal/cli`; a suíte inteira do `pose-mcp` antes
 O aviso de lote vencido é só aviso: um projeto pode ficar muito tempo no modo adiado.
 
 ### Follow-ups
+- [open] R5 (batch review round 12, N301). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] R2 (batch review round 12, N302). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] A concurrent replacement after the file-type check can change the opened object or block the read (batch review round 12, N303). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] After a same-key concurrent write, the text result reports the preview value as the prior value (batch review round 12, N304). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Unknown keys can occupy most of the admissible settings file and are emitted in full (batch review round 12, N305). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Doctor silently skips policy inputs it cannot read, including policy symlinks the former scanner followed (batch review round 12, N306). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Permanent advisory-lock errors are retried and reported as another writer (batch review round 12, N307). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] The artifact list omits the attributed .pose/policy/settings.json that selects deferred gates and sets the project ceiling (batch review round 12, N308). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Settings updates request mode 0644 even on an existing more restrictive file (batch review round 12, N309). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] The byte limit holds during the initial read, but the open is separate from the type and containment checks (batch review round 10, N3). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] A concurrent same-key write can leave the human-readable apply result reporting the initial preview value (batch review round 10, N4). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] Unknown keys are printed at full length and rejected values still disclose their first 64 bytes (batch review round 10, N5). (owner:@pose-maintainers crit:low review:2027-01-31)
