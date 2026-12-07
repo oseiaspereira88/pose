@@ -80,6 +80,7 @@ Teste com repositório temporário e um `git` de fachada que conta as leituras d
 - R2 [satisfied] report:.pose/reports/2026-12-04-delivery-contracts-timing.md
 
 ### Execution log
+- 2026-12-07 (revisão em lote, rodada 12, de confirmação; os runs que o limite interrompeu foram retomados na própria sessão): regressões do commit 329d0f648 corrigidas — N1: `GIT_ATTR_NOSYSTEM` é lido como o Git lê, inclusive inteiros com unidade (`00`, `+0`, `0x0`, `0k` são falsos); N2: `GIT_CONFIG` definido, mesmo vazio, desliga o reuso; N3: `GIT_DIFF_OPTS` no ambiente muda as linhas de contexto e também desliga o reuso (testes). N4 reabre o external-attribute-audit adiado; o resto fica follow-up.
 - 2026-12-07 (revisão em lote, rodada 11, de confirmação; conclusões registradas depois da correção do orçamento do ledger, spec `pose-review-ledger-read-budget-scales`): regressões do guarda de reuso corrigidas — `GIT_ATTR_NOSYSTEM` é lido como booleano do Git; `GIT_CONFIG` no ambiente desliga o reuso; a profundidade é lida pela operação, como no resto da coleta (testes). external-attribute-audit (um `info/attributes` fora da raiz num worktree vinculado fica fora da auditoria, mas a existência dele já desliga o reuso) fica follow-up com os demais.
 - 2026-12-06 (revisão em lote, rodada 9; o mantenedor decidiu corrigir os médios concretos e fazer a rodada 10 como rodada de confirmação): N1 — o guarda conta `.gitattributes` ignorados e os arquivos de atributos do usuário e do sistema; N2 — qualquer valor de `promisor` que não seja falso conta (teste com `yes`); N3 — `info/attributes` é lido pela visão da operação, e os arquivos de fora do projeto diretamente; N4 — o ramo publicado também respeita o clone raso. N5 (baixo) fica follow-up. O mesmo commit leva a pré-leitura que pula specs falhas (N1 e N2 da spec `pose-index-batches-trailer-commit-reads`).
 - 2026-12-06: o guarda de reuso passa a três leituras Git (uma consulta de configuração para promisor e `core.attributesFile`, o `ls-files` dos `.gitattributes` e o caminho de `info/attributes`) e só roda quando há digest publicado a reaproveitar; o teste que conta subprocessos por operação voltou a passar, e um teste novo cobre o guarda.
@@ -104,6 +105,19 @@ Teste do cache com um `git` de fachada; orçamento de subprocessos do coletor re
 Restam ~8 s de resolução dos change sets e ~8 s da extensão do grafo de superfícies.
 
 ### Follow-ups
+- [open] A published digest can skip patch reads in a governed linked worktree after an unaudited host stat of common-directory info/attributes (batch review round 12, N4). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Describe lookup-time overlap semantics (batch review round 12, N5). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Establish object availability or document the healthy-repository assumption explicitly (batch review round 12, N6). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Apply the instance cache containment policy to reads (batch review round 12, N7). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Carry the opt-in with the operation (batch review round 12, N8). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Prune retired entries when the desired key set changes (batch review round 12, N9). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Update both locales with the second effect (batch review round 12, N10). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Expose bounded reason counts under --timings (batch review round 12, N11). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Exercise the check entrypoint without a reusable published index and use a portable fixture or an explicit platform skip (batch review round 12, N12). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Check fixture errors and isolate the guard cases (batch review round 12, N13). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Fail unexpected setup errors and explicitly skip unsupported environments (batch review round 12, N14). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Explicitly skip this assertion on unsupported platforms or provide a real probe (batch review round 12, N15). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Pin both builds and source revisions in the trace and label the combined measurement (batch review round 12, N16). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] The in-project test for stat routing uses a lexical root comparison (batch review round 11, external-attribute-audit). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] Add hermetic guard coverage for the effective Git state and the governed Files path (batch review round 11, guard-fixture-coverage). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] Describe lookup-time sampling in L1 and the collector comments, or enforce the broader guarantee (batch review round 11, overlap-limit-disputed). (owner:@pose-maintainers crit:low review:2027-01-31)

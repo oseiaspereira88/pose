@@ -193,13 +193,21 @@ func TestPatchReuseIsSafeOnlyWithoutPromisorsOrAttributes(t *testing.T) {
 		t.Fatal("a plain repository was judged unsafe")
 	}
 	// GIT_CONFIG makes git config read another file (round 11).
-	t.Setenv("GIT_CONFIG", "/dev/null")
+	// Set even empty, it selects a file (round 12, N2).
+	t.Setenv("GIT_CONFIG", "")
 	if patchReuseIsSafe(nil, dir) {
-		t.Fatal("GIT_CONFIG was ignored")
+		t.Fatal("an empty GIT_CONFIG was ignored")
 	}
 	os.Unsetenv("GIT_CONFIG")
+	// It changes the context lines of every patch (round 12, N3).
+	t.Setenv("GIT_DIFF_OPTS", "-u0")
+	if patchReuseIsSafe(nil, dir) {
+		t.Fatal("GIT_DIFF_OPTS was ignored")
+	}
+	os.Unsetenv("GIT_DIFF_OPTS")
 	// GIT_ATTR_NOSYSTEM is a Git boolean (round 11).
-	for v, want := range map[string]bool{"": false, "0": false, "false": false, "No": false, "off": false, "1": true, "yes": true, "true": true} {
+	// Git reads other values as integers with a unit (round 12, N1).
+	for v, want := range map[string]bool{"": false, "0": false, "false": false, "No": false, "off": false, "00": false, "+0": false, "0x0": false, "0k": false, "1": true, "yes": true, "true": true, "2k": true} {
 		if gitEnvTrue(v) != want {
 			t.Errorf("GIT_ATTR_NOSYSTEM=%q read as %v", v, !want)
 		}

@@ -1994,7 +1994,12 @@ func patchReuseIsSafe(files posemodel.Files, root string) bool {
 	}
 	// GIT_CONFIG makes git config read another file than every other Git
 	// command reads (batch review round 11, config-selector-mismatch).
-	if os.Getenv("GIT_CONFIG") != "" {
+	// Set at all, even empty, it selects a file (round 12, N2); and
+	// GIT_DIFF_OPTS changes the context lines git show prints (round 12, N3).
+	if _, set := os.LookupEnv("GIT_CONFIG"); set {
+		return false
+	}
+	if _, set := os.LookupEnv("GIT_DIFF_OPTS"); set {
 		return false
 	}
 	cfg, err := gitOutputBoundedIn(files, root, 1<<20, "config", "--get-regexp", `^(extensions\.partialclone|remote\..*\.partialclonefilter|remote\..*\.promisor|core\.attributesfile)$`)
@@ -2141,9 +2146,18 @@ func patchRenderingDriftMessage(entry string) (string, string) {
 // gitEnvTrue reads a boolean environment variable as Git does: unset, empty,
 // 0, false, no and off are false; any other value is true.
 func gitEnvTrue(v string) bool {
-	switch strings.ToLower(strings.TrimSpace(v)) {
-	case "", "0", "false", "no", "off":
+	v = strings.ToLower(strings.TrimSpace(v))
+	switch v {
+	case "", "false", "no", "off":
 		return false
+	case "true", "yes", "on":
+		return true
+	}
+	// Git reads any other value as an integer, with an optional k, m or g
+	// unit: zero in any spelling (00, +0, 0x0, 0k) is false (round 12, N1).
+	digits := strings.TrimRight(v, "kmg")
+	if n, err := strconv.ParseInt(digits, 0, 64); err == nil {
+		return n != 0
 	}
 	return true
 }
