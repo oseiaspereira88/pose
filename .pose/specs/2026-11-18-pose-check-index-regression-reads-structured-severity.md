@@ -1,8 +1,8 @@
 ---
 slug: pose-check-index-regression-reads-structured-severity
-status: in-progress
+status: done
 created_at: 2026-11-18
-completed_at:
+completed_at: 2026-12-07
 depends_on: pose-commit-gate-refuses-index-without-descriptor
 components: pose-mcp
 task_type: bugfix
