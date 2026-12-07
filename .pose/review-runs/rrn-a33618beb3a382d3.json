@@ -1,0 +1,2473 @@
+{
+  "safety": {
+    "schema_version": 1,
+    "profile": "legacy-trusted",
+    "platform": "linux/amd64",
+    "capabilities": {
+      "automatic-expiry": "unavailable",
+      "bounded-capture": "available",
+      "cpu-limit": "unavailable",
+      "credential-filesystem-isolation": "unavailable",
+      "environment-allowlist": "available",
+      "escaped-descendant-termination": "environment-marked",
+      "filesystem-isolation": "unavailable",
+      "memory-limit": "unavailable",
+      "network-isolation": "unavailable",
+      "origin-isolation": "unavailable",
+      "parent-termination": "available",
+      "process-group-termination": "available",
+      "shared-git-isolation": "unavailable"
+    },
+    "limitations": [
+      "trusted local executable required; worktree is not a sandbox",
+      "outside writes, transient writes, shared Git and credential files are not isolated",
+      "no memory/CPU quota; the review run shim ends every process left in the run's subtree, including one in its own session",
+      "cleanup filesystem calls remain subject to operating-system I/O latency",
+      "legacy compatibility: HOME retained; other ambient credentials excluded"
+    ],
+    "stream_bytes": 8388608,
+    "output_bytes": 65536,
+    "retained_bytes": 16777216,
+    "timeout_ms": 3600000,
+    "max_runs_per_bundle": 3,
+    "retention": "retain-evidence; ttl=0; no automatic deletion",
+    "capture_complete": true,
+    "runtime_id": "pose-review-run-b1416daf60",
+    "operation": {
+      "schema_version": 1,
+      "operation": "review.dispatch.cleanup",
+      "scope": "spec:pose-review-groups-share-a-session",
+      "outcome": "completed",
+      "steps_run": [
+        {
+          "id": "cleanup",
+          "result": "done"
+        }
+      ],
+      "effects": [],
+      "resumable": false
+    }
+  },
+  "provenance": {
+    "execution_state": "started",
+    "planned_wire_digest": "sha256:760dee096ff65f6a9259aeca6c15196632bd5185de61858cdea9a20d7a4cb4bb",
+    "wire_bytes": 102881,
+    "wire_complete": true,
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "audience": "proj.pose-dist",
+    "worktree_digest": "sha256:9c161dc895f6496d9f800581bef8673cc9123cda65951fa2d23b0cbdbc2bac41",
+    "trust": "executor-attested",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5"
+    },
+    "reviewer": {
+      "principal": "agent:openai/gpt-6-luna",
+      "vendor": "openai",
+      "model": "gpt-6.2-sol"
+    },
+    "config_digest": "sha256:1048f1cff8c6f1a46316348a16f445740ebbde5ae2ca061aa799f6f5b9f8c670",
+    "command_template_digest": "sha256:109ebe7855c7254b644ddaac441aee9ef12c3a5b25bf17e65ec6a230379fe98c",
+    "argv_digest": "sha256:f2cb85d036a07c6c7718cfe55fd3cdd2499a81abac763f279722539677ef6aa3",
+    "executable_digest": "sha256:2df5872e22d0da48d1a4bcc4791ce30ae7e00f9b9214b2dd261ba6d9baae590b",
+    "template_version": "review-brief/17",
+    "wire_digest": "sha256:760dee096ff65f6a9259aeca6c15196632bd5185de61858cdea9a20d7a4cb4bb",
+    "notes_digest": "sha256:e839875311e6569dd6099fbbb6f13bd18f1500c0b3fbf250eec418bf29fa13ad",
+    "raw_transcript_digest": "sha256:e9fee25ea903dbc6bd8e3bd14eab116177927d810a30d4ef4fda0be51053689e",
+    "raw_output_digest": "sha256:7ed562b23a8caf9710c7f45fd3b9017bf1e653ca067a4e224f0461e79b1c6a21",
+    "output_source": "file",
+    "output_complete": true
+  },
+  "session_digest": "sha256:c41710cbc506192decc5d8d23b2edef465f2e4e4c1aba5eb1a37ce94861f40c2",
+  "tree_digest": "sha256:d51355397fa5fd901ca4fe870f74b85888949d4c008175c0e65a466cdc16f513",
+  "brief_notes": "Implementer notes (Claude Opus 5.5, anthropic). This scope was implemented in the deferred-gates mode the maintainer adopted on 2026-12-02: tests of the touched packages, gofmt and vet ran during implementation; the whole engine suite, the index and `pose check --strict` ran before every push; the full validation matrix ran once for the whole batch, sealed in this bundle's evidence. Hosted CI was not observed.\n\nHow to review:\n- Answer `validate` from the sealed validation results named in the bundle; do not rerun the matrix.\n- Sweep the whole subject and report every finding you can establish in this round, not only the first.\n- Classify each finding as `blocker` or `follow-up`, under the maintainer's rule of 2026-12-05: a finding blocks only when it is high severity, or when it is medium and breaks a requirement the spec states (name the R-id it breaks) or a public contract (name it). Every other finding, however real, is a `follow-up` with an owner and a review date: hardening of an edge case the requirements do not name, a narrower variant of an earlier round's finding, documentation, and test coverage beyond what a requirement asks. Blockers decide the round. A follow-up is not deferred by default: the implementer judges each on its merit and fixes now the ones clearly worth it (maintainer, 2026-12-06), so say in its summary when a fix is small and safe; the rest are recorded for a later spec.\n- Since round 8 (maintainer, 2026-12-06) the implementer reclassifies the round's output under that rule: a low finding is never a blocker; a finding the spec's execution log or follow-ups already record as deferred, with its reason, is not a blocker again unless you show a concrete scenario, not covered by that reason, that breaks a named R-id or contract. First confirm whether each blocker of the previous round is fixed, and say which. A scope whose remaining findings are all follow-ups is approved, with those follow-ups recorded.\n- Rounds 10 and later are confirmation rounds (maintainer, 2026-12-06). For each blocker the previous round raised, say whether it is fixed. A new finding blocks only when it is high severity, or when it is a regression the latest fixes introduced (name the commit or file and the behavior that changed). Every other finding, however real, is a `follow-up`. A scope whose previous blockers are fixed and that has no new blocker under this rule is approved, with its follow-ups recorded.\n- Cite evidence by the sealed ids the bundle lists (`unit:`, `integration:`, `structure:design-\u003cid\u003e`), a command you ran in the checkout, or file and line. A requirement id (`R3`) or a structural fact id (`SD-…`) is not evidence.\n- The implementation's own claims in the spec (execution log, final report) are statements to verify, not evidence.\n- Never write into the sealed checkout: a changed file there fails the run. A script or test that writes (the spec-archive-study `build-inventory.py`, generators, `go generate`) runs in a copy under a temporary directory, or not at all.\n",
+  "ledger_version": 1,
+  "attempt_id": "rat-3094004e1bd786c30702e9ec7124f1a78c015f032d5a9b5aff6f5b0575fc9ac0",
+  "reason": "batch review at the batch head",
+  "schema_version": 1,
+  "run_id": "rrn-a33618beb3a382d3",
+  "scope": "spec:pose-review-groups-share-a-session",
+  "bundle_id": "rvb-08ec8d6301d22c4a",
+  "bundle_digest": "sha256:08ec8d6301d22c4a48fa8aae017dc7daf8c1d0a72eb6a319b488a1a2864eae41",
+  "sealed_commit": "708deb7ad3f3e1ea19f7cad2169a70d7afd06e07",
+  "checkout_basis": "batch-head",
+  "batch_commits": [
+    {
+      "commit": "aa8024fc1713fbe3da295ea020b42a2f523372c3",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch validation at the batch head"
+    },
+    {
+      "commit": "d67170ce8926b768d249f3db1a0a4df5f9e28044",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): regenerate indexes after the batch validation"
+    },
+    {
+      "commit": "4ab9830670248109d06c60c3d8e9ead55cbf050b",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal the batch review bundles"
+    },
+    {
+      "commit": "67984e706168dd4cd8a7468825db848b710ca941",
+      "specs": [
+        "pose-review-scope-reads-its-own-transcripts"
+      ],
+      "subject": "fix(pose): the ledger sweep checks every run the witnesses did not reach, and keeps going when they cannot be listed"
+    },
+    {
+      "commit": "6cc7116fd02103717b5f84157a24c82d3e262102",
+      "specs": [
+        "pose-instance-cache-family"
+      ],
+      "subject": "test(pose): the cache journey caches a settings lock now that an empty verdict cache is not prepared"
+    },
+    {
+      "commit": "295d1154ad4c7f40db6e8f7991b9450f79171743",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): index pose-batch-review-checks-out-the-batch-head"
+    },
+    {
+      "commit": "efce0e10af36f978395b858200533f68c218b5e5",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch validation at the batch head"
+    },
+    {
+      "commit": "725733fac67600a440850a2fba1b0221bf3b533c",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): regenerate indexes after the batch validation"
+    },
+    {
+      "commit": "6ac5babcbaf0e238610c551073ce3b5fe8b57389",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal the batch review bundles"
+    },
+    {
+      "commit": "df1e1f8ab6b66778feac821e42280f356d2cb05a",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review runs"
+    },
+    {
+      "commit": "e95adf6e458be8670cbd8c30279f649787dfa9cd",
+      "subject": "chore(pose): bring in the round 9 batch head"
+    },
+    {
+      "commit": "faff67eca9e2f4baaf4f66b98bddd6a2015ef080",
+      "subject": "chore(pose): bring in the round 10 batch head"
+    },
+    {
+      "commit": "b697323918a33b6447a7082ae1a7890ed4f192b9",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): index pose-batch-review-checks-out-the-batch-head"
+    },
+    {
+      "commit": "95bc53b88b334b8b9aee75ce9866966dd6ab487f",
+      "specs": [
+        "pose-patch-rendering-full-index"
+      ],
+      "subject": "fix(pose): artifact-check reports the published identity, and show/2 re-reads that cannot finish are reported"
+    },
+    {
+      "commit": "71365cffac6774734202a96d5b9a1f5ebb7bfb9b",
+      "specs": [
+        "pose-settings-and-deferred-gates-mode"
+      ],
+      "subject": "fix(pose): settings fields fold as encoding/json folds them, values keys are exact, and the lock follows no link"
+    },
+    {
+      "commit": "98c73369db8c5890ed3e9dd282c1fd7eb39ebf35",
+      "specs": [
+        "pose-instance-layout-docs-and-scaffold"
+      ],
+      "subject": "fix(pose): whole publication keeps the umask and never writes partly, and a linked instance directory is refused"
+    },
+    {
+      "commit": "b9d9f15a4430b2c1434dbe3771bae051fa245977",
+      "specs": [
+        "pose-lint-spec-validates-delivery-profiles"
+      ],
+      "subject": "fix(pose): lint resolves a spec's identity as the catalogue does"
+    },
+    {
+      "commit": "72a581c2647514ebada0b2dc0eec06279a038f0a",
+      "specs": [
+        "pose-instance-layout-decision"
+      ],
+      "subject": "docs(pose): the layout ADR names the migrator's real invocations"
+    },
+    {
+      "commit": "f5efe5e35ad3c7abb44a8f165c75f4d6d42eaca5",
+      "specs": [
+        "pose-index-streamed-budget-follows-history"
+      ],
+      "subject": "fix(pose): the batched read waste allowance leaves room for halving to recover"
+    },
+    {
+      "commit": "acb4ef7d567ff20cb47d00df3a041802417dc675",
+      "specs": [
+        "pose-patch-rendering-full-index"
+      ],
+      "subject": "docs(pose): record the round 10 follow-ups of the rendering change"
+    },
+    {
+      "commit": "dc2e6111a9ac1a4e548f50fd06536e2ed779af46",
+      "specs": [
+        "pose-parallel-spec-execution"
+      ],
+      "subject": "docs(pose): record round 10 of parallel planning"
+    },
+    {
+      "commit": "d54c2b697f7b69724dd15f7ce2e69d0a6870c42c",
+      "specs": [
+        "pose-instance-cache-family"
+      ],
+      "subject": "docs(pose): record round 10 of the cache family"
+    },
+    {
+      "commit": "ea41dfd651a18454b95a7fbd52f250b3a15a7789",
+      "specs": [
+        "pose-worktree-check-ignores-personal-autocrlf"
+      ],
+      "subject": "docs(pose): record round 10 of the autocrlf check"
+    },
+    {
+      "commit": "4df52c2f444bc073b4d96047b5fecce97161b295",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): index pose-batch-review-checks-out-the-batch-head"
+    },
+    {
+      "commit": "feeac1b453305cbe2df88c99f9b54e52b90bc645",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch validation at the batch head"
+    },
+    {
+      "commit": "a770897d3748326cedb8cdd886d7904b258d7b8b",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): regenerate indexes after the batch validation"
+    },
+    {
+      "commit": "708deb7ad3f3e1ea19f7cad2169a70d7afd06e07",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal the batch review bundles"
+    }
+  ],
+  "kind": "review",
+  "brief_digest": "sha256:be43994256d53d530ab5fc7ae5f333d3f43524fd0884718d68ba7b62e34b0991",
+  "adapter": "sol-medium",
+  "vendor": "openai",
+  "model": "gpt-6.2-sol",
+  "started_at": "2026-12-07T04:10:59.725357095Z",
+  "ended_at": "2026-12-07T04:18:52.825494065Z",
+  "exit_code": 0,
+  "status": "completed",
+  "transcript_digest": "sha256:c31ffceea4d462f0346a38868fc28333d71c4bedef3bdd7f1a1c6973ebe0997d",
+  "transcript_path": ".pose/review-runs/rrn-a33618beb3a382d3.transcript",
+  "output": "decision: changes-requested\n\nThe batch-head preflight fix passed its regression test. JSON now keeps the group document, identifies the failing member, and records every member as unstarted.\n\nTwo R3 blockers remain. The retry can misclassify an authentication, transport, or checkout verification failure as a session refusal. A genuine refusal can also consume the last allowed attempt before the member gets a fresh session. The first needs a reliable refusal classification. The second can be addressed independently by choosing a fresh session up front when there is no retry capacity.\n\nThe focused CLI and domain tests passed with fixture agents. I used the sealed validation matrix results. The strict artifact and surface checks passed, and the design assessment found no structural deltas to map. I applied the POSE review workflow and the Go backend, security, and documentation rules. The draft checker accepted the conclusion below.\n\n```pose-draft\n{\n  \"schema\": \"pose.review.draft/v1\",\n  \"decision\": \"changes-requested\",\n  \"prior_findings\": [\n    {\"id\":\"R5-N5\",\"status\":\"not-fixed\",\"evidence\":\"review_rounds.go:465 refuses an incomplete ledger (L1).\"},\n    {\"id\":\"R5-N6\",\"status\":\"not-fixed\",\"evidence\":\"review_dispatch.go:2492,2503 use process TMPDIR (L2).\"},\n    {\"id\":\"R5-N7\",\"status\":\"not-fixed\",\"evidence\":\"review_rounds.go:1148 assumes launch without provenance (L3).\"},\n    {\"id\":\"R5-N8\",\"status\":\"not-fixed\",\"evidence\":\"review_run_provenance.go:554–563 and review_dispatch.go:2181–2184 require grouped replay and legacy ID handling (L4).\"},\n    {\"id\":\"R6-review-groups-manual-coverage\",\"status\":\"partial\",\"evidence\":\"POSE.md:252 and shipped manuals omit groups; help_catalog.go:339,361 describe the CLI forms.\"},\n    {\"id\":\"R6-global-ledger-loss-limit\",\"status\":\"not-fixed\",\"evidence\":\"review_rounds.go:465 refuses an incomplete ledger (L1).\"},\n    {\"id\":\"R6-shared-temp-root-limit\",\"status\":\"not-fixed\",\"evidence\":\"review_dispatch.go:2492,2503 use process TMPDIR (L2).\"},\n    {\"id\":\"R6-launch-classification-limit\",\"status\":\"not-fixed\",\"evidence\":\"review_rounds.go:1148 assumes launch without provenance (L3).\"},\n    {\"id\":\"R6-legacy-reader-limit\",\"status\":\"not-fixed\",\"evidence\":\"review_run_provenance.go:554–563 and review_dispatch.go:2181–2184 require grouped replay and legacy ID handling (L4).\"},\n    {\"id\":\"R7-group-r7-manual-coverage\",\"status\":\"partial\",\"evidence\":\"POSE.md:252 and shipped manuals omit groups; help_catalog.go:339,361 describe the CLI forms.\"},\n    {\"id\":\"R7-group-r7-limit-1\",\"status\":\"not-fixed\",\"evidence\":\"review_rounds.go:465 refuses an incomplete ledger (L1).\"},\n    {\"id\":\"R7-group-r7-limit-2\",\"status\":\"not-fixed\",\"evidence\":\"review_dispatch.go:2492,2503 use process TMPDIR (L2).\"},\n    {\"id\":\"R7-group-r7-limit-3\",\"status\":\"not-fixed\",\"evidence\":\"review_rounds.go:1148 assumes launch without provenance (L3).\"},\n    {\"id\":\"R7-group-r7-limit-4\",\"status\":\"not-fixed\",\"evidence\":\"review_run_provenance.go:554–563 and review_dispatch.go:2181–2184 require grouped replay and legacy ID handling (L4).\"},\n    {\"id\":\"R8-group-r8-operator-docs\",\"status\":\"partial\",\"evidence\":\"POSE.md:252 and shipped manuals omit groups; help_catalog.go:339,361 describe the CLI forms.\"},\n    {\"id\":\"R8-group-r8-global-history-limit\",\"status\":\"not-fixed\",\"evidence\":\"review_rounds.go:465 refuses an incomplete ledger (L1).\"},\n    {\"id\":\"R8-group-r8-temp-root-limit\",\"status\":\"not-fixed\",\"evidence\":\"review_dispatch.go:2492,2503 use process TMPDIR (L2).\"},\n    {\"id\":\"R8-group-r8-launch-classification-limit\",\"status\":\"not-fixed\",\"evidence\":\"review_rounds.go:1148 assumes launch without provenance (L3).\"},\n    {\"id\":\"R8-group-r8-legacy-reader-limit\",\"status\":\"not-fixed\",\"evidence\":\"review_run_provenance.go:554–563 and review_dispatch.go:2181–2184 require grouped replay and legacy ID handling (L4).\"},\n    {\"id\":\"R9-group-r9-operator-docs\",\"status\":\"partial\",\"evidence\":\"POSE.md:252 and shipped manuals omit groups; help_catalog.go:339,361 describe the CLI forms.\"},\n    {\"id\":\"R9-group-r9-limit-1\",\"status\":\"not-fixed\",\"evidence\":\"review_rounds.go:465 refuses an incomplete ledger (L1).\"},\n    {\"id\":\"R9-group-r9-limit-2\",\"status\":\"not-fixed\",\"evidence\":\"review_dispatch.go:2492,2503 use process TMPDIR (L2).\"},\n    {\"id\":\"R9-group-r9-limit-3\",\"status\":\"not-fixed\",\"evidence\":\"review_rounds.go:1148 assumes launch without provenance (L3).\"},\n    {\"id\":\"R9-group-r9-limit-4\",\"status\":\"not-fixed\",\"evidence\":\"review_run_provenance.go:554–563 and review_dispatch.go:2181–2184 require grouped replay and legacy ID handling (L4).\"},\n    {\"id\":\"R10-group-r10-operator-docs\",\"status\":\"partial\",\"evidence\":\"POSE.md:252 and shipped manuals omit groups; help_catalog.go:339,361 describe the CLI forms.\"},\n    {\"id\":\"R10-group-r10-limit-1\",\"status\":\"not-fixed\",\"evidence\":\"review_rounds.go:465 refuses an incomplete ledger (L1).\"},\n    {\"id\":\"R10-group-r10-limit-2\",\"status\":\"not-fixed\",\"evidence\":\"review_dispatch.go:2492,2503 use process TMPDIR (L2).\"},\n    {\"id\":\"R10-group-r10-limit-3\",\"status\":\"not-fixed\",\"evidence\":\"review_rounds.go:1148 assumes launch without provenance (L3).\"},\n    {\"id\":\"R10-group-r10-limit-4\",\"status\":\"not-fixed\",\"evidence\":\"review_run_provenance.go:554–563 and review_dispatch.go:2181–2184 require grouped replay and legacy ID handling (L4).\"},\n    {\"id\":\"R11-group-r11-operator-docs\",\"status\":\"partial\",\"evidence\":\"POSE.md:252 and shipped manuals omit groups; help_catalog.go:339,361 describe the CLI forms.\"},\n    {\"id\":\"R11-group-r11-limit-1\",\"status\":\"not-fixed\",\"evidence\":\"review_rounds.go:465 refuses an incomplete ledger (L1).\"},\n    {\"id\":\"R11-group-r11-limit-2\",\"status\":\"not-fixed\",\"evidence\":\"review_dispatch.go:2492,2503 use process TMPDIR (L2).\"},\n    {\"id\":\"R11-group-r11-limit-3\",\"status\":\"not-fixed\",\"evidence\":\"review_rounds.go:1148 assumes launch without provenance (L3).\"},\n    {\"id\":\"R11-group-r11-limit-4\",\"status\":\"not-fixed\",\"evidence\":\"review_run_provenance.go:554–563 and review_dispatch.go:2181–2184 require grouped replay and legacy ID handling (L4).\"},\n    {\"id\":\"R12-operator-manual\",\"status\":\"partial\",\"evidence\":\"POSE.md:252 and shipped manuals omit groups; help_catalog.go:339,361 describe the CLI forms.\"},\n    {\"id\":\"R12-global-ledger-loss\",\"status\":\"not-fixed\",\"evidence\":\"review_rounds.go:465 refuses an incomplete ledger (L1).\"},\n    {\"id\":\"R12-ambiguous-launch\",\"status\":\"not-fixed\",\"evidence\":\"review_rounds.go:1148 assumes launch without provenance (L3).\"},\n    {\"id\":\"R12-older-reader\",\"status\":\"not-fixed\",\"evidence\":\"review_run_provenance.go:554–563 and review_dispatch.go:2181–2184 require grouped replay and legacy ID handling (L4).\"},\n    {\"id\":\"R13-N5\",\"status\":\"partial\",\"evidence\":\"POSE.md:252 and shipped manuals omit groups; help_catalog.go:339,361 describe the CLI forms.\"},\n    {\"id\":\"R13-N7\",\"status\":\"not-fixed\",\"evidence\":\"review_rounds.go:465 refuses an incomplete ledger (L1).\"},\n    {\"id\":\"R13-N8\",\"status\":\"not-fixed\",\"evidence\":\"review_dispatch.go:2492,2503 use process TMPDIR (L2).\"},\n    {\"id\":\"R13-N9\",\"status\":\"not-fixed\",\"evidence\":\"review_rounds.go:1148 assumes launch without provenance (L3).\"},\n    {\"id\":\"R13-N10\",\"status\":\"not-fixed\",\"evidence\":\"review_run_provenance.go:554–563 and review_dispatch.go:2181–2184 require grouped replay and legacy ID handling (L4).\"},\n    {\"id\":\"R14-group-r14-manual\",\"status\":\"partial\",\"evidence\":\"POSE.md:252 and shipped manuals omit groups; help_catalog.go:339,361 describe the CLI forms.\"},\n    {\"id\":\"R14-group-r14-global-loss\",\"status\":\"not-fixed\",\"evidence\":\"review_rounds.go:465 refuses an incomplete ledger (L1).\"},\n    {\"id\":\"R14-group-r14-temp-root\",\"status\":\"not-fixed\",\"evidence\":\"review_dispatch.go:2492,2503 use process TMPDIR (L2).\"},\n    {\"id\":\"R14-group-r14-ambiguous-launch\",\"status\":\"not-fixed\",\"evidence\":\"review_rounds.go:1148 assumes launch without provenance (L3).\"},\n    {\"id\":\"R14-group-r14-older-reader\",\"status\":\"not-fixed\",\"evidence\":\"review_run_provenance.go:554–563 and review_dispatch.go:2181–2184 require grouped replay and legacy ID handling (L4).\"},\n    {\"id\":\"R14-group-r14-concurrent-ordinary-round\",\"status\":\"not-fixed\",\"evidence\":\"review_rounds.go:1066–1076 reads history before launch (L8).\"},\n    {\"id\":\"R15-r15-operator-manual\",\"status\":\"partial\",\"evidence\":\"POSE.md:252 and shipped manuals omit groups; help_catalog.go:339,361 describe the CLI forms.\"},\n    {\"id\":\"R15-r15-global-ledger-loss\",\"status\":\"not-fixed\",\"evidence\":\"review_rounds.go:465 refuses an incomplete ledger (L1).\"},\n    {\"id\":\"R15-r15-temp-root\",\"status\":\"not-fixed\",\"evidence\":\"review_dispatch.go:2492,2503 use process TMPDIR (L2).\"},\n    {\"id\":\"R15-r15-ambiguous-launch\",\"status\":\"not-fixed\",\"evidence\":\"review_rounds.go:1148 assumes launch without provenance (L3).\"},\n    {\"id\":\"R15-r15-older-reader\",\"status\":\"not-fixed\",\"evidence\":\"review_run_provenance.go:554–563 and review_dispatch.go:2181–2184 require grouped replay and legacy ID handling (L4).\"},\n    {\"id\":\"R15-r15-concurrent-ordinary-round\",\"status\":\"not-fixed\",\"evidence\":\"review_rounds.go:1066–1076 reads history before launch (L8).\"},\n    {\"id\":\"R16-operator-manual-r16\",\"status\":\"partial\",\"evidence\":\"POSE.md:252 and shipped manuals omit groups; help_catalog.go:339,361 describe the CLI forms.\"},\n    {\"id\":\"R17-group-operator-reference\",\"status\":\"partial\",\"evidence\":\"POSE.md:252 and shipped manuals omit groups; help_catalog.go:339,361 describe the CLI forms.\"},\n    {\"id\":\"R17-global-ledger-loss\",\"status\":\"not-fixed\",\"evidence\":\"review_rounds.go:465 refuses an incomplete ledger (L1).\"},\n    {\"id\":\"R17-temporary-root-exclusion\",\"status\":\"not-fixed\",\"evidence\":\"review_dispatch.go:2492,2503 use process TMPDIR (L2).\"},\n    {\"id\":\"R17-ambiguous-launch-classification\",\"status\":\"not-fixed\",\"evidence\":\"review_rounds.go:1148 assumes launch without provenance (L3).\"},\n    {\"id\":\"R17-rollback-reader-compatibility\",\"status\":\"not-fixed\",\"evidence\":\"review_run_provenance.go:554–563 and review_dispatch.go:2181–2184 require grouped replay and legacy ID handling (L4).\"},\n    {\"id\":\"R17-concurrent-ordinary-round-window\",\"status\":\"not-fixed\",\"evidence\":\"review_rounds.go:1066–1076 reads history before launch (L8).\"},\n    {\"id\":\"R18-N18-operator-reference\",\"status\":\"partial\",\"evidence\":\"POSE.md:252 and shipped manuals omit groups; help_catalog.go:339,361 describe the CLI forms.\"},\n    {\"id\":\"R18-N18-ledger-loss\",\"status\":\"not-fixed\",\"evidence\":\"review_rounds.go:465 refuses an incomplete ledger (L1).\"},\n    {\"id\":\"R18-N18-temp-root\",\"status\":\"not-fixed\",\"evidence\":\"review_dispatch.go:2492,2503 use process TMPDIR (L2).\"},\n    {\"id\":\"R18-N18-ambiguous-launch\",\"status\":\"not-fixed\",\"evidence\":\"review_rounds.go:1148 assumes launch without provenance (L3).\"},\n    {\"id\":\"R18-N18-rollback-reader\",\"status\":\"not-fixed\",\"evidence\":\"review_run_provenance.go:554–563 and review_dispatch.go:2181–2184 require grouped replay and legacy ID handling (L4).\"},\n    {\"id\":\"R18-N18-ordinary-round-window\",\"status\":\"not-fixed\",\"evidence\":\"review_rounds.go:1066–1076 reads history before launch (L8).\"},\n    {\"id\":\"R19-group-r19-operator-reference\",\"status\":\"partial\",\"evidence\":\"POSE.md:252 and shipped manuals omit groups; help_catalog.go:339,361 describe the CLI forms.\"},\n    {\"id\":\"R19-group-r19-fallback-release-coverage\",\"status\":\"not-fixed\",\"evidence\":\"review_groups_test.go:229–265 tests release construction and marker clearing separately.\"},\n    {\"id\":\"R19-group-r19-ledger-loss\",\"status\":\"not-fixed\",\"evidence\":\"review_rounds.go:465 refuses an incomplete ledger (L1).\"},\n    {\"id\":\"R19-group-r19-temp-root\",\"status\":\"not-fixed\",\"evidence\":\"review_dispatch.go:2492,2503 use process TMPDIR (L2).\"},\n    {\"id\":\"R19-group-r19-ambiguous-launch\",\"status\":\"not-fixed\",\"evidence\":\"review_rounds.go:1148 assumes launch without provenance (L3).\"},\n    {\"id\":\"R19-group-r19-rollback-reader\",\"status\":\"not-fixed\",\"evidence\":\"review_run_provenance.go:554–563 and review_dispatch.go:2181–2184 require grouped replay and legacy ID handling (L4).\"},\n    {\"id\":\"R19-group-r19-ordinary-round-window\",\"status\":\"not-fixed\",\"evidence\":\"review_rounds.go:1066–1076 reads history before launch (L8).\"},\n    {\"id\":\"R20-N20-escalation-lock-wait\",\"status\":\"not-fixed\",\"evidence\":\"delegated_review_escalation.go:70 waits without ctx and :85 prepares the request.\"},\n    {\"id\":\"R20-N20-journal-cancellation-coverage\",\"status\":\"not-fixed\",\"evidence\":\"review_groups_test.go:246–249 cancels before entry.\"},\n    {\"id\":\"R20-N20-operator-reference\",\"status\":\"partial\",\"evidence\":\"POSE.md:252 and shipped manuals omit groups; help_catalog.go:339,361 describe the CLI forms.\"},\n    {\"id\":\"R20-N20-fallback-release-coverage\",\"status\":\"not-fixed\",\"evidence\":\"review_groups_test.go:229–265 tests release construction and marker clearing separately.\"},\n    {\"id\":\"R22-group-r22-n2\",\"status\":\"partial\",\"evidence\":\"POSE.md:252 and shipped manuals omit groups; help_catalog.go:339,361 describe the CLI forms.\"},\n    {\"id\":\"R22-group-r22-n5\",\"status\":\"not-fixed\",\"evidence\":\"review_groups_test.go:229–265 tests release construction and marker clearing separately.\"},\n    {\"id\":\"R22-group-r22-n6\",\"status\":\"not-fixed\",\"evidence\":\"delegated_review_escalation.go:70 waits without ctx and :85 prepares the request.\"},\n    {\"id\":\"R22-group-r22-n7\",\"status\":\"not-fixed\",\"evidence\":\"review_groups_test.go:246–249 cancels before entry.\"},\n    {\"id\":\"R22-group-r22-n8\",\"status\":\"not-fixed\",\"evidence\":\"delegate.go:605–606 changes only the exit; :855 renders the dispatch result.\"},\n    {\"id\":\"R22-group-r22-n9\",\"status\":\"not-fixed\",\"evidence\":\"review_rounds.go:465 refuses an incomplete ledger (L1).\"},\n    {\"id\":\"R22-group-r22-n10\",\"status\":\"not-fixed\",\"evidence\":\"review_dispatch.go:2492,2503 use process TMPDIR (L2).\"},\n    {\"id\":\"R22-group-r22-n11\",\"status\":\"not-fixed\",\"evidence\":\"review_rounds.go:1148 assumes launch without provenance (L3).\"},\n    {\"id\":\"R22-group-r22-n12\",\"status\":\"not-fixed\",\"evidence\":\"review_run_provenance.go:554–563 and review_dispatch.go:2181–2184 require grouped replay and legacy ID handling (L4).\"},\n    {\"id\":\"R22-group-r22-n13\",\"status\":\"not-fixed\",\"evidence\":\"review_rounds.go:1066–1076 reads history before launch (L8).\"},\n    {\"id\":\"R23-group-r23-n5\",\"status\":\"not-fixed\",\"evidence\":\"POSE.md:252 and shipped manuals omit groups; help_catalog.go:339,361 describe the CLI forms.\"},\n    {\"id\":\"R23-group-r23-n7\",\"status\":\"not-fixed\",\"evidence\":\"review_groups_test.go:229–265 tests release construction and marker clearing separately.\"},\n    {\"id\":\"R23-group-r23-n8\",\"status\":\"not-fixed\",\"evidence\":\"delegated_review_escalation.go:70 waits without ctx and :85 prepares the request.\"},\n    {\"id\":\"R23-group-r23-n9\",\"status\":\"not-fixed\",\"evidence\":\"review_groups_test.go:246–249 cancels before entry.\"},\n    {\"id\":\"R23-group-r23-n10\",\"status\":\"not-fixed\",\"evidence\":\"delegate.go:605–606 changes only the exit; :855 renders the dispatch result.\"},\n    {\"id\":\"R23-group-r23-n11\",\"status\":\"not-fixed\",\"evidence\":\"review_rounds.go:465 refuses an incomplete ledger (L1).\"},\n    {\"id\":\"R23-group-r23-n12\",\"status\":\"not-fixed\",\"evidence\":\"review_dispatch.go:2492,2503 use process TMPDIR (L2).\"},\n    {\"id\":\"R23-group-r23-n13\",\"status\":\"not-fixed\",\"evidence\":\"review_rounds.go:1148 assumes launch without provenance (L3).\"},\n    {\"id\":\"R23-group-r23-n14\",\"status\":\"not-fixed\",\"evidence\":\"review_run_provenance.go:554–563 and review_dispatch.go:2181–2184 require grouped replay and legacy ID handling (L4).\"},\n    {\"id\":\"R23-group-r23-n15\",\"status\":\"not-fixed\",\"evidence\":\"review_rounds.go:1066–1076 reads history before launch (L8).\"},\n    {\"id\":\"R24-group-r24-n2\",\"status\":\"not-fixed\",\"evidence\":\"POSE.md:252 and shipped manuals omit groups; help_catalog.go:339,361 describe the CLI forms.\"},\n    {\"id\":\"R24-group-r24-n3\",\"status\":\"not-fixed\",\"evidence\":\"review_groups_test.go:229–265 tests release construction and marker clearing separately.\"},\n    {\"id\":\"R24-group-r24-n4\",\"status\":\"not-fixed\",\"evidence\":\"delegated_review_escalation.go:70 waits without ctx and :85 prepares the request.\"},\n    {\"id\":\"R24-group-r24-n5\",\"status\":\"not-fixed\",\"evidence\":\"review_groups_test.go:246–249 cancels before entry.\"},\n    {\"id\":\"R24-group-r24-n6\",\"status\":\"not-fixed\",\"evidence\":\"delegate.go:605–606 changes only the exit; :855 renders the dispatch result.\"},\n    {\"id\":\"R24-group-r24-n7\",\"status\":\"not-fixed\",\"evidence\":\"delegate_review_group_test.go:344–387 checks later-round thread selection, without historical signed replay or later-round resume refusal.\"},\n    {\"id\":\"R24-group-r24-n8\",\"status\":\"not-fixed\",\"evidence\":\"review_rounds.go:465 refuses an incomplete ledger (L1).\"},\n    {\"id\":\"R24-group-r24-n9\",\"status\":\"not-fixed\",\"evidence\":\"review_dispatch.go:2492,2503 use process TMPDIR (L2).\"},\n    {\"id\":\"R24-group-r24-n10\",\"status\":\"not-fixed\",\"evidence\":\"review_rounds.go:1148 assumes launch without provenance (L3).\"},\n    {\"id\":\"R24-group-r24-n11\",\"status\":\"not-fixed\",\"evidence\":\"review_run_provenance.go:554–563 and review_dispatch.go:2181–2184 require grouped replay and legacy ID handling (L4).\"},\n    {\"id\":\"R24-group-r24-n12\",\"status\":\"not-fixed\",\"evidence\":\"review_rounds.go:1066–1076 reads history before launch (L8).\"},\n    {\"id\":\"R25-N25-manual\",\"status\":\"not-fixed\",\"evidence\":\"POSE.md:252 and shipped manuals omit groups; help_catalog.go:339,361 describe the CLI forms.\"},\n    {\"id\":\"R25-N25-fallback-release-test\",\"status\":\"not-fixed\",\"evidence\":\"review_groups_test.go:229–265 tests release construction and marker clearing separately.\"},\n    {\"id\":\"R25-N25-escalation-lock\",\"status\":\"not-fixed\",\"evidence\":\"delegated_review_escalation.go:70 waits without ctx and :85 prepares the request.\"},\n    {\"id\":\"R25-N25-escalation-test\",\"status\":\"not-fixed\",\"evidence\":\"review_groups_test.go:246–249 cancels before entry.\"},\n    {\"id\":\"R25-N25-cancellation-display\",\"status\":\"not-fixed\",\"evidence\":\"delegate.go:605–606 changes only the exit; :855 renders the dispatch result.\"},\n    {\"id\":\"R25-N25-later-round-boundaries\",\"status\":\"not-fixed\",\"evidence\":\"delegate_review_group_test.go:344–387 checks later-round thread selection, without historical signed replay or later-round resume refusal.\"},\n    {\"id\":\"R25-N25-ledger-loss\",\"status\":\"not-fixed\",\"evidence\":\"review_rounds.go:465 refuses an incomplete ledger (L1).\"},\n    {\"id\":\"R25-N25-temp-root\",\"status\":\"not-fixed\",\"evidence\":\"review_dispatch.go:2492,2503 use process TMPDIR (L2).\"},\n    {\"id\":\"R25-N25-ambiguous-launch\",\"status\":\"not-fixed\",\"evidence\":\"review_rounds.go:1148 assumes launch without provenance (L3).\"},\n    {\"id\":\"R25-N25-rollback\",\"status\":\"not-fixed\",\"evidence\":\"review_run_provenance.go:554–563 and review_dispatch.go:2181–2184 require grouped replay and legacy ID handling (L4).\"},\n    {\"id\":\"R25-N25-concurrent-ordinary-round\",\"status\":\"not-fixed\",\"evidence\":\"review_rounds.go:1066–1076 reads history before launch (L8).\"},\n    {\"id\":\"R26-N26-manual\",\"status\":\"not-fixed\",\"evidence\":\"POSE.md:252 and shipped manuals omit groups; help_catalog.go:339,361 describe the CLI forms.\"},\n    {\"id\":\"R26-N26-fallback-release-test\",\"status\":\"not-fixed\",\"evidence\":\"review_groups_test.go:229–265 tests release construction and marker clearing separately.\"},\n    {\"id\":\"R26-N26-escalation-lock\",\"status\":\"not-fixed\",\"evidence\":\"delegated_review_escalation.go:70 waits without ctx and :85 prepares the request.\"},\n    {\"id\":\"R26-N26-escalation-test\",\"status\":\"not-fixed\",\"evidence\":\"review_groups_test.go:246–249 cancels before entry.\"},\n    {\"id\":\"R26-N26-cancellation-display\",\"status\":\"not-fixed\",\"evidence\":\"delegate.go:605–606 changes only the exit; :855 renders the dispatch result.\"},\n    {\"id\":\"R26-N26-later-round-boundaries\",\"status\":\"not-fixed\",\"evidence\":\"delegate_review_group_test.go:344–387 checks later-round thread selection, without historical signed replay or later-round resume refusal.\"},\n    {\"id\":\"R26-N26-signed-isolation-coverage\",\"status\":\"not-fixed\",\"evidence\":\"review_run_provenance_test.go:522–554 checks record standing directly.\"},\n    {\"id\":\"R26-N26-ledger-loss\",\"status\":\"not-fixed\",\"evidence\":\"review_rounds.go:465 refuses an incomplete ledger (L1).\"},\n    {\"id\":\"R26-N26-temp-root\",\"status\":\"not-fixed\",\"evidence\":\"review_dispatch.go:2492,2503 use process TMPDIR (L2).\"},\n    {\"id\":\"R26-N26-ambiguous-launch\",\"status\":\"not-fixed\",\"evidence\":\"review_rounds.go:1148 assumes launch without provenance (L3).\"},\n    {\"id\":\"R26-N26-rollback\",\"status\":\"not-fixed\",\"evidence\":\"review_run_provenance.go:554–563 and review_dispatch.go:2181–2184 require grouped replay and legacy ID handling (L4).\"},\n    {\"id\":\"R26-N26-concurrent-ordinary-round\",\"status\":\"not-fixed\",\"evidence\":\"review_rounds.go:1066–1076 reads history before launch (L8).\"},\n    {\"id\":\"R27-group-r27-n2\",\"status\":\"not-fixed\",\"evidence\":\"POSE.md:252 and shipped manuals omit groups; help_catalog.go:339,361 describe the CLI forms.\"},\n    {\"id\":\"R27-group-r27-n3\",\"status\":\"not-fixed\",\"evidence\":\"review_groups_test.go:229–265 tests release construction and marker clearing separately.\"},\n    {\"id\":\"R27-group-r27-n4\",\"status\":\"not-fixed\",\"evidence\":\"delegated_review_escalation.go:70 waits without ctx and :85 prepares the request.\"},\n    {\"id\":\"R27-group-r27-n5\",\"status\":\"not-fixed\",\"evidence\":\"review_groups_test.go:246–249 cancels before entry.\"},\n    {\"id\":\"R27-group-r27-n6\",\"status\":\"not-fixed\",\"evidence\":\"delegate.go:605–606 changes only the exit; :855 renders the dispatch result.\"},\n    {\"id\":\"R27-group-r27-n7\",\"status\":\"not-fixed\",\"evidence\":\"delegate_review_group_test.go:344–387 checks later-round thread selection, without historical signed replay or later-round resume refusal.\"},\n    {\"id\":\"R27-group-r27-n8\",\"status\":\"not-fixed\",\"evidence\":\"review_run_provenance_test.go:522–554 checks record standing directly.\"},\n    {\"id\":\"R27-group-r27-n9\",\"status\":\"not-fixed\",\"evidence\":\"review_rounds.go:465 refuses an incomplete ledger (L1).\"},\n    {\"id\":\"R27-group-r27-n10\",\"status\":\"not-fixed\",\"evidence\":\"review_dispatch.go:2492,2503 use process TMPDIR (L2).\"},\n    {\"id\":\"R27-group-r27-n11\",\"status\":\"not-fixed\",\"evidence\":\"review_rounds.go:1148 assumes launch without provenance (L3).\"},\n    {\"id\":\"R27-group-r27-n12\",\"status\":\"not-fixed\",\"evidence\":\"review_run_provenance.go:554–563 and review_dispatch.go:2181–2184 require grouped replay and legacy ID handling (L4).\"},\n    {\"id\":\"R27-group-r27-n13\",\"status\":\"not-fixed\",\"evidence\":\"review_rounds.go:1066–1076 reads history before launch (L8).\"},\n    {\"id\":\"R28-provider-expiry-leaves-group-member-failed\",\"status\":\"partial\",\"evidence\":\"delegate_review_group_test.go:229–244 verifies cold retry with capacity; review_attempt_ledger.go:414 can still deny it.\"},\n    {\"id\":\"R28-group-route-ignores-signal\",\"status\":\"not-fixed\",\"evidence\":\"delegate.go:698 routes before the context reaches member dispatch.\"},\n    {\"id\":\"R29-N29-A\",\"status\":\"partial\",\"evidence\":\"delegate.go:614–623 now preserves both JSON results; :1610–1628 still uses failure shape.\"},\n    {\"id\":\"R29-N29-B\",\"status\":\"not-fixed\",\"evidence\":\"delegate.go:598 retries through the attempt ceiling at review_attempt_ledger.go:414.\"},\n    {\"id\":\"R29-N29-D\",\"status\":\"partial\",\"evidence\":\"POSE.md:252 and shipped manuals omit groups; help_catalog.go:339,361 describe the CLI forms.\"},\n    {\"id\":\"R30-N30A\",\"status\":\"not-fixed\",\"evidence\":\"delegate.go:1610–1628 tests failure shape, not a positive refusal signal.\"},\n    {\"id\":\"R30-N30B\",\"status\":\"not-fixed\",\"evidence\":\"delegate.go:598 retries through the attempt ceiling at review_attempt_ledger.go:414.\"},\n    {\"id\":\"R30-N30D\",\"status\":\"not-fixed\",\"evidence\":\"delegate.go:605–606 changes only the exit; :855 renders the dispatch result.\"},\n    {\"id\":\"R30-N30E\",\"status\":\"not-fixed\",\"evidence\":\"delegated_review_escalation.go:70 waits without ctx and :85 prepares the request.\"},\n    {\"id\":\"R30-N30F\",\"status\":\"not-fixed\",\"evidence\":\"delegate.go:698 routes before the context reaches member dispatch.\"},\n    {\"id\":\"R30-N30G\",\"status\":\"not-fixed\",\"evidence\":\"POSE.md:252 and shipped manuals omit groups; help_catalog.go:339,361 describe the CLI forms.\"},\n    {\"id\":\"R30-N30H\",\"status\":\"not-fixed\",\"evidence\":\"review_groups_test.go:229–265 separates marker and release checks and cancels escalation before entry.\"},\n    {\"id\":\"R30-N30I\",\"status\":\"not-fixed\",\"evidence\":\"delegate_review_group_test.go:344 and review_run_provenance_test.go:522 exercise thread selection and record standing separately.\"},\n    {\"id\":\"R30-N30J\",\"status\":\"not-fixed\",\"evidence\":\"review_rounds.go:465 refuses an incomplete ledger (L1).\"},\n    {\"id\":\"R30-N30K\",\"status\":\"not-fixed\",\"evidence\":\"review_dispatch.go:2492,2503 use process TMPDIR (L2).\"},\n    {\"id\":\"R30-N30L\",\"status\":\"not-fixed\",\"evidence\":\"review_rounds.go:1148 assumes launch without provenance (L3).\"},\n    {\"id\":\"R30-N30M\",\"status\":\"not-fixed\",\"evidence\":\"review_run_provenance.go:554–563 and review_dispatch.go:2181–2184 require grouped replay and legacy ID handling (L4).\"},\n    {\"id\":\"R30-N30N\",\"status\":\"not-fixed\",\"evidence\":\"review_rounds.go:1066–1076 reads history before launch (L8).\"},\n    {\"id\":\"R31-nonrefusal-retried\",\"status\":\"not-fixed\",\"evidence\":\"delegate.go:1610–1628 tests failure shape, not a positive refusal signal.\"},\n    {\"id\":\"R31-last-attempt-prevents-fresh-session\",\"status\":\"not-fixed\",\"evidence\":\"delegate.go:598 retries through the attempt ceiling at review_attempt_ledger.go:414.\"},\n    {\"id\":\"R31-batch-preflight-error-loses-group-results\",\"status\":\"fixed\",\"evidence\":\"delegate.go:527–556 preserves the group envelope on both preflight failures. TestBatchHeadGroupChecksEveryMemberFirst passed.\"},\n    {\"id\":\"R31-cancelled-member-rendering\",\"status\":\"not-fixed\",\"evidence\":\"delegate.go:605–606 changes only the exit; :855 renders the dispatch result.\"},\n    {\"id\":\"R31-cancelled-escalation-lock-wait\",\"status\":\"not-fixed\",\"evidence\":\"delegated_review_escalation.go:70 waits without ctx and :85 prepares the request.\"},\n    {\"id\":\"R31-cancelled-member-routing\",\"status\":\"not-fixed\",\"evidence\":\"delegate.go:698 routes before the context reaches member dispatch.\"},\n    {\"id\":\"R31-shipped-group-manual-gap\",\"status\":\"not-fixed\",\"evidence\":\"POSE.md:252 and shipped manuals omit groups; help_catalog.go:339,361 describe the CLI forms.\"},\n    {\"id\":\"R31-fallback-release-coverage-gap\",\"status\":\"not-fixed\",\"evidence\":\"review_groups_test.go:229–265 tests release construction and marker clearing separately.\"},\n    {\"id\":\"R31-escalation-cancellation-coverage-gap\",\"status\":\"not-fixed\",\"evidence\":\"review_groups_test.go:246–249 cancels before entry.\"},\n    {\"id\":\"R31-later-round-proof-coverage-gap\",\"status\":\"not-fixed\",\"evidence\":\"delegate_review_group_test.go:344–387 checks later-round thread selection, without historical signed replay or later-round resume refusal.\"},\n    {\"id\":\"R31-signed-group-proof-isolation-coverage-gap\",\"status\":\"not-fixed\",\"evidence\":\"review_run_provenance_test.go:522–554 checks record standing directly.\"},\n    {\"id\":\"R31-global-ledger-loss\",\"status\":\"not-fixed\",\"evidence\":\"review_rounds.go:465 refuses an incomplete ledger (L1).\"},\n    {\"id\":\"R31-temp-root-exclusion\",\"status\":\"not-fixed\",\"evidence\":\"review_dispatch.go:2492,2503 use process TMPDIR (L2).\"},\n    {\"id\":\"R31-ambiguous-launch\",\"status\":\"not-fixed\",\"evidence\":\"review_rounds.go:1148 assumes launch without provenance (L3).\"},\n    {\"id\":\"R31-old-engine-group-reader\",\"status\":\"not-fixed\",\"evidence\":\"review_run_provenance.go:554–563 and review_dispatch.go:2181–2184 require grouped replay and legacy ID handling (L4).\"},\n    {\"id\":\"R31-parallel-ordinary-round-window\",\"status\":\"not-fixed\",\"evidence\":\"review_rounds.go:1066–1076 reads history before launch (L8).\"}\n  ],\n  \"findings\": [\n    {\"id\":\"N3201\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/cli/delegate.go\",\"line\":1628,\"summary\":\"R3. The predicate retries a continued adapter that exits 1 without a draft after authentication or transport failure. It also covers an engine-detected sealed-worktree verification failure if the positive exit is retained and no execution cause is set (review_dispatch.go:1570–1593). Report the original failure and retry only on a positively identified session refusal.\"},\n    {\"id\":\"N3202\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/cli/delegate.go\",\"line\":598,\"summary\":\"R3. With a one-attempt ceiling, an expired predecessor session spends the only attempt on continuation. The cold retry then fails admission at review_attempt_ledger.go:414. Preserve the ceiling and choose a fresh session up front if continuation would leave no fallback capacity.\"},\n    {\"id\":\"N3203\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/cli/delegate.go\",\"line\":855,\"summary\":\"A cancelled dispatch with no run can render a generic member error while the enclosing JSON gives exit 130. Use the existing interruption renderer for an empty dispatch.\",\"action\":\"Use the pre-dispatch interruption result for text and JSON.\",\"owner\":\"@pose-maintainers\",\"review_by\":\"2027-01-31\"},\n    {\"id\":\"N3204\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/pose/delegated_review_escalation.go\",\"line\":70,\"summary\":\"The lock wait ignores cancellation and can delay a stopped group by two minutes. Request preparation can also proceed after cancellation, although the guarded publication checks the context.\",\"action\":\"Make lock acquisition context-aware and check cancellation before preparation.\",\"owner\":\"@pose-maintainers\",\"review_by\":\"2027-01-31\"},\n    {\"id\":\"N3205\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/cli/delegate.go\",\"line\":698,\"summary\":\"The initial automatic routing runs without the group context. Cancellation prevents subsequent dispatch, but the group waits for routing to finish.\",\"action\":\"Pass cancellation through read-side routing where it can stop work.\",\"owner\":\"@pose-maintainers\",\"review_by\":\"2027-01-31\"},\n    {\"id\":\"N3206\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"POSE.md\",\"line\":252,\"summary\":\"The root and shipped English and Portuguese manuals omit the group commands, process ownership and fresh-session cases. CLI help and the site cover the core invocation.\",\"action\":\"Document both forms and fresh-session reasons in the manuals.\",\"owner\":\"@pose-maintainers\",\"review_by\":\"2027-01-31\"},\n    {\"id\":\"N3207\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/pose/review_groups_test.go\",\"line\":244,\"summary\":\"Checkout contention, marker alignment and release have separate fixtures. A hard stop after checkout fallback lacks an assertion that the released record has no continued link.\",\"action\":\"Test the fallback and stalled-release path together.\",\"owner\":\"@pose-maintainers\",\"review_by\":\"2027-01-31\"},\n    {\"id\":\"N3208\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/pose/review_groups_test.go\",\"line\":247,\"summary\":\"The escalation fixture starts with a stopped context. It never exercises cancellation during guarded preparation or journal lookup.\",\"action\":\"Cancel during preparation or lookup and assert no journal was created.\",\"owner\":\"@pose-maintainers\",\"review_by\":\"2027-01-31\"},\n    {\"id\":\"N3209\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/cli/delegate_review_group_test.go\",\"line\":350,\"summary\":\"The later-round fixture exercises thread selection and display. It leaves signed legacy same-scope replay and standalone resume refusal of a later interrupted cross-scope member uncovered.\",\"action\":\"Cover both D28 boundary cases.\",\"owner\":\"@pose-maintainers\",\"review_by\":\"2027-01-31\"},\n    {\"id\":\"N3210\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/pose/review_run_provenance_test.go\",\"line\":522,\"summary\":\"The isolation test invokes record standing directly. It does not exercise signed issuance and replay of a grouped member after an unrelated predecessor-scope transcript is lost.\",\"action\":\"Add a signed grouped proof test across unrelated transcript loss.\",\"owner\":\"@pose-maintainers\",\"review_by\":\"2027-01-31\"},\n    {\"id\":\"N3211\",\"severity\":\"medium\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/pose/review_rounds.go\",\"line\":465,\"summary\":\"L1 covers planning refusal on a missing global witness or reservation because the loss cannot safely be assigned to a scope.\",\"limit\":\"L1\"},\n    {\"id\":\"N3212\",\"severity\":\"medium\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/pose/review_dispatch.go\",\"line\":2492,\"summary\":\"L2 covers separate temporary roots yielding separate checkout exclusion paths. D16 removed the interprocess session claim.\",\"limit\":\"L2\"},\n    {\"id\":\"N3213\",\"severity\":\"medium\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/pose/review_rounds.go\",\"line\":1148,\"summary\":\"L3 covers assuming a failed run launched when provenance is absent. A possible prelaunch failure can therefore trigger a conservative fresh session.\",\"limit\":\"L3\"},\n    {\"id\":\"N3214\",\"severity\":\"medium\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/pose/review_run_provenance.go\",\"line\":554,\"summary\":\"L4 covers downgrade readers that cannot reconstruct grouped brief bytes or validate some historical grouped records.\",\"limit\":\"L4\"},\n    {\"id\":\"N3215\",\"severity\":\"medium\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/pose/review_rounds.go\",\"line\":1066,\"summary\":\"L8 covers a parallel ordinary continuation between the history observation and the group launch. Published serial continuations are checked.\",\"limit\":\"L8\"},\n    {\"id\":\"N3216\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/cli/delegate.go\",\"line\":528,\"summary\":\"After the preflight fix, text mode still prints only the failure. An operator cannot see each member's unstarted state as a JSON caller can. Reusing the existing per-member renderer is a small change.\",\"action\":\"Report unstarted members in text on preflight failure.\",\"owner\":\"@pose-maintainers\",\"review_by\":\"2027-01-31\"},\n    {\"id\":\"N3217\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/cli/review_groups.go\",\"line\":109,\"summary\":\"The hint says to choose another group name to start a distinct one. Under D16 every invocation starts with its own session even with the same name. The name is a label across processes.\",\"action\":\"Clarify that reusing a label never joins a previous process's session.\",\"owner\":\"@pose-maintainers\",\"review_by\":\"2027-01-31\"},\n    {\"id\":\"N3218\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/pose/module_discovery.go\",\"line\":315,\"summary\":\"The scope includes a formatting-only module discovery hunk from abc5b1327 with no basis in R1, R3 or R4.\",\"action\":\"Attribute the formatting-only hunk separately in a forward correction.\",\"owner\":\"@pose-maintainers\",\"review_by\":\"2027-01-31\"}\n  ],\n  \"sweep\": \"Swept the 22 sealed subject entries and spec across proposals, argument handling, batch preflight, sequential dispatch, fallback and attempt admission, cancellation, marker release, proof reconstruction, historical records, output, manuals and tests. Focused CLI and domain suites passed. The code establishes the remaining retry paths; no live provider was needed.\",\n  \"criteria\": [\n    {\"id\":\"assumption-integrity\",\"disposition\":\"finding\",\"evidence\":\"N3201\",\"rationale\":\"Exit status and draft absence are verified signals of failure, not of session refusal. L1–L4 and L8 are explicit limits. The focused tests used fixture agents, and provider-specific refusal classification remains unverified.\"},\n    {\"id\":\"backend-concurrency\",\"disposition\":\"finding\",\"evidence\":\"N3204\"},\n    {\"id\":\"backend-contracts\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/delegation-surface-integration\",\"rationale\":\"The new preflight fixture exercises the same group document schema and retains the member list. Continued attempts retain both nested results.\"},\n    {\"id\":\"backend-input-errors\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/delegation-surface-integration\",\"rationale\":\"Group names are bounded and validated. The failure and preflight fixtures verified error documents and no launch during failed batch preflight.\"},\n    {\"id\":\"backend-integration-impact\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/delegated-run-provenance-integration\",\"rationale\":\"The CLI group feeds the existing dispatch, ledger and proof interfaces. Focused proof, continuation and release tests passed.\"},\n    {\"id\":\"backend-observability\",\"disposition\":\"finding\",\"evidence\":\"N3203\"},\n    {\"id\":\"compatibility\",\"disposition\":\"passed\",\"evidence\":\"structure:design-06592ce6beff9268\",\"rationale\":\"I checked standalone, grouped and ordinary round paths, legacy run IDs and wire brief replay. Current readers preserve ordinary continuation and accept historical grouped IDs. Downgrade behavior is explicitly bounded by L4.\"},\n    {\"id\":\"correctness\",\"disposition\":\"finding\",\"evidence\":\"N3202\"},\n    {\"id\":\"design-causality\",\"disposition\":\"passed\",\"evidence\":\"structure:design-06592ce6beff9268\",\"rationale\":\"D16 gives ownership of the session to the sequential CLI process. The in-memory predecessor avoids rediscovering an old group's session by label. D28 derives the cross-scope section from recorded linkage so its bytes can be reconstructed.\"},\n    {\"id\":\"documentation\",\"disposition\":\"finding\",\"evidence\":\"N3206\"},\n    {\"id\":\"operability\",\"disposition\":\"finding\",\"evidence\":\"N3216\"},\n    {\"id\":\"requirements\",\"disposition\":\"finding\",\"evidence\":\"N3201\"},\n    {\"id\":\"scope\",\"disposition\":\"finding\",\"evidence\":\"N3218\"},\n    {\"id\":\"security\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/delegated-adapter-containment-integration\",\"rationale\":\"I examined cross-scope brief reconstruction, checkout integrity checks, private session lookup and ledger binding. The proof and tamper tests passed. The incorrect retry label and attempt use remain open under N3201.\"},\n    {\"id\":\"solution-proportionality\",\"disposition\":\"passed\",\"evidence\":\"structure:design-06592ce6beff9268\",\"rationale\":\"The minimum way to preserve session context is to pass the previous run between sequential members and reuse normal routing, preparation and dispatch. There is no global group session coordinator. Sharing ceases to help when an adapter cannot resume or context exceeds its useful capacity. R3 still requires the cold fallback to work within those conditions.\"}\n  ],\n  \"tools\": [\n    {\"id\":\"artifact-check\",\"disposition\":\"passed\",\"evidence\":\"command:\\\"$POSE_REVIEW_CLI\\\" artifact-check --spec pose-review-groups-share-a-session --strict\",\"rationale\":\"Exited 0 with repository-wide provenance warnings.\"},\n    {\"id\":\"assess-design\",\"disposition\":\"passed\",\"evidence\":\"structure:design-06592ce6beff9268\",\"rationale\":\"Observed all 22 subject entries and no structural deltas.\"},\n    {\"id\":\"assess-discover\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"command:\\\"$POSE_REVIEW_CLI\\\" assess discover --no-persist --component pose-mcp\"},\n    {\"id\":\"assess-integrate\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/delegation-surface-integration\",\"rationale\":\"The three reported HTTP consumer gaps are outside this scope.\"},\n    {\"id\":\"assess-tech-debt\",\"disposition\":\"passed\",\"evidence\":\"command:\\\"$POSE_REVIEW_CLI\\\" assess tech-debt --no-persist\",\"rationale\":\"Exited 0 with incomplete coverage of two unrelated specs.\"},\n    {\"id\":\"closeout-check\",\"disposition\":\"deferred\",\"rationale\":\"Requires a recorded conclusion.\"},\n    {\"id\":\"review-check\",\"disposition\":\"deferred\",\"rationale\":\"Requires a recorded conclusion.\"},\n    {\"id\":\"suggest-review\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"command:\\\"$POSE_REVIEW_CLI\\\" suggest review --path pose-mcp\"},\n    {\"id\":\"surface-check\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/delegation-surface-integration\",\"rationale\":\"Strict surface check reported one target, 244 results and zero findings.\"},\n    {\"id\":\"validate\",\"disposition\":\"passed\",\"evidence\":\"build:pose-mcp/go/build\",\"rationale\":\"Sealed build evidence covers the delivery component.\"},\n    {\"id\":\"validate\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"build:pose-mcp/go/build\",\"rationale\":\"Sealed results also include unit, integration and e2e evidence.\"}\n  ]\n}\n```",
+  "policy_digest": "sha256:dc250fcbb5987332583636d3f01b3a890a4141351590e3248f913739039eaf67",
+  "purpose": "review",
+  "env_removed": [
+    "CLAUDECODE",
+    "CLAUDE_CODE_BRIDGE_SESSION_ID",
+    "CLAUDE_CODE_CHILD_SESSION",
+    "CLAUDE_CODE_ENTRYPOINT",
+    "CLAUDE_CODE_EXECPATH",
+    "CLAUDE_CODE_MESSAGING_SOCKET",
+    "CLAUDE_CODE_MESSAGING_TOKEN",
+    "CLAUDE_CODE_SESSION_ATTENDED",
+    "CLAUDE_CODE_SESSION_ID",
+    "CLAUDE_EFFORT",
+    "CLAUDE_PID"
+  ],
+  "events": "codex-jsonl",
+  "events_digest": "sha256:425d046858936a6d945adc5f1bddaf5c5ce8cf438517e49207234cb60874d09a",
+  "routing": {
+    "requested": "sol-medium",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5",
+      "execution_digest": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+      "source": "declared"
+    },
+    "implementation_from": "bundle",
+    "step": "explicit"
+  },
+  "independence_achieved": "different-vendor",
+  "round": 32,
+  "brief_round": {
+    "number": 32,
+    "prior_run_id": "rrn-6b9b729e70eaf7e4",
+    "prior_bundle_id": "rvb-b954de7f64755682",
+    "prior_head": "78a8b5805e2840f9f4898a9ab6cdad65d4b80011",
+    "prior_draft_digest": "sha256:b63f0b4d62b342d92023fb08f9403d23e5eeefeccc0185b909e865b5d055d6f0",
+    "open": [
+      {
+        "id": "R5-N5",
+        "round": 5,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_dispatch.go",
+        "line": 692,
+        "summary": "L1 covers the global history check rejecting planning for a foreign predecessor with a missing witness or reservation. The failure preserves the ordinary round ledger's conservative treatment of loss.",
+        "carried": "not-fixed",
+        "source": "rrn-79b5e8caeb2ca6d0",
+        "origin": "N5"
+      },
+      {
+        "id": "R5-N6",
+        "round": 5,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_dispatch.go",
+        "line": 2391,
+        "summary": "L2 covers exclusion by basename under the process TMPDIR. Cross-root dispatchers take different directories and are outside the declared shared-root contract.",
+        "carried": "not-fixed",
+        "source": "rrn-79b5e8caeb2ca6d0",
+        "origin": "N6"
+      },
+      {
+        "id": "R5-N7",
+        "round": 5,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_rounds.go",
+        "line": 1097,
+        "summary": "L3 covers conservative classification when provenance is absent. A prelaunch failure is counted as launched, so a later member can start cold even though the original session survived.",
+        "carried": "not-fixed",
+        "source": "rrn-79b5e8caeb2ca6d0",
+        "origin": "N7"
+      },
+      {
+        "id": "R5-N8",
+        "round": 5,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_run_provenance.go",
+        "line": 258,
+        "summary": "L4 covers rollback to readers that omit Group when hashing a signed record, deriving a legacy grouped ID or reconstructing the continuation brief. Grouped records require a compatible engine or relocation on rollback.",
+        "carried": "not-fixed",
+        "source": "rrn-79b5e8caeb2ca6d0",
+        "origin": "N8"
+      },
+      {
+        "id": "R6-review-groups-manual-coverage",
+        "round": 6,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "POSE.md",
+        "line": 252,
+        "summary": "The operating manual and scaffold omit review groups and --group from the command reference, and omit the reservation and fresh-session behavior from the delegation section. The CLI help lists the commands, but the documented workflow lacks the operating details needed to interpret same-day reuse and recover from a stale claim.",
+        "carried": "partial",
+        "source": "rrn-8a80b50a1fafab0d",
+        "origin": "review-groups-manual-coverage"
+      },
+      {
+        "id": "R6-global-ledger-loss-limit",
+        "round": 6,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_rounds.go",
+        "line": 464,
+        "summary": "L1 covers global record or witness loss blocking round planning even when the selected predecessor is outside the member's scope. The ledger cannot safely attribute every loss to one scope.",
+        "carried": "not-fixed",
+        "source": "rrn-8a80b50a1fafab0d",
+        "origin": "global-ledger-loss-limit"
+      },
+      {
+        "id": "R6-shared-temp-root-limit",
+        "round": 6,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_dispatch.go",
+        "line": 2404,
+        "summary": "L2 covers dispatchers configured with different temporary roots. Both runtime directories and session claim files use the process's temporary root, so cross-root coordination is outside the contract.",
+        "carried": "not-fixed",
+        "source": "rrn-8a80b50a1fafab0d",
+        "origin": "shared-temp-root-limit"
+      },
+      {
+        "id": "R6-launch-classification-limit",
+        "round": 6,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_rounds.go",
+        "line": 1094,
+        "summary": "L3 covers conservatively treating an unprovenanced failure as launched and possibly starting cold after a prelaunch failure. That avoids retrying a session on insufficient launch evidence.",
+        "carried": "not-fixed",
+        "source": "rrn-8a80b50a1fafab0d",
+        "origin": "launch-classification-limit"
+      },
+      {
+        "id": "R6-legacy-reader-limit",
+        "round": 6,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_run_provenance.go",
+        "line": 545,
+        "summary": "L4 covers rollback to engines that cannot reproduce the group section for wire verification or read legacy group-derived run IDs. Grouped records require a compatible reader or relocation on rollback.",
+        "carried": "not-fixed",
+        "source": "rrn-8a80b50a1fafab0d",
+        "origin": "legacy-reader-limit"
+      },
+      {
+        "id": "R7-group-r7-manual-coverage",
+        "round": 7,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "POSE.md",
+        "line": 252,
+        "summary": "The manual and scaffold command references omit review groups and delegate review --group. The delegation sections omit same-day reuse, cold fallbacks and abandoned-claim recovery, and generic delegate usage advertises --group for adjudicate and smoke although the parser rejects it (delegate.go:451-456).",
+        "carried": "partial",
+        "source": "rrn-afe6779837b7bb85",
+        "origin": "group-r7-manual-coverage"
+      },
+      {
+        "id": "R7-group-r7-limit-1",
+        "round": 7,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_rounds.go",
+        "line": 464,
+        "summary": "A global witness or reservation loss stops round planning, including when the requested predecessor belongs to another scope. This is the shared-ledger fail-closed behavior accepted by L1.",
+        "carried": "not-fixed",
+        "source": "rrn-afe6779837b7bb85",
+        "origin": "group-r7-limit-1"
+      },
+      {
+        "id": "R7-group-r7-limit-2",
+        "round": 7,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_dispatch.go",
+        "line": 2642,
+        "summary": "The runtime directory and claim file both use the process temporary root. Launches with separate roots cannot coordinate and are outside the shared-root contract accepted by L2.",
+        "carried": "not-fixed",
+        "source": "rrn-afe6779837b7bb85",
+        "origin": "group-r7-limit-2"
+      },
+      {
+        "id": "R7-group-r7-limit-3",
+        "round": 7,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_rounds.go",
+        "line": 1091,
+        "summary": "A failed continuation without provenance counts as launched, so ambiguous prelaunch failures can force a new session. L3 accepts that conservative fallback.",
+        "carried": "not-fixed",
+        "source": "rrn-afe6779837b7bb85",
+        "origin": "group-r7-limit-3"
+      },
+      {
+        "id": "R7-group-r7-limit-4",
+        "round": 7,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_run_provenance.go",
+        "line": 545,
+        "summary": "Older engines cannot reconstruct the grouped wire brief or handle every historical group-derived ID. L4 accepts the rollback requirement to keep a compatible engine or move grouped records.",
+        "carried": "not-fixed",
+        "source": "rrn-afe6779837b7bb85",
+        "origin": "group-r7-limit-4"
+      },
+      {
+        "id": "R8-group-r8-operator-docs",
+        "round": 8,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "POSE.md",
+        "line": 252,
+        "summary": "The manual and shipped scaffold manuals omit review groups and --group, same-day reuse, fresh-session fallbacks and abandoned-claim recovery. The generic usage at delegate.go:452 also advertises --group for adjudicate and smoke even though line 456 rejects it.",
+        "carried": "partial",
+        "source": "rrn-b845efae72f7d7ef",
+        "origin": "group-r8-operator-docs"
+      },
+      {
+        "id": "R8-group-r8-global-history-limit",
+        "round": 8,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_rounds.go",
+        "line": 464,
+        "summary": "A global witness or reservation loss prevents group round planning because it cannot be safely attributed to one scope. L1 expressly accepts this fail-closed behavior.",
+        "carried": "not-fixed",
+        "source": "rrn-b845efae72f7d7ef",
+        "origin": "group-r8-global-history-limit"
+      },
+      {
+        "id": "R8-group-r8-temp-root-limit",
+        "round": 8,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_dispatch.go",
+        "line": 2664,
+        "summary": "The runtime and claim are rooted in the process temporary directory. L2 expressly excludes dispatchers with different temporary roots.",
+        "carried": "not-fixed",
+        "source": "rrn-b845efae72f7d7ef",
+        "origin": "group-r8-temp-root-limit"
+      },
+      {
+        "id": "R8-group-r8-launch-classification-limit",
+        "round": 8,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_rounds.go",
+        "line": 1097,
+        "summary": "A failure without provenance counts as launched, even when the provider did not start. L3 expressly accepts this reason to start fresh.",
+        "carried": "not-fixed",
+        "source": "rrn-b845efae72f7d7ef",
+        "origin": "group-r8-launch-classification-limit"
+      },
+      {
+        "id": "R8-group-r8-legacy-reader-limit",
+        "round": 8,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_run_provenance.go",
+        "line": 545,
+        "summary": "An older verifier omits the group section and may also reject historical group-derived run IDs. L4 expressly requires a compatible reader or relocation on downgrade.",
+        "carried": "not-fixed",
+        "source": "rrn-b845efae72f7d7ef",
+        "origin": "group-r8-legacy-reader-limit"
+      },
+      {
+        "id": "R9-group-r9-operator-docs",
+        "round": 9,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "POSE.md",
+        "line": 252,
+        "summary": "The operating manual and shipped locale manuals omit the group commands, same-day reuse, fresh-session fallbacks and abandoned-claim recovery. Generic usage in delegate.go:452 advertises --group for adjudicate and smoke, which line 456 refuses.",
+        "carried": "partial",
+        "source": "rrn-82755cae9b1ebd40",
+        "origin": "group-r9-operator-docs"
+      },
+      {
+        "id": "R9-group-r9-limit-1",
+        "round": 9,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_rounds.go",
+        "line": 464,
+        "summary": "L1 covers incomplete global records blocking group round planning because a missing witness or reservation cannot safely be attributed to a single scope.",
+        "carried": "not-fixed",
+        "source": "rrn-82755cae9b1ebd40",
+        "origin": "group-r9-limit-1"
+      },
+      {
+        "id": "R9-group-r9-limit-2",
+        "round": 9,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_dispatch.go",
+        "line": 2678,
+        "summary": "L2 covers dispatchers with different temporary roots taking different session claim files and runtime directories.",
+        "carried": "not-fixed",
+        "source": "rrn-82755cae9b1ebd40",
+        "origin": "group-r9-limit-2"
+      },
+      {
+        "id": "R9-group-r9-limit-3",
+        "round": 9,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_rounds.go",
+        "line": 1093,
+        "summary": "L3 covers conservative classification of a failure without provenance as launched, which can force a fresh session after a prelaunch failure.",
+        "carried": "not-fixed",
+        "source": "rrn-82755cae9b1ebd40",
+        "origin": "group-r9-limit-3"
+      },
+      {
+        "id": "R9-group-r9-limit-4",
+        "round": 9,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_run_provenance.go",
+        "line": 545,
+        "summary": "L4 covers rollback readers that omit grouped brief bytes or reject older grouped run IDs. Grouped history requires a compatible reader or relocation.",
+        "carried": "not-fixed",
+        "source": "rrn-82755cae9b1ebd40",
+        "origin": "group-r9-limit-4"
+      },
+      {
+        "id": "R10-group-r10-operator-docs",
+        "round": 10,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "POSE.md",
+        "line": 252,
+        "summary": "The operating manual and shipped locale manuals omit group commands, same-day reuse, fresh-session fallbacks and abandoned-claim recovery. Generic usage at delegate.go:452 also advertises --group for adjudicate and smoke, which line 456 rejects.",
+        "carried": "partial",
+        "source": "rrn-86d7085219c9395e",
+        "origin": "group-r10-operator-docs"
+      },
+      {
+        "id": "R10-group-r10-limit-1",
+        "round": 10,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_rounds.go",
+        "line": 464,
+        "summary": "Incomplete global run records or witnesses block round planning for any scope. L1 accepts this fail-closed result because the loss cannot safely be attributed.",
+        "carried": "not-fixed",
+        "source": "rrn-86d7085219c9395e",
+        "origin": "group-r10-limit-1"
+      },
+      {
+        "id": "R10-group-r10-limit-2",
+        "round": 10,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_dispatch.go",
+        "line": 2677,
+        "summary": "The claim and runtime directory both resolve under the process temporary root. L2 accepts the absence of coordination across distinct roots.",
+        "carried": "not-fixed",
+        "source": "rrn-86d7085219c9395e",
+        "origin": "group-r10-limit-2"
+      },
+      {
+        "id": "R10-group-r10-limit-3",
+        "round": 10,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_rounds.go",
+        "line": 1109,
+        "summary": "Without provenance an ambiguous failed continuation is treated as launched. L3 accepts starting fresh after a possible prelaunch failure to avoid repeating a possible refusal.",
+        "carried": "not-fixed",
+        "source": "rrn-86d7085219c9395e",
+        "origin": "group-r10-limit-3"
+      },
+      {
+        "id": "R10-group-r10-limit-4",
+        "round": 10,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_run_provenance.go",
+        "line": 545,
+        "summary": "Grouped wire briefs and some historical grouped IDs need a compatible reader. L4 accepts retaining this engine or moving those records before reverting.",
+        "carried": "not-fixed",
+        "source": "rrn-86d7085219c9395e",
+        "origin": "group-r10-limit-4"
+      },
+      {
+        "id": "R11-group-r11-operator-docs",
+        "round": 11,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "POSE.md",
+        "line": 252,
+        "summary": "The root and shipped locale manuals omit the group commands, same-day naming, fresh-session fallbacks and stale-claim recovery. The generic CLI usage at delegate.go:451–456 also advertises --group for adjudicate and smoke, which reject it.",
+        "carried": "partial",
+        "source": "rrn-d80c6700e2fbd32b",
+        "origin": "group-r11-operator-docs"
+      },
+      {
+        "id": "R11-group-r11-limit-1",
+        "round": 11,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_rounds.go",
+        "line": 464,
+        "summary": "Missing global ledger witnesses or reservations block planning even for a foreign predecessor. L1 accepts the fail-closed behavior because the loss cannot reliably be scoped.",
+        "carried": "not-fixed",
+        "source": "rrn-d80c6700e2fbd32b",
+        "origin": "group-r11-limit-1"
+      },
+      {
+        "id": "R11-group-r11-limit-2",
+        "round": 11,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_dispatch.go",
+        "line": 2712,
+        "summary": "Dispatchers using different temporary roots take different session claims and runtime directories. L2 explicitly requires a shared temporary root.",
+        "carried": "not-fixed",
+        "source": "rrn-d80c6700e2fbd32b",
+        "origin": "group-r11-limit-2"
+      },
+      {
+        "id": "R11-group-r11-limit-3",
+        "round": 11,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_rounds.go",
+        "line": 1114,
+        "summary": "An ambiguous failed run with no provenance is treated as launched. L3 accepts starting fresh after a possible prelaunch failure.",
+        "carried": "not-fixed",
+        "source": "rrn-d80c6700e2fbd32b",
+        "origin": "group-r11-limit-3"
+      },
+      {
+        "id": "R11-group-r11-limit-4",
+        "round": 11,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_run_provenance.go",
+        "line": 545,
+        "summary": "Older readers may fail to reconstruct grouped wire bytes or legacy grouped IDs. L4 accepts retaining a compatible engine or relocating grouped history on rollback.",
+        "carried": "not-fixed",
+        "source": "rrn-d80c6700e2fbd32b",
+        "origin": "group-r11-limit-4"
+      },
+      {
+        "id": "R12-operator-manual",
+        "round": 12,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "POSE.md",
+        "line": 252,
+        "summary": "The operator and scaffold manuals omit group commands, process ownership and fresh-session behavior. CLI help also places --detach alongside multi-member syntax even though delegate.go:466 refuses the combination.",
+        "carried": "partial",
+        "source": "rrn-0997af69d6231e43",
+        "origin": "operator-manual"
+      },
+      {
+        "id": "R12-global-ledger-loss",
+        "round": 12,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_rounds.go",
+        "line": 464,
+        "summary": "L1 covers the global integrity check blocking planning on a missing witness or reservation. The reader cannot safely assign every such loss to a single scope.",
+        "carried": "not-fixed",
+        "source": "rrn-0997af69d6231e43",
+        "origin": "global-ledger-loss"
+      },
+      {
+        "id": "R12-ambiguous-launch",
+        "round": 12,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_rounds.go",
+        "line": 1078,
+        "summary": "L3 covers treating failed runs without provenance as launched because prelaunch failure and signals can share the same exit code. A later round can therefore start fresh conservatively.",
+        "carried": "not-fixed",
+        "source": "rrn-0997af69d6231e43",
+        "origin": "ambiguous-launch"
+      },
+      {
+        "id": "R12-older-reader",
+        "round": 12,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_run_provenance.go",
+        "line": 545,
+        "summary": "L4 covers rollback readers that cannot reconstruct grouped wire bytes or accept historical group-derived IDs. Retain a compatible reader or move those records before rollback.",
+        "carried": "not-fixed",
+        "source": "rrn-0997af69d6231e43",
+        "origin": "older-reader"
+      },
+      {
+        "id": "R13-N5",
+        "round": 13,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "POSE.md",
+        "line": 252,
+        "summary": "The root and distributed manuals omit group commands, process ownership and fallback behavior. The synopsis at help_catalog.go:359 also presents detach and dry-run alongside multi-member syntax that rejects them. Document the two invocation forms and their options.",
+        "carried": "partial",
+        "source": "rrn-ff9358f94d8effea",
+        "origin": "N5"
+      },
+      {
+        "id": "R13-N7",
+        "round": 13,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_rounds.go",
+        "line": 464,
+        "summary": "L1 accepts the global fail-closed ledger check because missing witnesses or reservations cannot reliably be assigned to one scope.",
+        "carried": "not-fixed",
+        "source": "rrn-ff9358f94d8effea",
+        "origin": "N7"
+      },
+      {
+        "id": "R13-N8",
+        "round": 13,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_dispatch.go",
+        "line": 2361,
+        "summary": "L2 accepts that runtime-path exclusion is relative to the process temporary directory. Processes with different temporary roots cannot coordinate through this path.",
+        "carried": "not-fixed",
+        "source": "rrn-ff9358f94d8effea",
+        "origin": "N8"
+      },
+      {
+        "id": "R13-N9",
+        "round": 13,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_rounds.go",
+        "line": 1102,
+        "summary": "L3 accepts classifying a failed run without provenance as launched because the same exit code may represent a process signal or a prelaunch failure.",
+        "carried": "not-fixed",
+        "source": "rrn-ff9358f94d8effea",
+        "origin": "N9"
+      },
+      {
+        "id": "R13-N10",
+        "round": 13,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_run_provenance.go",
+        "line": 545,
+        "summary": "L4 accepts requiring a compatible engine or relocation of grouped records on rollback, because older readers cannot reconstruct grouped wire bytes or validate some historical grouped IDs.",
+        "carried": "not-fixed",
+        "source": "rrn-ff9358f94d8effea",
+        "origin": "N10"
+      },
+      {
+        "id": "R14-group-r14-manual",
+        "round": 14,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "POSE.md",
+        "line": 252,
+        "summary": "The root and shipped locale manuals omit group commands, process ownership and fresh-session fallbacks. The help synopsis at pose-mcp/internal/cli/help_catalog.go:359 combines multi-member review with detach and dry-run, which delegate.go:466 rejects.",
+        "carried": "partial",
+        "source": "rrn-37b8bc9f1afa3d27",
+        "origin": "group-r14-manual"
+      },
+      {
+        "id": "R14-group-r14-global-loss",
+        "round": 14,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_rounds.go",
+        "line": 464,
+        "summary": "L1 covers the fail-closed global ledger check. A missing reservation or witness cannot safely be attributed to a single scope.",
+        "carried": "not-fixed",
+        "source": "rrn-37b8bc9f1afa3d27",
+        "origin": "group-r14-global-loss"
+      },
+      {
+        "id": "R14-group-r14-temp-root",
+        "round": 14,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_dispatch.go",
+        "line": 2361,
+        "summary": "L2 covers checkout-path exclusion using the process temp directory. Different temp roots do not coordinate.",
+        "carried": "not-fixed",
+        "source": "rrn-37b8bc9f1afa3d27",
+        "origin": "group-r14-temp-root"
+      },
+      {
+        "id": "R14-group-r14-ambiguous-launch",
+        "round": 14,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_rounds.go",
+        "line": 1108,
+        "summary": "L3 covers treating an unprovenanced failed run as launched. Starting fresh avoids retrying a provider session after an ambiguous failure.",
+        "carried": "not-fixed",
+        "source": "rrn-37b8bc9f1afa3d27",
+        "origin": "group-r14-ambiguous-launch"
+      },
+      {
+        "id": "R14-group-r14-older-reader",
+        "round": 14,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_run_provenance.go",
+        "line": 545,
+        "summary": "L4 covers older engines being unable to reconstruct grouped wire bytes or resolve historical group-derived IDs.",
+        "carried": "not-fixed",
+        "source": "rrn-37b8bc9f1afa3d27",
+        "origin": "group-r14-older-reader"
+      },
+      {
+        "id": "R14-group-r14-concurrent-ordinary-round",
+        "round": 14,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_rounds.go",
+        "line": 1037,
+        "summary": "L8 covers an ordinary round launched concurrently after the group reads the ledger and before it launches the next member. The serial reuse defect is tracked separately.",
+        "carried": "not-fixed",
+        "source": "rrn-37b8bc9f1afa3d27",
+        "origin": "group-r14-concurrent-ordinary-round"
+      },
+      {
+        "id": "R15-r15-operator-manual",
+        "round": 15,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "POSE.md",
+        "line": 252,
+        "summary": "The root and shipped English and Portuguese manuals omit group invocation and fresh-session behavior. help_catalog.go:359 combines the multi-member form with --detach and --dry-run, which delegate.go:466–473 rejects. Show the two forms and their options.",
+        "carried": "partial",
+        "source": "rrn-f1e96a38abc76644",
+        "origin": "r15-operator-manual"
+      },
+      {
+        "id": "R15-r15-global-ledger-loss",
+        "round": 15,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_rounds.go",
+        "line": 464,
+        "summary": "L1 covers planning stopping for a missing global witness or reservation because the loss cannot be assigned safely to a scope.",
+        "carried": "not-fixed",
+        "source": "rrn-f1e96a38abc76644",
+        "origin": "r15-global-ledger-loss"
+      },
+      {
+        "id": "R15-r15-temp-root",
+        "round": 15,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_dispatch.go",
+        "line": 2365,
+        "summary": "L2 covers checkout-path exclusion under each process's temporary root. Different roots do not coordinate.",
+        "carried": "not-fixed",
+        "source": "rrn-f1e96a38abc76644",
+        "origin": "r15-temp-root"
+      },
+      {
+        "id": "R15-r15-ambiguous-launch",
+        "round": 15,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_rounds.go",
+        "line": 1121,
+        "summary": "L3 covers treating failure without provenance as launched, so an ambiguous prelaunch failure can cause a fresh session.",
+        "carried": "not-fixed",
+        "source": "rrn-f1e96a38abc76644",
+        "origin": "r15-ambiguous-launch"
+      },
+      {
+        "id": "R15-r15-older-reader",
+        "round": 15,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_run_provenance.go",
+        "line": 545,
+        "summary": "L4 covers older engines being unable to reconstruct grouped wire briefs or resolve some legacy grouped run identities.",
+        "carried": "not-fixed",
+        "source": "rrn-f1e96a38abc76644",
+        "origin": "r15-older-reader"
+      },
+      {
+        "id": "R15-r15-concurrent-ordinary-round",
+        "round": 15,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_rounds.go",
+        "line": 1046,
+        "summary": "L8 covers an ordinary continuation occurring after the group observes history and before it launches the next member. The interrupted-run finding concerns a fully published serial run.",
+        "carried": "not-fixed",
+        "source": "rrn-f1e96a38abc76644",
+        "origin": "r15-concurrent-ordinary-round"
+      },
+      {
+        "id": "R16-operator-manual-r16",
+        "round": 16,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "POSE.md",
+        "line": 252,
+        "summary": "The root and shipped manuals omit the group commands, process ownership and cold fallbacks. help_catalog.go:359 advertises detach and dry-run alongside multi-member syntax that rejects them. Document the single-member and multi-member forms separately.",
+        "carried": "partial",
+        "source": "rrn-40ee52f637f874a9",
+        "origin": "operator-manual-r16"
+      },
+      {
+        "id": "R17-group-operator-reference",
+        "round": 17,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "POSE.md",
+        "line": 252,
+        "summary": "The root and shipped English and Portuguese manuals omit group commands, process ownership and fresh-session behavior. The CLI synopsis at pose-mcp/internal/cli/help_catalog.go:359 combines multi-member review with --detach and --dry-run, which delegate.go:466–473 rejects. Document the two forms separately.",
+        "carried": "partial",
+        "source": "rrn-d93d3623441355b5",
+        "origin": "group-operator-reference"
+      },
+      {
+        "id": "R17-global-ledger-loss",
+        "round": 17,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_rounds.go",
+        "line": 464,
+        "summary": "L1 covers refusal to derive the round when a global run witness or reservation is missing, because a ledger loss cannot safely be attributed to one scope.",
+        "carried": "not-fixed",
+        "source": "rrn-d93d3623441355b5",
+        "origin": "global-ledger-loss"
+      },
+      {
+        "id": "R17-temporary-root-exclusion",
+        "round": 17,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_dispatch.go",
+        "line": 2365,
+        "summary": "L2 covers independent checkout-path exclusion under each process's temporary root. Distinct roots do not share that exclusion.",
+        "carried": "not-fixed",
+        "source": "rrn-d93d3623441355b5",
+        "origin": "temporary-root-exclusion"
+      },
+      {
+        "id": "R17-ambiguous-launch-classification",
+        "round": 17,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_rounds.go",
+        "line": 1124,
+        "summary": "L3 covers treating an unprovenanced failed continuation as launched because the exit code alone cannot distinguish a prelaunch failure from a signal.",
+        "carried": "not-fixed",
+        "source": "rrn-d93d3623441355b5",
+        "origin": "ambiguous-launch-classification"
+      },
+      {
+        "id": "R17-rollback-reader-compatibility",
+        "round": 17,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_run_provenance.go",
+        "line": 544,
+        "summary": "L4 covers rollback readers that cannot reconstruct grouped brief bytes or read legacy group-derived IDs. Grouped records need a compatible reader or relocation before rollback.",
+        "carried": "not-fixed",
+        "source": "rrn-d93d3623441355b5",
+        "origin": "rollback-reader-compatibility"
+      },
+      {
+        "id": "R17-concurrent-ordinary-round-window",
+        "round": 17,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_rounds.go",
+        "line": 1049,
+        "summary": "L8 covers an ordinary review continuation after the group observes history and before the next member launches. Published serial continuations are checked.",
+        "carried": "not-fixed",
+        "source": "rrn-d93d3623441355b5",
+        "origin": "concurrent-ordinary-round-window"
+      },
+      {
+        "id": "R18-N18-operator-reference",
+        "round": 18,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "POSE.md",
+        "line": 252,
+        "summary": "The root and shipped manuals omit group commands, process ownership and fresh-session behavior. help_catalog.go:359 presents multi-member syntax with --detach and --dry-run, which delegate.go:466–473 rejects. Document both invocation forms and their options.",
+        "carried": "partial",
+        "source": "rrn-4824513154a6f6b3",
+        "origin": "N18-operator-reference"
+      },
+      {
+        "id": "R18-N18-ledger-loss",
+        "round": 18,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_rounds.go",
+        "line": 464,
+        "summary": "L1 accepts the global fail-closed check because missing witnesses or reservations cannot always be assigned to one scope.",
+        "carried": "not-fixed",
+        "source": "rrn-4824513154a6f6b3",
+        "origin": "N18-ledger-loss"
+      },
+      {
+        "id": "R18-N18-temp-root",
+        "round": 18,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_dispatch.go",
+        "line": 2365,
+        "summary": "L2 accepts checkout-path exclusion within one process temporary root; distinct roots yield distinct exclusion paths.",
+        "carried": "not-fixed",
+        "source": "rrn-4824513154a6f6b3",
+        "origin": "N18-temp-root"
+      },
+      {
+        "id": "R18-N18-ambiguous-launch",
+        "round": 18,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_rounds.go",
+        "line": 1124,
+        "summary": "L3 accepts treating a failed run without provenance as launched when its exit code cannot distinguish a prelaunch failure from a signal.",
+        "carried": "not-fixed",
+        "source": "rrn-4824513154a6f6b3",
+        "origin": "N18-ambiguous-launch"
+      },
+      {
+        "id": "R18-N18-rollback-reader",
+        "round": 18,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_run_provenance.go",
+        "line": 545,
+        "summary": "L4 accepts the requirement to retain a compatible engine or relocate grouped records before rollback because older readers omit grouped brief bytes and may reject legacy IDs.",
+        "carried": "not-fixed",
+        "source": "rrn-4824513154a6f6b3",
+        "origin": "N18-rollback-reader"
+      },
+      {
+        "id": "R18-N18-ordinary-round-window",
+        "round": 18,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_rounds.go",
+        "line": 1049,
+        "summary": "L8 accepts the window between observing history and launch when an ordinary continuation is dispatched concurrently; the existing test covers a fully published serial continuation.",
+        "carried": "not-fixed",
+        "source": "rrn-4824513154a6f6b3",
+        "origin": "N18-ordinary-round-window"
+      },
+      {
+        "id": "R19-group-r19-operator-reference",
+        "round": 19,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "POSE.md",
+        "line": 252,
+        "summary": "The root and shipped English and Portuguese manuals omit review group commands, process ownership and fresh-session fallbacks. help_catalog.go:359 combines the multi-member form with --detach and --dry-run, which delegate.go:466-473 rejects. Document the two forms and their valid options.",
+        "carried": "partial",
+        "source": "rrn-635a783aa21570dd",
+        "origin": "group-r19-operator-reference"
+      },
+      {
+        "id": "R19-group-r19-fallback-release-coverage",
+        "round": 19,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_groups_test.go",
+        "line": 242,
+        "summary": "The marker test directly clears the marker and reads it back. The checkout-fallback test completes the run normally, and the release test constructs its marker. Exercise checkout contention followed by a forced stop and release while asserting that the released run has no continuation link.",
+        "carried": "not-fixed",
+        "source": "rrn-635a783aa21570dd",
+        "origin": "group-r19-fallback-release-coverage"
+      },
+      {
+        "id": "R19-group-r19-ledger-loss",
+        "round": 19,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_rounds.go",
+        "line": 464,
+        "summary": "L1 covers a missing witness or attempt reservation blocking group planning because the ledger cannot always assign the loss to a scope.",
+        "carried": "not-fixed",
+        "source": "rrn-635a783aa21570dd",
+        "origin": "group-r19-ledger-loss"
+      },
+      {
+        "id": "R19-group-r19-temp-root",
+        "round": 19,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_dispatch.go",
+        "line": 2365,
+        "summary": "L2 covers checkout-path exclusion under the process TMPDIR, so dispatchers with different temporary roots have different exclusion paths.",
+        "carried": "not-fixed",
+        "source": "rrn-635a783aa21570dd",
+        "origin": "group-r19-temp-root"
+      },
+      {
+        "id": "R19-group-r19-ambiguous-launch",
+        "round": 19,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_rounds.go",
+        "line": 1124,
+        "summary": "L3 covers treating an unprovenanced failure as launched because the exit code may represent either a prelaunch failure or a signal.",
+        "carried": "not-fixed",
+        "source": "rrn-635a783aa21570dd",
+        "origin": "group-r19-ambiguous-launch"
+      },
+      {
+        "id": "R19-group-r19-rollback-reader",
+        "round": 19,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_run_provenance.go",
+        "line": 545,
+        "summary": "L4 covers old engines being unable to reproduce grouped wire bytes or read historical group-derived IDs. Keep a compatible reader or relocate grouped records before rollback.",
+        "carried": "not-fixed",
+        "source": "rrn-635a783aa21570dd",
+        "origin": "group-r19-rollback-reader"
+      },
+      {
+        "id": "R19-group-r19-ordinary-round-window",
+        "round": 19,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_rounds.go",
+        "line": 1049,
+        "summary": "L8 covers an ordinary continuation dispatched after the group reads history and before the next launch. The serial case is covered by TestReviewGroupProcessContract.",
+        "carried": "not-fixed",
+        "source": "rrn-635a783aa21570dd",
+        "origin": "group-r19-ordinary-round-window"
+      },
+      {
+        "id": "R20-N20-escalation-lock-wait",
+        "round": 20,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/delegated_review_escalation.go",
+        "line": 70,
+        "summary": "The escalation lock wait ignores the group context. Cancellation prevents journal creation, but the interrupted group can still wait for the lock deadline and prepare requests before reporting interruption. Make the wait context-aware and cover cancellation under contention.",
+        "carried": "not-fixed",
+        "source": "rrn-61b3a40814a478ce",
+        "origin": "N20-escalation-lock-wait"
+      },
+      {
+        "id": "R20-N20-journal-cancellation-coverage",
+        "round": 20,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_groups_test.go",
+        "line": 242,
+        "summary": "The cancellation test starts with an already cancelled context. Add coverage that cancels during the guarded preparation or final journal lookup and verifies that no request journal was created.",
+        "carried": "not-fixed",
+        "source": "rrn-61b3a40814a478ce",
+        "origin": "N20-journal-cancellation-coverage"
+      },
+      {
+        "id": "R20-N20-operator-reference",
+        "round": 20,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "POSE.md",
+        "line": 252,
+        "summary": "The root and scaffold manuals omit group commands, session ownership and fresh-session fallbacks. The CLI synopsis at help_catalog.go:359 shows multi-member review with --detach and --dry-run, which the parser rejects. Publish the single- and multi-member forms with their valid options.",
+        "carried": "partial",
+        "source": "rrn-61b3a40814a478ce",
+        "origin": "N20-operator-reference"
+      },
+      {
+        "id": "R20-N20-fallback-release-coverage",
+        "round": 20,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_groups_test.go",
+        "line": 242,
+        "summary": "The marker-clear and release tests exercise separate fixtures. Cover real checkout contention, fallback, forced stop and release together and assert that the abandoned run carries no continued link.",
+        "carried": "not-fixed",
+        "source": "rrn-61b3a40814a478ce",
+        "origin": "N20-fallback-release-coverage"
+      },
+      {
+        "id": "R22-group-r22-n2",
+        "round": 22,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "POSE.md",
+        "line": 252,
+        "summary": "The root and shipped locale manuals omit review group commands and fresh-session behavior. The CLI synopsis at help_catalog.go:359 combines multi-member syntax with detach and dry-run, which the parser rejects.",
+        "carried": "partial",
+        "source": "rrn-7533b625f8ba0632",
+        "origin": "group-r22-n2"
+      },
+      {
+        "id": "R22-group-r22-n5",
+        "round": 22,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_groups_test.go",
+        "line": 242,
+        "summary": "Marker clearing, checkout fallback, and stalled-run release are covered in separate fixtures. The combined contention, fresh fallback, hard stop and release path lacks a test asserting the released run has no continuation link.",
+        "carried": "not-fixed",
+        "source": "rrn-7533b625f8ba0632",
+        "origin": "group-r22-n5"
+      },
+      {
+        "id": "R22-group-r22-n6",
+        "round": 22,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/delegated_review_escalation.go",
+        "line": 70,
+        "summary": "The escalation lock ignores context cancellation. An interrupted group can wait up to two minutes under contention and continue preparing the request before the publication guard sees cancellation.",
+        "carried": "not-fixed",
+        "source": "rrn-7533b625f8ba0632",
+        "origin": "group-r22-n6"
+      },
+      {
+        "id": "R22-group-r22-n7",
+        "round": 22,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_groups_test.go",
+        "line": 244,
+        "summary": "The escalation cancellation test cancels before entry. It does not exercise cancellation during guarded preparation or journal lookup, where the new checks matter.",
+        "carried": "not-fixed",
+        "source": "rrn-7533b625f8ba0632",
+        "origin": "group-r22-n7"
+      },
+      {
+        "id": "R22-group-r22-n8",
+        "round": 22,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/delegate.go",
+        "line": 732,
+        "summary": "A group signal that lands after the preflight cancellation check at line 662 but before dispatch starts can return an empty run and context.Canceled. The CLI then reports the generic run error with exit 1 while subsequent members report interruption. Use the pre-dispatch interruption result for the member with no run.",
+        "carried": "not-fixed",
+        "source": "rrn-7533b625f8ba0632",
+        "origin": "group-r22-n8"
+      },
+      {
+        "id": "R22-group-r22-n9",
+        "round": 22,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_rounds.go",
+        "line": 464,
+        "summary": "L1 covers a global witness or reservation loss that prevents planning even when the in-process predecessor reviewed another scope. The ledger cannot safely assign every loss to a scope.",
+        "carried": "not-fixed",
+        "source": "rrn-7533b625f8ba0632",
+        "origin": "group-r22-n9"
+      },
+      {
+        "id": "R22-group-r22-n10",
+        "round": 22,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_dispatch.go",
+        "line": 2365,
+        "summary": "L2 covers checkout-path exclusion under the process temporary root. Separate roots allocate distinct exclusion paths.",
+        "carried": "not-fixed",
+        "source": "rrn-7533b625f8ba0632",
+        "origin": "group-r22-n10"
+      },
+      {
+        "id": "R22-group-r22-n11",
+        "round": 22,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_rounds.go",
+        "line": 1135,
+        "summary": "L3 covers classifying a failure without provenance as launched because its exit status cannot distinguish a process signal from failure before launch. The next run may open a fresh session conservatively.",
+        "carried": "not-fixed",
+        "source": "rrn-7533b625f8ba0632",
+        "origin": "group-r22-n11"
+      },
+      {
+        "id": "R22-group-r22-n12",
+        "round": 22,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_run_provenance.go",
+        "line": 545,
+        "summary": "L4 covers rollback readers that omit group brief bytes or cannot resolve historical group-derived run IDs. Grouped records require a compatible reader or relocation before rollback.",
+        "carried": "not-fixed",
+        "source": "rrn-7533b625f8ba0632",
+        "origin": "group-r22-n12"
+      },
+      {
+        "id": "R22-group-r22-n13",
+        "round": 22,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_rounds.go",
+        "line": 1057,
+        "summary": "L8 covers a separate ordinary continuation that starts after the group reads history and before its next member launches. The sequential check and its test cover an already published run.",
+        "carried": "not-fixed",
+        "source": "rrn-7533b625f8ba0632",
+        "origin": "group-r22-n13"
+      },
+      {
+        "id": "R23-group-r23-n5",
+        "round": 23,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "POSE.md",
+        "line": 252,
+        "summary": "The root and shipped English and Portuguese manuals omit review groups, process ownership and fresh-session behavior. CLI help now separates the forms. Document them as already tracked in the spec.",
+        "carried": "not-fixed",
+        "source": "rrn-5e74c2caa6261bf2",
+        "origin": "group-r23-n5"
+      },
+      {
+        "id": "R23-group-r23-n7",
+        "round": 23,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_groups_test.go",
+        "line": 242,
+        "summary": "Marker clearing, real checkout fallback and stalled-run release are exercised separately. Add a combined case that stops a run after fresh fallback and verifies the released run has no continuation link.",
+        "carried": "not-fixed",
+        "source": "rrn-5e74c2caa6261bf2",
+        "origin": "group-r23-n7"
+      },
+      {
+        "id": "R23-group-r23-n8",
+        "round": 23,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/delegated_review_escalation.go",
+        "line": 70,
+        "summary": "The escalation lock wait ignores the context. Under contention a cancelled group can still wait for the lock deadline and prepare the request before the guarded publication sees cancellation.",
+        "carried": "not-fixed",
+        "source": "rrn-5e74c2caa6261bf2",
+        "origin": "group-r23-n8"
+      },
+      {
+        "id": "R23-group-r23-n9",
+        "round": 23,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_groups_test.go",
+        "line": 244,
+        "summary": "The cancellation test cancels before entry. Cover cancellation during guarded request preparation or the final journal lookup and assert that no journal is created.",
+        "carried": "not-fixed",
+        "source": "rrn-5e74c2caa6261bf2",
+        "origin": "group-r23-n9"
+      },
+      {
+        "id": "R23-group-r23-n10",
+        "round": 23,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/delegate.go",
+        "line": 747,
+        "summary": "An empty dispatch result after cancellation still uses the generic run error in text and the nested JSON result. The group wrapper changes the member exit to 130 without changing the rendered result. Return the pre-dispatch interruption result at the cancellation boundary.",
+        "carried": "not-fixed",
+        "source": "rrn-5e74c2caa6261bf2",
+        "origin": "group-r23-n10"
+      },
+      {
+        "id": "R23-group-r23-n11",
+        "round": 23,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_rounds.go",
+        "line": 465,
+        "summary": "L1 covers fail-closed planning on a missing global witness or reservation because the loss may affect any scope.",
+        "carried": "not-fixed",
+        "source": "rrn-5e74c2caa6261bf2",
+        "origin": "group-r23-n11"
+      },
+      {
+        "id": "R23-group-r23-n12",
+        "round": 23,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_dispatch.go",
+        "line": 2365,
+        "summary": "L2 covers checkout-path exclusion under each process's temporary root, so distinct roots do not share the exclusion directory.",
+        "carried": "not-fixed",
+        "source": "rrn-5e74c2caa6261bf2",
+        "origin": "group-r23-n12"
+      },
+      {
+        "id": "R23-group-r23-n13",
+        "round": 23,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_rounds.go",
+        "line": 1134,
+        "summary": "L3 covers treating an unprovenanced failed run as launched when its exit code cannot distinguish a signal from a prelaunch failure, which can lead to a fresh session.",
+        "carried": "not-fixed",
+        "source": "rrn-5e74c2caa6261bf2",
+        "origin": "group-r23-n13"
+      },
+      {
+        "id": "R23-group-r23-n14",
+        "round": 23,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_run_provenance.go",
+        "line": 545,
+        "summary": "L4 covers downgrading to an engine that omits grouped wire text or cannot read historical group-derived IDs. This is distinct from the new verifier rejecting an older proof.",
+        "carried": "not-fixed",
+        "source": "rrn-5e74c2caa6261bf2",
+        "origin": "group-r23-n14"
+      },
+      {
+        "id": "R23-group-r23-n15",
+        "round": 23,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_rounds.go",
+        "line": 1060,
+        "summary": "L8 covers a separate ordinary continuation launched between the group history read and launch. Published serial outgoing continuations are checked.",
+        "carried": "not-fixed",
+        "source": "rrn-5e74c2caa6261bf2",
+        "origin": "group-r23-n15"
+      },
+      {
+        "id": "R24-group-r24-n2",
+        "round": 24,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "POSE.md",
+        "line": 252,
+        "summary": "The root manual and the shipped English and Portuguese manuals omit the group commands, process ownership and fresh-session rules. The two CLI help forms are already separate.",
+        "carried": "not-fixed",
+        "source": "rrn-039d09b7507aed47",
+        "origin": "group-r24-n2"
+      },
+      {
+        "id": "R24-group-r24-n3",
+        "round": 24,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_groups_test.go",
+        "line": 242,
+        "summary": "Marker clearing, checkout contention and stalled-run release are covered by separate fixtures. Exercise hard stop and release after checkout contention forces a fresh session, and assert that the released run has no continuation link.",
+        "carried": "not-fixed",
+        "source": "rrn-039d09b7507aed47",
+        "origin": "group-r24-n3"
+      },
+      {
+        "id": "R24-group-r24-n4",
+        "round": 24,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/delegated_review_escalation.go",
+        "line": 70,
+        "summary": "The escalation lock ignores cancellation. An interrupted group may wait up to two minutes under contention and prepare the request before the guarded publication checks the context.",
+        "carried": "not-fixed",
+        "source": "rrn-039d09b7507aed47",
+        "origin": "group-r24-n4"
+      },
+      {
+        "id": "R24-group-r24-n5",
+        "round": 24,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_groups_test.go",
+        "line": 244,
+        "summary": "The escalation test cancels before entry. Cover cancellation during guarded preparation or the final journal lookup and assert that no journal is created.",
+        "carried": "not-fixed",
+        "source": "rrn-039d09b7507aed47",
+        "origin": "group-r24-n5"
+      },
+      {
+        "id": "R24-group-r24-n6",
+        "round": 24,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/delegate.go",
+        "line": 747,
+        "summary": "When dispatch returns an empty run after cancellation, text and nested JSON use the generic dispatch error. The wrapper adjusts only the member exit to 130. Render the pre-dispatch interruption result there.",
+        "carried": "not-fixed",
+        "source": "rrn-039d09b7507aed47",
+        "origin": "group-r24-n6"
+      },
+      {
+        "id": "R24-group-r24-n7",
+        "round": 24,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/delegate_review_group_test.go",
+        "line": 351,
+        "summary": "The later-round fixture uses delegationPolicy without provenance configuration and checks the thread display. It does not exercise signed proof replay or a record produced by an earlier engine. The interrupted-member fixture at line 298 only covers round one. Add both boundary cases for D28.",
+        "carried": "not-fixed",
+        "source": "rrn-039d09b7507aed47",
+        "origin": "group-r24-n7"
+      },
+      {
+        "id": "R24-group-r24-n8",
+        "round": 24,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_rounds.go",
+        "line": 465,
+        "summary": "L1 covers blocking planning on a globally missing run witness or attempt reservation because the ledger cannot safely assign every loss to one scope.",
+        "carried": "not-fixed",
+        "source": "rrn-039d09b7507aed47",
+        "origin": "group-r24-n8"
+      },
+      {
+        "id": "R24-group-r24-n9",
+        "round": 24,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_dispatch.go",
+        "line": 2365,
+        "summary": "L2 covers checkout-path exclusion under process TMPDIR, so two distinct temporary roots do not share the exclusion path.",
+        "carried": "not-fixed",
+        "source": "rrn-039d09b7507aed47",
+        "origin": "group-r24-n9"
+      },
+      {
+        "id": "R24-group-r24-n10",
+        "round": 24,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_rounds.go",
+        "line": 1144,
+        "summary": "L3 covers treating a failure without provenance as launched because the exit code may also indicate a signal, forcing a fresh session conservatively.",
+        "carried": "not-fixed",
+        "source": "rrn-039d09b7507aed47",
+        "origin": "group-r24-n10"
+      },
+      {
+        "id": "R24-group-r24-n11",
+        "round": 24,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_run_provenance.go",
+        "line": 554,
+        "summary": "L4 covers downgrading to an engine that omits grouped brief bytes or cannot resolve historical group-derived run IDs. Keep a compatible reader or relocate grouped records before rollback.",
+        "carried": "not-fixed",
+        "source": "rrn-039d09b7507aed47",
+        "origin": "group-r24-n11"
+      },
+      {
+        "id": "R24-group-r24-n12",
+        "round": 24,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_rounds.go",
+        "line": 1063,
+        "summary": "L8 covers an ordinary continuation dispatched after the group observes history and before its next launch. The serial case with a published successor is tested at delegate_review_group_test.go:284-296.",
+        "carried": "not-fixed",
+        "source": "rrn-039d09b7507aed47",
+        "origin": "group-r24-n12"
+      },
+      {
+        "id": "R25-N25-manual",
+        "round": 25,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "POSE.md",
+        "line": 252,
+        "summary": "The root and shipped English and Portuguese manuals omit the group commands, process ownership and fresh-session rules.",
+        "carried": "not-fixed",
+        "source": "rrn-436ba4059e045d27",
+        "origin": "N25-manual"
+      },
+      {
+        "id": "R25-N25-fallback-release-test",
+        "round": 25,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_groups_test.go",
+        "line": 242,
+        "summary": "The marker, contention fallback and release fixtures do not exercise a forced stop and release after a checkout fallback. Assert that the released run carries no continuation link.",
+        "carried": "not-fixed",
+        "source": "rrn-436ba4059e045d27",
+        "origin": "N25-fallback-release-test"
+      },
+      {
+        "id": "R25-N25-escalation-lock",
+        "round": 25,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/delegated_review_escalation.go",
+        "line": 70,
+        "summary": "Cancellation does not stop waiting for the escalation lock or subsequent request preparation. Use a context-aware wait and preserve the journal publication guard.",
+        "carried": "not-fixed",
+        "source": "rrn-436ba4059e045d27",
+        "origin": "N25-escalation-lock"
+      },
+      {
+        "id": "R25-N25-escalation-test",
+        "round": 25,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_groups_test.go",
+        "line": 244,
+        "summary": "The cancellation test exits before preparation. Cover cancellation during the guarded preparation or journal lookup and assert that no journal was created.",
+        "carried": "not-fixed",
+        "source": "rrn-436ba4059e045d27",
+        "origin": "N25-escalation-test"
+      },
+      {
+        "id": "R25-N25-cancellation-display",
+        "round": 25,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/delegate.go",
+        "line": 747,
+        "summary": "An empty dispatch result after cancellation still renders a generic error. The group wrapper changes only the member exit code to 130. Render the pre-dispatch interruption result in text and nested JSON.",
+        "carried": "not-fixed",
+        "source": "rrn-436ba4059e045d27",
+        "origin": "N25-cancellation-display"
+      },
+      {
+        "id": "R25-N25-later-round-boundaries",
+        "round": 25,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/delegate_review_group_test.go",
+        "line": 351,
+        "summary": "The thread display fixture does not cover a signed legacy same-scope grouped proof or a standalone resume of an interrupted later-round cross-scope member. Add both D28 cases.",
+        "carried": "not-fixed",
+        "source": "rrn-436ba4059e045d27",
+        "origin": "N25-later-round-boundaries"
+      },
+      {
+        "id": "R25-N25-ledger-loss",
+        "round": 25,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_rounds.go",
+        "line": 465,
+        "summary": "An unreadable global witness or absent reservation blocks round planning because the loss cannot safely be attributed to one scope. L1 explicitly accepts this planning failure.",
+        "carried": "not-fixed",
+        "source": "rrn-436ba4059e045d27",
+        "origin": "N25-ledger-loss"
+      },
+      {
+        "id": "R25-N25-temp-root",
+        "round": 25,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_dispatch.go",
+        "line": 2365,
+        "summary": "Checkout exclusion uses the process temporary root. L2 explicitly accepts that different roots do not coordinate.",
+        "carried": "not-fixed",
+        "source": "rrn-436ba4059e045d27",
+        "origin": "N25-temp-root"
+      },
+      {
+        "id": "R25-N25-ambiguous-launch",
+        "round": 25,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_rounds.go",
+        "line": 1144,
+        "summary": "A failed unprovenanced run counts as launched and may force a fresh session. L3 accepts this conservative choice because the exit code alone cannot distinguish prelaunch failure from a signal.",
+        "carried": "not-fixed",
+        "source": "rrn-436ba4059e045d27",
+        "origin": "N25-ambiguous-launch"
+      },
+      {
+        "id": "R25-N25-rollback",
+        "round": 25,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_run_provenance.go",
+        "line": 554,
+        "summary": "A compatible reader is required to reconstruct grouped wire bytes and read some historical grouped IDs. L4 explicitly accepts this downgrade limit.",
+        "carried": "not-fixed",
+        "source": "rrn-436ba4059e045d27",
+        "origin": "N25-rollback"
+      },
+      {
+        "id": "R25-N25-concurrent-ordinary-round",
+        "round": 25,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_rounds.go",
+        "line": 1063,
+        "summary": "A separate ordinary continuation can launch after the group reads history and before its next launch. L8 accepts that concurrent window. The published serial successor is checked.",
+        "carried": "not-fixed",
+        "source": "rrn-436ba4059e045d27",
+        "origin": "N25-concurrent-ordinary-round"
+      },
+      {
+        "id": "R26-N26-manual",
+        "round": 26,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "POSE.md",
+        "line": 252,
+        "summary": "The root and shipped English and Portuguese manuals omit the group commands, process ownership and fresh-session rules. The CLI help separates the two invocation forms.",
+        "carried": "not-fixed",
+        "source": "rrn-82b7427add668280",
+        "origin": "N26-manual"
+      },
+      {
+        "id": "R26-N26-fallback-release-test",
+        "round": 26,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_groups_test.go",
+        "line": 244,
+        "summary": "Existing fixtures cover checkout contention, marker clearing and stalled-run release separately. Cover a forced stop and release after a contention fallback and check the released run carries no continuation link.",
+        "carried": "not-fixed",
+        "source": "rrn-82b7427add668280",
+        "origin": "N26-fallback-release-test"
+      },
+      {
+        "id": "R26-N26-escalation-lock",
+        "round": 26,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/delegated_review_escalation.go",
+        "line": 70,
+        "summary": "The escalation lock can keep a cancelled group waiting for up to two minutes and let it continue into preparation. Make the lock wait context-aware and preserve the guard before journal creation.",
+        "carried": "not-fixed",
+        "source": "rrn-82b7427add668280",
+        "origin": "N26-escalation-lock"
+      },
+      {
+        "id": "R26-N26-escalation-test",
+        "round": 26,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_groups_test.go",
+        "line": 244,
+        "summary": "The cancellation fixture starts with an already cancelled context. Exercise cancellation during guarded preparation or journal lookup and assert that no journal exists.",
+        "carried": "not-fixed",
+        "source": "rrn-82b7427add668280",
+        "origin": "N26-escalation-test"
+      },
+      {
+        "id": "R26-N26-cancellation-display",
+        "round": 26,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/delegate.go",
+        "line": 747,
+        "summary": "When dispatch returns an empty run and a cancellation error, the member is rendered as a generic run failure. The group wrapper only changes the exit field to 130. Use the pre-dispatch interruption result in text and nested JSON.",
+        "carried": "not-fixed",
+        "source": "rrn-82b7427add668280",
+        "origin": "N26-cancellation-display"
+      },
+      {
+        "id": "R26-N26-later-round-boundaries",
+        "round": 26,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/delegate_review_group_test.go",
+        "line": 350,
+        "summary": "Later-round tests cover thread selection. Add signed replay of a historical same-scope grouped run and standalone resume refusal for an interrupted later-round cross-scope member to cover D28 at both entry points.",
+        "carried": "not-fixed",
+        "source": "rrn-82b7427add668280",
+        "origin": "N26-later-round-boundaries"
+      },
+      {
+        "id": "R26-N26-signed-isolation-coverage",
+        "round": 26,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_run_provenance_test.go",
+        "line": 522,
+        "summary": "The isolation test deletes the transcript of another run of the same bundle and calls ReviewRunRecordStands directly. Add signed proof issuance and replay of a grouped beta run after deletion of an unrelated alpha transcript to cover the D29 and D30 public paths together.",
+        "carried": "not-fixed",
+        "source": "rrn-82b7427add668280",
+        "origin": "N26-signed-isolation-coverage"
+      },
+      {
+        "id": "R26-N26-ledger-loss",
+        "round": 26,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_rounds.go",
+        "line": 465,
+        "summary": "L1 covers missing global run witnesses or attempt reservations blocking round planning for any scope because the loss cannot safely be attributed to one scope.",
+        "carried": "not-fixed",
+        "source": "rrn-82b7427add668280",
+        "origin": "N26-ledger-loss"
+      },
+      {
+        "id": "R26-N26-temp-root",
+        "round": 26,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_dispatch.go",
+        "line": 2369,
+        "summary": "L2 covers checkout-path exclusion within one process temporary root. Processes with distinct roots have distinct exclusion paths.",
+        "carried": "not-fixed",
+        "source": "rrn-82b7427add668280",
+        "origin": "N26-temp-root"
+      },
+      {
+        "id": "R26-N26-ambiguous-launch",
+        "round": 26,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_rounds.go",
+        "line": 1144,
+        "summary": "L3 covers treating a failed unprovenanced run as launched because the exit status cannot distinguish a signal from a prelaunch failure. The next member may start fresh conservatively.",
+        "carried": "not-fixed",
+        "source": "rrn-82b7427add668280",
+        "origin": "N26-ambiguous-launch"
+      },
+      {
+        "id": "R26-N26-rollback",
+        "round": 26,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_run_provenance.go",
+        "line": 554,
+        "summary": "L4 covers older readers omitting the group section or rejecting historical group-derived IDs. Keep a compatible reader or relocate grouped records on rollback.",
+        "carried": "not-fixed",
+        "source": "rrn-82b7427add668280",
+        "origin": "N26-rollback"
+      },
+      {
+        "id": "R26-N26-concurrent-ordinary-round",
+        "round": 26,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_rounds.go",
+        "line": 1063,
+        "summary": "L8 covers an ordinary continuation launched after the group reads history and before the next member launches. Published serial successors are checked.",
+        "carried": "not-fixed",
+        "source": "rrn-82b7427add668280",
+        "origin": "N26-concurrent-ordinary-round"
+      },
+      {
+        "id": "R27-group-r27-n2",
+        "round": 27,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "POSE.md",
+        "line": 252,
+        "summary": "The root and shipped English and Portuguese manuals omit the group commands, single-process ownership and fresh-session cases.",
+        "carried": "not-fixed",
+        "source": "rrn-c9da8eb236afbe4e",
+        "origin": "group-r27-n2"
+      },
+      {
+        "id": "R27-group-r27-n3",
+        "round": 27,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_groups_test.go",
+        "line": 244,
+        "summary": "Separate fixtures exercise checkout contention, marker clearing and stalled-run release. The combined hard-stop path after checkout fallback lacks a release assertion.",
+        "carried": "not-fixed",
+        "source": "rrn-c9da8eb236afbe4e",
+        "origin": "group-r27-n3"
+      },
+      {
+        "id": "R27-group-r27-n4",
+        "round": 27,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/delegated_review_escalation.go",
+        "line": 70,
+        "summary": "The escalation lock ignores cancellation. A cancelled group can wait for the lock deadline and start request preparation.",
+        "carried": "not-fixed",
+        "source": "rrn-c9da8eb236afbe4e",
+        "origin": "group-r27-n4"
+      },
+      {
+        "id": "R27-group-r27-n5",
+        "round": 27,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_groups_test.go",
+        "line": 244,
+        "summary": "The escalation cancellation fixture starts with a cancelled context and never reaches guarded preparation or journal lookup.",
+        "carried": "not-fixed",
+        "source": "rrn-c9da8eb236afbe4e",
+        "origin": "group-r27-n5"
+      },
+      {
+        "id": "R27-group-r27-n6",
+        "round": 27,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/delegate.go",
+        "line": 747,
+        "summary": "Cancellation that returns an empty run can produce a generic dispatch failure in text and nested JSON while the group reports member exit 130.",
+        "carried": "not-fixed",
+        "source": "rrn-c9da8eb236afbe4e",
+        "origin": "group-r27-n6"
+      },
+      {
+        "id": "R27-group-r27-n7",
+        "round": 27,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/delegate_review_group_test.go",
+        "line": 350,
+        "summary": "The later-round fixture checks thread display without signed replay of a historical same-scope group run or standalone resume refusal for an interrupted cross-scope later round.",
+        "carried": "not-fixed",
+        "source": "rrn-c9da8eb236afbe4e",
+        "origin": "group-r27-n7"
+      },
+      {
+        "id": "R27-group-r27-n8",
+        "round": 27,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_run_provenance_test.go",
+        "line": 522,
+        "summary": "The isolation test calls ReviewRunRecordStands directly after removing a transcript of the same bundle. Signed issuance and replay of a grouped member after an unrelated predecessor-scope transcript loss lack a joint regression test.",
+        "carried": "not-fixed",
+        "source": "rrn-c9da8eb236afbe4e",
+        "origin": "group-r27-n8"
+      },
+      {
+        "id": "R27-group-r27-n9",
+        "round": 27,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_rounds.go",
+        "line": 465,
+        "summary": "L1 covers refusal to plan when a missing global witness or reservation cannot safely be assigned to a scope.",
+        "carried": "not-fixed",
+        "source": "rrn-c9da8eb236afbe4e",
+        "origin": "group-r27-n9"
+      },
+      {
+        "id": "R27-group-r27-n10",
+        "round": 27,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_dispatch.go",
+        "line": 2369,
+        "summary": "L2 covers checkout exclusion under the process temporary root. Separate temporary roots give separate exclusion paths.",
+        "carried": "not-fixed",
+        "source": "rrn-c9da8eb236afbe4e",
+        "origin": "group-r27-n10"
+      },
+      {
+        "id": "R27-group-r27-n11",
+        "round": 27,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_rounds.go",
+        "line": 1144,
+        "summary": "L3 covers treating failed runs without provenance as launched because the exit status may reflect either a signal or a prelaunch failure.",
+        "carried": "not-fixed",
+        "source": "rrn-c9da8eb236afbe4e",
+        "origin": "group-r27-n11"
+      },
+      {
+        "id": "R27-group-r27-n12",
+        "round": 27,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_run_provenance.go",
+        "line": 554,
+        "summary": "L4 covers rollback readers that omit grouped wire bytes or reject legacy grouped identities. Grouped records need a compatible reader or relocation.",
+        "carried": "not-fixed",
+        "source": "rrn-c9da8eb236afbe4e",
+        "origin": "group-r27-n12"
+      },
+      {
+        "id": "R27-group-r27-n13",
+        "round": 27,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_rounds.go",
+        "line": 1063,
+        "summary": "L8 covers an ordinary continuation launched after the group reads the ledger and before its next launch. An already published serial continuation is checked.",
+        "carried": "not-fixed",
+        "source": "rrn-c9da8eb236afbe4e",
+        "origin": "group-r27-n13"
+      },
+      {
+        "id": "R28-provider-expiry-leaves-group-member-failed",
+        "round": 28,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/delegate.go",
+        "line": 555,
+        "summary": "R3 requires a new session when the predecessor cannot be resumed. If the provider rejects an expired session at launch, the group records the failure and advances without a fresh review of that member. The existing fixture at delegate_review_group_test.go:229-233 asserts that the refused member stays failed. A confirmed expired-session rejection needs a fresh-session fallback for that member while retaining the failed attempt.",
+        "carried": "partial",
+        "source": "rrn-f62dd5e08379eadb",
+        "origin": "provider-expiry-leaves-group-member-failed"
+      },
+      {
+        "id": "R28-group-route-ignores-signal",
+        "round": 28,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/delegate.go",
+        "line": 621,
+        "summary": "Initial automatic routing does not receive the group's cancellation context. A signal can leave the member waiting for routing until it returns.",
+        "carried": "not-fixed",
+        "source": "rrn-f62dd5e08379eadb",
+        "origin": "group-route-ignores-signal"
+      },
+      {
+        "id": "R29-N29-A",
+        "round": 29,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/delegate.go",
+        "line": 543,
+        "summary": "R3: a failed continued run is not evidence that the provider refused its session. This branch retries even failures in setup, capture, containment, or sealed-worktree verification after launch. It calls them session refusal, may spend a second attempt and replaces the first member result in JSON with the retry. Gate the retry on a confirmed resumability failure and report the original failure otherwise.",
+        "carried": "partial",
+        "source": "rrn-d2ee787b63ead8e4",
+        "origin": "N29-A"
+      },
+      {
+        "id": "R29-N29-B",
+        "round": 29,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/delegate.go",
+        "line": 547,
+        "summary": "R3: a genuine expiry can consume the member's last permitted attempt and leave no fresh review. The fallback creates a new attempt subject to review_attempt_ledger.go:414. An adapter configured for one attempt is enough to hit this case. Reconcile the R3 promise with attempt admission explicitly, preserving the configured ceiling.",
+        "carried": "not-fixed",
+        "source": "rrn-d2ee787b63ead8e4",
+        "origin": "N29-B"
+      },
+      {
+        "id": "R29-N29-D",
+        "round": 29,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/help_catalog.go",
+        "line": 339,
+        "summary": "The --group option describes first-round continuation and omits the requirement that the prior session can be resumed. The root and shipped manuals also omit the group invocation and fresh-session behavior. Align the prose with R3 and D16. The documentation fix is small.",
+        "carried": "partial",
+        "source": "rrn-d2ee787b63ead8e4",
+        "origin": "N29-D"
+      },
+      {
+        "id": "R30-N30A",
+        "round": 30,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/delegate.go",
+        "line": 1589,
+        "summary": "R3: the retry predicate still identifies a failure shape rather than session refusal. A continued adapter that exits nonzero before drafting because of authentication, a provider outage, or an unrelated adapter failure qualifies. Some failed verification paths also keep the process exit code with no execution cause, as review_dispatch.go:1547–1557 shows. Require a positive refusal classification and preserve the original result for other failures.",
+        "carried": "not-fixed",
+        "source": "rrn-ac46d15ab30fb298",
+        "origin": "N30A"
+      },
+      {
+        "id": "R30-N30B",
+        "round": 30,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/delegate.go",
+        "line": 577,
+        "summary": "R3: a genuine refusal can consume the last attempt. The fresh dispatch is then rejected by review_attempt_ledger.go:414 and the member never gets a new session. Preserve the configured ceiling and reconcile fallback admission with the requirement explicitly. The scope declares no accepted limit for this case.",
+        "carried": "not-fixed",
+        "source": "rrn-ac46d15ab30fb298",
+        "origin": "N30B"
+      },
+      {
+        "id": "R30-N30D",
+        "round": 30,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/delegate.go",
+        "line": 834,
+        "summary": "A dispatch that returns no run after cancellation still renders a generic dispatch error in text and nested JSON. The group changes only the exit code at line 585. Use the dedicated pre-dispatch interruption result. This is a small rendering change.",
+        "carried": "not-fixed",
+        "source": "rrn-ac46d15ab30fb298",
+        "origin": "N30D"
+      },
+      {
+        "id": "R30-N30E",
+        "round": 30,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/delegated_review_escalation.go",
+        "line": 70,
+        "summary": "The escalation lock waits without the group context and request preparation can continue after cancellation. The journal guard prevents publication. Apply cancellation to the wait and check it before preparing the request.",
+        "carried": "not-fixed",
+        "source": "rrn-ac46d15ab30fb298",
+        "origin": "N30E"
+      },
+      {
+        "id": "R30-N30F",
+        "round": 30,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/delegate.go",
+        "line": 677,
+        "summary": "Initial automatic routing does not receive the group context. The next cancellation check prevents launching a member, but a cancelled invocation still waits for routing to return.",
+        "carried": "not-fixed",
+        "source": "rrn-ac46d15ab30fb298",
+        "origin": "N30F"
+      },
+      {
+        "id": "R30-N30G",
+        "round": 30,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "POSE.md",
+        "line": 252,
+        "summary": "The root and shipped English and Portuguese operating manuals omit review groups and the single-process fresh-session behavior. The CLI help and site cover the core invocation. Add the operating details to the shipped manuals.",
+        "carried": "not-fixed",
+        "source": "rrn-ac46d15ab30fb298",
+        "origin": "N30G"
+      },
+      {
+        "id": "R30-N30H",
+        "round": 30,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_groups_test.go",
+        "line": 244,
+        "summary": "The fixtures exercise marker clearing and stalled release separately. Cover a hard stop after checkout contention forces a fresh session, then assert that release records no continuation. The same test file cancels escalation before entry only. Add coverage for cancellation during preparation or journal lookup.",
+        "carried": "not-fixed",
+        "source": "rrn-ac46d15ab30fb298",
+        "origin": "N30H"
+      },
+      {
+        "id": "R30-N30I",
+        "round": 30,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/delegate_review_group_test.go",
+        "line": 350,
+        "summary": "The later-round fixture checks thread selection. Add signed replay of a historical same-scope grouped run and standalone resume refusal of an interrupted later cross-scope round. The isolation fixture at review_run_provenance_test.go:522 checks a same-bundle record directly and leaves signed issuance and replay across unrelated transcript loss uncovered.",
+        "carried": "not-fixed",
+        "source": "rrn-ac46d15ab30fb298",
+        "origin": "N30I"
+      },
+      {
+        "id": "R30-N30J",
+        "round": 30,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_rounds.go",
+        "line": 465,
+        "summary": "L1 covers planning refusal when a missing global witness or reservation cannot safely be attributed to one scope.",
+        "carried": "not-fixed",
+        "source": "rrn-ac46d15ab30fb298",
+        "origin": "N30J"
+      },
+      {
+        "id": "R30-N30K",
+        "round": 30,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_dispatch.go",
+        "line": 2480,
+        "summary": "L2 covers the lack of checkout-path exclusion across different TMPDIR roots.",
+        "carried": "not-fixed",
+        "source": "rrn-ac46d15ab30fb298",
+        "origin": "N30K"
+      },
+      {
+        "id": "R30-N30L",
+        "round": 30,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_rounds.go",
+        "line": 1148,
+        "summary": "L3 covers treating failed runs without launch provenance as launched, which can lead to a cold session after a possible prelaunch failure.",
+        "carried": "not-fixed",
+        "source": "rrn-ac46d15ab30fb298",
+        "origin": "N30L"
+      },
+      {
+        "id": "R30-N30M",
+        "round": 30,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_run_provenance.go",
+        "line": 554,
+        "summary": "L4 covers downgrade readers that cannot reconstruct grouped brief bytes or validate historical grouped records.",
+        "carried": "not-fixed",
+        "source": "rrn-ac46d15ab30fb298",
+        "origin": "N30M"
+      },
+      {
+        "id": "R30-N30N",
+        "round": 30,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_rounds.go",
+        "line": 1066,
+        "summary": "L8 covers a separate ordinary continuation launched after the group's ledger read and before its next launch. Published serial successors are inspected.",
+        "carried": "not-fixed",
+        "source": "rrn-ac46d15ab30fb298",
+        "origin": "N30N"
+      },
+      {
+        "id": "R31-nonrefusal-retried",
+        "round": 31,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/delegate.go",
+        "line": 1611,
+        "summary": "R3. A continued adapter that returns an authentication error or provider outage with a positive exit and no draft is labeled a session refusal and retried. The predicate has no positive refusal signal and certain verification failures also retain this shape. Reserve the refusal retry and label for a classified resume failure.",
+        "source": "rrn-6b9b729e70eaf7e4",
+        "origin": "nonrefusal-retried"
+      },
+      {
+        "id": "R31-last-attempt-prevents-fresh-session",
+        "round": 31,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/delegate.go",
+        "line": 581,
+        "summary": "R3. With one attempt allowed for the member, a genuinely expired predecessor session spends it on the failed continuation; the fresh dispatch is then denied by review_attempt_ledger.go:414. Preserve the attempt ceiling and secure fallback capacity before choosing continuation, or explicitly amend the contract.",
+        "source": "rrn-6b9b729e70eaf7e4",
+        "origin": "last-attempt-prevents-fresh-session"
+      },
+      {
+        "id": "R31-batch-preflight-error-loses-group-results",
+        "round": 31,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/delegate.go",
+        "line": 539,
+        "summary": "Public pose.delegate.group/v1 contract (D17). If a later member fails batch-head preflight, no member starts and the JSON caller gets a generic delegate error with no group or members array. The shared-head resolution failure at line 530 has the same shape. Report the failing member and the unstarted members in the group document.",
+        "source": "rrn-6b9b729e70eaf7e4",
+        "origin": "batch-preflight-error-loses-group-results"
+      },
+      {
+        "id": "R31-cancelled-member-rendering",
+        "round": 31,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/delegate.go",
+        "line": 838,
+        "summary": "Cancellation can yield an empty run that renders a generic failure while the group reports exit 130. Use the existing pre-dispatch interruption renderer when no run has been produced.",
+        "source": "rrn-6b9b729e70eaf7e4",
+        "origin": "cancelled-member-rendering"
+      },
+      {
+        "id": "R31-cancelled-escalation-lock-wait",
+        "round": 31,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/delegated_review_escalation.go",
+        "line": 70,
+        "summary": "The group context does not interrupt the lock wait or prevent subsequent preparation. The final journal guard prevents publication. Pass the context into the lock and check it before preparation.",
+        "source": "rrn-6b9b729e70eaf7e4",
+        "origin": "cancelled-escalation-lock-wait"
+      },
+      {
+        "id": "R31-cancelled-member-routing",
+        "round": 31,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/delegate.go",
+        "line": 681,
+        "summary": "Routing renders the brief and checks availability without the group's cancellation context. The later guard prevents dispatch but a cancelled member can still wait for routing.",
+        "source": "rrn-6b9b729e70eaf7e4",
+        "origin": "cancelled-member-routing"
+      },
+      {
+        "id": "R31-shipped-group-manual-gap",
+        "round": 31,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "POSE.md",
+        "line": 252,
+        "summary": "The root and shipped locale manuals omit group invocation and single-process fallback behavior. The CLI help now separates the invocation forms. Document the operational behavior in the manuals.",
+        "source": "rrn-6b9b729e70eaf7e4",
+        "origin": "shipped-group-manual-gap"
+      },
+      {
+        "id": "R31-fallback-release-coverage-gap",
+        "round": 31,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_groups_test.go",
+        "line": 244,
+        "summary": "Marker clearing and release have separate fixtures. Cover checkout contention, cold fallback and hard-stop release as one path, with no continued link in the released run.",
+        "source": "rrn-6b9b729e70eaf7e4",
+        "origin": "fallback-release-coverage-gap"
+      },
+      {
+        "id": "R31-escalation-cancellation-coverage-gap",
+        "round": 31,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_groups_test.go",
+        "line": 247,
+        "summary": "The fixture cancels before entry. Cover cancellation during guarded preparation or journal lookup and check that no journal is created.",
+        "source": "rrn-6b9b729e70eaf7e4",
+        "origin": "escalation-cancellation-coverage-gap"
+      },
+      {
+        "id": "R31-later-round-proof-coverage-gap",
+        "round": 31,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/delegate_review_group_test.go",
+        "line": 350,
+        "summary": "The fixture validates later-round thread selection and display. It leaves signed historical same-scope proof replay and standalone resume refusal of an interrupted later-round cross-scope member uncovered.",
+        "source": "rrn-6b9b729e70eaf7e4",
+        "origin": "later-round-proof-coverage-gap"
+      },
+      {
+        "id": "R31-signed-group-proof-isolation-coverage-gap",
+        "round": 31,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_run_provenance_test.go",
+        "line": 522,
+        "summary": "The proof fixture checks a record directly. The CLI fixture checks display after foreign transcript loss. Exercise signed issuance and replay of the grouped member across that loss.",
+        "source": "rrn-6b9b729e70eaf7e4",
+        "origin": "signed-group-proof-isolation-coverage-gap"
+      },
+      {
+        "id": "R31-global-ledger-loss",
+        "round": 31,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_rounds.go",
+        "line": 465,
+        "summary": "L1 expressly accepts a missing global ledger witness or reservation blocking round planning because the loss cannot safely be assigned to one scope.",
+        "source": "rrn-6b9b729e70eaf7e4",
+        "origin": "global-ledger-loss"
+      },
+      {
+        "id": "R31-temp-root-exclusion",
+        "round": 31,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_dispatch.go",
+        "line": 2492,
+        "summary": "L2 expressly accepts that checkout exclusion is local to the process temporary root and separate TMPDIR roots do not coordinate.",
+        "source": "rrn-6b9b729e70eaf7e4",
+        "origin": "temp-root-exclusion"
+      },
+      {
+        "id": "R31-ambiguous-launch",
+        "round": 31,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_rounds.go",
+        "line": 1148,
+        "summary": "L3 expressly accepts treating an ambiguous failed run without provenance as launched and starting a fresh session conservatively.",
+        "source": "rrn-6b9b729e70eaf7e4",
+        "origin": "ambiguous-launch"
+      },
+      {
+        "id": "R31-old-engine-group-reader",
+        "round": 31,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_run_provenance.go",
+        "line": 554,
+        "summary": "L4 expressly excludes downgrade readers which cannot reconstruct grouped brief bytes or validate some legacy group records.",
+        "source": "rrn-6b9b729e70eaf7e4",
+        "origin": "old-engine-group-reader"
+      },
+      {
+        "id": "R31-parallel-ordinary-round-window",
+        "round": 31,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_rounds.go",
+        "line": 1066,
+        "summary": "L8 expressly accepts an ordinary continuation launched after the group observes history and before its next launch. The serial successor is checked.",
+        "source": "rrn-6b9b729e70eaf7e4",
+        "origin": "parallel-ordinary-round-window"
+      }
+    ]
+  },
+  "thread": {
+    "round": 32,
+    "mode": "continued",
+    "from": "rrn-0172a6200b523717",
+    "reason": "review group review-20261207-31b27cd3b31ddaaa"
+  },
+  "group": "review-20261207-31b27cd3b31ddaaa"
+}
