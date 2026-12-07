@@ -1,0 +1,461 @@
+{
+  "safety": {
+    "schema_version": 1,
+    "profile": "legacy-trusted",
+    "platform": "linux/amd64",
+    "capabilities": {
+      "automatic-expiry": "unavailable",
+      "bounded-capture": "available",
+      "cpu-limit": "unavailable",
+      "credential-filesystem-isolation": "unavailable",
+      "environment-allowlist": "available",
+      "escaped-descendant-termination": "environment-marked",
+      "filesystem-isolation": "unavailable",
+      "memory-limit": "unavailable",
+      "network-isolation": "unavailable",
+      "origin-isolation": "unavailable",
+      "parent-termination": "available",
+      "process-group-termination": "available",
+      "shared-git-isolation": "unavailable"
+    },
+    "limitations": [
+      "trusted local executable required; worktree is not a sandbox",
+      "outside writes, transient writes, shared Git and credential files are not isolated",
+      "no memory/CPU quota; the review run shim ends every process left in the run's subtree, including one in its own session",
+      "cleanup filesystem calls remain subject to operating-system I/O latency",
+      "legacy compatibility: HOME retained; other ambient credentials excluded"
+    ],
+    "stream_bytes": 8388608,
+    "output_bytes": 65536,
+    "retained_bytes": 16777216,
+    "timeout_ms": 3600000,
+    "max_runs_per_bundle": 3,
+    "retention": "retain-evidence; ttl=0; no automatic deletion",
+    "capture_complete": true,
+    "runtime_id": "pose-review-run-e219e1daf5",
+    "operation": {
+      "schema_version": 1,
+      "operation": "review.dispatch.cleanup",
+      "scope": "spec:pose-lint-spec-validates-delivery-profiles",
+      "outcome": "completed",
+      "steps_run": [
+        {
+          "id": "cleanup",
+          "result": "done"
+        }
+      ],
+      "effects": [],
+      "resumable": false
+    }
+  },
+  "provenance": {
+    "execution_state": "started",
+    "planned_wire_digest": "sha256:0417973a298d63171382404dfb6b2174886559a3ae5a20fa6fc3ba04604f50ea",
+    "wire_bytes": 45990,
+    "wire_complete": true,
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "audience": "proj.pose-dist",
+    "worktree_digest": "sha256:9c161dc895f6496d9f800581bef8673cc9123cda65951fa2d23b0cbdbc2bac41",
+    "trust": "executor-attested",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5"
+    },
+    "reviewer": {
+      "principal": "agent:openai/gpt-6-luna",
+      "vendor": "openai",
+      "model": "gpt-6.2-sol"
+    },
+    "config_digest": "sha256:1048f1cff8c6f1a46316348a16f445740ebbde5ae2ca061aa799f6f5b9f8c670",
+    "command_template_digest": "sha256:109ebe7855c7254b644ddaac441aee9ef12c3a5b25bf17e65ec6a230379fe98c",
+    "argv_digest": "sha256:a522ae43c78bf01672e0475b1f9dc6748581ac10e6565005661efc4d6b7a9b86",
+    "executable_digest": "sha256:2df5872e22d0da48d1a4bcc4791ce30ae7e00f9b9214b2dd261ba6d9baae590b",
+    "template_version": "review-brief/17",
+    "wire_digest": "sha256:0417973a298d63171382404dfb6b2174886559a3ae5a20fa6fc3ba04604f50ea",
+    "notes_digest": "sha256:e839875311e6569dd6099fbbb6f13bd18f1500c0b3fbf250eec418bf29fa13ad",
+    "raw_transcript_digest": "sha256:7d12f326102f533fdc72398379f08e74c100e633e46a01a9588c062caccf4160",
+    "raw_output_digest": "sha256:6718681be7888b14d92c961567ff494c011033b77f48cc13bf6d668be73d9253",
+    "output_source": "file",
+    "output_complete": true
+  },
+  "resumes": "rrn-9ed9c7a8c336050f",
+  "session_digest": "sha256:0e5ddc48a37e8a72ea10b6f6be6e5d51fa808819992b0551978f3a45c358e99e",
+  "tree_digest": "sha256:5df3bfe47ef1847380e3924abeb360a0bc46a5a1fad491b7a56d8bf2ce27f725",
+  "brief_notes": "Implementer notes (Claude Opus 5.5, anthropic). This scope was implemented in the deferred-gates mode the maintainer adopted on 2026-12-02: tests of the touched packages, gofmt and vet ran during implementation; the whole engine suite, the index and `pose check --strict` ran before every push; the full validation matrix ran once for the whole batch, sealed in this bundle's evidence. Hosted CI was not observed.\n\nHow to review:\n- Answer `validate` from the sealed validation results named in the bundle; do not rerun the matrix.\n- Sweep the whole subject and report every finding you can establish in this round, not only the first.\n- Classify each finding as `blocker` or `follow-up`, under the maintainer's rule of 2026-12-05: a finding blocks only when it is high severity, or when it is medium and breaks a requirement the spec states (name the R-id it breaks) or a public contract (name it). Every other finding, however real, is a `follow-up` with an owner and a review date: hardening of an edge case the requirements do not name, a narrower variant of an earlier round's finding, documentation, and test coverage beyond what a requirement asks. Blockers decide the round. A follow-up is not deferred by default: the implementer judges each on its merit and fixes now the ones clearly worth it (maintainer, 2026-12-06), so say in its summary when a fix is small and safe; the rest are recorded for a later spec.\n- Since round 8 (maintainer, 2026-12-06) the implementer reclassifies the round's output under that rule: a low finding is never a blocker; a finding the spec's execution log or follow-ups already record as deferred, with its reason, is not a blocker again unless you show a concrete scenario, not covered by that reason, that breaks a named R-id or contract. First confirm whether each blocker of the previous round is fixed, and say which. A scope whose remaining findings are all follow-ups is approved, with those follow-ups recorded.\n- Rounds 10 and later are confirmation rounds (maintainer, 2026-12-06). For each blocker the previous round raised, say whether it is fixed. A new finding blocks only when it is high severity, or when it is a regression the latest fixes introduced (name the commit or file and the behavior that changed). Every other finding, however real, is a `follow-up`. A scope whose previous blockers are fixed and that has no new blocker under this rule is approved, with its follow-ups recorded.\n- Cite evidence by the sealed ids the bundle lists (`unit:`, `integration:`, `structure:design-\u003cid\u003e`), a command you ran in the checkout, or file and line. A requirement id (`R3`) or a structural fact id (`SD-…`) is not evidence.\n- The implementation's own claims in the spec (execution log, final report) are statements to verify, not evidence.\n- Never write into the sealed checkout: a changed file there fails the run. A script or test that writes (the spec-archive-study `build-inventory.py`, generators, `go generate`) runs in a copy under a temporary directory, or not at all.\n",
+  "ledger_version": 1,
+  "attempt_id": "rat-e219e1daf5fb3e26c149f5d16832c13c1d9ea0fcfd82652245fd9432080a5e0a",
+  "reason": "batch review at the batch head",
+  "schema_version": 1,
+  "run_id": "rrn-8f5f2c173a514559",
+  "scope": "spec:pose-lint-spec-validates-delivery-profiles",
+  "bundle_id": "rvb-3b6c31579e5a4929",
+  "bundle_digest": "sha256:3b6c31579e5a49299908ea43d500cecb8b0d3d03d54b94a39aca53ddba58c629",
+  "sealed_commit": "3d45ac4f0b133c81877b01f72e5af5bd9cb320e5",
+  "checkout_basis": "batch-head",
+  "batch_commits": [
+    {
+      "commit": "72a581c2647514ebada0b2dc0eec06279a038f0a",
+      "specs": [
+        "pose-instance-layout-decision"
+      ],
+      "subject": "docs(pose): the layout ADR names the migrator's real invocations"
+    },
+    {
+      "commit": "f5efe5e35ad3c7abb44a8f165c75f4d6d42eaca5",
+      "specs": [
+        "pose-index-streamed-budget-follows-history"
+      ],
+      "subject": "fix(pose): the batched read waste allowance leaves room for halving to recover"
+    },
+    {
+      "commit": "acb4ef7d567ff20cb47d00df3a041802417dc675",
+      "specs": [
+        "pose-patch-rendering-full-index"
+      ],
+      "subject": "docs(pose): record the round 10 follow-ups of the rendering change"
+    },
+    {
+      "commit": "dc2e6111a9ac1a4e548f50fd06536e2ed779af46",
+      "specs": [
+        "pose-parallel-spec-execution"
+      ],
+      "subject": "docs(pose): record round 10 of parallel planning"
+    },
+    {
+      "commit": "d54c2b697f7b69724dd15f7ce2e69d0a6870c42c",
+      "specs": [
+        "pose-instance-cache-family"
+      ],
+      "subject": "docs(pose): record round 10 of the cache family"
+    },
+    {
+      "commit": "ea41dfd651a18454b95a7fbd52f250b3a15a7789",
+      "specs": [
+        "pose-worktree-check-ignores-personal-autocrlf"
+      ],
+      "subject": "docs(pose): record round 10 of the autocrlf check"
+    },
+    {
+      "commit": "4df52c2f444bc073b4d96047b5fecce97161b295",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): index pose-batch-review-checks-out-the-batch-head"
+    },
+    {
+      "commit": "feeac1b453305cbe2df88c99f9b54e52b90bc645",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch validation at the batch head"
+    },
+    {
+      "commit": "a770897d3748326cedb8cdd886d7904b258d7b8b",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): regenerate indexes after the batch validation"
+    },
+    {
+      "commit": "708deb7ad3f3e1ea19f7cad2169a70d7afd06e07",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal the batch review bundles"
+    },
+    {
+      "commit": "37eba29ddeb75d4c47291599ef78cef51786fa8f",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review runs"
+    },
+    {
+      "commit": "b68c3f6aad8e97a41eea5d83795dc1fecf187fda",
+      "subject": "Merge branch 'main' of /var/tmp/closeout/pose-dist"
+    },
+    {
+      "commit": "ba9658612702b08890576a7dcdbcd2ad2a3d99e3",
+      "specs": [
+        "pose-review-ledger-read-budget-scales"
+      ],
+      "subject": "fix(pose): the review ledger is read under a bound that fits its history, and an unread refusal is concluded again"
+    },
+    {
+      "commit": "ea7d73d64b4f49d692764d60aaeafd45465319f7",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the round 11 conclusions"
+    },
+    {
+      "commit": "96e79dc6236afe54f2773431fc3ce7765c004c30",
+      "subject": "chore(pose): bring in the round 11 batch head and its conclusions"
+    },
+    {
+      "commit": "d33da2dfe8fe0b0f1c7b18ea328794bed3759190",
+      "specs": [
+        "pose-check-strict-remaining-cost-measured"
+      ],
+      "subject": "fix(pose): a profile nested with the JSON report is refused, and an unwritten report fails the check"
+    },
+    {
+      "commit": "329d0f64884e3fb6abf4372edebe3157a7435c0b",
+      "specs": [
+        "pose-delivery-contracts-wait-localized"
+      ],
+      "subject": "fix(pose): the reuse guard reads Git booleans and configuration as Git does"
+    },
+    {
+      "commit": "20a713df096933c1d71547cb9b8841383f61402a",
+      "specs": [
+        "pose-machine-use-settings"
+      ],
+      "subject": "fix(pose): a hybrid host and a visible v1 ancestor keep a resolved memory budget"
+    },
+    {
+      "commit": "729b61c0f1a5e4853cca4076870b57a35fc0193b",
+      "specs": [
+        "pose-parallel-spec-execution"
+      ],
+      "subject": "fix(pose): a folder spec named specs keeps its name"
+    },
+    {
+      "commit": "1bb5bbfaf8edec01de5b8f7ed95775410a7821e4",
+      "specs": [
+        "pose-closeout-verdict-reused-by-input-digest"
+      ],
+      "subject": "docs(pose): record round 11 of the closeout verdict cache"
+    },
+    {
+      "commit": "9af6a8aa1e85c0b0b2c4200cdbd4f3cd7531d8bf",
+      "specs": [
+        "pose-review-groups-share-a-session"
+      ],
+      "subject": "docs(pose): record round 11 of review groups"
+    },
+    {
+      "commit": "73f623e660dec9b55af5c8f5191cc3bef8e67e6a",
+      "specs": [
+        "pose-review-scope-reads-its-own-transcripts"
+      ],
+      "subject": "docs(pose): record round 11 of transcript reads"
+    },
+    {
+      "commit": "139d358d4fa5f45d5a816658cd6a4f09b016c9d9",
+      "specs": [
+        "pose-worktree-check-ignores-personal-autocrlf"
+      ],
+      "subject": "docs(pose): record round 11 of the autocrlf check"
+    },
+    {
+      "commit": "3b4da18ed97999294f686d0d853c3246280490f4",
+      "specs": [
+        "pose-check-index-regression-reads-structured-severity"
+      ],
+      "subject": "docs(pose): record the round 11 follow-up of the index regression check"
+    },
+    {
+      "commit": "97c513b4c5fc29e636b099a9cd06f90d1c56ac87",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): index pose-batch-review-checks-out-the-batch-head"
+    },
+    {
+      "commit": "f6843c2a83142d603ab338c1b70e362fcb97096f",
+      "specs": [
+        "pose-ci-go-1-26-11"
+      ],
+      "subject": "docs(pose): close pose-ci-go-1-26-11"
+    },
+    {
+      "commit": "1f1fa822c09772c9afc9857eeb20f507680491f9",
+      "specs": [
+        "pose-ci-keeps-complete-go-coverage-in-bounded-shards"
+      ],
+      "subject": "chore(pose): record the closeout plan of pose-ci-keeps-complete-go-coverage-in-bounded-shards"
+    },
+    {
+      "commit": "3e7c296f294228ba920285f7de8d50c3a4e2b5e5",
+      "specs": [
+        "pose-ci-go-1-26-11"
+      ],
+      "subject": "chore(pose): index the ci-go closeout"
+    },
+    {
+      "commit": "b598b29735fdd863e082d8221f5e97b1fc57af6f",
+      "specs": [
+        "pose-review-group-stops-at-the-usage-limit"
+      ],
+      "subject": "fix(pose): a review group stops at the usage limit, and the skill says to close approvals at once and resume interrupted"
+    },
+    {
+      "commit": "e0e098dbc8ea7091f5cff4ad817ec1c5175c019a",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the resumed round 11 runs"
+    },
+    {
+      "commit": "b3654107623706425aa380f2a21628369f20f186",
+      "subject": "chore(pose): bring in the resumed round 11 runs"
+    },
+    {
+      "commit": "3c8fc73cde8cf1774701b4c61573bf2892a948ff",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): index pose-batch-review-checks-out-the-batch-head"
+    },
+    {
+      "commit": "e4d5b23ab5f71830d7018d3a97e5be8d2e36f1bb",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch validation at the batch head"
+    },
+    {
+      "commit": "d055bd7f473a1182c4d3205cbc9b9e6d54727c02",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): regenerate indexes after the batch validation"
+    },
+    {
+      "commit": "3d45ac4f0b133c81877b01f72e5af5bd9cb320e5",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal the batch review bundles"
+    }
+  ],
+  "kind": "review",
+  "brief_digest": "sha256:75efd398a21e09ecad63a2ed9b95ca98d68ca0bff9546942bc09741d230027b1",
+  "adapter": "sol-medium",
+  "vendor": "openai",
+  "model": "gpt-6.2-sol",
+  "started_at": "2026-12-07T22:29:03.491357904Z",
+  "ended_at": "2026-12-07T22:30:29.265156898Z",
+  "exit_code": 0,
+  "status": "completed",
+  "transcript_digest": "sha256:ce8d3f689654e5a0a35324160499d7040a2a4cf9ffa18c167860a090a5e44147",
+  "transcript_path": ".pose/review-runs/rrn-8f5f2c173a514559.transcript",
+  "output": "decision: changes-requested\n\nThe two original slug cases are fixed. The sealed change still has three cases where lint can select the wrong spec or project before validating a delivery profile. The committed parity test also bypasses the public `pose index` command. Commit `729b61c0` fixes the folder named `specs` at the batch head. The sealed subject contains the earlier version.\n\nThe focused Go tests, strict artifact check, and strict surface check passed. Both `validate` entries use sealed batch evidence. The sandbox blocked temporary-directory creation for a public CLI fixture, and the approval request for that fixture was rejected. The new identity and root findings rely on source inspection. The dispatch engine accepted the draft in its read-only check.\n\n```pose-draft\n{\n  \"schema\": \"pose.review.draft/v1\",\n  \"decision\": \"changes-requested\",\n  \"prior_findings\": [\n    {\"id\":\"R1-F1\",\"status\":\"fixed\",\"evidence\":\"At b9d9f15a, pose-mcp/internal/pose/spec.go:723–732 derives spec for top-level .pose/specs/spec.md, matching the catalogue at spec.go:382. TestSpecSlugForAFlatSpecMd passed.\"},\n    {\"id\":\"R1-F2\",\"status\":\"fixed\",\"evidence\":\"pose-mcp/internal/cli/lintspec.go:458 applies cleanValue through the exported wrapper at pose-mcp/internal/pose/spec.go:667–673, so slug:# optional falls back to the path. TestSpecSlugForAFlatSpecMd passed.\"},\n    {\"id\":\"R1-F3\",\"status\":\"not-fixed\",\"evidence\":\"pose-mcp/internal/cli/lint_delivery_profiles_test.go:17–31 calls the collector directly. Lines 57–67 run the two lint modes only.\"},\n    {\"id\":\"R1-F4\",\"status\":\"not-fixed\",\"evidence\":\"pose-mcp/internal/cli/surface_check.go:528 forwards the full error from pose-mcp/internal/pose/delivery_surface.go:299.\"},\n    {\"id\":\"R1-F5\",\"status\":\"not-fixed\",\"evidence\":\"pose-mcp/internal/cli/lintspec.go:843 calls the collector per spec. pose-mcp/internal/cli/surface_check.go:43 calls GetSpec, which calls ListSpecs at pose-mcp/internal/pose/spec.go:177.\"},\n    {\"id\":\"R1-F6\",\"status\":\"not-fixed\",\"evidence\":\"POSE.md:371 and pose-mcp/internal/scaffold/dist/POSE.md:371 still omit delivery-profile rejection and the matrix source.\"}\n  ],\n  \"sweep\": \"Checked all six attributed files at the sealed subject, the later batch-head differences, both CLI modes and the batch loop, catalogue identity and root selection, matrix loading and fallback, profile/type and path validation, index generation, diagnostics, shipped docs, and regression and sealed evidence.\",\n  \"findings\": [\n    {\"id\":\"N1\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/pose/spec.go\",\"line\":727,\"summary\":\"At sealed commit b9d9f15a, .pose/specs/specs/spec.md without slug resolves to spec in lint and specs in the catalogue. Both lint modes can reject a valid target with a lookup error or validate an unrelated flat spec.md and miss an invalid profile, violating R1 and the folder-spec CLI contract. Later batch commit 729b61c0 fixes this case outside the sealed subject.\"},\n    {\"id\":\"N2\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/cli/lintspec.go\",\"line\":458,\"summary\":\"Lint still applies its own frontmatter parser before catalogue cleanup. For example, a leading space before the opening --- makes lint ignore an explicit slug that the catalogue accepts. If that slug differs from the filename, lint can check the wrong spec or fail lookup before the R1 diagnostic. The CLI already has the resolved identity at lintspec.go:1145.\"},\n    {\"id\":\"N3\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/cli/lint_delivery_profiles_test.go\",\"line\":27,\"summary\":\"R2 remains unverified by the committed test. The test derives its expected diagnostic through the same collector and fallback as lint, so it stays green if the public index entrypoint stops validating the target. Assert index and both lint modes on the same fixture.\"},\n    {\"id\":\"N4\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/cli/surface_check.go\",\"line\":528,\"summary\":\"An oversized unknown profile token is copied into lint and readiness findings. Quote and bound the displayed value while preserving the target and reason.\",\"action\":\"Bound the profile diagnostic and test the output limit.\",\"owner\":\"@pose-maintainers\",\"review_by\":\"2027-01-31\"},\n    {\"id\":\"N5\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/cli/lintspec.go\",\"line\":843,\"summary\":\"The batch scans the full catalogue again per spec even with delivery policy disabled, adding quadratic catalogue work.\",\"action\":\"Reuse the resolved catalogue and profile map for one lint batch.\",\"owner\":\"@pose-maintainers\",\"review_by\":\"2027-01-31\"},\n    {\"id\":\"N6\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/scaffold/dist/POSE.md\",\"line\":371,\"summary\":\"Root and shipped command docs omit delivery-profile rejection and its matrix source. The spec final report at line 90 also calls the helper comparison an index test and conflicts with its own open follow-up.\",\"action\":\"Update the command docs and reconcile the spec's evidence claims.\",\"owner\":\"@pose-maintainers\",\"review_by\":\"2027-01-31\"},\n    {\"id\":\"N7\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/cli/lintspec.go\",\"line\":423,\"summary\":\"For .pose/specs/.pose/spec.md with an explicit ordinary slug, the catalogue accepts the folder but lint selects its enclosing specs directory as the project root. The target check then silently skips when that root has no catalogue. Both lint modes can miss an unknown profile, violating R1. Use the root already supplied by the CLI.\"}\n  ],\n  \"criteria\": [\n    {\"id\":\"assumption-integrity\",\"disposition\":\"passed\",\"evidence\":\"structure:design-d70c0ba8ec387855\",\"rationale\":\"The matrix and validator are shared. The two slug parsers and inferred root do not guarantee the same inputs. The helper test cannot establish public index parity.\"},\n    {\"id\":\"backend-concurrency\",\"disposition\":\"passed\",\"evidence\":\"unit:pose-mcp/go/test-cli-0\",\"rationale\":\"The new lint path is synchronous and keeps validation state within the invocation.\"},\n    {\"id\":\"backend-contracts\",\"disposition\":\"finding\",\"evidence\":\"N1\"},\n    {\"id\":\"backend-input-errors\",\"disposition\":\"finding\",\"evidence\":\"N4\"},\n    {\"id\":\"backend-integration-impact\",\"disposition\":\"finding\",\"evidence\":\"N7\"},\n    {\"id\":\"backend-observability\",\"disposition\":\"finding\",\"evidence\":\"N4\"},\n    {\"id\":\"compatibility\",\"disposition\":\"finding\",\"evidence\":\"N1\"},\n    {\"id\":\"correctness\",\"disposition\":\"finding\",\"evidence\":\"N2\"},\n    {\"id\":\"design-causality\",\"disposition\":\"passed\",\"evidence\":\"structure:design-d70c0ba8ec387855\",\"rationale\":\"D1 addresses drift by sharing matrix loading and validation at surface_check.go:17–53 and :141–159. Assessment observed six files and emitted no structural deltas.\"},\n    {\"id\":\"documentation\",\"disposition\":\"finding\",\"evidence\":\"N6\"},\n    {\"id\":\"operability\",\"disposition\":\"finding\",\"evidence\":\"N4\"},\n    {\"id\":\"requirements\",\"disposition\":\"finding\",\"evidence\":\"N3\"},\n    {\"id\":\"scope\",\"disposition\":\"passed\",\"evidence\":\"structure:design-d70c0ba8ec387855\",\"rationale\":\"The six sealed files cover lint wiring, delivery validation reuse, catalogue identity and focused regression tests for R1 and R2.\"},\n    {\"id\":\"security\",\"disposition\":\"finding\",\"evidence\":\"N7\",\"rationale\":\"The existing Store containment and delivery path checks apply once the right root is selected. The new root inference can bypass that validation.\"},\n    {\"id\":\"solution-proportionality\",\"disposition\":\"finding\",\"evidence\":\"N5\",\"rationale\":\"Sharing the validator is smaller than maintaining a second profile registry. Reusing the CLI's resolved root and spec and loading the matrix once per batch would also avoid identity drift and repeated catalogue reads. Consistency across concurrent edits would require an operation read view.\"}\n  ],\n  \"tools\": [\n    {\"id\":\"artifact-check\",\"disposition\":\"passed\",\"evidence\":\"command:\\\"$POSE_REVIEW_CLI\\\" artifact-check --spec pose-lint-spec-validates-delivery-profiles --strict\",\"rationale\":\"Exit 0. The check matched the expected change set and reported repository-wide warnings.\"},\n    {\"id\":\"assess-design\",\"disposition\":\"passed\",\"evidence\":\"structure:design-d70c0ba8ec387855\",\"rationale\":\"Observed all six sealed entries and emitted no structural deltas.\"},\n    {\"id\":\"assess-discover\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"command:\\\"$POSE_REVIEW_CLI\\\" assess discover --no-persist --component pose-mcp\",\"rationale\":\"Discovered pose-mcp.\"},\n    {\"id\":\"assess-integrate\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/delivery-integration\",\"rationale\":\"The assessment completed and reported three repository HTTP consumer gaps outside the subject.\"},\n    {\"id\":\"assess-tech-debt\",\"disposition\":\"passed\",\"evidence\":\"command:\\\"$POSE_REVIEW_CLI\\\" assess tech-debt --no-persist\",\"rationale\":\"Exit 0. The scan reported incomplete coverage of two unrelated specs.\"},\n    {\"id\":\"closeout-check\",\"disposition\":\"deferred\",\"rationale\":\"Requires a completed review.\"},\n    {\"id\":\"review-check\",\"disposition\":\"deferred\",\"rationale\":\"Requires a completed review.\"},\n    {\"id\":\"suggest-review\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"command:\\\"$POSE_REVIEW_CLI\\\" suggest review --path pose-mcp\",\"rationale\":\"Selected Go backend, security and documentation rules.\"},\n    {\"id\":\"surface-check\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/delivery-integration\",\"rationale\":\"Strict surface check exited 0 with one target and no findings.\"},\n    {\"id\":\"validate\",\"disposition\":\"passed\",\"evidence\":\"build:pose-mcp/go/build\",\"rationale\":\"Sealed batch validation for pose-mcp.\"},\n    {\"id\":\"validate\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"build:pose-mcp/go/build\",\"rationale\":\"Sealed batch validation for pose-mcp.\"}\n  ]\n}\n```",
+  "policy_digest": "sha256:dc250fcbb5987332583636d3f01b3a890a4141351590e3248f913739039eaf67",
+  "purpose": "review",
+  "env_removed": [
+    "CLAUDECODE",
+    "CLAUDE_CODE_BRIDGE_SESSION_ID",
+    "CLAUDE_CODE_CHILD_SESSION",
+    "CLAUDE_CODE_ENTRYPOINT",
+    "CLAUDE_CODE_EXECPATH",
+    "CLAUDE_CODE_MESSAGING_SOCKET",
+    "CLAUDE_CODE_MESSAGING_TOKEN",
+    "CLAUDE_CODE_SESSION_ATTENDED",
+    "CLAUDE_CODE_SESSION_ID",
+    "CLAUDE_EFFORT",
+    "CLAUDE_PID"
+  ],
+  "events": "codex-jsonl",
+  "events_digest": "sha256:c62a42ca048c40d29cc79b5987d3a9f0526ec560d797f890ba77a9ccc4df2455",
+  "routing": {
+    "requested": "sol-medium",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5",
+      "execution_digest": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+      "source": "declared"
+    },
+    "implementation_from": "bundle",
+    "step": "explicit"
+  },
+  "independence_achieved": "different-vendor",
+  "round": 2,
+  "brief_round": {
+    "number": 2,
+    "prior_run_id": "rrn-e2bf3c895f2a1b27",
+    "prior_bundle_id": "rvb-808df1af6d220b6c",
+    "prior_head": "10ea2fbad22a70bc6790da3b5d8e71fa05dbf798",
+    "prior_draft_digest": "sha256:b5e633f07830df39f2b8d5eea20427993da85fd7d57aa5ff9e4e1d07593a4c24",
+    "open": [
+      {
+        "id": "R1-F1",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/spec.go",
+        "line": 720,
+        "summary": "R1 and the flat-spec CLI contract: fc9984bcc treats a top-level .pose/specs/spec.md without slug as a directory spec. Store.ListSpecs derives spec at line 382, but lint derives specs, so both lint modes report a lookup error instead of the profile diagnostic and can reject an otherwise valid target.",
+        "source": "rrn-e2bf3c895f2a1b27",
+        "origin": "F1"
+      },
+      {
+        "id": "R1-F2",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/lintspec.go",
+        "line": 456,
+        "summary": "R1: the new delivery lookup uses lint's frontmatter value. For a comment-only slug written as slug:# optional, the Store treats it as absent (spec.go:664), while lint retains # optional and returns an invalid-slug error before reaching profile validation. Use the resolved spec identity for delivery lookup.",
+        "source": "rrn-e2bf3c895f2a1b27",
+        "origin": "F2"
+      },
+      {
+        "id": "R1-F3",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/lint_delivery_profiles_test.go",
+        "line": 27,
+        "summary": "R2: the parity test calls the same collector that lint calls and reconstructs the matrix fallback. It can stay green if the public index path drops, bypasses, or changes delivery validation. Run pose index on the same fixture and assert both exit status and the shared diagnostic against each lint mode.",
+        "source": "rrn-e2bf3c895f2a1b27",
+        "origin": "F3"
+      },
+      {
+        "id": "R1-F4",
+        "round": 1,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/surface_check.go",
+        "line": 528,
+        "summary": "The delivery finding forwards the full parser error. The validator quotes the entire invalid profile token (delivery_surface.go:299), so the new readiness output can echo an arbitrarily long token. Bound the display while retaining the diagnostic category and target.",
+        "source": "rrn-e2bf3c895f2a1b27",
+        "origin": "F4"
+      },
+      {
+        "id": "R1-F5",
+        "round": 1,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/lintspec.go",
+        "line": 841,
+        "summary": "The unconditional delivery check performs a fresh GetSpec for each entry in lint-spec --all. Each native Store lookup lists and parses the whole catalogue again, adding quadratic catalogue work even with delivery policy disabled. Reuse the catalogue during the batch or pass through the resolved spec.",
+        "source": "rrn-e2bf3c895f2a1b27",
+        "origin": "F5"
+      },
+      {
+        "id": "R1-F6",
+        "round": 1,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/scaffold/dist/POSE.md",
+        "line": 371,
+        "summary": "The shipped lint-spec and ready-check description omits the new delivery-profile failure and the validation matrix as its profile source. Update the matching root and scaffold command documentation.",
+        "source": "rrn-e2bf3c895f2a1b27",
+        "origin": "F6"
+      }
+    ]
+  },
+  "thread": {
+    "round": 2,
+    "mode": "new",
+    "from": "rrn-e2bf3c895f2a1b27",
+    "reason": "review group review-20261207-da1034028e01d521: a member run on its own opens its own session"
+  },
+  "group": "review-20261207-da1034028e01d521"
+}
