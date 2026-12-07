@@ -359,3 +359,17 @@ func TestGetSpec_HybridResolution(t *testing.T) {
 		t.Fatalf("ListSpecs hybrid: len=%d err=%v, want 3", len(all), err)
 	}
 }
+
+// Batch review round 10 of pose-lint-spec-validates-delivery-profiles, F1: a
+// spec.md directly under the specs directory is a flat spec named spec.
+func TestSpecSlugForAFlatSpecMd(t *testing.T) {
+	if got := SpecSlugForPath(filepath.Join("x", ".pose", "specs", "spec.md")); got != "spec" {
+		t.Fatalf("flat spec.md is named %q", got)
+	}
+	if got := SpecSlugForPath(filepath.Join("x", ".pose", "specs", "2026-01-01-dir", "spec.md")); got != "dir" {
+		t.Fatalf("a directory spec is named %q", got)
+	}
+	if CleanFrontmatterValue("# optional") != "" {
+		t.Fatal("a template comment was kept as a slug")
+	}
+}

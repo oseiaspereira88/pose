@@ -453,7 +453,9 @@ func lintOneSpecWith(r *cliout.Renderer, fields bool, specPath string, requiredO
 	frontmatter := lintParseFrontmatter(string(raw))
 	text := htmlCommentRE.ReplaceAllString(string(raw), "")
 	sections := splitLintSections(text)
-	slug := frontmatter["slug"]
+	// The identity the catalogue resolves: a slug that is only a template
+	// comment is absent there, so it is here (batch review round 10, F2).
+	slug := posepkg.CleanFrontmatterValue(frontmatter["slug"])
 	if slug == "" {
 		// The slug the index resolves for this path (batch review round 3
 		// of pose-lint-spec-validates-delivery-profiles, F1).

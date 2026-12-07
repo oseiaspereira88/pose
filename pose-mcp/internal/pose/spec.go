@@ -661,6 +661,11 @@ func FrontmatterRepeats(content string, names ...string) []string {
 	return out
 }
 
+// CleanFrontmatterValue is a frontmatter value as the spec catalogue reads
+// it: a value that is only a template comment is empty, and a trailing
+// comment is dropped.
+func CleanFrontmatterValue(v string) string { return cleanValue(v) }
+
 func cleanValue(v string) string {
 	v = strings.TrimSpace(v)
 	if strings.HasPrefix(v, "#") {
@@ -717,7 +722,9 @@ func specFilenameSlug(name string) string { return datedSpecName.ReplaceAllStrin
 // a directory spec, without the date either way.
 func SpecSlugForPath(path string) string {
 	dir := filepath.Dir(path)
-	if filepath.Base(path) == "spec.md" || filepath.Base(dir) != "specs" {
+	// A spec.md directly under the specs directory is a flat spec named
+	// spec, as the catalogue lists it (batch review round 10, F1).
+	if filepath.Base(dir) != "specs" {
 		// A file of a directory spec: the directory names it.
 		return specFilenameSlug(filepath.Base(dir))
 	}
