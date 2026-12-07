@@ -74,6 +74,7 @@ Teste da flag; perfil de CPU e contagem de processos de Git no pose-dist.
 - R3 [satisfied] check:test
 
 ### Execution log
+- 2026-12-07 (revisão em lote, rodada 11, de confirmação; conclusões registradas depois da correção do orçamento do ledger, spec `pose-review-ledger-read-budget-scales`): N52 (regressão) — um perfil dentro do caminho do `--json-out`, ou o contrário, é recusado antes da execução (teste), e uma falha ao gravar o JSON reprova o comando. N51 consolida o F2 adiado; follow-ups com os demais.
 - 2026-12-06 (revisão em lote, rodada 9; o mantenedor decidiu corrigir os médios concretos e fazer a rodada 10 como rodada de confirmação): N43 — os destinos são comparados também numa mesma normalização Unicode (NFC), como faz o APFS (teste com as formas composta e decomposta). N41 reabre o F2 adiado e N42 é baixo: follow-ups.
 - 2026-12-06 (revisão em lote, rodada 8, sob a regra de convergência com a reclassificação pelo implementador decidida pelo mantenedor: baixos e follow-ups já adiados com motivo e reabertos continuam follow-ups): N10 — destinos que só diferem na caixa são o mesmo arquivo e recusados como um (teste). N11 reabre o F2 adiado (catálogo auditado único: otimização) e fica follow-up.
 - 2026-12-06 (revisão em lote, rodada 7, sob a regra de convergência; os não bloqueantes julgados pelo mérito): N1 — um `--cpu-profile` com `..` é recusado, porque depois de um diretório ligado o kernel e a forma léxica resolvem diretórios diferentes; N2 — o temporário usa um prefixo curto e fixo; N3 — o teste fixa o locale inglês; N5 — a receita do relatório lista a comparação com `--no-reuse`. Fica N4 (amarrar publicação e limpeza ao temporário contra troca concorrente da entrada: exige abrir o diretório e operar por descritor). O mesmo commit leva a linha de workers do `check` comum (N1 da spec `pose-machine-use-settings`).
@@ -100,6 +101,10 @@ Teste da flag; perfil e contagem no pose-dist. Revisão e fechamento aguardam o 
 Nenhum: a flag só imprime.
 
 ### Follow-ups
+- [open] R2 remains incomplete (batch review round 11, N51). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Test both normalization-sensitive and normalization-insensitive volumes and distinguish true aliases at publication (batch review round 11, N53). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Describe the profile publication and cleanup limits in the residual-risk paragraph (batch review round 11, N54). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Attribute the zero-scope cache change to its owning spec (batch review round 11, N55). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] R2 remains unmet (batch review round 9, N41). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] Distinguish real destination aliases from conservative case-fold collisions and cover both filesystem behaviors (batch review round 9, N42). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] R2 remains unmet for the measured catalogue cost from R1-F2 (batch review round 8, N11). (owner:@pose-maintainers crit:low review:2027-01-31)

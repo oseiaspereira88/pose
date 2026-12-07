@@ -174,7 +174,9 @@ func cmdCheckWithLocaleIn(files pose.Files, root string, args []string, stdout, 
 		if jsonOut != "" {
 			// Compared where the paths lead, links of their directories
 			// resolved (batch review round 4, profile-json-alias).
-			if sameDestination(cpuProfile, filepath.Join(root, filepath.FromSlash(jsonOut))) {
+			// The same file, or one inside the other: the second write could
+			// not be made (batch review round 11, N52).
+			if sameDestination(cpuProfile, filepath.Join(root, filepath.FromSlash(jsonOut))) || nestedDestination(cpuProfile, filepath.Join(root, filepath.FromSlash(jsonOut))) {
 				render(stdout, stderr).Failure(cliText(locale, "--cpu-profile and --json-out name the same file", "--cpu-profile e --json-out apontam para o mesmo arquivo"))
 				return 2
 			}
@@ -333,8 +335,13 @@ func cmdCheckWithLocaleIn(files pose.Files, root string, args []string, stdout, 
 	out.RecordCount("warnings", checker.warnings)
 	defer func() {
 		if jsonOut != "" {
+			// The promised artifact not written fails the command (batch
+			// review round 11, N52).
 			if err := writeJSONOut(out, root, jsonOut); err != nil {
 				out.Failure(err.Error())
+				if code == 0 {
+					code = 1
+				}
 			}
 		}
 		_ = out.FlushJSON()
@@ -1800,4 +1807,19 @@ func short(sha string) string {
 		return sha[:12]
 	}
 	return sha
+}
+
+// nestedDestination reports whether one path lies inside the other, once
+// resolved as sameDestination resolves them.
+func nestedDestination(a, b string) bool {
+	clean := func(p string) string {
+		abs, err := filepath.Abs(p)
+		if err != nil {
+			return norm.NFC.String(strings.ToLower(p))
+		}
+		return norm.NFC.String(strings.ToLower(abs))
+	}
+	x, y := clean(a), clean(b)
+	sep := string(filepath.Separator)
+	return strings.HasPrefix(y, x+sep) || strings.HasPrefix(x, y+sep)
 }

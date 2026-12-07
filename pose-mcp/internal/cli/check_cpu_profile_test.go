@@ -96,3 +96,17 @@ func TestProfileAndJSONDifferingInCaseAreOneDestination(t *testing.T) {
 		t.Fatal("two normalizations of one name were judged distinct")
 	}
 }
+
+// Batch review round 11, N52: a profile that would occupy the directory of the
+// JSON report, or sit inside it, is refused before the run.
+func TestProfileNestedWithTheJSONOutputIsRefused(t *testing.T) {
+	t.Setenv("POSE_LOCALE", "en")
+	root := t.TempDir()
+	var out, errOut bytes.Buffer
+	if code := cmdCheck(root, []string{"--cpu-profile", filepath.Join(root, "reports"), "--json-out", "reports/check.json"}, &out, &errOut); code != 2 {
+		t.Fatalf("a profile at the JSON report's directory was accepted: %d %s%s", code, out.String(), errOut.String())
+	}
+	if _, err := os.Stat(filepath.Join(root, "reports")); err == nil {
+		t.Fatal("the refused run created the profile")
+	}
+}
