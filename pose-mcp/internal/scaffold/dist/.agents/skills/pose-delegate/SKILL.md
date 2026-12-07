@@ -43,6 +43,12 @@ policy, containment and signing configuration.
    An approval with follow-ups does not settle them: judge each on its merit
    and fix now those clearly worth it, whatever their severity; the
    conclusion lists them as `follow_ups`.
+   In a batch, close each approved scope (`pose close spec:<slug> --apply`)
+   right after its conclusion, at the same head and before any new
+   validation: new evidence supersedes an approval that has not been closed.
+   A review group stops at the agent's usage limit; resume the interrupted
+   run in its own session (`pose delegate resume <attempt> --wait-until-reset`)
+   before starting a new round, so its work is not thrown away.
 6. Answer a rejection with a change and current validation, then seal a new
    bundle for the next round. Do not seek an approval by rerunning an unchanged
    rejected subject with another reviewer. Keep the rejecting record.

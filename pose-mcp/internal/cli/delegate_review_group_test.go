@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -407,6 +408,35 @@ func TestOnlyARefusedContinuationIsRetried(t *testing.T) {
 	for name, run := range map[string]posemodel.ReviewRun{"not started": notStarted, "interrupted": interrupted, "capture limit": captureLimit, "setup": setup, "new session": newSession, "drafted": drafted} {
 		if continuationRefused(run) {
 			t.Errorf("%s was retried as a refused continuation", name)
+		}
+	}
+}
+
+// Spec pose-review-group-stops-at-the-usage-limit R1: after a member reaches
+// the agent's usage limit, the members after it are reported not started and
+// are not dispatched.
+func TestAReviewGroupStopsAtTheUsageLimit(t *testing.T) {
+	root := groupInstance(t)
+	agent := strings.Replace(roundsAgent("rounder", "other", false), `in=$(cat);`, `in=$(cat); printf '%s' \"$in\" | grep -q 'review of spec:alpha' && echo 'usage limit reached' && exit 75;`, 1)
+	agent = strings.Replace(agent, `"session": {"pattern"`, `"limit": {"exit_codes": [75]}, "session": {"pattern"`, 1)
+	if !strings.Contains(agent, "exit 75") || !strings.Contains(agent, `"limit"`) {
+		t.Fatal("the limited agent was not built")
+	}
+	writeDelegation(t, root, delegationPolicy(agent))
+	code, out, errOut := runPoseSplit(t, root, "delegate", "review", "--agent", "rounder", "--group", "g-limit", "--reason", "limit", "--json", "spec:alpha", "spec:beta")
+	var doc struct {
+		Members []map[string]any `json:"members"`
+	}
+	if err := json.Unmarshal([]byte(out), &doc); err != nil || len(doc.Members) != 2 {
+		t.Fatalf("group document: %v %d %s %s", err, code, out, errOut)
+	}
+	if doc.Members[1]["status"] != "not-started" || !strings.Contains(fmt.Sprint(doc.Members[1]["reason"]), "usage limit") {
+		t.Fatalf("the member after the limit was not held back: %v", doc.Members[1])
+	}
+	runs, _ := posemodel.Store{Root: root}.ListReviewRuns("")
+	for _, r := range runs {
+		if r.Scope == "spec:beta" && r.Group == "g-limit" {
+			t.Fatalf("beta was dispatched after the limit: %+v", r)
 		}
 	}
 }

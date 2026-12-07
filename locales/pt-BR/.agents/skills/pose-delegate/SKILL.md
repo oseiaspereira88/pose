@@ -43,6 +43,12 @@ policy, contenção e configuração de assinaturas.
    com follow-ups não os encerra: julgue cada um pelo mérito e corrija agora os
    que claramente valem a pena, seja qual for a severidade; a conclusão os
    lista em `follow_ups`.
+   Num lote, feche cada escopo aprovado (`pose close spec:<slug> --apply`)
+   logo depois da conclusão dele, no mesmo HEAD e antes de qualquer validação
+   nova: evidência nova derruba uma aprovação que não foi fechada. Um grupo de
+   revisão para no limite de uso do agente; retome o run interrompido na
+   própria sessão (`pose delegate resume <attempt> --wait-until-reset`) antes
+   de abrir uma rodada nova, para o trabalho dele não se perder.
 6. Responda à rejeição com mudança e validação atual; sele outro bundle para a
    próxima rodada. Não procure aprovação repetindo o sujeito rejeitado sem
    mudanças com outro revisor. Preserve a rejeição.

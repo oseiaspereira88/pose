@@ -558,7 +558,19 @@ func delegateReviewGroup(root, purpose string, args []string, f delegateFlags, s
 		}
 		f.batchCommit = head
 	}
+	// After a member reaches the agent's usage limit, the members after it
+	// are not dispatched: each would fail at once and spend an attempt; the
+	// interrupted run is resumed when the limit resets (spec
+	// pose-review-group-stops-at-the-usage-limit R1).
+	limitedAt := ""
 	for _, member := range f.positional {
+		if limitedAt != "" {
+			members = append(members, map[string]any{"scope": member, "status": "not-started", "reason": "the agent reached its usage limit on " + limitedAt + "; resume that run when the limit resets"})
+			if !f.jsonOut {
+				render(stdout, stderr).Hint(tr("pose delegate review: "+member+" did not start: the agent reached its usage limit on "+limitedAt, "pose delegate review: "+member+" não começou: o agente atingiu o limite de uso em "+limitedAt))
+			}
+			continue
+		}
 		if ctx.Err() != nil {
 			members = append(members, map[string]any{"scope": member, "status": "not-started", "reason": "the group was interrupted"})
 			if !f.jsonOut {
@@ -622,6 +634,9 @@ func delegateReviewGroup(root, purpose string, args []string, f delegateFlags, s
 				doc["retried_after"] = retried
 			}
 			members = append(members, doc)
+		}
+		if last.Status == posemodel.ReviewRunInterrupted && last.Interruption != nil && last.Interruption.Cause == "usage-limit" {
+			limitedAt = member
 		}
 		prior, note = nil, ""
 		if last.RunID != "" {

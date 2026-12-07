@@ -1,0 +1,78 @@
+---
+slug: pose-review-group-stops-at-the-usage-limit
+status: in-progress
+created_at: 2026-12-07
+completed_at:
+supersedes:
+depends_on:
+remediates:
+priority: 1
+components: pose-mcp
+task_type: bugfix
+surface: minimal
+delivers: capability:review-group-usage-limit-stop
+---
+
+# Spec: Um grupo de revisão para no limite de uso, e o lote não desperdiça aprovações nem runs interrompidos
+
+## 1. Intent
+
+### Goal
+
+A cota do revisor não é gasta à toa: um grupo para de despachar membros quando o agente atinge o limite de uso, e o POSE orienta, para qualquer agente, fechar cada aprovação na hora e retomar os runs interrompidos antes de uma rodada nova.
+
+### Business value
+
+Nas rodadas 8 a 11 da revisão em lote do pose-dist, os grupos seguiram despachando membros depois do limite, runs interrompidos com 40 a 114 chamadas de ferramenta foram descartados por rodadas novas, e specs aprovadas voltaram à fila porque a validação seguinte derrubou a aprovação não fechada (decisão do mantenedor, 2026-12-07).
+
+### Constraints
+
+O run interrompido continua retomável na própria sessão; nenhum membro é marcado revisado sem ter sido.
+
+### Non-goals
+
+Fazer uma aprovação sobreviver a evidência nova sem fechamento: muda a garantia da revisão e pede ADR própria.
+
+## 2. Requirements
+
+- R1: Depois que um membro de um grupo é interrompido pelo limite de uso do agente, os membros seguintes não são despachados; o documento do grupo os dá como não iniciados, com o membro em que o limite foi atingido.
+- R2: A skill `pose-delegate`, em inglês e pt-BR, orienta fechar cada escopo aprovado logo depois da conclusão, no mesmo HEAD e antes de validar de novo, e retomar o run interrompido na própria sessão antes de uma rodada nova.
+
+## 3. Technical Plan
+
+### Artifacts
+- created: .pose/specs/2026-12-07-pose-review-group-stops-at-the-usage-limit.md
+- modified: pose-mcp/internal/cli/delegate.go
+- modified: pose-mcp/internal/cli/delegate_review_group_test.go
+- modified: .agents/skills/pose-delegate/SKILL.md
+- modified: locales/pt-BR/.agents/skills/pose-delegate/SKILL.md
+- modified: pose-mcp/internal/scaffold/dist/.agents/skills/pose-delegate/SKILL.md
+- modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/.agents/skills/pose-delegate/SKILL.md
+
+### Delivery targets
+- capability:review-group-usage-limit-stop module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/delegate.go
+
+## 4. Tasks
+
+- [x] Parada do grupo no limite (R1)
+- [x] Orientação na skill (R2)
+
+## 5. Decisions
+- D1: A aprovação continua presa à evidência selada; o que evita o desperdício é fechar no mesmo HEAD, como a `pose-ci-go-1-26-11` foi fechada em 2026-12-07, enquanto a `pose-ci-keeps-complete-go-coverage-in-bounded-shards`, fechada depois, perdeu a aprovação para a validação regenerada.
+
+## 6. Validation
+
+### Strategy
+Teste com um agente que atinge o limite no primeiro membro: o segundo não é despachado e sai como não iniciado (o teste reprova sem a correção). Teste de cobertura de locale para a skill.
+
+### Requirement trace
+- R1 [satisfied] test:TestAReviewGroupStopsAtTheUsageLimit
+- R2 [satisfied] test:TestLocaleCoverage
+
+## 7. Final Report
+
+### Delivered scope
+A parada no limite e a orientação na skill.
+
+### Execution log
+- 2026-12-07: R1 e R2 implementados.
