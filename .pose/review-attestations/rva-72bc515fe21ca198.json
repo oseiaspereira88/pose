@@ -1,0 +1,243 @@
+{
+  "run": {
+    "run_id": "rrn-09dd82af017971d9",
+    "proof_id": "rrp-d89d8d5c94bc94c08251877a754e2e36f6cb3005fc00a806a07587bfa613d15b"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-72bc515fe21ca198",
+  "bundle_id": "rvb-1f3454659589ed53",
+  "bundle_digest": "sha256:1f3454659589ed531caa300ba1f9b25bf9819a081e58acfdb51413cc7f6384dc",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-5ee2c06097b50aa8",
+      "rationale": "Reviewed the readiness gate at layout_migration.go:382 and the focused tests that enable it. The tested mappings and ordinary cache exclusion passed. The delivery failures and live deletion were assessed from source. No accepted limit covers them."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "N-live-cache-lock"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "N-legacy-proof-stranded"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N-delivery-alias-accepted"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "N-legacy-proof-stranded",
+      "rationale": "The migrated delivery policy fails for the index consumer at index_inputs.go:12."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "N-cache-init-diagnostic"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "N-legacy-proof-stranded"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N-delivery-alias-accepted"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-5ee2c06097b50aa8",
+      "rationale": "D1 places the exclusion at cache creation. D2 gives the verdict writer a shared initializer. The resolver separates editable inputs from published index files, addressing the mixed ownership in the layout ADR. The assessment observed all 13 files and returned zero structural deltas."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "N-matrix-help-path"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N-cache-init-diagnostic"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N-delivery-alias-accepted",
+      "rationale": "Focused tests cover R2 mappings and ordinary R1 exclusion. The ignore rewrite leaves an R1 gap, warm reuse remains unproved for R3, and the loader and migration fail R4."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-5ee2c06097b50aa8",
+      "rationale": "The 13 subject entries match the artifact list. The layout ADR assigns the general migration switch and retention decisions elsewhere."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "N-delivery-alias-accepted"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-5ee2c06097b50aa8",
+      "rationale": "A shared initializer and the existing resolver suffice for multiple writers and two layouts. A root-only ignore edit would couple standalone writers to scaffold and update. A new cache registry or file format adds no value. The design depends on proof and live coordination surviving deletion, a condition the findings show the implementation must meet."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-instance-cache-family --strict"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-5ee2c06097b50aa8",
+      "rationale": "The command matched the sealed structural digest and found no deltas."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "The command completed and flagged three HTTP consumer gaps outside the subject."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "The command completed and reported scan limits for two unrelated specs."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires the completed review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires the completed review."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/spec-surface-reachability",
+      "rationale": "The strict command found one target and zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed validation under rule (n)."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Sealed module validation under rule (n)."
+    }
+  ],
+  "evidence_refs": [
+    "N-cache-init-diagnostic",
+    "N-delivery-alias-accepted",
+    "N-legacy-proof-stranded",
+    "N-live-cache-lock",
+    "N-matrix-help-path",
+    "delegated-run:rrn-09dd82af017971d9",
+    "structure:design-5ee2c06097b50aa8"
+  ],
+  "findings": [
+    {
+      "id": "N-legacy-proof-stranded",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/layout_migration.go:179",
+      "action": "R4 and the results_path contract fail for a layout-1 project whose policy points to tracked proof.json at the repository root. Once migration is enabled, the plan omits the file, publishes layout 2 at line 542, and the loader refuses the same path at delivery_surface.go:186. Move the proof with its historical reference or refuse the preview with remediation.",
+      "disposition": "open"
+    },
+    {
+      "id": "N-delivery-alias-accepted",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/delivery_surface.go:186",
+      "action": "R4 fails when an existing alias under .pose/delivery points into another project-local family. A results file under that alias passes the lexical and project-confinement checks and can be read at index_inputs.go:19. Check the resolved target through the operation filesystem and cover in-project aliases.",
+      "disposition": "open"
+    },
+    {
+      "id": "N-live-cache-lock",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/relocation_journal.go:267",
+      "action": "Deleting the cache while a process holds the relocation journal lock lets another process lock a new inode at the same path. Both can inspect the same journal state and then publish different destinations for one source. This breaks the spec's deletion constraint and the journal's conflict contract. Keep live coordination outside the disposable directory.",
+      "disposition": "open"
+    },
+    {
+      "id": "N-cache-ignore-rewrite",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/layout_migration.go:623",
+      "action": "Migration rewrites a root ignore rule for .pose/bin/ to .pose/cache/bin/ despite the cache's own wildcard rule, conflicting with R1 for cache destinations. Skip cache destinations in the rewrite and test that case.",
+      "disposition": "open"
+    },
+    {
+      "id": "N-cache-reuse-fixture",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/instance_cache_journey_test.go:71",
+      "action": "The R3 journey accepts an idle settings lock, drops the check exit status and index read errors, and starts in the default layout 1. Seed real cache entries, observe warm hits, and compare exit codes and published bytes after deletion.",
+      "disposition": "open"
+    },
+    {
+      "id": "N-matrix-help-path",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/help_catalog.go:121",
+      "action": "English and Portuguese validate help direct layout-2 users to the layout-1 matrix. Naming the active path or both paths is a small fix.",
+      "disposition": "open"
+    },
+    {
+      "id": "N-cache-init-diagnostic",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/closeout_verdict_cache.go:362",
+      "action": "Cache initialization failures silently disable reuse, including when .gitignore is a directory. Emit a bounded diagnostic while preserving the authoritative verdict.",
+      "disposition": "open"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:1f3454659589ed531caa300ba1f9b25bf9819a081e58acfdb51413cc7f6384dc",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-09dd82af017971d9",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-07T22:33:02Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-1f3454659589ed53",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "D+f7Gg9R5c4gVI6WWjKmy7XsWGUkfhover06TVHfT3iYVsEUQcO7HAFlcawCOonYGQuQ/6eEfgf7mwoabPOWBQ=="
+  },
+  "attested_at": "2026-12-07T22:33:02Z",
+  "path": ".pose/review-attestations/rva-72bc515fe21ca198.json"
+}

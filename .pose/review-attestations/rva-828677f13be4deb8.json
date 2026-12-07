@@ -1,0 +1,258 @@
+{
+  "run": {
+    "run_id": "rrn-8f5f2c173a514559",
+    "proof_id": "rrp-5c07fed9fe1366394fb885b548a6928a8b457991437910d291025acc2ade26ae"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-828677f13be4deb8",
+  "bundle_id": "rvb-3b6c31579e5a4929",
+  "bundle_digest": "sha256:3b6c31579e5a49299908ea43d500cecb8b0d3d03d54b94a39aca53ddba58c629",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-d70c0ba8ec387855",
+      "rationale": "The matrix and validator are shared. The two slug parsers and inferred root do not guarantee the same inputs. The helper test cannot establish public index parity."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "The new lint path is synchronous and keeps validation state within the invocation."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N4"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "N7"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "N4"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N2"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-d70c0ba8ec387855",
+      "rationale": "D1 addresses drift by sharing matrix loading and validation at surface_check.go:17–53 and :141–159. Assessment observed six files and emitted no structural deltas."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "N6"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N4"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N3"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-d70c0ba8ec387855",
+      "rationale": "The six sealed files cover lint wiring, delivery validation reuse, catalogue identity and focused regression tests for R1 and R2."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "N7",
+      "rationale": "The existing Store containment and delivery path checks apply once the right root is selected. The new root inference can bypass that validation."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "finding",
+      "evidence": "N5",
+      "rationale": "Sharing the validator is smaller than maintaining a second profile registry. Reusing the CLI's resolved root and spec and loading the matrix once per batch would also avoid identity drift and repeated catalogue reads. Consistency across concurrent edits would require an operation read view."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" artifact-check --spec pose-lint-spec-validates-delivery-profiles --strict",
+      "rationale": "Exit 0. The check matched the expected change set and reported repository-wide warnings."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-d70c0ba8ec387855",
+      "rationale": "Observed all six sealed entries and emitted no structural deltas."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess discover --no-persist --component pose-mcp",
+      "rationale": "Discovered pose-mcp."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "The assessment completed and reported three repository HTTP consumer gaps outside the subject."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess tech-debt --no-persist",
+      "rationale": "Exit 0. The scan reported incomplete coverage of two unrelated specs."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires a completed review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires a completed review."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" suggest review --path pose-mcp",
+      "rationale": "Selected Go backend, security and documentation rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "Strict surface check exited 0 with one target and no findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed batch validation for pose-mcp."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed batch validation for pose-mcp."
+    }
+  ],
+  "evidence_refs": [
+    "N1",
+    "N2",
+    "N3",
+    "N4",
+    "N5",
+    "N6",
+    "N7",
+    "delegated-run:rrn-8f5f2c173a514559",
+    "structure:design-d70c0ba8ec387855",
+    "unit:pose-mcp/go/test-cli-0"
+  ],
+  "findings": [
+    {
+      "id": "N1",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/spec.go:727",
+      "action": "At sealed commit b9d9f15a, .pose/specs/specs/spec.md without slug resolves to spec in lint and specs in the catalogue. Both lint modes can reject a valid target with a lookup error or validate an unrelated flat spec.md and miss an invalid profile, violating R1 and the folder-spec CLI contract. Later batch commit 729b61c0 fixes this case outside the sealed subject.",
+      "disposition": "open"
+    },
+    {
+      "id": "N2",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/lintspec.go:458",
+      "action": "Lint still applies its own frontmatter parser before catalogue cleanup. For example, a leading space before the opening --- makes lint ignore an explicit slug that the catalogue accepts. If that slug differs from the filename, lint can check the wrong spec or fail lookup before the R1 diagnostic. The CLI already has the resolved identity at lintspec.go:1145.",
+      "disposition": "open"
+    },
+    {
+      "id": "N3",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/lint_delivery_profiles_test.go:27",
+      "action": "R2 remains unverified by the committed test. The test derives its expected diagnostic through the same collector and fallback as lint, so it stays green if the public index entrypoint stops validating the target. Assert index and both lint modes on the same fixture.",
+      "disposition": "open"
+    },
+    {
+      "id": "N4",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/surface_check.go:528",
+      "action": "Bound the profile diagnostic and test the output limit.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "An oversized unknown profile token is copied into lint and readiness findings. Quote and bound the displayed value while preserving the target and reason.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N5",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/lintspec.go:843",
+      "action": "Reuse the resolved catalogue and profile map for one lint batch.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The batch scans the full catalogue again per spec even with delivery policy disabled, adding quadratic catalogue work.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N6",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/scaffold/dist/POSE.md:371",
+      "action": "Update the command docs and reconcile the spec's evidence claims.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Root and shipped command docs omit delivery-profile rejection and its matrix source. The spec final report at line 90 also calls the helper comparison an index test and conflicts with its own open follow-up.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N7",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/lintspec.go:423",
+      "action": "For .pose/specs/.pose/spec.md with an explicit ordinary slug, the catalogue accepts the folder but lint selects its enclosing specs directory as the project root. The target check then silently skips when that root has no catalogue. Both lint modes can miss an unknown profile, violating R1. Use the root already supplied by the CLI.",
+      "disposition": "open"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:3b6c31579e5a49299908ea43d500cecb8b0d3d03d54b94a39aca53ddba58c629",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-8f5f2c173a514559",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-07T22:30:32Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-3b6c31579e5a4929",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "ShL25kaG1zafSGogVLJ9gNLvtQYAvX1bublfn4kSOcLibH/CYA4OA3BV0+6ByrUtqAVGOGW6IOIXfAac3QtoCg=="
+  },
+  "attested_at": "2026-12-07T22:30:32Z",
+  "path": ".pose/review-attestations/rva-828677f13be4deb8.json"
+}
