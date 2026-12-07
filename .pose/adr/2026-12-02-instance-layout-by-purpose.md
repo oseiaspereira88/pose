@@ -135,8 +135,11 @@ Escolhida a terceira: tem a cobertura de que o resolvedor precisa para um dia
 deixar de ler o layout 1, com o mesmo migrador da segunda.
 
 
-- **Migrador único**, `pose migrate layout --dry-run | --apply | --resume`,
-  com plano versionado, digest das entradas e etapas retomáveis.
+- **Migrador único**: `pose migrate layout --dry-run` mostra o plano e o
+  digest dele; `pose migrate layout --apply --plan-digest <digest>` aplica
+  esse plano, e a mesma invocação, com o digest gravado, retoma uma
+  aplicação interrompida (não há `--resume`). Plano versionado, digest das
+  entradas e etapas retomáveis.
 - **O `pose update` invoca o mesmo plano** quando ele é inequívoco, e para
   com instruções diante de conflitos: arquivos fora da convenção, links,
   árvore suja, worktrees em outra versão, MCP residente.

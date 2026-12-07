@@ -118,7 +118,7 @@ antes de qualquer outra coisa.
 ### 5. Estratégia de migração: migrador único, acionado pelo update
 
 Das três opções do rascunho, recomendo a terceira:
-- Um **migrador explícito** (`pose migrate layout --dry-run | --apply | --resume`).
+- Um **migrador explícito**: `pose migrate layout --dry-run` para ver o plano e o digest dele, e `pose migrate layout --apply --plan-digest <digest>` para aplicar ou retomar.
 - O **`pose update` invoca o mesmo plano** quando ele é inequívoco, e para
   com instruções quando há conflito: arquivo de usuário fora da convenção,
   link, árvore suja, worktree em outra versão, servidor MCP residente.
