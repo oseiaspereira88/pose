@@ -30,3 +30,6 @@ func FileOwnedByCurrentUser(info os.FileInfo) bool {
 	st, ok := info.Sys().(*syscall.Stat_t)
 	return ok && int(st.Uid) == os.Getuid()
 }
+
+// openNoFollowFlag makes an open refuse a final symbolic link.
+const openNoFollowFlag = syscall.O_NOFOLLOW

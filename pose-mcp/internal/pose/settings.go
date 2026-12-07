@@ -12,6 +12,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"unicode"
 )
 
 // SettingsPolicyFile is the project settings file under .pose/policy (spec
@@ -405,8 +406,12 @@ func UpdateProjectSettings(root string, change func(ProjectSettings) ProjectSett
 // duplicateJSONKey returns a key an object of raw gives twice, or "".
 func duplicateJSONKey(raw []byte) string {
 	dec := json.NewDecoder(bytes.NewReader(raw))
-	var walk func() string
-	walk = func() string {
+	// The document's own fields are matched by Go's decoder without case,
+	// by Unicode simple folding, so two spellings of one field collide;
+	// keys below them (the values map) are matched exactly, so only an exact
+	// repeat collides there (batch review round 10, N1, N2).
+	var walk func(fold bool) string
+	walk = func(fold bool) string {
 		tok, err := dec.Token()
 		if err != nil {
 			return ""
@@ -422,22 +427,22 @@ func duplicateJSONKey(raw []byte) string {
 						return ""
 					}
 					key, _ := keyTok.(string)
-					// Go's decoder matches field names without case, so
-					// keys that differ only in case collide (round 6,
-					// settings-case-aliased-json-fields-overwrite).
-					folded := strings.ToLower(key)
-					if seen[folded] {
+					identity := key
+					if fold {
+						identity = simpleFoldKey(key)
+					}
+					if seen[identity] {
 						return key
 					}
-					seen[folded] = true
-					if dup := walk(); dup != "" {
+					seen[identity] = true
+					if dup := walk(false); dup != "" {
 						return dup
 					}
 				}
 				_, _ = dec.Token()
 			case '[':
 				for dec.More() {
-					if dup := walk(); dup != "" {
+					if dup := walk(false); dup != "" {
 						return dup
 					}
 				}
@@ -446,7 +451,23 @@ func duplicateJSONKey(raw []byte) string {
 		}
 		return ""
 	}
-	return walk()
+	return walk(true)
+}
+
+// simpleFoldKey maps each rune to the smallest rune of its Unicode simple
+// folding orbit, the equivalence encoding/json uses to match field names.
+func simpleFoldKey(s string) string {
+	var b strings.Builder
+	for _, r := range s {
+		least := r
+		for f := unicode.SimpleFold(r); f != r; f = unicode.SimpleFold(f) {
+			if f < least {
+				least = f
+			}
+		}
+		b.WriteRune(least)
+	}
+	return b.String()
 }
 
 // WriteProjectSettings writes the settings file atomically.

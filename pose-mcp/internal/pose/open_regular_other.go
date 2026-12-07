@@ -20,3 +20,7 @@ func fileIdentity(os.FileInfo) string { return "" }
 // FileOwnedByCurrentUser cannot be checked portably here; access control is
 // the platform's.
 func FileOwnedByCurrentUser(os.FileInfo) bool { return true }
+
+// openNoFollowFlag is 0 where the platform has no such flag; callers check
+// the entry with Lstat before and after the open.
+const openNoFollowFlag = 0

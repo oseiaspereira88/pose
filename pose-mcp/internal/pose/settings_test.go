@@ -295,3 +295,23 @@ func TestSettingsRejectedValueIsBounded(t *testing.T) {
 		t.Fatalf("the rejected value was echoed whole: %d bytes", len(fmt.Sprint(err)))
 	}
 }
+
+// Batch review round 10: the document's fields collide under Unicode simple
+// folding, as encoding/json matches them (N1); keys inside values are exact,
+// so a registered key beside an unregistered capitalization is two keys, the
+// second unknown (N2).
+func TestSettingsDuplicateScanFoldsOnlyDocumentFields(t *testing.T) {
+	if key := duplicateJSONKey([]byte(`{"values":{},"VALUES":{}}`)); key == "" {
+		t.Fatal("two spellings of the values field were accepted")
+	}
+	// The long s folds with s under Unicode simple folding.
+	if key := duplicateJSONKey([]byte("{\"values\":{},\"value\u017f\":{}}")); key == "" {
+		t.Fatal("a Unicode-folded spelling of the values field was accepted")
+	}
+	if key := duplicateJSONKey([]byte(`{"values":{"gates.mode":"full","Gates.Mode":"full"}}`)); key != "" {
+		t.Fatalf("keys inside values were folded: %q", key)
+	}
+	if key := duplicateJSONKey([]byte(`{"values":{"gates.mode":"full","gates.mode":"deferred"}}`)); key == "" {
+		t.Fatal("an exact repeat inside values was accepted")
+	}
+}

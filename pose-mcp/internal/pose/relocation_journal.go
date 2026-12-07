@@ -266,7 +266,13 @@ func lockInstanceFile(root, name string) (func(), error) {
 	}
 	path := filepath.Join(cache, name)
 	deadline := time.Now().Add(30 * time.Second)
-	file, err := os.OpenFile(path, os.O_RDWR|os.O_CREATE, 0o600)
+	// The lock is checked before it is opened and opened without following
+	// a link, so a dangling link cannot make the open create its target
+	// outside the instance (batch review round 10, N8).
+	if info, err := os.Lstat(path); err == nil && !info.Mode().IsRegular() {
+		return nil, fmt.Errorf("pose: the lock %s is not a regular file", name)
+	}
+	file, err := os.OpenFile(path, os.O_RDWR|os.O_CREATE|openNoFollowFlag, 0o600)
 	if err != nil {
 		return nil, err
 	}
