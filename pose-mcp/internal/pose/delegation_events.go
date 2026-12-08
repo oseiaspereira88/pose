@@ -499,6 +499,8 @@ func canonicalDelegationSessionChannel(format, pattern, channel string) (string,
 
 var retryAtPattern = regexp.MustCompile(`(?i)try again at ((?:[A-Z][a-z]{2,8} \d{1,2}(?:st|nd|rd|th)?, \d{4},? )?\d{1,2}:\d{2}\s*[AP]M)(?:[^A-Za-z0-9]|$)`)
 
+var retryAtZoneSuffix = regexp.MustCompile(`^\s*(?:[+-]\d{1,2}(?::?\d{2})?|Z\b|(?i:UTC|GMT)|[A-Z]{2,4}T\b)`)
+
 // retryAtFromText reads a vendor's "try again at <time>" in local time: a
 // bare clock time is its next occurrence after now; a dated one is that
 // instant. False when the text gives none, or an instant already past.
@@ -510,8 +512,15 @@ var retryAtPattern = regexp.MustCompile(`(?i)try again at ((?:[A-Z][a-z]{2,8} \d
 // time that occurs twice (fall back) is the first occurrence after now
 // (batch round 14, N3, N4).
 func retryAtFromText(text string, now time.Time) (time.Time, bool) {
-	m := retryAtPattern.FindStringSubmatch(text)
-	if m == nil {
+	idx := retryAtPattern.FindStringSubmatchIndex(text)
+	if idx == nil {
+		return time.Time{}, false
+	}
+	m := []string{text[idx[0]:idx[1]], text[idx[2]:idx[3]]}
+	// A clock followed by an offset or a zone is not a local time: it is
+	// refused rather than read in the host's zone (batch round 15,
+	// codex-limit-reset N8).
+	if retryAtZoneSuffix.MatchString(text[idx[3]:]) {
 		return time.Time{}, false
 	}
 	value := strings.ToUpper(strings.Join(strings.Fields(m[1]), " "))

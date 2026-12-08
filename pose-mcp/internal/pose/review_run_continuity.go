@@ -793,6 +793,11 @@ func vendorLimitChannels(plan DispatchPlan, transcript []byte, channels []string
 
 // enclosingLines is the text of every line the span [start, end) touches.
 func enclosingLines(text string, start, end int) string {
+	// A span that ends with a line's newline touches that line only, not
+	// the next one (batch round 15, codex-limit-reset N11).
+	if end > start && text[end-1] == '\n' {
+		end--
+	}
 	from := strings.LastIndexByte(text[:start], '\n') + 1
 	to := strings.IndexByte(text[end:], '\n')
 	if to < 0 {

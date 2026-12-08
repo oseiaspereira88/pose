@@ -48,6 +48,8 @@ O que não está nos requisitos abaixo.
 - modified: pose-mcp/internal/pose/review_run_continuity_test.go
 - created: pose-mcp/internal/pose/delegation_retry_at_test.go
 - created: pose-mcp/internal/pose/retry_at_clock_test.go
+- created: pose-mcp/internal/pose/retry_at_zone_test.go
+- created: pose-mcp/internal/pose/enclosing_lines_test.go
 
 ### Delivery targets
 - capability:codex-limit-reset module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/pose/delegation_events.go
@@ -78,3 +80,5 @@ O `reset_at` dos limites do Codex.
 - 2026-12-06 (R3): na rodada 9 os runs do Codex pararam sem `reset_at`: o limite foi reconhecido pelos padrões do perfil, e o instante só era procurado nos eventos quando os padrões não o achavam. A classificação passa a ler o "try again at" dos canais que o run guardou.
 - 2026-12-06: R1 e R2 implementados no leitor de eventos (`limitOrError`), que serve aos dois vendors.
 - 2026-12-08 — rodada 14 do lote, triada pelo mérito: corrigidos os quatro mediums. N1: o reset é lido só da linha que o padrão de limite do perfil casou, ou, sem padrão, dos canais do fornecedor da última linha para trás, nunca de uma mensagem anterior do agente. N2: um limite que o perfil já casou ainda lê o evento decodificado, cujo reset é o do fornecedor. N3: um horário local que não existe (horário de verão) nunca vira outra hora; um datado é recusado, um sem data passa ao dia seguinte; um horário repetido (fim do horário de verão) é a primeira ocorrência depois de agora. N4: só um token inteiro é horário, hora 0 e minuto acima de 59 são recusados e o AM/PM é lido em qualquer caixa. Cada teste reprova sem a correção.
+- 2026-12-08 — mediums N8 e N11 da rodada 15 corrigidos: um horário seguido de offset ou zona não é lido como hora local, e um padrão que termina no fim de linha não alcança o horário da linha seguinte (TestARetryClockWithAZoneIsRefused, TestASpanEndingAtANewlineStaysOnItsLine, que reprovam sem a correção).
+
