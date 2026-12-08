@@ -56,6 +56,8 @@ O que não está nos requisitos abaixo.
 - modified: pose-mcp/internal/cli/extension.go
 - modified: pose-mcp/internal/cli/help_catalog.go
 - created: pose-mcp/internal/cli/instance_cache_journey_test.go
+- modified: pose-mcp/internal/pose/layout_migration_test.go
+- modified: pose-mcp/internal/cli/instance_cache_journey_test.go
 
 ### Delivery targets
 - capability:instance-cache-family module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/pose/instance_layout.go
@@ -78,7 +80,7 @@ Teste da pasta fora do `git status`; a medição de `pose-closeout-verdict-reuse
 ### Requirement trace
 - R1 [satisfied] test:TestTheInstanceCacheIsUntracked test:TestTheInstanceCacheIsOwnedAndWhollyIgnored
 - R2 [satisfied] test:TestInstancePathsFollowTheDeclaredLayout
-- R3 [satisfied] test:TestDeletingTheCacheChangesNoIndexOrCheck
+- R3 [satisfied] test:TestDeletingTheCacheChangesNoIndexOrCheck test:TestTheCacheCanGoAtAnyTime
 - R4 [satisfied] test:TestInstancePathsFollowTheDeclaredLayout test:TestDeliveryResultsAreNeverInTheCache
 
 ### Execution log
@@ -87,6 +89,7 @@ Teste da pasta fora do `git status`; a medição de `pose-closeout-verdict-reuse
 - 2026-12-04 (revisão em lote, rodada 3, run rrn-c10a188ed042c486): delivery-results-in-cache — o caminho dos resultados é julgado pelo destino (limpo e com links resolvidos), e no layout 2 fica na família `delivery/`; cache-ignore-incomplete e cache-ignore-unbounded-read — o ignore do cache é o arquivo do motor com a regra exata `*`, lido só como regular limitado, e qualquer outro conteúdo é substituído; migration-creates-unignored-cache — o migrador prepara o cache antes de mover algo para ele; cache-root-ownership — a raiz do projeto é a fronteira, e `.pose` como link é recusado antes de criar algo; cache-journey-false-pass — a jornada exige `index` com sucesso, prova que o cache foi usado e compara o conjunto publicado e o resultado estruturado do `check` antes, com cache e depois de apagá-lo. validation-help-layout fica como follow-up; cache-init-silent já é risco aceito.
 - 2026-12-04 (revisão em lote, run rrn-a847b2a881c0d592): F1 — a regra de ignore do cache é conferida, e uma vazia ou parcial é substituída por inteiro, publicada por renomeação antes de qualquer escrita; F2 — o cache é um diretório real da instância, e um link para fora dela é recusado; F3 — o lock de extensões é lido e gravado onde o layout da instância o guarda; F4 — a política de entrega recusa `results_path` no cache, nos dois layouts; F5 — teste de jornada apaga o cache e compara o índice e o veredito do check antes e depois. F6 e F7: F7 tratado (ajuda), F6 fica como follow-up.
 - 2026-12-02: as leituras de `validation-matrix.json` e `module-metadata.json` que restavam como literais (validate carry, wizard, entradas do índice) passaram pelo resolvedor; a trava caiu para 351 literais. A revisão e o fechamento aguardam o lote.
+- 2026-12-08 — rodada 14 do lote, triada pelo mérito: corrigidos N3 (os locks de escrita do journal e das configurações saem do cache e vão para o diretório Git comum, então apagar o cache não desfaz um lock em uso; o cache só fica como fallback fora de um repositório Git) e N8 (uma retomada da migração termina mesmo que o cache, e um destino concluído nele, tenha sido apagado). Com os locks fora do cache, a jornada de R3 deixou de ter algo no cache: ela só passava por causa do lock das configurações, então agora prova apenas que apagar o cache não muda nada, e a prova de reuso vira follow-up (N4). O resto espera, com o motivo abaixo.
 
 ## 7. Final Report
 
@@ -111,3 +114,8 @@ Nenhum conhecido.
 - [open] The cache journey fixture should exercise a closeout verdict and a trailer patch digest in the instance cache, not only the settings lock (2026-12-06, after batch review round 9). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] Name the active layout's validation matrix path in the English and Portuguese validate help (batch review round 3, validation-help-layout). (owner:@pose-maintainers crit:low review:2026-12-31)
 - [open] Surface a bounded diagnostic when the closeout verdict cache cannot be initialized, keeping the verdict independent of it (batch review F6). (owner:@pose-maintainers crit:low review:2026-12-31)
+- [open] A layout-1 policy whose results_path is a tracked proof at the repository root is moved with its historical reference, or the preview refuses with concrete remediation (batch round 14, N1): waits because the layout-2 apply is still gated, and moving files outside .pose/ is a migrator scope change. (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] The delivery-family checks run on the resolved destination in the operation's Files view, not on the lexical path and the native filesystem (batch round 14, N2): waits because it needs a resolve-in-view helper that the cache check and the family check share. (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Tracked cache entries are detected and the untracking remediation is given without editing the project ignore file (batch round 14, N9): waits because a cache created by this engine is never tracked; only a pre-existing hand-made cache can be. (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] A cache journey proves a warm hit on a layout-2 fixture and compares exit codes and published bytes after deletion (batch round 14, N4): waits because no index or check run of a fresh install writes to the cache; the journey needs a fixture whose check reads a patch the index has not recorded. (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] The help names the layout-2 matrix path in both languages, the verdict cache emits a bounded diagnostic, root ignore rewrites skip cache destinations, and the spec goal names R2, R4 and the retention boundary (batch round 14, N5, N6, N7, N10: lows the reviewer accepted). (owner:@pose-maintainers crit:low review:2027-01-31)

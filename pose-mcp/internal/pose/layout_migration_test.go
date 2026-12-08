@@ -375,3 +375,49 @@ func TestLayoutMigrationVerifiesBeforePublishing(t *testing.T) {
 		}
 	})
 }
+
+// Batch round 14 of pose-instance-cache-family: a resume finishes although
+// the cache, and a completed move's destination in it, was deleted (N8); and
+// the writer locks live outside the cache, so deleting it never unlinks a
+// held lock (N3).
+func TestTheCacheCanGoAtAnyTime(t *testing.T) {
+	layoutV2ReadersReady = true
+	defer func() { layoutV2ReadersReady = false }()
+	root := layoutFixture(t)
+	os.MkdirAll(filepath.Join(root, ".pose", "bin"), 0o755)
+	os.WriteFile(filepath.Join(root, ".pose", "bin", "pose"), []byte("binary"), 0o755)
+	plan, err := Store{Root: root}.PlanLayoutMigration()
+	if err != nil {
+		t.Fatal(err)
+	}
+	journal := filepath.Join(root, filepath.FromSlash(".pose/"+mapLayoutV2("relocations")))
+	done := []string{}
+	for _, move := range plan.Moves {
+		os.MkdirAll(filepath.Dir(filepath.Join(root, filepath.FromSlash(move.To))), 0o755)
+		if err := os.Rename(filepath.Join(root, filepath.FromSlash(move.From)), filepath.Join(root, filepath.FromSlash(move.To))); err != nil {
+			t.Fatal(err)
+		}
+		record := recordFileRelocationIn
+		if move.Dir {
+			record = recordDirectoryRelocationIn
+		}
+		if err := record(journal, root, move.From, move.To, "layout-migration"); err != nil {
+			t.Fatal(err)
+		}
+		done = append(done, move.From)
+	}
+	writeJSONFile(t, layoutProgressPath(root), layoutProgress{SchemaVersion: 1, PlanDigest: plan.Digest, Plan: plan, Done: done})
+	if err := os.RemoveAll(filepath.Join(root, ".pose", "cache")); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := (Store{Root: root}).ApplyLayoutMigration(plan.Digest); err != nil {
+		t.Fatalf("N8: a deleted cache stopped the resume: %v", err)
+	}
+	dir, err := instanceLockDir(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if rel, _ := filepath.Rel(filepath.Join(root, ".pose"), dir); !strings.HasPrefix(rel, "..") {
+		t.Fatalf("N3: the writer locks live in the instance: %s", dir)
+	}
+}

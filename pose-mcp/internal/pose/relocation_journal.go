@@ -259,12 +259,17 @@ func lockRelocationJournal(root string) (func(), error) {
 // cache, which the kernel releases when its holder exits, so no age decides
 // that a writer is gone; where the platform has no file lock, a lock
 // directory is held and never taken over.
+//
+// The lock lives outside the disposable cache when the project is a Git
+// repository: deleting the cache must never unlink a lock a writer holds,
+// or a second writer would lock a new file at the same path (batch round 14
+// of pose-instance-cache-family, N3).
 func lockInstanceFile(root, name string) (func(), error) {
-	cache, err := EnsureInstanceCache(root)
+	dir, err := instanceLockDir(root)
 	if err != nil {
 		return nil, err
 	}
-	path := filepath.Join(cache, name)
+	path := filepath.Join(dir, name)
 	deadline := time.Now().Add(30 * time.Second)
 	// The lock is checked before it is opened and opened without following
 	// a link, so a dangling link cannot make the open create its target
@@ -295,6 +300,20 @@ func lockInstanceFile(root, name string) (func(), error) {
 		}
 		time.Sleep(20 * time.Millisecond)
 	}
+}
+
+// instanceLockDir is where the instance's writer locks live: the common Git
+// directory, shared by every worktree and outside the instance's families;
+// the cache only for a project that is not a Git repository.
+func instanceLockDir(root string) (string, error) {
+	if out, err := RawHistoryGit(root, "rev-parse", "--path-format=absolute", "--git-common-dir").Output(); err == nil {
+		dir := filepath.Join(strings.TrimSpace(string(out)), "pose-locks")
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			return "", err
+		}
+		return dir, nil
+	}
+	return EnsureInstanceCache(root)
 }
 
 // lockInstanceDir is the lock where files cannot be locked.

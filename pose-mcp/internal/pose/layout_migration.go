@@ -547,9 +547,16 @@ func (s Store) applyLayoutMigration(planDigest string) (LayoutPlan, error) {
 	for _, entry := range recorded {
 		journaled[entry.From+"\x00"+entry.To] = true
 	}
+	cachePrefix := ".pose/" + mapLayoutV2("cache") + "/"
 	for _, move := range plan.Moves {
 		to := filepath.Join(s.Root, filepath.FromSlash(move.To))
 		info, err := os.Lstat(to)
+		// The cache may be deleted at any time, a migration's destination
+		// in it too: its loss never stops the resume (batch round 14 of
+		// pose-instance-cache-family, N8).
+		if errors.Is(err, fs.ErrNotExist) && strings.HasPrefix(move.To, cachePrefix) {
+			continue
+		}
 		if err != nil {
 			return plan, fmt.Errorf("pose: %s is missing after the migration", move.To)
 		}
