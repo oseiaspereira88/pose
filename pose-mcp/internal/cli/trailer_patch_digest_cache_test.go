@@ -228,6 +228,18 @@ func TestPatchReuseIsSafeOnlyWithoutPromisorsOrAttributes(t *testing.T) {
 		t.Fatal("a promisor remote was ignored")
 	}
 	git("config", "--unset", "remote.origin.promisor")
+	// A diff driver's own settings reach git show without any attribute for
+	// the driver named default (batch round 15).
+	git("config", "diff.default.binary", "true")
+	if patchReuseIsSafe(nil, dir) {
+		t.Fatal("diff.default.binary was ignored")
+	}
+	git("config", "--unset", "diff.default.binary")
+	git("config", "diff.default.xfuncname", "^x")
+	if patchReuseIsSafe(nil, dir) {
+		t.Fatal("diff.default.xfuncname was ignored")
+	}
+	git("config", "--unset", "diff.default.xfuncname")
 	// An ignored .gitattributes still applies (round 9, N1).
 	os.WriteFile(filepath.Join(dir, ".gitignore"), []byte(".gitattributes\n"), 0o644)
 	os.WriteFile(filepath.Join(dir, ".gitattributes"), []byte("*.go -diff\n"), 0o644)

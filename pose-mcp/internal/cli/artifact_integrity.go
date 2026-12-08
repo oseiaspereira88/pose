@@ -2043,7 +2043,12 @@ func patchReuseIsSafe(files posemodel.Files, root string) bool {
 	if _, set := os.LookupEnv("GIT_DIFF_OPTS"); set {
 		return false
 	}
-	cfg, err := gitOutputBoundedIn(files, root, 1<<20, "config", "--get-regexp", `^(extensions\.partialclone|remote\..*\.partialclonefilter|remote\..*\.promisor|core\.attributesfile)$`)
+	// A diff driver's own settings (diff.<driver>.binary, .xfuncname,
+	// .wordregex, …) apply even without an attribute for the driver named
+	// default, and --no-ext-diff and --no-textconv do not reach them: any
+	// three-part diff key turns reuse off (batch round 15: diff.default.binary
+	// changed a show/3 digest the guard did not see).
+	cfg, err := gitOutputBoundedIn(files, root, 1<<20, "config", "--get-regexp", `^(extensions\.partialclone|remote\..*\.partialclonefilter|remote\..*\.promisor|core\.attributesfile|diff\..+\..+)$`)
 	// git config exits 1 when no key matches: that is the answer "none".
 	if err != nil && !gitExitedOne(err) {
 		return false
