@@ -71,7 +71,8 @@ func TestSpecsParallelPlanReadsTheSetting(t *testing.T) {
 	if code, out := run(); code != 0 || !strings.Contains(out, "batch 1: a, b") {
 		t.Fatalf("setting %d: %s", code, out)
 	}
-	if code, out := run("--max", "1", "--json"); code != 0 || !strings.Contains(out, `"max_parallel_specs": 1`) {
+	// R2: --max replaces the setting for this plan, which says so.
+	if code, out := run("--max", "1", "--json"); code != 0 || !strings.Contains(out, `"max_parallel_specs": 1`) || !strings.Contains(out, `"--max"`) {
 		t.Fatalf("flag %d: %s", code, out)
 	}
 	if code, _ := run("--max", "0"); code != 2 {

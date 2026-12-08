@@ -36,7 +36,7 @@ O que não está nos requisitos abaixo.
 ## 2. Requirements
 
 - R1: Uma configuração `work.max_parallel_specs` (inteiro ≥ 1, padrão 1) é registrada em `pose settings`.
-- R2: `pose specs parallel-plan [<slug>...] [--max <n>] [--json]` agrupa (por padrão as specs `draft` e `ready`, na ordem de prioridade) as specs prontas em lotes que podem rodar juntos: duas specs são independentes quando os artefatos declarados não se sobrepõem e nenhuma depende da outra (`depends_on`); um lote tem no máximo `work.max_parallel_specs` specs.
+- R2: `pose specs parallel-plan [<slug>...] [--max <n>] [--json]` agrupa (por padrão as specs `draft` e `ready`, na ordem de prioridade) as specs prontas em lotes que podem rodar juntos: duas specs são independentes quando os artefatos declarados não se sobrepõem e nenhuma depende da outra (`depends_on`); um lote tem no máximo `--max` specs quando a opção é dada, e `work.max_parallel_specs` quando não é (a configuração é o padrão do projeto; `--max` a substitui para um plano, e o plano diz qual das duas usou).
 - R3: `pose specs worktree <slug> [--base <ref>] --apply` cria um worktree por spec no branch `spec/<slug>`, ao lado do projeto (`<projeto>-wt/<slug>`), e `pose specs worktree --list` mostra os existentes; o merge de volta continua manual.
 - R4: Duas specs com sobreposição nunca vão para o mesmo lote, provado por teste.
 
@@ -115,7 +115,7 @@ O plano é tão bom quanto os artefatos declarados; specs sem artefatos ficam em
 - [open] R3: Base lookup misses supported section-split specs and historical catalogue paths, such as a valid flat base for a spec now stored in a directory (batch review round 14, N05). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] R3/D3: The checked parent pathname is passed to Git later without binding it to the inspected directory (batch review round 14, N06). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] R2/D2: With A/B and C/D cyclic and A depending on C, ranking A first can place it before C (batch review round 14, N11). (owner:@pose-maintainers crit:low review:2027-01-31)
-- [open] R2: An explicit --max bypasses work.max_parallel_specs (batch review round 14, N12). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [done] R2: An explicit --max bypasses work.max_parallel_specs (batch review round 14, N12). Feito em 2026-12-08: a R2 diz que --max substitui work.max_parallel_specs para um plano, como a referência e o plano já dizem. (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] R3: The first matching blob makes the base valid even when another file in that base claims the same slug (batch review round 14, N14). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] R3: Git worktree add inherits sparse-checkout patterns (batch review round 14, N16). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] R2/R4 fail when a declared in-project symlink alias and its target refer to the same artifact (batch review round 12, N61). (owner:@pose-maintainers crit:low review:2027-01-31)
@@ -125,7 +125,7 @@ O plano é tão bom quanto os artefatos declarados; specs sem artefatos ficam em
 - [open] R3 rejects valid split specs and valid historical flat-to-folder moves (batch review round 12, N65). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] R3/D3 check the named destination parent before Git starts but cannot guarantee Git uses the same directory (batch review round 12, N66). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] R2/D2 can ignore a prerequisite outside the chosen cycle (batch review round 12, N67). (owner:@pose-maintainers crit:low review:2027-01-31)
-- [open] R2 caps batches at work.max_parallel_specs, but --max bypasses the setting (batch review round 12, N68). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [done] R2 caps batches at work.max_parallel_specs, but --max bypasses the setting (batch review round 12, N68). Feito em 2026-12-08: a R2 diz que --max substitui work.max_parallel_specs para um plano, como a referência e o plano já dizem. (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] R3 can accept a base in which the spec cannot be resolved (batch review round 12, N69). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] R2/R4: An in-project symlink and its target can put two specs touching the same artifact in one batch (batch review round 11, N1). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] R2/R4 and D1: A component ID mapped to services/api is treated as the literal path api, allowing a component-only spec to share a batch with a claim under services/api (batch review round 11, N2). (owner:@pose-maintainers crit:low review:2027-01-31)
@@ -138,7 +138,7 @@ O plano é tão bom quanto os artefatos declarados; specs sem artefatos ficam em
 - [open] The CLI reference omits unresolved prerequisites and D2's singleton cycle break (batch review round 11, N9). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] A descendant ref such as refs/heads/spec/sample/child still lets preview claim that spec/sample can be created (batch review round 11, N10). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] R2/D2: With A/B and C/D forming separate cycles and A also depending on C, prioritizing A can place A before C (batch review round 11, N11). (owner:@pose-maintainers crit:low review:2027-01-31)
-- [open] R2: An explicit --max larger than work.max_parallel_specs bypasses the configured ceiling (batch review round 11, N12). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [done] R2: An explicit --max larger than work.max_parallel_specs bypasses the configured ceiling (batch review round 11, N12). Feito em 2026-12-08: a R2 diz que --max substitui work.max_parallel_specs para um plano, como a referência e o plano já dizem. (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] The default planner calls GetSpec once per selected slug, and GetSpec rediscovers the catalogue on each uncached call at spec.go:165–194 (batch review round 11, N14). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] R2/R4: Two specs can share a batch when their declared paths reach the same file through an in-project symlink (batch review round 10, N1). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] R2/R4 and D1: A component ID is used as a literal path (batch review round 10, N2). (owner:@pose-maintainers crit:low review:2027-01-31)
@@ -151,7 +151,7 @@ O plano é tão bom quanto os artefatos declarados; specs sem artefatos ficam em
 - [open] The planner reference omits unresolved prerequisites and D2's singleton cycle break (batch review round 10, N9). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] Preview now detects exact branch and ancestor namespace conflicts, but a descendant ref such as spec/sample/child still occupies the namespace for spec/sample (batch review round 10, N10). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] R2/D2: The cycle fallback can skip a prerequisite outside the cycle it breaks (batch review round 10, N11). (owner:@pose-maintainers crit:low review:2027-01-31)
-- [open] R2 states a work.max_parallel_specs ceiling (batch review round 10, N12). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [done] R2 states a work.max_parallel_specs ceiling (batch review round 10, N12). Feito em 2026-12-08: a R2 diz que --max substitui work.max_parallel_specs para um plano, como a referência e o plano já dizem. (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] R2/R4 still permit two declared paths to share a batch when one reaches the other's artifact through a local symlink (batch review round 8, N40). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] R2/R4 and D1 require conservative component footprints (batch review round 8, N41). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] R2/R4 can use a mixed-version plan (batch review round 8, N42). (owner:@pose-maintainers crit:low review:2027-01-31)
