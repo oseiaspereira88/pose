@@ -196,9 +196,6 @@ O que não está nos requisitos abaixo.
 - modified: examples/demo/capture.py
 - modified: pose-mcp/internal/cli/distributed_instructions_parity_test.go
 - modified: pose-mcp/internal/cli/skills_check.go
-- modified: pose-mcp/internal/cli/install_layout_guard_test.go
-- modified: pose-mcp/internal/pose/instance_layout_test.go
-- modified: pose-mcp/internal/pose/testdata/pose_path_literals.json
 
 ### Delivery targets
 - capability:instance-path-resolver module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/pose/instance_layout.go
