@@ -12,7 +12,10 @@
     {
       "id": "N12",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/review_run_continuity_test.go:159 — The positive test named for profile pattern matching never sets OutputPatterns; continuityAdapter sets only exit code 75. The R3 trace relies on this test for the positive case, so it can pass when pattern-only reset capture is broken."
+      "text": "pose-mcp/internal/pose/review_run_continuity_test.go:159 — The positive test named for profile pattern matching never sets OutputPatterns; continuityAdapter sets only exit code 75. The R3 trace relies on this test for the positive case, so it can pass when pattern-only reset capture is broken.",
+      "disposition": "fix",
+      "reason": "fixed in 1a2e13721: the positive test declares only an output pattern and fails without pattern matching",
+      "decided_at": "2026-12-08T14:49:15Z"
     }
   ],
   "run": "rrn-628af4b5c3002819",
