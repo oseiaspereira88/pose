@@ -107,7 +107,7 @@ O índice reaproveita os digests de patch do grafo publicado para as specs sem c
 
 ### Follow-ups
 - [open] R4 still fails below the operation budget (batch review round 14, N1). (owner:@pose-maintainers crit:low review:2027-01-31)
-- [open] R2-N2 remains partly fixed (batch review round 14, N3). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] R2-N2 remains partly fixed. The legacy reader returns at the first stream failure and skips the rest of the ordered history. The collector emits an unverified diagnostic and retains the digest, removing it from fresh work. Index renders the failure through Hint, which --quiet suppresses and JSON omits. The command can publish successfully without completing or giving a machine-visible failure of the comparison that R3 and index --no-reuse promise. Preserve the legacy identity separately from the verification outcome (batch review round 14, N3). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] In this sealed linked worktree, rev-parse resolves info/attributes outside the operation root (batch review round 14, N4). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] Hash and release successful splits in order, or document the actual retained-memory bound (batch review round 10, N6). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] Describe bypass at the point of selection and keep the holder lifetime guarantee (batch review round 10, N7). (owner:@pose-maintainers crit:low review:2027-01-31)
