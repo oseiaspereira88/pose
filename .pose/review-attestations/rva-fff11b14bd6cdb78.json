@@ -1,0 +1,313 @@
+{
+  "run": {
+    "run_id": "rrn-c3d4685ec71c0031",
+    "proof_id": "rrp-31bd33aac236ead8ce9536e73f476c8be0773f38c86122acbdb63c2e782898c6"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-fff11b14bd6cdb78",
+  "bundle_id": "rvb-5dfb95512eb26b06",
+  "bundle_digest": "sha256:5dfb95512eb26b0661504f78ae181bef63fe3e60e37dc37ca3cb82c0a3759bd6",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "P2-N1",
+      "rationale": "Ordinary declarations and fresh guard calls were verified by tests. Request-lifetime stability and immediate refusal were not established, and the bundle grants no accepted limit."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "P2-N1"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "P2-N4"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "P2-N4"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "P2-N5"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "P2-N9"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "P2-N7"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "P2-N2"
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "finding",
+      "evidence": "P2-N5"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-7d019ca318e92668",
+      "rationale": "D1 addresses scattered literals with a decreasing per-file baseline. D2 centralizes the ADR's longest-prefix map so callers can retain their vocabulary while storage moves. I inspected the source gate, map and native I/O adapter. The design assessment registered no structural facts to map."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "P2-N10"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "P2-N8"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "P2-N3"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-7d019ca318e92668",
+      "rationale": "Artifact-check, design observation and the attributed changes place the work within the resolver, entry guards, path consumers, example and compatibility tests."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "P2-N4"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-7d019ca318e92668",
+      "rationale": "A fixed longest-prefix map plus a shrinking baseline meets the incremental-conversion goal with less scope than rewriting all governed paths at once or adding a configurable mapping layer. The I/O fallback is sufficient only when it preserves caller root and admitted version."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-instance-path-resolver --strict",
+      "rationale": "Exit 0 with artifact diagnostics in the batch context."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-7d019ca318e92668",
+      "rationale": "Observed 153 sealed entries and no structural delta."
+    },
+    {
+      "id": "assess-discover",
+      "component": "examples",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component examples",
+      "rationale": "Completed read-only discovery."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Completed read-only discovery."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/qualified-artifact-resolution-integration",
+      "rationale": "Completed with three repository-wide HTTP consumer warnings."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Completed with two unreadable specs outside this scope."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires review completion."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires review completion."
+    },
+    {
+      "id": "suggest-review",
+      "component": "examples",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path examples",
+      "rationale": "Selected security and documentation rules."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected Go backend, security and documentation rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/quickstart-real-lifecycle-integration",
+      "rationale": "Strict check reported one target and zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Answered by sealed validation."
+    },
+    {
+      "id": "validate",
+      "component": "examples",
+      "disposition": "not-used",
+      "rationale": "The validation matrix declares no producer for examples."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Answered by sealed validation."
+    }
+  ],
+  "evidence_refs": [
+    "P2-N1",
+    "P2-N10",
+    "P2-N2",
+    "P2-N3",
+    "P2-N4",
+    "P2-N5",
+    "P2-N7",
+    "P2-N8",
+    "P2-N9",
+    "delegated-run:rrn-c3d4685ec71c0031",
+    "structure:design-7d019ca318e92668"
+  ],
+  "findings": [
+    {
+      "id": "P2-N1",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/instance_layout.go:121",
+      "action": "R3: A warm process can admit a newly unsupported declaration from the shared memo, and subsequent reads can switch path families while the operation is running. Admit each root with a fresh declaration and pin it throughout the operation.",
+      "disposition": "open"
+    },
+    {
+      "id": "P2-N2",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/instance_layout.go:389",
+      "action": "R1: The innermost path segment named .pose is treated as an instance boundary even if it is an ordinary directory inside a governed artifact tree. Relative and absolute inputs can select different roots for the same artifact. Bind native and preview I/O to the caller's project root.",
+      "disposition": "open"
+    },
+    {
+      "id": "P2-N3",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/instance_layout_test.go:75",
+      "action": "R1: The ratchet exempts the whole migration and review-classification files and scans only Go under internal and cmd. Those production readers can add governed path literals without a failing test. Track exceptions per spelling under the same decreasing baseline.",
+      "disposition": "open"
+    },
+    {
+      "id": "P2-N4",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/validate.go:1164",
+      "action": "The pose validate output contract is still based on path strings. Aliases through a symlinked parent or a case-insensitive filesystem can overwrite another requested report. Check destination identity and confinement before running the job.",
+      "disposition": "open"
+    },
+    {
+      "id": "P2-N5",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/artifact_ref.go:155",
+      "action": "R3: Federated resolution obtains the referenced project store and reads transfers and its spec catalogue without checking that root's declared layout. The MCP guard only admits the selected project. Apply the same refusal to each referenced root before reading it.",
+      "disposition": "open"
+    },
+    {
+      "id": "P2-N6",
+      "severity": "low",
+      "evidence": "file:examples/demo/capture.py:30",
+      "action": "Align the demo parser and bound diagnostics.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The demo accepts duplicate declaration keys, reads the file without the regular-file size bound, and can echo an entire invalid value. Match the engine's file and parsing contract.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "P2-N7",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/release_manifest_integrity.go:486",
+      "action": "R4: Historical release lookup probes both layout spellings without reading the tagged tree's declaration. In a layout-1 tree, an explicit legacy path that used to verify now fails when an independent file occupies the other spelling. Select valid spellings from the tagged declaration and preserve exact layout-1 lookups.",
+      "disposition": "open"
+    },
+    {
+      "id": "P2-N8",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/skills_check.go:123",
+      "action": "Use the exact candidate returned by lookup.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The link hint can name the same missing path that was checked, because it recomputes the spelling after the helper found a different candidate. Return and print the existing candidate.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "P2-N9",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/instance_layout.go:204",
+      "action": "Separate bounded read failures from syntax and unsupported version.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The layout error identifies a malformed field when the declaration is unreadable, oversized or non-regular. Retain the read cause and give the operator the appropriate remedy.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "P2-N10",
+      "severity": "low",
+      "evidence": "file:.pose/specs/2026-12-02-pose-instance-path-resolver.md:206",
+      "action": "Update the decision and operational note to match the resulting lifetime.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "D3 describes a declaration read once per root and process, but the resolver explicitly refreshes in 250 ms windows. Document the implemented lifetime once operation binding is settled.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "P2-N11",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/instance_layout.go:393",
+      "action": "R1: For an instance rooted at a Windows drive root, splitting an absolute path immediately before /.pose leaves a drive-relative root such as C: for the declaration lookup. Use a volume-aware absolute root supplied by the caller.",
+      "disposition": "open"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:5dfb95512eb26b0661504f78ae181bef63fe3e60e37dc37ca3cb82c0a3759bd6",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-c3d4685ec71c0031",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-08T20:35:09Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-5dfb95512eb26b06",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "5pFr83Ot1AHGFCDENft0ETX1o+HMg0WX0kzEW/ihO5FohCyv60cA3ehVs6a/6my61qmxNnAhG/d+ellO+roBCQ=="
+  },
+  "attested_at": "2026-12-08T20:35:09Z",
+  "path": ".pose/review-attestations/rva-fff11b14bd6cdb78.json"
+}
