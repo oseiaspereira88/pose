@@ -84,4 +84,4 @@ Repositório temporário com duas specs em andamento: o preparo valida, indexa e
 
 ### Execution log
 - 2026-12-07: o registro foi para o diretório git comum e o worktree para o lado do repositório (nada do lote aparece no status da origem nem é lido como diretório oculto); um preparo que falha antes de selar remove o que criou.
-- 2026-12-08: no primeiro lote real (rodada 14), as 13 retomadas da rodada 13 foram recusadas por bundle superado: a validação do lote supera todo bundle anterior. O preparo passou a recusar enquanto há run retomável, e o `run` sela de novo o escopo cujo run não retoma mais.
+- 2026-12-08: no primeiro lote real (rodada 14), as 13 retomadas da rodada 13 foram recusadas por bundle superado: a validação do lote supera todo bundle anterior. O preparo passou a recusar enquanto há run retomável, e o `run` sela de novo o escopo cujo run não retoma mais. O `finish` passou a recusar enquanto um escopo espera, porque remover o worktree apaga a sessão privada dos runs interrompidos (`--abandon` desiste deles), e os registros de um run parado são commitados no lote, que antes deixava o worktree sujo e o `finish` recusado.

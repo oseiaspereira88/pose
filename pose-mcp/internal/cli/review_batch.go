@@ -188,7 +188,7 @@ func cmdReviewBatch(root string, args []string, stdout, stderr io.Writer) int {
 	const usage = "Usage: pose review batch prepare --trailer <spec slug> --lead <vendor/model> [--supersede-interrupted] [--json]\n" +
 		"       pose review batch run [--agent <name>] [--note-file <path>] [--now] [--json]\n" +
 		"       pose review batch status [--json]\n" +
-		"       pose review batch finish [--json]"
+		"       pose review batch finish [--abandon] [--json]"
 	if len(args) == 0 {
 		return usageError(stderr, usage)
 	}
@@ -196,7 +196,7 @@ func cmdReviewBatch(root string, args []string, stdout, stderr io.Writer) int {
 	flags := map[string]bool{}
 	for i := 1; i < len(args); i++ {
 		switch args[i] {
-		case "--json", "--now", "--supersede-interrupted":
+		case "--json", "--now", "--supersede-interrupted", "--abandon":
 			flags[args[i]] = true
 		case "--trailer", "--lead", "--agent", "--note-file":
 			if i+1 >= len(args) || strings.HasPrefix(args[i+1], "-") {
@@ -226,7 +226,7 @@ func cmdReviewBatch(root string, args []string, stdout, stderr io.Writer) int {
 			err = errors.New("no review batch is open; `pose review batch prepare` opens one")
 		}
 	case "finish":
-		b, err = finishReviewBatch(root)
+		b, err = finishReviewBatch(root, flags["--abandon"])
 	default:
 		return usageError(stderr, usage)
 	}
@@ -668,6 +668,11 @@ func settleScope(wt string, b *reviewBatch, s *reviewBatchScope, group, note str
 	}
 	s.Run, s.ResetAt, s.Reason = run.RunID, "", ""
 	if run.Status != "completed" {
+		// A stopped run's records are the batch's too: the resume reads
+		// them, and finish refuses a worktree that still holds them.
+		if _, err := commitRecordsUnder(wt, "chore(pose): record the stopped batch review of "+ref, b.Trailer); err != nil {
+			return err
+		}
 		if run.Interruption != nil && run.Interruption.Resumable {
 			s.State, s.ResetAt = batchInterrupted, run.Interruption.ResetAt
 			s.Reason = "stopped: " + run.Interruption.Cause
@@ -718,13 +723,28 @@ func settleScope(wt string, b *reviewBatch, s *reviewBatchScope, group, note str
 
 // finishReviewBatch brings the batch branch into its origin without
 // rewriting anything, then removes the worktree and the branch (R4).
-func finishReviewBatch(root string) (*reviewBatch, error) {
+func finishReviewBatch(root string, abandon bool) (*reviewBatch, error) {
 	b, err := loadOpenBatch(root)
 	if err != nil || b == nil {
 		if err == nil {
 			err = errors.New("no review batch is open")
 		}
 		return nil, err
+	}
+	// The worktree holds the private session of every run it started:
+	// removing it while a scope still waits loses the resume, so finish
+	// refuses unless told to give those scopes up.
+	if !abandon {
+		waiting := []string{}
+		for _, s := range b.Scopes {
+			switch s.State {
+			case batchInterrupted, batchSealed, batchNotStarted:
+				waiting = append(waiting, s.Slug+" ("+s.State+")")
+			}
+		}
+		if len(waiting) > 0 {
+			return b, fmt.Errorf("%d scope(s) still wait in the batch: %s; `pose review batch run` reviews them (an interrupted run resumes only from the batch worktree), or `pose review batch finish --abandon` gives them up", len(waiting), strings.Join(waiting, ", "))
+		}
 	}
 	if paths, err := worktreeChanges(b.Worktree); err != nil {
 		return b, err

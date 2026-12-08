@@ -138,6 +138,9 @@ func TestABatchStopsAtTheLimitAndResumesFirst(t *testing.T) {
 		t.Fatalf("R2: the limit did not stop the batch with its reset: %d %s", code, out)
 	}
 	interrupted := beta.Run
+	if code, doc, out := runBatch(t, root, "finish"); code == 0 || !strings.Contains(doc.Error, "beta (interrupted)") {
+		t.Fatalf("finish dropped an interrupted run's session: %d %s", code, out)
+	}
 	if code, doc, _ := runBatch(t, root, "run", "--agent", "approver"); code != 0 || doc.Batch.scope("beta").Run != interrupted {
 		t.Fatalf("R6: a run before the reset dispatched without --now: %+v", doc.Batch.Scopes)
 	}
@@ -205,13 +208,24 @@ func TestAPrepareKeepsAResumableRunUnlessToldOtherwise(t *testing.T) {
 		t.Fatal(err)
 	}
 	root := batchInstance(t, limit)
-	runPoseSplit(t, root, "delegate", "review", "spec:alpha", "--agent", "approver")
+	runPoseSplit(t, root, "validate", "--strict", "--json-out", ".pose/results/delivery-validation.json")
+	runPoseSplit(t, root, "index")
+	groupGit(t, root, "add", "-A")
+	groupGit(t, root, "commit", "-q", "-m", "index", "-m", "POSE-Spec: batchspec")
+	if code, out, errOut := runPoseSplit(t, root, "review", "bundle", "spec:beta", "--seal", "--lead", "openai/implementation-model"); code != 0 {
+		t.Fatalf("seal: %s %s", out, errOut)
+	}
+	groupGit(t, root, "add", "-A")
+	groupGit(t, root, "commit", "-q", "-m", "seal", "-m", "POSE-Spec: batchspec")
+	_, dout, derr := runPoseSplit(t, root, "delegate", "review", "spec:beta", "--agent", "approver", "--reason", "fixture", "--batch-head")
+	dout += derr
 	runs, _ := posemodel.Store{Root: root}.ListReviewRuns("")
-	if len(runs) == 0 || runs[len(runs)-1].Interruption == nil {
-		t.Fatalf("the fixture run was not interrupted: %+v", runs)
+	run := resumableRun(runs, "spec:beta")
+	if run == nil || !canResume(posemodel.Store{Root: root}, run.RunID) {
+		t.Fatalf("the fixture run is not resumable: %s", dout)
 	}
 	code, doc, out := runBatch(t, root, "prepare", "--trailer", "batchspec", "--lead", "openai/implementation-model")
-	if code == 0 || !strings.Contains(doc.Error, "can still resume") || !strings.Contains(doc.Error, runs[len(runs)-1].RunID) {
+	if code == 0 || !strings.Contains(doc.Error, "can still resume") || !strings.Contains(doc.Error, run.RunID) {
 		t.Fatalf("a resumable run did not hold the prepare: %d %s", code, out)
 	}
 	if code, doc, out := runBatch(t, root, "prepare", "--trailer", "batchspec", "--lead", "openai/implementation-model", "--supersede-interrupted"); code != 0 || doc.Batch.State != "open" {
