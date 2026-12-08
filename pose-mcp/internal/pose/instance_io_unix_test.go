@@ -3,6 +3,8 @@
 package pose
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"os"
 	"path/filepath"
 	"strings"
@@ -77,4 +79,26 @@ func TestInstanceIOActsOnTheCheckedObject(t *testing.T) {
 			t.Fatalf("R1: the checked directory did not receive the record: %v", err)
 		}
 	})
+}
+
+// R3: the transcript check opens the transcript's directory without following
+// a link; a run whose transcript directory became a link is not verified
+// through it.
+func TestATranscriptBehindALinkIsNotVerified(t *testing.T) {
+	root := t.TempDir()
+	body := []byte("transcript\n")
+	sum := sha256.Sum256(body)
+	run := ReviewRun{TranscriptPath: ".pose/reviews/runs/r1/transcript.log", TranscriptDigest: "sha256:" + hex.EncodeToString(sum[:])}
+	real := filepath.Join(root, ".pose", "reviews", "runs", "r1")
+	os.MkdirAll(real, 0o755)
+	os.WriteFile(filepath.Join(real, "transcript.log"), body, 0o644)
+	store := Store{Root: root}
+	if problem := store.checkReviewRunTranscript(run); problem != "" {
+		t.Fatalf("control: %s", problem)
+	}
+	os.Rename(real, real+".moved")
+	os.Symlink("r1.moved", real)
+	if problem := store.checkReviewRunTranscript(run); problem == "" {
+		t.Fatal("R3: a transcript was verified through a link")
+	}
 }

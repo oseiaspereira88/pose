@@ -2265,24 +2265,56 @@ func (s Store) checkReviewRunTranscript(run ReviewRun) string {
 		// transcript: say which (batch review, lost-diagnostic).
 		return "the transcript of the run was relocated, and the move cannot be followed: " + boundedDiagnostic(rerr.Error())
 	}
-	info, err := files.Lstat(full)
-	if err != nil {
-		return "the transcript of the run cannot be inspected: " + err.Error()
-	}
-	if !info.Mode().IsRegular() {
-		return "the transcript of the run is not a regular file"
-	}
-	if info.Size() > reviewTranscriptMaxBytes {
-		return "the transcript exceeds the 256 MiB verification bound"
-	}
-	file, err := files.Open(full)
-	if err != nil {
-		return "the transcript of the run cannot be read: " + err.Error()
-	}
-	opened, statErr := file.Stat()
-	if statErr != nil || !opened.Mode().IsRegular() || !sameObservedFile(info, opened) {
-		file.Close()
-		return "the transcript changed while opening"
+	var file fs.File
+	if IsNativeFiles(files) {
+		// On the disk the transcript's directory is opened from the project
+		// root without following a link, and the transcript is opened in it
+		// without blocking, its type and size from the opened descriptor
+		// (spec pose-instance-io-is-bound-to-the-checked-object R3).
+		// The path the native filesystem would open: a layout-v1 spelling
+		// is mapped as nativeFiles.Open maps it.
+		rel, err := filepath.Rel(s.Root, layoutPath(full))
+		if err != nil {
+			return "the transcript of the run cannot be inspected: " + err.Error()
+		}
+		dir, err := OpenInstanceDir(s.Root, filepath.ToSlash(filepath.Dir(rel)), false)
+		if err != nil {
+			return "the transcript of the run cannot be inspected: " + err.Error()
+		}
+		opened, info, exists, err := OpenRegularIn(dir, filepath.Base(rel), reviewTranscriptMaxBytes)
+		dir.Close()
+		switch {
+		case !exists:
+			return "the transcript of the run cannot be inspected: " + fs.ErrNotExist.Error()
+		case info != nil && !info.Mode().IsRegular():
+			return "the transcript of the run is not a regular file"
+		case info != nil && info.Size() > reviewTranscriptMaxBytes:
+			return "the transcript exceeds the 256 MiB verification bound"
+		case err != nil:
+			return "the transcript of the run cannot be read: " + err.Error()
+		}
+		file = opened
+	} else {
+		info, err := files.Lstat(full)
+		if err != nil {
+			return "the transcript of the run cannot be inspected: " + err.Error()
+		}
+		if !info.Mode().IsRegular() {
+			return "the transcript of the run is not a regular file"
+		}
+		if info.Size() > reviewTranscriptMaxBytes {
+			return "the transcript exceeds the 256 MiB verification bound"
+		}
+		opened, err := files.Open(full)
+		if err != nil {
+			return "the transcript of the run cannot be read: " + err.Error()
+		}
+		openedInfo, statErr := opened.Stat()
+		if statErr != nil || !openedInfo.Mode().IsRegular() || !sameObservedFile(info, openedInfo) {
+			opened.Close()
+			return "the transcript changed while opening"
+		}
+		file = opened
 	}
 	hash := sha256.New()
 	n, readErr := io.Copy(hash, io.LimitReader(file, reviewTranscriptMaxBytes+1))

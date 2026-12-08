@@ -258,7 +258,8 @@ func cmdSpecsWorktree(root string, args []string, stdout, stderr io.Writer) int 
 		out.Failure("pose specs worktree: " + dir + " cannot be inspected: " + err.Error())
 		return 1
 	}
-	if info, err := os.Lstat(filepath.Dir(dir)); err == nil && (info.Mode()&os.ModeSymlink != 0 || !info.IsDir()) {
+	parent, err := os.Lstat(filepath.Dir(dir))
+	if info := parent; err == nil && (info.Mode()&os.ModeSymlink != 0 || !info.IsDir()) {
 		out.Failure("pose specs worktree: " + filepath.Dir(dir) + " is not a plain directory")
 		return 1
 	} else if err != nil && !os.IsNotExist(err) {
@@ -303,8 +304,37 @@ func cmdSpecsWorktree(root string, args []string, stdout, stderr io.Writer) int 
 		out.Failure("pose specs worktree: git worktree add: " + err.Error() + gitDiagnostic(captured.String()))
 		return 1
 	}
+	// Git takes the destination by path, so no handle can bind it: the
+	// parent checked above must still be the same directory, and the
+	// worktree a plain directory in it, once Git is done (spec
+	// pose-instance-io-is-bound-to-the-checked-object R3, D2).
+	if problem := specWorktreeLandedWhereChecked(dir, parent); problem != "" {
+		out.Failure("pose specs worktree: " + problem + "; inspect it with git worktree list before using it")
+		return 1
+	}
 	out.Hint("merging the branch back stays with you")
 	return 0
+}
+
+// betweenSpecWorktreeAddAndCheck lets a test change the parent while Git runs.
+var betweenSpecWorktreeAddAndCheck func(dir string)
+
+// specWorktreeLandedWhereChecked reports, or "", whether dir is a plain
+// directory inside the parent that was checked before git worktree add
+// (before is nil when the parent did not exist then).
+func specWorktreeLandedWhereChecked(dir string, before os.FileInfo) string {
+	if betweenSpecWorktreeAddAndCheck != nil {
+		betweenSpecWorktreeAddAndCheck(dir)
+	}
+	after, err := os.Lstat(filepath.Dir(dir))
+	if err != nil || after.Mode()&os.ModeSymlink != 0 || !after.IsDir() || before != nil && !os.SameFile(before, after) {
+		return filepath.Dir(dir) + " changed while the worktree was added"
+	}
+	info, err := os.Lstat(dir)
+	if err != nil || info.Mode()&os.ModeSymlink != 0 || !info.IsDir() {
+		return dir + " is not the plain directory Git was asked to create"
+	}
+	return ""
 }
 
 // gitDiagnostic is Git's own message, bounded, after a colon, or "".

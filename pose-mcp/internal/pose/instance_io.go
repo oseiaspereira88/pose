@@ -73,25 +73,39 @@ func OpenInstanceDir(projectRoot, rel string, create bool) (*os.Root, error) {
 	return cur, nil
 }
 
-// ReadRegularIn reads name in dir: opened without blocking and without
-// following a link, its type and size taken from the opened descriptor, and
-// never read past limit (R2). exists is false only when there is no entry.
-func ReadRegularIn(dir *os.Root, name string, limit int64) (raw []byte, info os.FileInfo, exists bool, err error) {
-	f, err := openReviewRootFile(dir, name)
+// OpenRegularIn opens name in dir without blocking and without following a
+// link, and returns it with the opened descriptor's stat when it is a regular
+// file of at most limit bytes (R2). exists is false only when there is no
+// entry. The caller reads it bounded and closes it.
+func OpenRegularIn(dir *os.Root, name string, limit int64) (f *os.File, info os.FileInfo, exists bool, err error) {
+	f, err = openReviewRootFile(dir, name)
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil, nil, false, nil
 	}
 	if err != nil {
 		return nil, nil, true, err
 	}
-	defer f.Close()
 	info, err = f.Stat()
 	if err != nil {
+		f.Close()
 		return nil, nil, true, err
 	}
 	if !info.Mode().IsRegular() || info.Size() > limit {
+		f.Close()
 		return nil, info, true, fmt.Errorf("pose: %s is not a regular file of at most %d bytes", name, limit)
 	}
+	return f, info, true, nil
+}
+
+// ReadRegularIn reads name in dir: opened without blocking and without
+// following a link, its type and size taken from the opened descriptor, and
+// never read past limit (R2). exists is false only when there is no entry.
+func ReadRegularIn(dir *os.Root, name string, limit int64) (raw []byte, info os.FileInfo, exists bool, err error) {
+	f, info, exists, err := OpenRegularIn(dir, name, limit)
+	if f == nil {
+		return nil, info, exists, err
+	}
+	defer f.Close()
 	raw, err = io.ReadAll(io.LimitReader(f, limit+1))
 	if err != nil {
 		return nil, info, true, err
