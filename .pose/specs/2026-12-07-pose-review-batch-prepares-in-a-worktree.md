@@ -74,7 +74,7 @@ Repositório temporário com duas specs em andamento: o preparo valida, indexa e
 - R1 [satisfied] test:TestTheEngineRunsAReviewBatch
 - R2 [satisfied] test:TestTheEngineRunsAReviewBatch test:TestAPrepareKeepsAResumableRunUnlessToldOtherwise
 - R3 [satisfied] test:TestTheEngineRunsAReviewBatch
-- R4 [satisfied] test:TestTheEngineRunsAReviewBatch
+- R4 [satisfied] test:TestTheEngineRunsAReviewBatch test:TestAFinishStoppedAfterTheWorktreeCompletes
 - R5 [satisfied] test:TestTheEngineRunsAReviewBatch
 
 ## 7. Final Report
@@ -86,11 +86,12 @@ Repositório temporário com duas specs em andamento: o preparo valida, indexa e
 - 2026-12-08 (rodada 14 do lote, primeiro lote pelo motor, sob a regra de convergência da política): corrigidos F01, F03, F09, F10, F14; 6 achado(s) julgados pelo mérito ficam follow-ups (nenhum é alto do código desta spec nem regressão declarada das correções recentes).
 - 2026-12-07: o registro foi para o diretório git comum e o worktree para o lado do repositório (nada do lote aparece no status da origem nem é lido como diretório oculto); um preparo que falha antes de selar remove o que criou.
 - 2026-12-08: no primeiro lote real (rodada 14), as 13 retomadas da rodada 13 foram recusadas por bundle superado: a validação do lote supera todo bundle anterior. O preparo passou a recusar enquanto há run retomável, e o `run` sela de novo o escopo cujo run não retoma mais. O `finish` passou a recusar enquanto um escopo espera, porque remover o worktree apaga a sessão privada dos runs interrompidos (`--abandon` desiste deles), e os registros de um run parado são commitados no lote, que antes deixava o worktree sujo e o `finish` recusado.
+- 2026-12-08 — follow-up F06 da rodada 14, rejulgado por mérito, corrigido: o finish é retomável depois de uma parada entre a remoção do worktree e o registro do lote.
 
 ### Follow-ups
 - [open] R4: Cleanup is installed after worktree creation and the first save, so either can fail after creating Git state with no cleanup (batch review round 14, F02). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] R2: Approval is checked after validation and index refresh can supersede it (batch review round 14, F04). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] R2: The run inventory drops read errors and coverage losses, while resumableRun checks only the recorded interruption flag and continuation links (batch review round 14, F05). (owner:@pose-maintainers crit:low review:2027-01-31)
-- [open] R4: If worktree removal succeeds and branch deletion or the final record write fails, finish leaves an open batch whose next finish aborts when it tries to inspect the removed worktree (batch review round 14, F06). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [done] R4: If worktree removal succeeds and branch deletion or the final record write fails, finish leaves an open batch whose next finish aborts when it tries to inspect the removed worktree (batch review round 14, F06). Feito em 2026-12-08: um finish que parou depois de remover o worktree é completado pelo próximo, que apaga o branch já integrado e registra o lote (TestAFinishStoppedAfterTheWorktreeCompletes, que reprova sem a correção). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] R5: Implementer execution is inferred from warning text after the seal has been written (batch review round 14, F07). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] R1/R2: An instance without a declared or explicitly bound project ID derives it from the directory name (batch review round 14, F08). (owner:@pose-maintainers crit:low review:2027-01-31)

@@ -896,6 +896,22 @@ func finishReviewBatch(root string, abandon bool) (*reviewBatch, error) {
 		}
 		return nil, err
 	}
+	// A finish that merged and removed the worktree, then stopped, is
+	// completed here rather than refused for the worktree it removed (batch
+	// round 14, prepares F06).
+	if _, serr := os.Lstat(b.Worktree); errors.Is(serr, os.ErrNotExist) {
+		if _, err := batchGit(root, "rev-parse", "--verify", "--quiet", "refs/heads/"+b.Branch); err == nil {
+			if _, err := batchGit(root, "merge-base", "--is-ancestor", b.Branch, "HEAD"); err != nil {
+				return b, fmt.Errorf("the batch worktree %s is gone and %s is not merged into the current branch; merge it (git merge %s) and finish again, or delete the branch to give the batch up", b.Worktree, b.Branch, b.Branch)
+			}
+			if _, err := batchGit(root, "branch", "-d", b.Branch); err != nil {
+				return b, err
+			}
+		}
+		_, _ = batchGit(root, "worktree", "prune")
+		b.State = "finished"
+		return b, saveBatch(root, b)
+	}
 	// The worktree holds the private session of every run it started:
 	// removing it while a scope still waits loses the resume, so finish
 	// refuses unless told to give those scopes up.

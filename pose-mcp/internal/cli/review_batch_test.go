@@ -393,3 +393,27 @@ func TestABatchKeepsWhatAFailedResumeSaid(t *testing.T) {
 	}
 	t.Logf("state %s: %s", beta.State, beta.Reason)
 }
+
+// Batch round 14, prepares F06: a finish that merged and removed the
+// worktree, then stopped before deleting the branch and recording the
+// batch, is completed by the next finish.
+func TestAFinishStoppedAfterTheWorktreeCompletes(t *testing.T) {
+	root := batchInstance(t, "")
+	code, doc, out := runBatch(t, root, "prepare", "--trailer", "batchspec", "--lead", "openai/implementation-model")
+	if code != 0 {
+		t.Fatalf("prepare: %s", out)
+	}
+	b := doc.Batch
+	if code, _, out := runBatch(t, root, "run", "--agent", "approver"); code != 0 {
+		t.Fatalf("run: %s", out)
+	}
+	groupGit(t, root, "merge", "--no-edit", "-q", b.Branch)
+	groupGit(t, root, "worktree", "remove", b.Worktree)
+	code, doc, out = runBatch(t, root, "finish")
+	if code != 0 || doc.Batch.State != "finished" {
+		t.Fatalf("the stopped finish could not be completed: %d %s", code, out)
+	}
+	if branches := groupGit(t, root, "branch", "--list", b.Branch); branches != "" {
+		t.Fatalf("the batch branch survived: %s", branches)
+	}
+}
