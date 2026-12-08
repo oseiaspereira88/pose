@@ -80,6 +80,7 @@ Teste com repositório temporário e um `git` de fachada que conta as leituras d
 - R2 [satisfied] report:.pose/reports/2026-12-04-delivery-contracts-timing.md
 
 ### Execution log
+- 2026-12-08 (rodada 14 do lote, primeiro lote pelo motor, sob a regra de convergência da política): corrigidos N2, N3; 1 achado(s) julgados pelo mérito ficam follow-ups (nenhum é alto do código desta spec nem regressão declarada das correções recentes).
 - 2026-12-07 (revisão em lote, rodada 12, de confirmação; os runs que o limite interrompeu foram retomados na própria sessão): regressões do commit 329d0f648 corrigidas — N1: `GIT_ATTR_NOSYSTEM` é lido como o Git lê, inclusive inteiros com unidade (`00`, `+0`, `0x0`, `0k` são falsos); N2: `GIT_CONFIG` definido, mesmo vazio, desliga o reuso; N3: `GIT_DIFF_OPTS` no ambiente muda as linhas de contexto e também desliga o reuso (testes). N4 reabre o external-attribute-audit adiado; o resto fica follow-up.
 - 2026-12-07 (revisão em lote, rodada 11, de confirmação; conclusões registradas depois da correção do orçamento do ledger, spec `pose-review-ledger-read-budget-scales`): regressões do guarda de reuso corrigidas — `GIT_ATTR_NOSYSTEM` é lido como booleano do Git; `GIT_CONFIG` no ambiente desliga o reuso; a profundidade é lida pela operação, como no resto da coleta (testes). external-attribute-audit (um `info/attributes` fora da raiz num worktree vinculado fica fora da auditoria, mas a existência dele já desliga o reuso) fica follow-up com os demais.
 - 2026-12-06 (revisão em lote, rodada 9; o mantenedor decidiu corrigir os médios concretos e fazer a rodada 10 como rodada de confirmação): N1 — o guarda conta `.gitattributes` ignorados e os arquivos de atributos do usuário e do sistema; N2 — qualquer valor de `promisor` que não seja falso conta (teste com `yes`); N3 — `info/attributes` é lido pela visão da operação, e os arquivos de fora do projeto diretamente; N4 — o ramo publicado também respeita o clone raso. N5 (baixo) fica follow-up. O mesmo commit leva a pré-leitura que pula specs falhas (N1 e N2 da spec `pose-index-batches-trailer-commit-reads`).
@@ -106,6 +107,7 @@ Teste do cache com um `git` de fachada; orçamento de subprocessos do coletor re
 Restam ~8 s de resolução dos change sets e ~8 s da extensão do grafo de superfícies.
 
 ### Follow-ups
+- [open] R6-N4 persists (batch review round 14, N1). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] A published digest can skip patch reads in a governed linked worktree after an unaudited host stat of common-directory info/attributes (batch review round 12, N4). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] Describe lookup-time overlap semantics (batch review round 12, N5). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] Establish object availability or document the healthy-repository assumption explicitly (batch review round 12, N6). (owner:@pose-maintainers crit:low review:2027-01-31)
