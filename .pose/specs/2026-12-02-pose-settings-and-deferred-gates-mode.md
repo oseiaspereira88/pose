@@ -116,6 +116,7 @@ Unit tests of the registry and the file; CLI tests of list/get/set/unset, previe
 - R5 [satisfied] test:TestCheckReportsSettingsAndTheDeferredBatch
 
 ### Execution log
+- 2026-12-08 (rodada 14 do lote, primeiro lote pelo motor, sob a regra de convergência da política): corrigidos N504; 12 achado(s) julgados pelo mérito ficam follow-ups (nenhum é alto do código desta spec nem regressão declarada das correções recentes).
 - 2026-12-08 (rodada 14 do lote, de confirmação): N504 — um valor configurado nomeia o arquivo onde o layout do projeto o põe (`.pose/governance/policy/settings.json` no layout 2), e o preview do `set` também. Os demais achados não são regressão das correções recentes e ficam follow-ups.
 - 2026-12-07 (revisão em lote, rodada 12, de confirmação; os runs que o limite interrompeu foram retomados na própria sessão): nenhum achado é alto ou regressão das correções recentes (o N34 da autocrlf aponta o commit 075f43443, de 2026-12-04, anterior a elas); todos ficam follow-ups.
 - 2026-12-07 (revisão em lote, rodada 10, de confirmação: só bloqueia achado alto ou regressão das correções recentes; o resto fica follow-up): regressões da rodada 6 corrigidas — N1: os campos do documento colidem por dobra Unicode simples, como o `encoding/json` os casa; N2: chaves dentro de `values` são comparadas exatamente, então uma grafia não registrada vira aviso de configuração desconhecida, não erro de documento (teste); N8: o lock é conferido antes de abrir e aberto sem seguir link.
@@ -139,6 +140,18 @@ Testes de `internal/pose` e `internal/cli`; a suíte inteira do `pose-mcp` antes
 O aviso de lote vencido é só aviso: um projeto pode ficar muito tempo no modo adiado.
 
 ### Follow-ups
+- [open] R5 (batch review round 14, N501). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] R2 (batch review round 14, N502). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] R2 (batch review round 14, N503). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] The initial reader limits bytes after opening, but validation is separate from the open (batch review round 14, N505). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] The update callback corrects the JSON before field only when the replacement value resolves successfully (batch review round 14, N506). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Unknown keys can consume most of the settings file and appear verbatim in diagnostics (batch review round 14, N507). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Doctor silently skips unreadable policies, including policy-file symlinks the previous scanner followed (batch review round 14, N508). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Permanent advisory-lock errors are retried until the deadline and reported as contention (batch review round 14, N509). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] The artifact list omits .pose/policy/settings.json even though this scope adds it and changes its deferred-gate ceiling (batch review round 14, N510). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Replacing a restrictive settings file requests mode 0644, widening access (batch review round 14, N511). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] The post-open check validates the pathname's type without comparing it with the open descriptor (batch review round 14, N512). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] The exported WriteProjectSettings helper bypasses the bounded, confined and serialized update path (batch review round 14, N513). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] R5 (batch review round 12, N301). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] R2 (batch review round 12, N302). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] A concurrent replacement after the file-type check can change the opened object or block the read (batch review round 12, N303). (owner:@pose-maintainers crit:low review:2027-01-31)
