@@ -387,7 +387,9 @@ func batchNextAction(b *reviewBatch) string {
 	for _, s := range b.Scopes {
 		if s.State == batchInterrupted {
 			pending = true
-			if s.ResetAt != "" {
+			// A reset already past no longer limits the reviewer: the next
+			// run resumes the scope (batch round 15).
+			if at, err := time.Parse(time.RFC3339Nano, s.ResetAt); err == nil && at.After(time.Now()) {
 				limited = s.ResetAt
 			}
 		}

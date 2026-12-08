@@ -463,3 +463,16 @@ func TestARefusedBatchValidationNamesItsSteps(t *testing.T) {
 		t.Fatalf("a step reported as fail is not named: %q", got)
 	}
 }
+
+// A reset already past is not announced as a limit (batch round 15: the
+// next action said "limited until 12:46" at 13:30).
+func TestABatchPastItsResetIsNotLimited(t *testing.T) {
+	b := &reviewBatch{State: "open", Scopes: []reviewBatchScope{{Slug: "a", State: batchInterrupted, Run: "rrn-1", ResetAt: time.Now().Add(-time.Hour).UTC().Format(time.RFC3339)}}}
+	if got := batchNextAction(b); strings.Contains(got, "limited until") || !strings.Contains(got, "`pose review batch run`") {
+		t.Fatalf("a past reset still limits: %q", got)
+	}
+	b.Scopes[0].ResetAt = time.Now().Add(time.Hour).UTC().Format(time.RFC3339)
+	if got := batchNextAction(b); !strings.Contains(got, "limited until") {
+		t.Fatalf("a future reset does not limit: %q", got)
+	}
+}
