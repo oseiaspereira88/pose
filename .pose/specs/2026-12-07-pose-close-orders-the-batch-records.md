@@ -58,6 +58,8 @@ O que não está nos requisitos abaixo.
 - modified: examples/demo/record.sh
 - modified: docs-site/docs/quickstart.md
 - modified: tests/quickstart/first-governed-loop.sh
+- modified: tests/journeys/install-and-upgrade.sh
+- modified: tests/hygiene/temp-cleanup.pins
 
 ### Delivery targets
 - capability:close-orders-batch-records module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/closeout_plan.go

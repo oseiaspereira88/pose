@@ -220,5 +220,7 @@ func recordsCommitHint(store posemodel.Store, root, ref string) string {
 		}
 		return fmt.Sprintf("the uncommitted changes are %d review record(s) and other changes (%s): commit or discard the other changes, then commit the records under the batch's trailer with `pose close %s --apply --commit-records <batch spec slug>`", len(records), strings.Join(shown, ", "), ref)
 	}
-	return fmt.Sprintf("the uncommitted changes are %d review record(s): an approval closes a spec only once it is in history; commit them under the batch's trailer with `pose close %s --apply --commit-records <batch spec slug>`", len(records), ref)
+	// Outside a batch there is no other trailer to name: the records are
+	// committed under the spec's own (batch round 15, a single-spec project).
+	return fmt.Sprintf("the uncommitted changes are %d review record(s): an approval closes a spec only once it is in history; commit them (`git add %s` and a commit with the trailer `POSE-Spec: %s`), or in a review batch under its trailer with `pose close %s --apply --commit-records <batch spec slug>`, then resume", len(records), strings.Join(records, " "), strings.TrimPrefix(ref, "spec:"), ref)
 }
