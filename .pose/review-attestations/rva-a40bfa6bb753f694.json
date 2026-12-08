@@ -1,0 +1,314 @@
+{
+  "run": {
+    "run_id": "rrn-7463cd8a70449f93",
+    "proof_id": "rrp-7f27ddaa0a3aaa72aa9054d76be0ef44bf79952e3a39e7ff144e3a93798a2c45"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-a40bfa6bb753f694",
+  "bundle_id": "rvb-bc58c20668918976",
+  "bundle_digest": "sha256:bc58c2066891897610aa3fdd9a74489b082a6d44aa647732b16603ed3d41f4cb",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "N10",
+      "rationale": "The focused tests verify the clean, offline fixture and stable snapshots under Git 2.56.0. An unchanged live source configuration between the old-Git probe and the read remains unproven. The spec accepts no limit for it."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "N2",
+      "rationale": "The first guard and prelaunch origin recheck do not share the setup deadline. N3 also covers checkout verification."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "N4",
+      "rationale": "The guard rejects valid local delegate review and root-only index invocations for unrelated retained modules."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N1",
+      "rationale": "The old-Git guard skips marker inspection errors and misses a committed-only child."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "N4",
+      "rationale": "The shared check imports review-specific child traversal into artifact collection."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "N11",
+      "rationale": "Git setup capture is separated and bounded. A local tree read or transfer failure still lacks specific remediation."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "N4",
+      "rationale": "Reviewed the delegate review and index entry paths. The change creates a new failure dependency on unscoped child state."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N1",
+      "rationale": "Focused success, nested checkout, dirty-origin and cleanup tests passed. The old-Git tests keep all children in the index and do not cover committed-only children."
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/git-dispatch-snapshot-integrity-integration",
+      "rationale": "The focused dispatch test reaches the adapter with exact pinned local contents. The integration assessment found three unmatched HTTP endpoints outside this change."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-0ce66d4eb418fe9d",
+      "rationale": "The parent worktree lacks child objects and a checked-out child. A shallow local transfer puts the sealed child there and gives verification a private repository with a stable marker.",
+      "mappings": [
+        {
+          "delta": "SD-6fae28db",
+          "basis": "R1",
+          "disposition": "mapped",
+          "rationale": "The ADR specifies reading the revisions from committed trees and transferring only the pinned objects of each required gitlink from the selected local origin. It also records the private stores and bounded setup called for by R2 and R3."
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "N9",
+      "rationale": "The ADR records the dispatch prerequisites, while the CLI dispatch section omits them. N7 covers duplicated follow-ups."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N11",
+      "rationale": "The ordinary Git failure category does not tell the operator how to restore unavailable local objects."
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N1",
+      "rationale": "R1 and R2 fail on the old-Git guard boundary in N1 and N10. N2 and N3 show that R3 setup deadlines do not cover the complete path."
+    },
+    {
+      "id": "scope",
+      "disposition": "finding",
+      "evidence": "N4",
+      "rationale": "The ADR limits reads to needed child repositories, while the old-Git guard walks unrelated module stores."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "N1",
+      "rationale": "Private metadata, file-only transport and path checks protect the normal setup. N1 and N10 leave source object-store writes possible on older Git."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-0ce66d4eb418fe9d",
+      "rationale": "Local shallow transfer with private Git admin is the smallest reviewed option that preserves a verifiable Git checkout and stable marker. Sharing a worktree would share source metadata, and recursive update would add remote authority. Keep the walk limited to required children. Revisit the shallow transfer if review requires history beyond the sealed pins."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" artifact-check --spec pose-review-dispatch-materializes-sealed-gitlinks --strict"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-0ce66d4eb418fe9d",
+      "rationale": "The sealed engine reported an observed design."
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess discover --no-persist --component docs-site"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/git-dispatch-snapshot-integrity-integration",
+      "rationale": "Ran assess integrate --no-persist. It completed and reported three unrelated HTTP consumer gaps."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess tech-debt --no-persist",
+      "rationale": "The assessment ran and reported an incomplete scan of two specs outside this scope."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires a recorded review conclusion."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires a recorded review conclusion."
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" suggest review --path docs-site"
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/git-dispatch-snapshot-integrity-integration",
+      "rationale": "Ran strict surface-check on the scope. It found one target, 244 results, and zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed matrix evidence."
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "The validation matrix declares no producer for docs-site."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Sealed module matrix evidence."
+    }
+  ],
+  "evidence_refs": [
+    "N1",
+    "N10",
+    "N11",
+    "N2",
+    "N4",
+    "N9",
+    "delegated-run:rrn-7463cd8a70449f93",
+    "integration:pose-mcp/go/git-dispatch-snapshot-integrity-integration",
+    "structure:design-0ce66d4eb418fe9d"
+  ],
+  "findings": [
+    {
+      "id": "N1",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/git_snapshot_integrity.go:921",
+      "action": "R1 and R2. The old-Git guard follows the mutable index and overlooks failed .git marker stats. Committed verification reads selected standalone children before the source comparison. Guard the selected repositories before their first object read and distinguish absent markers from inspection failures.",
+      "disposition": "open"
+    },
+    {
+      "id": "N2",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/git_snapshot_integrity.go:1036",
+      "action": "R3. The initial guard and background origin recheck precede the shared setup timer. The version probe uses independent, unbounded Output, the config and index probes bypass setup process-group and pipe handling, and WalkDir reads full directories before enforcing the entry limit. Apply the shared context and bounded runner to each probe and bound directory reads.",
+      "disposition": "open"
+    },
+    {
+      "id": "N3",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:1213",
+      "action": "R3. Dispatch stops the setup clock immediately after transfer. It then verifies the checkout and its nested gitlinks using readers with fresh deadlines. Keep verification on the shared clock and refuse adapter launch if setup has expired.",
+      "disposition": "open"
+    },
+    {
+      "id": "N4",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/git_snapshot_integrity.go:894",
+      "action": "R1 and the delegate review and index CLI contracts. The old-Git guard visits retained module stores and every indexed standalone child before scope resolution. A partial repository unrelated to the sealed subject can reject dispatch, and the same check rejects root-only index collection. Scope inspections to the repositories the operation needs.",
+      "disposition": "open"
+    },
+    {
+      "id": "N5",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch_gitlinks.go:166",
+      "action": "The private-store byte estimate uses a recursive leaf listing that omits leafless serialized trees. The fetch capture bound does not bound the written pack. Account for serialized tree bytes independently.",
+      "disposition": "open"
+    },
+    {
+      "id": "N6",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch_gitlinks.go:148",
+      "action": "Checkout entry admission excludes the private Git metadata. Many small stores can fit checkout admission and exceed the separate cleanup inventory. Charge private directory entries before transfer.",
+      "disposition": "open"
+    },
+    {
+      "id": "N7",
+      "severity": "low",
+      "evidence": "file:.pose/specs/2026-11-20-pose-review-dispatch-materializes-sealed-gitlinks.md:108",
+      "action": "The byte and entry follow-ups are repeated at lines 117–118 and later. Consolidate the open items while retaining prior-round references.",
+      "disposition": "open"
+    },
+    {
+      "id": "N8",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/index_partial_clone_test.go:45",
+      "action": "The partial-clone test performs a raw object read. Drive the fixture through pose index and assert the documented remedy and preservation of the previous generation.",
+      "disposition": "open"
+    },
+    {
+      "id": "N9",
+      "severity": "low",
+      "evidence": "file:docs-site/docs/cli.md:624",
+      "action": "The dispatch snapshot reference omits clean local origin submodules at the sealed pins, including required nested checkouts. Put those prerequisites and the applicable Git-version guidance in the dispatch section.",
+      "disposition": "open"
+    },
+    {
+      "id": "N10",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch_gitlinks.go:122",
+      "action": "R1 and R2. On older Git the guard observes origin configuration before worktree creation. Source tree reads and transfer then open the live configuration again. A concurrent configuration change between those steps can make missing-object reads fetch into the source. Enforce no-fetch where the objects are read or require a Git version that enforces it for these operations.",
+      "disposition": "open"
+    },
+    {
+      "id": "N11",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch_gitlinks.go:261",
+      "action": "The sanitized error for an ordinary Git failure carries an exit code but drops the distinction between unavailable local objects and other failures. Add safe, operation-specific remediation for the local-tree and transfer stages.",
+      "disposition": "open"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:bc58c2066891897610aa3fdd9a74489b082a6d44aa647732b16603ed3d41f4cb",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-7463cd8a70449f93",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-08T08:01:23Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-bc58c20668918976",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "ALlppte2+9XlHfh6ZAbSN9Wji5Wy9S4D/6LJNZCkumKxmxDgJydu525EjUyzztWsJ8x2Nv24mLsUcqHpTdgeDw=="
+  },
+  "attested_at": "2026-12-08T08:01:23Z",
+  "path": ".pose/review-attestations/rva-a40bfa6bb753f694.json"
+}
