@@ -62,6 +62,16 @@ func richBriefBundle() ReviewBundle {
 // notes and structural facts, and as the second round with an open finding of the first. A
 // sentence of any section, in any of them, changes the digest.
 func renderFixedBriefs(template string) string {
+	// The adjudication and smoke templates render from a fixed script, so an
+	// edit of their text takes a new version too (spec
+	// pose-review-brief-18-names-the-refusal-cause R3).
+	for _, kind := range []string{ReviewBriefKindAdjudication, ReviewBriefKindSmoke} {
+		if strings.HasPrefix(template, kind+"-brief/") {
+			script := &smokeScript{Requirements: []string{"R1: the fixed surface answers"}}
+			questions := []AdjudicationQuestion{{ID: "Q1", Text: "Is the defect real?"}}
+			return renderReviewBriefBody(fixedBriefBundle(), kind, template, "", script, nil, false, questions) + "\n=====\n" + renderReviewBriefBody(richBriefBundle(), kind, template, "Implementer note.", script, &ReviewRound{Number: 1}, false, questions)
+		}
+	}
 	conclusion := reviewBriefAsksConclusion(template)
 	var out []string
 	rounds := []*ReviewRound{nil}
@@ -78,6 +88,12 @@ func renderFixedBriefs(template string) string {
 	for _, round := range rounds {
 		out = append(out, renderReviewBriefBody(fixedBriefBundle(), ReviewBriefKindReview, template, "", nil, round, conclusion, nil))
 		out = append(out, renderReviewBriefBody(richBriefBundle(), ReviewBriefKindReview, template, "Implementer note.\n```\na fence in the notes\n```\nSecond line.", nil, round, conclusion, nil))
+		// From /18 on, a validate tool with preconditions and a component no
+		// matrix check covers is rendered too (R3); the versions before it
+		// keep the renderings their digests were recorded from.
+		if reviewBriefFromRefusalCause(template) {
+			out = append(out, renderReviewBriefBody(validateBriefBundle(), ReviewBriefKindReview, template, "", nil, round, conclusion, nil))
+		}
 	}
 	return strings.Join(out, "\n=====\n")
 }
@@ -87,8 +103,19 @@ func briefTemplateDigest(template string) string {
 	return "sha256:" + hex.EncodeToString(sum[:])
 }
 
+// validateBriefBundle has a validate tool with preconditions whose component
+// no matrix check covers, and one that lists no evidence class.
+func validateBriefBundle() ReviewBundle {
+	bundle := fixedBriefBundle()
+	bundle.Payload.Plan.Tools = append(bundle.Payload.Plan.Tools,
+		ReviewPlanTool{ID: "validate", Component: "core", Requiredness: "required", Args: []string{"pose", "validate", "--module", "core"}, EvidenceClasses: []string{"unit"}, Preconditions: []string{"delivery-target-declared"}, ProducerCoverage: "none"},
+		ReviewPlanTool{ID: "validate", Component: "web", Requiredness: "required", Args: []string{"pose", "validate", "--module", "web"}},
+	)
+	return bundle
+}
+
 func briefTemplatesInUse() []string {
-	versions := append([]string{reviewBriefTemplates[ReviewBriefKindReview]}, reviewBriefEarlierTemplates...)
+	versions := append([]string{reviewBriefTemplates[ReviewBriefKindReview], adjudicationBriefTemplateTyped, smokeBriefTemplateTyped}, reviewBriefEarlierTemplates...)
 	sort.Strings(versions)
 	return versions
 }

@@ -1,6 +1,6 @@
 ---
 slug: pose-review-brief-18-names-the-refusal-cause
-status: draft
+status: in-progress
 created_at: 2026-12-08
 completed_at:
 supersedes:
@@ -45,16 +45,26 @@ O que não está nos requisitos abaixo.
 ### Artifacts
 - created: .pose/specs/2026-12-08-pose-review-brief-18-names-the-refusal-cause.md
 - modified: pose-mcp/internal/pose/review_brief.go
-- modified: pose-mcp/internal/pose/review_brief_golden_test.go
+- modified: pose-mcp/internal/pose/review_brief_versions_test.go
+- modified: pose-mcp/internal/pose/testdata/review_brief_template_digests.json
+- modified: pose-mcp/internal/pose/review_brief_preflight_tie_test.go
+- modified: pose-mcp/internal/pose/review_validate_sealed_test.go
+- modified: pose-mcp/internal/pose/review_brief_test.go
+- modified: pose-mcp/internal/pose/review_brief_conclusion_rules_test.go
+- modified: POSE.md
+- modified: locales/pt-BR/POSE.md
+- modified: pose-mcp/internal/scaffold/dist/POSE.md
+- modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md
 
 ### Delivery targets
 - capability:review-brief-18 module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/pose/review_brief.go
 
 ## 4. Tasks
 
-- [ ] R1
-- [ ] R2
-- [ ] R3
+- [x] R1: regra (n) do `review-brief/18` separa a recusa da disposição ou citação da recusa por evidência ausente.
+- [x] R2: o passo do `draft-check` liga cada razão à regra que recusa.
+- [x] R3: golden do `review-brief/18` com a fixture `validateBriefBundle` (ferramenta `validate` com precondição e sem cobertura de produtor, e outra sem classe), e goldens de `adjudication-brief/2` e `smoke-brief/2` de um roteiro fixo; os digests anteriores não mudaram.
+- [x] R4: regra (n) diz que `check:validate` só passa com resultado aprovado e selado do componente; o teste de ligação da pré-verificação exige a frase em vez da isenção.
 
 ## 5. Decisions
 - D1: D1: A versão 18 reúne todas as mudanças de texto pendentes; spec que precise mudar o brief depois desta entra na versão 19, não edita a 18.
@@ -71,3 +81,4 @@ Ainda não implementada.
 
 ### Execution log
 - 2026-12-08: spec aberta a partir dos follow-ups em espera da rodada 14 do lote.
+- 2026-12-08: `review-brief/18` publicado como template corrente; `/17` entra nos templates anteriores e renderiza os mesmos bytes; os manuais deixam de nomear a versão corrente e descrevem o que muda do `/18` em diante.

@@ -14,7 +14,7 @@ func TestTheBriefAnswersValidateWithTheSealedEvidence(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if brief.TemplateVersion != reviewBriefTemplateProducerCoverage {
+	if brief.TemplateVersion != reviewBriefTemplateRefusalCause {
 		t.Fatalf("template %s", brief.TemplateVersion)
 	}
 	for _, want := range []string{
@@ -24,7 +24,14 @@ func TestTheBriefAnswersValidateWithTheSealedEvidence(t *testing.T) {
 		// Batch review N1: only a refusal naming the validate tool says its
 		// evidence is missing. N2: the allowed not-used and deferred answers
 		// carry no evidence.
-		"only a refusal that names the `validate` tool says its evidence is missing",
+		// Brief 18 (spec pose-review-brief-18-names-the-refusal-cause): a
+		// refusal of the disposition or citation is corrected by redoing it
+		// (R1); check:validate needs a sealed pass of the component (R4); each
+		// draft-check reason names its rule (R2).
+		"is corrected by redoing that disposition or citation and checking again",
+		"only a refusal that says no passing sealed result of its component exists says its evidence is missing",
+		"passes only when a passing result of its component is sealed",
+		"Each reason names what it refuses and the rule above that refuses it",
 		"a refusal about another criterion, tool or an earlier round's finding says nothing about the `validate` tool",
 		"a `not-used` or `deferred` answer these rules allow carries a `rationale` and no `evidence`;",
 		"otherwise (a `validate` tool excepted, which rule (n) answers) `command:` followed by the command you ran;",
