@@ -55,8 +55,6 @@ O que não está nos requisitos abaixo.
 - modified: pose-mcp/internal/pose/layout_migration.go
 - modified: pose-mcp/internal/pose/layout_migration_test.go
 - modified: pose-mcp/internal/pose/review_release_archive_test.go
-- modified: pose-mcp/internal/pose/relocation_journal.go
-- modified: pose-mcp/internal/pose/relocation_journal_test.go
 
 ### Delivery targets
 - capability:instance-relocation-journal module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/pose/relocation_journal.go
