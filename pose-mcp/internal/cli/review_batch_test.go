@@ -448,7 +448,12 @@ func TestAPrepareClosesACurrentApprovalFirst(t *testing.T) {
 	}
 	// The stopped close's edits are discarded; its records are committed.
 	groupGit(t, doc.Batch.Worktree, "checkout", "--", ".")
-	if code, _, out := runBatch(t, root, "finish"); code != 0 {
+	// A plain finish keeps the pending close (batch round 16,
+	// PendingCloseFinish); giving it up is explicit.
+	if code, _, out := runBatch(t, root, "finish"); code == 0 || !strings.Contains(out, "its close pending") {
+		t.Fatalf("a plain finish left a pending close behind: %d %s", code, out)
+	}
+	if code, _, out := runBatch(t, root, "finish", "--abandon"); code != 0 {
 		t.Fatalf("finish: %s", out)
 	}
 	if err := os.Remove(hook); err != nil {
