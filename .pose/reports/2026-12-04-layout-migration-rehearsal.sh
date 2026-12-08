@@ -45,6 +45,8 @@ pairs=sorted(((m['to'],m['from']) for m in plan.get('moves',[])), key=lambda x:-
 print('moves', len(pairs), 'unknown', len(plan.get('unknown',[])), 'conflicts', len(plan.get('conflicts',[])))
 def norm(line):
     for new,old in pairs: line=line.replace(new+'/',old+'/').replace(new+' ',old+' ')
+    # The rehearsal's own commits move counts of commits behind HEAD.
+    line=re.sub(r'\d+ commits behind','N commits behind',line)
     return re.sub(r'\d+(\.\d+)?s\b','Ns',line)
 def findings(path):
     out=[]; cur=None
