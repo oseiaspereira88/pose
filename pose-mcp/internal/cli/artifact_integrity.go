@@ -431,7 +431,7 @@ func allCommitsWithSpecTrailers(root string) (map[string][]string, error) {
 	// A rolling commit limit changes historical attribution whenever an unrelated
 	// commit pushes a tagged commit out of the window. Filter in Git and scan the
 	// full matching history; the output bound still fails closed for huge inputs.
-	out, err := gitOutputBounded(root, 32*1024*1024, posemodel.SpecTrailerLogArgs...)
+	out, err := specTrailerLog(func(limit int, args ...string) ([]byte, error) { return gitOutputBounded(root, limit, args...) })
 	if err != nil {
 		return nil, err
 	}
@@ -447,7 +447,9 @@ func allCommitsWithSpecTrailersIn(files posemodel.Files, root string) (map[strin
 // allCommitsWithSpecTrailersOrderedIn reads the trailer log once and returns
 // it both per spec and in log order.
 func allCommitsWithSpecTrailersOrderedIn(files posemodel.Files, root string) (map[string][]string, []posemodel.SpecTrailerLogEntry, error) {
-	out, err := gitOutputBoundedIn(files, root, 32*1024*1024, posemodel.SpecTrailerLogArgs...)
+	out, err := specTrailerLog(func(limit int, args ...string) ([]byte, error) {
+		return gitOutputBoundedIn(files, root, limit, args...)
+	})
 	if err != nil {
 		return nil, nil, err
 	}
@@ -2160,4 +2162,17 @@ func gitEnvTrue(v string) bool {
 		return n != 0
 	}
 	return true
+}
+
+// specTrailerLog reads the trailer log of HEAD's history through read. An
+// unborn HEAD has no history, and attributes nothing, as the log of all refs
+// did.
+func specTrailerLog(read func(limit int, args ...string) ([]byte, error)) ([]byte, error) {
+	out, err := read(32*1024*1024, posemodel.SpecTrailerLogArgs...)
+	if err != nil {
+		if _, verr := read(4096, "rev-parse", "--verify", "-q", "HEAD^{commit}"); verr != nil {
+			return nil, nil
+		}
+	}
+	return out, err
 }

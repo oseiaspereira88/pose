@@ -13,7 +13,10 @@ import (
 
 // SpecTrailerLogArgs are the arguments of the `git log` whose output ParseSpecTrailerLog reads:
 // every ref, oldest first, the commits that mention a POSE-Spec trailer, hash and full body.
-var SpecTrailerLogArgs = []string{"log", "--all", "--reverse", "--grep=POSE-Spec:", "--format=%H%x00%B%x00"}
+// The log follows HEAD's history only: a commit that only another ref reaches
+// (a backup, an abandoned or not yet merged branch) changes no change set of
+// this checkout (spec pose-attribution-follows-head R1).
+var SpecTrailerLogArgs = []string{"log", "HEAD", "--reverse", "--grep=POSE-Spec:", "--format=%H%x00%B%x00"}
 
 // ParseSpecTrailerLog maps each spec slug to the commits that carry its trailer. A trailer is a
 // line of the body that starts with `POSE-Spec:` after trimming; the slug is the rest of the
