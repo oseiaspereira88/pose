@@ -49,6 +49,8 @@ O que não está nos requisitos abaixo.
 - modified: pose-mcp/internal/pose/closeout_plan.go
 - modified: pose-mcp/internal/cli/help_catalog.go
 - modified: docs-site/docs/cli.md
+- created: pose-mcp/internal/pose/closeout_own_attestation_test.go
+- created: pose-mcp/internal/cli/closeout_commit_selection_test.go
 
 ### Delivery targets
 - capability:close-orders-batch-records module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/closeout_plan.go
@@ -83,6 +85,7 @@ A recusa que nomeia os registros de revisão, `--commit-records` e `--commit`.
 - 2026-12-08 — follow-ups F04 e F07 da rodada 14, rejulgados por mérito, corrigidos: um commit final que falha faz o close sair com código 1, e o JSON diz o que o --commit fez.
 - 2026-12-08 — follow-ups F09 e F10 da rodada 14, rejulgados por mérito, corrigidos: só arquivos novos sob os ledgers são registros, e a recusa com registros e outras mudanças nomeia os dois.
 - 2026-12-08 — um commit de close que falha desfaz o stage que ele fez, e o índice fica como estava.
+- 2026-12-08 — highs N1 e N3 da rodada 15 corrigidos: uma atestação fora do histórico só passa pelo gate de árvore limpa quando o próprio close a escreveu (registrada no checkpoint); o commit do close leva só caminhos da instância, e um arquivo sujo antes do close (inclusive a matriz de validação) só entra se o close o reescreveu ou se for um índice gerado. Testes TestOnlyTheClosesOwnAttestationPassesItsGate e TestACloseCommitsOnlyWhatItOwns, que reprovam sem a correção.
 
 ### Follow-ups
 - [open] R1: The clean-worktree gate exempts fresh bundle and attestation files before consulting the worktree-backed verifier (batch review round 14, F01). It waits because the exemption and the worktree-backed verifier are one design question (which fresh outputs the close owns), not a local fix. (owner:@pose-maintainers crit:low review:2027-01-31)

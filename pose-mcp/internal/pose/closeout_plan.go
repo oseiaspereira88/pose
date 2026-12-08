@@ -318,6 +318,17 @@ func (s Store) ungeneratedChanges(slug, head string) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
+	// An attestation outside history is an approval input only when this
+	// scope's own close wrote it; any other must be committed first, so the
+	// transition never rests on a record the worktree alone carries (batch
+	// round 15, close-orders N1).
+	ownAttestations := map[string]bool{}
+	if read := s.InspectCloseoutCheckpoint("spec:" + slug); read.State == CheckpointValid && read.Checkpoint != nil {
+		for _, path := range read.Checkpoint.Attestations {
+			ownAttestations[path] = true
+		}
+	}
+	attestations := InstanceRel(s.Root, "review-attestations/")
 	dirty := []string{}
 	seen := map[string]bool{}
 	for _, path := range paths {
@@ -333,6 +344,9 @@ func (s Store) ungeneratedChanges(slug, head string) ([]string, error) {
 		// Only the active layout's own output path is a generated output;
 		// the other layout's spelling of it is not (batch review F8).
 		generated := ResolveInstanceRef(s.Root, LayoutV1Path(path)) == path && closeoutProducedPath(LayoutV1Path(path), slug, LayoutV1Path(policy.ResultsPath), trackedChanges[path])
+		if generated && strings.HasPrefix(path, attestations) && !ownAttestations[path] {
+			generated = false
+		}
 		if generated {
 			_, err := dispatchRegularInputPath(s.Root, path)
 			generated = err == nil
@@ -426,6 +440,10 @@ type CloseoutCheckpoint struct {
 	PlanDigest    string   `json:"plan_digest"`
 	Completed     []string `json:"completed"`
 	LastError     string   `json:"last_error,omitempty"`
+	// Attestations are the attestation records this close wrote itself
+	// (its mechanical attestation): the only uncommitted attestations its
+	// clean-tree gate admits (batch round 15, close-orders N1).
+	Attestations []string `json:"attestations,omitempty"`
 }
 
 func closeoutCheckpointPath(root, ref string) string {

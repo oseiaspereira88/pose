@@ -570,6 +570,14 @@ func applyClosePlanGuarded(root string, store posemodel.Store, ref, mode, digest
 			var attestation posemodel.ReviewAttestation
 			attestation, stepErr = store.AutoAttestReviewBundle(plan.BundleID, reviewer, true, time.Now())
 			stepRef = attestation.AttestationID
+			if attestation.AttestationID != "" {
+				// Recorded before the next plan reads its gate, which admits
+				// only this close's own attestation (close-orders N1).
+				checkpoint.Attestations = append(checkpoint.Attestations, posemodel.InstanceRel(root, "review-attestations/"+attestation.AttestationID+".json"))
+				if err := store.WriteCloseoutCheckpoint(checkpoint); err != nil {
+					result.Unconfirmed = append(result.Unconfirmed, posemodel.OperationUncertain{Step: "checkpoint", Reason: "the mechanical attestation was not recorded as this close's: " + err.Error()})
+				}
+			}
 			var durability *posemodel.PublishDurabilityError
 			if errors.As(stepErr, &durability) && attestation.AttestationID != "" {
 				persisted, loadErr := store.LoadReviewAttestation(attestation.AttestationID)
@@ -852,17 +860,7 @@ func commitCloseout(root, ref string, dirtyBefore map[string]string, result *pos
 		result.Unconfirmed = append(result.Unconfirmed, posemodel.OperationUncertain{Step: "commit", Reason: err.Error()})
 		return "not committed: " + err.Error()
 	}
-	paths, left := []string{}, []string{}
-	indexes := strings.TrimSuffix(posemodel.InstanceRel(root, "indexes/x"), "x")
-	for _, p := range changed {
-		// A path dirty before the close is the close's only if the close
-		// rewrote it, or if it is a generated index the close read.
-		if digest, ok := dirtyBefore[p]; ok && digest == closeoutFileDigest(root, p) && !strings.HasPrefix(p, indexes) {
-			left = append(left, p)
-		} else {
-			paths = append(paths, p)
-		}
-	}
+	paths, left := closeoutCommitSelection(root, changed, dirtyBefore)
 	if result.Outcome != posemodel.OutcomeCompleted || !transitioned {
 		if len(paths) == 0 {
 			return "nothing committed: the spec did not transition, and the close left no change"
@@ -885,6 +883,29 @@ func commitCloseout(root, ref string, dirtyBefore map[string]string, result *pos
 		note += "; left uncommitted, dirty before the close: " + strings.Join(left, ", ")
 	}
 	return note
+}
+
+// closeoutCommitSelection splits the dirty paths after a close into what the
+// close may commit and what it leaves. A close writes only instance records:
+// a path outside the instance is never its own, whoever changed it while it
+// ran. A path dirty before the close is the close's only if the close
+// rewrote it, or if it is an index the index writer generates and the close
+// read; the validation matrix and every other file beside the indexes are not
+// (batch round 15, close-orders N3).
+func closeoutCommitSelection(root string, changed []string, dirtyBefore map[string]string) (paths, left []string) {
+	instance := strings.TrimSuffix(posemodel.InstanceRel(root, "x"), "x")
+	for _, p := range changed {
+		if !strings.HasPrefix(p, instance) {
+			left = append(left, p)
+			continue
+		}
+		if digest, ok := dirtyBefore[p]; ok && digest == closeoutFileDigest(root, p) && !posemodel.IndexGeneratedPath(root, p) {
+			left = append(left, p)
+			continue
+		}
+		paths = append(paths, p)
+	}
+	return paths, left
 }
 
 // dirtyContents maps each dirty path of root to the digest of its content.
