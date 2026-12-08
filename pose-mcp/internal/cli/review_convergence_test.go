@@ -112,3 +112,25 @@ func TestARequestBindsTheBriefWithTheConvergenceRule(t *testing.T) {
 		t.Fatalf("a request opened just now was refused: %s", out)
 	}
 }
+
+// Batch round 15, N2: a bare draft outside the parser's bounds or with an
+// identifier the parser refuses gives no advice.
+func TestABareDraftOutsideTheBoundsGivesNoAdvice(t *testing.T) {
+	root := batchInstance(t, "")
+	path := filepath.Join(root, ".pose/policy/review.json")
+	raw, _ := os.ReadFile(path)
+	var policy map[string]any
+	_ = json.Unmarshal(raw, &policy)
+	policy["convergence"] = map[string]any{"blocks": "high-or-contract", "confirmation_after_round": 10}
+	raw, _ = json.Marshal(policy)
+	writeCloseoutCLIFile(t, root, ".pose/policy/review.json", string(raw))
+	store := posemodel.Store{Root: root}
+	good := `{"schema":"` + posemodel.ReviewDraftSchema + `","decision":"changes-requested","findings":[{"id":"F1","severity":"low","disposition":"blocker","summary":"x","action":"y"}]}`
+	if len(convergenceAdvice(store, nil, good)) == 0 {
+		t.Fatal("control: a low blocker gave no advice")
+	}
+	bad := strings.Replace(good, `"id":"F1"`, `"id":"F1\nforged line"`, 1)
+	if advice := convergenceAdvice(store, nil, bad); len(advice) != 0 {
+		t.Fatalf("a draft the parser refuses gave advice: %q", advice)
+	}
+}

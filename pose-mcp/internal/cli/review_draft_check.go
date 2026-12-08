@@ -99,7 +99,7 @@ func cmdReviewDraftCheck(root string, args []string, stdout, stderr io.Writer) i
 		out := render(stdout, stderr)
 		out.ContractLine("Convergence rule (advisory; the conclusion step does not refuse on it):")
 		for _, a := range advice {
-			out.ContractLine("  - " + a)
+			out.ContractLine("  - " + escapeFindingText(a))
 		}
 	}
 	if len(reasons) > 0 {
@@ -120,7 +120,9 @@ func convergenceAdvice(store posemodel.Store, ctx *posemodel.ReviewDraftContext,
 	draft, err := posemodel.ParseReviewDraft(raw)
 	if err != nil || draft == nil {
 		var bare posemodel.ReviewDraft
-		if json.Unmarshal([]byte(strings.TrimSpace(raw)), &bare) != nil {
+		// The bare document meets the parser's bounds and identifier rules
+		// too (batch round 15 of pose-review-convergence-is-policy, N2).
+		if json.Unmarshal([]byte(strings.TrimSpace(raw)), &bare) != nil || posemodel.ValidateReviewDraft(bare) != nil {
 			return nil
 		}
 		draft = &bare

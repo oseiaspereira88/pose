@@ -240,6 +240,10 @@ func draftReviewDecision(output string) string {
 	return legacyReviewDecision(output)
 }
 
+// ValidateReviewDraft applies the bounds and identifier rules the conclusion
+// applies to a draft read from an agent's output.
+func ValidateReviewDraft(d ReviewDraft) error { return validateReviewDraft(d) }
+
 func validateReviewDraft(d ReviewDraft) error {
 	if d.Schema != ReviewDraftSchema {
 		return fmt.Errorf("the draft's schema is %q, not %s", d.Schema, ReviewDraftSchema)
