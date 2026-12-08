@@ -77,6 +77,7 @@ A parada no limite e a orientação na skill.
 ### Execution log
 - 2026-12-08 (rodada 14 do lote, primeiro lote pelo motor, sob a regra de convergência da política): 1 achado(s) julgados pelo mérito ficam follow-ups (nenhum é alto do código desta spec nem regressão declarada das correções recentes).
 - 2026-12-07: R1 e R2 implementados.
+- 2026-12-08 — follow-up F1 da rodada 14, rejulgado por mérito, corrigido: a orientação de retomada da skill pose-delegate qualifica --wait-until-reset.
 
 ### Follow-ups
-- [open] R2 requires actionable same-session resume guidance (batch review round 14, F1). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [done] R2 requires actionable same-session resume guidance (batch review round 14, F1). Feito em 2026-12-08: a skill, nas duas línguas e no scaffold, diz quando --wait-until-reset se aplica e dá o comando da mesma sessão para os outros casos. (owner:@pose-maintainers crit:low review:2027-01-31)

@@ -59,7 +59,9 @@ policy, contenção e configuração de assinaturas.
    própria sessão antes de abrir uma rodada nova, para o trabalho dele não se
    perder: `pose delegate resume <attempt>` já, quando o agente voltou a estar
    disponível (outra conta, limite renovado; o reset gravado era da conta
-   limitada), e `--wait-until-reset` nos outros casos.
+   limitada); `--wait-until-reset` só quando o run gravou um reset em até 24
+   horas (ele recusa um reset ausente ou mais distante; nesse caso, rode o
+   mesmo `pose delegate resume <attempt>` quando o agente voltar).
 6. Responda à rejeição com mudança e validação atual; sele outro bundle para a
    próxima rodada. Não procure aprovação repetindo o sujeito rejeitado sem
    mudanças com outro revisor. Preserve a rejeição.

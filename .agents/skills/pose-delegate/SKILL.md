@@ -59,7 +59,9 @@ policy, containment and signing configuration.
    run in its own session before starting a new round, so its work is not
    thrown away: `pose delegate resume <attempt>` now when the agent is
    available again (another account, a renewed limit; the recorded reset was
-   the limited account's), `--wait-until-reset` otherwise.
+   the limited account's); `--wait-until-reset` only when the run recorded a
+   reset within 24 hours (it refuses a missing or more distant reset; then
+   run the same `pose delegate resume <attempt>` once the agent is back).
 6. Answer a rejection with a change and current validation, then seal a new
    bundle for the next round. Do not seek an approval by rerunning an unchanged
    rejected subject with another reviewer. Keep the rejecting record.
