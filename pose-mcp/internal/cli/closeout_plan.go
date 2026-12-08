@@ -3,6 +3,7 @@ package cli
 import (
 	"bytes"
 	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -136,6 +137,12 @@ func cmdClosePlan(root string, args []string, stdout, stderr io.Writer) int {
 			out.Field("closeout_plan.records_committed", fmt.Sprintf("%d review record(s) in %s under POSE-Spec: %s", len(records), commit, commitRecords))
 		}
 	}
+	// The close commits only what it changes itself: whatever was already
+	// dirty is not the closeout's (batch round 14, F03).
+	var dirtyBefore map[string]string
+	if commitClose {
+		dirtyBefore = dirtyContents(root)
+	}
 	result := applyClosePlan(root, store, ref, mode, digest, reviewer, skipEvidence)
 	if recordsCommit != "" {
 		result.Effects = append(result.Effects, posemodel.OperationEffect{Step: "records", Effect: "records-committed", Ref: recordsCommit})
@@ -147,7 +154,7 @@ func cmdClosePlan(root string, args []string, stdout, stderr io.Writer) int {
 	}
 	commitNote := ""
 	if commitClose {
-		commitNote = commitCloseout(root, ref, &result)
+		commitNote = commitCloseout(root, ref, dirtyBefore, &result)
 	}
 	if result.Outcome == posemodel.OutcomeWaiting {
 		// A stop on another actor is not a failed execution (R8).
@@ -808,17 +815,28 @@ func closeoutAttestTemplate(store posemodel.Store, plan posemodel.CloseoutPlan) 
 // commitCloseout commits what a close generated under the spec's own trailer,
 // and only after its transition (spec pose-close-orders-the-batch-records R3):
 // a close that did not transition commits nothing and names what it left.
-func commitCloseout(root, ref string, result *posemodel.OperationResult) string {
+func commitCloseout(root, ref string, dirtyBefore map[string]string, result *posemodel.OperationResult) string {
 	transitioned := false
 	for _, effect := range result.Effects {
 		if effect.Effect == "spec-closed" {
 			transitioned = true
 		}
 	}
-	paths, err := worktreeChanges(root)
+	changed, err := worktreeChanges(root)
 	if err != nil {
 		result.Unconfirmed = append(result.Unconfirmed, posemodel.OperationUncertain{Step: "commit", Reason: err.Error()})
 		return "not committed: " + err.Error()
+	}
+	paths, left := []string{}, []string{}
+	indexes := strings.TrimSuffix(posemodel.InstanceRel(root, "indexes/x"), "x")
+	for _, p := range changed {
+		// A path dirty before the close is the close's only if the close
+		// rewrote it, or if it is a generated index the close read.
+		if digest, ok := dirtyBefore[p]; ok && digest == closeoutFileDigest(root, p) && !strings.HasPrefix(p, indexes) {
+			left = append(left, p)
+		} else {
+			paths = append(paths, p)
+		}
 	}
 	if result.Outcome != posemodel.OutcomeCompleted || !transitioned {
 		if len(paths) == 0 {
@@ -837,5 +855,32 @@ func commitCloseout(root, ref string, result *posemodel.OperationResult) string 
 	}
 	result.Effects = append(result.Effects, posemodel.OperationEffect{Step: "commit", Effect: "closeout-committed", Ref: commit})
 	result.NextAction = "the closeout is committed in " + commit + " under POSE-Spec: " + slug
-	return fmt.Sprintf("%d path(s) in %s under POSE-Spec: %s", len(paths), commit, slug)
+	note := fmt.Sprintf("%d path(s) in %s under POSE-Spec: %s", len(paths), commit, slug)
+	if len(left) > 0 {
+		note += "; left uncommitted, dirty before the close: " + strings.Join(left, ", ")
+	}
+	return note
+}
+
+// dirtyContents maps each dirty path of root to the digest of its content.
+func dirtyContents(root string) map[string]string {
+	paths, err := worktreeChanges(root)
+	if err != nil {
+		return nil
+	}
+	out := make(map[string]string, len(paths))
+	for _, p := range paths {
+		out[p] = closeoutFileDigest(root, p)
+	}
+	return out
+}
+
+// closeoutFileDigest is the SHA-256 of a worktree file, or "absent".
+func closeoutFileDigest(root, rel string) string {
+	raw, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(rel)))
+	if err != nil {
+		return "absent"
+	}
+	sum := sha256.Sum256(raw)
+	return hex.EncodeToString(sum[:])
 }

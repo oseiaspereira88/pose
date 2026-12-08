@@ -1,6 +1,8 @@
 package cli
 
 import (
+	posemodel "github.com/harne8/pose-mcp/internal/pose"
+
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -72,7 +74,9 @@ func TestCloseCommitsTheReviewRecordsThenTheCloseout(t *testing.T) {
 	if body := gitLogLine(t, root, "HEAD", "%s%n%b"); !strings.Contains(body, "chore(pose): close bundle") || !strings.Contains(body, "POSE-Spec: bundle") {
 		t.Fatalf("R3: the closeout commit is %q", body)
 	}
-	if status, _ := exec.Command("git", "-C", root, "status", "--porcelain", "--untracked-files=all").Output(); strings.TrimSpace(string(status)) != "" {
+	// Only the transfer lock is left: dirty before the close and unchanged by
+	// it, so not the closeout's (real instances ignore it).
+	if status, _ := exec.Command("git", "-C", root, "status", "--porcelain", "--untracked-files=all").Output(); strings.TrimSpace(string(status)) != "?? .pose/transfers/.authority-transfer.lock" {
 		t.Fatalf("R3: the close left uncommitted changes:\n%s", status)
 	}
 }
@@ -88,5 +92,25 @@ func TestCloseCommitsNothingWithoutATransition(t *testing.T) {
 	}
 	if gitLogLine(t, root, "HEAD", "%H") != before {
 		t.Fatal("a close without a transition committed")
+	}
+}
+
+// Batch round 14, F03: the close commits what it changed, not what was
+// already dirty.
+func TestTheCloseCommitsOnlyWhatItChanged(t *testing.T) {
+	root := batchInstance(t, "")
+	writeCloseoutCLIFile(t, root, ".pose/results/before.json", "{}")
+	before := dirtyContents(root)
+	if len(before) != 1 {
+		t.Fatalf("before: %v", before)
+	}
+	writeCloseoutCLIFile(t, root, ".pose/specs/closed.md", "closed\n")
+	result := posemodel.OperationResult{Outcome: posemodel.OutcomeCompleted, Effects: []posemodel.OperationEffect{{Effect: "spec-closed"}}}
+	note := commitCloseout(root, "spec:alpha", before, &result)
+	if !strings.Contains(note, "left uncommitted, dirty before the close: .pose/results/before.json") {
+		t.Fatalf("the note does not name what was left: %s", note)
+	}
+	if files := groupGit(t, root, "show", "--name-only", "--format=", "HEAD"); files != ".pose/specs/closed.md" {
+		t.Fatalf("the close commit holds %q", files)
 	}
 }
