@@ -69,16 +69,62 @@ func worktreeChanges(root string) ([]string, error) {
 }
 
 // splitReviewRecords separates the review ledger records from every other
-// change.
+// change. A record is a new file under a ledger directory: an edit or a
+// deletion of a record already in history is not one, and keeps the close
+// like any other change (batch round 14, close-orders F09).
 func splitReviewRecords(root string, paths []string) (records, others []string) {
+	candidates := []string{}
 	for _, path := range paths {
 		if isReviewRecordPath(root, path) {
-			records = append(records, path)
+			candidates = append(candidates, path)
 		} else {
 			others = append(others, path)
 		}
 	}
+	if len(candidates) == 0 {
+		return nil, others
+	}
+	tracked := trackedPaths(root, candidates)
+	for _, path := range candidates {
+		if tracked == nil || tracked[path] {
+			others = append(others, path)
+		} else {
+			records = append(records, path)
+		}
+	}
+	sort.Strings(others)
 	return records, others
+}
+
+// trackedPaths reports which of paths HEAD holds, or nil when Git cannot
+// say (then no path counts as a new record).
+func trackedPaths(root string, paths []string) map[string]bool {
+	args := append([]string{"ls-tree", "-r", "-z", "--name-only", "--full-tree", "HEAD", "--"}, paths...)
+	prefix, err := posemodel.RawHistoryGit(root, "rev-parse", "--show-prefix").Output()
+	if err != nil {
+		return nil
+	}
+	base := strings.TrimSpace(string(prefix))
+	full := make([]string, len(paths))
+	for i, p := range paths {
+		full[i] = base + p
+	}
+	args = append(args[:len(args)-len(paths)], full...)
+	raw, err := posemodel.RawHistoryGit(root, args...).Output()
+	if err != nil {
+		// A repository without a commit holds nothing yet.
+		if _, herr := posemodel.RawHistoryGit(root, "rev-parse", "--verify", "--quiet", "HEAD").Output(); herr != nil {
+			return map[string]bool{}
+		}
+		return nil
+	}
+	out := map[string]bool{}
+	for _, name := range bytes.Split(raw, []byte{0}) {
+		if len(name) > 0 {
+			out[strings.TrimPrefix(string(name), base)] = true
+		}
+	}
+	return out
 }
 
 // commitPaths commits exactly paths, whatever else the index holds, under
@@ -128,8 +174,17 @@ func recordsCommitHint(store posemodel.Store, root, ref string) string {
 		return ""
 	}
 	records, others := splitReviewRecords(root, paths)
-	if len(records) == 0 || len(others) > 0 {
+	if len(records) == 0 {
 		return ""
+	}
+	// Records beside other changes are still named, with what to do first
+	// (batch round 14, close-orders F10).
+	if len(others) > 0 {
+		shown := others
+		if len(shown) > 5 {
+			shown = append(append([]string{}, shown[:5]...), fmt.Sprintf("and %d more", len(others)-5))
+		}
+		return fmt.Sprintf("the uncommitted changes are %d review record(s) and other changes (%s): commit or discard the other changes, then commit the records under the batch's trailer with `pose close %s --apply --commit-records <batch spec slug>`", len(records), strings.Join(shown, ", "), ref)
 	}
 	return fmt.Sprintf("the uncommitted changes are %d review record(s): an approval closes a spec only once it is in history; commit them under the batch's trailer with `pose close %s --apply --commit-records <batch spec slug>`", len(records), ref)
 }

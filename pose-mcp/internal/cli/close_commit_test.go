@@ -55,6 +55,11 @@ func TestCloseCommitsTheReviewRecordsThenTheCloseout(t *testing.T) {
 	if code == 0 || !strings.Contains(out, "notes.txt") || gitLogLine(t, root, "HEAD", "%H") != before {
 		t.Fatalf("R2: another change did not refuse the records commit: %d %s", code, out)
 	}
+	// Batch round 14, close-orders F10: the refusal still names the records
+	// and the command, after what to do first.
+	if code, out := runPose(t, root, "close", "spec:bundle", "--apply", "--reviewer", "agent:closeout-reviewer"); code == 0 || !strings.Contains(out, "1 review record(s) and other changes (notes.txt)") {
+		t.Fatalf("F10: the records are not named beside the other change: %d %s", code, out)
+	}
 	if err := os.Remove(other); err != nil {
 		t.Fatal(err)
 	}
@@ -150,5 +155,41 @@ func TestAFailedCloseoutCommitFailsTheCall(t *testing.T) {
 	}
 	if code == 0 {
 		t.Fatalf("F04: a closeout that was not committed exited 0: %s", out)
+	}
+}
+
+// Batch round 14, close-orders F09: deleting or editing a record already in
+// history is not a review record to commit.
+func TestARecordInHistoryIsNotCommittedAsANewOne(t *testing.T) {
+	root := reviewBundleCLIFixture(t)
+	withCommitIdentity(t, root)
+	record := filepath.Join(root, ".pose/review-run-proofs/rrn-0123456789abcdef/witness.txt")
+	if err := os.MkdirAll(filepath.Dir(record), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(record, []byte("proof\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if out, err := exec.Command("git", "-C", root, "add", "-A").CombinedOutput(); err != nil {
+		t.Fatalf("git add: %v %s", err, out)
+	}
+	if out, err := exec.Command("git", "-C", root, "commit", "-qm", "a record in history").CombinedOutput(); err != nil {
+		t.Fatalf("git commit: %v %s", err, out)
+	}
+	before := gitLogLine(t, root, "HEAD", "%H")
+	for _, change := range []func() error{
+		func() error { return os.WriteFile(record, []byte("rewritten\n"), 0o644) },
+		func() error { return os.Remove(record) },
+	} {
+		if err := change(); err != nil {
+			t.Fatal(err)
+		}
+		code, out := runPose(t, root, "close", "spec:bundle", "--apply", "--reviewer", "agent:closeout-reviewer", "--commit-records", "batch")
+		if code == 0 || gitLogLine(t, root, "HEAD", "%H") != before || !strings.Contains(out, "witness.txt") {
+			t.Fatalf("a change to a record in history was committed as a record: %d %s", code, out)
+		}
+		if err := os.WriteFile(record, []byte("proof\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
 	}
 }
