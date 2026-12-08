@@ -669,6 +669,33 @@ func resumableRun(runs []posemodel.ReviewRun, ref string) *posemodel.ReviewRun {
 	return latest
 }
 
+// requeueAbandoned returns to its group each failed member whose latest
+// run there was abandoned before it was recorded.
+func requeueAbandoned(b *reviewBatch, runs []posemodel.ReviewRun) {
+	for i := range b.Scopes {
+		s := &b.Scopes[i]
+		if s.State != batchFailed || s.Group == "" {
+			continue
+		}
+		run := latestRunOf(runs, "spec:"+s.Slug, s.Group)
+		if run == nil || !abandonedRun(run) {
+			continue
+		}
+		s.State, s.Run, s.Reason = batchNotStarted, "", "its run was abandoned before it was recorded: "+run.RunID
+		for gi := range b.Groups {
+			if b.Groups[gi].Name == s.Group {
+				b.Groups[gi].Done = false
+			}
+		}
+	}
+}
+
+// abandonedRun is a run released after its dispatching process ended
+// before the run was recorded: no review took place.
+func abandonedRun(run *posemodel.ReviewRun) bool {
+	return strings.HasPrefix(run.Failure, posemodel.DelegationAbandonedCause)
+}
+
 func latestRunOf(runs []posemodel.ReviewRun, ref, group string) *posemodel.ReviewRun {
 	var latest *posemodel.ReviewRun
 	for i := range runs {
@@ -743,6 +770,12 @@ func runReviewBatch(root, agent, noteFile string, now bool, stderr io.Writer) (*
 			return b, saveBatch(root, b)
 		}
 	}
+	// A member whose only run was abandoned before it was recorded was never
+	// reviewed: it goes back to its group (batch round 15: a session that
+	// ended mid-dispatch left a member failed without a review).
+	if runs, err := cliGovernedStore(wt).ListReviewRuns(""); err == nil {
+		requeueAbandoned(b, runs)
+	}
 	// Then the groups, one at a time; a usage limit stops the batch (R2).
 	for gi := range b.Groups {
 		g := &b.Groups[gi]
@@ -760,7 +793,7 @@ func runReviewBatch(root, agent, noteFile string, now bool, stderr io.Writer) (*
 			}
 			// A run this batch already started for the member (a run whose
 			// record was not saved) is settled, never dispatched again.
-			if run := latestRunOf(runs, "spec:"+m, g.Name); run != nil && run.StartedAt >= b.CreatedAt {
+			if run := latestRunOf(runs, "spec:"+m, g.Name); run != nil && run.StartedAt >= b.CreatedAt && !abandonedRun(run) {
 				if err := settleScope(wt, b, s, g.Name, ""); err != nil {
 					return b, err
 				}

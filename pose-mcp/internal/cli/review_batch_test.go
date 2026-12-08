@@ -476,3 +476,23 @@ func TestABatchPastItsResetIsNotLimited(t *testing.T) {
 		t.Fatalf("a future reset does not limit: %q", got)
 	}
 }
+
+// A member whose run was abandoned before it was recorded goes back to its
+// group; a member whose run really failed stays failed (batch round 15).
+func TestAnAbandonedRunReturnsItsMemberToTheGroup(t *testing.T) {
+	b := &reviewBatch{
+		Scopes: []reviewBatchScope{{Slug: "a", State: batchFailed, Group: "g"}, {Slug: "b", State: batchFailed, Group: "g"}},
+		Groups: []reviewBatchGroup{{Name: "g", Members: []string{"a", "b"}, Done: true}},
+	}
+	runs := []posemodel.ReviewRun{
+		{RunID: "rrn-a", Scope: "spec:a", Group: "g", StartedAt: "2026-12-08T13:00:00Z", Status: "failed", Failure: posemodel.DelegationAbandonedCause + " (stalled)"},
+		{RunID: "rrn-b", Scope: "spec:b", Group: "g", StartedAt: "2026-12-08T13:00:00Z", Status: "failed", Failure: "exit status 1"},
+	}
+	requeueAbandoned(b, runs)
+	if b.Scopes[0].State != batchNotStarted || b.Groups[0].Done {
+		t.Fatalf("the abandoned member was not requeued: %+v %+v", b.Scopes[0], b.Groups[0])
+	}
+	if b.Scopes[1].State != batchFailed {
+		t.Fatalf("a real failure was requeued: %+v", b.Scopes[1])
+	}
+}
