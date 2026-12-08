@@ -99,3 +99,29 @@ func TestAReplayedDirectoryListingIsCharged(t *testing.T) {
 		t.Fatalf("N18: a listing past the budget was replayed: %q", got)
 	}
 }
+
+// R2 through the operation's read view: its FileInfo carries a copy of the
+// stat, and a second read of the same record must still hit the memo.
+func TestTheReadViewServesASecondReadFromTheMemo(t *testing.T) {
+	s := Store{Root: t.TempDir()}
+	attemptLedgerRun(t, s, DelegatedReviewAttempt{}, ReviewRunCompleted, "decision: rejected")
+	var first, second int64
+	if err := s.WithReviewOperationView(func(shared Store) {
+		budget := shared.reviewInventory()
+		start := budget.remaining
+		if _, err := shared.reviewRunLedgerFindings("", nil); err != nil {
+			t.Fatal(err)
+		}
+		first = start - budget.remaining
+		start = budget.remaining
+		if _, err := shared.reviewRunLedgerFindings("", nil); err != nil {
+			t.Fatal(err)
+		}
+		second = start - budget.remaining
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if first <= 0 || second != 0 {
+		t.Fatalf("R2: the first read charged %d, the second %d (want 0)", first, second)
+	}
+}

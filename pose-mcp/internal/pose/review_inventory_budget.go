@@ -2,7 +2,6 @@ package pose
 
 import (
 	"io/fs"
-	"os"
 	"sync"
 )
 
@@ -86,14 +85,21 @@ func (b *reviewInventoryBudget) read(files Files, path string, read func() ([]by
 }
 
 // sameInventoryRecord: the same file, unchanged, as far as its stat says.
+// The identity is compared by device and inode where the platform's stat
+// gives them, not by os.SameFile: an operation's read view hands out its own
+// FileInfo with a copy of the stat, which os.SameFile never recognizes, and
+// every read missed the memo (spec pose-inventory-reads-share-one-allowance
+// R2).
 func sameInventoryRecord(a, b fs.FileInfo) bool {
 	if a.Size() != b.Size() || !a.ModTime().Equal(b.ModTime()) || a.Mode() != b.Mode() {
 		return false
 	}
-	if a.Sys() != nil && b.Sys() != nil {
-		return os.SameFile(a, b)
+	idA, okA := inventoryFileID(a)
+	idB, okB := inventoryFileID(b)
+	if okA && okB {
+		return idA == idB
 	}
-	return true
+	return okA == okB
 }
 
 // exhausted reports whether nothing is left to read.
