@@ -92,6 +92,7 @@ Testes do fecho e do registro; no pose-dist, três execuções de `check --stric
 - R5 [satisfied] check:test
 
 ### Execution log
+- 2026-12-08 (rodada 14 do lote, primeiro lote pelo motor, sob a regra de convergência da política): 26 achado(s) julgados pelo mérito ficam follow-ups (nenhum é alto do código desta spec nem regressão declarada das correções recentes).
 - 2026-12-07 (revisão em lote, rodada 12, de confirmação; os runs que o limite interrompeu foram retomados na própria sessão): nenhum achado é alto ou regressão das correções recentes (o N34 da autocrlf aponta o commit 075f43443, de 2026-12-04, anterior a elas); todos ficam follow-ups.
 - 2026-12-07 (revisão em lote, rodada 11, de confirmação; conclusões registradas depois da correção do orçamento do ledger, spec `pose-review-ledger-read-budget-scales`): N51–N57 consolidam F2–F7 e N47, adiados com motivo; nenhum é regressão das correções recentes. Ficam follow-ups com os baixos.
 - 2026-12-06 (revisão em lote, rodada 9; o mantenedor decidiu corrigir os médios concretos e fazer a rodada 10 como rodada de confirmação): N43 — sem escopo elegível o cache não é preparado, então o `check` lê o mesmo que o `--no-reuse` (commit da spec `pose-check-strict-remaining-cost-measured`, que leva `check.go`). N41, N42, N44, N45 e N46 reabrem F2–F7 adiados; N47 (ACLs do macOS sobre a chave) é novo, de plataforma, e fica follow-up com os baixos N48–N50.
@@ -120,6 +121,32 @@ Testes do fecho e do registro; medição contra o oráculo no pose-dist. Revisã
 Todo escopo lê `rev-parse --verify HEAD` e os arquivos inteiros do índice, então um commit seguido de `pose index` invalida todos os vereditos; o ganho é no check repetido no mesmo estado.
 
 ### Follow-ups
+- [open] R2 (batch review round 14, N1). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] R1/R3 (batch review round 14, N2). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] R4 (batch review round 14, N3). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Windows Go test contract (batch review round 14, N4). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] R1/R2 (batch review round 14, N5). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] R2/R4 (batch review round 14, N6). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] R3 (batch review round 14, N7). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] R3/R4 (batch review round 14, N8). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Git replay permits entire subcommands with a denylist (batch review round 14, N9). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Directory replay uses a blocking open after a separate stat (batch review round 14, N10). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Key-directory validation and key access use separate pathname operations without a verified directory chain (batch review round 14, N11). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] The ADR describes next-action records, one pass and a directory-shaped path (batch review round 14, N12). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Cache publication failures are silent under timings (batch review round 14, N13). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Eligible scopes capture and compact closures even when an unsupported host or empty context precludes publication (batch review round 14, N14). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] The invalid-index fixture uses obsolete schema and lacks a MAC (batch review round 14, N15). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] A missing Readlink and a successful target named missing share the same encoding (batch review round 14, N16). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] The catalogue digest rejects a directory ending in .json (batch review round 14, N17). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Directory results are retained in the replay memo without charging their bytes to the aggregate budget (batch review round 14, N18). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] An empty context returns without a miss reason even with timings enabled (batch review round 14, N19). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] The benchmark builds an engine but calls bare pose (batch review round 14, N20). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Fixture replayers open root descriptors without deterministic cleanup (batch review round 14, N21). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] R2 (batch review round 14, N22). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] The trace fixture generates its expected digests with replay, permitting a production capture/replay mismatch to escape (batch review round 14, N23). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] A loaded cache emits only a count when every candidate misses on replay or time, leaving the timings reason absent (batch review round 14, N24). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Cache reads follow intermediate symlinks and can read outside the project (batch review round 14, N25). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Cache publication validates the directory by path, then reopens it by path for staging and rename (batch review round 14, N26). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] R2 (batch review round 12, N72). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] R1/R3 (batch review round 12, N73). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] R4 (batch review round 12, N74). (owner:@pose-maintainers crit:low review:2027-01-31)
