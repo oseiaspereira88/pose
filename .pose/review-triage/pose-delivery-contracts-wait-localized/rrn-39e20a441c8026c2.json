@@ -12,7 +12,10 @@
     {
       "id": "N4",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/artifact_integrity.go:487 — A concurrent native collector can inherit an unrelated check's global opt-in, contrary to D3's check-only boundary."
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:487 — A concurrent native collector can inherit an unrelated check's global opt-in, contrary to D3's check-only boundary.",
+      "disposition": "wait",
+      "reason": "process-wide opt-in is an accepted boundary while check is the only caller; owned by the dispatch-git-guard-is-scoped follow-on",
+      "decided_at": "2026-12-08T15:24:03Z"
     },
     {
       "id": "N5",
