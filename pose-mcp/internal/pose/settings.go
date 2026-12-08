@@ -120,6 +120,8 @@ type ProjectSettings struct {
 	SchemaVersion int                        `json:"schema_version"`
 	Comment       string                     `json:"_comment,omitempty"`
 	Values        map[string]json.RawMessage `json:"values,omitempty"`
+	// source is the settings file as the project's layout places it.
+	source string
 }
 
 // SettingsPath is the settings file of root.
@@ -134,10 +136,13 @@ func LoadProjectSettingsIn(files Files, root string) (ProjectSettings, error) {
 	if err != nil {
 		return ProjectSettings{}, err
 	}
+	source := InstanceRel(root, "policy/"+SettingsPolicyFile)
 	if !exists {
-		return ProjectSettings{SchemaVersion: 1}, nil
+		return ProjectSettings{SchemaVersion: 1, source: source}, nil
 	}
-	return decodeProjectSettings(raw)
+	settings, err := decodeProjectSettings(raw)
+	settings.source = source
+	return settings, err
 }
 
 // settingsMaxBytes bounds the settings file read.
@@ -302,7 +307,12 @@ func (settings ProjectSettings) Resolve(key string) (SettingValue, error) {
 	if err != nil {
 		return SettingValue{}, err
 	}
-	return SettingValue{SettingDefinition: def, Value: text, Source: ".pose/policy/" + SettingsPolicyFile}, nil
+	// The source is where the layout puts the file (batch round 14, N504).
+	source := settings.source
+	if source == "" {
+		source = ".pose/policy/" + SettingsPolicyFile
+	}
+	return SettingValue{SettingDefinition: def, Value: text, Source: source}, nil
 }
 
 func settingKeys() []string {

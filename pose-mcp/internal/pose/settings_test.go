@@ -315,3 +315,20 @@ func TestSettingsDuplicateScanFoldsOnlyDocumentFields(t *testing.T) {
 		t.Fatal("an exact repeat inside values was accepted")
 	}
 }
+
+// Batch round 14, N504: a set value names the settings file where the
+// project's layout puts it.
+func TestASettingNamesItsFileInTheProjectsLayout(t *testing.T) {
+	root := t.TempDir()
+	os.MkdirAll(filepath.Join(root, ".pose", "governance", "policy"), 0o755)
+	os.WriteFile(filepath.Join(root, ".pose", "project.json"), []byte(`{"layout_version":2}`), 0o644)
+	os.WriteFile(filepath.Join(root, ".pose", "governance", "policy", SettingsPolicyFile), []byte(`{"schema_version":1,"values":{"work.max_parallel_specs":3}}`), 0o644)
+	settings, err := LoadProjectSettings(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	v, err := settings.Resolve("work.max_parallel_specs")
+	if err != nil || v.Value != "3" || v.Source != ".pose/governance/policy/settings.json" {
+		t.Fatalf("the setting reads %+v %v", v, err)
+	}
+}

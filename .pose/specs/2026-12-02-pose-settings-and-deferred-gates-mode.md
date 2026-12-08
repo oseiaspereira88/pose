@@ -116,6 +116,7 @@ Unit tests of the registry and the file; CLI tests of list/get/set/unset, previe
 - R5 [satisfied] test:TestCheckReportsSettingsAndTheDeferredBatch
 
 ### Execution log
+- 2026-12-08 (rodada 14 do lote, de confirmação): N504 — um valor configurado nomeia o arquivo onde o layout do projeto o põe (`.pose/governance/policy/settings.json` no layout 2), e o preview do `set` também. Os demais achados não são regressão das correções recentes e ficam follow-ups.
 - 2026-12-07 (revisão em lote, rodada 12, de confirmação; os runs que o limite interrompeu foram retomados na própria sessão): nenhum achado é alto ou regressão das correções recentes (o N34 da autocrlf aponta o commit 075f43443, de 2026-12-04, anterior a elas); todos ficam follow-ups.
 - 2026-12-07 (revisão em lote, rodada 10, de confirmação: só bloqueia achado alto ou regressão das correções recentes; o resto fica follow-up): regressões da rodada 6 corrigidas — N1: os campos do documento colidem por dobra Unicode simples, como o `encoding/json` os casa; N2: chaves dentro de `values` são comparadas exatamente, então uma grafia não registrada vira aviso de configuração desconhecida, não erro de documento (teste); N8: o lock é conferido antes de abrir e aberto sem seguir link.
 - 2026-12-06 (follow-ups da rodada 6 julgados pelo mérito, spec `pose-follow-ups-judged-on-merit`): corrigidos os quatro baixos: a leitura respeita o limite enquanto lê, o `check` conta as specs em espera pela própria visão, o `settings set --apply` relata a transição que aplicou e um valor recusado aparece limitado (teste).

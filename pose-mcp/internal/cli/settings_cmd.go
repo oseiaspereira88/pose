@@ -117,7 +117,7 @@ func cmdSettings(root string, args []string, stdout, stderr io.Writer) int {
 		}
 		out.ContractLine(fmt.Sprintf("%s: %s -> %s (%s)", def.Key, before.Value, after.Value, after.Source))
 		if !apply {
-			out.ContractLine(fmt.Sprintf("preview only; rerun with --apply to write .pose/policy/%s", posemodel.SettingsPolicyFile))
+			out.ContractLine("preview only; rerun with --apply to write "+posemodel.InstanceRel(root, "policy/"+posemodel.SettingsPolicyFile))
 		}
 		return 0
 	}
@@ -151,7 +151,7 @@ func settingsList(out *cliout.Renderer, root string, settings posemodel.ProjectS
 		out.ContractLine(fmt.Sprintf("%s = %s (%s; default %s) — %s", value.Key, value.Value, value.Source, value.Default, value.DescriptionEN))
 	}
 	for _, key := range unknown {
-		out.Finding(cliout.Finding{State: cliout.StateWarning, Message: fmt.Sprintf("%s in .pose/policy/%s is not a setting this engine knows", key, posemodel.SettingsPolicyFile)})
+		out.Finding(cliout.Finding{State: cliout.StateWarning, Message: fmt.Sprintf("%s in %s is not a setting this engine knows", key, posemodel.InstanceRel(root, "policy/"+posemodel.SettingsPolicyFile))})
 	}
 	if line := deferredGatesLine(gates); line != "" {
 		out.ContractLine(line)
