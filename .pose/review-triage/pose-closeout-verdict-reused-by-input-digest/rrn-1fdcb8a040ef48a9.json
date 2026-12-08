@@ -52,7 +52,10 @@
     {
       "id": "ReplayDirectoryBudget",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/read_closure.go:513 — Per-directory entry limits do not charge the joined names and types retained in the replay memo to the aggregate budget."
+      "text": "pose-mcp/internal/pose/read_closure.go:513 — Per-directory entry limits do not charge the joined names and types retained in the replay memo to the aggregate budget.",
+      "disposition": "wait",
+      "reason": "low: memo accounting belongs to pose-inventory-reads-share-one-allowance",
+      "decided_at": "2026-12-08T14:49:15Z"
     },
     {
       "id": "BenchmarkVersionCommand",
