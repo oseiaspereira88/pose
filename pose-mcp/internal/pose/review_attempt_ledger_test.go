@@ -264,8 +264,7 @@ func TestAttemptLedgerWriterAndTranscriptBoundsAgree(t *testing.T) {
 func TestAttemptLedgerWitnessHonorsRemainingInventoryBudget(t *testing.T) {
 	s := Store{Root: t.TempDir()}
 	attemptLedgerRun(t, s, DelegatedReviewAttempt{}, ReviewRunCompleted, "decision: rejected")
-	remaining := int64(1)
-	findings, err := s.reviewRunLedgerFindings("", &remaining)
+	findings, err := s.reviewRunLedgerFindings("", newReviewInventoryBudget(1))
 	if err != nil || len(findings) == 0 || !strings.Contains(strings.Join(findings, ";"), "read budget") {
 		t.Fatalf("witness scan ignored shared budget: %v %v", findings, err)
 	}

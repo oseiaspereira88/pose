@@ -143,6 +143,9 @@ type reviewOperationView struct {
 // live. Finalization rereads observed bytes before the read can be green.
 // This is not an atomic filesystem snapshot or a write authorization cache.
 func (s Store) WithReviewOperationView(run func(Store)) error {
+	// One inventory budget for the whole operation (spec
+	// pose-inventory-reads-share-one-allowance R1).
+	s = s.WithReviewInventory()
 	baseFiles := s.fsys()
 	keyable := reflect.ValueOf(baseFiles).Comparable()
 	base, readView := s.beginGovernanceReadView()

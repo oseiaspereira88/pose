@@ -1,6 +1,6 @@
 ---
 slug: pose-inventory-reads-share-one-allowance
-status: draft
+status: in-progress
 created_at: 2026-12-08
 completed_at:
 supersedes:
@@ -47,15 +47,23 @@ O que não está nos requisitos abaixo.
 - modified: pose-mcp/internal/pose/review_attempt_ledger.go
 - modified: pose-mcp/internal/pose/review_dispatch.go
 - modified: pose-mcp/internal/pose/read_closure.go
+- created: pose-mcp/internal/pose/review_inventory_budget.go
+- created: pose-mcp/internal/pose/review_inventory_budget_test.go
+- modified: pose-mcp/internal/pose/review_attempt_ledger_test.go
+- modified: pose-mcp/internal/pose/review_run_continuity.go
+- modified: pose-mcp/internal/pose/review_run_provenance.go
+- modified: pose-mcp/internal/pose/delegation_release.go
+- modified: pose-mcp/internal/pose/review_operation_view.go
+- modified: pose-mcp/internal/pose/spec.go
 
 ### Delivery targets
 
 ## 4. Tasks
 
-- [ ] R1
-- [ ] R2
-- [ ] R3
-- [ ] R4
+- [ ] R1: os leitores de JSON do inventário (runs, testemunhas, tentativas, recibos, continuações, proveniência, reservas órfãs) recebem `reviewInventoryBudget` da operação, criado por `WithReviewInventory` em `WithReviewOperationView`, no planejamento e na execução do despacho; continuação e proveniência deixam os 32 MiB próprios. Faltam a verificação de transcripts (ainda no orçamento de 512 MiB da varredura), o hash da relocação antes da admissão e o memo de replay.
+- [x] R2: o orçamento guarda o memo do que leu; um registro já lido e inalterado (mesmo arquivo, tamanho, mtime e modo) volta do memo sem nova cobrança, e o memo só guarda o que foi cobrado.
+- [x] R3: todo leitor que esgota o orçamento reporta `errReviewLedgerBudget`, o mesmo sentinela, já que todos passam por `reviewInventoryBudget.read`.
+- [x] R4: `TestASecondInventoryReaderOfTheOperationIsNotChargedAgain` põe o orçamento no consumo de uma leitura: dois leitores da operação não acham nada faltando e o total não passa do limite; com o memo desligado o primeiro já estoura (mutação).
 
 ## 5. Decisions
 - D1: D1: O contador vive na visão governada da operação, como o relógio de horizonte.
@@ -72,3 +80,4 @@ Ainda não implementada.
 
 ### Execution log
 - 2026-12-08: spec aberta a partir dos follow-ups em espera da rodada 14 do lote.
+- 2026-12-08: orçamento único com memo para os leitores de JSON do inventário; R1 continua aberto para transcripts, relocação e memo de replay.

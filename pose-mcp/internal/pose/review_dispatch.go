@@ -432,7 +432,7 @@ func (s Store) readAllReviewRunsWitnessed(witnessed *[]ReviewRun) ([]ReviewRun, 
 	}
 	out := []ReviewRun{}
 	var lost []string
-	readBudget := int64(reviewLedgerReadBudget)
+	readBudget := s.reviewInventory()
 	for _, e := range entries {
 		if !strings.HasSuffix(e.Name(), ".json") {
 			continue
@@ -447,7 +447,7 @@ func (s Store) readAllReviewRunsWitnessed(witnessed *[]ReviewRun) ([]ReviewRun, 
 			lost = append(lost, e.Name()+" (record exceeds bound or is unreadable)")
 			continue
 		}
-		raw, err := readLedgerRawBudgetIn(files, full, &readBudget)
+		raw, err := readLedgerRawBudgetIn(files, full, readBudget)
 		if err != nil {
 			lost = append(lost, e.Name()+" ("+err.Error()+")")
 			if errors.Is(err, errReviewLedgerBudget) {
@@ -495,7 +495,7 @@ func (s Store) readAllReviewRunsWitnessed(witnessed *[]ReviewRun) ([]ReviewRun, 
 			attempts, ok := checked[run.BundleID]
 			if !ok {
 				var aerr error
-				attempts, aerr = s.readDelegatedReviewAttempts(run.BundleID, &readBudget)
+				attempts, aerr = s.readDelegatedReviewAttempts(run.BundleID, readBudget)
 				if aerr != nil {
 					lost = append(lost, aerr.Error())
 				}
@@ -516,7 +516,7 @@ func (s Store) readAllReviewRunsWitnessed(witnessed *[]ReviewRun) ([]ReviewRun, 
 			}
 		}
 	}
-	findings, ledgerErr := s.reviewRunLedgerFindingsMatching(nil, false, &readBudget, witnessed)
+	findings, ledgerErr := s.reviewRunLedgerFindingsMatching(nil, false, readBudget, witnessed)
 	if ledgerErr != nil {
 		lost = append(lost, ledgerErr.Error())
 	}
@@ -689,6 +689,9 @@ func (s Store) PlanReviewDispatchInGroup(target, kind, notes, adapter string, me
 }
 
 func (s Store) planReviewDispatch(target, kind, notes, adapter string, member *ReviewGroupMember, reason ...string) (DispatchPlan, error) {
+	// Planning reads the inventory once, under one budget (spec
+	// pose-inventory-reads-share-one-allowance R1).
+	s = s.WithReviewInventory()
 	// The no-fetch prerequisite is met before the first object read, at the
 	// origin and at every repository a gitlink checkout reads (batch review
 	// round 5 of pose-review-dispatch-materializes-sealed-gitlinks,
@@ -817,6 +820,10 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 	if err := parent.Err(); err != nil {
 		return ReviewRun{}, err
 	}
+	// Every inventory read of the run, before and after the agent, shares one
+	// budget; a record unchanged since it was read is not charged again (spec
+	// pose-inventory-reads-share-one-allowance R1, R2).
+	s = s.WithReviewInventory()
 	if why := routingAgainstAnotherBundle(plan); why != "" {
 		return ReviewRun{}, errors.New("pose: " + why)
 	}

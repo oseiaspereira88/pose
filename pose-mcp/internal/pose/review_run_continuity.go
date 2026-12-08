@@ -598,7 +598,7 @@ func (s Store) reviewContinuationFindings(runs []ReviewRun) []string {
 	claims := map[string]reviewContinuation{}
 	receipts := map[string]reviewAttemptReceipt{}
 	losses := []string{}
-	budget := int64(32 << 20)
+	budget := s.reviewInventory()
 	for _, entry := range entries {
 		if IsPublisherStaging(entry.Name()) {
 			continue
@@ -606,14 +606,14 @@ func (s Store) reviewContinuationFindings(runs []ReviewRun) []string {
 		full := filepath.Join(InstancePath(s.Root, reviewContinuationsDir), entry.Name())
 		if strings.HasSuffix(entry.Name(), ".result.json") {
 			var receipt reviewAttemptReceipt
-			if e := readLedgerJSONBudgetIn(files, full, &receipt, &budget); e != nil {
+			if e := readLedgerJSONBudgetIn(files, full, &receipt, budget); e != nil {
 				losses = append(losses, e.Error())
 				continue
 			}
 			receipts[strings.TrimSuffix(entry.Name(), ".result.json")] = receipt
 		} else if strings.HasSuffix(entry.Name(), ".json") {
 			var claim reviewContinuation
-			if e := readLedgerJSONBudgetIn(files, full, &claim, &budget); e != nil {
+			if e := readLedgerJSONBudgetIn(files, full, &claim, budget); e != nil {
 				losses = append(losses, e.Error())
 				continue
 			}
@@ -637,7 +637,7 @@ func (s Store) reviewContinuationFindings(runs []ReviewRun) []string {
 		} else {
 			losses = append(losses, "unknown continuation artifact "+entry.Name())
 		}
-		if budget <= 0 {
+		if budget.exhausted() {
 			losses = append(losses, "continuation inventory read budget exhausted")
 			break
 		}

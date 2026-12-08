@@ -49,7 +49,10 @@ func ValidateSlug(slug string) error {
 
 // Store reads POSE artifacts from one project root (ADR-013: project-scoped).
 type Store struct {
-	reviewView         *reviewOperationView
+	reviewView *reviewOperationView
+	// inventory is the operation's one review inventory budget (spec
+	// pose-inventory-reads-share-one-allowance); nil outside an operation.
+	inventory          *reviewInventoryBudget
 	reviewTime         *time.Time
 	reviewReuse        *reviewReuseTraversal
 	onReviewVerify     func(scope string)

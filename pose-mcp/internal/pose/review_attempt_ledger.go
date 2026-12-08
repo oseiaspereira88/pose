@@ -145,71 +145,27 @@ const reviewLedgerReadBudget = 256 << 20
 
 var errReviewLedgerBudget = errors.New("review ledger exceeds the 256 MiB inventory read budget")
 
-func readLedgerRawBudget(path string, remaining *int64) ([]byte, error) {
-	info, err := os.Lstat(path)
-	if err != nil {
-		return nil, err
-	}
-	if info.Size() < 0 || info.Size() > *remaining {
-		return nil, errReviewLedgerBudget
-	}
-	*remaining -= info.Size()
-	raw, err := readLedgerRaw(path)
-	if err != nil {
-		return nil, err
-	}
-	if extra := int64(len(raw)) - info.Size(); extra > 0 {
-		*remaining -= extra
-		if *remaining < 0 {
-			return nil, errReviewLedgerBudget
-		}
-	}
-	return raw, nil
+func readLedgerRawBudget(path string, budget *reviewInventoryBudget) ([]byte, error) {
+	return budget.read(NativeFiles(), path, func() ([]byte, error) { return readLedgerRaw(path) })
 }
 
-func readLedgerRawBudgetIn(files Files, path string, remaining *int64) ([]byte, error) {
-	files = FilesOrNative(files)
-	info, err := files.Lstat(path)
-	if err != nil {
-		return nil, err
-	}
-	if info.Size() < 0 || info.Size() > *remaining {
-		return nil, errReviewLedgerBudget
-	}
-	*remaining -= info.Size()
-	raw, err := readBoundedRegularIn(files, path, reviewLedgerMaxBytes)
-	if err != nil {
-		return nil, err
-	}
-	if extra := int64(len(raw)) - info.Size(); extra > 0 {
-		*remaining -= extra
-		if *remaining < 0 {
-			return nil, errReviewLedgerBudget
-		}
-	}
-	return raw, nil
+func readLedgerRawBudgetIn(files Files, path string, budget *reviewInventoryBudget) ([]byte, error) {
+	return budget.read(files, path, func() ([]byte, error) { return readBoundedRegularIn(FilesOrNative(files), path, reviewLedgerMaxBytes) })
 }
-func readLedgerJSONBudget(path string, v any, remaining *int64) error {
-	raw, err := readLedgerRawBudget(path, remaining)
+func readLedgerJSONBudget(path string, v any, budget *reviewInventoryBudget) error {
+	raw, err := readLedgerRawBudget(path, budget)
 	if err != nil {
 		return err
 	}
 	return strictJSONBytes(raw, v)
 }
 
-func readLedgerJSONBudgetIn(files Files, path string, v any, remaining *int64) error {
-	raw, err := readLedgerRawBudgetIn(files, path, remaining)
+func readLedgerJSONBudgetIn(files Files, path string, v any, budget *reviewInventoryBudget) error {
+	raw, err := readLedgerRawBudgetIn(files, path, budget)
 	if err != nil {
 		return err
 	}
 	return strictJSONBytes(raw, v)
-}
-func reviewReadBudget(provided []*int64) *int64 {
-	if len(provided) > 0 {
-		return provided[0]
-	}
-	budget := int64(reviewLedgerReadBudget)
-	return &budget
 }
 
 func readLedgerJSON(path string, v any) error {
@@ -313,8 +269,8 @@ func publishLedgerJSON(root, rel string, v any) error {
 	return PublishFile(filepath.Join(dir, filepath.Base(rel)), append(raw, '\n'), 0644, PublishAuthoritative, PublishExpectation{Mode: ExpectAbsent})
 }
 
-func (s Store) readDelegatedReviewAttempts(bundle string, budgets ...*int64) ([]DelegatedReviewAttempt, error) {
-	budget := reviewReadBudget(budgets)
+func (s Store) readDelegatedReviewAttempts(bundle string, budgets ...*reviewInventoryBudget) ([]DelegatedReviewAttempt, error) {
+	budget := s.reviewReadBudget(budgets)
 	rel := filepath.ToSlash(filepath.Join(reviewAttemptDir, reviewAttemptKey(bundle)))
 	entries, err := ledgerEntriesIn(s.fsys(), s.Root, rel)
 	if err != nil {
@@ -360,8 +316,8 @@ func (s Store) readDelegatedReviewAttempts(bundle string, budgets ...*int64) ([]
 	}
 	return out, nil
 }
-func (s Store) readAttemptReceipt(a DelegatedReviewAttempt, budgets ...*int64) (reviewAttemptReceipt, error) {
-	budget := reviewReadBudget(budgets)
+func (s Store) readAttemptReceipt(a DelegatedReviewAttempt, budgets ...*reviewInventoryBudget) (reviewAttemptReceipt, error) {
+	budget := s.reviewReadBudget(budgets)
 	var r reviewAttemptReceipt
 	if err := readLedgerJSONBudgetIn(s.fsys(), attemptReceiptPath(s.Root, a), &r, budget); err != nil {
 		return r, fmt.Errorf("attempt %s incomplete or unreadable; inspect explicitly (an attempt `pose delegate ls` shows stalled is released by `pose delegate cancel %s`): %w", a.AttemptID, a.AttemptID, err)
@@ -396,10 +352,10 @@ func (s Store) reviewAttemptAdmission(plan DispatchPlan) ([]DelegatedReviewAttem
 	}
 	knownAttempts := map[string]bool{}
 	count := 0
-	receiptBudget := int64(reviewLedgerReadBudget)
+	receiptBudget := s.reviewInventory()
 	for _, a := range attempts {
 		knownAttempts[a.AttemptID] = true
-		if _, err := s.readAttemptReceipt(a, &receiptBudget); err != nil {
+		if _, err := s.readAttemptReceipt(a, receiptBudget); err != nil {
 			return nil, 0, err
 		}
 		if a.Adapter == plan.Adapter {
@@ -465,10 +421,9 @@ func (s Store) finishDelegatedReviewAttempt(a DelegatedReviewAttempt, run Review
 // ReviewRunLedgerFindings detects loss using immutable witnesses. No witness
 // exists for legacy records; their content identity remains independently checked.
 func (s Store) ReviewRunLedgerFindings(bundle string) ([]string, error) {
-	budget := int64(reviewLedgerReadBudget)
-	return s.reviewRunLedgerFindings(bundle, &budget)
+	return s.reviewRunLedgerFindings(bundle, s.reviewInventory())
 }
-func (s Store) reviewRunLedgerFindings(bundle string, budget *int64) ([]string, error) {
+func (s Store) reviewRunLedgerFindings(bundle string, budget *reviewInventoryBudget) ([]string, error) {
 	return s.reviewRunLedgerFindingsMatching(func(run ReviewRun) bool { return bundle == "" || run.BundleID == bundle }, true, budget, nil)
 }
 
@@ -478,7 +433,10 @@ func (s Store) reviewRunLedgerFindings(bundle string, budget *int64) ([]string, 
 // checked by a read of every run and once per pose check (spec
 // pose-review-scope-reads-its-own-transcripts, which split the transcripts
 // out of each scope's read).
-func (s Store) reviewRunLedgerFindingsMatching(match func(ReviewRun) bool, transcripts bool, budget *int64, witnessed *[]ReviewRun) ([]string, error) {
+func (s Store) reviewRunLedgerFindingsMatching(match func(ReviewRun) bool, transcripts bool, budget *reviewInventoryBudget, witnessed *[]ReviewRun) ([]string, error) {
+	if budget == nil {
+		budget = s.reviewInventory()
+	}
 	findings := []string{}
 	entries, err := ledgerEntriesIn(s.fsys(), s.Root, reviewRunLedgerDir)
 	if err != nil {
@@ -692,9 +650,9 @@ func (s Store) ReviewRunHistoryFindings() ([]string, error) {
 	findings = append(findings, lost...)
 	attempts, losses := s.allDelegatedReviewAttempts()
 	findings = append(findings, losses...)
-	receiptBudget := int64(reviewLedgerReadBudget)
+	receiptBudget := s.reviewInventory()
 	for _, a := range attempts {
-		if _, err := s.readAttemptReceipt(a, &receiptBudget); err != nil {
+		if _, err := s.readAttemptReceipt(a, receiptBudget); err != nil {
 			findings = append(findings, err.Error())
 		}
 	}
@@ -769,10 +727,10 @@ func (s Store) reviewRunSummaries(scope string) ([]ReviewRunSummary, []string) {
 	}
 	attempts, losses := s.allDelegatedReviewAttempts()
 	lost = append(lost, losses...)
-	receiptBudget := int64(reviewLedgerReadBudget)
+	receiptBudget := s.reviewInventory()
 	for _, a := range attempts {
 		if a.Scope == scope {
-			if _, err := s.readAttemptReceipt(a, &receiptBudget); err != nil {
+			if _, err := s.readAttemptReceipt(a, receiptBudget); err != nil {
 				lost = append(lost, err.Error())
 			}
 		}
@@ -815,7 +773,7 @@ func (s Store) allDelegatedReviewAttempts() ([]DelegatedReviewAttempt, []string)
 	out := []DelegatedReviewAttempt{}
 	losses := []string{}
 	visited := 0
-	budget := int64(reviewLedgerReadBudget)
+	budget := s.reviewInventory()
 	for _, dir := range dirs {
 		if IsPublisherStaging(dir.Name()) {
 			continue
@@ -839,7 +797,7 @@ func (s Store) allDelegatedReviewAttempts() ([]DelegatedReviewAttempt, []string)
 				continue
 			}
 			var a DelegatedReviewAttempt
-			if err := readLedgerJSONBudget(filepath.Join(InstancePath(s.Root, reviewAttemptDir), dir.Name(), e.Name()), &a, &budget); err != nil {
+			if err := readLedgerJSONBudget(filepath.Join(InstancePath(s.Root, reviewAttemptDir), dir.Name(), e.Name()), &a, budget); err != nil {
 				losses = append(losses, err.Error())
 				continue
 			}
@@ -856,7 +814,7 @@ func (s Store) allDelegatedReviewAttempts() ([]DelegatedReviewAttempt, []string)
 			losses = append(losses, "attempt bundle directory identity mismatch")
 			continue
 		}
-		attempts, err := s.readDelegatedReviewAttempts(bundle, &budget)
+		attempts, err := s.readDelegatedReviewAttempts(bundle, budget)
 		if err != nil {
 			losses = append(losses, err.Error())
 			continue
@@ -873,9 +831,9 @@ func (s Store) delegatedReviewInsights(sinceDays int) *DelegatedReviewInsights {
 	}
 	attempts, attemptLoss := s.allDelegatedReviewAttempts()
 	lost = append(lost, attemptLoss...)
-	receiptBudget := int64(reviewLedgerReadBudget)
+	receiptBudget := s.reviewInventory()
 	for _, a := range attempts {
-		if _, err := s.readAttemptReceipt(a, &receiptBudget); err != nil {
+		if _, err := s.readAttemptReceipt(a, receiptBudget); err != nil {
 			lost = append(lost, err.Error())
 		}
 	}

@@ -251,7 +251,7 @@ func (s Store) orphanReservations(now time.Time) ([]DelegatedReviewAttempt, []st
 	_ = runs
 	var out []DelegatedReviewAttempt
 	var lost []string
-	budget := reviewReadBudget(nil)
+	budget := s.reviewInventory()
 	for _, d := range dirs {
 		if !d.IsDir() {
 			continue

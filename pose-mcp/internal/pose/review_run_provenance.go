@@ -840,9 +840,9 @@ func (s Store) provenanceAttemptLineage(run ReviewRun, runs []ReviewRun) error {
 		return e
 	}
 	var rootReceipt *reviewAttemptReceipt
-	budget := int64(32 << 20)
+	budget := s.reviewInventory()
 	for _, attempt := range attempts {
-		receipt, e := s.readAttemptReceipt(attempt, &budget)
+		receipt, e := s.readAttemptReceipt(attempt, budget)
 		if e != nil {
 			return fmt.Errorf("run provenance attempt history incomplete: %w", e)
 		}
@@ -869,7 +869,7 @@ func (s Store) provenanceAttemptLineage(run ReviewRun, runs []ReviewRun) error {
 			return fmt.Errorf("provenance predecessor missing or foreign")
 		}
 		var receipt reviewAttemptReceipt
-		if e := readLedgerJSONBudgetIn(s.fsys(), filepath.Join(s.Root, continuationPath(parent.RunID, true)), &receipt, &budget); e != nil {
+		if e := readLedgerJSONBudgetIn(s.fsys(), filepath.Join(s.Root, continuationPath(parent.RunID, true)), &receipt, budget); e != nil {
 			return e
 		}
 		if receipt.RunID != current.RunID || receipt.AttemptID != run.AttemptID || receipt.RunDigest != reviewRunCanonicalDigest(current) {
