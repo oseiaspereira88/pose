@@ -1197,13 +1197,21 @@ func (s Store) reviewBundleFileDigest(rel string, set ChangeSet, graph DeliveryI
 	// the layout spelling; a mapped file never bypasses the journal (batch
 	// review round 3, journal-precedence).
 	target := ResolveInstanceRef(s.Root, filepath.ToSlash(clean))
-	if moved, rerr := s.ResolveRelocatedPath(filepath.ToSlash(clean)); rerr == nil {
-		target = moved
-	} else if !errors.Is(rerr, fs.ErrNotExist) {
-		return "", fmt.Errorf("review subject path %s was relocated, and the move cannot be followed: %w", rel, rerr)
+	// A pending changelog fragment is archived by a release, and only the
+	// release archival ledger proves the archive is its owner's and is
+	// committed: the journal's record of the same move never stands in for
+	// it (batch round 14 of pose-instance-relocation-journal,
+	// release-witness-skipped).
+	pendingFragment := strings.HasPrefix(LayoutV1Path(filepath.ToSlash(clean)), pendingFragmentDir)
+	if !pendingFragment {
+		if moved, rerr := s.ResolveRelocatedPath(filepath.ToSlash(clean)); rerr == nil {
+			target = moved
+		} else if !errors.Is(rerr, fs.ErrNotExist) {
+			return "", fmt.Errorf("review subject path %s was relocated, and the move cannot be followed: %w", rel, rerr)
+		}
 	}
 	raw, err := s.fsys().ReadFile(filepath.Join(s.Root, filepath.FromSlash(target)))
-	if os.IsNotExist(err) && strings.HasPrefix(LayoutV1Path(filepath.ToSlash(clean)), pendingFragmentDir) {
+	if os.IsNotExist(err) && pendingFragment {
 		// Archival changes the physical location, not the attributed subject
 		// path. The existing ledger supplies the owning spec and frozen bytes;
 		// both witnesses must also belong to the selected committed head.

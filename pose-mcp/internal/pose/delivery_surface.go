@@ -163,7 +163,10 @@ func LoadDeliveryPolicyIn(files Files, root string) (DeliveryPolicy, error) {
 		// relocation journal, under its digest contract, like every other
 		// sealed path (batch review round 3 of
 		// pose-instance-relocation-journal, attestation-evidence-relocation).
-		if moved, err := (Store{Root: root, FS: files}).ResolveRelocatedPath(recorded); err == nil {
+		// The results file is rewritten by every validation, so the move is
+		// followed without holding the file to the bytes it had when it moved
+		// (batch round 14, results-refresh-breaks-policy-load).
+		if moved, err := (Store{Root: root, FS: files}).ResolveRelocatedWritablePath(recorded); err == nil {
 			policy.ResultsPath = moved
 		} else if !errors.Is(err, fs.ErrNotExist) {
 			return DeliveryPolicy{}, fmt.Errorf("pose: the delivery results path was relocated, and the move cannot be followed: %w", err)

@@ -306,6 +306,37 @@ func TestTheDeliveryResultsPathFollowsTheJournal(t *testing.T) {
 	if err != nil || policy.ResultsPath != ".pose/archive/results/delivery-validation.json" {
 		t.Fatalf("the results path did not follow the journal: %q %v", policy.ResultsPath, err)
 	}
+	// A validation rewrites the results where they now are; the policy keeps
+	// loading (batch round 14, results-refresh-breaks-policy-load).
+	writeRelocated(t, root, ".pose/archive/results/delivery-validation.json", `{"results":[{"name":"refreshed"}]}`)
+	policy, err = LoadDeliveryPolicyIn(NativeFiles(), root)
+	if err != nil || policy.ResultsPath != ".pose/archive/results/delivery-validation.json" {
+		t.Fatalf("a refreshed results file broke the policy: %q %v", policy.ResultsPath, err)
+	}
+	// A sealed read of the same path still holds the moved bytes to their
+	// digest.
+	if _, err := (Store{Root: root}).ResolveRelocatedPath(".pose/results/delivery-validation.json"); err == nil {
+		t.Fatal("a sealed read accepted content the move did not carry")
+	}
+}
+
+// Batch round 14 of pose-instance-relocation-journal: the journal is confined
+// before its directory is created, so a linked ancestor never creates it
+// outside the project (journal-directory-created-before-confinement).
+func TestTheJournalIsConfinedBeforeItIsCreated(t *testing.T) {
+	root := relocationRepo(t)
+	outside := t.TempDir()
+	os.MkdirAll(filepath.Join(root, ".pose"), 0o755)
+	if err := os.Symlink(outside, filepath.Join(root, ".pose", "linked")); err != nil {
+		t.Fatal(err)
+	}
+	dir := filepath.Join(root, ".pose", "linked", "relocations")
+	if _, err := publishRelocationEntry(root, dir, RelocationEntry{SchemaVersion: relocationEntrySchema, From: ".pose/a", To: ".pose/b", Digest: RelocationDirectoryDigest, Kind: "directory", Operation: "m", At: "2026-12-08T00:00:00Z", Commit: "abc"}); err == nil {
+		t.Fatal("a journal through a linked ancestor was written")
+	}
+	if _, err := os.Stat(filepath.Join(outside, "relocations")); !os.IsNotExist(err) {
+		t.Fatal("the journal directory was created outside the project")
+	}
 }
 
 // Batch review round 3 of pose-instance-path-resolver,

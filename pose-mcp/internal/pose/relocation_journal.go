@@ -318,6 +318,12 @@ func publishRelocationEntry(root, dir string, entry RelocationEntry) (Relocation
 	if err := validateRelocationEntry(entry); err != nil {
 		return RelocationEntry{}, fmt.Errorf("pose: invalid relocation: %w", err)
 	}
+	// The journal's place is confined before anything is created there: a
+	// linked ancestor would otherwise create it outside the project (batch
+	// round 14, journal-directory-created-before-confinement).
+	if err := confineRelocationDir(NativeFiles(), root, dir); err != nil {
+		return RelocationEntry{}, err
+	}
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return RelocationEntry{}, err
 	}
@@ -472,6 +478,19 @@ func readRelocationsIn(files Files, dir string) ([]RelocationEntry, error) {
 // to two places is ErrRelocationConflict; an unrelated conflicting source
 // does not stop it (ADR instance-layout-by-purpose, section 4).
 func (s Store) ResolveRelocatedPath(recorded string) (string, error) {
+	return s.resolveRelocated(recorded, true)
+}
+
+// ResolveRelocatedWritablePath is ResolveRelocatedPath for a path the engine
+// keeps rewriting, such as the delivery results: the journal says where it
+// went, and its content is not held to the digest it had when it moved, since
+// every validation replaces it (batch round 14 of
+// pose-instance-relocation-journal, results-refresh-breaks-policy-load).
+func (s Store) ResolveRelocatedWritablePath(recorded string) (string, error) {
+	return s.resolveRelocated(recorded, false)
+}
+
+func (s Store) resolveRelocated(recorded string, contentBound bool) (string, error) {
 	p, err := cleanRelocationPath(recorded)
 	if err != nil {
 		return "", err
@@ -483,18 +502,24 @@ func (s Store) ResolveRelocatedPath(recorded string) (string, error) {
 	// A path the layout maps elsewhere is never taken as still in place: the
 	// engine's own reads would find it at its new spelling.
 	mapped := ResolveInstanceRef(s.Root, p)
+	// Only absence sends the lookup on; any other failure is reported, never
+	// read as a move (batch round 14, lookup-errors-treated-as-absence).
 	if mapped == p {
 		if _, err := s.fsys().Lstat(filepath.Join(s.Root, filepath.FromSlash(p))); err == nil {
 			return p, nil
+		} else if !errors.Is(err, fs.ErrNotExist) {
+			return "", fmt.Errorf("pose: %s cannot be inspected: %w", p, err)
 		}
 	}
-	resolved, jerr := s.resolveThroughJournal(p)
+	resolved, jerr := s.resolveThroughJournal(p, contentBound)
 	if jerr == nil || !errors.Is(jerr, fs.ErrNotExist) {
 		return resolved, jerr
 	}
 	if mapped != p {
 		if _, err := s.fsys().Lstat(filepath.Join(s.Root, filepath.FromSlash(mapped))); err == nil {
 			return mapped, nil
+		} else if !errors.Is(err, fs.ErrNotExist) {
+			return "", fmt.Errorf("pose: %s cannot be inspected: %w", mapped, err)
 		}
 	}
 	return p, fs.ErrNotExist
@@ -502,7 +527,7 @@ func (s Store) ResolveRelocatedPath(recorded string) (string, error) {
 
 // resolveThroughJournal follows p's chain in the journal; fs.ErrNotExist when
 // the journal names no move of it.
-func (s Store) resolveThroughJournal(p string) (string, error) {
+func (s Store) resolveThroughJournal(p string, contentBound bool) (string, error) {
 	entries, err := s.ReadRelocations()
 	if err != nil {
 		return "", err
@@ -573,7 +598,7 @@ func (s Store) resolveThroughJournal(p string) (string, error) {
 	if current == p {
 		return p, fs.ErrNotExist
 	}
-	if fileDigest == "" {
+	if fileDigest == "" || !contentBound {
 		if err := ValidateArtifactPathIn(s.fsys(), s.Root, current, false); err != nil {
 			return "", err
 		}

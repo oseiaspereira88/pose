@@ -77,6 +77,17 @@ func TestReviewReleaseArchiveRejectsUnattestedContent(t *testing.T) {
 			designDeltaGit(t, root, "commit", "-qm", "Missing ledger")
 		},
 		"duplicate release": func(t *testing.T, root string) { archiveReviewFragment(t, root, "v1.3.0", "backend") },
+		// The journal's record of the archival move never stands in for the
+		// release ledger (batch round 14 of pose-instance-relocation-journal,
+		// release-witness-skipped).
+		"missing ledger, journal records the move": func(t *testing.T, root string) {
+			designDeltaGit(t, root, "rm", "-q", fragmentManifest)
+			if _, err := (Store{Root: root}).RecordRelocation(fragmentPending, fragmentArchived, "release-archive"); err != nil {
+				t.Fatal(err)
+			}
+			designDeltaGit(t, root, "add", ".")
+			designDeltaGit(t, root, "commit", "-qm", "Journal instead of ledger")
+		},
 		"archive escapes root": func(t *testing.T, root string) {
 			outside := filepath.Join(t.TempDir(), "fragment.md")
 			if err := os.WriteFile(outside, []byte("---\nspec: backend\ncategory: fixed\n---\n\nreviewed release fragment\r\n"), 0600); err != nil {

@@ -54,6 +54,9 @@ O que não está nos requisitos abaixo.
 - modified: pose-mcp/internal/pose/review_bundle.go
 - modified: pose-mcp/internal/pose/layout_migration.go
 - modified: pose-mcp/internal/pose/layout_migration_test.go
+- modified: pose-mcp/internal/pose/review_release_archive_test.go
+- modified: pose-mcp/internal/pose/relocation_journal.go
+- modified: pose-mcp/internal/pose/relocation_journal_test.go
 
 ### Delivery targets
 - capability:instance-relocation-journal module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/pose/relocation_journal.go
@@ -77,8 +80,8 @@ O que não está nos requisitos abaixo.
 Testes de resolução (direta, em cadeia, conteúdo adulterado, caminho nunca movido), de conflito (registro e entrada divergente vinda de outro ramo) e da entrada do índice.
 
 ### Requirement trace
-- R1 [satisfied] test:TestRelocatedPathsResolveThroughTheJournal
-- R2 [satisfied] test:TestRelocatedPathsResolveThroughTheJournal test:TestBundleSubjectReadsFollowTheJournal
+- R1 [satisfied] test:TestRelocatedPathsResolveThroughTheJournal test:TestTheJournalIsConfinedBeforeItIsCreated
+- R2 [satisfied] test:TestRelocatedPathsResolveThroughTheJournal test:TestBundleSubjectReadsFollowTheJournal test:TestTheDeliveryResultsPathFollowsTheJournal test:TestReviewReleaseArchiveRejectsUnattestedContent
 - R3 [satisfied] test:TestRelocationJournalFindsDivergentMoves
 - R4 [satisfied] test:TestRelocationsAreAnIndexInput
 
@@ -86,6 +89,7 @@ Testes de resolução (direta, em cadeia, conteúdo adulterado, caminho nunca mo
 - 2026-12-04 (revisão em lote, rodada 3, run rrn-2dd6a7ef72d0212a): artifact-moves-unrecorded — `spec-format` e o arquivamento de fragmentos da release registram cada movimento no journal (sem HEAD não há histórico a quebrar, e o registro é pulado); migration-journal-preflight — o migrador confere commit e diretório do journal antes do primeiro movimento; journal-lock-takeover — o lock é um arquivo travado pelo sistema operacional em `cache/`, sem expiração por idade; journal-directory-confinement — publicação e leitura recusam um journal fora do projeto; relocation-digest-read-view — o digest lê pela visão de arquivos da operação e confere o objeto aberto; journal-layout-precedence — os leitores de bundle e transcript consultam o journal antes da grafia do layout (teste que reprova sem a correção); attestation-evidence-relocation — o caminho dos resultados de entrega segue o journal; journal-bounds, journal-missing-destination, journal-directory-target-type, journal-conflicting-directory-kind e journal-equivalent-branch-conflict corrigidos (o nome da entrada inclui o commit, e um merge de dois branches com o mesmo movimento não conflita).
 - 2026-12-04 (revisão em lote, run rrn-f507f43e2eab7da5): os 9 bloqueios tratados em D5, com testes de conflito sem relação, cadeia com conteúdo mudado, entrada com nome forjado, commit gravado e leitura do assunto de bundle pelo journal; o arquivo temporário do escritor segue a convenção de staging do índice (follow-up `transient-index-input`).
 - 2026-12-02: implementada no modo de gates adiados; a classificação de `.pose/relocations/` foi exigida pelo teste de diretórios do motor. A revisão e o fechamento aguardam o lote.
+- 2026-12-08 — rodada 14 do lote, triada pelo mérito: corrigidos release-witness-skipped (high: um fragmento de changelog pendente só se resolve pelo ledger de arquivamento da release, nunca pelo journal; o teste reprova sem a correção), results-refresh-breaks-policy-load (o caminho de resultados segue o journal sem exigir o digest do conteúdo movido), journal-directory-created-before-confinement, lookup-errors-treated-as-absence e o risco residual desatualizado (baixo, aceito); o resto espera, com o motivo abaixo.
 
 ## 7. Final Report
 
@@ -99,6 +103,11 @@ O journal de realocação, sua resolução com conferência de digest e conflito
 Os testes do journal e a suíte. Revisão e fechamento aguardam o lote.
 
 ### Residual risks
-Só a conferência de transcripts resolve caminhos movidos por enquanto; os demais leitores entram pelo resolvedor de caminhos.
+Seguem o journal: a leitura do assunto de um bundle de revisão, a conferência de transcripts e o caminho de resultados da política de entrega (este sem prender o conteúdo ao digest do movimento, porque cada validação o reescreve). Fragmentos de changelog pendentes nunca seguem o journal: só o ledger de arquivamento da release os resolve. Os demais leitores entram pelo resolvedor de caminhos do layout.
 
 ### Follow-ups
+- [open] spec-format records the move before it renames, or undoes the rename when the record fails, and exits non-zero on an item error (batch round 14, spec-move-left-unrecorded): waits because it changes spec-format's publication order and its retry contract, which deserve their own test plan. (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] release prepare publishes its journal entries with the notes and manifest, so a rollback removes them too (batch round 14, release-rollback-leaves-records): waits because it is a change to the release transaction, not to the journal. (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] A folder-to-flat-to-folder round trip resolves a sealed reference to the intermediate path by checking the live destination before reporting a cycle (batch round 14, legitimate-reverse-move-reported-as-cycle): waits because no layout move takes that round trip; it needs a cycle rule that keeps refusing real cycles. (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Equivalent moves made on two branches from the same head merge without an add/add conflict (batch round 14, equivalent-moves-at-shared-head-conflict): waits because the entry name would have to drop its timestamp, which changes the journal's naming contract. (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] The journal enforces its capacity before publishing and bounds the directory enumeration (batch round 14, a low the reviewer accepted). (owner:@pose-maintainers crit:low review:2027-01-31)
