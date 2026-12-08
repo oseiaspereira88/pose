@@ -1,0 +1,198 @@
+{
+  "run": {
+    "run_id": "rrn-31a4834746b2ea02",
+    "proof_id": "rrp-9bd9598fa4757b2e81e147a488423f66f11f7b04c17a482b7648b8cc729cdc43"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-8c73254c823ed437",
+  "bundle_id": "rvb-e0ae5e6f1e78d3d3",
+  "bundle_digest": "sha256:e0ae5e6f1e78d3d32804381e50c9ddedc38f65d26fdf6de4ea6c07111291decd",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "approved",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Verified the production reader inventory and the canonical and malformed fixture paths. The spec's 936-value scan is historical evidence. External tools can emit noncanonical values and R1 deliberately rejects them."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "The new decoder operates on local values with no shared mutation. Cursor quotas, lifecycle and issuer I/O remain at their existing entry points."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/generation-bound-query-cursors-integration",
+      "rationale": "Cursor error codes and the canonical wire contract remain usable. The spec declares the stricter acceptance of incoming encodings."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Cursor limits run before decoding, respelled cursor fields return CursorMalformed, and the CLI pin parser identifies malformed keys without printing the supplied value. Earlier issuer diagnostic findings remain tracked."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/signed-action-answers-integration",
+      "rationale": "Traced the native issuer CLI and the action, review, legacy ledger and SSH consumers through their existing verification paths."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Checked typed cursor failures and issuer-pin errors that omit submitted key material. The carried issuer-name and malformed-key diagnostics remain follow-ups."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/generation-bound-query-cursors-integration",
+      "rationale": "Compared the existing writers and current readers. Existing canonical CLI, file and MCP values keep their spelling and OpenSSH armor still folds. Refusal of alternate field spellings is the declared change."
+    },
+    {
+      "id": "correctness",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Focused Go tests passed for canonical encodings, hostile cursors, issuer rotation, SSH verification and run proof behavior. The hostile-cursor test also passed 200 repetitions."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-f405880c1c1118af",
+      "rationale": "D1 puts every production base64 read through one helper. D2 combines Go strict decoding with comparison against the same encoder output because Go strict decoding still accepts CR/LF. The design assessment observed all 11 subject entries and reported no structural deltas."
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "structure:design-f405880c1c1118af",
+      "rationale": "Compared R1, R2 and the API contract to the readers. They describe strict field spelling and SSH folding. The carried spec trace and final report discrepancies remain open."
+    },
+    {
+      "id": "operability",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/signed-action-answers-integration",
+      "rationale": "Checked malformed cursor and CLI issuer pin responses. Existing action and proof trust messages still misclassify malformed issuer keys, which remains a low follow-up."
+    },
+    {
+      "id": "requirements",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "R1 is supported by the production decoder inventory and direct helper tests. R2 is supported by the cursor readers and hostile-cursor tests plus SSH interoperability. The cursor payload pad-bit case remains a test follow-up."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-f405880c1c1118af",
+      "rationale": "The sealed subject contains the eleven declared implementation entries. Encoder output and signed schemas are untouched, and D4 assigns the source guard to a separate scope."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/signed-action-answers-integration",
+      "rationale": "Canonical decoding happens before cryptographic checks. Verified that pin matching, key length and signature verification remain in the call paths and the updated pin error omits the submitted key."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-f405880c1c1118af",
+      "rationale": "Strict alone leaves CR/LF aliases. One strict decode and canonical comparison suffices across both encodings, with existing SSH armor framing handling whitespace. A migration is unnecessary for canonical writer output. A shipped producer that requires noncanonical input would invalidate that compatibility premise."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-signed-encodings-decode-strictly --strict"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-f405880c1c1118af"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/signed-action-answers-integration"
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Command exited successfully and reported two unread spec sources outside this scope."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Review completion must be recorded before this check can pass."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Review completion must be recorded before this check can pass."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/generation-bound-query-cursors-integration",
+      "rationale": "Retried after Git refs moved during artifact collection."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed build result for the component in scope under rule (n)."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed pose-mcp build result under rule (n)."
+    }
+  ],
+  "evidence_refs": [
+    "delegated-run:rrn-31a4834746b2ea02",
+    "integration:pose-mcp/go/generation-bound-query-cursors-integration",
+    "integration:pose-mcp/go/signed-action-answers-integration",
+    "structure:design-f405880c1c1118af",
+    "unit:pose-mcp/go/test"
+  ],
+  "findings": null,
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:e0ae5e6f1e78d3d32804381e50c9ddedc38f65d26fdf6de4ea6c07111291decd",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-31a4834746b2ea02",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-08T14:12:46Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-e0ae5e6f1e78d3d3",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "6E9/iNTmENyhXhpymy6QCfoRGne06hYXxvB7/Jv3mfl0dcxlXB3vvfU9nkdCcn3toBq1GGefkAN70wMn1b9pAw=="
+  },
+  "attested_at": "2026-12-08T14:12:46Z",
+  "path": ".pose/review-attestations/rva-8c73254c823ed437.json"
+}
