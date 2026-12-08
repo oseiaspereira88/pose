@@ -59,6 +59,7 @@ O que não está nos requisitos abaixo.
 - modified: pose-mcp/internal/pose/instance_layout_test.go
 - modified: pose-mcp/internal/pose/project_file.go
 - modified: tests/journeys/install-and-upgrade.sh
+- modified: pose-mcp/internal/pose/relocation_journal.go
 
 ### Delivery targets
 - capability:fresh-install-declares-instance-layout module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/install.go
@@ -97,6 +98,7 @@ Instalação nova com um binário de prontidão (`-ldflags -X ...layoutV2Readine
 - 2026-12-04 (revisão em lote, run rrn-fe6193c88d72fb60): F1–F4 resolvidos pela emenda explícita (D-batch, L1, marco do roadmap); F5 — teste compila um motor pronto e confere uma instalação nova, com e sem `.pose/` pré-criado; F6–F8 corrigidos; F9 fica como follow-up.
 - 2026-12-02: com o binário de prontidão, `pose install` num repositório vazio declara `layout_version: 2`, grava nas famílias certas e passa no `check --strict` e no `doctor`. As jornadas 1 (instalação nova) e 1b (spec de onboarding iniciada, revisada, atestada e fechada, índice, `check --strict` e lint) passam no layout 2; a jornada 2 recebe HTTP 403 da API do GitHub ao listar releases. Corrigidos no caminho: a trava de escrita de governança cria e verifica o diretório da família (`execution/`) e deixava de verificar a pasta de transferências no layout 2 (lia `.pose/transfers` direto); o `doctor` lia caminhos do layout 1 com `os.Stat`; o fechamento classificava os arquivos gerados pelo vocabulário do layout 1 sem normalizar; o script das jornadas procurava as specs só em `.pose/specs`.
 - 2026-12-08 — rodada 14 do lote, triada pelo mérito: N11 corrigido pela reordenação do roadmap feita em pose-instance-layout-decision (marco layout-switched antes de instances-migrated); N7 está dentro do limite L1 declarado; o resto espera, com o motivo abaixo.
+- 2026-12-08 — follow-ups N1 e N8 da rodada 14 adiantados: o install de um projeto é serializado por um lock fora de .pose/, relê sob o lock o layout e a identidade declarados (um --project-id diferente do declarado é recusado), e um arquivo de staging de uma declaração interrompida não torna a instância estabelecida.
 
 ## 7. Final Report
 
