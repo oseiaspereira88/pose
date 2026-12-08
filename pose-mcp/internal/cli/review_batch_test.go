@@ -195,3 +195,26 @@ func TestABatchListsTheFollowUps(t *testing.T) {
 		t.Fatalf("the follow-up is not listed: %d %s", code, out)
 	}
 }
+
+// A new batch's validation supersedes every interrupted run's bundle: the
+// prepare refuses while one can still resume, and seals it anew only when
+// told to (batch round 14).
+func TestAPrepareKeepsAResumableRunUnlessToldOtherwise(t *testing.T) {
+	limit := filepath.Join(t.TempDir(), "limited")
+	if err := os.WriteFile(limit, nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	root := batchInstance(t, limit)
+	runPoseSplit(t, root, "delegate", "review", "spec:alpha", "--agent", "approver")
+	runs, _ := posemodel.Store{Root: root}.ListReviewRuns("")
+	if len(runs) == 0 || runs[len(runs)-1].Interruption == nil {
+		t.Fatalf("the fixture run was not interrupted: %+v", runs)
+	}
+	code, doc, out := runBatch(t, root, "prepare", "--trailer", "batchspec", "--lead", "openai/implementation-model")
+	if code == 0 || !strings.Contains(doc.Error, "can still resume") || !strings.Contains(doc.Error, runs[len(runs)-1].RunID) {
+		t.Fatalf("a resumable run did not hold the prepare: %d %s", code, out)
+	}
+	if code, doc, out := runBatch(t, root, "prepare", "--trailer", "batchspec", "--lead", "openai/implementation-model", "--supersede-interrupted"); code != 0 || doc.Batch.State != "open" {
+		t.Fatalf("--supersede-interrupted did not prepare: %d %s", code, out)
+	}
+}

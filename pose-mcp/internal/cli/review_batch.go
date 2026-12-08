@@ -185,7 +185,7 @@ func commitRecordsUnder(dir, subject, slug string) (string, error) {
 }
 
 func cmdReviewBatch(root string, args []string, stdout, stderr io.Writer) int {
-	const usage = "Usage: pose review batch prepare --trailer <spec slug> --lead <vendor/model> [--json]\n" +
+	const usage = "Usage: pose review batch prepare --trailer <spec slug> --lead <vendor/model> [--supersede-interrupted] [--json]\n" +
 		"       pose review batch run [--agent <name>] [--note-file <path>] [--now] [--json]\n" +
 		"       pose review batch status [--json]\n" +
 		"       pose review batch finish [--json]"
@@ -196,7 +196,7 @@ func cmdReviewBatch(root string, args []string, stdout, stderr io.Writer) int {
 	flags := map[string]bool{}
 	for i := 1; i < len(args); i++ {
 		switch args[i] {
-		case "--json", "--now":
+		case "--json", "--now", "--supersede-interrupted":
 			flags[args[i]] = true
 		case "--trailer", "--lead", "--agent", "--note-file":
 			if i+1 >= len(args) || strings.HasPrefix(args[i+1], "-") {
@@ -217,7 +217,7 @@ func cmdReviewBatch(root string, args []string, stdout, stderr io.Writer) int {
 			render(io.Discard, stderr).Failure("pose review batch prepare: --trailer and --lead are required: the batch's commits carry the trailer, and every seal names the implementing lead")
 			return usageError(stderr, usage)
 		}
-		b, err = prepareReviewBatch(root, strings.TrimPrefix(opts["--trailer"], "spec:"), opts["--lead"], stderr)
+		b, err = prepareReviewBatch(root, strings.TrimPrefix(opts["--trailer"], "spec:"), opts["--lead"], flags["--supersede-interrupted"], stderr)
 	case "run":
 		b, err = runReviewBatch(root, opts["--agent"], opts["--note-file"], flags["--now"], stderr)
 	case "status":
@@ -327,7 +327,7 @@ func newBatchID() string {
 }
 
 // prepareReviewBatch is R1–R5 of pose-review-batch-prepares-in-a-worktree.
-func prepareReviewBatch(root, trailer, lead string, stderr io.Writer) (retBatch *reviewBatch, retErr error) {
+func prepareReviewBatch(root, trailer, lead string, supersede bool, stderr io.Writer) (retBatch *reviewBatch, retErr error) {
 	if open, err := loadOpenBatch(root); err != nil {
 		return nil, err
 	} else if open != nil {
@@ -349,6 +349,23 @@ func prepareReviewBatch(root, trailer, lead string, stderr io.Writer) (retBatch 
 	top, err := batchGit(root, "rev-parse", "--show-toplevel")
 	if err != nil {
 		return nil, err
+	}
+	// A new validation supersedes the bundle of every interrupted run: one
+	// still resumable is resumed first, or given up explicitly (batch round
+	// 14).
+	if !supersede {
+		origin := cliGovernedStore(root)
+		runs, _ := origin.ListReviewRuns("")
+		specs, _ := origin.ListSpecs("in-progress", "")
+		held := []string{}
+		for _, spec := range specs {
+			if run := resumableRun(runs, "spec:"+spec.Slug); run != nil && canResume(origin, run.RunID) {
+				held = append(held, run.RunID+" ("+spec.Slug+")")
+			}
+		}
+		if len(held) > 0 {
+			return nil, fmt.Errorf("%d interrupted run(s) can still resume: %s; a new batch's validation would supersede their bundles and lose their work. Resume them first (`pose delegate resume <run>`, or `pose review batch run` in the open batch), or prepare with --supersede-interrupted to seal those scopes anew", len(held), strings.Join(held, ", "))
+		}
 	}
 	id := newBatchID()
 	// The worktree sits beside the repository, not inside it: nothing of it
@@ -418,7 +435,7 @@ func prepareReviewBatch(root, trailer, lead string, stderr io.Writer) (retBatch 
 		case batchApprovalHolds(store, ref):
 			scope.State, scope.Reason = batchSkipped, "already approved: close it (`pose close "+ref+" --apply --commit`) instead of reviewing it again"
 		default:
-			if run := resumableRun(runs, ref); run != nil {
+			if run := resumableRun(runs, ref); run != nil && canResume(store, run.RunID) {
 				scope.State, scope.Run, scope.Reason = batchInterrupted, run.RunID, "an interrupted run is resumable in its session; `pose review batch run` resumes it before anything else"
 				if run.Interruption != nil {
 					scope.ResetAt = run.Interruption.ResetAt
@@ -543,6 +560,15 @@ func runReviewBatch(root, agent, noteFile string, now bool, stderr io.Writer) (*
 	for i := range b.Scopes {
 		s := &b.Scopes[i]
 		if s.State != batchInterrupted || s.Run == "" {
+			continue
+		}
+		// A run whose bundle a newer validation superseded cannot resume:
+		// its scope is sealed again at the batch head and reviewed in its own
+		// group (batch round 14: every round-13 interruption was superseded).
+		if _, perr := cliGovernedStore(wt).PlanReviewResume(s.Run); perr != nil {
+			if err := resealScope(wt, b, s, strings.TrimPrefix(perr.Error(), "pose: ")); err != nil {
+				return b, err
+			}
 			continue
 		}
 		if limited(s) {
@@ -732,4 +758,33 @@ func dispatchNote(out, errOut string) string {
 		return doc.Error
 	}
 	return lastLine(strings.TrimSpace(errOut))
+}
+
+// canResume is the engine's own answer: the run's plan resumes in store.
+func canResume(store posemodel.Store, run string) bool {
+	_, err := store.PlanReviewResume(run)
+	return err == nil
+}
+
+// resealScope seals the scope again at the batch head, in a group of its
+// own, when its interrupted run can no longer resume.
+func resealScope(wt string, b *reviewBatch, s *reviewBatchScope, why string) error {
+	ref := "spec:" + s.Slug
+	code, out, errOut := batchStep(wt, "review", "bundle", ref, "--seal", "--lead", b.Lead)
+	if code != 0 {
+		s.State, s.Reason = batchFailed, "the interrupted run cannot resume ("+why+") and the seal was refused: "+lastLine(strings.TrimSpace(out+"\n"+errOut))
+		return nil
+	}
+	if _, err := commitAllUnder(wt, "chore(pose): seal "+ref+" again at the batch head", b.Trailer); err != nil {
+		return err
+	}
+	s.State, s.Run, s.ResetAt, s.Reason = batchSealed, "", "", "sealed again: the interrupted run cannot resume ("+why+")"
+	for _, line := range strings.Split(out, "\n") {
+		if v, ok := strings.CutPrefix(line, "review_bundle.id="); ok {
+			s.Bundle = strings.TrimSpace(v)
+		}
+	}
+	s.Group = "resealed-" + b.ID + "-" + s.Slug
+	b.Groups = append(b.Groups, reviewBatchGroup{Name: s.Group, Members: []string{s.Slug}})
+	return nil
 }

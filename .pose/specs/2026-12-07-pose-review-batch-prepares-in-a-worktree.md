@@ -36,7 +36,7 @@ Despachar revisões e fechar escopos (spec `pose-review-batch-runs-and-closes`).
 ## 2. Requirements
 
 - R1: `pose review batch prepare` cria um worktree ao lado do repositório, num branch de lote a partir do HEAD, roda a validação uma vez (`--json-out` nos resultados canônicos), indexa e commita na ordem que os portões de fechamento pedem, com o trailer do lote; o worktree de origem não muda.
-- R2: Sela todo escopo em andamento ainda a revisar; pula, dizendo por quê, o escopo já aprovado, o que carrega o trailer do próprio lote, ou o retido por um run interrompido retomável; um selo recusado fica no lote com a razão.
+- R2: Sela todo escopo em andamento ainda a revisar; pula, dizendo por quê, o escopo já aprovado, o que carrega o trailer do próprio lote, ou o retido por um run interrompido que ainda retoma no HEAD do lote; um selo recusado fica no lote com a razão. Como a validação nova supera o bundle de todo run interrompido, o preparo recusa enquanto algum ainda retoma, e só sela esses escopos de novo com `--supersede-interrupted`; no `run`, um run que não retoma mais tem o escopo selado de novo no HEAD do lote, num grupo próprio.
 - R3: Grava o lote (HEAD, worktree, bundles, grupos propostos e o estado de cada escopo) no diretório git comum do repositório, fora de todo worktree; `pose review batch status` o lê.
 - R4: Um preparo com um lote anterior ainda aberto recusa, até `pose review batch finish`, que leva o branch do lote ao branch de origem sem reescrever nada e remove o worktree e o branch; um preparo que falha antes de selar não deixa nada.
 - R5: Um selo sem a execução implementadora recusa o preparo antes de qualquer revisão.
@@ -72,7 +72,7 @@ Repositório temporário com duas specs em andamento: o preparo valida, indexa e
 
 ### Requirement trace
 - R1 [satisfied] test:TestTheEngineRunsAReviewBatch
-- R2 [satisfied] test:TestTheEngineRunsAReviewBatch
+- R2 [satisfied] test:TestTheEngineRunsAReviewBatch test:TestAPrepareKeepsAResumableRunUnlessToldOtherwise
 - R3 [satisfied] test:TestTheEngineRunsAReviewBatch
 - R4 [satisfied] test:TestTheEngineRunsAReviewBatch
 - R5 [satisfied] test:TestTheEngineRunsAReviewBatch
@@ -84,3 +84,4 @@ Repositório temporário com duas specs em andamento: o preparo valida, indexa e
 
 ### Execution log
 - 2026-12-07: o registro foi para o diretório git comum e o worktree para o lado do repositório (nada do lote aparece no status da origem nem é lido como diretório oculto); um preparo que falha antes de selar remove o que criou.
+- 2026-12-08: no primeiro lote real (rodada 14), as 13 retomadas da rodada 13 foram recusadas por bundle superado: a validação do lote supera todo bundle anterior. O preparo passou a recusar enquanto há run retomável, e o `run` sela de novo o escopo cujo run não retoma mais.
