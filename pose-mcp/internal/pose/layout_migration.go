@@ -9,6 +9,7 @@ import (
 	"io"
 	"io/fs"
 	"os"
+	"path"
 	"path/filepath"
 	"sort"
 	"strconv"
@@ -118,6 +119,11 @@ func layoutFingerprintSkipping(full string, skip func(string) bool) (string, err
 		// part of what it moves; a directory's entries stand for it, not
 		// its modification time, which the lock changes.
 		if d.Name() == ".authority-transfer.lock" {
+			return nil
+		}
+		// The journal writer's staging file is residue of an interrupted
+		// write, removed under the guard before the moves (N13).
+		if staging, _ := filepath.Match(".relocation.*.tmp", d.Name()); staging && entry.Mode().IsRegular() {
 			return nil
 		}
 		// The journal's record of its own move is written into its
@@ -327,10 +333,36 @@ func layoutProgressPath(root string) string {
 	return filepath.Join(root, ".pose", "migrations", "layout-2.json")
 }
 
+// layoutProgressMaxBytes bounds the checkpoint: it lists the plan's moves.
+const layoutProgressMaxBytes = 8 << 20
+
+// readLayoutProgress reads the checkpoint through the confined directory
+// handle: no link at any component, a regular file, within its bound (batch
+// round 16 of pose-instance-layout-migrator, N3). A missing checkpoint is
+// fs.ErrNotExist.
+func readLayoutProgress(root string) ([]byte, error) {
+	dir, err := OpenInstanceDir(root, ".pose/migrations", false)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, fs.ErrNotExist
+	}
+	if err != nil {
+		return nil, err
+	}
+	defer dir.Close()
+	raw, _, exists, err := ReadRegularIn(dir, "layout-2.json", layoutProgressMaxBytes)
+	if err != nil {
+		return nil, err
+	}
+	if !exists {
+		return nil, fs.ErrNotExist
+	}
+	return raw, nil
+}
+
 // PendingLayoutMigration returns the digest of an interrupted migration's
 // plan, or "" when none is recorded (batch review F10).
 func PendingLayoutMigration(root string) (string, error) {
-	raw, err := os.ReadFile(layoutProgressPath(root))
+	raw, err := readLayoutProgress(root)
 	if errors.Is(err, fs.ErrNotExist) {
 		return "", nil
 	}
@@ -442,7 +474,7 @@ func (s Store) applyLayoutMigration(planDigest string) (LayoutPlan, error) {
 	if err != nil {
 		return LayoutPlan{}, err
 	}
-	raw, readErr := os.ReadFile(layoutProgressPath(s.Root))
+	raw, readErr := readLayoutProgress(s.Root)
 	switch {
 	case readErr == nil:
 		if err := json.Unmarshal(raw, &progress); err != nil {
@@ -490,6 +522,26 @@ func (s Store) applyLayoutMigration(planDigest string) (LayoutPlan, error) {
 			}
 		}
 	}
+	// What publication needs is checked before the first move too: the
+	// ignore rewrite and the layout-2 declaration (batch round 16, N4, N8,
+	// N15).
+	if len(progress.Done) == 0 {
+		if _, _, err := planIgnoreRewrite(s.Root, plan.Moves); err != nil {
+			return plan, err
+		}
+		if _, err := layoutDeclarationCandidate(project); err != nil {
+			return plan, err
+		}
+	}
+	// A journal write interrupted with the journal leaves its staging file
+	// beside the entries; the migration holds the writer guard, so that
+	// residue is no one's write in progress, and it is not an input of the
+	// plan (batch round 16, N13).
+	for _, dir := range []string{filepath.Join(s.Root, ".pose", "relocations"), journal} {
+		if err := removeJournalStagingResidue(dir); err != nil {
+			return plan, err
+		}
+	}
 	if err := save(); err != nil {
 		return plan, err
 	}
@@ -523,7 +575,14 @@ func (s Store) applyLayoutMigration(planDigest string) (LayoutPlan, error) {
 				if i > 0 || len(progress.Done) > 0 {
 					return plan, fmt.Errorf("pose: %s changed since the preview, after %d of %d moves were made; restore it to what the preview approved and apply again to resume, or move the remaining entries by hand (the checkpoint %s lists what was done)", move.From, len(progress.Done), len(plan.Moves), layoutProgressPath(s.Root))
 				}
-				return plan, fmt.Errorf("pose: %s changed since the preview; preview again", move.From)
+				// Nothing moved yet: the checkpoint written for this plan is
+				// dropped, so a new preview's digest is accepted (batch round
+				// 16, N11).
+				if err := os.Remove(layoutProgressPath(s.Root)); err != nil && !errors.Is(err, fs.ErrNotExist) {
+					return plan, fmt.Errorf("pose: %s changed since the preview and nothing was moved, but the checkpoint %s could not be removed (%v); remove it, then preview again", move.From, layoutProgressPath(s.Root), err)
+				}
+				_ = os.Remove(filepath.Dir(layoutProgressPath(s.Root)))
+				return plan, fmt.Errorf("pose: %s changed since the preview; nothing was moved: preview again", move.From)
 			}
 			// A move into the cache goes into a cache that already ignores
 			// itself, so nothing moved there is ever exposed to Git (batch
@@ -647,6 +706,16 @@ func (s Store) applyLayoutMigration(planDigest string) (LayoutPlan, error) {
 	}
 	// A legacy entry that appeared after the plan was made would be left
 	// behind once layout 2 is published (batch round 14, F15).
+	// Every live entry is reconciled, not only the mapped names: an unknown
+	// one added after the checkpoint would be left behind too (batch round
+	// 16, N12).
+	unknown, err := unreconciledLayoutEntries(s.Root)
+	if err != nil {
+		return plan, err
+	}
+	if len(unknown) > 0 {
+		return plan, fmt.Errorf("pose: %s is not part of layout 2 and appeared after the plan was made; move it into its layout-2 place by hand, or remove it, and apply again", strings.Join(unknown, ", "))
+	}
 	if late := lateLegacyEntries(s.Root, plan); len(late) > 0 {
 		return plan, fmt.Errorf("pose: %s appeared after the plan was made and would be left behind by layout 2; move it into the layout-2 place by hand, or remove it, and apply again", strings.Join(late, ", "))
 	}
@@ -655,9 +724,11 @@ func (s Store) applyLayoutMigration(planDigest string) (LayoutPlan, error) {
 	if _, err := rewriteIgnoredLayoutPaths(s.Root, plan.Moves); err != nil {
 		return plan, err
 	}
-	project["layout_version"] = json.RawMessage(strconv.Itoa(LayoutVersion2))
-	raw, _ = json.MarshalIndent(project, "", "  ")
-	if err := publishLayoutFile(filepath.Join(s.Root, ".pose", "project.json"), append(raw, '\n')); err != nil {
+	declaration, err := layoutDeclarationCandidate(project)
+	if err != nil {
+		return plan, err
+	}
+	if err := publishLayoutFile(filepath.Join(s.Root, ".pose", "project.json"), declaration); err != nil {
 		return plan, err
 	}
 	ForgetInstanceLayoutVersion(s.Root)
@@ -700,30 +771,53 @@ func isSelfRelocationRecord(path string) bool {
 // moved path at its destination, so ignored runtime data stays ignored after
 // the move (batch review round 3, F4). It returns the rules it changed.
 func rewriteIgnoredLayoutPaths(root string, moves []LayoutMove) ([]string, error) {
+	content, changed, err := planIgnoreRewrite(root, moves)
+	if err != nil || len(changed) == 0 {
+		return nil, err
+	}
+	return changed, publishLayoutFile(filepath.Join(root, ".gitignore"), content)
+}
+
+// planIgnoreRewrite computes the rewritten .gitignore without writing it, so
+// apply checks it before the first move (batch round 16 of
+// pose-instance-layout-migrator, N4). A rule gaining a layout-2 spelling has
+// it right after itself, so a later override keeps winning (N8), and a
+// spelling already present is not added again (N17). A glob rule under
+// .pose/ that could match a moved path is refused: rewriting it cannot keep
+// what it ignores (N8).
+func planIgnoreRewrite(root string, moves []LayoutMove) ([]byte, []string, error) {
 	path := filepath.Join(root, ".gitignore")
 	info, err := os.Lstat(path)
 	if errors.Is(err, fs.ErrNotExist) {
-		return nil, nil
+		return nil, nil, nil
 	}
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	if !info.Mode().IsRegular() {
-		return nil, fmt.Errorf("pose: .gitignore is not a regular file")
+		return nil, nil, fmt.Errorf("pose: .gitignore is not a regular file")
 	}
 	raw, err := ReadRegularFileBounded(path, info, 1<<20)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	lines := strings.Split(string(raw), "\n")
-	changed, additions := []string{}, []string{}
-	for i, line := range lines {
+	present := map[string]bool{}
+	for _, line := range lines {
+		present[line] = true
+	}
+	out := make([]string, 0, len(lines))
+	changed := []string{}
+	for _, line := range lines {
 		prefix, body := "", line
 		if strings.HasPrefix(body, "!") {
 			prefix, body = "!", body[1:]
 		}
 		if strings.HasPrefix(body, "/") {
 			prefix, body = prefix+"/", body[1:]
+		}
+		if strings.ContainsAny(body, "*?[") && ignoreGlobMayMatchMove(strings.TrimSuffix(body, "/"), moves) {
+			return nil, nil, fmt.Errorf("pose: the .gitignore rule %q is a pattern that may match a path the migration moves; rewrite it with the layout-2 paths (or as plain paths) and apply again", line)
 		}
 		best := ""
 		for _, move := range moves {
@@ -732,9 +826,10 @@ func rewriteIgnoredLayoutPaths(root string, moves []LayoutMove) ([]string, error
 			}
 		}
 		if best == "" {
+			out = append(out, line)
 			// A rule for a path no move carries, but which the engine writes
 			// at its layout-2 spelling from now on (the guard's lock, the
-			// runtime locks), gains that spelling beside it.
+			// runtime locks), gains that spelling right after it.
 			if strings.HasPrefix(body, ".pose/") {
 				rest := strings.TrimPrefix(body, ".pose/")
 				if mapped := mapLayoutV2(strings.TrimSuffix(rest, "/")); mapped != strings.TrimSuffix(rest, "/") {
@@ -742,30 +837,103 @@ func rewriteIgnoredLayoutPaths(root string, moves []LayoutMove) ([]string, error
 					if strings.HasSuffix(rest, "/") {
 						extra += "/"
 					}
-					additions = append(additions, extra)
-					changed = append(changed, line+" + "+extra)
+					if !present[extra] {
+						present[extra] = true
+						out = append(out, extra)
+						changed = append(changed, line+" + "+extra)
+					}
 				}
 			}
 			continue
 		}
 		for _, move := range moves {
 			if move.From == best {
-				lines[i] = prefix + move.To + strings.TrimPrefix(body, best)
-				changed = append(changed, line+" -> "+lines[i])
+				rewritten := prefix + move.To + strings.TrimPrefix(body, best)
+				out = append(out, rewritten)
+				changed = append(changed, line+" -> "+rewritten)
+				break
 			}
 		}
 	}
 	if len(changed) == 0 {
-		return nil, nil
+		return nil, nil, nil
 	}
-	if len(additions) > 0 {
-		if n := len(lines); n > 0 && lines[n-1] == "" {
-			lines = append(lines[:n-1], append(additions, "")...)
-		} else {
-			lines = append(lines, additions...)
+	return []byte(strings.Join(out, "\n")), changed, nil
+}
+
+// ignoreGlobMayMatchMove reports a glob rule that matches a moved path, a
+// path inside one, or one of its ancestors.
+func ignoreGlobMayMatchMove(body string, moves []LayoutMove) bool {
+	if !strings.HasPrefix(body, ".pose/") && !strings.HasPrefix(body, "**") && !strings.HasPrefix(body, "*/") && !strings.HasPrefix(body, ".pose*") {
+		return false
+	}
+	segs := strings.Split(body, "/")
+	for _, move := range moves {
+		from := strings.Split(move.From, "/")
+		n := len(segs)
+		if n > len(from) {
+			n = len(from)
+		}
+		if strings.Contains(body, "**") {
+			return true
+		}
+		if ok, _ := path.Match(strings.Join(segs[:n], "/"), strings.Join(from[:n], "/")); ok {
+			return true
 		}
 	}
-	return changed, publishLayoutFile(path, []byte(strings.Join(lines, "\n")))
+	return false
+}
+
+// layoutDeclarationCandidate is the project file layout 2 publishes, checked
+// against the declaration reader's own bound and parser before any move
+// (N15).
+func layoutDeclarationCandidate(project map[string]json.RawMessage) ([]byte, error) {
+	next := make(map[string]json.RawMessage, len(project)+1)
+	for k, v := range project {
+		next[k] = v
+	}
+	next["layout_version"] = json.RawMessage(strconv.Itoa(LayoutVersion2))
+	raw, err := json.MarshalIndent(next, "", "  ")
+	if err != nil {
+		return nil, err
+	}
+	raw = append(raw, '\n')
+	if len(raw) > 1<<20 {
+		return nil, fmt.Errorf("pose: .pose/project.json would be %d bytes with layout_version 2, past the declaration reader's 1 MiB; shrink it and apply again", len(raw))
+	}
+	if parseLayoutVersion(raw) != LayoutVersion2 {
+		return nil, errors.New("pose: .pose/project.json with layout_version 2 would not read as layout 2; fix the file and apply again")
+	}
+	return raw, nil
+}
+
+// removeJournalStagingResidue removes the journal writer's staging files
+// (.relocation.*.tmp, regular files) from dir, a journal directory that is
+// not a link. Call it only under the governance write guard.
+func removeJournalStagingResidue(dir string) error {
+	info, err := os.Lstat(dir)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if !info.IsDir() || info.Mode()&os.ModeSymlink != 0 {
+		return nil
+	}
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return err
+	}
+	for _, entry := range entries {
+		if ok, _ := filepath.Match(".relocation.*.tmp", entry.Name()); !ok || !entry.Type().IsRegular() {
+			continue
+		}
+		if err := os.Remove(filepath.Join(dir, entry.Name())); err != nil && !errors.Is(err, fs.ErrNotExist) {
+			return fmt.Errorf("pose: the journal's interrupted staging file %s could not be removed: %w", entry.Name(), err)
+		}
+	}
+	return nil
 }
 
 // confineCheckpointDir refuses a .pose/migrations that is a link or not a
@@ -783,6 +951,33 @@ func confineCheckpointDir(root string) error {
 		return fmt.Errorf("pose: %s is not a directory of the instance; the migration checkpoint is written only there", dir)
 	}
 	return nil
+}
+
+// unreconciledLayoutEntries lists the live top-level entries of .pose/ that
+// layout 2 has no place for: neither fixed, nor a layout-2 place, nor a
+// legacy name (lateLegacyEntries names those). An entry that cannot be
+// inspected is an error, not a pass.
+func unreconciledLayoutEntries(root string) ([]string, error) {
+	known := map[string]bool{"indexes": true, "transfers": true}
+	for name := range layoutRootFixed {
+		known[name] = true
+	}
+	for legacy, mapped := range layoutV2Map {
+		known[strings.SplitN(legacy, "/", 2)[0]] = true
+		known[strings.SplitN(mapped, "/", 2)[0]] = true
+	}
+	entries, err := os.ReadDir(filepath.Join(root, ".pose"))
+	if err != nil {
+		return nil, fmt.Errorf("pose: .pose cannot be listed to reconcile layout 2: %w", err)
+	}
+	unknown := []string{}
+	for _, entry := range entries {
+		if !known[entry.Name()] {
+			unknown = append(unknown, ".pose/"+entry.Name())
+		}
+	}
+	sort.Strings(unknown)
+	return unknown, nil
 }
 
 // lateLegacyEntries lists layout-1 entries of .pose/ that exist although no

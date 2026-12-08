@@ -3,6 +3,7 @@ package pose
 import (
 	"encoding/json"
 	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -494,4 +495,166 @@ func TestLayoutMigrationVerifiesContentAndTheJournal(t *testing.T) {
 		}
 		refused(t, root, plan, "conflicts")
 	})
+}
+
+// Batch round 16 of pose-instance-layout-migrator, N3: the checkpoint is read
+// confined and bounded: a link to a file elsewhere is not followed, and an
+// oversized one is refused.
+func TestTheLayoutCheckpointIsReadConfined(t *testing.T) {
+	root := layoutFixture(t)
+	outside := filepath.Join(t.TempDir(), "elsewhere.json")
+	os.WriteFile(outside, []byte(`{"schema_version":1,"plan_digest":"sha256:x"}`), 0o644)
+	os.MkdirAll(filepath.Join(root, ".pose", "migrations"), 0o755)
+	if err := os.Symlink(outside, layoutProgressPath(root)); err != nil {
+		t.Fatal(err)
+	}
+	if digest, err := PendingLayoutMigration(root); err == nil {
+		t.Fatalf("N3: a linked checkpoint was followed: %q", digest)
+	}
+	os.Remove(layoutProgressPath(root))
+	if err := os.WriteFile(layoutProgressPath(root), make([]byte, layoutProgressMaxBytes+1), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := PendingLayoutMigration(root); err == nil || !strings.Contains(err.Error(), "at most") {
+		t.Fatalf("N3: an oversized checkpoint was read: %v", err)
+	}
+}
+
+// Batch round 16 of pose-instance-layout-migrator, N8, N15, N17: a rule's
+// layout-2 spelling sits right after it, before a later override; computing
+// the rewrite again adds nothing; a glob that may match a moved path and a
+// declaration past the reader's bound are refused before any move.
+func TestTheIgnoreRewriteKeepsOrderAndIsIdempotent(t *testing.T) {
+	root := t.TempDir()
+	moves := []LayoutMove{{From: ".pose/indexes/generations", To: ".pose/index/generations"}}
+	os.WriteFile(filepath.Join(root, ".gitignore"), []byte(".pose/transfers/.authority-transfer.lock\n!.pose/transfers/.authority-transfer.lock\n"), 0o644)
+	content, changed, err := planIgnoreRewrite(root, moves)
+	if err != nil || len(changed) != 2 {
+		t.Fatalf("the rewrite: %v %v", changed, err)
+	}
+	lines := strings.Split(string(content), "\n")
+	if lines[1] != ".pose/execution/transfers/.authority-transfer.lock" || lines[3] != "!.pose/execution/transfers/.authority-transfer.lock" {
+		t.Fatalf("N8: the added spelling does not precede the override:\n%s", content)
+	}
+	os.WriteFile(filepath.Join(root, ".gitignore"), content, 0o644)
+	if again, changed, err := planIgnoreRewrite(root, moves); err != nil || len(changed) > 0 {
+		t.Fatalf("N17: a second rewrite added again: %v\n%s", changed, again)
+	}
+	os.WriteFile(filepath.Join(root, ".gitignore"), []byte("/.pose/index*/gen*/\n"), 0o644)
+	if _, _, err := planIgnoreRewrite(root, moves); err == nil {
+		t.Fatal("N8: an anchored glob matching a moved path was rewritten blindly")
+	}
+	big := map[string]json.RawMessage{"pad": json.RawMessage(`"` + strings.Repeat("x", 1<<20) + `"`)}
+	if _, err := layoutDeclarationCandidate(big); err == nil {
+		t.Fatal("N15: a declaration past the reader's bound was accepted")
+	}
+	if raw, err := layoutDeclarationCandidate(map[string]json.RawMessage{}); err != nil || parseLayoutVersion(raw) != LayoutVersion2 {
+		t.Fatalf("a plain declaration was refused: %v", err)
+	}
+}
+
+// Batch round 16 of pose-instance-layout-migrator, N11: when the first input
+// changes before anything moved, the advice to preview again works: the new
+// preview's digest applies.
+func TestAnUntouchedPlanCanBePreviewedAgain(t *testing.T) {
+	layoutV2ReadersReady = true
+	defer func() { layoutV2ReadersReady = false }()
+	root := layoutFixture(t)
+	store := Store{Root: root}
+	plan, err := store.PlanLayoutMigration()
+	if err != nil || len(plan.Moves) == 0 {
+		t.Fatalf("plan: %v", err)
+	}
+	// The checkpoint is written, then the first input changes.
+	first := filepath.Join(root, filepath.FromSlash(plan.Moves[0].From))
+	progress := layoutProgress{SchemaVersion: 1, PlanDigest: plan.Digest, Plan: plan, Done: []string{}}
+	raw, _ := json.Marshal(progress)
+	os.MkdirAll(filepath.Dir(layoutProgressPath(root)), 0o755)
+	os.WriteFile(layoutProgressPath(root), raw, 0o644)
+	// A change the next preview still accepts: a record's time.
+	changed := false
+	filepath.WalkDir(first, func(p string, d fs.DirEntry, err error) error {
+		if err == nil && !d.IsDir() && !changed {
+			body, _ := os.ReadFile(p)
+			if next := strings.Replace(string(body), "2026-12-01T00:00:00Z", "2026-12-01T00:00:01Z", 1); next != string(body) {
+				changed = os.WriteFile(p, []byte(next), 0o644) == nil
+			} else if !strings.Contains(p, "relocations") {
+				changed = os.WriteFile(p, append(body, ' '), 0o644) == nil
+			}
+		}
+		return nil
+	})
+	if !changed {
+		t.Fatalf("the fixture's first input %s was not changed", plan.Moves[0].From)
+	}
+	if _, err := store.ApplyLayoutMigration(plan.Digest); err == nil || !strings.Contains(err.Error(), "preview again") {
+		t.Fatalf("a changed input was not refused: %v", err)
+	}
+	again, err := store.PlanLayoutMigration()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.ApplyLayoutMigration(again.Digest); err != nil {
+		t.Fatalf("N11: the new preview did not apply: %v", err)
+	}
+}
+
+// Batch round 16 of pose-instance-layout-migrator, N13: a journal staging
+// file left by an interrupted write is residue, not an input that blocks
+// the resume.
+func TestJournalStagingResidueDoesNotBlockTheMigration(t *testing.T) {
+	layoutV2ReadersReady = true
+	defer func() { layoutV2ReadersReady = false }()
+	root := layoutFixture(t)
+	store := Store{Root: root}
+	plan, err := store.PlanLayoutMigration()
+	if err != nil {
+		t.Fatal(err)
+	}
+	residue := filepath.Join(root, ".pose", "relocations", ".relocation.123.tmp")
+	if err := os.WriteFile(residue, []byte("{"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.ApplyLayoutMigration(plan.Digest); err != nil {
+		t.Fatalf("N13: the staging residue blocked the migration: %v", err)
+	}
+	moved := filepath.Join(root, ".pose", filepath.FromSlash(mapLayoutV2("relocations")), ".relocation.123.tmp")
+	for _, p := range []string{residue, moved} {
+		if _, err := os.Lstat(p); err == nil {
+			t.Fatalf("N13: the staging residue was kept at %s", p)
+		}
+	}
+}
+
+// Batch round 16 of pose-instance-layout-migrator, N12: an unknown entry
+// that appears after the plan is not left behind silently.
+func TestAnUnknownLateEntryStopsThePublication(t *testing.T) {
+	root := layoutFixture(t)
+	if got, err := unreconciledLayoutEntries(root); err != nil || len(got) != 0 {
+		t.Fatalf("the fixture has unreconciled entries: %v %v", got, err)
+	}
+	os.WriteFile(filepath.Join(root, ".pose", "stray.json"), []byte("{}"), 0o644)
+	if got, err := unreconciledLayoutEntries(root); err != nil || len(got) != 1 || got[0] != ".pose/stray.json" {
+		t.Fatalf("N12: the late unknown entry was not reported: %v %v", got, err)
+	}
+	// A resume from a checkpoint made before the entry appeared refuses to
+	// publish without it.
+	layoutV2ReadersReady = true
+	defer func() { layoutV2ReadersReady = false }()
+	os.Remove(filepath.Join(root, ".pose", "stray.json"))
+	store := Store{Root: root}
+	plan, err := store.PlanLayoutMigration()
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, _ := json.Marshal(layoutProgress{SchemaVersion: 1, PlanDigest: plan.Digest, Plan: plan, Done: []string{}})
+	os.MkdirAll(filepath.Dir(layoutProgressPath(root)), 0o755)
+	os.WriteFile(layoutProgressPath(root), raw, 0o644)
+	os.WriteFile(filepath.Join(root, ".pose", "stray.json"), []byte("{}"), 0o644)
+	if _, err := store.ApplyLayoutMigration(plan.Digest); err == nil || !strings.Contains(err.Error(), "stray.json") {
+		t.Fatalf("N12: layout 2 was published with a late unknown entry: %v", err)
+	}
+	if InstanceLayoutVersion(root) != LayoutVersion1 {
+		t.Fatal("N12: layout 2 was declared")
+	}
 }
