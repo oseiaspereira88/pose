@@ -81,6 +81,7 @@ Testes do planejador (sobreposição, dependência, máximo, ciclo) e da CLI (co
 - R4 [satisfied] test:TestParallelSpecPlanEndsOnADependencyCycle test:TestFootprintsConflictWhereTheyMayOverlap
 
 ### Execution log
+- 2026-12-08 (rodada 14 do lote, primeiro lote pelo motor, sob a regra de convergência da política): 10 achado(s) julgados pelo mérito ficam follow-ups (nenhum é alto do código desta spec nem regressão declarada das correções recentes).
 - 2026-12-07 (revisão em lote, rodada 12, de confirmação; os runs que o limite interrompeu foram retomados na própria sessão): nenhum achado é alto ou regressão das correções recentes (o N34 da autocrlf aponta o commit 075f43443, de 2026-12-04, anterior a elas); todos ficam follow-ups.
 - 2026-12-07 (revisão em lote, rodada 11, de confirmação; conclusões registradas depois da correção do orçamento do ledger, spec `pose-review-ledger-read-budget-scales`): N13 (regressão da correção F1 da rodada 10 em `SpecSlugForPath`) — `.pose/specs/specs/spec.md` volta a ser a spec de diretório `specs` (teste). Os demais reabrem itens já adiados e ficam follow-ups.
 - 2026-12-07 (revisão em lote, rodada 10, de confirmação: só bloqueia achado alto ou regressão das correções recentes; o resto fica follow-up): nenhum achado é regressão das correções recentes: N1–N3 reabrem F1–F3; N4 descreve o desenho escolhido na rodada 8 (a família ancorada no diretório Git quando ele está apartado); N5 e N6 refinam as correções da rodada 8 sem quebrar um caso que antes funcionava; N11 e N12 são novos (N12: a R2 documenta que `--max` substitui `work.max_parallel_specs`, como faz). Todos ficam follow-ups.
@@ -107,6 +108,16 @@ Testes de `internal/pose` e `internal/cli`. Revisão e fechamento aguardam o lot
 O plano é tão bom quanto os artefatos declarados; specs sem artefatos ficam em série.
 
 ### Follow-ups
+- [open] R2/R4: Lexical layout normalization and case folding still treat an in-project symlink alias and its target as independent (batch review round 14, N01). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] R2/R4 and D1: Component IDs are treated as literal paths and component pairs compare for equality (batch review round 14, N02). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] R2/R4: The final audit compares lifecycle statuses only (batch review round 14, N03). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] R3/D3: Separate Git metadata can anchor worktrees and listing beside the metadata instead of the project (batch review round 14, N04). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] R3: Base lookup misses supported section-split specs and historical catalogue paths, such as a valid flat base for a spec now stored in a directory (batch review round 14, N05). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] R3/D3: The checked parent pathname is passed to Git later without binding it to the inspected directory (batch review round 14, N06). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] R2/D2: With A/B and C/D cyclic and A depending on C, ranking A first can place it before C (batch review round 14, N11). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] R2: An explicit --max bypasses work.max_parallel_specs (batch review round 14, N12). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] R3: The first matching blob makes the base valid even when another file in that base claims the same slug (batch review round 14, N14). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] R3: Git worktree add inherits sparse-checkout patterns (batch review round 14, N16). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] R2/R4 fail when a declared in-project symlink alias and its target refer to the same artifact (batch review round 12, N61). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] R2/R4 and D1 fail when component api maps to services/api, or when component roots nest (batch review round 12, N62). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] R2/R4 permit a mixed-version plan (batch review round 12, N63). (owner:@pose-maintainers crit:low review:2027-01-31)
