@@ -79,6 +79,7 @@ Testes da configuração, da escolha de jobs do validate e dos workers do check.
 - R4 [satisfied] test:TestValidateAppliesMachineJobsFromTheProject
 
 ### Execution log
+- 2026-12-08 (rodada 14 do lote, primeiro lote pelo motor, sob a regra de convergência da política): 10 achado(s) julgados pelo mérito ficam follow-ups (nenhum é alto do código desta spec nem regressão declarada das correções recentes).
 - 2026-12-07 (revisão em lote, rodada 12, de confirmação; os runs que o limite interrompeu foram retomados na própria sessão): N59 (regressão do commit 20a713df0) — um limite herdado abaixo de todo limite visível vem de um ancestral oculto e deixa o orçamento não resolvido, mesmo com a raiz v1 visível; um limite herdado que algum diretório visível define continua resolvido (casos na tabela). O resto fica follow-up.
 - 2026-12-07 (revisão em lote, rodada 11, de confirmação; conclusões registradas depois da correção do orçamento do ledger, spec `pose-review-ledger-read-budget-scales`): regressões do commit 05dda36ca corrigidas — N51: num host híbrido a memória é do v1, e a raiz v2 sem o controlador não deixa o orçamento não resolvido; N53: com a raiz v1 visível, um limite herdado menor é de um ancestral visível, cujo limite e uso foram lidos; N54: uso que não se pode ler não conta como zero (casos novos na tabela). N52 (namespace v1 que mostra uma subárvore como raiz) não tem como ser detectado: follow-up com os demais.
 - 2026-12-06 (revisão em lote, rodada 9; o mantenedor decidiu corrigir os médios concretos e fazer a rodada 10 como rodada de confirmação): v2-root-without-memory-controller — uma visão v2 cuja raiz não lista `memory` em `cgroup.controllers` é um namespace sem o controlador delegado, e o orçamento fica não resolvido; v1-hidden-ancestor-headroom — um limite herdado menor que o local vem de um ancestral partilhado com irmãos invisíveis: não resolvido; v1-incomplete-memory-sample — sem o campo herdado, não resolvido (casos novos na tabela, fixtures v1 completadas com `memory.stat`). Os baixos ficam follow-ups.
@@ -106,6 +107,16 @@ Testes de `internal/pose` e `internal/cli`. Revisão e fechamento aguardam o lot
 `all` pode sobrecarregar uma máquina onde cada check já usa todos os núcleos; o limite de memória por check é heurístico.
 
 ### Follow-ups
+- [open] R1 (batch review round 14, N101). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] R1 (batch review round 14, N102). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] The v2 root probe and sizing walk sample the same memory.max separately (batch review round 14, N103). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Commit 45c971535 attributes the review-group continuation and retry hunk solely to machine-use settings (batch review round 14, N104). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] The same bounded source label blames machine.jobs when the whole settings file cannot be read or decoded (batch review round 14, N105). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] The spec does not declare the governed .pose/policy/settings.json change that selects all (batch review round 14, N106). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] The v1 prepass reads each local limit again during sizing, and finite local and inherited limits repeat usage reads (batch review round 14, N107). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] The budget table asserts auto only (batch review round 14, N108). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Verbose validation resolves settings and can read machine resources before forcing a single job (batch review round 14, N109). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] The new settings consumer inherits a pathname race from settings.go:158–175 (batch review round 14, N110). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] The v2 probe and walk sample the same root memory.max separately (batch review round 12, N60). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] Commit 45c971535 gave the review-group continuation and retry hunk only the machine-use trailer (batch review round 12, N61). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] A whole-file read or decode failure is reported as an invalid machine.jobs value (batch review round 12, N62). (owner:@pose-maintainers crit:low review:2027-01-31)
