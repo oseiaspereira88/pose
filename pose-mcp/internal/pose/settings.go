@@ -404,7 +404,15 @@ func UpdateProjectSettings(root string, change func(ProjectSettings) ProjectSett
 		if err := ValidateArtifactPathIn(NativeFiles(), root, InstanceRel(root, "policy"), true); err != nil {
 			return fmt.Errorf("pose: the settings directory is not inside the project: %w", err)
 		}
-		err = PublishFile(SettingsPath(root), append(data, '\n'), 0o644, PublishAuthoritative, ExpectBytes(raw, exists))
+		// A replacement keeps the file's own permissions: a restrictive
+		// settings file is not widened (batch round 14, N511).
+		mode := os.FileMode(0o644)
+		if exists {
+			if info, err := os.Lstat(SettingsPath(root)); err == nil && info.Mode().IsRegular() {
+				mode = info.Mode().Perm()
+			}
+		}
+		err = PublishFile(SettingsPath(root), append(data, '\n'), mode, PublishAuthoritative, ExpectBytes(raw, exists))
 		if errors.Is(err, ErrPublishConflict) {
 			continue
 		}
@@ -480,40 +488,10 @@ func simpleFoldKey(s string) string {
 	return b.String()
 }
 
-// WriteProjectSettings writes the settings file atomically.
+// WriteProjectSettings replaces the settings through the bounded, confined
+// and serialized update path (batch round 14, N513).
 func WriteProjectSettings(root string, settings ProjectSettings) error {
-	if settings.SchemaVersion == 0 {
-		settings.SchemaVersion = 1
-	}
-	raw, err := json.MarshalIndent(settings, "", "  ")
-	if err != nil {
-		return err
-	}
-	raw = append(raw, '\n')
-	path := SettingsPath(root)
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-		return err
-	}
-	tmp, err := os.CreateTemp(filepath.Dir(path), ".settings-*.tmp")
-	if err != nil {
-		return err
-	}
-	defer os.Remove(tmp.Name())
-	if _, err := tmp.Write(raw); err != nil {
-		tmp.Close()
-		return err
-	}
-	if err := tmp.Sync(); err != nil {
-		tmp.Close()
-		return err
-	}
-	if err := tmp.Close(); err != nil {
-		return err
-	}
-	if err := os.Chmod(tmp.Name(), 0o644); err != nil {
-		return err
-	}
-	return os.Rename(tmp.Name(), path)
+	return UpdateProjectSettings(root, func(ProjectSettings) ProjectSettings { return settings })
 }
 
 // DeferredGatesStatus is what the deferred-gates mode reports.

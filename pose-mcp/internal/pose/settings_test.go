@@ -332,3 +332,24 @@ func TestASettingNamesItsFileInTheProjectsLayout(t *testing.T) {
 		t.Fatalf("the setting reads %+v %v", v, err)
 	}
 }
+
+// Batch round 14, N511: an update keeps a restrictive settings file's mode.
+func TestASettingsUpdateKeepsTheFileMode(t *testing.T) {
+	root := t.TempDir()
+	if err := os.MkdirAll(filepath.Dir(SettingsPath(root)), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(SettingsPath(root), []byte(`{"schema_version":1,"values":{"gates.mode":"full"}}`+"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := UpdateProjectSettings(root, func(s ProjectSettings) ProjectSettings { return s.WithValue(SettingMachineJobs, json.RawMessage(`2`)) }); err != nil {
+		t.Fatal(err)
+	}
+	info, err := os.Stat(SettingsPath(root))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if info.Mode().Perm() != 0o600 {
+		t.Fatalf("the update widened the settings file to %o", info.Mode().Perm())
+	}
+}
