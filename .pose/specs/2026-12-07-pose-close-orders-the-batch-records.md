@@ -82,6 +82,7 @@ A recusa que nomeia os registros de revisão, `--commit-records` e `--commit`.
 - 2026-12-07: implementado; os registros da revisão que bloqueiam são os da lista do próprio plano (as saídas do fechamento, como índices, ficam para ele regenerar).
 - 2026-12-08 — follow-ups F04 e F07 da rodada 14, rejulgados por mérito, corrigidos: um commit final que falha faz o close sair com código 1, e o JSON diz o que o --commit fez.
 - 2026-12-08 — follow-ups F09 e F10 da rodada 14, rejulgados por mérito, corrigidos: só arquivos novos sob os ledgers são registros, e a recusa com registros e outras mudanças nomeia os dois.
+- 2026-12-08 — um commit de close que falha desfaz o stage que ele fez, e o índice fica como estava.
 
 ### Follow-ups
 - [open] R1: The clean-worktree gate exempts fresh bundle and attestation files before consulting the worktree-backed verifier (batch review round 14, F01). (owner:@pose-maintainers crit:low review:2027-01-31)

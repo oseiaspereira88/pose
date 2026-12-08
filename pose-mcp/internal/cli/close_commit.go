@@ -139,6 +139,9 @@ func commitPaths(root string, paths []string, subject, slug string) (string, err
 	}
 	commit := append([]string{"commit", "-q", "-m", subject, "-m", "POSE-Spec: " + slug, "--"}, paths...)
 	if out, err := posemodel.RawHistoryGit(root, commit...).CombinedOutput(); err != nil {
+		// What this call staged is unstaged again, so a failed commit leaves
+		// the index as it found it.
+		_ = posemodel.RawHistoryGit(root, append([]string{"reset", "-q", "--"}, paths...)...).Run()
 		return "", fmt.Errorf("git commit: %v: %s", err, strings.TrimSpace(string(out)))
 	}
 	head, err := posemodel.RawHistoryGit(root, "rev-parse", "HEAD").Output()
