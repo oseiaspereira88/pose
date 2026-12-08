@@ -7,6 +7,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 
@@ -121,14 +122,44 @@ func writeTriageRecord(wt string, b *reviewBatch, s *reviewBatchScope) (string, 
 	if err != nil {
 		return "", err
 	}
-	path := filepath.Join(wt, filepath.FromSlash(rel))
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-		return "", err
-	}
-	if err := os.WriteFile(path, append(raw, '\n'), 0o644); err != nil {
+	if err := writeInsideRoot(wt, rel, append(raw, '\n')); err != nil {
 		return "", err
 	}
 	return rel, nil
+}
+
+// writeInsideRoot writes rel under root without leaving it: every component
+// is resolved inside the root, and the record is published by a rename that
+// replaces a final link instead of following it (batch round 15, triage F06).
+func writeInsideRoot(root, rel string, data []byte) error {
+	r, err := os.OpenRoot(root)
+	if err != nil {
+		return err
+	}
+	defer r.Close()
+	name := filepath.FromSlash(rel)
+	if err := r.MkdirAll(filepath.Dir(name), 0o755); err != nil {
+		return fmt.Errorf("%s: %w", rel, err)
+	}
+	tmp := name + ".tmp-" + strconv.FormatInt(time.Now().UnixNano(), 10)
+	f, err := r.OpenFile(tmp, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
+	if err != nil {
+		return fmt.Errorf("%s: %w", rel, err)
+	}
+	if _, err := f.Write(data); err != nil {
+		f.Close()
+		r.Remove(tmp)
+		return err
+	}
+	if err := f.Close(); err != nil {
+		r.Remove(tmp)
+		return err
+	}
+	if err := r.Rename(tmp, name); err != nil {
+		r.Remove(tmp)
+		return fmt.Errorf("%s: %w", rel, err)
+	}
+	return nil
 }
 
 // triageReviewBatch records one decision (R2) and moves an approved scope on
@@ -189,7 +220,8 @@ func cmdReviewBatchTriage(root string, args []string, stdout, stderr io.Writer) 
 		case "--json":
 			asJSON = true
 		case "--reason":
-			if i+1 >= len(args) {
+			// An option is not a reason (batch round 15, triage F04).
+			if i+1 >= len(args) || strings.HasPrefix(args[i+1], "--") {
 				return usageError(stderr, usage)
 			}
 			reason = args[i+1]

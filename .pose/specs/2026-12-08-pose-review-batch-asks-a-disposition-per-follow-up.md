@@ -50,6 +50,7 @@ Classificar o mérito automaticamente. Mudar o formato da conclusão registrada.
 - modified: pose-mcp/internal/cli/review_batch.go
 - modified: pose-mcp/internal/cli/review_batch_test.go
 - modified: pose-mcp/internal/cli/help_catalog.go
+- created: pose-mcp/internal/cli/review_batch_triage_write_test.go
 - modified: pose-mcp/internal/cli/close_commit.go
 - modified: pose-mcp/internal/pose/instance_layout.go
 - modified: pose-mcp/internal/pose/review_subject_classes.go
