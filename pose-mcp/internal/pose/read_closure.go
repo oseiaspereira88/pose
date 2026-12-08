@@ -510,7 +510,14 @@ func (r *ReadClosureReplayer) replay(item ReadClosureItem) string {
 			return readClosureUnreplayable
 		}
 		sort.Slice(entries, func(i, j int) bool { return entries[i].Name() < entries[j].Name() })
-		return strings.Join(dirEntryIdentities(entries), "\x00")
+		listing := strings.Join(dirEntryIdentities(entries), "\x00")
+		// The listing is retained in the replay memo: it is charged to the
+		// aggregate budget like a file's bytes (spec
+		// pose-inventory-reads-share-one-allowance R2; verdict N18).
+		if !r.charge(int64(len(listing))) {
+			return readClosureUnreplayable
+		}
+		return listing
 	case "root-eval-symlinks", "eval-symlinks", "eval-parent-symlinks":
 		real, err := filepath.EvalSymlinks(item.Path)
 		if err != nil {

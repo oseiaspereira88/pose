@@ -453,8 +453,11 @@ func (s Store) reviewRunLedgerFindingsMatching(match func(ReviewRun) bool, trans
 		}
 		entries = nil
 	}
-	var checkedBytes int64
 	unverified := []string{}
+	transcriptsBudget, transcriptsErr := s.operationTranscriptBudget()
+	if transcriptsErr != nil {
+		findings = append(findings, "the operation's transcript budget is unavailable: "+transcriptsErr.Error())
+	}
 	// checkTranscript checks one run's transcript under the per-file bound
 	// and the sweep's content budget, the same for every run the sweep
 	// reaches (batch review round 8, N2).
@@ -475,15 +478,15 @@ func (s Store) reviewRunLedgerFindingsMatching(match func(ReviewRun) bool, trans
 		// Past the content budget, what needs no content (a missing or
 		// irregular transcript) is still found, and the runs left
 		// unverified are counted (batch review round 3, F4).
-		if statErr == nil && checkedBytes+info.Size() > 512<<20 {
+		// The operation's transcript budget, the one the scope reads charge
+		// too; a transcript is charged once in the operation (spec
+		// pose-inventory-reads-share-one-allowance R1, R2).
+		if statErr == nil && transcriptsBudget != nil && transcriptsBudget.charge(s.fsys(), run.RunID, filepath.Join(s.Root, filepath.FromSlash(target))) == transcriptBudgetSpent {
 			if !info.Mode().IsRegular() {
 				findings = append(findings, run.RunID+": the transcript of the run is not a regular file")
 			}
 			unverified = append(unverified, run.RunID)
 			return
-		}
-		if statErr == nil {
-			checkedBytes += info.Size()
 		}
 		if why := s.reviewRunTranscriptIntact(run); why != "" {
 			findings = append(findings, run.RunID+": "+why)

@@ -60,10 +60,10 @@ O que não está nos requisitos abaixo.
 
 ## 4. Tasks
 
-- [ ] R1: os leitores de JSON do inventário (runs, testemunhas, tentativas, recibos, continuações, proveniência, reservas órfãs) recebem `reviewInventoryBudget` da operação, criado por `WithReviewInventory` em `WithReviewOperationView`, no planejamento e na execução do despacho; continuação e proveniência deixam os 32 MiB próprios. Faltam a verificação de transcripts (ainda no orçamento de 512 MiB da varredura), o hash da relocação antes da admissão e o memo de replay.
+- [x] R1: os leitores de JSON do inventário (runs, testemunhas, tentativas, recibos, continuações, proveniência, reservas órfãs) recebem `reviewInventoryBudget` da operação, criado por `WithReviewInventory` em `WithReviewOperationView`, no planejamento e na execução do despacho; continuação e proveniência deixam os 32 MiB próprios. A varredura do ledger cobra os transcripts do mesmo `transcriptBudget` de operação das leituras de escopo (`operationTranscriptBudget`), uma vez por transcript (N710). A resolução da relocação usada nessas leituras não calcula hash (`contentBound` falso), então não há leitura de conteúdo antes da admissão (N704). O replay cobra a listagem de diretório que retém (N18).
 - [x] R2: o orçamento guarda o memo do que leu; um registro já lido e inalterado (mesmo arquivo, tamanho, mtime e modo) volta do memo sem nova cobrança, e o memo só guarda o que foi cobrado.
 - [x] R3: todo leitor que esgota o orçamento reporta `errReviewLedgerBudget`, o mesmo sentinela, já que todos passam por `reviewInventoryBudget.read`.
-- [x] R4: `TestASecondInventoryReaderOfTheOperationIsNotChargedAgain` põe o orçamento no consumo de uma leitura: dois leitores da operação não acham nada faltando e o total não passa do limite; com o memo desligado o primeiro já estoura (mutação).
+- [x] R4: `TestTheSweepSharesTheOperationTranscriptBudget` e `TestAReplayedDirectoryListingIsCharged` cobrem N710 e N18 (o primeiro reprova sem o orçamento compartilhado). `TestASecondInventoryReaderOfTheOperationIsNotChargedAgain` põe o orçamento no consumo de uma leitura: dois leitores da operação não acham nada faltando e o total não passa do limite; com o memo desligado o primeiro já estoura (mutação).
 
 ## 5. Decisions
 - D1: D1: O contador vive na visão governada da operação, como o relógio de horizonte.
@@ -81,3 +81,4 @@ Ainda não implementada.
 ### Execution log
 - 2026-12-08: spec aberta a partir dos follow-ups em espera da rodada 14 do lote.
 - 2026-12-08: orçamento único com memo para os leitores de JSON do inventário; R1 continua aberto para transcripts, relocação e memo de replay.
+- 2026-12-08: transcripts da varredura no orçamento de operação; listagens do replay cobradas; N704 verificado como já resolvido pela resolução sem vínculo de conteúdo.

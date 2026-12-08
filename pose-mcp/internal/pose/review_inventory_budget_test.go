@@ -1,6 +1,8 @@
 package pose
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -40,4 +42,60 @@ func TestASecondInventoryReaderOfTheOperationIsNotChargedAgain(t *testing.T) {
 		t.Fatalf("R3: an exhausted budget was not reported with the sentinel: %v", findings)
 	}
 
+}
+
+// R1, R2: the ledger sweep charges a transcript to the operation's one
+// transcript budget, the scope reads' too, and only once in the operation.
+func TestTheSweepSharesTheOperationTranscriptBudget(t *testing.T) {
+	s := Store{Root: t.TempDir()}
+	run := attemptLedgerRun(t, s, DelegatedReviewAttempt{}, ReviewRunCompleted, "decision: rejected")
+	if run.TranscriptPath == "" {
+		t.Skip("fixture: the run has no transcript")
+	}
+	var left []int64
+	err := s.WithReviewOperationView(func(op Store) {
+		for i := 0; i < 2; i++ {
+			if _, err := op.reviewRunLedgerFindings("", nil); err != nil {
+				t.Fatal(err)
+			}
+			budget, err := op.operationTranscriptBudget()
+			if err != nil {
+				t.Fatal(err)
+			}
+			left = append(left, budget.left)
+		}
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if left[0] >= reviewTranscriptOperationBudget {
+		t.Fatalf("R1: the sweep did not charge the operation's transcript budget: %d", left[0])
+	}
+	if left[1] != left[0] {
+		t.Fatalf("R2: the second sweep charged again: %d then %d", left[0], left[1])
+	}
+}
+
+// Verdict N18: a directory listing the replayer retains is charged to its
+// budget like a file's bytes.
+func TestAReplayedDirectoryListingIsCharged(t *testing.T) {
+	root := t.TempDir()
+	for _, name := range []string{"a.json", "b.json", "c.json"} {
+		if err := os.WriteFile(filepath.Join(root, name), []byte("{}"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	r := NewReadClosureReplayer(root)
+	defer r.Close()
+	before := r.budget
+	if got := r.replay(ReadClosureItem{Kind: "directory", Path: root}); got == readClosureUnreplayable || got == "error" {
+		t.Fatalf("control: %q", got)
+	}
+	if r.budget >= before {
+		t.Fatal("N18: a directory listing was retained without a charge")
+	}
+	r.budget = 1
+	if got := r.replay(ReadClosureItem{Kind: "directory", Path: root}); got != readClosureUnreplayable {
+		t.Fatalf("N18: a listing past the budget was replayed: %q", got)
+	}
 }

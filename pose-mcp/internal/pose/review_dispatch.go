@@ -338,9 +338,7 @@ func (s Store) reviewRunTranscriptLosses(all reviewRunsRead, match func(ReviewRu
 	lost := deepCopyValue(all.lost)
 	// One budget for the whole read operation, charged only by transcripts
 	// verified for the first time in it (batch review F3).
-	budget, err := operationScopedValue(s.fsys(), "review-run-transcript-budget\x00"+filepath.Clean(s.Root), func() *transcriptBudget {
-		return &transcriptBudget{left: reviewTranscriptOperationBudget, charged: map[string]string{}}
-	})
+	budget, err := s.operationTranscriptBudget()
 	if err != nil {
 		return nil, err
 	}
@@ -2809,6 +2807,19 @@ func boundedDiagnostic(text string) string {
 // operation verifies.
 const reviewTranscriptOperationBudget = 512 << 20
 
+// transcriptBudgetSpent is the answer of a transcript the operation's
+// budget no longer covers.
+const transcriptBudgetSpent = "run transcript verification exceeds the 512 MiB operation budget"
+
+// operationTranscriptBudget is the operation's one transcript budget, the
+// same for the scope reads and the ledger sweep (spec
+// pose-inventory-reads-share-one-allowance R1, batch round 14 N710).
+func (s Store) operationTranscriptBudget() (*transcriptBudget, error) {
+	return operationScopedValue(s.fsys(), "review-run-transcript-budget\x00"+filepath.Clean(s.Root), func() *transcriptBudget {
+		return &transcriptBudget{left: reviewTranscriptOperationBudget, charged: map[string]string{}}
+	})
+}
+
 // transcriptBudget is a read operation's transcript budget.
 type transcriptBudget struct {
 	mu      sync.Mutex
@@ -2834,7 +2845,7 @@ func (b *transcriptBudget) charge(files Files, run, path string) string {
 	case info.Size() > reviewTranscriptMaxBytes:
 		why = fmt.Sprintf("the transcript of the run is %d bytes, more than the %d a verification reads", info.Size(), int64(reviewTranscriptMaxBytes))
 	case info.Size() > b.left:
-		why = "run transcript verification exceeds the 512 MiB operation budget"
+		why = transcriptBudgetSpent
 	default:
 		b.left -= info.Size()
 	}
