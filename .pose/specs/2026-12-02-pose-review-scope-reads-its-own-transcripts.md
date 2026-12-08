@@ -86,6 +86,7 @@ The existing ledger, provenance, round and memo tests; `pose check --strict` on 
 - R5 [satisfied] test:TestConcludeReviewRunRecordsAnUnreadableRun
 
 ### Execution log
+- 2026-12-08 (rodada 14 do lote, primeiro lote pelo motor, sob a regra de convergência da política): 14 achado(s) julgados pelo mérito ficam follow-ups (nenhum é alto do código desta spec nem regressão declarada das correções recentes).
 - 2026-12-07 (revisão em lote, rodada 12, de confirmação; os runs que o limite interrompeu foram retomados na própria sessão): nenhum achado é alto ou regressão das correções recentes (o N34 da autocrlf aponta o commit 075f43443, de 2026-12-04, anterior a elas); todos ficam follow-ups.
 - 2026-12-07 (revisão em lote, rodada 11, de confirmação; conclusões registradas depois da correção do orçamento do ledger, spec `pose-review-ledger-read-budget-scales`): N401 (leituras de escopo filtram transcripts pelos runs testemunhados) não é regressão das correções recentes; fica follow-up com os demais.
 - 2026-12-06 (revisão em lote, rodada 9; o mantenedor decidiu corrigir os médios concretos e fazer a rodada 10 como rodada de confirmação): present-invalid-witness-skips-transcript — a recuperação confere uma vez todo run cujo transcript a passada das testemunhas não alcançou, inclusive com testemunha presente e inválida (teste que reprova sem a correção); witness-list-error-prevents-record-recovery — testemunhas que não se listam são um achado, e a varredura segue pelos registros. Os baixos ficam follow-ups.
@@ -113,6 +114,20 @@ The `internal/pose` and `internal/cli` tests; `check --strict` on pose-dist. Rev
 Attestation and bundle reads stay O(all records) per operation.
 
 ### Follow-ups
+- [open] R1 and Store.ReadReviewRuns (batch review round 14, N701). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] R4 (batch review round 14, N702). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Later consumers of a shared transcript verdict register metadata only (batch review round 14, N703). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Relocation can hash destination bytes before budget admission and on memo hits (batch review round 14, N704). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] The sweep reports the count of unverified transcripts and names only 50 (batch review round 14, N705). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Some comments still attribute the transcript split to ledger indexing, including the memo and provenance comments (batch review round 14, N706). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] A fatal inventory error bypasses the incomplete-history sentinel used for partial loss, so conclusion does not take the same typed refusal path (batch review round 14, N707). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] The sweep appends inventory losses after its own witness pass (batch review round 14, N708). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] The corrupt-witness fixture only asserts a transcript substring (batch review round 14, N709). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Native ReviewRunHistoryFindings reads the project-wide transcript selection twice with independent budgets (batch review round 14, N710). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Ordinary directory absence is converted to a nil slice and nil error by ledgerEntriesIn, bypassing the explicit absence branch (batch review round 14, N711). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Without a governed view, provenance reads the whole record inventory to find the scope and enumerates it again through the scope reader (batch review round 14, N712). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Native transcript verification validates the pathname before a separate blocking open (batch review round 14, N713). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] The sweep consults the byte sum before deciding whether the target is regular (batch review round 14, N714). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] R1 and the public Store.ReadReviewRuns contract (batch review round 12, N501). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] Later consumers of a memoized transcript verdict observe metadata only (batch review round 12, N502). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] Relocation resolution can hash destination bytes before transcript admission and before the memo lookup (batch review round 12, N503). (owner:@pose-maintainers crit:low review:2027-01-31)
