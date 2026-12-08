@@ -265,3 +265,23 @@ func TestABatchStepCommitsOnlyInstanceRecords(t *testing.T) {
 		t.Fatalf("the instance record was not committed: %q %v", commit, err)
 	}
 }
+
+// Batch round 14: group names stay slugs the delegate accepts, also for a
+// recorded batch (prepares F09); a malformed trailer is refused before any
+// effect (prepares F10).
+func TestABatchNamesGroupsTheDelegateAccepts(t *testing.T) {
+	long := "pose-check-strict-remaining-cost-measured-and-then-some"
+	name := batchGroupName("resealed", "20261208T000559-2da296b3", long)
+	if err := posemodel.ValidateReviewGroupName(name); err != nil || name != batchGroupName("resealed", "20261208T000559-2da296b3", long) {
+		t.Fatalf("F09: %q: %v (or not deterministic)", name, err)
+	}
+	b := &reviewBatch{ID: "20261208T000559-2da296b3", Groups: []reviewBatchGroup{{Name: "resealed-20261208T000559-2da296b3-" + long, Members: []string{long}}}, Scopes: []reviewBatchScope{{Slug: long, Group: "resealed-20261208T000559-2da296b3-" + long}}}
+	boundGroupNames(b)
+	if b.Groups[0].Name != name || b.Scopes[0].Group != name {
+		t.Fatalf("F09: a recorded group was not renamed with its member: %+v", b)
+	}
+	root := batchInstance(t, "")
+	if code, out, errOut := runPoseSplit(t, root, "review", "batch", "prepare", "--trailer", "bad slug\nPOSE-Spec: other", "--lead", "openai/implementation-model"); code == 0 || !strings.Contains(out+errOut, "invalid spec slug") {
+		t.Fatalf("F10: a malformed trailer was accepted: %d %s %s", code, out, errOut)
+	}
+}

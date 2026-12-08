@@ -3,6 +3,7 @@ package cli
 import (
 	"bytes"
 	"crypto/rand"
+	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -116,6 +117,7 @@ func loadOpenBatch(root string) (*reviewBatch, error) {
 			return nil, fmt.Errorf("%s does not read as a review batch", e.Name())
 		}
 		if b.State == "open" {
+			boundGroupNames(&b)
 			return &b, nil
 		}
 	}
@@ -240,6 +242,12 @@ func cmdReviewBatch(root string, args []string, stdout, stderr io.Writer) int {
 	case "prepare", "run", "status", "finish":
 	default:
 		return usageError(stderr, usage)
+	}
+	if args[0] == "prepare" && opts["--trailer"] != "" {
+		if err := posemodel.ValidateSlug(strings.TrimPrefix(opts["--trailer"], "spec:")); err != nil {
+			render(io.Discard, stderr).Failure("pose review batch prepare: --trailer: " + strings.TrimPrefix(err.Error(), "pose: "))
+			return 2
+		}
 	}
 	if args[0] == "prepare" && (opts["--trailer"] == "" || opts["--lead"] == "") {
 		render(io.Discard, stderr).Failure("pose review batch prepare: --trailer and --lead are required: the batch's commits carry the trailer, and every seal names the implementing lead")
@@ -534,7 +542,7 @@ func prepareReviewBatch(root, trailer, lead string, supersede bool, stderr io.Wr
 	}
 	for _, s := range b.Scopes {
 		if s.State == batchSealed && !placed[s.Slug] {
-			b.Groups = append(b.Groups, reviewBatchGroup{Name: "solo-" + id + "-" + s.Slug, Members: []string{s.Slug}})
+			b.Groups = append(b.Groups, reviewBatchGroup{Name: batchGroupName("solo", id, s.Slug), Members: []string{s.Slug}})
 		}
 	}
 	for _, g := range b.Groups {
@@ -597,6 +605,16 @@ func runReviewBatch(root, agent, noteFile string, now bool, stderr io.Writer) (*
 		}
 		at, err := time.Parse(time.RFC3339Nano, s.ResetAt)
 		return err == nil && at.After(time.Now())
+	}
+	// Approved scopes whose close stopped are closed first (runs F08).
+	for i := range b.Scopes {
+		if s := &b.Scopes[i]; s.State == batchApproved {
+			progress.Hint("pose review batch: closing " + s.Slug)
+			closeApproved(wt, s)
+			if err := saveBatch(root, b); err != nil {
+				return b, err
+			}
+		}
 	}
 	// Interrupted runs first, in their own sessions (R1).
 	for i := range b.Scopes {
@@ -680,7 +698,7 @@ func runReviewBatch(root, agent, noteFile string, now bool, stderr io.Writer) (*
 			}
 			if s.State == batchInterrupted || s.State == batchNotStarted {
 				g.Done = false
-				stop = stop || s.ResetAt != "" || s.State == batchNotStarted
+				stop = true
 			}
 		}
 		if err := saveBatch(root, b); err != nil {
@@ -768,13 +786,26 @@ func settleScope(wt string, b *reviewBatch, s *reviewBatchScope, group, note str
 		return nil
 	}
 	s.State = batchApproved
-	code, out, errOut = batchStep(wt, "close", ref, "--apply", "--commit")
-	if code == 0 && strings.Contains(out, "closeout_plan.result=closed") {
-		s.State = batchClosed
-		return nil
-	}
-	s.Reason = "approved; the close stopped: " + lastLine(strings.TrimSpace(out+"\n"+errOut))
+	closeApproved(wt, s)
 	return nil
+}
+
+// closeApproved closes an approved scope and commits the closeout. The scope
+// is closed only when the close says it committed (batch round 14, runs F07);
+// otherwise it stays approved, and the next run tries again (F08).
+func closeApproved(wt string, s *reviewBatchScope) {
+	code, out, errOut := batchStep(wt, "close", "spec:"+s.Slug, "--apply", "--commit")
+	committed := false
+	for _, line := range strings.Split(out, "\n") {
+		if v, ok := strings.CutPrefix(line, "closeout_plan.commit="); ok && strings.Contains(v, " under POSE-Spec: ") && !strings.HasPrefix(v, "not committed") {
+			committed = true
+		}
+	}
+	if code == 0 && strings.Contains(out, "closeout_plan.result=closed") && committed {
+		s.State, s.Reason = batchClosed, ""
+		return
+	}
+	s.Reason = "approved; the close stopped: " + lastLine(strings.TrimSpace(out+"\n"+errOut)) + "; `pose review batch run` tries it again"
 }
 
 // finishReviewBatch brings the batch branch into its origin without
@@ -806,6 +837,16 @@ func finishReviewBatch(root string, abandon bool) (*reviewBatch, error) {
 		return b, err
 	} else if len(paths) > 0 {
 		return b, errors.New("the batch worktree has uncommitted changes (" + strings.Join(paths, ", ") + "); commit or discard them in " + b.Worktree + " first")
+	}
+	// The branch merged is the batch's: checked out in the batch worktree and
+	// still holding the prepared head (prepares F14).
+	if wtBranch, err := batchGit(b.Worktree, "symbolic-ref", "--short", "HEAD"); err != nil || wtBranch != b.Branch {
+		return b, fmt.Errorf("the batch worktree %s is not on %s; check it out there before finishing", b.Worktree, b.Branch)
+	}
+	if b.Head != "" {
+		if _, err := batchGit(root, "merge-base", "--is-ancestor", b.Head, b.Branch); err != nil {
+			return b, fmt.Errorf("%s no longer holds the prepared head %s; nothing was merged", b.Branch, b.Head)
+		}
 	}
 	current, err := batchGit(root, "symbolic-ref", "--short", "HEAD")
 	if err != nil || current != b.Origin {
@@ -860,7 +901,44 @@ func resealScope(wt string, b *reviewBatch, s *reviewBatchScope, why string) err
 			s.Bundle = strings.TrimSpace(v)
 		}
 	}
-	s.Group = "resealed-" + b.ID + "-" + s.Slug
+	s.Group = batchGroupName("resealed", b.ID, s.Slug)
 	b.Groups = append(b.Groups, reviewBatchGroup{Name: s.Group, Members: []string{s.Slug}})
 	return nil
+}
+
+// batchGroupName is a group name the native delegate accepts (a slug of at
+// most 64 characters): kind, batch and member, the member shortened with a
+// digest when the whole would be longer (batch round 14, prepares F09).
+func batchGroupName(kind, id, slug string) string {
+	name := kind + "-" + id + "-" + slug
+	if posemodel.ValidateReviewGroupName(name) == nil {
+		return name
+	}
+	sum := sha256.Sum256([]byte(kind + "\x00" + id + "\x00" + slug))
+	tag := hex.EncodeToString(sum[:])[:10]
+	short := kind + "-" + tag + "-" + slug
+	if len(short) > 64 {
+		short = strings.TrimRight(short[:64], "-.")
+	}
+	return short
+}
+
+// boundGroupNames renames a recorded group the delegate would refuse, and
+// its members' references, the same way every time: a batch prepared before
+// the bound keeps running.
+func boundGroupNames(b *reviewBatch) {
+	for gi := range b.Groups {
+		g := &b.Groups[gi]
+		if posemodel.ValidateReviewGroupName(g.Name) == nil || len(g.Members) != 1 {
+			continue
+		}
+		kind, _, _ := strings.Cut(g.Name, "-")
+		renamed := batchGroupName(kind, b.ID, g.Members[0])
+		for si := range b.Scopes {
+			if b.Scopes[si].Group == g.Name {
+				b.Scopes[si].Group = renamed
+			}
+		}
+		g.Name = renamed
+	}
 }
