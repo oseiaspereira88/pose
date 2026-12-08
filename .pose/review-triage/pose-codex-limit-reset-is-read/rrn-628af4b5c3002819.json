@@ -1,0 +1,21 @@
+{
+  "batch": "20261208T112655-c1217ddd",
+  "follow_ups": [
+    {
+      "id": "N10",
+      "severity": "low",
+      "text": "POSE.md:1033 — The operations manual says the engine does not infer vendor vocabulary. The delivered path parses the Codex retry phrase in host-local time and consults it for profile-only limits.",
+      "disposition": "fix",
+      "reason": "fixed by the round-15 manual change: the manual names the single try-again-at form the engine reads",
+      "decided_at": "2026-12-08T14:49:15Z"
+    },
+    {
+      "id": "N12",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_run_continuity_test.go:159 — The positive test named for profile pattern matching never sets OutputPatterns; continuityAdapter sets only exit code 75. The R3 trace relies on this test for the positive case, so it can pass when pattern-only reset capture is broken."
+    }
+  ],
+  "run": "rrn-628af4b5c3002819",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-codex-limit-reset-is-read"
+}
