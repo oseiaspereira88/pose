@@ -124,7 +124,10 @@
     {
       "id": "AffinityCost",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/review_groups.go:232 — Each affinity merge recomputes singleton-to-group scores. Many independent specs with a common slug word can cause cubic comparisons."
+      "text": "pose-mcp/internal/pose/review_groups.go:232 — Each affinity merge recomputes singleton-to-group scores. Many independent specs with a common slug word can cause cubic comparisons.",
+      "disposition": "wait",
+      "reason": "low: cubic only for many specs sharing a word; follow-up",
+      "decided_at": "2026-12-08T14:49:16Z"
     },
     {
       "id": "PlanningCancellation",
