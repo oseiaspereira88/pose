@@ -57,6 +57,7 @@ O que não está nos requisitos abaixo.
 - modified: pose-mcp/internal/pose/instance_layout_test.go
 - modified: pose-mcp/internal/pose/relocation_journal.go
 - modified: pose-mcp/internal/pose/review_bundle.go
+- modified: pose-mcp/internal/pose/relocation_journal_test.go
 - modified: pose-mcp/internal/pose/testdata/pose_path_literals.json
 - modified: pose-mcp/internal/scaffold/dist/POSE.md
 - modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md
@@ -112,6 +113,7 @@ Testes da prévia, das recusas (leitores não prontos, plano diferente, item des
 - 2026-12-08 (rodada 16, N11): quando a primeira entrada aprovada muda antes de qualquer move, o checkpoint escrito para aquele plano é removido, então o conselho "preview again" passa a funcionar e o digest do novo preview é aceito.
 - 2026-12-08 (rodada 16, N13): o arquivo de staging do escritor do journal (`.relocation.*.tmp`) que sobra de uma escrita interrompida não entra no fingerprint e é removido sob o write guard antes dos moves, então não bloqueia mais o resume.
 - 2026-12-08 (rodada 16, N12): antes de publicar o layout 2, o apply reconcilia o inventário vivo inteiro de `.pose/` (`unreconciledLayoutEntries`). Uma entrada desconhecida que apareceu depois do checkpoint bloqueia a publicação, e uma falha ao listar vira erro.
+- 2026-12-08 (rodada 16, N4, N5, N6 e N14): antes do primeiro move, o apply monta e checa o registro de journal de cada move restante (`preflightLayoutRecords`: válido, dentro do limite, sem conflito com um registro já presente). A migração automática do `pose update` reconfere o status Git sob o lease de escrita, agora incluindo o `.gitignore` (`ApplyLayoutMigrationUnder`, `layoutPathsClean`). A migração segura o lock de escrita no caminho de layout 2 desde antes da publicação até o fim da limpeza (`holdLayout2GuardLock`). No resolver, um caminho que só se moveu com o seu diretório e depois saiu dele é uma ausência no destino que teria (`InheritedDestinationMissing`), e o bundle de review usa esse destino para cair no ledger de arquivamento de release. Conflitos e falhas de digest continuam erros duros.
 
 ## 7. Final Report
 

@@ -445,6 +445,15 @@ var ErrLayoutReadersNotReady = errors.New("pose: this engine still reads some .p
 // so no other governed writer of the instance runs meanwhile (batch review
 // F2).
 func (s Store) ApplyLayoutMigration(planDigest string) (LayoutPlan, error) {
+	return s.ApplyLayoutMigrationUnder(planDigest, nil)
+}
+
+// ApplyLayoutMigrationUnder is ApplyLayoutMigration with a precondition
+// checked under the writer lease, before anything moves: what a caller
+// checked before taking it, such as a clean Git status, is checked again
+// where no other writer can change it (batch round 16 of
+// pose-instance-layout-migrator, N5).
+func (s Store) ApplyLayoutMigrationUnder(planDigest string, precondition func() error) (LayoutPlan, error) {
 	if !layoutV2ReadersReady {
 		return LayoutPlan{}, ErrLayoutReadersNotReady
 	}
@@ -455,6 +464,11 @@ func (s Store) ApplyLayoutMigration(planDigest string) (LayoutPlan, error) {
 	}
 	var plan LayoutPlan
 	err := WithGovernanceWriteGuard("layout.migrate", []Store{s}, func(stores []Store) error {
+		if precondition != nil {
+			if err := precondition(); err != nil {
+				return err
+			}
+		}
 		var err error
 		plan, err = stores[0].applyLayoutMigration(planDigest)
 		return err
@@ -520,6 +534,12 @@ func (s Store) applyLayoutMigration(planDigest string) (LayoutPlan, error) {
 			if err := confineRelocationDir(NativeFiles(), s.Root, journal); err != nil {
 				return plan, err
 			}
+		}
+		// The record each remaining move will write is built and checked
+		// now: a conflicting record or one past the entry bound stops the
+		// migration before anything moves (batch round 16, N4).
+		if err := preflightLayoutRecords(s.Root, journal, plan.Moves[len(progress.Done):]); err != nil {
+			return plan, err
 		}
 	}
 	// What publication needs is checked before the first move too: the
@@ -728,6 +748,18 @@ func (s Store) applyLayoutMigration(planDigest string) (LayoutPlan, error) {
 	if err != nil {
 		return plan, err
 	}
+	// Once layout 2 is declared, a writer finds the guard's lock at its
+	// layout-2 path: the migration holds that lock too, from before the
+	// publication until its cleanup is done, so there is one writer
+	// throughout (batch round 16 of pose-instance-layout-migrator, N6).
+	releaseNext, err := holdLayout2GuardLock(s.Root)
+	if err != nil {
+		return plan, err
+	}
+	defer releaseNext()
+	if layoutBeforePublish != nil {
+		layoutBeforePublish()
+	}
 	if err := publishLayoutFile(filepath.Join(s.Root, ".pose", "project.json"), declaration); err != nil {
 		return plan, err
 	}
@@ -934,6 +966,89 @@ func removeJournalStagingResidue(dir string) error {
 		}
 	}
 	return nil
+}
+
+// preflightLayoutRecords builds the journal record of each move and checks
+// it as the journal's write will: valid, within the entry bound, and not in
+// conflict with a record either journal place already holds.
+func preflightLayoutRecords(root, journal string, moves []LayoutMove) error {
+	existing := []RelocationEntry{}
+	for _, dir := range []string{filepath.Join(root, ".pose", "relocations"), journal} {
+		if _, err := os.Lstat(dir); errors.Is(err, fs.ErrNotExist) {
+			continue
+		}
+		entries, err := readRelocationsIn(NativeFiles(), dir)
+		if err != nil {
+			return fmt.Errorf("pose: the relocation journal cannot be read before the migration: %w", err)
+		}
+		existing = append(existing, entries...)
+	}
+	commit, err := relocationCommit(root)
+	if err != nil {
+		return err
+	}
+	at := time.Now().UTC().Format(time.RFC3339)
+	for _, move := range moves {
+		entry := RelocationEntry{SchemaVersion: relocationEntrySchema, From: move.From, To: move.To, Operation: "layout-migration", At: at, Commit: commit}
+		if move.Dir {
+			entry.Kind, entry.Digest = "directory", RelocationDirectoryDigest
+		} else {
+			digest, err := digestConfined(NativeFiles(), root, move.From)
+			if err != nil {
+				return fmt.Errorf("pose: %s cannot be read to build its journal record: %w", move.From, err)
+			}
+			entry.Digest = digest
+		}
+		if err := validateRelocationEntry(entry); err != nil {
+			return fmt.Errorf("pose: the journal record of %s would be invalid: %w", move.From, err)
+		}
+		if body, _ := json.MarshalIndent(entry, "", "  "); int64(len(body))+1 > relocationEntryMaxBytes {
+			return fmt.Errorf("pose: the journal record of %s would exceed %d bytes", move.From, relocationEntryMaxBytes)
+		}
+		for _, prior := range existing {
+			if prior.From == entry.From && (prior.To != entry.To || prior.Digest != entry.Digest || prior.Kind != entry.Kind) {
+				return fmt.Errorf("%w: %s already has a journal record to %s; resolve it before migrating", ErrRelocationConflict, entry.From, prior.To)
+			}
+		}
+	}
+	return nil
+}
+
+// layoutBeforePublish is a test hook run after the layout-2 lock is held and
+// before layout 2 is published.
+var layoutBeforePublish func()
+
+// holdLayout2GuardLock locks the governance writer lock at its layout-2
+// path, creating its directories without following a link.
+func holdLayout2GuardLock(root string) (func(), error) {
+	guard := governanceGuardRoot{path: root, label: "layout migration"}
+	dir := filepath.Join(root, ".pose")
+	for _, part := range strings.Split(mapLayoutV2("transfers"), "/") {
+		dir = filepath.Join(dir, part)
+		if err := ensureGovernanceLockDirectory(guard, dir); err != nil {
+			return nil, fmt.Errorf("pose: the layout-2 writer lock directory %s: %w", dir, err)
+		}
+	}
+	path := filepath.Join(dir, ".authority-transfer.lock")
+	file, err := os.OpenFile(path, os.O_CREATE|os.O_RDWR, 0o644)
+	if err != nil {
+		return nil, fmt.Errorf("pose: the layout-2 writer lock cannot be opened: %w", err)
+	}
+	opened, statErr := file.Stat()
+	current, lstatErr := os.Lstat(path)
+	if statErr != nil || lstatErr != nil || !current.Mode().IsRegular() || !os.SameFile(opened, current) {
+		file.Close()
+		return nil, fmt.Errorf("pose: the layout-2 writer lock %s is not a regular file of the instance", path)
+	}
+	unlock, err := lockSpecTransferFile(file)
+	if err != nil {
+		file.Close()
+		return nil, fmt.Errorf("pose: the layout-2 writer lock is held by another writer: %w", err)
+	}
+	return func() {
+		unlock()
+		file.Close()
+	}, nil
 }
 
 // confineCheckpointDir refuses a .pose/migrations that is a link or not a

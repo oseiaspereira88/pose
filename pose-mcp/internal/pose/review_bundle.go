@@ -1203,10 +1203,20 @@ func (s Store) reviewBundleFileDigest(rel string, set ChangeSet, graph DeliveryI
 	// it (batch round 14 of pose-instance-relocation-journal,
 	// release-witness-skipped).
 	pendingFragment := strings.HasPrefix(LayoutV1Path(filepath.ToSlash(clean)), pendingFragmentDir)
+	pendingPath := filepath.ToSlash(clean)
 	if !pendingFragment {
-		if moved, rerr := s.ResolveRelocatedPath(filepath.ToSlash(clean)); rerr == nil {
+		moved, rerr := s.ResolveRelocatedPath(filepath.ToSlash(clean))
+		var inheritedMissing *InheritedDestinationMissing
+		switch {
+		case rerr == nil:
 			target = moved
-		} else if !errors.Is(rerr, fs.ErrNotExist) {
+		case errors.As(rerr, &inheritedMissing) && strings.HasPrefix(LayoutV1Path(inheritedMissing.To), pendingFragmentDir):
+			// A fragment that moved with its directory and was archived
+			// later is the release ledger's to resolve, at the path the
+			// move gave it (batch round 16 of pose-instance-layout-migrator,
+			// N14).
+			target, pendingFragment, pendingPath = inheritedMissing.To, true, LayoutV1Path(inheritedMissing.To)
+		case !errors.Is(rerr, fs.ErrNotExist):
 			return "", fmt.Errorf("review subject path %s was relocated, and the move cannot be followed: %w", rel, rerr)
 		}
 	}
@@ -1218,7 +1228,7 @@ func (s Store) reviewBundleFileDigest(rel string, set ChangeSet, graph DeliveryI
 		ledger := newArchivalLedger(LoadArchivedFragmentsIn(s.fsys(), s.Root), func(path string) bool {
 			return s.reviewBundleCommittedArchive(path)
 		})
-		pending := filepath.ToSlash(clean)
+		pending := pendingPath
 		var notes []string
 		resolved := false
 		for _, owner := range s.reviewBundleFragmentOwners(set, graph, pending) {

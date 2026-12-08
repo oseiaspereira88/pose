@@ -71,6 +71,18 @@ const (
 // ErrRelocationConflict is a path the journal moves to two places.
 var ErrRelocationConflict = errors.New("pose: the relocation journal moves this path to more than one place")
 
+// InheritedDestinationMissing is a path that moved only with its directory
+// and is not at the destination that move gave it. It is an absence
+// (errors.Is fs.ErrNotExist), and the resolver returns that destination with
+// it so a caller can look the path up where it would have been.
+type InheritedDestinationMissing struct{ From, To string }
+
+func (e *InheritedDestinationMissing) Error() string {
+	return "pose: " + e.From + " moved with its directory to " + e.To + ", which does not exist"
+}
+
+func (e *InheritedDestinationMissing) Unwrap() error { return fs.ErrNotExist }
+
 // ErrRelocationDestinationMissing is a recorded move whose destination is
 // gone: not the absence of a move, which callers may fall back from (batch
 // review round 3, journal-missing-destination).
@@ -567,7 +579,8 @@ func (s Store) resolveRelocated(recorded string, contentBound bool) (string, err
 		}
 	}
 	resolved, jerr := s.resolveThroughJournal(p, contentBound)
-	if jerr == nil || !errors.Is(jerr, fs.ErrNotExist) {
+	var inheritedMissing *InheritedDestinationMissing
+	if jerr == nil || !errors.Is(jerr, fs.ErrNotExist) || errors.As(jerr, &inheritedMissing) {
 		return resolved, jerr
 	}
 	if mapped != p {
@@ -591,7 +604,9 @@ func (s Store) resolveThroughJournal(p string, contentBound bool) (string, error
 	for _, entry := range entries {
 		bySource[entry.From] = append(bySource[entry.From], entry)
 	}
+	inherited := false
 	next := func(current string) (RelocationEntry, bool, error) {
+		inherited = false
 		if moves := bySource[current]; len(moves) > 0 {
 			for _, other := range moves[1:] {
 				if other.To != moves[0].To || other.Digest != moves[0].Digest || other.Kind != moves[0].Kind {
@@ -620,10 +635,12 @@ func (s Store) resolveThroughJournal(p string, contentBound bool) (string, error
 				return RelocationEntry{}, false, fmt.Errorf("%w: %s", ErrRelocationConflict, best)
 			}
 		}
+		inherited = true
 		return RelocationEntry{From: current, To: dir[0].To + strings.TrimPrefix(current, best), Kind: "directory", Digest: RelocationDirectoryDigest}, true, nil
 	}
 	current, seen := p, map[string]bool{}
 	fileDigest := ""
+	lastInherited := false
 	for {
 		entry, ok, err := next(current)
 		if err != nil {
@@ -648,6 +665,7 @@ func (s Store) resolveThroughJournal(p string, contentBound bool) (string, error
 			}
 			fileDigest = entry.Digest
 		}
+		lastInherited = inherited
 		current = entry.To
 	}
 	if current == p {
@@ -662,6 +680,14 @@ func (s Store) resolveThroughJournal(p string, contentBound bool) (string, error
 		// journal-directory-target-type).
 		info, err := s.fsys().Lstat(filepath.Join(s.Root, filepath.FromSlash(current)))
 		if errors.Is(err, fs.ErrNotExist) {
+			// A path that moved only with its directory, with no record of
+			// its own, may have left it later (a fragment a release
+			// archived): its absence is the caller's to resolve, at the
+			// destination it would have had (batch round 16 of
+			// pose-instance-layout-migrator, N14).
+			if lastInherited {
+				return current, &InheritedDestinationMissing{From: p, To: current}
+			}
 			return "", fmt.Errorf("%w: %s moved to %s", ErrRelocationDestinationMissing, p, current)
 		}
 		if err != nil {
