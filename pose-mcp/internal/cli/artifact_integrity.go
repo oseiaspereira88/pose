@@ -828,7 +828,11 @@ func collectArtifactGraphInputsWithGapsIn(files posemodel.Files, root string) ([
 	// this collection cannot separate a digest from its rendering (batch
 	// review round 10, N4).
 	bypass := patchDigestReuseDisabled.Load()
-	recorded := recordedTrailerPatches(publishedChangeSetsUnconditionalIn(files, root), specTrailers)
+	published, publishedErr := publishedChangeSetsChecked(files, root)
+	if publishedErr != nil {
+		return nil, nil, nil, nil, policy, nil, fmt.Errorf("pose: %w", publishedErr)
+	}
+	recorded := recordedTrailerPatches(published, specTrailers)
 	safe := len(recorded) > 0 && patchReuseIsSafe(files, root)
 	// A published set keeps its digest and the rendering it was recorded
 	// with; a show/2 set is never re-identified under show/3 (ADR
@@ -1874,20 +1878,31 @@ func publishedChangeSetsIn(files posemodel.Files, root string) []posemodel.Chang
 // publishedChangeSetsUnconditionalIn is publishedChangeSetsIn whatever the
 // reuse bypass says: --no-reuse still keeps the identity of show/2 sets.
 func publishedChangeSetsUnconditionalIn(files posemodel.Files, root string) []posemodel.ChangeSet {
+	sets, _ := publishedChangeSetsChecked(files, root)
+	return sets
+}
+
+// publishedChangeSetsChecked reads the published change sets, and tells a
+// legacy index without a descriptor (no publication: nothing to keep) from a
+// publication that exists and cannot be read. The second is an error: taken
+// for an empty publication, it re-identified every show/2 set under show/3
+// (batch round 14 of pose-patch-rendering-full-index, N1).
+func publishedChangeSetsChecked(files posemodel.Files, root string) ([]posemodel.ChangeSet, error) {
 	// Read through the generation-checked index API: an edited alias or one
 	// an interrupted publication left is never a source of digests (batch
 	// review F1).
-	// The published generation's own bytes, checked against its descriptor;
-	// a legacy index without a descriptor reuses nothing.
 	raw, err := posemodel.ReadPublishedIndexFileIn(files, root, "delivery-integrity.json")
+	if errors.Is(err, posemodel.ErrIndexGenerationUnavailable) {
+		return nil, nil
+	}
 	if err != nil {
-		return nil
+		return nil, fmt.Errorf("the published index cannot be read, so the identity of its change sets is unknown (%v); restore the published index from Git (git restore -- %s) and run again", err, posemodel.InstancePath(".", "indexes"))
 	}
 	var graph posemodel.DeliveryIntegrityGraph
-	if json.Unmarshal(raw, &graph) != nil {
-		return nil
+	if err := json.Unmarshal(raw, &graph); err != nil {
+		return nil, fmt.Errorf("the published delivery index is not valid JSON (%v); restore the published index from Git and run again", err)
 	}
-	return graph.ChangeSets
+	return graph.ChangeSets, nil
 }
 
 // patchRenderingConfig pins every option that changes how git show renders a
