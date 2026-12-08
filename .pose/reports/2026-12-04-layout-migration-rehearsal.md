@@ -20,6 +20,17 @@ Depois rode, para cada instância, o script [`2026-12-04-layout-migration-rehear
 
 As saídas brutas (`check-before.txt`, `check-after.txt`, `plan.json`, `apply.txt`, `summary.txt`) ficam em `<diretório>/<nome>-out/`.
 
+## Resultado (2026-12-08, script endurecido)
+
+Desde a rodada 16 (N7), o script falha num apply que falha (saída 3) ou que não publica `layout_version: 2` (4), numa regressão da verificação histórica (5) ou em achados diferentes (6). A verificação histórica é o `pose review verify` de cada spec `done`, antes e depois.
+
+| Instância | Commit | Movimentos | Verificação histórica (antes → depois) | Achados do `check` | Resultado |
+|---|---|---|---|---|---|
+| pose-dist | `b1080cb4` | 56 | 444 de 530 → 444 de 530, 0 regressões | 79 → 79, iguais; index e check rc 0 | REHEARSAL PASSED |
+| Harne8 | `1ff5f4eb` | 55 | 44 de 58 → 44 de 58, 0 regressões | 120 → 120, iguais; index e check rc 1 dos dois lados | REHEARSAL PASSED |
+
+As specs `done` que não verificam já falhavam antes da migração (evidência anterior ao motor atual), e nenhuma passou a falhar depois. No Harne8, `index` e `check` seguem com rc 1 pelo limite abaixo, igual antes e depois. As passadas desta data acharam e corrigiram mais dois defeitos: a recusa de padrões do `.gitignore` pegava `.pose/starts/.*.lock` e `.pose/**/.*.[0-9]*.tmp`, cujo efeito os movimentos não mudam; e a comparação contava como diferença o número de commits do aviso de baseline, que os commits do próprio ensaio alteram.
+
 ## Resultado (2026-12-05)
 
 | Instância | Commit | Movimentos | Antes | Depois | Diferença |
