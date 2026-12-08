@@ -89,12 +89,6 @@ func TestPosePathLiteralsOnlyShrink(t *testing.T) {
 		}
 	}
 	baselinePath := filepath.Join("testdata", "pose_path_literals.json")
-	if os.Getenv("UPDATE_POSE_PATH_BASELINE") != "" {
-		raw, _ := json.MarshalIndent(counts, "", "  ")
-		if err := os.WriteFile(baselinePath, append(raw, '\n'), 0o644); err != nil {
-			t.Fatal(err)
-		}
-	}
 	raw, err := os.ReadFile(baselinePath)
 	if err != nil {
 		t.Fatal(err)
@@ -103,7 +97,11 @@ func TestPosePathLiteralsOnlyShrink(t *testing.T) {
 	if err := json.Unmarshal(raw, &baseline); err != nil {
 		t.Fatal(err)
 	}
-	var grew []string
+	// The baseline only shrinks: a growth fails whether or not the update is
+	// asked, and a file that shrank must lower the baseline, so a deletion
+	// leaves no headroom for a new literal (batch round 14,
+	// literal-ratchet-can-increase).
+	var grew, shrank []string
 	total, baseTotal := 0, 0
 	for file, n := range counts {
 		total += n
@@ -111,12 +109,25 @@ func TestPosePathLiteralsOnlyShrink(t *testing.T) {
 			grew = append(grew, file)
 		}
 	}
-	for _, n := range baseline {
+	for file, n := range baseline {
 		baseTotal += n
+		if counts[file] < n {
+			shrank = append(shrank, file)
+		}
 	}
 	sort.Strings(grew)
+	sort.Strings(shrank)
 	if len(grew) > 0 {
 		t.Fatalf("paths under .pose/ spelled outside the instance layout resolver grew in: %s; use InstanceRel or InstancePath", strings.Join(grew, ", "))
+	}
+	if len(shrank) > 0 {
+		if os.Getenv("UPDATE_POSE_PATH_BASELINE") == "" {
+			t.Fatalf("literals went down in %s; lower the baseline with UPDATE_POSE_PATH_BASELINE=1, so the freed count cannot be spent again", strings.Join(shrank, ", "))
+		}
+		raw, _ := json.MarshalIndent(counts, "", "  ")
+		if err := os.WriteFile(baselinePath, append(raw, '\n'), 0o644); err != nil {
+			t.Fatal(err)
+		}
 	}
 	t.Logf("%d literals left (baseline %d)", total, baseTotal)
 }
@@ -485,5 +496,28 @@ func TestDeliveryResultsAreNeverInTheCacheWhateverTheSpelling(t *testing.T) {
 				t.Fatalf("%s was accepted as the delivery results path", results)
 			}
 		})
+	}
+}
+
+// Batch round 14 of pose-instance-path-resolver: a project checked out below
+// another instance's .pose/ is mapped by its own layout, not the outer one
+// (native-layout-uses-outer-root).
+func TestANestedCheckoutKeepsItsOwnLayout(t *testing.T) {
+	outer := t.TempDir()
+	inner := filepath.Join(outer, ".pose", "bin", "clone")
+	for dir, version := range map[string]string{outer: "2", inner: "1"} {
+		os.MkdirAll(filepath.Join(dir, ".pose"), 0o755)
+		if err := os.WriteFile(filepath.Join(dir, ".pose", "project.json"), []byte(`{"layout_version":`+version+`}`), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		ForgetInstanceLayoutVersion(dir)
+	}
+	name := filepath.Join(inner, ".pose", "review-runs", "rrn-1.json")
+	if got := layoutPath(name); got != name {
+		t.Fatalf("the outer layout mapped the inner checkout's path: %s", got)
+	}
+	outerName := filepath.Join(outer, ".pose", "review-runs", "rrn-1.json")
+	if got := layoutPath(outerName); got == outerName {
+		t.Fatalf("the outer instance's own path was not mapped: %s", got)
 	}
 }

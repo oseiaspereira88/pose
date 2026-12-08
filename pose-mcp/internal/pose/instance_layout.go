@@ -383,7 +383,10 @@ func layoutPath(name string) string {
 	case strings.HasPrefix(slash, ".pose/"):
 		root, rest = ".", strings.TrimPrefix(slash, ".pose/")
 	default:
-		i := strings.Index(slash, "/.pose/")
+		// The innermost instance governs the path: a checkout below another
+		// instance's .pose/ keeps its own layout (batch round 14,
+		// native-layout-uses-outer-root).
+		i := strings.LastIndex(slash, "/.pose/")
 		if i < 0 {
 			return name
 		}

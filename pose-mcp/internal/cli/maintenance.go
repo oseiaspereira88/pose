@@ -91,6 +91,14 @@ func cmdUpdate(root string, args []string, stdout, stderr io.Writer) int {
 		}
 	}
 
+	// The layout guard runs after the binary update: the recusal of a layout
+	// this engine does not know recommends `pose update`, and the update of
+	// the binary is what answers it (batch round 14 of
+	// pose-instance-path-resolver, update-remediation-loops).
+	if err := posemodel.CheckInstanceLayoutVersion(root); err != nil {
+		fmt.Fprintf(stderr, "pose update: %v\n", err)
+		return 1
+	}
 	run := instanceUpdate{root: root, force: force, localeFlag: localeFlag, locale: commandLocale}
 	// One instant for the whole invocation: every date the update writes — a
 	// policy stamp, a review spec, a request id — is the same whether it

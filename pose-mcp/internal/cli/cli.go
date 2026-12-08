@@ -320,15 +320,22 @@ func mainCommand(args []string, stdout, stderr io.Writer) int {
 		default:
 			return cmdClose(root, args, stdout, stderr)
 		}
-	case "update", "index", "knowledge-check", "knowledge-housekeeping", "knowledge-usage", "knowledge-suggest", "reports-housekeeping", "recurrence-check", "recurrence-effect", "hooks", "suggest", "stats", "insights", "usage", "stacks", "skills-check", "record-deployment", "record-incident", "dora-metrics", "adoption-metrics", "events-housekeeping", "semantic-suggest", "suggest-feedback", "portfolio-projection", "reconcile-evidence":
+	case "update":
+		// The update of the binary comes before the layout guard (see
+		// cmdUpdate).
+		root, err := projectRootAt(".")
+		if err != nil {
+			fmt.Fprintf(stderr, "pose %s: %v\n", cmd, err)
+			return 1
+		}
+		return cmdUpdate(root, args, stdout, stderr)
+	case "index", "knowledge-check", "knowledge-housekeeping", "knowledge-usage", "knowledge-suggest", "reports-housekeeping", "recurrence-check", "recurrence-effect", "hooks", "suggest", "stats", "insights", "usage", "stacks", "skills-check", "record-deployment", "record-incident", "dora-metrics", "adoption-metrics", "events-housekeeping", "semantic-suggest", "suggest-feedback", "portfolio-projection", "reconcile-evidence":
 		root, err := projectRoot()
 		if err != nil {
 			fmt.Fprintf(stderr, "pose %s: %v\n", cmd, err)
 			return 1
 		}
 		switch cmd {
-		case "update":
-			return cmdUpdate(root, args, stdout, stderr)
 		case "index":
 			return cmdIndex(root, args, stdout, stderr)
 		case "knowledge-check":
@@ -476,6 +483,13 @@ func cmdVersion(w io.Writer, target string) int {
 		dir = target
 	}
 	if root, err := projectRootAt(dir); err == nil {
+		// A layout this engine does not know is refused before any file of
+		// the instance is read (batch round 14 of
+		// pose-instance-path-resolver, version-bypasses-layout-guard).
+		if err := posemodel.CheckInstanceLayoutVersion(root); err != nil {
+			fmt.Fprintf(w, "instance: %v\n", err)
+			return 1
+		}
 		sv := posemodel.InstancePath(root, "schema-version")
 		if b, err := os.ReadFile(sv); err == nil {
 			fmt.Fprintf(w, "schema: %s\n", strings.TrimSpace(string(b)))

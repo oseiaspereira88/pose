@@ -196,6 +196,9 @@ O que não está nos requisitos abaixo.
 - modified: examples/demo/capture.py
 - modified: pose-mcp/internal/cli/distributed_instructions_parity_test.go
 - modified: pose-mcp/internal/cli/skills_check.go
+- modified: pose-mcp/internal/cli/install_layout_guard_test.go
+- modified: pose-mcp/internal/pose/instance_layout_test.go
+- modified: pose-mcp/internal/pose/testdata/pose_path_literals.json
 
 ### Delivery targets
 - capability:instance-path-resolver module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/pose/instance_layout.go
@@ -217,9 +220,9 @@ O que não está nos requisitos abaixo.
 Testes do mapeamento por versão e da recusa; a trava de literais; a suíte completa depois da conversão mecânica.
 
 ### Requirement trace
-- R1 [satisfied] test:TestPosePathLiteralsOnlyShrink
+- R1 [satisfied] test:TestPosePathLiteralsOnlyShrink test:TestANestedCheckoutKeepsItsOwnLayout
 - R2 [satisfied] test:TestInstancePathsFollowTheDeclaredLayout
-- R3 [satisfied] test:TestInstancePathsFollowTheDeclaredLayout
+- R3 [satisfied] test:TestInstancePathsFollowTheDeclaredLayout test:TestVersionAndUpdateHonourTheLayoutGuard
 - R4 [satisfied] check:test
 
 ### Execution log
@@ -231,6 +234,7 @@ Testes do mapeamento por versão e da recusa; a trava de literais; a suíte comp
 - 2026-12-02 (terceira etapa, prontidão): numa cópia do pose-dist migrada para o layout 2, os leitores que restavam (caminhos lidos de dados, constantes de pastas de evidência, chamadores que reusam o caminho depois de uma auxiliar) foram cobertos por dois mecanismos: `ResolveInstanceRef` para caminhos lidos de dados e `layoutPath` na fronteira de I/O nativa, que mapeia um caminho do layout 1 sob o `.pose/` de uma instância no layout 2. Erros do `check --strict` na cópia: 3.327 → 1.368 → 873 → 506 → 334; restam leituras de árvores históricas de tags (que precisam do vocabulário do layout da época), arquivamentos de changelog e 13 revisões.
 - 2026-12-02 (segunda etapa): o classificador de caminhos do sujeito de revisão foi para `review_subject_classes.go` e passou a classificar o layout 2 mapeando-o de volta ao layout 1 (`LayoutV1Path`); 77 literais de string dentro de funções com a raiz à mão viraram `InstanceRel`. A suíte pegou uma conversão que normalizava `"starts/."` para `"starts"` (a trava de início deixou de ser reconhecida como gerada); corrigida, e `InstanceRel` passou a preservar a barra final de prefixos. Trava: 352 para 204 literais.
 - 2026-12-02: ~517 referências a `.pose/` em ~150 arquivos de produção (603 ocorrências na contagem da trava). A conversão mecânica trocou 244 chamadas `filepath.Join(..., ".pose", ...)` em 94 arquivos; a suíte completa passou sem falhas. Restam os literais de string (`".pose/..."`) e os `Join` relativos, convertidos nas próximas etapas com a trava. A revisão e o fechamento aguardam o lote.
+- 2026-12-08 — rodada 14 do lote, triada pelo mérito: corrigidos version-bypasses-layout-guard (pose version recusa um layout desconhecido antes de ler a instância), update-remediation-loops (pose update atualiza o binário antes da guarda de layout, que então recusa o trabalho na instância), native-layout-uses-outer-root (a instância mais interna governa o caminho; o clone de pose-dist dentro de .pose/bin do Harne8 é esse caso) e literal-ratchet-can-increase (o baseline só desce, e uma queda sem atualização reprova; a folga deixada em index_generation.go foi retirada); o resto espera, com o motivo abaixo.
 
 ## 7. Final Report
 
@@ -249,3 +253,8 @@ O resolvedor lê `project.json` do disco, fora da visão de leitura governada; a
 ### Follow-ups
 - [open] Converter os literais de string e os `Join` relativos que restam sob `.pose/` até a trava chegar a zero. (owner:@pose-maintainers crit:medium review:2027-01-31)
 - [open] Ler `layout_version` pela visão de leitura governada, para a versão entrar no fecho das operações. (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Pin the admitted layout declaration for the whole operation instead of a shared 250 ms memo (batch round 14, layout-not-pinned-per-operation): waits because it belongs with the governed read view, which pins its other inputs per operation; the migrator already forgets the memo when it publishes. (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] The demo's project.json reader rejects duplicate layout_version keys, bounds the read and does not echo invalid values (batch round 14, demo-declaration-diverges): waits because the demo is an example, not an engine reader. (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] pose validate checks resolved output destinations, not only cleaned spellings, before it runs (batch round 14, validation-output-aliases): waits because it needs a case- and link-aware destination identity shared with the other writers. (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] The literal ratchet also covers production Python and the two exempt Go files (batch round 14, literal-ratchet-can-increase, second part): waits because those files spell both layouts on purpose; they need an allowlist per spelling, not exemption per file. (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] skills-check names the candidate that exists in its link hint, and a layout read error says whether the file or its format failed (batch round 14, two lows the reviewer accepted). (owner:@pose-maintainers crit:low review:2027-01-31)
