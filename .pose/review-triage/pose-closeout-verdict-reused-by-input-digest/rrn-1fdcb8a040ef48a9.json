@@ -36,7 +36,10 @@
     {
       "id": "UnavailableCacheWork",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/check.go:601 — An empty context or a host without a trusted key still pays for capturing and compacting terminal closures it cannot publish."
+      "text": "pose-mcp/internal/cli/check.go:601 — An empty context or a host without a trusted key still pays for capturing and compacting terminal closures it cannot publish.",
+      "disposition": "wait",
+      "reason": "low: wasted capture work on hosts without a key, no wrong verdict; follow-up",
+      "decided_at": "2026-12-08T14:49:15Z"
     },
     {
       "id": "AuthenticatedIndexFixture",
