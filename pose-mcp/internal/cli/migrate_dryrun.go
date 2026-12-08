@@ -116,7 +116,9 @@ func cmdMigrateLayout(root string, args []string, stdout, stderr io.Writer, usag
 		return writeJSON(stdout, plan)
 	}
 	for _, move := range plan.Moves {
-		out.ContractLine(fmt.Sprintf("move %s -> %s", move.From, move.To))
+		// Each move shows the digest of the input the plan approves (batch
+		// round 14, F2).
+		out.ContractLine(fmt.Sprintf("move %s -> %s (input %s)", move.From, move.To, move.Input))
 	}
 	for _, entry := range plan.Unknown {
 		out.ContractLine("unknown " + entry + " (the migrator does not move it; rename or remove it, then preview again)")

@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 func layoutFixture(t *testing.T) string {
@@ -96,6 +97,16 @@ func TestLayoutMigrationResumesAndResolvesSealedPaths(t *testing.T) {
 	progress := layoutProgress{SchemaVersion: 1, PlanDigest: plan.Digest, Plan: plan, Done: []string{plan.Moves[0].From}}
 	os.MkdirAll(filepath.Join(root, ".pose", "project"), 0o755)
 	if err := os.Rename(filepath.Join(root, filepath.FromSlash(plan.Moves[0].From)), filepath.Join(root, filepath.FromSlash(plan.Moves[0].To))); err != nil {
+		t.Fatal(err)
+	}
+	// A move is credited only once the journal records it.
+	first := plan.Moves[0]
+	journal := filepath.Join(root, filepath.FromSlash(".pose/"+mapLayoutV2("relocations")))
+	record := recordFileRelocationIn
+	if first.Dir {
+		record = recordDirectoryRelocationIn
+	}
+	if err := record(journal, root, first.From, first.To, "layout-migration"); err != nil {
 		t.Fatal(err)
 	}
 	second := plan.Moves[1]
@@ -242,10 +253,125 @@ func TestLayoutMigrationKeepsTheGuardLockAndItsIgnoreRules(t *testing.T) {
 		if err := os.Rename(filepath.Join(root, filepath.FromSlash(move.From)), filepath.Join(root, filepath.FromSlash(move.To))); err != nil {
 			t.Fatal(err)
 		}
+		record := recordFileRelocationIn
+		if move.Dir {
+			record = recordDirectoryRelocationIn
+		}
+		if err := record(filepath.Join(root, filepath.FromSlash(".pose/"+mapLayoutV2("relocations"))), root, move.From, move.To, "layout-migration"); err != nil {
+			t.Fatal(err)
+		}
 		done = append(done, move.From)
 	}
 	writeJSONFile(t, layoutProgressPath(root), layoutProgress{SchemaVersion: 1, PlanDigest: plan.Digest, Plan: plan, Done: done})
 	if _, err := store.ApplyLayoutMigration(plan.Digest); err != nil {
 		t.Fatalf("resume after the transfers move: %v", err)
 	}
+}
+
+// Batch round 14 of pose-instance-layout-migrator: before layout 2 is
+// published every completed move is verified again (F3), a legacy entry that
+// appeared after the plan stops the publication (F15), untouched project
+// members keep their bytes (F13), the checkpoint directory is never a link
+// (F4) and a preview store cannot apply (F14).
+func TestLayoutMigrationVerifiesBeforePublishing(t *testing.T) {
+	layoutV2ReadersReady = true
+	defer func() { layoutV2ReadersReady = false }()
+	interrupted := func(t *testing.T) (string, LayoutPlan) {
+		root := layoutFixture(t)
+		plan, err := Store{Root: root}.PlanLayoutMigration()
+		if err != nil {
+			t.Fatal(err)
+		}
+		writeJSONFile(t, layoutProgressPath(root), layoutProgress{SchemaVersion: 1, PlanDigest: plan.Digest, Plan: plan, Done: []string{}})
+		return root, plan
+	}
+	t.Run("a completed move replaced after it was made", func(t *testing.T) {
+		root, plan := interrupted(t)
+		var file LayoutMove
+		for _, move := range plan.Moves {
+			if !move.Dir {
+				file = move
+			}
+		}
+		journal := filepath.Join(root, filepath.FromSlash(".pose/"+mapLayoutV2("relocations")))
+		done := []string{}
+		for _, move := range plan.Moves {
+			os.MkdirAll(filepath.Dir(filepath.Join(root, filepath.FromSlash(move.To))), 0o755)
+			if err := os.Rename(filepath.Join(root, filepath.FromSlash(move.From)), filepath.Join(root, filepath.FromSlash(move.To))); err != nil {
+				t.Fatal(err)
+			}
+			record := recordFileRelocationIn
+			if move.Dir {
+				record = recordDirectoryRelocationIn
+			}
+			if err := record(journal, root, move.From, move.To, "layout-migration"); err != nil {
+				t.Fatal(err)
+			}
+			done = append(done, move.From)
+		}
+		writeJSONFile(t, layoutProgressPath(root), layoutProgress{SchemaVersion: 1, PlanDigest: plan.Digest, Plan: plan, Done: done})
+		if err := os.WriteFile(filepath.Join(root, filepath.FromSlash(file.To)), []byte("replaced content"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := (Store{Root: root}).ApplyLayoutMigration(plan.Digest); err == nil || !strings.Contains(err.Error(), "no longer holds") {
+			t.Fatalf("F3: a replaced destination was published: %v", err)
+		}
+		if InstanceLayoutVersion(root) != LayoutVersion1 {
+			t.Fatal("F3: layout 2 was published")
+		}
+	})
+	t.Run("a legacy entry that appeared after the plan", func(t *testing.T) {
+		root, plan := interrupted(t)
+		os.MkdirAll(filepath.Join(root, ".pose", "starts"), 0o755)
+		os.WriteFile(filepath.Join(root, ".pose", "starts", "late.json"), []byte("{}"), 0o644)
+		if _, err := (Store{Root: root}).ApplyLayoutMigration(plan.Digest); err == nil || !strings.Contains(err.Error(), ".pose/starts appeared after the plan") {
+			t.Fatalf("F15: a late legacy entry was left behind: %v", err)
+		}
+		if InstanceLayoutVersion(root) != LayoutVersion1 {
+			t.Fatal("F15: layout 2 was published")
+		}
+	})
+	t.Run("project members keep their bytes", func(t *testing.T) {
+		root := layoutFixture(t)
+		os.WriteFile(filepath.Join(root, ".pose", "project.json"), []byte(`{"project_id":"p","counter":9007199254740993}`), 0o644)
+		plan, err := Store{Root: root}.PlanLayoutMigration()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := (Store{Root: root}).ApplyLayoutMigration(plan.Digest); err != nil {
+			t.Fatal(err)
+		}
+		raw, _ := os.ReadFile(filepath.Join(root, ".pose", "project.json"))
+		if !strings.Contains(string(raw), "9007199254740993") || !strings.Contains(string(raw), `"layout_version": 2`) {
+			t.Fatalf("F13: project.json is %s", raw)
+		}
+	})
+	t.Run("a linked checkpoint directory", func(t *testing.T) {
+		root := layoutFixture(t)
+		plan, err := Store{Root: root}.PlanLayoutMigration()
+		if err != nil {
+			t.Fatal(err)
+		}
+		outside := t.TempDir()
+		if err := os.Symlink(outside, filepath.Join(root, ".pose", "migrations")); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := (Store{Root: root}).ApplyLayoutMigration(plan.Digest); err == nil || !strings.Contains(err.Error(), "is not a directory of the instance") {
+			t.Fatalf("F4: a linked checkpoint directory was used: %v", err)
+		}
+		if entries, _ := os.ReadDir(outside); len(entries) != 0 {
+			t.Fatalf("F4: the checkpoint was written outside: %v", entries)
+		}
+	})
+	t.Run("a preview store", func(t *testing.T) {
+		root := layoutFixture(t)
+		plan, err := Store{Root: root}.PlanLayoutMigration()
+		if err != nil {
+			t.Fatal(err)
+		}
+		preview := Store{Root: root, FS: NewPreviewFiles(time.Now())}
+		if _, err := preview.ApplyLayoutMigration(plan.Digest); err == nil || !strings.Contains(err.Error(), "preview store") {
+			t.Fatalf("F14: a preview store applied: %v", err)
+		}
+	})
 }
