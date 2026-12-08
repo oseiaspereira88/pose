@@ -113,7 +113,7 @@ O plano é tão bom quanto os artefatos declarados; specs sem artefatos ficam em
 - [open] R2/R4: The final audit compares lifecycle statuses only (batch review round 14, N03). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] R3/D3: Separate Git metadata can anchor worktrees and listing beside the metadata instead of the project (batch review round 14, N04). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] R3: Base lookup misses supported section-split specs and historical catalogue paths, such as a valid flat base for a spec now stored in a directory (batch review round 14, N05). (owner:@pose-maintainers crit:low review:2027-01-31)
-- [open] R3/D3: The checked parent pathname is passed to Git later without binding it to the inspected directory (batch review round 14, N06). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [spawned: pose-instance-io-is-bound-to-the-checked-object] R3/D3: The checked parent pathname is passed to Git later without binding it to the inspected directory (batch review round 14, N06). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] R2/D2: With A/B and C/D cyclic and A depending on C, ranking A first can place it before C (batch review round 14, N11). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [done] R2: An explicit --max bypasses work.max_parallel_specs (batch review round 14, N12). Feito em 2026-12-08: a R2 diz que --max substitui work.max_parallel_specs para um plano, como a referência e o plano já dizem. (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] R3: The first matching blob makes the base valid even when another file in that base claims the same slug (batch review round 14, N14). (owner:@pose-maintainers crit:low review:2027-01-31)
