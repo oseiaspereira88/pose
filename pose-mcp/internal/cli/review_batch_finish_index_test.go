@@ -2,6 +2,7 @@ package cli
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -71,5 +72,82 @@ func TestAFinishStopsOnAConflictOutsideTheIndexes(t *testing.T) {
 	}
 	if _, err := os.Stat(wt); err != nil {
 		t.Fatal("the stopped finish removed the batch worktree")
+	}
+}
+
+// Batch round 15, finish F02: uncommitted edits in the origin stop the
+// finish before it merges, and stay as they were.
+func TestAFinishRefusesADirtyOrigin(t *testing.T) {
+	root, wt := conflictingBatch(t, ".pose/indexes/spec-graph.json")
+	head := groupGit(t, root, "rev-parse", "HEAD")
+	writeCloseoutCLIFile(t, root, ".pose/indexes/roadmaps.json", "{\"edited\":true}\n")
+	code, doc, _ := runBatch(t, root, "finish", "--abandon")
+	if code == 0 || !strings.Contains(doc.Error, "uncommitted changes") {
+		t.Fatalf("a dirty origin did not stop the finish: %d %s", code, doc.Error)
+	}
+	if now := groupGit(t, root, "rev-parse", "HEAD"); now != head {
+		t.Fatal("the refused finish moved the branch")
+	}
+	raw, _ := os.ReadFile(filepath.Join(root, ".pose/indexes/roadmaps.json"))
+	if string(raw) != "{\"edited\":true}\n" {
+		t.Fatalf("the origin's edit was replaced: %s", raw)
+	}
+	if _, err := os.Stat(wt); err != nil {
+		t.Fatal("the refused finish removed the batch worktree")
+	}
+}
+
+// Batch round 15, finish F01: a merge already in progress in the origin is
+// not concluded under the batch's trailer.
+func TestAFinishRefusesAMergeInProgress(t *testing.T) {
+	root, _ := conflictingBatch(t, ".pose/indexes/spec-graph.json")
+	groupGit(t, root, "checkout", "-qb", "other", "HEAD~1")
+	writeCloseoutCLIFile(t, root, ".pose/indexes/spec-graph.json", "{\"side\":\"other\"}\n")
+	groupGit(t, root, "add", "-A")
+	groupGit(t, root, "commit", "-qm", "other side", "-m", "POSE-Spec: batchspec")
+	groupGit(t, root, "checkout", "-q", "-")
+	_ = exec.Command("git", "-C", root, "merge", "--no-edit", "other").Run()
+	if _, err := os.Stat(filepath.Join(root, ".git", "MERGE_HEAD")); err != nil {
+		t.Skip("the fixture merge did not stop in progress")
+	}
+	head := groupGit(t, root, "rev-parse", "HEAD")
+	code, doc, _ := runBatch(t, root, "finish", "--abandon")
+	if code == 0 || !strings.Contains(doc.Error, "a merge is in progress") {
+		t.Fatalf("a merge in progress did not stop the finish: %d %s", code, doc.Error)
+	}
+	if now := groupGit(t, root, "rev-parse", "HEAD"); now != head {
+		t.Fatal("the finish concluded the other merge")
+	}
+}
+
+// Batch round 15, finish F03: a regeneration the batch still owes is done
+// on the retry, even when the merge itself is already complete.
+func TestAFinishRetryRegeneratesAnOwedIndex(t *testing.T) {
+	root := batchInstance(t, "")
+	if code, _, out := runBatch(t, root, "prepare", "--trailer", "batchspec", "--lead", "openai/implementation-model"); code != 0 {
+		t.Fatalf("prepare: %s", out)
+	}
+	b, err := loadOpenBatch(root)
+	if err != nil || b == nil {
+		t.Fatal(b, err)
+	}
+	// The merge took place; its regeneration stopped before its commit.
+	groupGit(t, root, "merge", "-q", "--no-edit", b.Branch)
+	b.PendingIndex = true
+	if err := saveBatch(root, b); err != nil {
+		t.Fatal(err)
+	}
+	// What a stopped regeneration leaves: a generated file not committed.
+	writeCloseoutCLIFile(t, root, ".pose/indexes/spec-graph.json", "{\"stale\":true}\n")
+	code, doc, out := runBatch(t, root, "finish", "--abandon")
+	if code != 0 || doc.Batch.State != "finished" || doc.Batch.PendingIndex {
+		t.Fatalf("the owed regeneration did not complete the finish: %d %s", code, out)
+	}
+	if left := groupGit(t, root, "status", "--porcelain"); left != "" {
+		t.Fatalf("the finish left the owed index uncommitted: %s", left)
+	}
+	raw, _ := os.ReadFile(filepath.Join(root, ".pose/indexes/spec-graph.json"))
+	if strings.Contains(string(raw), "stale") {
+		t.Fatalf("the index was not regenerated: %s", raw)
 	}
 }

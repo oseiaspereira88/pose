@@ -76,6 +76,8 @@ type reviewBatch struct {
 	CreatedAt  string             `json:"created_at"`
 	Scopes     []reviewBatchScope `json:"scopes"`
 	Groups     []reviewBatchGroup `json:"groups"`
+	// PendingIndex is a merge whose regenerated index is not yet committed.
+	PendingIndex bool `json:"pending_index,omitempty"`
 }
 
 func (b *reviewBatch) scope(slug string) *reviewBatchScope {
@@ -1022,9 +1024,31 @@ func finishReviewBatch(root string, abandon bool) (*reviewBatch, error) {
 	if err != nil || current != b.Origin {
 		return b, errors.New("finish runs on " + b.Origin + ", the branch the batch started from")
 	}
-	if _, err := batchGit(root, "merge", "--no-edit", "-m", "chore(pose): bring in review batch "+b.ID, b.Branch); err != nil {
+	// The merge starts from a clean origin with no other Git operation under
+	// way: a merge already in progress would be concluded under the batch's
+	// trailer, and uncommitted edits in generated files would be replaced by
+	// the regenerated index (batch round 15, finish F01/F02).
+	if op := gitOperationInProgress(root); op != "" {
+		return b, fmt.Errorf("a %s is in progress in %s; conclude or abort it, then finish again", op, root)
+	}
+	if all, err := worktreeChanges(root); err != nil {
+		return b, err
+	} else if paths := pendingIndexAside(root, b, all); len(paths) > 0 {
+		shown := paths
+		if len(shown) > 5 {
+			shown = append(append([]string{}, shown[:5]...), fmt.Sprintf("and %d more", len(paths)-5))
+		}
+		return b, fmt.Errorf("%s has uncommitted changes (%s); finish merges into a clean tree: commit or set them aside, then finish again", root, strings.Join(shown, ", "))
+	}
+	// A remembered resolution must not settle a conflict for the batch: every
+	// conflict is classified as Git reports it (finish F04).
+	if _, err := batchGit(root, "-c", "rerere.enabled=false", "merge", "--no-edit", "-m", "chore(pose): bring in review batch "+b.ID, b.Branch); err != nil {
 		if rerr := settleIndexConflicts(root, b, err); rerr != nil {
 			return b, rerr
+		}
+	} else if b.PendingIndex {
+		if err := regenerateBatchIndex(root, b); err != nil {
+			return b, err
 		}
 	}
 	if _, err := batchGit(root, "worktree", "remove", b.Worktree); err != nil {
@@ -1048,6 +1072,12 @@ func settleIndexConflicts(root string, b *reviewBatch, mergeErr error) error {
 	if err != nil || strings.TrimSpace(raw) == "" {
 		return mergeErr
 	}
+	// Only the batch's own merge is settled here (finish F01).
+	mergeHead, herr := batchGit(root, "rev-parse", "--verify", "--quiet", "MERGE_HEAD")
+	tip, terr := batchGit(root, "rev-parse", "--verify", "--quiet", b.Branch)
+	if herr != nil || terr != nil || mergeHead != tip {
+		return fmt.Errorf("the merge in progress in %s is not the batch's (%s); %v", root, b.Branch, mergeErr)
+	}
 	conflicted := strings.Split(raw, "\n")
 	others := []string{}
 	for _, path := range conflicted {
@@ -1056,7 +1086,9 @@ func settleIndexConflicts(root string, b *reviewBatch, mergeErr error) error {
 		}
 	}
 	if len(others) > 0 {
-		_, _ = batchGit(root, "merge", "--abort")
+		if _, err := batchGit(root, "merge", "--abort"); err != nil {
+			return fmt.Errorf("merging %s conflicts in %s, and aborting the merge failed (%v): the merge is still in progress in %s; resolve or abort it by hand", b.Branch, strings.Join(others, ", "), err, root)
+		}
 		return fmt.Errorf("merging %s conflicts in %s; the merge was aborted and nothing changed: resolve it with git merge %s, then finish again", b.Branch, strings.Join(others, ", "), b.Branch)
 	}
 	// The conflicted indexes take any side: they are regenerated next.
@@ -1079,8 +1111,18 @@ func settleIndexConflicts(root string, b *reviewBatch, mergeErr error) error {
 		_, _ = batchGit(root, "merge", "--abort")
 		return err
 	}
-	// The index is regenerated over the merged history, which holds both
-	// sides' trailers.
+	// The regeneration is owed from here: a finish that stops before it is
+	// committed regenerates on its retry (batch round 15, finish F03).
+	b.PendingIndex = true
+	if err := saveBatch(root, b); err != nil {
+		return err
+	}
+	return regenerateBatchIndex(root, b)
+}
+
+// regenerateBatchIndex regenerates the index over the merged history, which
+// holds both sides' trailers, and commits it under the batch's trailer.
+func regenerateBatchIndex(root string, b *reviewBatch) error {
 	if code, out, errOut := batchStep(root, "index"); code != 0 {
 		return fmt.Errorf("the batch was merged, and regenerating its conflicted indexes failed: %s; run pose index and commit it, then finish again", lastLine(strings.TrimSpace(out+"\n"+errOut)))
 	}
@@ -1097,11 +1139,51 @@ func settleIndexConflicts(root string, b *reviewBatch, mergeErr error) error {
 	if len(stray) > 0 {
 		return fmt.Errorf("the batch was merged, and the index left changes it does not generate (%s); commit or discard them, then finish again", strings.Join(stray, ", "))
 	}
-	if len(paths) == 0 {
-		return nil
+	if len(paths) > 0 {
+		if _, err := commitPaths(root, paths, "chore(pose): regenerate the indexes of review batch "+b.ID, b.Trailer); err != nil {
+			return err
+		}
 	}
-	_, err = commitPaths(root, paths, "chore(pose): regenerate the indexes of review batch "+b.ID, b.Trailer)
-	return err
+	b.PendingIndex = false
+	return saveBatch(root, b)
+}
+
+// pendingIndexAside leaves out the generated files of a regeneration the
+// batch still owes: its retry rewrites and commits them.
+func pendingIndexAside(root string, b *reviewBatch, paths []string) []string {
+	if !b.PendingIndex {
+		return paths
+	}
+	kept := []string{}
+	for _, p := range paths {
+		if !posemodel.IndexGeneratedPath(root, p) {
+			kept = append(kept, p)
+		}
+	}
+	return kept
+}
+
+// gitOperationInProgress names a merge, cherry-pick, revert or rebase under
+// way in root, or "" when none is.
+func gitOperationInProgress(root string) string {
+	for _, ref := range []struct{ ref, name string }{{"MERGE_HEAD", "merge"}, {"CHERRY_PICK_HEAD", "cherry-pick"}, {"REVERT_HEAD", "revert"}} {
+		if _, err := batchGit(root, "rev-parse", "--verify", "--quiet", ref.ref); err == nil {
+			return ref.name
+		}
+	}
+	for _, dir := range []string{"rebase-merge", "rebase-apply"} {
+		path, err := batchGit(root, "rev-parse", "--git-path", dir)
+		if err != nil {
+			continue
+		}
+		if !filepath.IsAbs(path) {
+			path = filepath.Join(root, path)
+		}
+		if _, err := os.Lstat(path); err == nil {
+			return "rebase"
+		}
+	}
+	return ""
 }
 
 // failedSteps names what failed in a validation's output, so a refused
