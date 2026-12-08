@@ -32,10 +32,6 @@ func Main(args []string, stdout, stderr io.Writer) int {
 }
 
 func mainCommand(args []string, stdout, stderr io.Writer) int {
-	// An activity event the engine could not record is a warning, never a
-	// failure of the command (spec pose-activity-events-journal R3).
-	posemodel.ActivityWarn = func(err error) { warnActivity(stderr, err) }
-	defer func() { posemodel.ActivityWarn = nil }()
 	locale := cliLocaleFor(stderr)
 	cmd := "help"
 	if len(args) > 0 {

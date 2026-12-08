@@ -3,11 +3,20 @@ package cli
 import (
 	"encoding/json"
 	"io"
+	"os"
 	"strings"
 	"time"
 
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
 )
+
+// An activity event the engine could not record is a warning on the
+// process's stderr, never a failure of the command (spec
+// pose-activity-events-journal R3). It is installed once: commands of the
+// resident runtime run concurrently.
+func init() {
+	posemodel.SetActivityWarn(func(err error) { warnActivity(os.Stderr, err) })
+}
 
 // warnActivity tells that an activity event was not recorded; the operation
 // that emitted it goes on (spec pose-activity-events-journal R3).

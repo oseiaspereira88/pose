@@ -13,6 +13,7 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"sync/atomic"
 	"time"
 )
 
@@ -256,14 +257,23 @@ func ReadActivity(root string, filter ActivityFilter) ([]ActivityEvent, error) {
 	return events, nil
 }
 
-// ActivityWarn, when set, receives the error of an event that could not be
-// recorded; the CLI prints it as a warning. The operation goes on (R3).
-var ActivityWarn func(error)
+// activityWarn receives the error of an event that could not be recorded;
+// the CLI installs it once, to print a warning. The operation goes on (R3).
+// It is set once per process and read by concurrent commands, so it is held
+// atomically.
+var activityWarn atomic.Pointer[func(error)]
 
-// emitActivity records an event and hands a failure to ActivityWarn.
+// SetActivityWarn installs the receiver of activity failures.
+func SetActivityWarn(warn func(error)) {
+	activityWarn.Store(&warn)
+}
+
+// emitActivity records an event and hands a failure to the installed warning.
 func (s Store) emitActivity(kind, spec string, payload map[string]string, identity ...string) {
-	if err := s.RecordActivity(kind, spec, payload, identity...); err != nil && ActivityWarn != nil {
-		ActivityWarn(err)
+	if err := s.RecordActivity(kind, spec, payload, identity...); err != nil {
+		if warn := activityWarn.Load(); warn != nil && *warn != nil {
+			(*warn)(err)
+		}
 	}
 }
 
