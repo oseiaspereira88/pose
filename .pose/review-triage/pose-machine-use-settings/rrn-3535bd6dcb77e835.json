@@ -44,7 +44,10 @@
     {
       "id": "SettingsFileOpenedByPath",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/settings.go:176 — The new validate and check consumers inherit a type-check/open race. The native reader checks a path and then opens it in blocking mode. A replacement can defeat the regular-file check, and the byte cap applies only after open."
+      "text": "pose-mcp/internal/pose/settings.go:176 — The new validate and check consumers inherit a type-check/open race. The native reader checks a path and then opens it in blocking mode. A replacement can defeat the regular-file check, and the byte cap applies only after open.",
+      "disposition": "wait",
+      "reason": "low: belongs to pose-instance-io-is-bound-to-the-checked-object",
+      "decided_at": "2026-12-08T14:49:15Z"
     },
     {
       "id": "WorkerOverrideReadsSetting",
