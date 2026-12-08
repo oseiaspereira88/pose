@@ -145,4 +145,4 @@ Each review brief template version in use has a digest of what it renders from a
 
 ### Follow-ups
 
-- [open] Cover the adjudication and smoke brief templates and the versioned delegation handoff renderers with the same golden digests, rendered from a fixed script, fixed questions and a fixed predecessor run. (owner:@pose-maintainers crit:low review:2027-01-08)
+- [spawned: pose-review-brief-18-names-the-refusal-cause] Cover the adjudication and smoke brief templates and the versioned delegation handoff renderers with the same golden digests, rendered from a fixed script, fixed questions and a fixed predecessor run. (owner:@pose-maintainers crit:low review:2027-01-08)
