@@ -73,4 +73,10 @@ Teste do limite e da classificação das recusas; no clone da rodada 11, a prév
 O limite único e a recusa por leitura refeita.
 
 ### Execution log
+- 2026-12-08 (rodada 14 do lote, primeiro lote pelo motor, sob a regra de convergência da política): 3 achado(s) julgados pelo mérito ficam follow-ups (nenhum é alto do código desta spec nem regressão declarada das correções recentes).
 - 2026-12-07: no clone da rodada 11, `pose review conclude rrn-3f3dd303e8348b95` antes repetia a recusa gravada; com o motor novo, a prévia registra a aprovação.
+
+### Follow-ups
+- [open] R1 and D1 require one shared 256 MiB inventory allowance (batch review round 14, F1). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] R1 requires all inventory readers to use the shared limit (batch review round 14, F2). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] R2 makes the old unreadable-run refusal retryable (batch review round 14, F3). (owner:@pose-maintainers crit:low review:2027-01-31)
