@@ -176,8 +176,15 @@ func cmdCheckWithLocaleIn(files pose.Files, root string, args []string, stdout, 
 			// resolved (batch review round 4, profile-json-alias).
 			// The same file, or one inside the other: the second write could
 			// not be made (batch review round 11, N52).
-			if sameDestination(cpuProfile, filepath.Join(root, filepath.FromSlash(jsonOut))) || nestedDestination(cpuProfile, filepath.Join(root, filepath.FromSlash(jsonOut))) {
+			if sameDestination(cpuProfile, filepath.Join(root, filepath.FromSlash(jsonOut))) {
 				render(stdout, stderr).Failure(cliText(locale, "--cpu-profile and --json-out name the same file", "--cpu-profile e --json-out apontam para o mesmo arquivo"))
+				return 2
+			}
+			// One inside the other is a directory conflict, not the same
+			// file: neither may sit in a directory the other names (batch
+			// round 14, N713).
+			if nestedDestination(cpuProfile, filepath.Join(root, filepath.FromSlash(jsonOut))) {
+				render(stdout, stderr).Failure(cliText(locale, "--cpu-profile and --json-out conflict: one names a directory the other must be written into; give them separate places", "--cpu-profile e --json-out conflitam: um nomeia um diretório onde o outro precisa ser gravado; dê a eles lugares separados"))
 				return 2
 			}
 		}

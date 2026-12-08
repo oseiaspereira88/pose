@@ -107,6 +107,9 @@ func TestProfileNestedWithTheJSONOutputIsRefused(t *testing.T) {
 	if code := cmdCheck(root, []string{"--cpu-profile", filepath.Join(root, "reports"), "--json-out", "reports/check.json"}, &out, &errOut); code != 2 {
 		t.Fatalf("a profile at the JSON report's directory was accepted: %d %s%s", code, out.String(), errOut.String())
 	}
+	if !strings.Contains(out.String()+errOut.String(), "conflict") {
+		t.Fatalf("a directory conflict was reported as something else: %s%s", out.String(), errOut.String())
+	}
 	if _, err := os.Stat(filepath.Join(root, "reports")); err == nil {
 		t.Fatal("the refused run created the profile")
 	}
