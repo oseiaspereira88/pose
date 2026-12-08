@@ -57,7 +57,6 @@ O que não está nos requisitos abaixo.
 - modified: pose-mcp/internal/cli/help_catalog.go
 - created: pose-mcp/internal/cli/instance_cache_journey_test.go
 - modified: pose-mcp/internal/pose/layout_migration_test.go
-- modified: pose-mcp/internal/cli/instance_cache_journey_test.go
 
 ### Delivery targets
 - capability:instance-cache-family module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/pose/instance_layout.go
