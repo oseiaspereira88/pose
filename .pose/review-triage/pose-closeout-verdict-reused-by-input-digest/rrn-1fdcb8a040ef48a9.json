@@ -1,0 +1,76 @@
+{
+  "batch": "20261208T112655-c1217ddd",
+  "follow_ups": [
+    {
+      "id": "ReplayGitForms",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/read_closure.go:377 — The Git guard admits whole subcommands and excludes selected option spellings. Constrain replay to the read forms the engine produces so the read-only guarantee does not depend solely on authentication and the origin of the arguments.",
+      "disposition": "wait",
+      "reason": "low hardening: replay only runs authenticated, engine-produced closures; constraining Git forms stays a follow-up",
+      "decided_at": "2026-12-08T14:49:14Z"
+    },
+    {
+      "id": "ReplayDirectoryOpen",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/read_closure.go:497 — Directory replay performs a blocking open after a separate pathname stat. A concurrent replacement can block before ReadDir. Use a descriptor-validated nonblocking directory open."
+    },
+    {
+      "id": "KeyDirectoryBinding",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/closeout_verdict_cache.go:155 — Project containment is checked by pathname separately from key admission and creation, without verifying a private ancestor chain. Bind access to a verified directory."
+    },
+    {
+      "id": "ReplayFrequencyDocs",
+      "severity": "low",
+      "text": ".pose/adr/2026-12-02-closeout-verdicts-reused-by-their-read-closure.md:39 — The ADR still promises one read per execution and then describes two passes. State deduplication per pass and keep the second-pass description."
+    },
+    {
+      "id": "UnavailableCacheWork",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/check.go:601 — An empty context or a host without a trusted key still pays for capturing and compacting terminal closures it cannot publish."
+    },
+    {
+      "id": "AuthenticatedIndexFixture",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/closeout_verdict_cache_test.go:48 — The malformed-index fixture fails the obsolete-schema check and has no MAC. Use an authenticated current-schema record to exercise item-index validation."
+    },
+    {
+      "id": "ReplayDirectoryBudget",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/read_closure.go:513 — Per-directory entry limits do not charge the joined names and types retained in the replay memo to the aggregate budget."
+    },
+    {
+      "id": "BenchmarkVersionCommand",
+      "severity": "low",
+      "text": ".pose/reports/2026-12-05-check-reuse-timing.md:7 — The benchmark recipe pins the binary for each check but omits the command that verifies the claimed version using that same binary."
+    },
+    {
+      "id": "ReplayTestDescriptors",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/read_closure_test.go:34 — The trace fixtures repeatedly open replay roots without deterministic cleanup. The clock regression fixture also omits cleanup at closeout_verdict_clock_test.go:30."
+    },
+    {
+      "id": "ProductionCaptureFixture",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/read_closure_test.go:34 — The mutation fixture derives expected digests from replay itself. Capture observations with a real governance view and Store.ReadClosure so the test can catch capture and replay divergences."
+    },
+    {
+      "id": "CacheReadContainment",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/closeout_verdict_cache.go:251 — The cache read rejects a final symlink but follows intermediate symlinks, allowing a bounded read outside the project before project-bound authentication."
+    },
+    {
+      "id": "CachePublishDirectory",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/closeout_verdict_cache.go:405 — Publication validates an instance cache directory and then reopens it by pathname for staging and rename. Directory replacement can redirect the write or strand the temporary file."
+    },
+    {
+      "id": "UnrecordedScopeTiming",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/closeout_verdict_cache.go:308 — An authenticated cache without a record for any current candidate emits zero hits without a reason. Unrecorded scopes increment neither miss counter, despite the CLI reference promising a reason."
+    }
+  ],
+  "run": "rrn-1fdcb8a040ef48a9",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-closeout-verdict-reused-by-input-digest"
+}
