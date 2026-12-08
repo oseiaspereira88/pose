@@ -1,0 +1,223 @@
+{
+  "run": {
+    "run_id": "rrn-ad7ced4f317162a2",
+    "proof_id": "rrp-7a959308f96586797b07e96a2eb55a30c59c4c1e5789484ac8afa52a029a5a50"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-c5a6dccdba18bbb6",
+  "bundle_id": "rvb-5419b8dd47640801",
+  "bundle_digest": "sha256:5419b8dd476408011f5e3fe2b31b5873e40510a9babf843e9149b2d76443155e",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N2"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "N2"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-7114f2189e067264",
+      "rationale": "D1 records the policy note in the brief material so replay can preserve historical text. D2 keeps advice out of the refusal calculation. The detector observed one governance-contract change, caused by R4.",
+      "mappings": [
+        {
+          "delta": "SD-ed2bc742",
+          "basis": "R4",
+          "disposition": "mapped",
+          "rationale": "R4 requires the delegate skill to identify the convergence policy and batch command. The changed workflow names both."
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "N3"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-7114f2189e067264",
+      "rationale": "The six attributed commits and eleven sealed paths concern the configured rule, brief and advisory consumers, and distributed skill guidance. I traced the affected request caller as an integration boundary."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "N2"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "finding",
+      "evidence": "N1"
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-convergence-is-policy --strict"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-7114f2189e067264"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/action-requests-integration"
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "The scan reported two unreadable unrelated specs. The convergence diff adds no debt markers."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires the completed review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires the recorded review."
+    },
+    {
+      "id": "skills-check",
+      "disposition": "passed",
+      "evidence": "command:pose skills-check --strict"
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegation-surface-integration"
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    }
+  ],
+  "evidence_refs": [
+    "N1",
+    "N2",
+    "N3",
+    "delegated-run:rrn-ad7ced4f317162a2",
+    "structure:design-7114f2189e067264"
+  ],
+  "findings": [
+    {
+      "id": "N1",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:730",
+      "action": "The public pose review request / pose delegate review --request contract breaks when convergence is enabled. Request preparation hashes the plain brief (delegated_review_request.go:136,152), but dispatch hashes one with policy text. The digest check in delegate.go:810 refuses even a freshly created request. The public pose review brief preview also omits the policy text that dispatch adds. Share one policy-aware brief builder and resolve bundle and round once for preview, request and dispatch.",
+      "disposition": "open"
+    },
+    {
+      "id": "N2",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_draft_check.go:123",
+      "action": "Generate advice only from a draft parsed and validated by the conclusion parser.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "The bare JSON advisory fallback bypasses the conclusion parser's finding-ID and count limits. Draft-check emitted advice containing a multiline fixture ID even while refusing that draft. Human output prints advisory strings verbatim at line 102, so rejected input can add arbitrary lines to that report.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N3",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_convergence.go:15",
+      "action": "Document the low-severity exception for any and add a test for that mode.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "The policy type documents any as allowing every declared blocker, but the rendered policy and advisories always treat a low blocker as a follow-up (lines 70 and 102). This leaves two definitions of the same configuration value.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:5419b8dd476408011f5e3fe2b31b5873e40510a9babf843e9149b2d76443155e",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-ad7ced4f317162a2",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-08T14:11:02Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-5419b8dd47640801",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "Jhngt6UAI39/SS7HhYVMfkxta2jaLayz3ae0VFKbUwd3emf7u4npBOVme2xwKFbbQlciveFmP3ckTUW/SPwUDw=="
+  },
+  "attested_at": "2026-12-08T14:11:02Z",
+  "path": ".pose/review-attestations/rva-c5a6dccdba18bbb6.json"
+}
