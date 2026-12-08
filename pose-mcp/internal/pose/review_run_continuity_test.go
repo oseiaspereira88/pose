@@ -167,3 +167,34 @@ func TestALimitFoundByPatternReadsItsResetFromTheText(t *testing.T) {
 		t.Fatalf("the reset was not read from the text: %+v %v", run.Interruption, e)
 	}
 }
+
+// Batch round 14: a completed Codex review that read the vendor's limit
+// wording in a command's output, and quoted it, was not limited; the same
+// wording in the vendor's own error event is.
+func TestALimitPatternReadsOnlyTheVendorsOwnText(t *testing.T) {
+	s := Store{Root: t.TempDir()}
+	a := ReviewerAdapter{Command: []string{"codex"}, Vendor: "openai", Model: "m", Events: DelegationEventsCodexJSONL,
+		Limit:   &ReviewerLimit{OutputPatterns: []string{`(?i)you've hit your usage limit`}},
+		Session: &ReviewerSession{Pattern: `"thread_id":"([^"]+)"`}, Resume: &ReviewerResume{Command: []string{"codex", "resume", "{session}"}}}
+	quoted := `{"type":"thread.started","thread_id":"t-1"}
+{"type":"turn.started"}
+{"type":"item.completed","item":{"id":"i1","type":"command_execution","command":"git show","aggregated_output":"You've hit your usage limit. try again at 11:26 PM.","exit_code":0}}
+{"type":"item.completed","item":{"id":"i2","type":"agent_message","text":"The fixture says: You've hit your usage limit."}}
+{"type":"turn.completed","usage":{}}
+`
+	run := ReviewRun{ExitCode: 0}
+	status, _, err := s.classifyReviewInterruption(&run, DispatchPlan{Config: a}, []byte(quoted), nil, nil)
+	if err != nil || status == ReviewRunInterrupted || run.Interruption != nil {
+		t.Fatalf("a quoted limit stopped a completed run: %s %+v %v", status, run.Interruption, err)
+	}
+	limited := `{"type":"thread.started","thread_id":"t-2"}
+{"type":"turn.started"}
+{"type":"error","message":"You've hit your usage limit. Try again at 11:26 PM."}
+{"type":"turn.failed","error":{"message":"You've hit your usage limit."}}
+`
+	run = ReviewRun{ExitCode: 1}
+	status, _, err = s.classifyReviewInterruption(&run, DispatchPlan{Config: a}, []byte(limited), errors.New("exit status 1"), nil)
+	if err != nil || status != ReviewRunInterrupted || run.Interruption == nil || run.Interruption.Cause != "usage-limit" {
+		t.Fatalf("the vendor's own limit was not a limit: %s %+v %v", status, run.Interruption, err)
+	}
+}

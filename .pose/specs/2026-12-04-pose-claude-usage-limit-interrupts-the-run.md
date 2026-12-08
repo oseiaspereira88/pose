@@ -65,6 +65,7 @@ Teste de unidade da classificação com um stream Claude gravado e com uma falha
 - R1 [satisfied] test:TestRunContinuityReadsTheClaudeRateLimitEvent
 
 ### Execution log
+- 2026-12-08 (rodada 14 do lote): a revisão desta própria spec terminou com código 0 e rascunho completo, mas foi registrada como interrompida por limite: o padrão de limite do perfil Codex casou com a saída de um `git show` que o revisor leu (o texto do fixture de teste) e com a mensagem dele que o citava. Com stream estruturado, o padrão agora casa só com o que o fornecedor diz (eventos de erro e de limite, linhas fora do JSON), nunca com a saída de comandos nem com as mensagens do agente.
 - 2026-12-07 (revisão em lote, rodada 12, de confirmação; os runs que o limite interrompeu foram retomados na própria sessão): nenhum achado é alto ou regressão das correções recentes (o N34 da autocrlf aponta o commit 075f43443, de 2026-12-04, anterior a elas); todos ficam follow-ups.
 - 2026-12-04: os 15 runs Sonnet da rodada 3 falharam com `rate_limit_event` rejeitado no stream; a classificação agora os interrompe por `usage-limit`.
 

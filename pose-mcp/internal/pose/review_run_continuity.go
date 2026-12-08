@@ -234,8 +234,9 @@ func (s Store) classifyReviewInterruption(run *ReviewRun, plan DispatchPlan, tra
 				limit = true
 			}
 		}
+		patternChannels := vendorLimitChannels(plan, transcript, channels)
 		for _, pattern := range p.OutputPatterns {
-			for _, channel := range channels {
+			for _, channel := range patternChannels {
 				if regexp.MustCompile(pattern).MatchString(channel) {
 					limit = true
 				}
@@ -738,4 +739,33 @@ func continuedPurpose(run ReviewRun) string {
 		return DelegationPurposeReview
 	}
 	return ""
+}
+
+// vendorLimitChannels is the text a limit pattern is matched against. For a
+// structured stream it is what the vendor itself says: its error and limit
+// events and the lines outside the stream's JSON. The output of the
+// commands the agent ran and the agent's own messages are excluded: a
+// review of limit handling reads and quotes the vendor's limit wording, and
+// was taken for a limit itself (batch round 14, a completed run with exit 0).
+func vendorLimitChannels(plan DispatchPlan, transcript []byte, channels []string) []string {
+	if plan.Config.Events == "" || plan.Config.Events == DelegationEventsPlain {
+		return channels
+	}
+	events := NormalizeDelegationEvents(plan.Config.Events, transcript, "")
+	if len(events) == 0 {
+		return channels
+	}
+	var vendor []string
+	for _, e := range events {
+		if e.Kind == DelegationEventError || e.Kind == DelegationEventUsageLimit {
+			vendor = append(vendor, e.Text)
+		}
+	}
+	for _, line := range strings.Split(string(transcript), "\n") {
+		if trimmed := strings.TrimSpace(line); trimmed != "" && !json.Valid([]byte(trimmed)) {
+			vendor = append(vendor, line)
+		}
+	}
+	out := []string{strings.Join(vendor, "\n")}
+	return append(out, plan.extraChannels...)
 }
