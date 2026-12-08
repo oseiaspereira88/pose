@@ -96,6 +96,7 @@ Inventário das três instâncias contra o mapa. Revisão e fechamento aguardam 
 
 ### Residual risks
 O mapa pode não cobrir diretórios de instâncias que este inventário não viu; o migrador recusa o que não reconhece.
+- 2026-12-08 (revisão em lote, rodada 15, run rrn-0942841a571d6e63): N9, N10 e N11 já estavam corrigidos no main (commit `56d5cb86b`: o switch precede a migração no roadmap; o ADR nomeia as verificações antes da publicação e a regra de ignore do `private-evidence`). N1 e N8 (inventário de consumidores em YAML de CI e no Harne8) e N2 (o contrato legado de `.pose/adr` aceitar criar o diretório) são requisitos de `pose-instance-layout-switch`, que é quem muda o layout ativo; reclassificados como follow-up dela.
 
 ### Follow-ups
 - [open] R2's consumer inventory omits known path users within the stated scan scope (batch review round 10, inventory-misses-consumers). (owner:@pose-maintainers crit:low review:2027-01-31)
