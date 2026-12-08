@@ -28,7 +28,10 @@
     {
       "id": "N5",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/review_conclude.go:122 — Terminal escaping before JSON serialization changes machine-readable paths and summaries. A literal backslash sequence and an escaped control character can produce the same decoded value."
+      "text": "pose-mcp/internal/cli/review_conclude.go:122 — Terminal escaping before JSON serialization changes machine-readable paths and summaries. A literal backslash sequence and an escaped control character can produce the same decoded value.",
+      "disposition": "wait",
+      "reason": "low: escaping ambiguity in display JSON; follow-up",
+      "decided_at": "2026-12-08T14:49:15Z"
     }
   ],
   "run": "rrn-7ed346388341a7db",
