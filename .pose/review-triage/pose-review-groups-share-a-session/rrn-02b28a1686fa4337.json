@@ -132,7 +132,10 @@
     {
       "id": "PlanningCancellation",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/delegate.go:797 — Group dispatch planning receives no signal context. Cancellation still leaves the caller waiting on brief, Git and ledger reads before dispatch refuses to start."
+      "text": "pose-mcp/internal/cli/delegate.go:797 — Group dispatch planning receives no signal context. Cancellation still leaves the caller waiting on brief, Git and ledger reads before dispatch refuses to start.",
+      "disposition": "wait",
+      "reason": "low cancellation latency follow-up",
+      "decided_at": "2026-12-08T14:49:16Z"
     },
     {
       "id": "GlobalLedgerLoss",
