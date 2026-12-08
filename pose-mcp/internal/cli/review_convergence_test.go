@@ -55,3 +55,31 @@ func TestTheConvergenceRuleReachesTheReviewer(t *testing.T) {
 		t.Fatalf("R3: draft-check gave no convergence advice: %s %s", out, errOut)
 	}
 }
+
+// Batch round 14, convergence F6: notes at the --note-file limit still
+// dispatch when the policy puts its rule before them.
+func TestNotesAtTheLimitDispatchWithTheRule(t *testing.T) {
+	root := batchInstance(t, "")
+	path := filepath.Join(root, ".pose/policy/review.json")
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var policy map[string]any
+	_ = json.Unmarshal(raw, &policy)
+	policy["convergence"] = map[string]any{"blocks": "high-or-contract", "confirmation_after_round": 10}
+	raw, _ = json.Marshal(policy)
+	writeCloseoutCLIFile(t, root, ".pose/policy/review.json", string(raw))
+	groupGit(t, root, "commit", "-q", "-am", "convergence", "-m", "POSE-Spec: batchspec")
+	note := filepath.Join(t.TempDir(), "note.txt")
+	if err := os.WriteFile(note, []byte(strings.Repeat("n", posemodel.ReviewNotesMaxBytes)), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if code, _, out := runBatch(t, root, "prepare", "--trailer", "batchspec", "--lead", "openai/implementation-model"); code != 0 {
+		t.Fatalf("prepare: %s", out)
+	}
+	code, doc, out := runBatch(t, root, "run", "--agent", "approver", "--note-file", note)
+	if beta := doc.Batch.scope("beta"); code != 0 || beta.State != batchClosed {
+		t.Fatalf("notes at the limit did not dispatch with the rule: %d %s", code, out)
+	}
+}

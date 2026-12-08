@@ -54,6 +54,7 @@ Reclassificar achados no lugar do revisor.
 - modified: locales/pt-BR/.agents/skills/pose-delegate/SKILL.md
 - modified: pose-mcp/internal/scaffold/dist/.agents/skills/pose-delegate/SKILL.md
 - modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/.agents/skills/pose-delegate/SKILL.md
+- modified: pose-mcp/internal/pose/review_adapter_containment.go
 
 ### Delivery targets
 - capability:review-convergence-policy module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/pose/review_dispatch.go
@@ -76,7 +77,7 @@ Unidade: o texto da regra por rodada e os conselhos por achado. Integração: um
 
 ### Requirement trace
 - R1 [satisfied] test:TestTheConvergenceRuleIsBriefedAndAdvised
-- R2 [satisfied] test:TestTheConvergenceRuleIsBriefedAndAdvised test:TestTheConvergenceRuleReachesTheReviewer
+- R2 [satisfied] test:TestTheConvergenceRuleIsBriefedAndAdvised test:TestTheConvergenceRuleReachesTheReviewer test:TestNotesAtTheLimitDispatchWithTheRule
 - R3 [satisfied] test:TestTheConvergenceRuleIsBriefedAndAdvised test:TestTheConvergenceRuleReachesTheReviewer
 - R4 [satisfied] test:TestLocaleCoverage
 
@@ -88,8 +89,9 @@ A regra de convergência na política, no brief e no `draft-check`.
 ### Execution log
 - 2026-12-08 (rodada 14 do lote, primeiro lote pelo motor, sob a regra de convergência da política): corrigidos F1, F3, F4, F8; 3 achado(s) julgados pelo mérito ficam follow-ups (nenhum é alto do código desta spec nem regressão declarada das correções recentes).
 - 2026-12-07: implementado; substitui a nota escrita à mão que o líder passava com `--note-file`.
+- 2026-12-08 — follow-up F6 da rodada 14, rejulgado por mérito, corrigido: a regra de convergência não consome o orçamento das notas do chamador.
 
 ### Follow-ups
 - [open] R3 and D1 require advice consistent with the rule the review received (batch review round 14, F2). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] R3 misses uncited contract blockers and blockers that disavow regression (batch review round 14, F5). (owner:@pose-maintainers crit:low review:2027-01-31)
-- [open] The delegate --note-file contract accepts up to 16 KiB of caller notes (batch review round 14, F6). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [done] The delegate --note-file contract accepts up to 16 KiB of caller notes (batch review round 14, F6). Feito em 2026-12-08: a regra de convergência tem orçamento próprio (4 KiB), e notas no limite do --note-file despacham com ela (TestNotesAtTheLimitDispatchWithTheRule, que reprova sem a correção). (owner:@pose-maintainers crit:low review:2027-01-31)

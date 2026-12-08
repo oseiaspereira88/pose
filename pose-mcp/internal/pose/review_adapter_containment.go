@@ -439,8 +439,24 @@ func readReviewRootFile(root *os.Root, path string, limit int64) ([]byte, error)
 }
 
 func validateReviewNotes(notes string) error {
-	if len(notes) > ReviewNotesMaxBytes || !utf8.ValidString(notes) || strings.ContainsRune(notes, 0) {
-		return fmt.Errorf("review notes must be valid UTF-8, without NUL, at most %d bytes", ReviewNotesMaxBytes)
+	return validateReviewNotesWithin(notes, ReviewNotesMaxBytes)
+}
+
+// ReviewConvergenceRuleMaxBytes bounds the convergence rule the policy puts
+// before the caller's notes. It has its own allowance, so notes accepted at
+// the --note-file boundary are never refused for the rule's size (batch
+// round 14, convergence F6).
+const ReviewConvergenceRuleMaxBytes = 4 << 10
+
+// validateDispatchNotes bounds what a dispatch carries: the caller's notes
+// and, when the policy states one, the convergence rule before them.
+func validateDispatchNotes(notes string) error {
+	return validateReviewNotesWithin(notes, ReviewNotesMaxBytes+ReviewConvergenceRuleMaxBytes+1)
+}
+
+func validateReviewNotesWithin(notes string, limit int) error {
+	if len(notes) > limit || !utf8.ValidString(notes) || strings.ContainsRune(notes, 0) {
+		return fmt.Errorf("review notes must be valid UTF-8, without NUL, at most %d bytes", limit)
 	}
 	return nil
 }

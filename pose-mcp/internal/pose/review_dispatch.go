@@ -717,10 +717,13 @@ func (s Store) planReviewDispatch(target, kind, notes, adapter string, member *R
 		if err != nil {
 			return DispatchPlan{}, err
 		}
+		if len(rule) > ReviewConvergenceRuleMaxBytes {
+			return DispatchPlan{}, fmt.Errorf("pose: the review policy's convergence rule renders %d bytes, more than the %d it may take; shorten the rule in the policy", len(rule), ReviewConvergenceRuleMaxBytes)
+		}
 		if strings.TrimSpace(notes) != "" {
 			rule += "\n" + notes
 		}
-		if err := validateReviewNotes(rule); err != nil {
+		if err := validateDispatchNotes(rule); err != nil {
 			return DispatchPlan{}, fmt.Errorf("pose: the convergence rule and the notes together are too long: %w", err)
 		}
 		notes = rule
@@ -882,7 +885,7 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 	if err != nil {
 		return ReviewRun{}, err
 	}
-	if err := validateReviewNotes(plan.notes); err != nil {
+	if err := validateDispatchNotes(plan.notes); err != nil {
 		return ReviewRun{}, err
 	}
 	run.Safety = safety
