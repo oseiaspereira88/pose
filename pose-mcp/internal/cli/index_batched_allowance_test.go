@@ -1,0 +1,111 @@
+package cli
+
+import (
+	"bytes"
+	"crypto/sha256"
+	"errors"
+	"testing"
+
+	posemodel "github.com/harne8/pose-mcp/internal/pose"
+)
+
+// Spec pose-index-batched-reads-keep-the-individual-allowance R1–R4: under a
+// streamed ceiling the per-commit reads fit and the batch does not (its
+// markers make it larger), the batch gives back what it took, and the
+// per-commit reads give every commit's patch, as a sequential run would; the
+// read view stays complete.
+func TestABatchCutByTheCeilingLeavesThePerCommitReadsTheirBudget(t *testing.T) {
+	root, commits := batchedFixture(t)
+	sequential := map[string][32]byte{}
+	need := int64(0)
+	for _, sha := range commits {
+		one, err := gitOutputBounded(root, 1<<20, patchShowArgs("--format=", sha, "--")...)
+		if err != nil {
+			t.Fatal(err)
+		}
+		sequential[sha] = sha256.Sum256(one)
+		need += int64(len(one))
+	}
+	// The whole batch is one byte over the ceiling: before this spec it was
+	// cut by the shared budget and the view became unknown.
+	whole, err := gitOutputBounded(root, 1<<20, append(patchShowArgs("--format=%x00POSE-COMMIT %H%x00"), append(commits, "--")...)...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ceiling := int64(len(whole)) - 1
+	if ceiling < need {
+		t.Fatalf("fixture: the per-commit reads need %d bytes, more than %d", need, ceiling)
+	}
+	defer posemodel.SetGovernanceReadCeilings(posemodel.GovernanceReadViewMaxInputBytes, ceiling)()
+	err = (posemodel.Store{Root: root}).WithGovernanceReadView("index.delivery-integrity", func(s posemodel.Store) error {
+		batched := batchedCommitPatches(changeSetGitStreamIn(s.FS, root, true), commits)
+		if len(batched) == len(commits) {
+			t.Fatalf("fixture: the batch fit under a ceiling of %d bytes", ceiling)
+		}
+		stream := changeSetGitStream(s.FS, root)
+		for _, sha := range commits {
+			if _, ok := batched[sha]; ok {
+				continue
+			}
+			var buf bytes.Buffer
+			if err := stream(16<<20, &buf, patchShowArgs("--format=", sha, "--")...); err != nil {
+				return err
+			}
+			if sha256.Sum256(buf.Bytes()) != sequential[sha] {
+				t.Fatalf("R4: the patch of %s differs from its sequential read", sha)
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		if errors.Is(err, posemodel.ErrGovernanceReadViewUnknown) {
+			t.Fatalf("R1/R3: the batch spent the budget the per-commit reads needed: %v", err)
+		}
+		t.Fatal(err)
+	}
+}
+
+// R2: the name-status prefetch is a captured read; cut by the captured
+// ceiling it gives back what it took, and the per-commit lists still fit.
+func TestAPrefetchCutByTheCeilingLeavesThePerCommitListsTheirBudget(t *testing.T) {
+	root, commits := batchedFixture(t)
+	nameStatus := func(sha string) []string {
+		return []string{"diff-tree", "--root", "--no-commit-id", "--name-status", "-z", "-M", "-r", sha, "--"}
+	}
+	run := func(ceiling int64, prefetch bool) (int, error) {
+		defer posemodel.SetGovernanceReadCeilings(ceiling, 1<<30)()
+		prefetched := 0
+		err := (posemodel.Store{Root: root}).WithGovernanceReadView("index.delivery-integrity", func(s posemodel.Store) error {
+			if prefetch {
+				prefetched = len(batchedCommitNameStatus(batchedGitOutputFor(s.FS, root), commits))
+			}
+			for _, sha := range commits {
+				if _, err := gitOutputBoundedIn(s.FS, root, 1<<20, nameStatus(sha)...); err != nil {
+					return err
+				}
+			}
+			return nil
+		})
+		return prefetched, err
+	}
+	// The smallest captured ceiling under which the per-commit lists, and
+	// what the view reads itself, fit: the sequential run's need.
+	low, high := int64(1), int64(1<<20)
+	for low < high {
+		mid := (low + high) / 2
+		if _, err := run(mid, false); err == nil {
+			high = mid
+		} else {
+			low = mid + 1
+		}
+	}
+	prefetched, err := run(low, true)
+	if prefetched == len(commits) {
+		t.Fatalf("fixture: the prefetch fit under the sequential need of %d bytes", low)
+	}
+	if errors.Is(err, posemodel.ErrGovernanceReadViewUnknown) {
+		t.Fatalf("R2/R3: the prefetch spent the budget the per-commit lists needed: %v", err)
+	} else if err != nil {
+		t.Fatal(err)
+	}
+}

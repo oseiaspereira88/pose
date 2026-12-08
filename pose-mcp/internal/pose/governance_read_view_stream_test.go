@@ -83,7 +83,7 @@ func TestTheStreamedBudgetIsExactAndOverflowIsUnknown(t *testing.T) {
 	for _, overflow := range []bool{false, true} {
 		base, view := (Store{Root: root}).beginGovernanceReadView()
 		store := base.withGovernanceReadView(view, "stream-budget")
-		prior := int64(governanceReadViewMaxStreamedBytes - len(want))
+		prior := governanceReadViewMaxStreamedBytes - int64(len(want))
 		if overflow {
 			prior++
 		}

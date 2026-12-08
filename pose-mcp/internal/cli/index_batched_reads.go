@@ -2,6 +2,7 @@ package cli
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -34,12 +35,16 @@ var batchedPatchMarker = regexp.MustCompile("\x00POSE-COMMIT ([0-9a-f]{40}|[0-9a
 
 type batchedGitOutput func(limit int, args ...string) ([]byte, error)
 
+// batchedGitOutputFor captures a batch as a speculative read: one cut by its
+// own limit or by the shared budget gives back what it took and leaves its
+// commits to the per-commit reads, which see the budget a sequential run
+// would (spec pose-index-batched-reads-keep-the-individual-allowance R2, R3).
 func batchedGitOutputFor(files posemodel.Files, root string) batchedGitOutput {
 	return func(limit int, args ...string) ([]byte, error) {
 		if files == nil {
 			return gitOutputBounded(root, limit, args...)
 		}
-		return gitOutputBoundedIn(files, root, limit, args...)
+		return gitOutputBoundedInContext(files, posemodel.WithSpeculativeRead(context.Background()), root, limit, args...)
 	}
 }
 

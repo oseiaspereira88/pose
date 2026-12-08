@@ -86,8 +86,8 @@ func captureGovernanceGit(files Files, root, producer string, args ...string) ([
 // bounds combined stdout and stderr before bytes are retained. Git commands
 // use gitCommand, which disables replacement refs and grafts.
 func CaptureGovernanceGitIn(files Files, root, producer string, maxOutputBytes int64, args ...string) ([]byte, error) {
-	if maxOutputBytes <= 0 || maxOutputBytes > governanceReadViewMaxInputBytes {
-		return nil, fmt.Errorf("pose: captured Git output limit must be between 1 and %d bytes", governanceReadViewMaxInputBytes)
+	if maxOutputBytes <= 0 || maxOutputBytes > GovernanceReadViewMaxInputBytes {
+		return nil, fmt.Errorf("pose: captured Git output limit must be between 1 and %d bytes", GovernanceReadViewMaxInputBytes)
 	}
 	return captureGovernanceGitBounded(files, root, producer, maxOutputBytes, args...)
 }
@@ -101,8 +101,8 @@ func CaptureGovernanceRawHistoryGitIn(files Files, root, producer string, maxOut
 // CaptureGovernanceGitContextIn is CaptureGovernanceGitIn under ctx. The same
 // context is retained for the final audit rerun.
 func CaptureGovernanceGitContextIn(files Files, ctx context.Context, root, producer string, maxOutputBytes int64, args ...string) ([]byte, error) {
-	if maxOutputBytes <= 0 || maxOutputBytes > governanceReadViewMaxInputBytes {
-		return nil, fmt.Errorf("pose: captured Git output limit must be between 1 and %d bytes", governanceReadViewMaxInputBytes)
+	if maxOutputBytes <= 0 || maxOutputBytes > GovernanceReadViewMaxInputBytes {
+		return nil, fmt.Errorf("pose: captured Git output limit must be between 1 and %d bytes", GovernanceReadViewMaxInputBytes)
 	}
 	return captureGovernanceGitBoundedContext(files, ctx, root, producer, maxOutputBytes, args...)
 }
@@ -385,8 +385,12 @@ func (state *governanceReadViewGitState) capture(files Files, ctx context.Contex
 		return stdout, err
 	}
 	metadataCost := int64(len(root) + len(key) + len(producer) + 128)
+	speculative := isSpeculativeRead(ctx)
 	if !state.op.reserveRecord(metadataCost) {
 		state.mu.Unlock()
+		if speculative {
+			return nil, errGovernanceStreamReadLimit
+		}
 		state.markUnknownForRoot(root, producer, "read view exceeded its shared record or metadata budget while capturing Git")
 		return nil, errGovernanceReadViewBudget
 	}
@@ -394,8 +398,31 @@ func (state *governanceReadViewGitState) capture(files Files, ctx context.Contex
 	if state.op.remainingInput() < limit {
 		limit = state.op.remainingInput()
 	}
+	// A speculative read that does not fit, or is cut, gives back what it
+	// took and leaves no observation: the reads that replace it see the
+	// budget a sequential run would (spec
+	// pose-index-batched-reads-keep-the-individual-allowance R1–R3).
+	admitted := int64(0)
+	admit := state.op.reserveInput
+	if speculative {
+		admit = func(size int64) bool {
+			if !state.op.reserveInput(size) {
+				return false
+			}
+			admitted += size
+			return true
+		}
+	}
+	giveBack := func() {
+		state.op.refundInput(admitted)
+		state.op.refundRecord(metadataCost)
+	}
 	if limit <= 0 {
 		state.mu.Unlock()
+		if speculative {
+			giveBack()
+			return nil, errGovernanceStreamReadLimit
+		}
 		state.markUnknownForRoot(root, producer, "read view exceeded its Git input byte budget")
 		return nil, errGovernanceReadViewBudget
 	}
@@ -414,8 +441,12 @@ func (state *governanceReadViewGitState) capture(files Files, ctx context.Contex
 		if key, ok := residentGitKey(root, headBefore, state.effectiveGitConfig(ctx, files, root), args); ok {
 			memoKey = key
 			if hit, found := memo.get(key); found {
-				if int64(len(hit)) > limit || !state.op.reserveInput(int64(len(hit))) {
+				if int64(len(hit)) > limit || !admit(int64(len(hit))) {
 					state.mu.Unlock()
+					if speculative {
+						giveBack()
+						return nil, errGovernanceStreamReadLimit
+					}
 					state.markUnknownForRoot(root, producer, "Git command output exceeded the read-view input byte budget")
 					return nil, errGovernanceReadViewBudget
 				}
@@ -424,7 +455,12 @@ func (state *governanceReadViewGitState) capture(files Files, ctx context.Contex
 		}
 	}
 	if !memoized {
-		stdout, stderr, runErr = runGovernanceGitCommandOutputAdmittedContext(ctx, files, root, args, limit, state.op.reserveInput)
+		stdout, stderr, runErr = runGovernanceGitCommandOutputAdmittedContext(ctx, files, root, args, limit, admit)
+		if speculative && (errors.Is(runErr, errGovernanceStreamReadLimit) || errors.Is(runErr, errGovernanceReadViewBudget)) {
+			state.mu.Unlock()
+			giveBack()
+			return nil, errGovernanceStreamReadLimit
+		}
 		// A cut at a limit the shared budget lowered is the budget's, not
 		// the read's own limit: the view becomes unknown, as before the
 		// local limit was told apart (batch review round 3 of

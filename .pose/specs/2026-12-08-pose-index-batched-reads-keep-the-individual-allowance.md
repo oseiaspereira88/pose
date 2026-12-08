@@ -1,6 +1,6 @@
 ---
 slug: pose-index-batched-reads-keep-the-individual-allowance
-status: draft
+status: in-progress
 created_at: 2026-12-08
 completed_at:
 supersedes:
@@ -46,23 +46,30 @@ O que não está nos requisitos abaixo.
 - created: .pose/specs/2026-12-08-pose-index-batched-reads-keep-the-individual-allowance.md
 - modified: pose-mcp/internal/cli/index_batched_reads.go
 - modified: pose-mcp/internal/cli/artifact_integrity.go
+- created: pose-mcp/internal/cli/index_batched_allowance_test.go
+- modified: pose-mcp/internal/pose/governance_read_view.go
+- modified: pose-mcp/internal/pose/governance_read_view_git.go
+- modified: pose-mcp/internal/pose/governance_read_view_stream.go
+- modified: pose-mcp/internal/pose/governance_read_view_probe_test.go
+- modified: pose-mcp/internal/pose/governance_read_view_stream_test.go
 
 ### Delivery targets
 
 ## 4. Tasks
 
-- [ ] R1
-- [ ] R2
-- [ ] R3
-- [ ] R4
+- [x] R1: o lote de patches é uma leitura especulativa (`WithSpeculativeRead`): cortado pelo próprio limite ou pelo orçamento, devolve o que tomou e não deixa observação, então as leituras por commit veem o orçamento de uma execução sequencial (D2).
+- [x] R2: a pré-busca de name-status é especulativa do mesmo modo no caminho capturado; enquanto corre, conta no orçamento corrente, e é devolvida se cortada.
+- [x] R3: uma leitura especulativa cortada falha com `ErrStreamReadLimit` e nunca torna a read view desconhecida; o lote cai para as leituras por commit, e a falha de uma spec continua nos gaps dela.
+- [x] R4: `TestABatchCutByTheCeilingLeavesThePerCommitReadsTheirBudget` (teto de stream um byte abaixo do lote inteiro) e `TestAPrefetchCutByTheCeilingLeavesThePerCommitListsTheirBudget` (teto capturado igual à necessidade sequencial, achada por busca binária) passam pelo leitor real do coletor dentro de uma read view; os dois reprovam com a leitura não especulativa (mutação).
 
 ## 5. Decisions
 - D1: D1: Reserva explícita no orçamento, em vez de prioridade implícita por ordem de chamada.
+- D2: A reserva de D1 é feita por devolução: o Git não informa antes o tamanho de um patch, então não há como reservar a parte exata das leituras individuais. Um lote especulativo cortado devolve tudo o que tomou e não é registrado, e as leituras individuais veem o orçamento de uma execução sequencial. Um lote que completa é observado e auditado como qualquer leitura e custa seus marcadores (dezenas de bytes por commit) além dos patches; esse custo é aceito. Os tetos viram variáveis só para que um teste rode o coletor perto deles, e a validação do limite pedido segue a constante pública.
 
 ## 6. Validation
 
 ### Strategy
-Teste com o coletor real sob teto reduzido: lote grande seguido de retorno às individuais, e paridade da publicação depois de uma falha por spec.
+Os dois testes de R4 rodam o leitor do coletor dentro de uma read view com teto reduzido (`SetGovernanceReadCeilings`): o lote é cortado, as leituras por commit cabem e dão os mesmos bytes da leitura sequencial, e a view termina completa.
 
 ## 7. Final Report
 
@@ -71,3 +78,4 @@ Ainda não implementada.
 
 ### Execution log
 - 2026-12-08: spec aberta a partir dos follow-ups em espera da rodada 14 do lote.
+- 2026-12-08: uma primeira tentativa limitava o lote à metade do orçamento restante; descartada porque um lote cortado ainda consumia o que as individuais precisavam reler. Substituída pela devolução (D2).

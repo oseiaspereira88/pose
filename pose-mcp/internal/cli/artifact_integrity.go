@@ -105,7 +105,11 @@ func (w *streamThrough) Write(data []byte) (int, error) {
 // gitOutputBoundedIn preserves the raw-history command policy while routing
 // the exact output through an operation read view when Files carries one.
 func gitOutputBoundedIn(files posemodel.Files, root string, limit int, args ...string) ([]byte, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+	return gitOutputBoundedInContext(files, context.Background(), root, limit, args...)
+}
+
+func gitOutputBoundedInContext(files posemodel.Files, parent context.Context, root string, limit int, args ...string) ([]byte, error) {
+	ctx, cancel := context.WithTimeout(parent, 2*time.Minute)
 	defer cancel()
 	out, err := posemodel.CaptureGovernanceRawHistoryGitContextIn(files, ctx, root, "index.delivery-integrity", int64(limit), args...)
 	// The capture retains bounded stderr on ExitError. Keep that forensic cause
@@ -243,12 +247,22 @@ func resolveGitChangeSetWithTrailersIn(files posemodel.Files, root, spec, base, 
 // changeSetGitStream streams a raw-history read of root into a sink, through
 // the operation's read view when files carries one.
 func changeSetGitStream(files posemodel.Files, root string) func(limit int, sink io.Writer, args ...string) error {
+	return changeSetGitStreamIn(files, root, false)
+}
+
+// changeSetGitStreamIn streams like changeSetGitStream; speculative marks the
+// reads as batches a per-commit read replaces, which give back their budget
+// when cut (spec pose-index-batched-reads-keep-the-individual-allowance).
+func changeSetGitStreamIn(files posemodel.Files, root string, speculative bool) func(limit int, sink io.Writer, args ...string) error {
 	return func(limit int, sink io.Writer, args ...string) error {
 		if files == nil {
 			return gitStreamBounded(root, limit, sink, args...)
 		}
 		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 		defer cancel()
+		if speculative {
+			ctx = posemodel.WithSpeculativeRead(ctx)
+		}
 		err := posemodel.StreamGovernanceRawHistoryGitIn(files, ctx, root, "index.delivery-integrity", int64(limit), sink, args...)
 		// As gitOutputBoundedIn does: keep the bounded stderr as the
 		// forensic cause of a failed history read.
@@ -515,6 +529,7 @@ func trailerPatchDigests(files posemodel.Files, root string, order []posemodel.S
 	}
 	hashes, failed := map[string]hash.Hash{}, map[string]error{}
 	stream := changeSetGitStream(files, root)
+	batchStream := changeSetGitStreamIn(files, root, true)
 	// Read the patches a chunk of commits at a time; a commit the chunk did
 	// not give back is streamed on its own below, as before (spec
 	// pose-index-batches-trailer-commit-reads).
@@ -567,7 +582,7 @@ func trailerPatchDigests(files posemodel.Files, root string, order []posemodel.S
 					}
 				}
 				if len(chunk) > 0 {
-					readBatchedPatches(stream, chunk, patches, &wasted)
+					readBatchedPatches(batchStream, chunk, patches, &wasted)
 				}
 			}
 			loaded = i

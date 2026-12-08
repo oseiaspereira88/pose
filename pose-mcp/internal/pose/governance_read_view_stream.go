@@ -22,13 +22,25 @@ import (
 // the read view retains its digest and length, never its bytes. Streamed
 // bytes have their own budget, apart from the retained captured input.
 const (
-	// governanceReadViewMaxStreamedBytes bounds the bytes one operation
-	// streams, and separately the bytes its final audit streams again.
-	governanceReadViewMaxStreamedBytes = 8 * 1024 * 1024 * 1024
 	// governanceReadViewMaxStreamedRead bounds one streamed read.
 	governanceReadViewMaxStreamedRead = 256 * 1024 * 1024
 	governanceStreamStderrLimit       = 64 * 1024
 )
+
+// governanceReadViewMaxStreamedBytes bounds the bytes one operation streams,
+// and separately the bytes its final audit streams again; a variable only so
+// a test can run the real collector near it.
+var governanceReadViewMaxStreamedBytes int64 = 8 * 1024 * 1024 * 1024
+
+// SetGovernanceReadCeilings replaces the operation's captured and streamed
+// ceilings and returns what restores them. Tests use it to run the real
+// collector near the ceiling (spec
+// pose-index-batched-reads-keep-the-individual-allowance R4).
+func SetGovernanceReadCeilings(captured, streamed int64) (restore func()) {
+	oldCaptured, oldStreamed := governanceReadViewMaxInputBytes, governanceReadViewMaxStreamedBytes
+	governanceReadViewMaxInputBytes, governanceReadViewMaxStreamedBytes = captured, streamed
+	return func() { governanceReadViewMaxInputBytes, governanceReadViewMaxStreamedBytes = oldCaptured, oldStreamed }
+}
 
 type governanceReadViewStreamObservation struct {
 	root        string
@@ -118,16 +130,42 @@ func (state *governanceReadViewGitState) stream(files Files, ctx context.Context
 		state.streams = map[string]*governanceReadViewStreamObservation{}
 	}
 	prior := state.streams[key]
+	speculative := isSpeculativeRead(ctx) && prior == nil
+	metadataCost := int64(len(root) + len(key) + len(producer) + 128)
 	if prior == nil {
-		metadataCost := int64(len(root) + len(key) + len(producer) + 128)
 		if !state.op.reserveRecord(metadataCost) {
 			state.mu.Unlock()
+			if speculative {
+				return errGovernanceStreamReadLimit
+			}
 			state.markUnknownForRoot(root, producer, "read view exceeded its shared record or metadata budget while streaming Git")
 			return errGovernanceReadViewBudget
 		}
 	}
 	state.mu.Unlock()
-	digest, length, stderr, runErr := governanceStreamRun(ctx, files, root, args, maxBytes, state.op.reserveStreamed, sink)
+	// A speculative read cut by its own limit or by the budget gives back
+	// what it took and leaves no observation (spec
+	// pose-index-batched-reads-keep-the-individual-allowance R1–R3).
+	admitted := int64(0)
+	admit := state.op.reserveStreamed
+	if speculative {
+		var mu sync.Mutex
+		admit = func(size int64) bool {
+			if !state.op.reserveStreamed(size) {
+				return false
+			}
+			mu.Lock()
+			admitted += size
+			mu.Unlock()
+			return true
+		}
+	}
+	digest, length, stderr, runErr := governanceStreamRun(ctx, files, root, args, maxBytes, admit, sink)
+	if speculative && (errors.Is(runErr, errGovernanceStreamReadLimit) || errors.Is(runErr, errGovernanceReadViewBudget)) {
+		state.op.refundStreamed(admitted)
+		state.op.refundRecord(metadataCost)
+		return errGovernanceStreamReadLimit
+	}
 	if errors.Is(runErr, errGovernanceReadViewBudget) {
 		state.markUnknownForRoot(root, producer, "Git streamed output exceeded the read-view streamed byte budget")
 		return errGovernanceReadViewBudget
@@ -327,3 +365,67 @@ var errGovernanceStreamReadLimit = errors.New("pose: a streamed Git read exceede
 // ErrStreamReadLimit is a streamed read past its own byte limit: the one
 // failure a smaller read can avoid (spec pose-index-streamed-budget-follows-history).
 var ErrStreamReadLimit = errGovernanceStreamReadLimit
+
+func (op *governanceReadViewOperation) refundStreamed(size int64) {
+	if op == nil || size <= 0 {
+		return
+	}
+	op.budgetMu.Lock()
+	op.streamedBytes -= size
+	if op.streamedBytes < 0 {
+		op.streamedBytes = 0
+	}
+	op.budgetMu.Unlock()
+}
+
+func (op *governanceReadViewOperation) refundInput(size int64) {
+	if op == nil || size <= 0 {
+		return
+	}
+	op.budgetMu.Lock()
+	op.inputBytes -= size
+	if op.inputBytes < 0 {
+		op.inputBytes = 0
+	}
+	op.budgetMu.Unlock()
+}
+
+func (op *governanceReadViewOperation) refundRecord(metadataBytes int64) {
+	if op == nil {
+		return
+	}
+	op.budgetMu.Lock()
+	if op.records > 0 {
+		op.records--
+	}
+	op.metadataBytes -= metadataBytes
+	if op.metadataBytes < 0 {
+		op.metadataBytes = 0
+	}
+	op.budgetMu.Unlock()
+}
+
+type speculativeReadKey struct{}
+
+// WithSpeculativeRead marks the governance Git reads under ctx as
+// speculative: a batch whose result a per-item read replaces when it fails.
+// One that is cut — by its own limit or by the operation's budget — gives
+// back what it took, leaves no observation and fails with
+// ErrStreamReadLimit, never with the budget's error; the per-item reads then
+// see the budget a sequential run would (spec
+// pose-index-batched-reads-keep-the-individual-allowance R1–R3). A
+// speculative read that completes is observed and audited like any other.
+func WithSpeculativeRead(ctx context.Context) context.Context {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	return context.WithValue(ctx, speculativeReadKey{}, true)
+}
+
+func isSpeculativeRead(ctx context.Context) bool {
+	if ctx == nil {
+		return false
+	}
+	speculative, _ := ctx.Value(speculativeReadKey{}).(bool)
+	return speculative
+}
