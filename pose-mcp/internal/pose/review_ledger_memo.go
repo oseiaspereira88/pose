@@ -17,7 +17,8 @@ type reviewRunsRead struct {
 	runs []ReviewRun
 	lost []string
 	// witnessed are the runs whose witness and record agree, whose
-	// transcripts a selection checks (spec pose-governance-ledgers-indexed-by-scope).
+	// transcripts a selection checks (spec
+	// pose-review-scope-reads-its-own-transcripts).
 	witnessed []ReviewRun
 }
 
