@@ -20,7 +20,6 @@ import (
 	"github.com/harne8/pose-mcp/internal/scaffold"
 )
 
-
 func cmdInstallIn(files posemodel.Files, args []string, stdout, stderr io.Writer) int {
 	commandLocale := cliLocaleValue()
 	text := func(english, portuguese string) string { return cliText(commandLocale, english, portuguese) }
