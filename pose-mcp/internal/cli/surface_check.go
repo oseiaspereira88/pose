@@ -36,11 +36,16 @@ func loadDeliveryProfiles(root string) (map[string]posemodel.DeliveryProfile, er
 }
 
 func collectDeliveryTargetsIn(files posemodel.Files, root string, specs []posemodel.Spec, profiles map[string]posemodel.DeliveryProfile) ([]posemodel.Spec, []posemodel.DeliveryTarget, error) {
-	store := posemodel.Store{Root: root, FS: files}
+	return collectDeliveryTargetsWith(files, root, specs, profiles, posemodel.Store{Root: root, FS: files}.GetSpec)
+}
+
+// collectDeliveryTargetsWith is collectDeliveryTargetsIn reading each spec
+// through getSpec, so a caller that lints many specs lists the catalogue once.
+func collectDeliveryTargetsWith(files posemodel.Files, root string, specs []posemodel.Spec, profiles map[string]posemodel.DeliveryProfile, getSpec func(string) (*posemodel.Spec, error)) ([]posemodel.Spec, []posemodel.DeliveryTarget, error) {
 	fullSpecs := make([]posemodel.Spec, 0, len(specs))
 	targets := []posemodel.DeliveryTarget{}
 	for _, summary := range specs {
-		full, err := store.GetSpec(summary.Slug)
+		full, err := getSpec(summary.Slug)
 		if err != nil {
 			return nil, nil, fmt.Errorf("spec:%s: %w", summary.Slug, err)
 		}
@@ -524,7 +529,7 @@ func lintDeliveryTargetProblems(root, slug string) []string {
 		}
 		profiles = map[string]posemodel.DeliveryProfile{}
 	}
-	if _, _, err := collectDeliveryTargetsIn(files, root, []posemodel.Spec{{Slug: slug}}, profiles); err != nil {
+	if _, _, err := collectDeliveryTargetsWith(files, root, []posemodel.Spec{{Slug: slug}}, profiles, lintCatalogFor(root).getSpec); err != nil {
 		return []string{fmt.Sprintf("delivery targets: %v", err)}
 	}
 	return nil

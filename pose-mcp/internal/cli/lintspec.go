@@ -13,6 +13,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/harne8/pose-mcp/internal/cli/cliout"
@@ -857,16 +858,11 @@ func lintOneSpecWith(r *cliout.Renderer, fields bool, specPath string, requiredO
 			lint.finding(cliout.StateError, "delivery", fmt.Sprintf("delivery policy: %v", err))
 			traceFailures++
 		} else if deliveryPolicy.Enabled {
-			store := posepkg.Store{Root: root}
-			if full, err := store.GetSpec(slug); err == nil {
+			catalog := lintCatalogFor(root)
+			if full, err := catalog.getSpec(slug); err == nil {
 				targets, found, parseErr := posepkg.ParseDeliveryTargets(*full)
 				if parseErr == nil && (found || len(full.Delivers) > 0) && specStatus == "done" {
-					statuses := map[string]string{}
-					if summaries, err := store.ListSpecs("", ""); err == nil {
-						for _, item := range summaries {
-							statuses[item.Slug] = item.Status
-						}
-					}
+					statuses := catalog.statuses()
 					for _, message := range posepkg.ValidateDeliveryTrace(*full, targets, statuses) {
 						lint.finding(cliout.StateError, "delivery", fmt.Sprintf("delivery trace: %s", message))
 						traceFailures++
@@ -1118,6 +1114,9 @@ func cmdLintSpecInRoot(root string, args []string, stdout, stderr io.Writer) int
 		result = io.Discard
 	}
 
+	if target == "--all" {
+		defer beginLintCatalogMemo()()
+	}
 	totalLinted, totalFailed := 0, 0
 	var failedSpecs []string
 	lintOne := func(path string, slug string) {
@@ -1329,4 +1328,74 @@ func boundedLintDiagnostic(s string) string {
 		s = string(runes[:300]) + "…"
 	}
 	return s
+}
+
+// lintCatalog reads the spec catalogue of one root for a lint run. Outside
+// `lint-spec --all` each call reads afresh, as before; during it, the catalogue
+// is listed once for the run instead of once or twice per spec (batch round
+// 14 of pose-lint-spec-validates-delivery-profiles, N13).
+type lintCatalog struct {
+	root     string
+	once     sync.Once
+	lookup   func(string) (*posepkg.Spec, error)
+	statusOf map[string]string
+}
+
+var (
+	lintCatalogMu   sync.Mutex
+	lintCatalogMemo map[string]*lintCatalog
+)
+
+// beginLintCatalogMemo keeps one catalogue per root until the returned
+// function is called.
+func beginLintCatalogMemo() func() {
+	lintCatalogMu.Lock()
+	lintCatalogMemo = map[string]*lintCatalog{}
+	lintCatalogMu.Unlock()
+	return func() {
+		lintCatalogMu.Lock()
+		lintCatalogMemo = nil
+		lintCatalogMu.Unlock()
+	}
+}
+
+func lintCatalogFor(root string) *lintCatalog {
+	lintCatalogMu.Lock()
+	defer lintCatalogMu.Unlock()
+	if lintCatalogMemo == nil {
+		return &lintCatalog{root: root}
+	}
+	if c := lintCatalogMemo[root]; c != nil {
+		return c
+	}
+	c := &lintCatalog{root: root}
+	lintCatalogMemo[root] = c
+	return c
+}
+
+func (c *lintCatalog) load() {
+	c.once.Do(func() {
+		store := posepkg.Store{Root: c.root}
+		if lookup, err := store.SpecLookup(); err == nil {
+			c.lookup = lookup
+		} else {
+			c.lookup = store.GetSpec
+		}
+		c.statusOf = map[string]string{}
+		if summaries, err := store.ListSpecs("", ""); err == nil {
+			for _, item := range summaries {
+				c.statusOf[item.Slug] = item.Status
+			}
+		}
+	})
+}
+
+func (c *lintCatalog) getSpec(slug string) (*posepkg.Spec, error) {
+	c.load()
+	return c.lookup(slug)
+}
+
+func (c *lintCatalog) statuses() map[string]string {
+	c.load()
+	return c.statusOf
 }
