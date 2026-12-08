@@ -8,8 +8,9 @@ Num clone novo do pose-dist no commit publicado `403eac4d6dc842ca47be43ee3ea2a0a
 
 ```sh
 out=$(mktemp -d)   # fora do clone
-pose check --strict --timings --cpu-profile "$out/<run>.pprof"            # cold, warm, warm2
-pose check --strict --timings --no-reuse --cpu-profile "$out/noreuse.pprof"
+bin="$out/pose"; (cd pose-mcp && go build -o "$bin" ./cmd/pose)   # o motor desse commit, não o do PATH
+"$bin" check --strict --timings --cpu-profile "$out/<run>.pprof"            # cold, warm, warm2
+"$bin" check --strict --timings --no-reuse --cpu-profile "$out/noreuse.pprof"
 ```
 
 Nenhuma saída é gravada dentro do projeto: um arquivo novo na raiz muda a listagem que quase toda closure lê, e a medição anterior perdeu o reuso por isso. Máquina: 16 núcleos; `LC_ALL=C`, sem `POSE_PROJECT_ROOT(S)`. As quatro terminaram com `rc=0`, com as mesmas 78 linhas de achados (77 avisos), comparadas sem as linhas de tempo e de diagnóstico do cache.

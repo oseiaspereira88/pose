@@ -26,7 +26,9 @@ confere no fim da operação.
    registro com:
    - a referência do escopo;
    - a versão do motor;
-   - o veredito (terminal ou a próxima ação);
+   - o veredito, só quando é terminal (decisão 4), com o relógio em que foi
+     julgado e o instante a partir do qual um julgamento feito contra o
+     relógio pode mudar;
    - o fecho de leitura da operação: cada arquivo (caminho e digest dos
      bytes), cada listagem (caminho e digest dos nomes), cada stat relevante
      (caminho, tipo, existência) e cada leitura de Git (argumentos e digest
@@ -39,10 +41,13 @@ confere no fim da operação.
    pedem. Isso transforma ~500 × (todos os ledgers) em uma leitura de cada
    ledger por execução. Um digest diferente, uma leitura que falha ou um
    item do fecho que não pode ser repetido levam à verificação completa
-   daquele escopo.
+   daquele escopo. Um veredito reaproveitado é repetido uma segunda vez no
+   fim do gate, como a auditoria do coordenador confirma o que leu; uma
+   leitura que mudou durante o gate leva à verificação completa.
 3. **O registro é local, não versionado e não é autoridade.** Fica num caminho
-   ignorado pelo Git (`.pose/cache/closeout-verdicts/` no layout novo, e até
-   lá um caminho ignorado sob `.pose/`). Ele não concede aprovação. Só evita
+   ignorado pelo Git: um único arquivo JSON no diretório de cache da
+   instância (`.pose/cache/closeout-verdicts.json` no layout padrão),
+   autenticado por uma chave privada por usuário. Ele não concede aprovação. Só evita
    recalcular um veredito que os mesmos bytes já produziram nesta máquina.
    Um registro ausente, ilegível, de outro motor ou com formato desconhecido
    é ignorado.
