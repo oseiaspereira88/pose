@@ -1030,7 +1030,7 @@ Retain evidence without automatic expiry (`retention_ttl_seconds: 0`); newly wri
 
 ### Continue interrupted delegated reviews
 
-Configure optional `limit`, `session` and `resume` fields on an agent in `.pose/policy/delegation.json`. Use RE2 patterns; session/reset patterns need exactly one capture group. Recognize limits by declared exit codes or output patterns in stdout/stderr or `{output}`. Parse reset captures as RFC3339 instants. The engine does not infer vendor vocabulary. Example fields on an otherwise configured agent:
+Configure optional `limit`, `session` and `resume` fields on an agent in `.pose/policy/delegation.json`. Use RE2 patterns; session/reset patterns need exactly one capture group. Recognize limits by declared exit codes or output patterns. For a plain adapter the patterns read stdout/stderr and `{output}`; for one with a structured event stream they read what the vendor itself says (its error and limit events and the lines outside the stream's JSON), never the agent's messages, the output of commands it ran or `{output}`, which is its final message and quotes limit wording when it reviews limit handling. Parse reset captures as RFC3339 instants. The engine infers no vendor vocabulary beyond one form: when no reset is captured, a vendor's `try again at <time>` on a matched limit line is read as a local time. Example fields on an otherwise configured agent:
 
 ```json
 {
