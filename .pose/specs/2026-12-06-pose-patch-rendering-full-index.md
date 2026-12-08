@@ -55,6 +55,7 @@ O que não está nos requisitos abaixo.
 - modified: pose-mcp/internal/cli/change_set_streamed_digest_test.go
 - created: .pose/reports/2026-12-06-patch-rendering-identity-measure.md
 - created: pose-mcp/internal/cli/artifact_check_published_identity_test.go
+- created: pose-mcp/internal/cli/index_unreadable_publication_test.go
 
 ### Delivery targets
 - capability:patch-rendering-full-index module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/artifact_integrity.go
@@ -76,7 +77,7 @@ Testes das duas renderizações e do reuso pela renderização gravada; mediçã
 
 ### Requirement trace
 - R1 [satisfied] test:TestPublishedShow2SetsKeepTheirRendering
-- R2 [satisfied] test:TestPublishedShow2SetsKeepTheirRendering
+- R2 [satisfied] test:TestPublishedShow2SetsKeepTheirRendering test:TestAnUnreadablePublicationStopsTheIndex
 - R3 [satisfied] test:TestPublishedShow2SetsKeepTheirRendering
 - R5 [satisfied] report:.pose/reports/2026-12-06-patch-rendering-identity-measure.md test:TestArtifactCheckKeepsThePublishedIdentityAndTheCurrentMaterial
 - R4 [satisfied] report:.pose/reports/2026-12-06-patch-rendering-identity-measure.md
@@ -91,6 +92,7 @@ A renderização show/3, o reuso pela renderização gravada e a reverificação
 - 2026-12-06 (R4): num clone do pose-dist, `pose index` e `pose index --no-reuse` com o motor novo mantêm 676 das 677 identidades publicadas; a outra é a da spec que ganhou um commit depois da publicação, calculada de novo como `show/3`. Sob `--no-reuse`, 545 change sets `show/2` avisam deriva e ficam com a identidade gravada.
 - 2026-12-06: R1–R3 implementados. Os change sets de intervalo explícito (`git diff <base> <head>`) são uma consulta histórica, nunca reaproveitados, e ficam fora desta mudança.
 - 2026-12-08 — rodada 14 do lote, triada pelo mérito: N4 já estava fechado pela guarda da classe de variáveis de ambiente do Git (qualquer GIT_* fora de uma lista curta desliga o reuso, definida mesmo vazia). Corrigidos N2 e N3: o artifact-check toma do conjunto publicado só a identidade e a renderização, mantém o material digest lido agora do HEAD e reporta esse conjunto à frente de uma entrada de histórico de relatório dos mesmos commits (teste pelo comando que reprova sem a correção, com uma edição sem trailer num caminho atribuído). O resto espera, com o motivo abaixo.
+- 2026-12-08 — follow-up N1 da rodada 14 adiantado: o leitor da publicação distingue um índice sem descritor (sem publicação) de uma publicação ilegível, que para a coleta com diagnóstico em vez de reidentificar os conjuntos show/2.
 
 ### Follow-ups
 - [open] Carry diagnostics with the operation and publish those from its final attempt (batch review round 10, N6). (owner:@pose-maintainers crit:low review:2027-01-31)
