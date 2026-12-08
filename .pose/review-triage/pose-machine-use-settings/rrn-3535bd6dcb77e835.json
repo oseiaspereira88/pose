@@ -52,7 +52,10 @@
     {
       "id": "WorkerOverrideReadsSetting",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/check_parallel.go:108 — Worker resolution reads the project setting before parsing an already supplied environment override, even though a valid override makes that read irrelevant to sizing."
+      "text": "pose-mcp/internal/cli/check_parallel.go:108 — Worker resolution reads the project setting before parsing an already supplied environment override, even though a valid override makes that read irrelevant to sizing.",
+      "disposition": "fix",
+      "reason": "fixed in 043953ceb: a valid POSE_CHECK_WORKERS is read before the setting",
+      "decided_at": "2026-12-08T14:49:15Z"
     }
   ],
   "run": "rrn-3535bd6dcb77e835",
