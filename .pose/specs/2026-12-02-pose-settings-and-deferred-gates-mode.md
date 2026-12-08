@@ -80,6 +80,10 @@ tool for settings.
 - modified: pose-mcp/internal/scaffold/dist/POSE.md
 - modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md
 - created: .pose/policy/settings.json
+- modified: pose-mcp/internal/pose/spec_transfer_lock_unix.go
+- modified: pose-mcp/internal/pose/spec_transfer_lock_windows.go
+- modified: pose-mcp/internal/pose/spec_transfer_lock_other.go
+- created: pose-mcp/internal/pose/lock_contended_unix_test.go
 
 ### Delivery targets
 - capability:settings-and-deferred-gates-mode module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/settings_cmd.go
@@ -126,6 +130,7 @@ Unit tests of the registry and the file; CLI tests of list/get/set/unset, previe
 - 2026-12-04 (revisão em lote, run rrn-400d938cb2d604ef): set e unset publicam só sobre os bytes lidos e leem de novo num conflito (`UpdateProjectSettings`); um inteiro guardado como string é recusado; uma chave repetida é recusada; o diretório da política tem de estar dentro do projeto, e só um arquivo regular de até 1 MiB é lido; a referência descreve o teto como limiar de aviso. A leitura mista de arquivos em `checkSettings` fica como follow-up.
 - 2026-12-02: spec written; implemented under D3. The whole `pose-mcp` suite passed but for the strict-JSON guard, which required `DecodeStrictJSON`; fixed and its test passes. The command prints through `cliout` (the print guard) and is listed in help and the manuals. `gates.mode` set to `deferred` in this repository with the built engine. Review and closeout wait for the batch.
 - 2026-12-08 — follow-ups N510, N511 e N513 da rodada 14, rejulgados por mérito, corrigidos: o arquivo de settings é declarado, uma atualização preserva o modo do arquivo, e WriteProjectSettings passa pelo caminho de atualização limitado e serializado.
+- 2026-12-08 — follow-up N509 da rodada 14 corrigido: um erro permanente de lock não é mais esperado até o prazo nem reportado como contenção.
 
 ## 7. Final Report
 
@@ -149,7 +154,7 @@ O aviso de lote vencido é só aviso: um projeto pode ficar muito tempo no modo 
 - [open] The update callback corrects the JSON before field only when the replacement value resolves successfully (batch review round 14, N506). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] Unknown keys can consume most of the settings file and appear verbatim in diagnostics (batch review round 14, N507). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] Doctor silently skips unreadable policies, including policy-file symlinks the previous scanner followed (batch review round 14, N508). (owner:@pose-maintainers crit:low review:2027-01-31)
-- [open] Permanent advisory-lock errors are retried until the deadline and reported as contention (batch review round 14, N509). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [done] Permanent advisory-lock errors are retried until the deadline and reported as contention (batch review round 14, N509). Feito em 2026-12-08: só a contenção é esperada; outro erro de lock volta na hora (TestOnlyAnotherHolderIsWaitedFor). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [done] The artifact list omits .pose/policy/settings.json even though this scope adds it and changes its deferred-gate ceiling (batch review round 14, N510). Feito em 2026-12-08: o artefato está declarado. (owner:@pose-maintainers crit:low review:2027-01-31)
 - [done] Replacing a restrictive settings file requests mode 0644, widening access (batch review round 14, N511). Feito em 2026-12-08: a substituição preserva o modo do arquivo (TestASettingsUpdateKeepsTheFileMode, que reprova sem a correção). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [spawned: pose-instance-io-is-bound-to-the-checked-object] The post-open check validates the pathname's type without comparing it with the open descriptor (batch review round 14, N512). (owner:@pose-maintainers crit:low review:2027-01-31)

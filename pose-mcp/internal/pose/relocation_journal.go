@@ -319,6 +319,12 @@ func lockFileAt(path, name string) (func(), error) {
 			file.Close()
 			return lockInstanceDir(path+".d", deadline)
 		}
+		// Only another holder is waited for; an error waiting cannot clear
+		// is reported as itself (batch round 14, settings N509).
+		if !lockContended(err) {
+			file.Close()
+			return nil, fmt.Errorf("pose: %s cannot be locked: %w", name, err)
+		}
 		if time.Now().After(deadline) {
 			file.Close()
 			return nil, fmt.Errorf("pose: %s is held by another writer", name)
