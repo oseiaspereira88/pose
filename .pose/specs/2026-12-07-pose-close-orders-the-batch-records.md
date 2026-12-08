@@ -85,8 +85,8 @@ A recusa que nomeia os registros de revisão, `--commit-records` e `--commit`.
 - 2026-12-08 — um commit de close que falha desfaz o stage que ele fez, e o índice fica como estava.
 
 ### Follow-ups
-- [open] R1: The clean-worktree gate exempts fresh bundle and attestation files before consulting the worktree-backed verifier (batch review round 14, F01). (owner:@pose-maintainers crit:low review:2027-01-31)
-- [open] R2: The records commit uses the filtered blocker list, which omits new, normally named bundle and attestation files (batch review round 14, F02). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] R1: The clean-worktree gate exempts fresh bundle and attestation files before consulting the worktree-backed verifier (batch review round 14, F01). It waits because the exemption and the worktree-backed verifier are one design question (which fresh outputs the close owns), not a local fix. (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] R2: The records commit uses the filtered blocker list, which omits new, normally named bundle and attestation files (batch review round 14, F02). It waits because the close's own commit takes the fresh bundles and attestations; it follows F01's design. (owner:@pose-maintainers crit:low review:2027-01-31)
 - [done] R3: A failed final Git commit leaves the result completed with exit code 0 (batch review round 14, F04). Feito em 2026-12-08: um close que teve efeito e não pôde ser commitado sai com código 1 (TestAFailedCloseoutCommitFailsTheCall, que reprova sem a correção). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] The public close --digest contract checks the preview before applying it (batch review round 14, F05). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [done] R3: A stopped --commit call drops its leftover-path report in JSON mode (batch review round 14, F07). Feito em 2026-12-08: o resultado JSON leva data.commit com o que o --commit fez, inclusive o que deixou sem commit (mesmo teste). (owner:@pose-maintainers crit:low review:2027-01-31)
