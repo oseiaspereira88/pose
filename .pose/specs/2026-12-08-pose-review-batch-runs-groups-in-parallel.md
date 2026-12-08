@@ -27,7 +27,7 @@ Os scripts que o motor substituiu revisavam três grupos simultâneos: um lote d
 
 ### Constraints
 
-O padrão (1) mantém o comportamento atual. As conclusões, os commits de registros e os closes continuam em série, na ordem dos grupos: só o despacho dos agentes é paralelo. Um limite de uso em qualquer grupo impede que outro grupo comece; os que já rodam terminam ou param no limite deles.
+O padrão (1) mantém o comportamento atual. As conclusões, os commits de registros e os closes continuam em série, na ordem dos grupos: só o despacho dos agentes é paralelo. Um limite de uso em qualquer grupo impede que outro grupo comece; os que já rodam terminam ou param no limite deles. O paralelismo não muda o brief: cada grupo renderiza a mesma versão que renderizaria em série (a partir de `review-brief/18`, spec pose-review-brief-18-names-the-refusal-cause).
 
 ### Non-goals
 
