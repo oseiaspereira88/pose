@@ -859,7 +859,7 @@ func delegatePurposeOne(parent context.Context, root, purpose string, args []str
 	}
 	run, err := store.RunReviewDispatchContext(ctx, plan, time.Now)
 	handBackExisting(run, err)
-	delegateAutoConclude(store, run, err, stdout, stderr)
+	concluded := delegateAutoConclude(store, run, err, stdout, stderr)
 	if request != nil {
 		delegateFulfilRequest(store, *request, run, err, stdout, stderr)
 	}
@@ -867,7 +867,7 @@ func delegatePurposeOne(parent context.Context, root, purpose string, args []str
 	if last != nil {
 		*last = run
 	}
-	code = delegatePrintRun(stdout, stderr, f.jsonOut, purpose, run, err, delegateRunNextActions(store, run, err)...)
+	code = delegatePrintRun(stdout, stderr, f.jsonOut, purpose, run, err, concluded, delegateRunNextActions(store, run, err)...)
 	if err == nil && !f.jsonOut && !delegateSupervised() && last == nil {
 		if next, chose := offerDelegateChoices(root, run, stdout, stderr); chose {
 			return next
@@ -1035,7 +1035,7 @@ func delegatePrintPlan(stdout, stderr io.Writer, jsonOut bool, plan posemodel.Di
 	return 0
 }
 
-func delegatePrintRun(stdout, stderr io.Writer, jsonOut bool, command string, run posemodel.ReviewRun, err error, next ...delegateNextAction) int {
+func delegatePrintRun(stdout, stderr io.Writer, jsonOut bool, command string, run posemodel.ReviewRun, err error, concluded string, next ...delegateNextAction) int {
 	code := 0
 	if err != nil || run.Status != posemodel.ReviewRunCompleted {
 		code = 1
@@ -1059,7 +1059,14 @@ func delegatePrintRun(stdout, stderr io.Writer, jsonOut bool, command string, ru
 		// R1; batch round 14, delegate-json-fields).
 		if run.Status == posemodel.ReviewRunCompleted && run.Purpose == posemodel.DelegationPurposeReview {
 			if followUps := draftFollowUps(run.Output); len(followUps) > 0 {
-				doc["follow_ups"], doc["follow_up_guidance"] = followUps, reviewFollowUpGuidance()
+				// The guidance assumes a verified review: without a recorded
+				// conclusion the findings are listed as unverified.
+				doc["follow_ups"] = followUps
+				if concluded == posemodel.ReviewConclusionRecorded {
+					doc["follow_up_guidance"] = reviewFollowUpGuidance()
+				} else {
+					doc["follow_ups_unverified"] = true
+				}
 			}
 		}
 		if err != nil {
@@ -1373,9 +1380,9 @@ func cmdDelegateResume(root string, args []string, stdout, stderr io.Writer) int
 	}
 	run, err := store.RunReviewDispatchContext(ctx, plan, time.Now)
 	handBackExisting(run, err)
-	delegateAutoConclude(store, run, err, stdout, stderr)
+	concluded := delegateAutoConclude(store, run, err, stdout, stderr)
 	delegateTerminalHook(store, run, err, stdout, stderr, "resume")
-	code = delegatePrintRun(stdout, stderr, f.jsonOut, "resume", run, err, delegateRunNextActions(store, run, err)...)
+	code = delegatePrintRun(stdout, stderr, f.jsonOut, "resume", run, err, concluded, delegateRunNextActions(store, run, err)...)
 	if err == nil && !f.jsonOut {
 		if next, chose := offerDelegateChoices(root, run, stdout, stderr); chose {
 			return next

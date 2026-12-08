@@ -121,9 +121,9 @@ func cmdDelegateHandoff(root string, args []string, stdout, stderr io.Writer) in
 	}
 	run, err := store.RunReviewDispatchContext(ctx, plan, time.Now)
 	handBackExisting(run, err)
-	delegateAutoConclude(store, run, err, stdout, stderr)
+	concluded := delegateAutoConclude(store, run, err, stdout, stderr)
 	delegateTerminalHook(store, run, err, stdout, stderr, "handoff")
-	code = delegatePrintRun(stdout, stderr, f.jsonOut, "handoff", run, err, delegateRunNextActions(store, run, err)...)
+	code = delegatePrintRun(stdout, stderr, f.jsonOut, "handoff", run, err, concluded, delegateRunNextActions(store, run, err)...)
 	if err == nil && !f.jsonOut {
 		if next, chose := offerDelegateChoices(root, run, stdout, stderr); chose {
 			return next

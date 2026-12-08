@@ -206,14 +206,17 @@ func printReviewConclusion(stdout, stderr io.Writer, jsonOut bool, c posemodel.R
 
 // delegateAutoConclude records the conclusion of a review run that just
 // completed, when the instance turned the capability on, and says what it did.
-func delegateAutoConclude(store posemodel.Store, run posemodel.ReviewRun, err error, stdout, stderr io.Writer) {
+// It returns the conclusion's state, "" when none was recorded or tried: the
+// delegate's document gives the merit guidance only for a recorded one
+// (batch round 15, merit N1).
+func delegateAutoConclude(store posemodel.Store, run posemodel.ReviewRun, err error, stdout, stderr io.Writer) string {
 	if err != nil {
-		return
+		return ""
 	}
 	conclusion, cerr := store.AutoConcludeReviewRun(run, time.Now())
 	if cerr != nil {
 		render(stdout, stderr).Hint("pose delegate: the conclusion was not recorded: " + strings.TrimPrefix(cerr.Error(), "pose: "))
-		return
+		return ""
 	}
 	if conclusion == nil {
 		// R6 of spec pose-review-readiness-before-seal: a completed run that
@@ -221,9 +224,10 @@ func delegateAutoConclude(store posemodel.Store, run posemodel.ReviewRun, err er
 		if next := delegateConcludeNextStep(store, run); next != "" {
 			render(stdout, stderr).Hint(next)
 		}
-		return
+		return ""
 	}
 	printDelegateConclusion(stdout, stderr, *conclusion, run)
+	return conclusion.State
 }
 
 // printDelegateConclusion says, as hints, what the automatic conclusion of a

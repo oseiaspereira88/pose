@@ -58,7 +58,7 @@ func TestTheDelegateDocumentListsTheFollowUps(t *testing.T) {
 	raw, _ := json.Marshal(draft)
 	run := posemodel.ReviewRun{RunID: "rrn-1", Status: posemodel.ReviewRunCompleted, Purpose: posemodel.DelegationPurposeReview, Output: "decision: approved\n```pose-draft\n" + string(raw) + "\n```\n"}
 	var out, errOut bytes.Buffer
-	delegatePrintRun(&out, &errOut, true, "review", run, nil)
+	delegatePrintRun(&out, &errOut, true, "review", run, nil, posemodel.ReviewConclusionRecorded)
 	var doc map[string]any
 	if err := json.Unmarshal(out.Bytes(), &doc); err != nil {
 		t.Fatalf("stdout is not one JSON document: %v %s", err, out.String())
@@ -68,7 +68,22 @@ func TestTheDelegateDocumentListsTheFollowUps(t *testing.T) {
 	}
 	out.Reset()
 	run.Purpose = posemodel.DelegationPurposeTask
-	delegatePrintRun(&out, &errOut, true, "run", run, nil)
+	delegatePrintRun(&out, &errOut, true, "run", run, nil, posemodel.ReviewConclusionRecorded)
+	if strings.Contains(out.String(), "follow_up") {
+		t.Fatalf("a non-review run lists follow-ups: %s", out.String())
+	}
+	// Batch round 15, merit N1: without a recorded conclusion the findings
+	// are unverified and take no merit guidance.
+	out.Reset()
+	run.Purpose = posemodel.DelegationPurposeReview
+	delegatePrintRun(&out, &errOut, true, "review", run, nil, "")
+	doc = nil
+	if err := json.Unmarshal(out.Bytes(), &doc); err != nil || doc["follow_up_guidance"] != nil || doc["follow_ups_unverified"] != true {
+		t.Fatalf("an unconcluded review carries the merit guidance: %v %s", err, out.String())
+	}
+	out.Reset()
+	run.Purpose = posemodel.DelegationPurposeTask
+	delegatePrintRun(&out, &errOut, true, "run", run, nil, "")
 	if strings.Contains(out.String(), "follow_up") {
 		t.Fatalf("a non-review run lists follow-ups: %s", out.String())
 	}

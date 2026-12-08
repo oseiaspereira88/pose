@@ -58,6 +58,7 @@ O que não está nos requisitos abaixo.
 - modified: pose-mcp/internal/scaffold/dist/.agents/skills/pose-delegate/SKILL.md
 - modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/.agents/skills/pose-delegate/SKILL.md
 - modified: pose-mcp/internal/cli/delegate.go
+- modified: pose-mcp/internal/cli/delegate_handoff.go
 
 ### Delivery targets
 - capability:follow-ups-judged-on-merit module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/review_conclude.go
