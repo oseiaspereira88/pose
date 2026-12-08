@@ -25,7 +25,7 @@ Delegação soma ~5 mil linhas espalhadas entre `delegation*`, `delegated*`, `re
 
 ### Constraints
 
-Sem mudança de comportamento: saídas da CLI e do MCP, índices e bundles re-selados ficam idênticos byte a byte aos do motor anterior, comparados no pose-dist.
+Sem mudança de comportamento: saídas da CLI e do MCP, índices e bundles re-selados ficam idênticos byte a byte aos do motor anterior, comparados no pose-dist. Isso inclui os briefs: cada versão de `review-brief/1` a `review-brief/18` (spec pose-review-brief-18-names-the-refusal-cause) renderiza os mesmos bytes, conferidos pelos goldens.
 
 ### Non-goals
 
