@@ -52,7 +52,10 @@
     {
       "id": "EscalationWait",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/delegated_review_escalation.go:70 — The private escalation lock ignores cancellation, and a stopped group can wait and proceed into preparation before the journal guard suppresses publication."
+      "text": "pose-mcp/internal/pose/delegated_review_escalation.go:70 — The private escalation lock ignores cancellation, and a stopped group can wait and proceed into preparation before the journal guard suppresses publication.",
+      "disposition": "wait",
+      "reason": "low: cancellation of the escalation lock; follow-up",
+      "decided_at": "2026-12-08T14:49:16Z"
     },
     {
       "id": "EscalationFixture",
