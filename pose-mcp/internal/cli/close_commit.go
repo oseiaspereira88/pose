@@ -183,6 +183,11 @@ func commitPaths(root string, paths []string, subject, slug string) (string, err
 // that describes a commit. The closeout's outputs (indexes, results) are left
 // for the close, which regenerates them.
 func commitReviewRecords(store posemodel.Store, root, ref, slug string) (string, []string, error) {
+	// The closed spec is resolved before anything is published for it
+	// (batch round 15, close-orders N13).
+	if _, err := store.GetSpec(strings.TrimPrefix(ref, "spec:")); err != nil {
+		return "", nil, fmt.Errorf("%s cannot be resolved, and no record is committed for it: %w", ref, err)
+	}
 	paths, err := store.CloseoutBlockingChanges(ref)
 	if err != nil {
 		return "", nil, err

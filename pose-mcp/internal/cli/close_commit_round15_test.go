@@ -80,3 +80,21 @@ func TestCommitRecordsValidatesWhatItIsGiven(t *testing.T) {
 		t.Fatalf("a padded scope passed the same-slug guard: %d %s", code, out)
 	}
 }
+
+// Batch round 15, close-orders N13: no record is committed for a spec that
+// does not resolve.
+func TestNoRecordIsCommittedForAnUnknownSpec(t *testing.T) {
+	root := reviewBundleCLIFixture(t)
+	withCommitIdentity(t, root)
+	record := filepath.Join(root, ".pose/review-runs/rrn-0123456789abcdef.json")
+	if err := os.MkdirAll(filepath.Dir(record), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(record, []byte("{}\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	before := fixtureGit(t, root, "rev-parse", "HEAD")
+	if code, out := runPose(t, root, "close", "spec:no-such-spec", "--apply", "--commit-records", "batch"); code == 0 || fixtureGit(t, root, "rev-parse", "HEAD") != before {
+		t.Fatalf("records were committed for an unknown spec: %d %s", code, out)
+	}
+}
