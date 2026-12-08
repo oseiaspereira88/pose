@@ -198,6 +198,16 @@ func readClosureErrDigest(err error) string {
 	return "error"
 }
 
+// readClosureValueDigest keeps a link's target apart from the absence
+// encoding: a target named "missing" is not a missing link (batch round 14,
+// N16).
+func readClosureValueDigest(method, value string) string {
+	if method == "readlink" {
+		return "link:" + value
+	}
+	return value
+}
+
 func readClosureObservation(o *governanceReadObservation) (ReadClosureItem, bool) {
 	switch o.method {
 	case "stat", "lstat", "direntry-info":
@@ -218,7 +228,7 @@ func readClosureObservation(o *governanceReadObservation) (ReadClosureItem, bool
 			}
 			return ReadClosureItem{}, false
 		}
-		return ReadClosureItem{Kind: o.method, Path: o.path, Digest: o.value}, true
+		return ReadClosureItem{Kind: o.method, Path: o.path, Digest: readClosureValueDigest(o.method, o.value)}, true
 	}
 	return ReadClosureItem{}, false
 }
@@ -527,7 +537,7 @@ func (r *ReadClosureReplayer) replay(item ReadClosureItem) string {
 			}
 			return "error"
 		}
-		return target
+		return readClosureValueDigest("readlink", target)
 	case "git":
 		ctx, cancel := context.WithTimeout(context.Background(), readClosureReplayTimeout)
 		defer cancel()

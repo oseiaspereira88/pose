@@ -64,6 +64,7 @@ O que não está nos requisitos abaixo.
 - modified: .gitignore
 - modified: pose-mcp/internal/pose/review_bundle.go
 - created: pose-mcp/internal/cli/closeout_verdict_clock_test.go
+- created: pose-mcp/internal/pose/read_closure_readlink_test.go
 
 ### Delivery targets
 - capability:closeout-verdict-reuse module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/check.go
@@ -110,6 +111,7 @@ Testes do fecho e do registro; no pose-dist, três execuções de `check --stric
 - 2026-12-08 — follow-ups N6, N13, N19 e N24 da rodada 14, rejulgados por mérito, corrigidos: o veredito guarda o relógio em que foi julgado e um relógio anterior o verifica de novo; --timings diz por que nada foi reaproveitado ou mantido.
 - 2026-12-08 — a referência da CLI descreve o limite do relógio de julgamento e os motivos em --timings.
 - 2026-12-08 — follow-up N17 da rodada 14 corrigido: o digest do catálogo ignora um diretório terminado em .json, como a descoberta.
+- 2026-12-08 — follow-up N16 da rodada 14 corrigido: o alvo de um readlink tem codificação própria, e um link para um nome missing não se confunde com um link ausente.
 
 ## 7. Final Report
 
@@ -141,7 +143,7 @@ Todo escopo lê `rev-parse --verify HEAD` e os arquivos inteiros do índice, ent
 - [done] Cache publication failures are silent under timings (batch review round 14, N13). Feito em 2026-12-08: --timings diz por que nenhum registro foi mantido. (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] Eligible scopes capture and compact closures even when an unsupported host or empty context precludes publication (batch review round 14, N14). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] The invalid-index fixture uses obsolete schema and lacks a MAC (batch review round 14, N15). (owner:@pose-maintainers crit:low review:2027-01-31)
-- [open] A missing Readlink and a successful target named missing share the same encoding (batch review round 14, N16). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [done] A missing Readlink and a successful target named missing share the same encoding (batch review round 14, N16). Feito em 2026-12-08: o alvo de um link é codificado com o prefixo link:, separado da ausência (TestALinkToMissingIsNotAMissingLink, que reprova sem a correção); veredictos gravados antes apenas deixam de ser reaproveitados. (owner:@pose-maintainers crit:low review:2027-01-31)
 - [done] The catalogue digest rejects a directory ending in .json (batch review round 14, N17). Feito em 2026-12-08: um diretório é ignorado como na descoberta (TestCatalogueDigestReadsRecordBytes, que reprova sem a correção). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [spawned: pose-inventory-reads-share-one-allowance] Directory results are retained in the replay memo without charging their bytes to the aggregate budget (batch review round 14, N18). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [done] An empty context returns without a miss reason even with timings enabled (batch review round 14, N19). Feito em 2026-12-08: um contexto vazio dá o motivo em --timings. (owner:@pose-maintainers crit:low review:2027-01-31)
