@@ -67,7 +67,7 @@ Ficam na raiz de `.pose/`, como ponto fixo de descoberta:
 | `starts/`, `actions/`, `investigations/`, `transfers/`, `closeout-plans/`, `review-attempts/`, `review-continuations/`, `delegate-runs/` | `execution/<mesmo nome>/` |
 | `review-bundles/`, `review-attestations/`, `review-conclusions/`, `review-runs/`, `review-run-ledger/`, `review-run-proofs/`, `review-attribution-supplements/`, `review-ledgers/`, `reviews/`, `review-closeouts/`, `adjudications/`, `events/`, `docs-review.jsonl`, `parity/` | `evidence/` (ver item 3) |
 | `review-private/` | fica onde está até `pose-review-private-placement` decidir; o migrador o lista como entrada que fica e não o move (no Harne8 são 47 mil arquivos e 6,8 GB, ignorados pelo Git) |
-| `private-evidence/` (ignorado pelo Git, ex.: `legacy-cleanup/`) | fica onde está, como `review-private/`, até a mesma spec decidir; não é versionado e nada do motor o lê |
+| `private-evidence/` (no pose-dist, só `private-evidence/legacy-cleanup/` é ignorado pelo Git; o diretório inteiro não tem regra própria) | fica onde está, como `review-private/`, até a mesma spec decidir; nada do motor o lê, e a proteção do diretório inteiro, se for a intenção, é decisão dessa spec |
 | `releases/`, `public/`, resultados de validação citados por selos | `delivery/` |
 | `knowledge/`, `reports/`, `feedback/`, `contributions/`, `state/` | `knowledge/<mesmo nome>/` |
 | `indexes/` (conjunto publicado e `generation.json`) | `index/` |
@@ -144,7 +144,12 @@ deixar de ler o layout 1, com o mesmo migrador da segunda.
   com instruções diante de conflitos: arquivos fora da convenção, links,
   árvore suja, worktrees em outra versão, MCP residente.
 - **A `layout_version: 2`** só é publicada depois de verificado o estado
-  migrado, inclusive a verificação histórica.
+  migrado, inclusive a verificação histórica. O migrador
+  (`pose-instance-layout-migrator` R2) verifica, antes de publicar, cada
+  movimento — o destino, o tipo, o fingerprint aprovado e o registro no
+  journal, inclusive os feitos numa execução anterior; a verificação
+  histórica dos registros selados em cópias reais é o ensaio do R4 da mesma
+  spec, e a adoção numa instância exige esse ensaio verde.
 - **Barreira para motores anteriores (parcial, medida em 2026-12-04).** Um
   motor já distribuído ignora `layout_version`, mas recusa um
   `.pose/project.json` com `schema_version` diferente de 1 onde resolve a
