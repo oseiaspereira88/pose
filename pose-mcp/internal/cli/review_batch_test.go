@@ -197,6 +197,11 @@ func TestABatchListsTheFollowUps(t *testing.T) {
 	if code != 0 || !strings.Contains(out, "review_batch.follow_up.beta=F1 low pose-mcp/beta.go:1 — name the package after its role [no decision]") || !strings.Contains(out, "review_batch.follow_up_guidance=") {
 		t.Fatalf("the follow-up is not listed: %d %s", code, out)
 	}
+	// Batch round 14, runs F10: JSON carries the guidance too.
+	_, jsonOut, _ := runPoseSplit(t, root, "review", "batch", "status", "--json")
+	if !strings.Contains(jsonOut, `"follow_up_guidance"`) {
+		t.Fatalf("the JSON status omits the merit guidance: %s", jsonOut)
+	}
 }
 
 // A new batch's validation supersedes every interrupted run's bundle: the
@@ -346,4 +351,45 @@ func TestABatchAsksADecisionPerFollowUp(t *testing.T) {
 			}
 		})
 	}
+}
+
+// Batch round 14, runs F04: a resume that fails says why in the batch, and
+// the scope is not reported as settled. Here the failure is the resumed
+// run's own; one that stops before any run is recorded keeps the resume's
+// exit and message in the scope's reason (runReviewBatch).
+func TestABatchKeepsWhatAFailedResumeSaid(t *testing.T) {
+	limit := filepath.Join(t.TempDir(), "limited")
+	if err := os.WriteFile(limit, nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	root := batchInstance(t, limit)
+	raw, err := os.ReadFile(filepath.Join(root, ".pose/policy/delegation.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var policy map[string]any
+	if err := json.Unmarshal(raw, &policy); err != nil {
+		t.Fatal(err)
+	}
+	agents := policy["agents"].(map[string]any)
+	agent := agents["approver"].(map[string]any)
+	agent["resume"] = map[string]any{"command": []string{"sh", "-c", "cat >/dev/null; echo 'the resume broke' >&2; exit 3", "x", "{session}"}}
+	raw, _ = json.Marshal(policy)
+	writeCloseoutCLIFile(t, root, ".pose/policy/delegation.json", string(raw))
+	groupGit(t, root, "commit", "-qam", "a resume that breaks", "-m", "POSE-Spec: batchspec")
+	if code, _, out := runBatch(t, root, "prepare", "--trailer", "batchspec", "--lead", "openai/implementation-model"); code != 0 {
+		t.Fatalf("prepare: %s", out)
+	}
+	if _, doc, out := runBatch(t, root, "run", "--agent", "approver"); doc.Batch.scope("beta").State != batchInterrupted {
+		t.Fatalf("the limit did not stop the batch: %s", out)
+	}
+	if err := os.Remove(limit); err != nil {
+		t.Fatal(err)
+	}
+	_, doc, out := runBatch(t, root, "run", "--agent", "approver", "--now")
+	beta := doc.Batch.scope("beta")
+	if beta.State == batchClosed || beta.State == batchApproved || beta.Reason == "" {
+		t.Fatalf("a failed resume left no reason: %+v\n%s", beta, out)
+	}
+	t.Logf("state %s: %s", beta.State, beta.Reason)
 }

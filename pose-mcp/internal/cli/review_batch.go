@@ -12,6 +12,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 
@@ -297,6 +298,14 @@ func reportBatch(stdout, stderr io.Writer, command string, b *reviewBatch, err e
 		if b != nil {
 			doc["batch"] = b
 			doc["next_action"] = batchNextAction(b)
+			// The guidance the human renderer prints goes with the
+			// follow-ups in JSON too (batch round 14, runs F10).
+			for _, s := range b.Scopes {
+				if len(s.FollowUps) > 0 || len(s.Triage) > 0 {
+					doc["follow_up_guidance"] = reviewFollowUpGuidance()
+					break
+				}
+			}
 		}
 		if err != nil {
 			doc["error"] = err.Error()
@@ -592,8 +601,18 @@ func prepareReviewBatch(root, trailer, lead string, supersede bool, stderr io.Wr
 }
 
 func batchApprovalHolds(store posemodel.Store, ref string) bool {
+	approved, err := batchApproval(store, ref)
+	return err == nil && approved
+}
+
+// batchApproval says whether the scope's review bundle carries a current
+// approval, and why it could not tell.
+func batchApproval(store posemodel.Store, ref string) (bool, error) {
 	v, err := store.VerifyReviewBundle(ref)
-	return err == nil && v.Approved
+	if err != nil {
+		return false, err
+	}
+	return v.Approved, nil
 }
 
 // resumableRun is the latest run of ref when it stopped resumably and was
@@ -675,9 +694,16 @@ func runReviewBatch(root, agent, noteFile string, now bool, stderr io.Writer) (*
 			return b, saveBatch(root, b)
 		}
 		progress.Hint("pose review batch: resuming " + s.Run + " (" + s.Slug + ")")
-		_, out, errOut := batchStep(wt, "delegate", "resume", s.Run, "--json")
-		if err := settleScope(wt, b, s, "", dispatchNote(out, errOut)); err != nil {
+		code, out, errOut := batchStep(wt, "delegate", "resume", s.Run, "--json")
+		note := dispatchNote(out, errOut)
+		before := s.Run
+		if err := settleScope(wt, b, s, "", note); err != nil {
 			return b, err
+		}
+		// A resume that failed before it continued the run leaves the scope
+		// where it was; what it said is kept (batch round 14, runs F04).
+		if code != 0 && s.State == batchInterrupted && s.Run == before {
+			s.Reason = strings.TrimSpace(s.Reason + "; the resume exited " + strconv.Itoa(code) + ": " + note)
 		}
 		if s.State == batchInterrupted {
 			return b, saveBatch(root, b)
@@ -727,8 +753,13 @@ func runReviewBatch(root, agent, noteFile string, now bool, stderr io.Writer) (*
 			args = append(args, "spec:"+m)
 		}
 		progress.Hint("pose review batch: reviewing group " + g.Name + " (" + strings.Join(pending, ", ") + ")")
-		_, out, errOut := batchStep(wt, args...)
+		code, out, errOut := batchStep(wt, args...)
 		note := dispatchNote(out, errOut)
+		// The group's exit status reaches the members it did not settle
+		// (batch round 14, runs F06).
+		if code != 0 && note == "" {
+			note = "the group dispatch exited " + strconv.Itoa(code)
+		}
 		g.Done = true
 		stop := false
 		for _, m := range pending {
@@ -822,7 +853,14 @@ func settleScope(wt string, b *reviewBatch, s *reviewBatchScope, group, note str
 	if _, err := commitRecordsUnder(wt, "chore(pose): record the batch review of "+ref, b.Trailer); err != nil {
 		return err
 	}
-	if !batchApprovalHolds(store, ref) {
+	// An approval that cannot be verified is a failure to read, not a
+	// request for changes (batch round 14, runs F09).
+	approved, verr := batchApproval(store, ref)
+	if verr != nil {
+		s.State, s.Reason = batchFailed, "the approval could not be verified: "+strings.TrimPrefix(verr.Error(), "pose: ")
+		return nil
+	}
+	if !approved {
 		s.State = batchChangesRequested
 		return nil
 	}
