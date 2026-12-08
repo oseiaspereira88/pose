@@ -107,7 +107,7 @@ Teste do cache com um `git` de fachada; orçamento de subprocessos do coletor re
 Restam ~8 s de resolução dos change sets e ~8 s da extensão do grafo de superfícies.
 
 ### Follow-ups
-- [open] R6-N4 persists (batch review round 14, N1). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] R6-N4 persists. In the sealed linked worktree, Git resolves info/attributes into the common Git directory outside the operation root. The guard uses host Stat there and for external user/system sources. Changing an empty or absent file changes fresh Git output while replay still sees the same path and listing. A governed published hit can bypass the governing Files read contract. Audit those inputs or bypass the hit (batch review round 14, N1). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] A published digest can skip patch reads in a governed linked worktree after an unaudited host stat of common-directory info/attributes (batch review round 12, N4). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] Describe lookup-time overlap semantics (batch review round 12, N5). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] Establish object availability or document the healthy-repository assumption explicitly (batch review round 12, N6). (owner:@pose-maintainers crit:low review:2027-01-31)
