@@ -1,0 +1,72 @@
+---
+slug: pose-review-brief-18-names-the-refusal-cause
+status: draft
+created_at: 2026-12-08
+completed_at:
+supersedes:
+depends_on:
+remediates:
+priority: 2
+components: pose-mcp
+task_type: feature
+surface: minimal
+delivers: capability:review-brief-18
+---
+
+# Spec: A versão 18 do brief diz ao revisor a causa de uma recusa
+
+## 1. Intent
+
+### Goal
+
+Uma nova versão do brief de revisão (`review-brief/18`) separa, para a ferramenta `validate`, uma recusa por disposição ou por citação de uma recusa por evidência ausente, e diz quais regras de conclusão ainda recusam um rascunho; os goldens cobrem a nova versão e os modelos de adjudicação e smoke.
+
+### Business value
+
+Na rodada 14 do lote, um revisor registrou a ferramenta `validate` como `failed` por "evidência ausente" quando o `draft-check` recusava só a citação; a conclusão perdia uma aprovação válida. As mudanças de texto do brief ficam juntas numa versão, porque cada versão é selada nas revisões e não muda depois.
+
+### Constraints
+
+As versões 1 a 17 continuam renderizando os mesmos bytes (golden). A versão nova só vale para revisões preparadas depois dela.
+
+### Non-goals
+
+O que não está nos requisitos abaixo.
+
+## 2. Requirements
+
+- R1: O brief 18, na família de recusa da `validate`, diz que uma recusa que nomeia a disposição ou a citação da ferramenta se corrige refazendo a disposição ou a citação, e que só uma recusa que diz que a evidência está ausente leva a ferramenta a `failed` com o `rationale` que nomeia o resultado ausente.
+- R2: O brief 18 liga as mensagens de pré-verificação às demais regras que recusam uma conclusão (mapeamentos de causalidade, decisão de achado, reuso), como já faz para a forma do rascunho.
+- R3: Um golden por versão cobre o brief 18 com uma ferramenta `validate` com precondições e marcador de produtor sem check, e os modelos de adjudicação e smoke, renderizados de um script fixo, para que qualquer edição de texto exija versão nova.
+
+## 3. Technical Plan
+
+### Artifacts
+- created: .pose/specs/2026-12-08-pose-review-brief-18-names-the-refusal-cause.md
+- modified: pose-mcp/internal/pose/review_brief.go
+- modified: pose-mcp/internal/pose/review_brief_golden_test.go
+
+### Delivery targets
+- capability:review-brief-18 module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/pose/review_brief.go
+
+## 4. Tasks
+
+- [ ] R1
+- [ ] R2
+- [ ] R3
+
+## 5. Decisions
+- D1: D1: A versão 18 reúne todas as mudanças de texto pendentes; spec que precise mudar o brief depois desta entra na versão 19, não edita a 18.
+
+## 6. Validation
+
+### Strategy
+Golden das versões antigas inalterado; teste em que o `draft-check` recusa só a citação e o brief 18 instrui a corrigi-la; golden novo que reprova com qualquer edição do texto.
+
+## 7. Final Report
+
+### Delivered scope
+Ainda não implementada.
+
+### Execution log
+- 2026-12-08: spec aberta a partir dos follow-ups em espera da rodada 14 do lote.
