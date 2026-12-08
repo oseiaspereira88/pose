@@ -12,7 +12,7 @@ import (
 // trailers of the history in one way.
 
 // SpecTrailerLogArgs are the arguments of the `git log` whose output ParseSpecTrailerLog reads:
-// every ref, oldest first, the commits that mention a POSE-Spec trailer, hash and full body.
+// HEAD's history, oldest first, the commits that mention a POSE-Spec trailer, hash and full body.
 // The log follows HEAD's history only: a commit that only another ref reaches
 // (a backup, an abandoned or not yet merged branch) changes no change set of
 // this checkout (spec pose-attribution-follows-head R1).

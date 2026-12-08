@@ -214,10 +214,11 @@ func TestFactsReadTheHistoryLikeTheAttribution(t *testing.T) {
 		"extra spaces": func(t *testing.T, root string) {
 			factsGit(t, root, "commit", "-q", "--allow-empty", "-m", "later", "-m", "POSE-Spec:   alpha  ")
 		},
-		"another ref": func(t *testing.T, root string) {
+		"another ref merged into HEAD": func(t *testing.T, root string) {
 			factsGit(t, root, "checkout", "-q", "-b", "side")
 			factsGit(t, root, "commit", "-q", "--allow-empty", "-m", "side", "-m", "POSE-Spec: alpha")
 			factsGit(t, root, "checkout", "-q", "-")
+			factsGit(t, root, "merge", "-q", "--ff-only", "side")
 		},
 	} {
 		store := factsFixture(t, "api", results, true)
@@ -226,6 +227,15 @@ func TestFactsReadTheHistoryLikeTheAttribution(t *testing.T) {
 		if err != nil || f.Freshness.Status != SpecFactsStale || !strings.Contains(strings.Join(f.Freshness.StaleInputs, " "), "spec-commits") {
 			t.Errorf("%s: a commit the attribution reads was missed: %+v %v", name, f.Freshness, err)
 		}
+	}
+	// A commit only another ref reaches is not read: the attribution follows
+	// HEAD (spec pose-attribution-follows-head).
+	side := factsFixture(t, "api", results, true)
+	factsGit(t, side.Root, "checkout", "-q", "-b", "side")
+	factsGit(t, side.Root, "commit", "-q", "--allow-empty", "-m", "side", "-m", "POSE-Spec: alpha")
+	factsGit(t, side.Root, "checkout", "-q", "-")
+	if f, err := side.DeriveSpecFacts("alpha"); err != nil || f.Freshness.Status != SpecFactsFresh {
+		t.Errorf("a commit only another ref reaches staled the facts: %+v %v", f.Freshness, err)
 	}
 	// A project with no readable history is unknown, not fresh.
 	store := factsFixture(t, "api", results, true)
