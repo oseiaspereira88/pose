@@ -1,8 +1,8 @@
 ---
 slug: pose-ready-check-refuses-duplicate-trace
-status: in-progress
+status: done
 created_at: 2026-12-02
-completed_at:
+completed_at: 2026-12-08
 supersedes:
 depends_on:
 remediates:
