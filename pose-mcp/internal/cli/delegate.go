@@ -567,14 +567,17 @@ func delegateReviewGroup(root, purpose string, args []string, f delegateFlags, s
 		if limitedAt != "" {
 			members = append(members, map[string]any{"scope": member, "status": "not-started", "reason": "the agent reached its usage limit on " + limitedAt + "; resume that run when the limit resets"})
 			if !f.jsonOut {
-				render(stdout, stderr).Hint(tr("pose delegate review: "+member+" did not start: the agent reached its usage limit on "+limitedAt, "pose delegate review: "+member+" não começou: o agente atingiu o limite de uso em "+limitedAt))
+				// Operands are printed escaped: they are not yet resolved
+				// (batch round 15 of pose-review-group-stops-at-the-usage-limit, N2).
+				shown := escapeFindingText(member)
+				render(stdout, stderr).Hint(tr("pose delegate review: "+shown+" did not start: the agent reached its usage limit on "+limitedAt, "pose delegate review: "+shown+" não começou: o agente atingiu o limite de uso em "+limitedAt))
 			}
 			continue
 		}
 		if ctx.Err() != nil {
 			members = append(members, map[string]any{"scope": member, "status": "not-started", "reason": "the group was interrupted"})
 			if !f.jsonOut {
-				render(stdout, stderr).Failure(tr("pose delegate review: the group was interrupted; "+member+" did not start", "pose delegate review: o grupo foi interrompido; "+member+" não começou"))
+				render(stdout, stderr).Failure(tr("pose delegate review: the group was interrupted; "+escapeFindingText(member)+" did not start", "pose delegate review: o grupo foi interrompido; "+escapeFindingText(member)+" não começou"))
 			}
 			if code == 0 {
 				code = 130
