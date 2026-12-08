@@ -63,18 +63,42 @@ func testRefSlug(value string) string {
 // or the build was interrupted: the validation is then incomplete, and a gate must
 // say so instead of passing every ref. An overloaded cache is retried for a while.
 func LoadTestCatalogChecked(root string) (*TestCatalog, error) {
+	return loadTestCatalogChecked(root, false)
+}
+
+// LoadWorktreeTestCatalogChecked is LoadTestCatalogChecked over the worktree:
+// files Git tracks and files it would track (untracked, not ignored), so a
+// spec that cites a test written but not yet added resolves while it is
+// edited. Gates that judge committed history keep the tracked catalog.
+func LoadWorktreeTestCatalogChecked(root string) (*TestCatalog, error) {
+	return loadTestCatalogChecked(root, true)
+}
+
+func loadTestCatalogChecked(root string, worktree bool) (*TestCatalog, error) {
 	abs, err := filepath.Abs(root)
 	if err != nil {
 		return nil, nil
 	}
 	matrix, _ := os.ReadFile(InstancePath(abs, "indexes/validation-matrix.json"))
 	sum := sha256.Sum256(matrix)
-	key := fmt.Sprintf("%s|%s|%x", engineVersion, abs, sum[:8])
+	key := fmt.Sprintf("%s|%s|%x|%t", engineVersion, abs, sum[:8], worktree)
+	// The worktree's untracked files come and go within a process: their
+	// names, sizes and times are part of the key, so a test written after a
+	// first lint is read by the next.
+	if worktree {
+		h := sha256.New()
+		for _, rel := range gitUntrackedFiles(abs) {
+			if info, err := os.Lstat(filepath.Join(abs, filepath.FromSlash(rel))); err == nil {
+				fmt.Fprintf(h, "%s\x00%d\x00%d\x00", rel, info.Size(), info.ModTime().UnixNano())
+			}
+		}
+		key += fmt.Sprintf("|%x", h.Sum(nil)[:8])
+	}
 	deadline := time.Now().Add(testCatalogBusyWait)
 	var catalog *TestCatalog
 	for {
 		catalog, err = testCatalogCache.Get(context.Background(), abs, key, 4<<20, func() (*TestCatalog, int64, error) {
-			built := buildTestCatalog(abs)
+			built := buildTestCatalog(abs, worktree)
 			if built == nil {
 				// Git could not list the tree: that is not an empty catalog, and it is not remembered.
 				return nil, 0, errNoTestCatalog
@@ -142,6 +166,27 @@ func gitTrackedFiles(dir string) ([]string, bool) {
 	return files, true
 }
 
+// gitUntrackedFiles lists the files of dir Git does not track and does not
+// ignore. Git refuses --others with --recurse-submodules, so a submodule's
+// untracked files are not listed; a failure lists none.
+func gitUntrackedFiles(dir string) []string {
+	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+	defer cancel()
+	cmd := RawHistoryGitContext(ctx, dir, "ls-files", "-z", "--others", "--exclude-standard")
+	var out bytes.Buffer
+	cmd.Stdout = &out
+	if err := cmd.Run(); err != nil {
+		return nil
+	}
+	files := []string{}
+	for _, rel := range strings.Split(out.String(), "\x00") {
+		if rel != "" {
+			files = append(files, rel)
+		}
+	}
+	return files
+}
+
 // nestedModuleRepositories returns, relative to root, the top level of every
 // Git repository nested inside root that the validation matrix registers as a
 // module. Such a repository is neither tracked nor a submodule of root (Harne8
@@ -177,15 +222,21 @@ func nestedModuleRepositories(root string) []string {
 	return nested
 }
 
-func buildTestCatalog(root string) *TestCatalog {
+func buildTestCatalog(root string, worktree bool) *TestCatalog {
 	files, ok := gitTrackedFiles(root)
 	if !ok {
 		return nil
+	}
+	if worktree {
+		files = append(files, gitUntrackedFiles(root)...)
 	}
 	for _, repo := range nestedModuleRepositories(root) {
 		inner, ok := gitTrackedFiles(filepath.Join(root, filepath.FromSlash(repo)))
 		if !ok {
 			continue
+		}
+		if worktree {
+			inner = append(inner, gitUntrackedFiles(filepath.Join(root, filepath.FromSlash(repo)))...)
 		}
 		for _, rel := range inner {
 			files = append(files, repo+"/"+rel)

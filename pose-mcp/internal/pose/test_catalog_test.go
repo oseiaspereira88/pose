@@ -62,11 +62,32 @@ func TestTraceTestRefsResolveInNestedModuleRepositories(t *testing.T) {
 	writeReviewFixture(t, root, ".pose/indexes/validation-matrix.json", `{"moduleOverrides":{"web":{"checks":[]}}}`)
 	designDeltaGit(t, root, "add", "--", ".")
 	designDeltaGit(t, root, "commit", "-q", "-m", "outer")
-	if catalog := buildTestCatalog(root); catalog == nil || !catalog.Resolves("shows the backlog") || !catalog.Resolves("web/src/Roadmap.test.tsx") {
+	if catalog := buildTestCatalog(root, false); catalog == nil || !catalog.Resolves("shows the backlog") || !catalog.Resolves("web/src/Roadmap.test.tsx") {
 		t.Fatalf("a registered nested module repository's tests did not resolve: nested=%v", nestedModuleRepositories(root))
 	}
 	writeReviewFixture(t, root, ".pose/indexes/validation-matrix.json", `{"moduleOverrides":{}}`)
-	if catalog := buildTestCatalog(root); catalog == nil || catalog.Resolves("shows the backlog") {
+	if catalog := buildTestCatalog(root, false); catalog == nil || catalog.Resolves("shows the backlog") {
 		t.Fatal("an unregistered nested repository was read")
+	}
+}
+
+// A test file written but not yet added to Git names its tests in the
+// worktree catalog lint reads, and not in the tracked catalog pose close
+// reads; an ignored file names none in either.
+func TestTheWorktreeCatalogReadsUntrackedTests(t *testing.T) {
+	root := t.TempDir()
+	designDeltaGit(t, root, "init", "-q")
+	designDeltaGit(t, root, "config", "user.email", "pose@example.test")
+	designDeltaGit(t, root, "config", "user.name", "POSE Test")
+	writeReviewFixture(t, root, ".gitignore", "scratch/\n")
+	designDeltaGit(t, root, "add", "--", ".")
+	designDeltaGit(t, root, "commit", "-q", "-m", "root")
+	writeReviewFixture(t, root, "pkg/new_test.go", "package pkg\n\nfunc TestWrittenNotAdded(t *testing.T) {}\n")
+	writeReviewFixture(t, root, "scratch/ignored_test.go", "package scratch\n\nfunc TestIgnoredScratch(t *testing.T) {}\n")
+	if catalog := buildTestCatalog(root, true); catalog == nil || !catalog.Resolves("TestWrittenNotAdded") || catalog.Resolves("TestIgnoredScratch") {
+		t.Fatal("the worktree catalog did not read the untracked test, or read the ignored one")
+	}
+	if catalog := buildTestCatalog(root, false); catalog == nil || catalog.Resolves("TestWrittenNotAdded") {
+		t.Fatal("the tracked catalog read an untracked test")
 	}
 }

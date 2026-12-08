@@ -113,3 +113,50 @@ func TestLintReadsTheSpecTheCatalogueNames(t *testing.T) {
 		t.Fatalf("lint lost the slug the catalogue reads: %d\n%s", code, out)
 	}
 }
+
+// lint-spec refuses a duplicate or contradictory Artifacts claim on a spec
+// that is not done, as pose index and roadmap-check do; and a test file not
+// yet added to Git resolves a trace citation.
+func TestLintCatchesWhatIndexRefusesBeforeDone(t *testing.T) {
+	root, _ := installFreshInstance(t)
+	if code, out := runPose(t, root, "new-spec", "twice"); code != 0 {
+		t.Fatalf("new-spec: %d %s", code, out)
+	}
+	matches, _ := filepath.Glob(filepath.Join(posemodel.InstancePath(root, "specs"), "*twice*"))
+	if len(matches) != 1 {
+		t.Fatalf("spec not found: %v", matches)
+	}
+	path := matches[0]
+	if info, _ := os.Stat(path); info != nil && info.IsDir() {
+		path = filepath.Join(path, "spec.md")
+	}
+	raw, _ := os.ReadFile(path)
+	body := strings.Replace(string(raw), "### Artifacts\n", "### Artifacts\n- created: src/a.go\n- modified: src/a.go\n", 1)
+	if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	code, out := runPose(t, root, "lint-spec", "twice")
+	if code == 0 || !strings.Contains(strings.Join(strings.Fields(out), " "), "duplicate or contradictory artifact actions") {
+		t.Fatalf("lint accepted a duplicate claim the index refuses: %d\n%s", code, out)
+	}
+	body = strings.Replace(body, "- modified: src/a.go\n", "", 1)
+	os.WriteFile(path, []byte(body), 0o644)
+	os.MkdirAll(filepath.Join(root, "src"), 0o755)
+	os.WriteFile(filepath.Join(root, "src", "a_test.go"), []byte("package src\n\nfunc TestWrittenBeforeAdd(t *testing.T) {}\n"), 0o644)
+	if !strings.Contains(body, "### Requirement trace\n") {
+		t.Fatal("the template has no trace section")
+	}
+	cite := func(name string) string {
+		t.Helper()
+		os.WriteFile(path, []byte(strings.Replace(body, "### Requirement trace\n", "### Requirement trace\n- R1 [satisfied] test:"+name+"\n", 1)), 0o644)
+		_, out := runPose(t, root, "lint-spec", "twice")
+		return strings.Join(strings.Fields(out), " ")
+	}
+	// The gate first proves it refuses an invented name.
+	if !strings.Contains(cite("TestNeverWritten"), "TestNeverWritten names no test") {
+		t.Fatal("lint did not refuse an invented test name")
+	}
+	if out := cite("TestWrittenBeforeAdd"); strings.Contains(out, "TestWrittenBeforeAdd names no test") {
+		t.Fatalf("an untracked test did not resolve: %s", out)
+	}
+}

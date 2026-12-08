@@ -806,7 +806,9 @@ func lintOneSpecWith(r *cliout.Renderer, fields bool, specPath string, requiredO
 	// rewritten and the --all gate must not turn red on it. The root is the
 	// spec's own repository, whatever the working directory.
 	if root, err := projectRootAt(filepath.Dir(specPath)); err == nil {
-		catalog, catalogErr := posepkg.LoadTestCatalogChecked(root)
+		// Lint reads the worktree: a test file not yet added to Git names
+		// its tests here; pose close still reads only tracked files.
+		catalog, catalogErr := posepkg.LoadWorktreeTestCatalogChecked(root)
 		if catalogErr != nil {
 			lint.finding(cliout.StateError, "requirement-trace", fmt.Sprintf(cliText(locale, "requirement trace: test references could not be verified (%v)", "requirement trace: as referências a testes não puderam ser verificadas (%v)"), catalogErr))
 			traceFailures++
@@ -888,6 +890,19 @@ func lintOneSpecWith(r *cliout.Renderer, fields bool, specPath string, requiredO
 		for _, finding := range findings {
 			lint.finding(cliout.StateError, "amendments", "amendment history: "+finding)
 			amendFailures++
+		}
+	}
+
+	// The Artifacts section is parsed as index and roadmap-check parse it,
+	// whatever the status: a duplicate or contradictory claim, which stops
+	// both, is a lint error before the spec is done (and the done gate below
+	// keeps its own requirement of a declaration).
+	if specStatus != "done" && strings.Contains(text, "### Artifacts") {
+		if policy, err := posepkg.LoadArtifactPolicy(lintProjectRoot(specPath)); err == nil {
+			if _, found, err := posepkg.ParseArtifactClaims(posepkg.Spec{Slug: slug, Body: text}, policy); found && err != nil {
+				lint.finding(cliout.StateError, "artifacts", strings.TrimPrefix(err.Error(), "pose: "))
+				lifecycle++
+			}
 		}
 	}
 

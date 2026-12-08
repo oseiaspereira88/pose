@@ -198,7 +198,7 @@ func TestTheTestCatalogDoesNotKeepTheFilesItReadItsNamesFrom(t *testing.T) {
 	before := heapInUse()
 	var catalogs []*TestCatalog
 	for i := 0; i < 5; i++ {
-		catalogs = append(catalogs, buildTestCatalog(root))
+		catalogs = append(catalogs, buildTestCatalog(root, false))
 	}
 	after := heapInUse()
 	runtime.KeepAlive(catalogs)
