@@ -117,7 +117,7 @@ func cmdSettings(root string, args []string, stdout, stderr io.Writer) int {
 		}
 		out.ContractLine(fmt.Sprintf("%s: %s -> %s (%s)", def.Key, before.Value, after.Value, after.Source))
 		if !apply {
-			out.ContractLine("preview only; rerun with --apply to write "+posemodel.InstanceRel(root, "policy/"+posemodel.SettingsPolicyFile))
+			out.ContractLine("preview only; rerun with --apply to write " + posemodel.InstanceRel(root, "policy/"+posemodel.SettingsPolicyFile))
 		}
 		return 0
 	}
