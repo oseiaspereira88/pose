@@ -544,6 +544,11 @@ func TestTheIgnoreRewriteKeepsOrderAndIsIdempotent(t *testing.T) {
 	if _, _, err := planIgnoreRewrite(root, moves); err == nil {
 		t.Fatal("N8: an anchored glob matching a moved path was rewritten blindly")
 	}
+	// A pattern only inside the moved path is rewritten with its prefix.
+	os.WriteFile(filepath.Join(root, ".gitignore"), []byte(".pose/indexes/generations/.*.lock\n"), 0o644)
+	if content, _, err := planIgnoreRewrite(root, moves); err != nil || !strings.Contains(string(content), ".pose/index/generations/.*.lock") {
+		t.Fatalf("N8: a pattern inside a moved path was not rewritten: %v %s", err, content)
+	}
 	big := map[string]json.RawMessage{"pad": json.RawMessage(`"` + strings.Repeat("x", 1<<20) + `"`)}
 	if _, err := layoutDeclarationCandidate(big); err == nil {
 		t.Fatal("N15: a declaration past the reader's bound was accepted")

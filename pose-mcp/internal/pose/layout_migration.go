@@ -900,13 +900,22 @@ func ignoreGlobMayMatchMove(body string, moves []LayoutMove) bool {
 		return false
 	}
 	segs := strings.Split(body, "/")
+	literal := 0
+	for literal < len(segs) && !strings.ContainsAny(segs[literal], "*?[") {
+		literal++
+	}
 	for _, move := range moves {
 		from := strings.Split(move.From, "/")
+		// A pattern whose literal prefix holds the whole moved path only
+		// matches inside it: rewriting that prefix keeps what it ignores.
+		if literal >= len(from) && strings.Join(segs[:len(from)], "/") == move.From {
+			continue
+		}
 		n := len(segs)
 		if n > len(from) {
 			n = len(from)
 		}
-		if strings.Contains(body, "**") {
+		if strings.Contains(strings.Join(segs[:min(len(segs), len(from))], "/"), "**") {
 			return true
 		}
 		if ok, _ := path.Match(strings.Join(segs[:n], "/"), strings.Join(from[:n], "/")); ok {
