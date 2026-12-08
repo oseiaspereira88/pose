@@ -44,6 +44,8 @@ O que não está nos requisitos abaixo.
 - modified: pose-mcp/internal/pose/review_run_continuity.go
 - modified: pose-mcp/internal/pose/delegation_handoff.go
 - modified: pose-mcp/internal/cli/delegate_test.go
+- modified: pose-mcp/internal/pose/review_dispatch.go
+- created: pose-mcp/internal/pose/review_continuation_purpose_test.go
 
 ### Delivery targets
 - capability:review-continuation-purpose module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/pose/review_run_continuity.go
@@ -61,7 +63,7 @@ O que não está nos requisitos abaixo.
 Teste com um agente que atinge o limite e é retomado: o run retomado registra o propósito de revisão e recebe a CLI do motor; sem a correção, recebe a variável vazia.
 
 ### Requirement trace
-- R1 [satisfied] test:TestAResumedReviewKeepsTheReviewCLI
+- R1 [satisfied] test:TestAResumedReviewKeepsTheReviewCLI test:TestAContinuationRecordsAPurpose
 
 ## 7. Final Report
 
@@ -70,3 +72,7 @@ A continuação herda o propósito e a CLI de revisão.
 
 ### Execution log
 - 2026-12-07: causa medida no clone da rodada 11 (o transcript do run retomado `rrn-4c8e596c62109e59` termina com "Review blocked. `POSE_REVIEW_CLI` is unset"); corrigido, com teste que reprova sem a correção.
+- 2026-12-08 — rodada 14 do lote, triada pelo mérito: corrigido legacy-purpose-lost-at-publication (a continuação de um run legado, que não registrou propósito, grava o propósito normalizado do plano em vez de vazio, então o run e o --json dizem review); o resto espera, com o motivo abaixo.
+
+### Follow-ups
+- [open] The R1 regression exercises a legacy resume and a handoff end to end, checks the read error, label and lead, and proves the supplied CLI checks a draft with the dispatched context (batch round 14, continuation-test-covers-only-named-resume): waits because a legacy run record cannot be fabricated in a test (its run id is derived from its content), so it needs a recorded legacy fixture. (owner:@pose-maintainers crit:low review:2027-01-31)

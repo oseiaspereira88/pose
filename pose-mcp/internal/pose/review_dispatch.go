@@ -972,7 +972,7 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 		}
 		run.TreeDigest = fresh.predecessor.TreeDigest
 		// A continuation is the same task: it keeps the predecessor's name and purpose.
-		run.Label, run.Purpose, run.Lead = fresh.predecessor.Label, fresh.predecessor.Purpose, fresh.predecessor.Lead
+		run.Label, run.Purpose, run.Lead = fresh.predecessor.Label, continuationPurpose(fresh.predecessor.Purpose, plan.Purpose), fresh.predecessor.Lead
 		// The attempt's runtime directory is taken before the claim, and is
 		// the lock: a resume that cannot take it claims nothing, so the
 		// predecessor stays resumable, and one that lost the race to another
@@ -2784,4 +2784,15 @@ func (b *transcriptBudget) charge(files Files, run, path string) string {
 		b.charged[run] = why
 	}
 	return why
+}
+
+// continuationPurpose is the purpose a continuation records: the
+// predecessor's, or, for a legacy predecessor that recorded none, the plan's
+// normalized one, which the dispatch already acts on (batch round 14,
+// legacy-purpose-lost-at-publication).
+func continuationPurpose(predecessor, planned string) string {
+	if predecessor != "" {
+		return predecessor
+	}
+	return planned
 }
