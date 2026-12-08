@@ -28,7 +28,10 @@
     {
       "id": "PredecessorCleanup",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/review_rounds.go:1090 — R3. Group planning can continue a completed predecessor with unconfirmed cleanup if its runtime pathname disappeared. Dispatch can record completed with a cleanup error, and path disappearance can itself mean retained resources or registration."
+      "text": "pose-mcp/internal/pose/review_rounds.go:1090 — R3. Group planning can continue a completed predecessor with unconfirmed cleanup if its runtime pathname disappeared. Dispatch can record completed with a cleanup error, and path disappearance can itself mean retained resources or registration.",
+      "disposition": "wait",
+      "reason": "medium: needs the dispatch cleanup record as a planning input; follow-up, a disappeared runtime path already blocks respawn in dispatch",
+      "decided_at": "2026-12-08T14:49:16Z"
     },
     {
       "id": "GroupManual",
