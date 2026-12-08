@@ -79,9 +79,10 @@ type reviewFollowUp struct {
 	Summary  string `json:"summary"`
 }
 
-// reviewRunFollowUps reads the follow-ups of a run's draft: findings disposed
-// follow-up outside a declared accepted limit, which the policy already
-// accepts. Nil when the run or its draft cannot be read.
+// reviewRunFollowUps reads the follow-ups of a run's draft: every finding
+// disposed follow-up, one that cites an accepted limit listed with the limit
+// it cites (whether that limit applies is the conclusion's check). Nil when
+// the run or its draft cannot be read.
 func reviewRunFollowUps(store posemodel.Store, bundleID, runID string) []reviewFollowUp {
 	if bundleID == "" || runID == "" {
 		return nil
@@ -205,6 +206,12 @@ func delegateAutoConclude(store posemodel.Store, run posemodel.ReviewRun, err er
 		}
 		return
 	}
+	printDelegateConclusion(stdout, stderr, *conclusion, run)
+}
+
+// printDelegateConclusion says, as hints, what the automatic conclusion of a
+// run recorded and lists the follow-ups of its draft.
+func printDelegateConclusion(stdout, stderr io.Writer, conclusion posemodel.ReviewConclusion, run posemodel.ReviewRun) {
 	line := "pose delegate: conclusion " + conclusion.State
 	if conclusion.Attestation != "" {
 		line += ": attestation " + conclusion.Attestation
@@ -217,14 +224,22 @@ func delegateAutoConclude(store posemodel.Store, run posemodel.ReviewRun, err er
 	// As hints, on stderr: stdout carries the delegate command's own
 	// document, one JSON value under --json (batch review round 12, N1).
 	followUps := draftFollowUps(run.Output)
+	// A conclusion that was not recorded leaves the draft unverified: its
+	// follow-ups are listed as such, and the merit guidance, which assumes a
+	// verified review, is not given (batch round 14, refusal-merit-guidance).
+	verified := conclusion.State == posemodel.ReviewConclusionRecorded
+	label := "pose delegate: follow-up "
+	if !verified {
+		label = "pose delegate: unverified draft follow-up "
+	}
 	for _, f := range followUps {
 		where := f.File
 		if where != "" && f.Line > 0 {
 			where += fmt.Sprintf(":%d", f.Line)
 		}
-		out.Hint(strings.TrimSpace("pose delegate: follow-up " + f.ID + " " + f.Severity + " " + where + " — " + f.Summary))
+		out.Hint(strings.TrimSpace(label + f.ID + " " + f.Severity + " " + where + " — " + f.Summary))
 	}
-	if len(followUps) > 0 {
+	if len(followUps) > 0 && verified {
 		out.Hint(reviewFollowUpGuidance())
 	}
 }

@@ -10,8 +10,8 @@ import (
 )
 
 // Spec pose-follow-ups-judged-on-merit R1: a conclusion lists the run's
-// follow-ups — not its blockers, nor findings inside a declared accepted
-// limit — and tells whoever reads it, in text and in JSON, to judge each on
+// follow-ups — not its blockers; one that cites an accepted limit with the
+// limit it cites — and tells whoever reads it, in text and in JSON, to judge each on
 // its merit and fix now the ones clearly worth it.
 func TestConclusionListsFollowUpsWithTheMeritGuidance(t *testing.T) {
 	draft := posemodel.ReviewDraft{Schema: posemodel.ReviewDraftSchema, Decision: "approved", Findings: []posemodel.ReviewDraftFinding{
@@ -84,5 +84,29 @@ func TestFollowUpTextIsEscaped(t *testing.T) {
 	followUps := draftFollowUps("decision: approved\n```pose-draft\n" + string(raw) + "\n```\n")
 	if len(followUps) != 1 || strings.ContainsAny(followUps[0].Summary, "\n\x1b") || !strings.Contains(followUps[0].Summary, `first\nsecond \x1b[31mred`) {
 		t.Fatalf("the follow-up text was not escaped: %+v", followUps)
+	}
+}
+
+// Batch round 14, refusal-merit-guidance: a refused conclusion leaves the
+// draft unverified, so its follow-ups are labelled so and the merit guidance
+// is not given; a recorded one lists them with the guidance.
+func TestARefusedConclusionListsUnverifiedFollowUps(t *testing.T) {
+	draft := posemodel.ReviewDraft{Schema: posemodel.ReviewDraftSchema, Decision: "approved", Findings: []posemodel.ReviewDraftFinding{
+		{ID: "F1", Severity: "low", Disposition: "follow-up", File: "a.go", Summary: "name the bound", Action: "x", Owner: "@o", ReviewBy: "2027-01-31"},
+	}}
+	raw, _ := json.Marshal(draft)
+	run := posemodel.ReviewRun{RunID: "rrn-1", Output: "decision: approved\n```pose-draft\n" + string(raw) + "\n```\n"}
+	var out, errOut bytes.Buffer
+	printDelegateConclusion(&out, &errOut, posemodel.ReviewConclusion{State: posemodel.ReviewConclusionRefused, Reasons: []string{"probe"}}, run)
+	text := out.String() + errOut.String()
+	if !strings.Contains(text, "unverified draft follow-up F1") || strings.Contains(text, "merit") {
+		t.Fatalf("a refused conclusion presented its draft as verified:\n%s", text)
+	}
+	out.Reset()
+	errOut.Reset()
+	printDelegateConclusion(&out, &errOut, posemodel.ReviewConclusion{State: posemodel.ReviewConclusionRecorded}, run)
+	text = out.String() + errOut.String()
+	if strings.Contains(text, "unverified") || !strings.Contains(text, "follow-up F1") || !strings.Contains(text, "merit") {
+		t.Fatalf("a recorded conclusion lost its follow-ups or guidance:\n%s", text)
 	}
 }
