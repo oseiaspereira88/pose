@@ -452,3 +452,11 @@ func TestAPrepareClosesACurrentApprovalFirst(t *testing.T) {
 		t.Fatalf("the approved scope was not closed before the validation: %d %s", code, out)
 	}
 }
+
+// A refused batch validation names the steps that failed.
+func TestARefusedBatchValidationNamesItsSteps(t *testing.T) {
+	got := failedSteps("ok\n  test-engine-go: failed: --- FAIL: TestX (0.1s)\n244 step(s)")
+	if !strings.Contains(got, "test-engine-go: failed: --- FAIL: TestX") {
+		t.Fatalf("the failing step is not named: %q", got)
+	}
+}

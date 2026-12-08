@@ -521,7 +521,7 @@ func prepareReviewBatch(root, trailer, lead string, supersede bool, stderr io.Wr
 	}
 	progress.Hint("pose review batch: validating at " + base[:12])
 	if code, out, errOut := batchStep(wt, "validate", "--strict", "--json-out", results); code != 0 {
-		return b, fmt.Errorf("the batch validation failed (%d): %s", code, lastLine(strings.TrimSpace(out+"\n"+errOut)))
+		return b, fmt.Errorf("the batch validation failed (%d): %s%s", code, lastLine(strings.TrimSpace(out+"\n"+errOut)), failedSteps(out+"\n"+errOut))
 	}
 	for i, subject := range []string{"chore(pose): record the batch validation at the batch head", "chore(pose): regenerate indexes after the batch validation"} {
 		if code, out, errOut := batchStep(wt, "index"); code != 0 {
@@ -1067,6 +1067,25 @@ func settleIndexConflicts(root string, b *reviewBatch, mergeErr error) error {
 	}
 	_, err = commitPaths(root, paths, "chore(pose): regenerate the indexes of review batch "+b.ID, b.Trailer)
 	return err
+}
+
+// failedSteps names what failed in a validation's output, so a refused
+// batch says which step stopped it (at most five lines).
+func failedSteps(output string) string {
+	lines := []string{}
+	for _, line := range strings.Split(output, "\n") {
+		line = strings.TrimSpace(line)
+		if strings.Contains(line, ": failed") && len(lines) < 5 {
+			if len(line) > 300 {
+				line = line[:300] + "…"
+			}
+			lines = append(lines, line)
+		}
+	}
+	if len(lines) == 0 {
+		return ""
+	}
+	return "; " + strings.Join(lines, "; ")
 }
 
 // dispatchNote is what a dispatch said when it failed: its error field under

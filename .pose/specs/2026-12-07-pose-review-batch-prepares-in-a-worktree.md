@@ -88,6 +88,7 @@ Repositório temporário com duas specs em andamento: o preparo valida, indexa e
 - 2026-12-08: no primeiro lote real (rodada 14), as 13 retomadas da rodada 13 foram recusadas por bundle superado: a validação do lote supera todo bundle anterior. O preparo passou a recusar enquanto há run retomável, e o `run` sela de novo o escopo cujo run não retoma mais. O `finish` passou a recusar enquanto um escopo espera, porque remover o worktree apaga a sessão privada dos runs interrompidos (`--abandon` desiste deles), e os registros de um run parado são commitados no lote, que antes deixava o worktree sujo e o `finish` recusado.
 - 2026-12-08 — follow-up F06 da rodada 14, rejulgado por mérito, corrigido: o finish é retomável depois de uma parada entre a remoção do worktree e o registro do lote.
 - 2026-12-08 — follow-ups F02 e F04 da rodada 14, rejulgados por mérito, corrigidos: a limpeza do prepare cobre a criação do worktree, e uma aprovação vigente é fechada antes da validação do lote, que a substituiria.
+- 2026-12-08 — achado ao preparar a rodada 15: uma validação reprovada dizia só a contagem de passos; a recusa agora nomeia os passos que falharam.
 
 ### Follow-ups
 - [done] R4: Cleanup is installed after worktree creation and the first save, so either can fail after creating Git state with no cleanup (batch review round 14, F02). Feito em 2026-12-08: a limpeza é instalada antes de criar o worktree. (owner:@pose-maintainers crit:low review:2027-01-31)
