@@ -84,6 +84,7 @@ tool for settings.
 - modified: pose-mcp/internal/pose/spec_transfer_lock_windows.go
 - modified: pose-mcp/internal/pose/spec_transfer_lock_other.go
 - created: pose-mcp/internal/pose/lock_contended_unix_test.go
+- created: pose-mcp/internal/pose/lock_instance_dir_test.go
 - modified: pose-mcp/internal/pose/instance_layout.go
 
 ### Delivery targets

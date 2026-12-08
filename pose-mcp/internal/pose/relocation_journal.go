@@ -354,7 +354,12 @@ func lockInstanceDir(lock string, deadline time.Time) (func(), error) {
 		if err == nil {
 			return func() { os.Remove(lock) }, nil
 		}
-		if !os.IsExist(err) || time.Now().After(deadline) {
+		// Only an existing lock is contention; any other error is returned
+		// as it is (batch round 15, settings N608).
+		if !os.IsExist(err) {
+			return nil, fmt.Errorf("pose: the lock %s could not be taken: %w", lock, err)
+		}
+		if time.Now().After(deadline) {
 			return nil, fmt.Errorf("pose: the lock is held by another writer; if none runs, remove %s", lock)
 		}
 		time.Sleep(20 * time.Millisecond)
