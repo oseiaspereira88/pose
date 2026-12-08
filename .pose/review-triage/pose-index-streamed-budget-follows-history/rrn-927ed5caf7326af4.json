@@ -28,7 +28,10 @@
     {
       "id": "N10",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/index.go:62 — Index and check reset and drain one process-wide drift list. A concurrent operation can clear a warning or emit one from another project even though the list is protected by a mutex."
+      "text": "pose-mcp/internal/cli/index.go:62 — Index and check reset and drain one process-wide drift list. A concurrent operation can clear a warning or emit one from another project even though the list is protected by a mutex.",
+      "disposition": "wait",
+      "reason": "process-wide drift list; concurrent index/check in one process does not occur in the CLI; MCP server follow-up",
+      "decided_at": "2026-12-08T15:24:04Z"
     },
     {
       "id": "N11",
