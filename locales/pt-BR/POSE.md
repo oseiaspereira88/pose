@@ -1027,7 +1027,7 @@ Retenha evidência sem expiração automática (`retention_ttl_seconds: 0`). Run
 
 ### Retomar reviews delegados interrompidos
 
-Declare os campos opcionais `limit`, `session` e `resume` no agente em `.pose/policy/delegation.json`. Use padrões RE2; os padrões de sessão/reset exigem exatamente um grupo de captura. Declare exit codes ou padrões de saída para reconhecer limites em stdout/stderr ou `{output}`. O reset capturado deve ser um instante RFC3339; o motor não infere vocabulário de fornecedor. Exemplo de campos em um agente já configurado:
+Declare os campos opcionais `limit`, `session` e `resume` no agente em `.pose/policy/delegation.json`. Use padrões RE2; os padrões de sessão/reset exigem exatamente um grupo de captura. Declare exit codes ou padrões de saída para reconhecer limites. Num adaptador plain, os padrões leem stdout/stderr e `{output}`; num adaptador com stream de eventos estruturado, leem o que o próprio fornecedor diz (seus eventos de erro e de limite e as linhas fora do JSON do stream), nunca as mensagens do agente, a saída dos comandos que ele rodou nem `{output}`, que é a mensagem final dele e cita o texto de limite quando revisa o tratamento de limites. O reset capturado deve ser um instante RFC3339. O motor não infere vocabulário de fornecedor além de uma forma: sem reset capturado, um `try again at <hora>` do fornecedor numa linha de limite reconhecida é lido como hora local. Exemplo de campos em um agente já configurado:
 
 ```json
 {
