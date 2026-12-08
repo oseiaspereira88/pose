@@ -1650,6 +1650,12 @@ func continuationRefused(run posemodel.ReviewRun) bool {
 	if run.Safety != nil && run.Safety.ExecutionCause != "" {
 		return false
 	}
+	// A run whose cleanup is unconfirmed may have left a process or its
+	// resources behind: the dispatch record forbids a respawn beside it
+	// (batch round 15, groups RetryUnconfirmedCleanup).
+	if run.Safety != nil && (len(run.Safety.Operation.Unconfirmed) > 0 || run.Safety.Operation.Outcome != posemodel.OutcomeCompleted) {
+		return false
+	}
 	if draft, err := posemodel.ParseReviewDraft(run.Output); err != nil || draft != nil {
 		return false
 	}

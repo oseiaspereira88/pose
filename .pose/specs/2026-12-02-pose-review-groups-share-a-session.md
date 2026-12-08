@@ -199,6 +199,7 @@ Teste de ponta a ponta com o agente falso de rodadas (sessão e resume), teste d
 - 2026-12-03 (rodada 2): o Codex contou 10 achados da rodada 1 como corrigidos, 1 superado e 3 parciais, e trouxe 12 novos (8 bloqueios, 4 follow-ups); todos tratados (D5), inclusive os follow-ups. O teste de ponta a ponta agora sela dois membros com commits de checkout diferentes a partir de uma validação. Duas tentativas falharam antes por um defeito do motor (CRLF lido sob o `core.autocrlf` pessoal), corrigido em `pose-worktree-check-ignores-personal-autocrlf`.
 - 2026-12-02 (rodada 1): a revisão do Codex (gpt-6.2-sol) pediu mudanças com 13 bloqueios e 1 follow-up; todos foram tratados (D4), inclusive o follow-up dos nomes reaproveitados. O lote de 2026-12-02 mostrou que cada bundle tem o checkout na cabeça do próprio change set: a R2 passou a dizer o que de fato se compartilha (validação e geração do índice), e o lote revisável virou a spec `pose-batch-review-checks-out-the-batch-head`.
 - 2026-12-02: no pose-dist, `pose review groups` propõe seis grupos para as 25 specs em andamento: desempenho de check e index (5), CI e matriz (3), entrega e lint (4), layout (6), configuração e paralelismo (3), integridade de revisão (3).
+- 2026-12-08 — medium RetryUnconfirmedCleanup da rodada 15 corrigido: uma continuação recusada cuja limpeza não foi confirmada não é relançada ao lado dos recursos que podem ter ficado (TestOnlyARefusedContinuationIsRetried, que reprova sem a correção).
 
 ## 7. Final Report
 

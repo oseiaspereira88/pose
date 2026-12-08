@@ -405,7 +405,13 @@ func TestOnlyARefusedContinuationIsRetried(t *testing.T) {
 	newSession.Thread = &posemodel.ReviewThread{Mode: posemodel.ReviewThreadNew}
 	drafted := refused
 	drafted.Output = "```pose-draft\n{}\n```\n"
-	for name, run := range map[string]posemodel.ReviewRun{"not started": notStarted, "interrupted": interrupted, "capture limit": captureLimit, "setup": setup, "new session": newSession, "drafted": drafted} {
+	// Batch round 15, RetryUnconfirmedCleanup: a run whose cleanup is not
+	// confirmed is never respawned beside.
+	uncertain := refused
+	uncertain.Safety = &posemodel.ReviewExecutionSafety{}
+	uncertain.Safety.Operation.Outcome = posemodel.OutcomeCompleted
+	uncertain.Safety.Operation.Unconfirmed = []posemodel.OperationUncertain{{Step: "cleanup", Reason: "the process group could not be confirmed gone"}}
+	for name, run := range map[string]posemodel.ReviewRun{"not started": notStarted, "interrupted": interrupted, "capture limit": captureLimit, "setup": setup, "new session": newSession, "drafted": drafted, "unconfirmed cleanup": uncertain} {
 		if continuationRefused(run) {
 			t.Errorf("%s was retried as a refused continuation", name)
 		}
