@@ -459,4 +459,7 @@ func TestARefusedBatchValidationNamesItsSteps(t *testing.T) {
 	if !strings.Contains(got, "test-engine-go: failed: --- FAIL: TestX") {
 		t.Fatalf("the failing step is not named: %q", got)
 	}
+	if got := failedSteps("  [x] install-journey fail 3.2s\n244 step(s)"); !strings.Contains(got, "install-journey") {
+		t.Fatalf("a step reported as fail is not named: %q", got)
+	}
 }

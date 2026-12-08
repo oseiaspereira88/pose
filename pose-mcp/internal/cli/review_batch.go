@@ -1075,7 +1075,8 @@ func failedSteps(output string) string {
 	lines := []string{}
 	for _, line := range strings.Split(output, "\n") {
 		line = strings.TrimSpace(line)
-		if strings.Contains(line, ": failed") && len(lines) < 5 {
+		failed := strings.Contains(line, ": failed") || strings.Contains(" "+line+" ", " fail ") || strings.HasPrefix(line, "--- FAIL")
+		if failed && len(lines) < 5 {
 			if len(line) > 300 {
 				line = line[:300] + "…"
 			}
