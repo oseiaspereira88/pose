@@ -1989,6 +1989,14 @@ func preBaselinePathsOf(files posemodel.Files, root string, gitOutput func(int, 
 // established (batch review rounds 8 and 9).
 func patchReuseIsSafe(files posemodel.Files, root string) bool {
 	files = posemodel.FilesOrNative(files)
+	// Any Git variable of the environment outside a short list that cannot
+	// change what git show renders turns reuse off: rounds 10 to 14 found
+	// one such variable after another (GIT_ATTR_SOURCE, GIT_CONFIG,
+	// GIT_DIFF_OPTS, GIT_LITERAL_PATHSPECS, a malformed GIT_ATTR_NOSYSTEM),
+	// so the class is closed instead of the instances (batch round 14).
+	if _, set := renderingGitEnv(); set {
+		return false
+	}
 	// An attribute source chosen by the environment replaces the worktree's
 	// for every rendering (batch review round 10, N5).
 	if os.Getenv("GIT_ATTR_SOURCE") != "" {
@@ -2175,4 +2183,32 @@ func specTrailerLog(read func(limit int, args ...string) ([]byte, error)) ([]byt
 		}
 	}
 	return out, err
+}
+
+// harmlessGitEnv are Git variables that cannot change what the engine's
+// git show and git log print: prompts, credentials, transport, editors,
+// pagers and identities.
+var harmlessGitEnv = map[string]bool{
+	"GIT_TERMINAL_PROMPT": true, "GIT_ASKPASS": true, "GIT_SSH": true, "GIT_SSH_COMMAND": true,
+	"GIT_SSH_VARIANT": true, "GIT_EDITOR": true, "GIT_SEQUENCE_EDITOR": true, "GIT_PAGER": true,
+	"GIT_AUTHOR_NAME": true, "GIT_AUTHOR_EMAIL": true, "GIT_AUTHOR_DATE": true,
+	"GIT_COMMITTER_NAME": true, "GIT_COMMITTER_EMAIL": true, "GIT_COMMITTER_DATE": true,
+	"GIT_HTTP_USER_AGENT": true, "GIT_PROTOCOL_FROM_USER": true, "GIT_PROGRESS_DELAY": true,
+	// Repository discovery bounds, and the selectors of the global and
+	// system configuration files: every git command reads those the same
+	// way, including the configuration reads this guard makes (unlike
+	// GIT_CONFIG, which only git config honours).
+	"GIT_CEILING_DIRECTORIES": true, "GIT_CONFIG_GLOBAL": true, "GIT_CONFIG_SYSTEM": true, "GIT_CONFIG_NOSYSTEM": true,
+}
+
+// renderingGitEnv names the first Git variable of the environment that is
+// not known to leave the engine's renderings unchanged.
+func renderingGitEnv() (string, bool) {
+	for _, kv := range os.Environ() {
+		name, _, _ := strings.Cut(kv, "=")
+		if strings.HasPrefix(name, "GIT_") && !harmlessGitEnv[name] {
+			return name, true
+		}
+	}
+	return "", false
 }

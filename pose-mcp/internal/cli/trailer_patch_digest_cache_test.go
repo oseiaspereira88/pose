@@ -235,3 +235,24 @@ func TestPatchReuseIsSafeOnlyWithoutPromisorsOrAttributes(t *testing.T) {
 		t.Fatal("an ignored .gitattributes was missed")
 	}
 }
+
+// Batch round 14: a Git variable not known to leave renderings unchanged
+// turns reuse off, set to anything; a harmless one does not.
+func TestReuseIsOffUnderAnyRenderingGitVariable(t *testing.T) {
+	dir := t.TempDir()
+	if out, err := exec.Command("git", "-C", dir, "init", "-q").CombinedOutput(); err != nil {
+		t.Fatalf("%v %s", err, out)
+	}
+	t.Setenv("GIT_EDITOR", "true")
+	if !patchReuseIsSafe(nil, dir) {
+		t.Fatal("a harmless Git variable turned reuse off")
+	}
+	for _, kv := range [][2]string{{"GIT_LITERAL_PATHSPECS", "1"}, {"GIT_ATTR_NOSYSTEM", "bogus"}, {"GIT_NOTES_REF", "refs/notes/x"}} {
+		t.Run(kv[0], func(t *testing.T) {
+			t.Setenv(kv[0], kv[1])
+			if patchReuseIsSafe(nil, dir) {
+				t.Fatalf("%s=%s left reuse on", kv[0], kv[1])
+			}
+		})
+	}
+}
