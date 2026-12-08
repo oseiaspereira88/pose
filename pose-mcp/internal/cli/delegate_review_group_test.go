@@ -211,7 +211,10 @@ func TestReviewGroupsReportsFailuresAsJSON(t *testing.T) {
 	root = groupInstance(t)
 	writeCloseoutCLIFile(t, root, ".pose/project.json", "{")
 	code, out = runPose(t, root, "review", "groups", "--json")
-	if code == 0 || !strings.Contains(out, "project identity cannot be resolved") {
+	// Since admission reads the declaration fresh (batch round 16 of
+	// pose-instance-path-resolver, P2-N1), the malformed file is refused
+	// there first.
+	if code == 0 || (!strings.Contains(out, "project identity cannot be resolved") && !strings.Contains(out, "declares a layout_version that is not a supported")) {
 		t.Fatalf("a malformed identity passed: %d %s", code, out)
 	}
 }

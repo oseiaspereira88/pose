@@ -156,6 +156,7 @@ O que não está nos requisitos abaixo.
 - modified: pose-mcp/internal/pose/pointers.go
 - modified: pose-mcp/internal/pose/release_claimed_fragments.go
 - modified: pose-mcp/internal/pose/release_manifest_integrity.go
+- modified: pose-mcp/internal/cli/delegate_review_group_test.go
 - modified: pose-mcp/internal/pose/remediation_lineage.go
 - modified: pose-mcp/internal/pose/review_operation_view.go
 - modified: pose-mcp/internal/pose/review_policy_baseline.go
@@ -236,6 +237,7 @@ Testes do mapeamento por versão e da recusa; a trava de literais; a suíte comp
 - 2026-12-08 (rodada 16, P2-N1, P2-N5 e P2-N11): a admissão lê a declaração do disco, nunca da memória, e fixa a versão admitida até a próxima admissão do root, então uma operação lê uma só família de caminhos. Um root referenciado (resolução federada) é admitido do mesmo jeito antes de ter transfers e specs lidos, sem ser fixado. Uma instância na raiz de um drive é procurada na raiz do volume, não no volume relativo.
 - 2026-12-08 (rodada 16, P2-N7): a busca histórica de release lê a declaração de layout da própria árvore marcada (`treeLayoutVersion`) e procura só a grafia dessa árvore (`treeLayoutSpelling`). Um caminho explícito de layout 1 continua verificando numa árvore de layout 1, seja lá o que ocupe a outra grafia, e uma declaração inválida é erro. Os testes de ambiguidade passam a provar essa escolha.
 - 2026-12-08 (rodada 16, triagem): P2-N2 e P2-N4 viram follow-ups no mérito (não quebram R1 na prática; P2-N4 é contrato do `validate`). P2-N3 já está coberto pelo follow-up da trava sobre Python e arquivos isentos.
+- 2026-12-08 (suíte depois da rodada 16): a grafia por versão de uma árvore histórica passa a ser `SpellInLayout` no resolver, para a trava de literais não crescer. `TestReviewGroupsReportsFailuresAsJSON` aceita a recusa da admissão, que agora vê o `project.json` malformado primeiro (P2-N1).
 
 ## 7. Final Report
 

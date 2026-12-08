@@ -492,17 +492,13 @@ func treeLayoutSpelling(root, commit, rel string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	v1 := LayoutV1Path(rel)
-	if v < LayoutVersion2 {
-		return v1, nil
-	}
-	return ".pose/" + mapLayoutV2(strings.TrimPrefix(v1, ".pose/")), nil
+	return SpellInLayout(rel, v), nil
 }
 
 // treeLayoutVersion reads the layout commit's tree declares in its own
 // .pose/project.json: 1 when the file or the field is absent.
 func treeLayoutVersion(root, commit string) (int, error) {
-	_, kind, object, found, err := gitTreeEntryExact(root, commit, ".pose/project.json")
+	_, kind, object, found, err := gitTreeEntryExact(root, commit, layoutDeclarationRel)
 	if err != nil {
 		return 0, err
 	}
@@ -510,7 +506,7 @@ func treeLayoutVersion(root, commit string) (int, error) {
 		return LayoutVersion1, nil
 	}
 	if kind != "blob" {
-		return 0, fmt.Errorf("pose: .pose/project.json of commit %s is not a file", commit)
+		return 0, fmt.Errorf("pose: %s of commit %s is not a file", layoutDeclarationRel, commit)
 	}
 	raw, err := gitOutput(root, "cat-file", "blob", object)
 	if err != nil {

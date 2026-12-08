@@ -449,6 +449,21 @@ func volumeAwareRoot(root string, volumeName func(string) string) string {
 	return root
 }
 
+// layoutDeclarationRel is the project file that declares the layout; it
+// stays at the root of .pose/ in every layout.
+const layoutDeclarationRel = ".pose/project.json"
+
+// SpellInLayout is a .pose/ path spelled in the given layout version, for a
+// tree whose own declaration names that version (a historical commit);
+// any other path is returned as it is.
+func SpellInLayout(p string, version int) string {
+	v1 := LayoutV1Path(filepath.ToSlash(p))
+	if !strings.HasPrefix(v1, ".pose/") || version < LayoutVersion2 {
+		return v1
+	}
+	return ".pose/" + mapLayoutV2(strings.TrimPrefix(v1, ".pose/"))
+}
+
 // OtherLayoutSpelling returns the path a .pose/ artifact has in the other
 // layout: the layout-2 spelling of a layout-1 path, or the layout-1 spelling
 // of a layout-2 path; any other path is returned as it is. Readers of a
