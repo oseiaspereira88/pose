@@ -55,6 +55,7 @@ O que não está nos requisitos abaixo.
 - created: pose-mcp/internal/cli/validate_machine_jobs_test.go
 - modified: .pose/policy/settings.json
 - created: pose-mcp/internal/cli/validate_cgroup_containment_test.go
+- created: pose-mcp/internal/cli/check_worker_override_test.go
 
 ### Delivery targets
 - capability:machine-use-settings module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/validate.go

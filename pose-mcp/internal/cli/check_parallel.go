@@ -104,15 +104,17 @@ func checkWorkerCountIn(root string, count int) int {
 // checkWorkerChoice is the check's worker count before it is clamped to the
 // items of a phase, and where it came from (batch review, machine-use F3).
 func checkWorkerChoice(files posemodel.Files, root string) (int, string) {
+	// A valid override makes the setting irrelevant, so it is not read
+	// (batch round 15, machine-use WorkerOverrideReadsSetting).
+	if raw := strings.TrimSpace(os.Getenv("POSE_CHECK_WORKERS")); raw != "" {
+		if parsed, err := strconv.Atoi(raw); err == nil && parsed > 0 {
+			return parsed, "POSE_CHECK_WORKERS"
+		}
+	}
 	workers, source := runtime.NumCPU(), "default: every core"
 	if root != "" {
 		if choice := posemodel.MachineJobsIn(files, root); choice.Mode == "fixed" {
 			workers, source = choice.N, "setting machine.jobs"
-		}
-	}
-	if raw := strings.TrimSpace(os.Getenv("POSE_CHECK_WORKERS")); raw != "" {
-		if parsed, err := strconv.Atoi(raw); err == nil && parsed > 0 {
-			workers, source = parsed, "POSE_CHECK_WORKERS"
 		}
 	}
 	return workers, source
