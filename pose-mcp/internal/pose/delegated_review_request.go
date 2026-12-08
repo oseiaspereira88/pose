@@ -133,7 +133,7 @@ func (s Store) PrepareDelegatedReviewMaterial(target, purpose, notes string, age
 	if purpose != DelegationPurposeReview && purpose != DelegationPurposeAdjudicate && purpose != DelegationPurposeSmoke {
 		return ActionReviewRequest{}, fmt.Errorf("pose: a delegated-review request is for review, adjudicate or smoke, not %s", purpose)
 	}
-	brief, err := s.RenderReviewBrief(target, DelegationKindForPurpose(purpose), notes)
+	brief, _, err := s.RenderDispatchBrief(target, DelegationKindForPurpose(purpose), notes)
 	if err != nil {
 		return ActionReviewRequest{}, err
 	}

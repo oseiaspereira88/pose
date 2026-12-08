@@ -83,3 +83,32 @@ func TestNotesAtTheLimitDispatchWithTheRule(t *testing.T) {
 		t.Fatalf("notes at the limit did not dispatch with the rule: %d %s", code, out)
 	}
 }
+
+// Batch round 15, convergence N1: with the rule in the policy, a request
+// binds the brief the dispatch renders, and the preview shows the rule.
+func TestARequestBindsTheBriefWithTheConvergenceRule(t *testing.T) {
+	root, _, _ := cliProvenanceInstance(t, func(root, _ string) {
+		path := filepath.Join(root, ".pose/policy/review.json")
+		policy := map[string]any{}
+		raw, err := os.ReadFile(path)
+		if err != nil || json.Unmarshal(raw, &policy) != nil {
+			t.Fatal(err)
+		}
+		policy["convergence"] = map[string]any{"blocks": "high-or-contract", "confirmation_after_round": 10}
+		raw, _ = json.Marshal(policy)
+		if err := os.WriteFile(path, raw, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	})
+	if code, out := runPose(t, root, "review", "brief", "spec:alpha"); code != 0 || !strings.Contains(out, "Convergence rule (from the project's review policy") {
+		t.Fatalf("the brief preview omits the rule: %d %s", code, out)
+	}
+	code, out := runPose(t, root, "review", "request", "spec:alpha", "--kind", "delegated-review", "--apply", "--json")
+	var opened posemodel.ActionRequestView
+	if code != 0 || json.Unmarshal([]byte(out), &opened) != nil {
+		t.Fatalf("request: %d %s", code, out)
+	}
+	if _, out := runPose(t, root, "delegate", "review", "spec:alpha", "--request", opened.Request.ID, "--agent", "fake"); strings.Contains(out, "brief changed") || !strings.Contains(out, "delegate.safety=") {
+		t.Fatalf("a request opened just now was refused: %s", out)
+	}
+}

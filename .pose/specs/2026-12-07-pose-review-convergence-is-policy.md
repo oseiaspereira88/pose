@@ -55,6 +55,8 @@ Reclassificar achados no lugar do revisor.
 - modified: pose-mcp/internal/scaffold/dist/.agents/skills/pose-delegate/SKILL.md
 - modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/.agents/skills/pose-delegate/SKILL.md
 - modified: pose-mcp/internal/pose/review_adapter_containment.go
+- modified: pose-mcp/internal/pose/delegated_review_request.go
+- modified: pose-mcp/internal/cli/review_brief.go
 
 ### Delivery targets
 - capability:review-convergence-policy module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/pose/review_dispatch.go

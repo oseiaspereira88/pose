@@ -57,7 +57,7 @@ func cmdReviewBrief(root string, args []string, stdout, stderr io.Writer) int {
 		}
 		ref = resolved
 	}
-	brief, err := store.RenderReviewBrief(ref, kind, notes)
+	brief, _, err := store.RenderDispatchBrief(ref, kind, notes)
 	if err != nil {
 		render(stdout, stderr).Failure("pose review brief: " + strings.TrimPrefix(err.Error(), "pose: "))
 		return 1

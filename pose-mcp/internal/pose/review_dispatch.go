@@ -702,34 +702,9 @@ func (s Store) planReviewDispatch(target, kind, notes, adapter string, member *R
 	if len(reason) == 1 {
 		why = strings.TrimSpace(reason[0])
 	}
-	brief, err := s.RenderReviewBrief(target, kind, notes)
+	brief, notes, err := s.RenderDispatchBrief(target, kind, notes)
 	if err != nil {
 		return DispatchPlan{}, err
-	}
-	// The policy's convergence rule goes before the implementer's notes, for
-	// the round this brief is (spec pose-review-convergence-is-policy R2).
-	if policy, perr := s.GetReviewPolicy(); perr == nil && policy.Convergence != nil {
-		round := 1
-		if brief.round != nil {
-			round = brief.round.Number
-		}
-		rule, err := ReviewConvergenceNote(policy.Convergence, round)
-		if err != nil {
-			return DispatchPlan{}, err
-		}
-		if len(rule) > ReviewConvergenceRuleMaxBytes {
-			return DispatchPlan{}, fmt.Errorf("pose: the review policy's convergence rule renders %d bytes, more than the %d it may take; shorten the rule in the policy", len(rule), ReviewConvergenceRuleMaxBytes)
-		}
-		if strings.TrimSpace(notes) != "" {
-			rule += "\n" + notes
-		}
-		if err := validateDispatchNotes(rule); err != nil {
-			return DispatchPlan{}, fmt.Errorf("pose: the convergence rule and the notes together are too long: %w", err)
-		}
-		notes = rule
-		if brief, err = s.RenderReviewBrief(target, kind, notes); err != nil {
-			return DispatchPlan{}, err
-		}
 	}
 	bundle, err := s.LoadReviewBundle(brief.BundleID)
 	if err != nil {
@@ -2842,4 +2817,40 @@ func reviewDraftCheckEnv(context func() (string, error), executable func() (stri
 		return nil, err
 	}
 	return []string{ReviewDraftContextEnv + "=" + path, ReviewCLIEnv + "=" + self}, nil
+}
+
+// RenderDispatchBrief is the brief a run of kind on target is given: the
+// review policy's convergence rule goes before the implementer's notes, for
+// the round this brief is (spec pose-review-convergence-is-policy R2). A
+// request, the brief preview and the dispatch all render it here, so the
+// digest a request binds is the digest the dispatch checks (batch round 15,
+// convergence N1). It returns the notes the brief carries.
+func (s Store) RenderDispatchBrief(target, kind, notes string) (ReviewBrief, string, error) {
+	brief, err := s.RenderReviewBrief(target, kind, notes)
+	if err != nil {
+		return ReviewBrief{}, notes, err
+	}
+	policy, perr := s.GetReviewPolicy()
+	if perr != nil || policy.Convergence == nil {
+		return brief, notes, nil
+	}
+	round := 1
+	if brief.round != nil {
+		round = brief.round.Number
+	}
+	rule, err := ReviewConvergenceNote(policy.Convergence, round)
+	if err != nil {
+		return ReviewBrief{}, notes, err
+	}
+	if len(rule) > ReviewConvergenceRuleMaxBytes {
+		return ReviewBrief{}, notes, fmt.Errorf("pose: the review policy's convergence rule renders %d bytes, more than the %d it may take; shorten the rule in the policy", len(rule), ReviewConvergenceRuleMaxBytes)
+	}
+	if strings.TrimSpace(notes) != "" {
+		rule += "\n" + notes
+	}
+	if err := validateDispatchNotes(rule); err != nil {
+		return ReviewBrief{}, notes, fmt.Errorf("pose: the convergence rule and the notes together are too long: %w", err)
+	}
+	brief, err = s.RenderReviewBrief(target, kind, rule)
+	return brief, rule, err
 }
