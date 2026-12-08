@@ -54,6 +54,7 @@ O que não está nos requisitos abaixo.
 - modified: locales/pt-BR/POSE.md
 - modified: pose-mcp/internal/cli/help_catalog.go
 - modified: pose-mcp/internal/cli/migrate_dryrun.go
+- created: pose-mcp/internal/cli/migrate_layout_args_test.go
 - modified: pose-mcp/internal/pose/instance_layout_test.go
 - modified: pose-mcp/internal/pose/relocation_journal.go
 - modified: pose-mcp/internal/pose/review_bundle.go
@@ -114,6 +115,7 @@ Testes da prévia, das recusas (leitores não prontos, plano diferente, item des
 - 2026-12-08 (rodada 16, N13): o arquivo de staging do escritor do journal (`.relocation.*.tmp`) que sobra de uma escrita interrompida não entra no fingerprint e é removido sob o write guard antes dos moves, então não bloqueia mais o resume.
 - 2026-12-08 (rodada 16, N12): antes de publicar o layout 2, o apply reconcilia o inventário vivo inteiro de `.pose/` (`unreconciledLayoutEntries`). Uma entrada desconhecida que apareceu depois do checkpoint bloqueia a publicação, e uma falha ao listar vira erro.
 - 2026-12-08 (rodada 16, N4, N5, N6 e N14): antes do primeiro move, o apply monta e checa o registro de journal de cada move restante (`preflightLayoutRecords`: válido, dentro do limite, sem conflito com um registro já presente). A migração automática do `pose update` reconfere o status Git sob o lease de escrita, agora incluindo o `.gitignore` (`ApplyLayoutMigrationUnder`, `layoutPathsClean`). A migração segura o lock de escrita no caminho de layout 2 desde antes da publicação até o fim da limpeza (`holdLayout2GuardLock`). No resolver, um caminho que só se moveu com o seu diretório e depois saiu dele é uma ausência no destino que teria (`InheritedDestinationMissing`), e o bundle de review usa esse destino para cair no ledger de arquivamento de release. Conflitos e falhas de digest continuam erros duros.
+- 2026-12-08 (rodada 16, N7, N9, N10 e N16): o script de ensaio falha num apply que falha ou que não publica `layout_version: 2`, verifica o bundle de review de cada spec `done` antes e depois (verificação histórica explícita) e falha numa regressão ou em achados diferentes do `check`. A referência da CLI e a ajuda bilíngue descrevem os modos do `migrate layout` e a condição de prontidão corretas. O parser recusa digest numa prévia, digest repetido e `--json` num apply. O ADR passa a dizer que a migração publica só `layout_version` e que `schema_version` e a barreira ficam com `pose-instance-layout-switch` (R7).
 
 ## 7. Final Report
 

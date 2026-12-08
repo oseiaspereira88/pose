@@ -82,7 +82,9 @@ func cmdMigrateLayout(root string, args []string, stdout, stderr io.Writer, usag
 		case "--json":
 			asJSON = true
 		case "--plan-digest":
-			if i+1 >= len(args) {
+			// One digest, and only for an apply (batch round 16 of
+			// pose-instance-layout-migrator, N10).
+			if i+1 >= len(args) || digest != "" {
 				return usageError(stderr, usage)
 			}
 			digest = args[i+1]
@@ -90,6 +92,11 @@ func cmdMigrateLayout(root string, args []string, stdout, stderr io.Writer, usag
 		default:
 			return usageError(stderr, usage)
 		}
+	}
+	// A digest names the plan an apply takes; a preview takes none, and an
+	// apply writes no JSON document (N10).
+	if (digest != "" && !apply) || (apply && asJSON) {
+		return usageError(stderr, usage)
 	}
 	store := posemodel.Store{Root: root}
 	if apply {

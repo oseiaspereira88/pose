@@ -154,9 +154,12 @@ deixar de ler o layout 1, com o mesmo migrador da segunda.
   motor já distribuído ignora `layout_version`, mas recusa um
   `.pose/project.json` com `schema_version` diferente de 1 onde resolve a
   identidade do projeto, e o `pose check` recusa um `.pose/schema-version`
-  maior que o seu. A migração publica, junto com `layout_version: 2`,
-  `schema_version: 2` no `project.json` e `2` em `.pose/schema-version`.
-  Medido com o motor da base (84415dc) numa instância assim:
+  maior que o seu. A migração do `pose-instance-layout-migrator` publica
+  só `layout_version: 2` e não muda `schema_version` nem
+  `.pose/schema-version`. Publicar `schema_version: 2` no `project.json` e
+  `2` em `.pose/schema-version` fica adiado, junto com os arquivos-barreira
+  abaixo, para a spec `pose-instance-layout-switch` (R7). Medido com o motor
+  da base (84415dc) numa instância que já os tivesse:
   - `new-spec`, `index` e `check` param;
   - `state init`, `new-adr` e `new-roadmap` terminam com sucesso e gravam
     em `.pose/state`, `.pose/adr` e `.pose/roadmaps`;
