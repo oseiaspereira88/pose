@@ -1,0 +1,813 @@
+{
+  "safety": {
+    "schema_version": 1,
+    "profile": "legacy-trusted",
+    "platform": "linux/amd64",
+    "capabilities": {
+      "automatic-expiry": "unavailable",
+      "bounded-capture": "available",
+      "cpu-limit": "unavailable",
+      "credential-filesystem-isolation": "unavailable",
+      "environment-allowlist": "available",
+      "escaped-descendant-termination": "environment-marked",
+      "filesystem-isolation": "unavailable",
+      "memory-limit": "unavailable",
+      "network-isolation": "unavailable",
+      "origin-isolation": "unavailable",
+      "parent-termination": "available",
+      "process-group-termination": "available",
+      "shared-git-isolation": "unavailable"
+    },
+    "limitations": [
+      "trusted local executable required; worktree is not a sandbox",
+      "outside writes, transient writes, shared Git and credential files are not isolated",
+      "no memory/CPU quota; the review run shim ends every process left in the run's subtree, including one in its own session",
+      "cleanup filesystem calls remain subject to operating-system I/O latency",
+      "legacy compatibility: HOME retained; other ambient credentials excluded"
+    ],
+    "stream_bytes": 8388608,
+    "output_bytes": 65536,
+    "retained_bytes": 16777216,
+    "timeout_ms": 3600000,
+    "max_runs_per_bundle": 3,
+    "retention": "retain-evidence; ttl=0; no automatic deletion",
+    "capture_complete": true,
+    "runtime_id": "pose-review-run-166d50be85",
+    "operation": {
+      "schema_version": 1,
+      "operation": "review.dispatch.cleanup",
+      "scope": "spec:pose-follow-ups-judged-on-merit",
+      "outcome": "completed",
+      "steps_run": [
+        {
+          "id": "cleanup",
+          "result": "done"
+        }
+      ],
+      "effects": [],
+      "resumable": false
+    }
+  },
+  "provenance": {
+    "execution_state": "started",
+    "planned_wire_digest": "sha256:586975c5f458e1941a5aee005649ddb668da3e7e3a85d7d5b1f9d20c47419766",
+    "wire_bytes": 55541,
+    "wire_complete": true,
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "audience": "proj.pose-dist",
+    "worktree_digest": "sha256:43097916b19b210628ba04a25823ca65a162b6ad7bdf1af44e7c3e2bf175f35e",
+    "trust": "executor-attested",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5"
+    },
+    "reviewer": {
+      "principal": "agent:openai/gpt-6-luna",
+      "vendor": "openai",
+      "model": "gpt-6.2-sol"
+    },
+    "config_digest": "sha256:1048f1cff8c6f1a46316348a16f445740ebbde5ae2ca061aa799f6f5b9f8c670",
+    "command_template_digest": "sha256:a8b3a8b1d0a865c41c8b8f4b9df547d110380f68ed2805340cad99431fd4a541",
+    "argv_digest": "sha256:63577b30bbbb2403e9f5325a0016d9d78488426c60d9dd175a29939166d9841b",
+    "executable_digest": "sha256:2df5872e22d0da48d1a4bcc4791ce30ae7e00f9b9214b2dd261ba6d9baae590b",
+    "template_version": "review-brief/17",
+    "wire_digest": "sha256:586975c5f458e1941a5aee005649ddb668da3e7e3a85d7d5b1f9d20c47419766",
+    "notes_digest": "sha256:0ad027c09ba835cef50debaff2f4fa00ae38f9c6a1492c2d5be94053eca625ce",
+    "raw_transcript_digest": "sha256:44a0b0addc0aacbaa6542c0cfdee434a5e864f2c35bcd4cb30f45f69346a50bf",
+    "raw_output_digest": "sha256:f808c98c64a9b0d3ce9cc90f13a1a1071f171c4b744ba98ca0fd5de7d825e4fc",
+    "output_source": "file",
+    "output_complete": true
+  },
+  "session_digest": "sha256:4551fafa503fb158295ecd6803aa42ececf9b12effbb4d83f806debdb250baee",
+  "tree_digest": "sha256:9041e31d4ab7f7578ed0d8f0048181fa931d9f09bfd927a37ca1772d7031a51f",
+  "brief_notes": "Convergence rule (from the project's review policy, not from the implementer):\n- A finding is disposed `blocker` only when it is high, or medium and breaks a stated requirement (cite its R-id) or a public contract (name it); every other finding, low ones always, is a `follow-up` with `action`, `owner` and `review_by`.\n- From round 10 on, a review only confirms (this is round 3).\n",
+  "ledger_version": 1,
+  "attempt_id": "rat-166d50be85fa2646249b72096a0a9c3a903598b0cda3d489317f873e0b49a02d",
+  "reason": "batch review 20261208T000559-2da296b3",
+  "schema_version": 1,
+  "run_id": "rrn-e346f07cd9eec67f",
+  "scope": "spec:pose-follow-ups-judged-on-merit",
+  "bundle_id": "rvb-8f4baf3f1295757b",
+  "bundle_digest": "sha256:8f4baf3f1295757bf73ad4511e361b30a8f79ea19276194364597deda72b96d5",
+  "sealed_commit": "907614bc6e124e7108f529e0669cce8a3b564113",
+  "checkout_basis": "batch-head",
+  "batch_commits": [
+    {
+      "commit": "62f9b0e33d166e2e0ee253c7b82418fac585461e",
+      "specs": [
+        "pose-check-strict-remaining-cost-measured"
+      ],
+      "subject": "docs(pose): record round 12 under the confirmation rule"
+    },
+    {
+      "commit": "f9cd00e86822a5d3b39b0a02dcbec8c0f54e0fdc",
+      "specs": [
+        "pose-claude-usage-limit-interrupts-the-run"
+      ],
+      "subject": "docs(pose): record round 12 under the confirmation rule"
+    },
+    {
+      "commit": "1a0bc0faf0428d438b9de32114925925ed5c0451",
+      "specs": [
+        "pose-closeout-verdict-reused-by-input-digest"
+      ],
+      "subject": "docs(pose): record round 12 under the confirmation rule"
+    },
+    {
+      "commit": "7bfa1e8dba127e6c48fafb94940b57081d3fd92e",
+      "specs": [
+        "pose-parallel-spec-execution"
+      ],
+      "subject": "docs(pose): record round 12 under the confirmation rule"
+    },
+    {
+      "commit": "45fe9871cab9d36d2d1d797a882c1c64ec431653",
+      "specs": [
+        "pose-review-dispatch-materializes-sealed-gitlinks"
+      ],
+      "subject": "docs(pose): record round 12 under the confirmation rule"
+    },
+    {
+      "commit": "536f5b4900e8d58f6102145a684f56ac1c996b57",
+      "specs": [
+        "pose-review-groups-share-a-session"
+      ],
+      "subject": "docs(pose): record round 12 under the confirmation rule"
+    },
+    {
+      "commit": "a584bad7ef0132e01c3a793b0ae047a7cc7aad58",
+      "specs": [
+        "pose-review-scope-reads-its-own-transcripts"
+      ],
+      "subject": "docs(pose): record round 12 under the confirmation rule"
+    },
+    {
+      "commit": "ee2a245f0101be4258e5b2f92816c2aaf2863b0e",
+      "specs": [
+        "pose-settings-and-deferred-gates-mode"
+      ],
+      "subject": "docs(pose): record round 12 under the confirmation rule"
+    },
+    {
+      "commit": "2f1213261f9002121b49a68581812bd36759b030",
+      "specs": [
+        "pose-worktree-check-ignores-personal-autocrlf"
+      ],
+      "subject": "docs(pose): record round 12 under the confirmation rule"
+    },
+    {
+      "commit": "095bd6766c8007b913c369dd73fc0e830b32e465",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): index pose-batch-review-checks-out-the-batch-head"
+    },
+    {
+      "commit": "3bf7ef1bf1ac50ffd881271bb8c6db6424b61e03",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the resumed round 12 runs"
+    },
+    {
+      "commit": "3e0539e699606002c925b2c421a4e1868dd170bc",
+      "subject": "chore(pose): bring in the later resumed round 12 runs"
+    },
+    {
+      "commit": "de3c235b39bef7444f9d4d2438a568e6e2eab53e",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): index pose-batch-review-checks-out-the-batch-head"
+    },
+    {
+      "commit": "1a0722814abbeb97fd1467714eb36737b137670c",
+      "specs": [
+        "pose-review-batch-prepares-in-a-worktree"
+      ],
+      "subject": "docs(pose): decide that the engine runs the review batch"
+    },
+    {
+      "commit": "a63d4674c0fab73c5cc35d96a2e782e80312d13f",
+      "specs": [
+        "pose-review-batch-runs-and-closes"
+      ],
+      "subject": "docs(pose): specify pose-review-batch-runs-and-closes"
+    },
+    {
+      "commit": "5ece70dc980849f9d69f7283ccaee0ded62d9074",
+      "specs": [
+        "pose-close-orders-the-batch-records"
+      ],
+      "subject": "docs(pose): specify pose-close-orders-the-batch-records"
+    },
+    {
+      "commit": "3d1197ba55347aef1faa95a68631a37711606896",
+      "specs": [
+        "pose-review-convergence-is-policy"
+      ],
+      "subject": "docs(pose): specify pose-review-convergence-is-policy"
+    },
+    {
+      "commit": "b0870e943de26976b130b014e8dc1dc0d3cb333f",
+      "specs": [
+        "pose-delegate-resume-overrides-a-stale-reset"
+      ],
+      "subject": "docs(pose): specify pose-delegate-resume-overrides-a-stale-reset"
+    },
+    {
+      "commit": "8b180dac1a84c70fb3e1208d487fff46bc348c74",
+      "specs": [
+        "pose-attribution-follows-head"
+      ],
+      "subject": "docs(pose): specify pose-attribution-follows-head"
+    },
+    {
+      "commit": "73e5a92c7df5e6a2c6d4b68f270c359f69a561b3",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch validation at the batch head"
+    },
+    {
+      "commit": "604a0edb3349aa63960273f8bb2a33e69f0828e5",
+      "specs": [
+        "pose-close-orders-the-batch-records"
+      ],
+      "subject": "feat(pose): close commits the review records, then the closeout, in order"
+    },
+    {
+      "commit": "4435434dc3ee2166686bce57527c1edc2ab2a863",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): regenerate indexes after the batch validation"
+    },
+    {
+      "commit": "abb5c9f15ea15a010d40da522909d660ef32e8da",
+      "specs": [
+        "pose-delegate-resume-overrides-a-stale-reset"
+      ],
+      "subject": "fix(pose): resuming before a recorded reset stays offered and is announced"
+    },
+    {
+      "commit": "6c9d1d818fbf7ba6c98bca9f661b5a51a573a796",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal the batch review bundles"
+    },
+    {
+      "commit": "2673981cc2619f22711d8736f313570a84874469",
+      "specs": [
+        "pose-review-batch-prepares-in-a-worktree"
+      ],
+      "subject": "feat(pose): the engine prepares, runs and finishes the review batch"
+    },
+    {
+      "commit": "310af9024648ab3dcde05ee58867d9d2fbebe485",
+      "specs": [
+        "pose-review-batch-runs-and-closes"
+      ],
+      "subject": "docs(pose): trace the review batch run"
+    },
+    {
+      "commit": "780af763ed000f98cac62c9ec36276a92fda4b1a",
+      "specs": [
+        "pose-review-convergence-is-policy"
+      ],
+      "subject": "feat(pose): the convergence rule is review policy, briefed and advised"
+    },
+    {
+      "commit": "ef686c5a7f02c35a48dbc8c349afabef15f82997",
+      "specs": [
+        "pose-close-orders-the-batch-records"
+      ],
+      "subject": "fix(pose): close commits through the raw history reader and the layout resolver"
+    },
+    {
+      "commit": "c5341d70c3c22858f64898f29c1ee5bcb341f4cf",
+      "specs": [
+        "pose-review-batch-prepares-in-a-worktree"
+      ],
+      "subject": "fix(pose): the review batch starts git through the raw history reader"
+    },
+    {
+      "commit": "287062fa5fec99cb38a6181f7bc9daf08c9e65e9",
+      "specs": [
+        "pose-review-batch-prepares-in-a-worktree"
+      ],
+      "subject": "chore(pose): index pose-review-batch-prepares-in-a-worktree"
+    },
+    {
+      "commit": "653f7a1fa4ade81b7a0eb5c50f3c920e1e1429f0",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review runs and conclusions"
+    },
+    {
+      "commit": "8b3c6d69d28c0743ffef46e5c0b3557c4c3dc5c8",
+      "specs": [
+        "pose-ci-keeps-complete-go-coverage-in-bounded-shards"
+      ],
+      "subject": "docs(pose): close pose-ci-keeps-complete-go-coverage-in-bounded-shards"
+    },
+    {
+      "commit": "1ab86aa6d391ca4ef8c43d5b2a0e3c6bca9bd1a4",
+      "subject": "chore(pose): bring in the batch review clone"
+    },
+    {
+      "commit": "795775e21dcb1187e5663a38d18880079ee101b8",
+      "subject": "chore(pose): adopt the review convergence rule (high or contract; confirmation from round 10)"
+    },
+    {
+      "commit": "2fca8f69968e5c69cdcd8f8e63d3cb0a0bb923d9",
+      "specs": [
+        "pose-review-batch-prepares-in-a-worktree"
+      ],
+      "subject": "chore(pose): index pose-review-batch-prepares-in-a-worktree"
+    },
+    {
+      "commit": "f2a24c228c59d03d1a7617cf29f961312f08c8f6",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch validation at the batch head"
+    },
+    {
+      "commit": "e55a2a966fc0404f4db61220efc44d547babc762",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): regenerate indexes after the batch validation"
+    },
+    {
+      "commit": "67898aa17cae99d060f9e8a57115627c534dc3c3",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal the batch review bundles"
+    },
+    {
+      "commit": "620a39c57ae63c47279db56bc68a546b9c69c526",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal spec:pose-check-strict-remaining-cost-measured again at the batch head"
+    },
+    {
+      "commit": "f9dd5712b4a1bb947cf263bdc299f5ae84f8a56e",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal spec:pose-claude-usage-limit-interrupts-the-run again at the batch head"
+    },
+    {
+      "commit": "a474da68c4f513a5cf4fb3efa5bf361797b8a27a",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal spec:pose-codex-limit-reset-is-read again at the batch head"
+    },
+    {
+      "commit": "5d34d13d46b6e2668852f7ba7b40446e0c7d36d5",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal spec:pose-follow-ups-judged-on-merit again at the batch head"
+    },
+    {
+      "commit": "1e9933ea857c418a7530cffb194a80b3ac3bdf8f",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal spec:pose-index-batches-trailer-commit-reads again at the batch head"
+    },
+    {
+      "commit": "b7f90faa77ba51c0ab171416b39a2aadc2500b27",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal spec:pose-instance-cache-family again at the batch head"
+    },
+    {
+      "commit": "9f6ec34c0b907d45eec8c5c1450107e3e1618ad1",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal spec:pose-instance-layout-migrator again at the batch head"
+    },
+    {
+      "commit": "c4fcbc20eeff5978f391a14b6c6835e3ad4b5fc9",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal spec:pose-instance-path-resolver again at the batch head"
+    },
+    {
+      "commit": "c644d91b2a30b939da68a458aca96fc88f100129",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal spec:pose-instance-relocation-journal again at the batch head"
+    },
+    {
+      "commit": "d0f1207eb06e59fcff37898ab613e7e08c940c8b",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal spec:pose-lint-spec-validates-delivery-profiles again at the batch head"
+    },
+    {
+      "commit": "7b39e8fd6cb264fc793e8fe41de795d7afe3dc5c",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal spec:pose-review-continuation-keeps-its-purpose again at the batch head"
+    },
+    {
+      "commit": "971f8bf452640b69753be8c8e28fab324dd1bf19",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal spec:pose-review-dispatch-materializes-sealed-gitlinks again at the batch head"
+    },
+    {
+      "commit": "191a77a66173045c841f7e999758cc06f7307e5a",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-closeout-verdict-reused-by-input-digest"
+    },
+    {
+      "commit": "5ad293ec66f9ceee58e1d9cded5974dbccd7ff66",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-machine-use-settings"
+    },
+    {
+      "commit": "8c75c31213e5c354590123b2d2361b67ece319c4",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-review-groups-share-a-session"
+    },
+    {
+      "commit": "a430c880a0ea05a1565271c9bb58d41ec1658915",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-review-scope-reads-its-own-transcripts"
+    },
+    {
+      "commit": "4a8d3a3d3978779af84e1b77efa22fe5a401a1ea",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-settings-and-deferred-gates-mode"
+    },
+    {
+      "commit": "73697630d351d7b77885b49519860fb5c6e127f2",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-close-orders-the-batch-records"
+    },
+    {
+      "commit": "70ee6fa6d4a51df30b9a833080e9298403318548",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-parallel-spec-execution"
+    },
+    {
+      "commit": "614f339bdfa36b9af1f52bcdc652f11452e0d454",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-review-batch-prepares-in-a-worktree"
+    },
+    {
+      "commit": "ed6d856ce4e81e88b9a37c5dd7f4ca7490576a39",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-review-batch-runs-and-closes"
+    },
+    {
+      "commit": "3d4480704589433b45be27596d4d6184a49ff730",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-delegate-resume-overrides-a-stale-reset"
+    },
+    {
+      "commit": "ee861ea021bc9e0d56b9716a63eee6da8a2d9c24",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-review-convergence-is-policy"
+    },
+    {
+      "commit": "846021b302c372ac83ac5c63ef641239fb668376",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-review-group-stops-at-the-usage-limit"
+    },
+    {
+      "commit": "94453bf9bf6569dd3faad505708381ce6f8bbe60",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-review-ledger-read-budget-scales"
+    },
+    {
+      "commit": "85fa71a7d121ba8d159f0a6e898731ef94b497df",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-delivery-contracts-wait-localized"
+    },
+    {
+      "commit": "28c5d2ccf879d8de175837eea960b16b4942a458",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-index-streamed-budget-follows-history"
+    },
+    {
+      "commit": "21a988be47e1df369c38f34f2fc8823dae52a8b7",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-instance-layout-decision"
+    },
+    {
+      "commit": "3a0ad34dca4b511bae437824122ef7619fbee0eb",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-instance-layout-docs-and-scaffold"
+    },
+    {
+      "commit": "7b5f1735ea120ca22dd654b11b074c9c92e10447",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-ready-check-refuses-duplicate-trace"
+    },
+    {
+      "commit": "37beb86495febd512f8b395ff55240caad397328",
+      "specs": [
+        "pose-ready-check-refuses-duplicate-trace"
+      ],
+      "subject": "chore(pose): close pose-ready-check-refuses-duplicate-trace"
+    },
+    {
+      "commit": "8e9cffdb13f9338297f7e77f6426e8a0ec2f2aef",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-worktree-check-ignores-personal-autocrlf"
+    },
+    {
+      "commit": "8c938c817b2b69a3f21132fc7a311439f8bd5143",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-review-validate-answered-by-sealed-results"
+    },
+    {
+      "commit": "cc01af8f50f39bed9559e15e59979d00a7bf6050",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-signed-encodings-decode-strictly"
+    },
+    {
+      "commit": "5d3042b087a43e93d1b104b27100f553e877493a",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-check-strict-remaining-cost-measured"
+    },
+    {
+      "commit": "d9c5a57bddb34307af71f2a6208cc23ece0957d7",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the stopped batch review of spec:pose-claude-usage-limit-interrupts-the-run"
+    },
+    {
+      "commit": "225b48df5d4713f38e1ad53bd81fc80cf528a44e",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-claude-usage-limit-interrupts-the-run"
+    },
+    {
+      "commit": "af171036c8067fa73f095132e8d820ad56eacfca",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal spec:pose-patch-rendering-full-index again at the batch head"
+    },
+    {
+      "commit": "907614bc6e124e7108f529e0669cce8a3b564113",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-codex-limit-reset-is-read"
+    }
+  ],
+  "kind": "review",
+  "brief_digest": "sha256:6ae10ec1e5a141e1730c7cd3868e00348c9babc81af0baf38db6898fe11b167f",
+  "adapter": "sol-medium",
+  "vendor": "openai",
+  "model": "gpt-6.2-sol",
+  "started_at": "2026-12-08T05:26:17.747390865Z",
+  "ended_at": "2026-12-08T05:30:54.271887411Z",
+  "exit_code": 0,
+  "status": "completed",
+  "transcript_digest": "sha256:4e143a28bc68c40389e9eac84bf2870fcc545d3a6c5d831fed1e28864a4aa274",
+  "transcript_path": ".pose/review-runs/rrn-e346f07cd9eec67f.transcript",
+  "output": "decision: changes-requested\n\nThree medium blockers remain. Automatic `delegate review --json` produces a single JSON document but omits both follow-up fields required by R1. The display calls an undeclared limit “within limit,” even when the recorder gives it no such status. The distributed closeout skill also conflicts with R2 by presenting the batch blocking rule as a general rule.\n\nThe focused CLI, conclusion lifecycle, and locale tests passed. Strict artifact, skills, and surface checks completed successfully. I checked the sealed validation references with an approval-shaped draft and used the sealed results for both validation tools. The tech-debt assessment reported two unrelated specs it could not read.\n\nI reviewed the change as a mixed Go and governance feature under the POSE review workflow, applying the Go, security, documentation, and governance rules. The draft accounts for all 11 prior findings and includes the evidence for each criterion.\n\n```pose-draft\n{\n  \"schema\": \"pose.review.draft/v1\",\n  \"decision\": \"changes-requested\",\n  \"prior_findings\": [\n    {\"id\":\"R1-delegate-json-corrupted\",\"status\":\"partial\",\"evidence\":\"review_conclude.go:212–224 moves text to stderr, but delegate.go:1044–1060 still omits both R1 fields.\"},\n    {\"id\":\"R1-undeclared-limit-hides-follow-up\",\"status\":\"fixed\",\"evidence\":\"review_conclude.go:108–116 now lists every follow-up with its cited limit. TestConclusionListsFollowUpsWithTheMeritGuidance passed for a limit label with no bundle declaration.\"},\n    {\"id\":\"R1-unescaped-finding-text\",\"status\":\"not-fixed\",\"evidence\":\"review_conclude.go:135 and :220 still interpolate raw finding text.\"},\n    {\"id\":\"R1-follow-up-read-hides-loss\",\"status\":\"not-fixed\",\"evidence\":\"review_conclude.go:87–96 ignores losses and silently returns nil on an error.\"},\n    {\"id\":\"R2-N1\",\"status\":\"partial\",\"evidence\":\"review_conclude.go:212–224 restores clean stdout. delegate.go:1044–1060 emits JSON without follow_ups or follow_up_guidance.\"},\n    {\"id\":\"R2-N2\",\"status\":\"fixed\",\"evidence\":\"review_conclude.go:108–116 no longer drops a finding with a nonempty limit. The focused Go test passed. The label's accuracy is a separate defect.\"},\n    {\"id\":\"R2-N3\",\"status\":\"not-fixed\",\"evidence\":\"review_conclude.go:135 and :220 call Field and Hint with raw values. cliout/render.go:187 and :214 write them verbatim.\"},\n    {\"id\":\"R2-N4\",\"status\":\"not-fixed\",\"evidence\":\"review_conclude.go:59 and :87–96 still reread history separately and omit its losses and errors from the output.\"},\n    {\"id\":\"R2-N5\",\"status\":\"not-fixed\",\"evidence\":\"review_follow_ups_test.go:22–45 still exercises the parser and explicit renderer directly. It sets a limit on a draft with no sealed bundle and never invokes delegate review --json.\"},\n    {\"id\":\"R2-N6\",\"status\":\"not-fixed\",\"evidence\":\"review_conclude.go:59 and :203–224 render findings and guidance without checking whether the conclusion was refused.\"},\n    {\"id\":\"R2-N7\",\"status\":\"not-fixed\",\"evidence\":\"The English closeout skill at line 41 and pt-BR at line 48 still describe severity and requirement citation as deciding what blocks. Both embedded copies match.\"}\n  ],\n  \"findings\": [\n    {\"id\":\"delegate-json-fields\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/cli/review_conclude.go\",\"line\":214,\"summary\":\"R1 requires follow_ups and follow_up_guidance in automatic delegate review --json output. Both are sent only to stderr, and delegatePrintRun omits them. Pass the presentation data to the JSON renderer and keep stdout to one document.\"},\n    {\"id\":\"limit-citation-label\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/cli/review_conclude.go\",\"line\":114,\"summary\":\"D2 and R1 require displaying the cited limit while the conclusion determines whether it applies. The display labels every citation 'within limit', even when the sealed bundle declares no such limit and the recorder treats the finding as ordinary. Label it as a citation or use the verified classification.\"},\n    {\"id\":\"finding-text-controls\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/cli/review_conclude.go\",\"line\":135,\"summary\":\"Raw file and summary values can introduce apparent contract lines or terminal controls in explicit text stdout and automatic stderr at line 220.\",\"action\":\"Escape controls at both text emission points and test multiline values.\",\"owner\":\"@pose-maintainers\",\"review_by\":\"2027-01-31\"},\n    {\"id\":\"conclusion-ledger-loss\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/cli/review_conclude.go\",\"line\":87,\"summary\":\"Explicit conclusion rereads the run ledger, ignores integrity losses and silently drops the list on read failure. Replayed results can appear complete when their supporting findings are unavailable or compromised.\",\"action\":\"Reuse verified run data where available and report a bounded diagnostic when findings are unavailable.\",\"owner\":\"@pose-maintainers\",\"review_by\":\"2027-01-31\"},\n    {\"id\":\"automatic-json-test-gap\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/cli/review_follow_ups_test.go\",\"line\":22,\"summary\":\"The R1 test covers helper output only, with an unbound limit label. Its green result cannot establish automatic JSON delivery or correct distinction between declared and undeclared limits.\",\"action\":\"Exercise delegate review --json with automatic conclusion enabled and fixtures with both declared and undeclared limits.\",\"owner\":\"@pose-maintainers\",\"review_by\":\"2027-01-31\"},\n    {\"id\":\"refusal-merit-guidance\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/cli/review_conclude.go\",\"line\":214,\"summary\":\"The automatic path emits actionable guidance after a refused conclusion. Explicit conclusion does the same at line 59. A proof refusal can therefore be followed by advice based on findings the engine could not verify.\",\"action\":\"Withhold merits guidance on refusal or clearly label the draft findings as unverified.\",\"owner\":\"@pose-maintainers\",\"review_by\":\"2027-01-31\"},\n    {\"id\":\"closeout-blocking-policy\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\".agents/skills/pose-spec-closeout/SKILL.md\",\"line\":41,\"summary\":\"R2 assigns blocking to the effective review policy. The closeout skill generalizes the batch severity and requirement-citation rule, conflicting with review.md:28. The same wording is in the pt-BR closeout skill at line 48 and both scaffold copies. Align them with the workflow.\"},\n    {\"id\":\"limit-exclusion-comments\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/cli/review_conclude.go\",\"line\":80,\"summary\":\"The helper and test comments still describe accepted-limit findings as excluded, although R1 and D2 now require displaying all cited limits.\",\"action\":\"Update the comments at review_conclude.go:80 and review_follow_ups_test.go:12 to match the spec.\",\"owner\":\"@pose-maintainers\",\"review_by\":\"2027-01-31\"}\n  ],\n  \"sweep\": \"Swept the sealed conclusion and test changes, normal delegate dispatch and JSON rendering, resume and handoff callers, explicit preview and replay, signed conclusion and limit logic, parser bounds, read integrity, English and pt-BR workflow and skills, all six scaffold copies, and the round-six merit report with the affected-spec entries. Ran focused Go and locale tests and read the sealed build and integration evidence.\",\n  \"criteria\": [\n    {\"id\":\"assumption-integrity\",\"disposition\":\"passed\",\"evidence\":\"structure:design-0e4fe6b7d711fa67\",\"rationale\":\"The sealed design digest matches assess design. Source tracing verifies the output channels and limit classification. The helper test gives no end-to-end automatic JSON evidence, and this draft accepts no limit.\"},\n    {\"id\":\"backend-concurrency\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/writer-coordination-and-atomic-publication-integration\",\"rationale\":\"Focused concurrency and reservation-recovery tests passed. Both commands retain guarded publication in review_conclusions.go:442–455 and :725–738. The separate display read is covered by conclusion-ledger-loss.\"},\n    {\"id\":\"backend-contracts\",\"disposition\":\"finding\",\"evidence\":\"delegate-json-fields\",\"rationale\":\"delegate.go:1044–1060 writes a single JSON document missing both R1 fields.\"},\n    {\"id\":\"backend-input-errors\",\"disposition\":\"finding\",\"evidence\":\"limit-citation-label\",\"rationale\":\"An undeclared limit is presented as within-limit despite the recorder's sealed-limit check at review_conclusions.go:195.\"},\n    {\"id\":\"backend-integration-impact\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/cli-mcp-operation-results-integration\",\"rationale\":\"The change stays in CLI presentation and distributed instructions. Scope-local inspection found no MCP/provider changes. Assess integrate reported three pre-existing HTTP consumer gaps outside the subject.\"},\n    {\"id\":\"backend-observability\",\"disposition\":\"finding\",\"evidence\":\"conclusion-ledger-loss\",\"rationale\":\"The explicit path suppresses the errors and losses that distinguish an absent list from an unavailable one.\"},\n    {\"id\":\"compatibility\",\"disposition\":\"finding\",\"evidence\":\"delegate-json-fields\",\"rationale\":\"Existing delegate stdout stays valid JSON and existing record fields are preserved. The new automatic JSON contract is missing.\"},\n    {\"id\":\"correctness\",\"disposition\":\"finding\",\"evidence\":\"delegate-json-fields\",\"rationale\":\"The focused helper test passes, but tracing the normal dispatch to delegatePrintRun shows the required fields cannot be emitted there.\"},\n    {\"id\":\"design-causality\",\"disposition\":\"passed\",\"evidence\":\"structure:design-0e4fe6b7d711fa67\",\"rationale\":\"The spec's business value and D1 explain why the guidance belongs at the point of reading and can leave the signed outcome intact. The three observed governance changes distribute the same division of responsibility, with the closeout wording defect documented separately.\",\"mappings\":[{\"delta\":\"SD-2df86f63\",\"basis\":\"R2\",\"disposition\":\"mapped\",\"rationale\":\"Delegation teaches the implementer to judge each post-approval follow-up on merit.\"},{\"delta\":\"SD-5941f65d\",\"basis\":\"R2\",\"disposition\":\"mapped\",\"rationale\":\"The review workflow assigns blocking to review and immediate remediation to the implementer.\"},{\"delta\":\"SD-a7dcccd1\",\"basis\":\"R2\",\"disposition\":\"mapped\",\"rationale\":\"The closeout skill applies merit triage before a finding enters the backlog.\"}]},\n    {\"id\":\"documentation\",\"disposition\":\"finding\",\"evidence\":\"closeout-blocking-policy\",\"rationale\":\"Both locales and their scaffold copies carry the same conflicting closeout instruction. Locale coverage and byte parity pass.\"},\n    {\"id\":\"operability\",\"disposition\":\"finding\",\"evidence\":\"conclusion-ledger-loss\",\"rationale\":\"An empty list and unavailable findings are indistinguishable after explicit conclude.\"},\n    {\"id\":\"requirements\",\"disposition\":\"finding\",\"evidence\":\"delegate-json-fields\",\"rationale\":\"R1 is incomplete in the automatic JSON path and R2 has closeout-blocking-policy. The R3 execution report and the affected specs document merit decisions and reasons for deferral.\"},\n    {\"id\":\"scope\",\"disposition\":\"passed\",\"evidence\":\"structure:design-0e4fe6b7d711fa67\",\"rationale\":\"The attributed subject changes conclusion presentation, its test and merit guidance in the governed documents. The round-six report traces triage in the affected specs.\"},\n    {\"id\":\"security\",\"disposition\":\"finding\",\"evidence\":\"finding-text-controls\",\"rationale\":\"Signed publication authority is preserved. Draft-controlled text reaches stdout and stderr without control escaping.\"},\n    {\"id\":\"solution-proportionality\",\"disposition\":\"passed\",\"evidence\":\"structure:design-0e4fe6b7d711fa67\",\"rationale\":\"The smallest sufficient design is additive CLI presentation reusing the verified findings and existing JSON renderer. A docs-only change misses readers consuming JSON. A new signed schema or service is unnecessary unless follow-up presentation must itself become durable proof.\"}\n  ],\n  \"tools\": [\n    {\"id\":\"artifact-check\",\"disposition\":\"passed\",\"evidence\":\"command:pose artifact-check --spec pose-follow-ups-judged-on-merit --strict\",\"rationale\":\"The dispatching engine exited 0 for cs-399415440cdc. The attributed paths include the spec and four generated indexes beyond the 14 subject entries. The command also emitted repository-wide provenance warnings.\"},\n    {\"id\":\"assess-design\",\"disposition\":\"passed\",\"evidence\":\"structure:design-0e4fe6b7d711fa67\",\"rationale\":\"The live assessment matched the sealed design digest and three governance facts.\"},\n    {\"id\":\"assess-discover\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"command:pose assess discover --no-persist --component pose-mcp\",\"rationale\":\"Discovered pose-mcp without persisting assessment state.\"},\n    {\"id\":\"assess-integrate\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/cli-mcp-operation-results-integration\",\"rationale\":\"Ran assess integrate --no-persist. It reported three HTTP consumer gaps outside this change.\"},\n    {\"id\":\"assess-tech-debt\",\"disposition\":\"passed\",\"evidence\":\"command:pose assess tech-debt --no-persist\",\"rationale\":\"The command completed and reported two unrelated specs unreadable. The changed Go files add no debt markers.\"},\n    {\"id\":\"closeout-check\",\"disposition\":\"deferred\",\"rationale\":\"Requires a completed review attestation.\"},\n    {\"id\":\"review-check\",\"disposition\":\"deferred\",\"rationale\":\"Requires a completed review attestation.\"},\n    {\"id\":\"skills-check\",\"disposition\":\"passed\",\"evidence\":\"command:pose skills-check --strict\",\"rationale\":\"24 skills checked with zero warnings or errors.\"},\n    {\"id\":\"suggest-review\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"command:pose suggest review --path pose-mcp\",\"rationale\":\"Selected Go, security and documentation rules.\"},\n    {\"id\":\"surface-check\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/spec-surface-integration\",\"rationale\":\"Ran strict surface-check. One target, zero findings.\"},\n    {\"id\":\"validate\",\"disposition\":\"passed\",\"evidence\":\"build:pose-mcp/go/build\",\"rationale\":\"Uses sealed validation under rule (n).\"},\n    {\"id\":\"validate\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"unit:pose-mcp/go/test-cli-0\",\"rationale\":\"Uses sealed component validation under rule (n).\"}\n  ]\n}\n```",
+  "policy_digest": "sha256:50ff632113ea9056c7940826f1356a3ef5969af87166b69a716d7d6dffeece9a",
+  "purpose": "review",
+  "env_removed": [
+    "CLAUDECODE",
+    "CLAUDE_CODE_BRIDGE_SESSION_ID",
+    "CLAUDE_CODE_CHILD_SESSION",
+    "CLAUDE_CODE_ENTRYPOINT",
+    "CLAUDE_CODE_EXECPATH",
+    "CLAUDE_CODE_MESSAGING_SOCKET",
+    "CLAUDE_CODE_MESSAGING_TOKEN",
+    "CLAUDE_CODE_SESSION_ATTENDED",
+    "CLAUDE_CODE_SESSION_ID",
+    "CLAUDE_EFFORT",
+    "CLAUDE_PID"
+  ],
+  "events": "codex-jsonl",
+  "events_digest": "sha256:9d2969098b8270989d24043261c349ffac8f81f3dc6283595752b79e3a63ee17",
+  "routing": {
+    "requested": "sol-medium",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5",
+      "execution_digest": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+      "source": "declared"
+    },
+    "implementation_from": "bundle",
+    "step": "explicit"
+  },
+  "independence_achieved": "different-vendor",
+  "round": 3,
+  "brief_round": {
+    "number": 3,
+    "prior_run_id": "rrn-14a13c17bc399bb7",
+    "prior_bundle_id": "rvb-ba3a4166a25e817c",
+    "prior_head": "58f2812bb3e26e5abb4e14a635fe54d74b8206d5",
+    "prior_draft_digest": "sha256:7d2af14ddc2a218fc35e099979a90cd5ecd423508299ee8e9bb1bc99d04d67e0",
+    "open": [
+      {
+        "id": "R1-delegate-json-corrupted",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/review_conclude.go",
+        "line": 205,
+        "summary": "R1 and the single-JSON-document stdout contract fail for automatic conclusions with an eligible follow-up. delegateAutoConclude prints a text delegate.follow_up field to stdout before delegatePrintRun writes JSON, and neither follow_ups nor follow_up_guidance is in that JSON. Carry the details into the existing JSON renderer and exercise delegate review --json with automatic conclusion enabled.",
+        "carried": "not-fixed",
+        "source": "rrn-0a3e1c1d5c1d4b97",
+        "origin": "delegate-json-corrupted"
+      },
+      {
+        "id": "R1-undeclared-limit-hides-follow-up",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/review_conclude.go",
+        "line": 106,
+        "summary": "R1 and D2 exclude only declared accepted limits. A valid changes-requested draft can name an undeclared limit, which the conclusion recorder treats as an ordinary follow-up, but both command outputs hide it and can omit the guidance entirely. Check the sealed bundle's accepted limits using the same rule as the recorder.",
+        "carried": "not-fixed",
+        "source": "rrn-0a3e1c1d5c1d4b97",
+        "origin": "undeclared-limit-hides-follow-up"
+      },
+      {
+        "id": "R1-unescaped-finding-text",
+        "round": 1,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/review_conclude.go",
+        "line": 128,
+        "summary": "The draft bounds File and Summary by length and permits embedded newlines and control characters. Field prints those values verbatim, so even a multiline summary can create an apparent conclusion field in text output. Escape controls at the text rendering boundary. This is a small, local fix.",
+        "carried": "not-fixed",
+        "source": "rrn-0a3e1c1d5c1d4b97",
+        "origin": "unescaped-finding-text"
+      },
+      {
+        "id": "R1-follow-up-read-hides-loss",
+        "round": 1,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/review_conclude.go",
+        "line": 87,
+        "summary": "Explicit conclude rereads the run ledger after the conclusion returns, discards integrity losses, and silently returns no follow-ups on a read error. A replay can therefore present guidance from a run with a reported integrity mismatch or silently lose the list when history is unavailable. Reuse the selected verified run where possible and surface a bounded diagnostic when it cannot be read.",
+        "carried": "not-fixed",
+        "source": "rrn-0a3e1c1d5c1d4b97",
+        "origin": "follow-up-read-hides-loss"
+      },
+      {
+        "id": "R2-N1",
+        "round": 2,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/review_conclude.go",
+        "line": 205,
+        "summary": "R1 and the delegate --json single-document stdout contract fail when automatic conclusion has an eligible follow-up. Field writes text to stdout before the delegate JSON renderer runs, and that renderer includes neither follow_ups nor follow_up_guidance. Pass the presentation data to the JSON renderer and test the automatic CLI path.",
+        "source": "rrn-14a13c17bc399bb7",
+        "origin": "N1"
+      },
+      {
+        "id": "R2-N2",
+        "round": 2,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/review_conclude.go",
+        "line": 106,
+        "summary": "R1 and D2 require a declared accepted limit. Both command paths suppress a follow-up whenever Limit is nonempty. A changes-requested draft with an undeclared limit is an ordinary follow-up to the recorder, yet the presentation hides it and can omit all guidance. Use the recorder's sealed-limit predicate.",
+        "source": "rrn-14a13c17bc399bb7",
+        "origin": "N2"
+      },
+      {
+        "id": "R2-N3",
+        "round": 2,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/review_conclude.go",
+        "line": 128,
+        "summary": "File and summary can contain embedded newlines or terminal controls. Field writes them verbatim, so a finding can add apparent contract lines to text output. Escaping controls at the renderer call is a small, local fix.",
+        "source": "rrn-14a13c17bc399bb7",
+        "origin": "N3"
+      },
+      {
+        "id": "R2-N4",
+        "round": 2,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/review_conclude.go",
+        "line": 87,
+        "summary": "Explicit conclude performs a separate ledger read, discards integrity losses and silently drops the follow-up list on a read error. A replay can display guidance despite a reported integrity mismatch or lose the list without an explanation. Reuse the verified run where available and emit a bounded diagnostic when its findings cannot be read.",
+        "source": "rrn-14a13c17bc399bb7",
+        "origin": "N4"
+      },
+      {
+        "id": "R2-N5",
+        "round": 2,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/review_follow_ups_test.go",
+        "line": 22,
+        "summary": "The R1 test calls helpers directly and supplies a limit label without a bundle declaring it. It passes while automatic CLI stdout is invalid JSON and undeclared limits disappear. Add focused CLI coverage for automatic JSON and test declared and undeclared limits against a sealed bundle.",
+        "source": "rrn-14a13c17bc399bb7",
+        "origin": "N5"
+      },
+      {
+        "id": "R2-N6",
+        "round": 2,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/review_conclude.go",
+        "line": 205,
+        "summary": "Automatic conclusion prints merits guidance after a refused conclusion, including when the run's proof cannot be verified. Explicit conclusion also renders follow-ups after a refusal at line 59. Label such findings as unverified or withhold merits guidance when the engine refuses the draft or proof.",
+        "source": "rrn-14a13c17bc399bb7",
+        "origin": "N6"
+      },
+      {
+        "id": "R2-N7",
+        "round": 2,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": ".agents/skills/pose-spec-closeout/SKILL.md",
+        "line": 41,
+        "summary": "The distributed closeout skill says severity and absence of a cited requirement decide what blocks. That generalizes the batch convergence rule to other review policies and conflicts with the review workflow's assignment of blocking to the review. Align both locales and scaffold copies with the workflow wording.",
+        "source": "rrn-14a13c17bc399bb7",
+        "origin": "N7"
+      }
+    ]
+  },
+  "thread": {
+    "round": 3,
+    "mode": "new",
+    "from": "rrn-14a13c17bc399bb7",
+    "reason": "review group resealed-3491423b8b-pose-follow-ups-judged-on-merit: a member run on its own opens its own session"
+  },
+  "group": "resealed-3491423b8b-pose-follow-ups-judged-on-merit"
+}
