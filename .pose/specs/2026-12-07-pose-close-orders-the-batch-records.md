@@ -57,6 +57,7 @@ O que não está nos requisitos abaixo.
 - created: pose-mcp/internal/cli/closeout_context_blocked_test.go
 - modified: examples/demo/record.sh
 - modified: docs-site/docs/quickstart.md
+- modified: tests/quickstart/first-governed-loop.sh
 
 ### Delivery targets
 - capability:close-orders-batch-records module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/closeout_plan.go
