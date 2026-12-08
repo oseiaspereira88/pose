@@ -80,4 +80,9 @@ Agente que atinge o limite com uma liberação dois dias à frente: `pose delega
 A retomada antes da liberação gravada continua oferecida e avisada.
 
 ### Execution log
+- 2026-12-08 (rodada 14 do lote, primeiro lote pelo motor, sob a regra de convergência da política): 2 achado(s) julgados pelo mérito ficam follow-ups (nenhum é alto do código desta spec nem regressão declarada das correções recentes).
 - 2026-12-07: medido que a retomada sem `--wait-until-reset` já não esperava; a falha era o `next_actions` marcar a retomada indisponível até a liberação gravada e a skill mandar esperar.
+
+### Follow-ups
+- [open] R1 requires a notice (batch review round 14, F1). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] R1 requires a notice (batch review round 14, F2). (owner:@pose-maintainers crit:low review:2027-01-31)
