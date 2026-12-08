@@ -30,7 +30,7 @@ import (
 func cmdClosePlan(root string, args []string, stdout, stderr io.Writer) int {
 	const usage = "Usage: pose close spec:<slug> --plan [--json] | --apply|--resume [--digest <plan digest>] [--reviewer agent:<id>] [--skip-evidence] [--commit-records <batch spec slug>] [--commit] [--json]"
 	ref, mode, digest, reviewer, jsonOutput, skipEvidence := "", "", "", "", false, false
-	commitRecords, commitClose := "", false
+	commitRecords, commitClose, commitRecordsGiven := "", false, false
 	refuse := func(reason string) int {
 		render(io.Discard, stderr).Failure("pose close: " + reason)
 		return usageError(stderr, usage)
@@ -56,7 +56,7 @@ func cmdClosePlan(root string, args []string, stdout, stderr io.Writer) int {
 				return refuse("--commit-records needs the batch spec slug its trailer names")
 			}
 			i++
-			commitRecords = strings.TrimPrefix(args[i], "spec:")
+			commitRecords, commitRecordsGiven = strings.TrimPrefix(strings.TrimSpace(args[i]), "spec:"), true
 		case "--digest", "--reviewer":
 			if i+1 >= len(args) || strings.HasPrefix(args[i+1], "-") {
 				return refuse(args[i] + " needs a value")
@@ -77,7 +77,13 @@ func cmdClosePlan(root string, args []string, stdout, stderr io.Writer) int {
 	// The records' trailer is a spec slug, and not the closed spec's own: a
 	// commit under it would change the change set the close's evidence names
 	// (batch round 14, close F06).
-	if commitRecords != "" {
+	// The scope is read once, as the parser reads it: the same-slug guard and
+	// both trailers name the parsed slug (batch round 15, close-orders N6).
+	if scope, perr := posemodel.ParseScopeRef(ref); perr == nil {
+		ref = scope.Kind + ":" + scope.Slug
+	}
+	// A given option is validated even when empty (close-orders N12).
+	if commitRecordsGiven {
 		if err := posemodel.ValidateSlug(commitRecords); err != nil {
 			return refuse("--commit-records: " + strings.TrimPrefix(err.Error(), "pose: "))
 		}

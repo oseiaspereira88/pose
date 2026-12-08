@@ -3,6 +3,7 @@ package cli
 import (
 	"bytes"
 	"fmt"
+	"os/exec"
 	"sort"
 	"strings"
 
@@ -133,15 +134,40 @@ func commitPaths(root string, paths []string, subject, slug string) (string, err
 	if len(paths) == 0 {
 		return "", nil
 	}
+	// Every inventoried name is a literal path, never a pattern that could
+	// select a sibling (batch round 15, close-orders N15).
+	git := func(args ...string) *exec.Cmd {
+		return posemodel.RawHistoryGit(root, append([]string{"--literal-pathspecs"}, args...)...)
+	}
+	// What was staged before the call stays staged if the call fails
+	// (close-orders N10).
+	stagedBefore := map[string]bool{}
+	if out, err := git(append([]string{"diff", "--cached", "--name-only", "-z", "--relative", "--"}, paths...)...).Output(); err == nil {
+		for _, p := range strings.Split(string(out), "\x00") {
+			if p != "" {
+				stagedBefore[p] = true
+			}
+		}
+	}
+	unstage := func() {
+		fresh := []string{}
+		for _, p := range paths {
+			if !stagedBefore[p] {
+				fresh = append(fresh, p)
+			}
+		}
+		if len(fresh) > 0 {
+			_ = git(append([]string{"reset", "-q", "--"}, fresh...)...).Run()
+		}
+	}
 	add := append([]string{"add", "-A", "--"}, paths...)
-	if out, err := posemodel.RawHistoryGit(root, add...).CombinedOutput(); err != nil {
+	if out, err := git(add...).CombinedOutput(); err != nil {
+		unstage()
 		return "", fmt.Errorf("git add: %v: %s", err, strings.TrimSpace(string(out)))
 	}
 	commit := append([]string{"commit", "-q", "-m", subject, "-m", "POSE-Spec: " + slug, "--"}, paths...)
-	if out, err := posemodel.RawHistoryGit(root, commit...).CombinedOutput(); err != nil {
-		// What this call staged is unstaged again, so a failed commit leaves
-		// the index as it found it.
-		_ = posemodel.RawHistoryGit(root, append([]string{"reset", "-q", "--"}, paths...)...).Run()
+	if out, err := git(commit...).CombinedOutput(); err != nil {
+		unstage()
 		return "", fmt.Errorf("git commit: %v: %s", err, strings.TrimSpace(string(out)))
 	}
 	head, err := posemodel.RawHistoryGit(root, "rev-parse", "HEAD").Output()
