@@ -82,5 +82,13 @@ Agente falso que aprova citando a evidência selada do brief, e que atinge o lim
 `pose review batch run`.
 
 ### Execution log
+- 2026-12-08 (rodada 14 do lote, primeiro lote pelo motor, sob a regra de convergência da política): corrigidos F01, F02, F03, F07, F08; 5 achado(s) julgados pelo mérito ficam follow-ups (nenhum é alto do código desta spec nem regressão declarada das correções recentes).
 - 2026-12-07: o código do run (`pose-mcp/internal/cli/review_batch.go`, testes em `review_batch_test.go`) entrou no commit da spec `pose-review-batch-prepares-in-a-worktree`, que o declara: os dois comandos são um arquivo. Um grupo só despacha os membros ainda a revisar (um run retomado já resolveu o seu).
 - 2026-12-08: a rodada 14 (o primeiro lote real) achou o run sem artefatos próprios (F01): os commits de correção do run vão sob este trailer e o declaram. Corrigidos: o lote para em qualquer run interrompido de um grupo, com ou sem horário de liberação (F03); um escopo só é dado como fechado quando o close diz que commitou (F07); um aprovado cujo close parou é fechado de novo no próximo `run` (F08). Os demais achados da rodada viraram follow-ups.
+
+### Follow-ups
+- [open] R1/R6: The batch discards the resume exit code (batch review round 14, F04). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] R2/R3: The batch settles the newest ledger entry for a scope and group without binding it to the current dispatch result, sealed bundle, or review purpose (batch review round 14, F05). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] R2/R5: The batch discards the group exit status and most per-member structured diagnostics (batch review round 14, F06). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] R3/R5: Approval verification errors and non-current approvals are reduced to changes-requested, even when the recorded review did not ask for changes (batch review round 14, F09). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] R3: JSON mode returns follow-up summaries but omits the merit-based guidance printed by the human renderer (batch review round 14, F10). (owner:@pose-maintainers crit:low review:2027-01-31)
