@@ -140,9 +140,9 @@ Testes de `internal/pose` e `internal/cli`; a suíte inteira do `pose-mcp` antes
 O aviso de lote vencido é só aviso: um projeto pode ficar muito tempo no modo adiado.
 
 ### Follow-ups
-- [open] R5 (batch review round 14, N501). (owner:@pose-maintainers crit:low review:2027-01-31)
-- [open] R2 (batch review round 14, N502). (owner:@pose-maintainers crit:low review:2027-01-31)
-- [open] R2 (batch review round 14, N503). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] R5. An empty duplicate key is indistinguishable from the no-duplicate sentinel. Returning it early leaves the token walk inside the child, so it can miss a duplicate top-level values field and accept a later valid value in place of an invalid one (batch review round 14, N501). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] R2. The lock create is not bound to the checked cache directory object. Unix no-follow protects only the final component, and the non-Unix fallback has no atomic final-component guard. A concurrent directory replacement can direct creation outside the project before post-open checks (batch review round 14, N502). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] R2. The policy parent is checked separately from MkdirAll and publication. A concurrent parent replacement can redirect creation, staging or replacement outside the project. The lock-file fix alone cannot confine these writes (batch review round 14, N503). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] The initial reader limits bytes after opening, but validation is separate from the open (batch review round 14, N505). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] The update callback corrects the JSON before field only when the replacement value resolves successfully (batch review round 14, N506). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] Unknown keys can consume most of the settings file and appear verbatim in diagnostics (batch review round 14, N507). (owner:@pose-maintainers crit:low review:2027-01-31)
