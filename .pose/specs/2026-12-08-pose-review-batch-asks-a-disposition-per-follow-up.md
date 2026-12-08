@@ -5,7 +5,7 @@ created_at: 2026-12-08
 completed_at:
 supersedes:
 depends_on: pose-review-batch-runs-and-closes
-remediates: pose-follow-ups-judged-on-merit
+remediates: spec:pose-follow-ups-judged-on-merit@defect-fix
 priority: 1
 components: pose-mcp
 task_type: bugfix
