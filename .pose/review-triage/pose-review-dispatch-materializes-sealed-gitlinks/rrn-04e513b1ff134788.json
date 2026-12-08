@@ -1,0 +1,16 @@
+{
+  "batch": "20261208T112655-c1217ddd",
+  "follow_ups": [
+    {
+      "id": "N4",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_dispatch_setup_clock_test.go:23 — The new regression uses OnStart as a launch signal, but that callback hands back the attempt before checkout setup (review_dispatch.go:1074), and the test only rejects launched together with completed. It does not prove the adapter never started or that cancellation stops recursive verification.",
+      "disposition": "wait",
+      "reason": "the round-15 N3 test asserts no adapter output; a launch probe is a test-plan follow-up",
+      "decided_at": "2026-12-08T15:24:05Z"
+    }
+  ],
+  "run": "rrn-04e513b1ff134788",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-dispatch-materializes-sealed-gitlinks"
+}
