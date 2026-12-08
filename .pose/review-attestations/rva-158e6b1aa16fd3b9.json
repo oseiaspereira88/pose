@@ -1,0 +1,290 @@
+{
+  "run": {
+    "run_id": "rrn-2089629dd3f7a6c1",
+    "proof_id": "rrp-7c010f952ab620443a2f26ea3d1402ab818a8ebf1add7321e1d58831238696d4"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-158e6b1aa16fd3b9",
+  "bundle_id": "rvb-4dcc5c712158372d",
+  "bundle_digest": "sha256:4dcc5c712158372dd1a8ea3ebdd4e6bdaa81e373e734bdb67715306fbeac25c7",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "N2"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "N10"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "N3"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N2"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "N4"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "N3"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "N3"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-fc3d561217dea88d",
+      "rationale": "R2 separates the 64 MiB batch failure from the 8 GiB operation limit. Recovery can bisect without immediately invalidating the view. D1 uses the prior generation to avoid rereading unchanged history, with the descriptor bound through Files. The design assessment reported no structural deltas."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "N9"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N3"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-fc3d561217dea88d",
+      "rationale": "The sealed entries and strict artifact check align with streamed-read classification, split handling, digest reuse, published index reads and their CLI and tests."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "N4"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/read-view-streamed-object-digests-integration",
+      "rationale": "I compared cold streaming alone with reuse from the descriptor-bound generation. Streaming alone keeps the authority simple but rereads unchanged history. Reuse adds no separate trusted store and is justified only while the operation can account for all inputs that change a patch or make it unavailable."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-index-streamed-budget-follows-history --strict"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-fc3d561217dea88d"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/index-generation-integrity-integration"
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Two unrelated specs could not be scanned. The command completed."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires a completed review and recorded attestation."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires a completed review and recorded attestation."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/delivery-reachability"
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    }
+  ],
+  "evidence_refs": [
+    "N1",
+    "N10",
+    "N2",
+    "N3",
+    "N4",
+    "N9",
+    "delegated-run:rrn-2089629dd3f7a6c1",
+    "integration:pose-mcp/go/read-view-streamed-object-digests-integration",
+    "structure:design-fc3d561217dea88d"
+  ],
+  "findings": [
+    {
+      "id": "N1",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/index_batched_reads.go:97",
+      "action": "R4 still fails below the operation budget. With 64 patches of 15 MiB each and rejected reads that retain 64 MiB minus 32 KiB, a recursion simulation of lines 96–122 recovered 32 commits, then skipped viable halves for the other 32 after nine rejected reads. Payload plus retry waste is under 1.6 GiB. The increase from 128 to 512 MiB fixes the smaller example without satisfying R4.",
+      "disposition": "open"
+    },
+    {
+      "id": "N2",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:1992",
+      "action": "An explicitly empty GIT_ATTR_SOURCE passes the Getenv guard. With Git 2.56 and commit 77d91431, the actual show/3 command exited 128 with bad --attr-source or GIT_ATTR_SOURCE. The candidate inventory and name-status still completed. A warm published hit can bypass this failure, breaking the public index --no-reuse comparison and R3's safe reuse premise.",
+      "disposition": "open"
+    },
+    {
+      "id": "N3",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:856",
+      "action": "R2-N2 remains partly fixed. The legacy reader returns at the first stream failure and skips the rest of the ordered history. The collector emits an unverified diagnostic and retains the digest, removing it from fresh work. Index renders the failure through Hint, which --quiet suppresses and JSON omits. The command can publish successfully without completing or giving a machine-visible failure of the comparison that R3 and index --no-reuse promise. Preserve the legacy identity separately from the verification outcome.",
+      "disposition": "open"
+    },
+    {
+      "id": "N4",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:2059",
+      "action": "In this sealed linked worktree, rev-parse resolves info/attributes outside the operation root. The guard uses host Stat there and for external user/system attribute files. A source that appears after this stat leaves the captured path and listing unchanged while making fresh patches differ. Published reuse can bypass the governed read contract and R3's read-view binding.",
+      "disposition": "open"
+    },
+    {
+      "id": "N5",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:2031",
+      "action": "GIT_LITERAL_PATHSPECS=1 makes the worktree attribute inventory use literal text instead of a glob. A Git 2.56 read-only probe lost the analogous tracked-file match; a separate attributes probe on 77d91431 changed the full-index digest from 87a1212ae81b to d2b88298af7b. R3 and the public index --no-reuse comparison can diverge while commit order and published files are unchanged.",
+      "disposition": "open"
+    },
+    {
+      "id": "N6",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:2162",
+      "action": "Malformed GIT_ATTR_NOSYSTEM values are treated as true and suppress the system attribute check. The actual show/3 command on 77d91431 exited 128 with GIT_ATTR_NOSYSTEM=bogus. A published hit can conceal the error, breaking R3's safe reuse premise and the public index --no-reuse comparison.",
+      "disposition": "open"
+    },
+    {
+      "id": "N7",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/index_batched_reads.go:122",
+      "action": "Hash and release successful splits in order or document the actual retention bound.",
+      "disposition": "accepted-risk",
+      "owner": "pose-maintainers",
+      "rationale": "Two successful 60 MiB recursive children can leave about 120 MiB of copied patches in the parent map before the consumer hashes them, beyond D2's stated 64 MiB memory rationale.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N8",
+      "severity": "low",
+      "evidence": "file:.pose/specs/2026-12-03-pose-index-streamed-budget-follows-history.md:66",
+      "action": "Describe the bypass guarantee at lookup time.",
+      "disposition": "accepted-risk",
+      "owner": "pose-maintainers",
+      "rationale": "L1 is disputed as written. A normal operation may keep the digest selected before a bypass holder begins. The atomic count does keep bypass active for its remaining holders.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N9",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/help_catalog.go:156",
+      "action": "Document patch comparison in both help translations.",
+      "disposition": "accepted-risk",
+      "owner": "pose-maintainers",
+      "rationale": "Both check help locales omit the trailer-patch behavior of --no-reuse.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N10",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/index.go:62",
+      "action": "Keep diagnostics on the operation that performed the comparison.",
+      "disposition": "accepted-risk",
+      "owner": "pose-maintainers",
+      "rationale": "Index and check reset and drain the same process-wide drift buffer. Concurrent calls can clear or consume diagnostics produced for another operation or root.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N11",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/governance_read_view_stream.go:130",
+      "action": "Exercise recovery with a scaled shared budget and protect space for necessary fallback.",
+      "disposition": "accepted-risk",
+      "owner": "pose-maintainers",
+      "rationale": "Rejected batch prefixes are charged to the same 8 GiB as useful bytes. For a baseline of 8,100 MiB, two 63 MiB rejected prefixes push the required total to 8,226 MiB and can exhaust the budget before individual recovery. The spec tracks this near-budget residual.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N12",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/index_recorded_digests_test.go:93",
+      "action": "Add a public-path test covering normal and bypass collection against a published generation.",
+      "disposition": "accepted-risk",
+      "owner": "pose-maintainers",
+      "rationale": "R3's traced test exercises a helper no production path calls. Its Hold assertion can stay green if the actual collector or index flag dispatch stops honoring the bypass.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:4dcc5c712158372dd1a8ea3ebdd4e6bdaa81e373e734bdb67715306fbeac25c7",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-2089629dd3f7a6c1",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-08T02:36:24Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-4dcc5c712158372d",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "e05gJRImEL55OucqMQ/PkJlLoVkXJGWX3Dr6jYdvXBN+cXkJGB1csTrXCnWpXcdl4w6q+QparYdSLEWr1NTsDQ=="
+  },
+  "attested_at": "2026-12-08T02:36:24Z",
+  "path": ".pose/review-attestations/rva-158e6b1aa16fd3b9.json"
+}
