@@ -153,6 +153,28 @@ const settingsMaxBytes = 1 << 20
 // (batch review settings-path-escape, settings-unbounded-read).
 func readSettingsRaw(files Files, root string) ([]byte, bool, error) {
 	files = FilesOrNative(files)
+	// On the disk the policy directory is opened from the project root
+	// without following a link, and the file is read through that handle,
+	// its type and size from the opened descriptor (spec
+	// pose-instance-io-is-bound-to-the-checked-object R1–R3).
+	if IsNativeFiles(files) {
+		dir, err := OpenInstanceDir(root, InstanceRel(root, "policy"), false)
+		if errors.Is(err, fs.ErrNotExist) {
+			return nil, false, nil
+		}
+		if err != nil {
+			return nil, false, fmt.Errorf("pose: the settings directory is not inside the project: %w", err)
+		}
+		defer dir.Close()
+		raw, _, exists, err := ReadRegularIn(dir, filepath.Base(SettingsPath(root)), settingsMaxBytes)
+		if !exists {
+			return nil, false, nil
+		}
+		if err != nil {
+			return nil, false, fmt.Errorf("pose: read %s: %w", SettingsPolicyFile, err)
+		}
+		return raw, true, nil
+	}
 	if err := ValidateArtifactPathIn(files, root, InstanceRel(root, "policy"), true); err != nil {
 		if _, statErr := files.Lstat(InstancePath(root, "policy")); errors.Is(statErr, fs.ErrNotExist) {
 			return nil, false, nil

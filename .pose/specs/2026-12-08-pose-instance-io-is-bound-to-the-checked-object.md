@@ -1,6 +1,6 @@
 ---
 slug: pose-instance-io-is-bound-to-the-checked-object
-status: draft
+status: in-progress
 created_at: 2026-12-08
 completed_at:
 supersedes:
@@ -47,15 +47,17 @@ O que não está nos requisitos abaixo.
 - modified: pose-mcp/internal/cli/closeout_verdict_cache.go
 - modified: pose-mcp/internal/pose/settings.go
 - modified: pose-mcp/internal/pose/read_closure.go
+- created: pose-mcp/internal/pose/instance_io.go
+- created: pose-mcp/internal/pose/instance_io_unix_test.go
 
 ### Delivery targets
 
 ## 4. Tasks
 
-- [ ] R1
-- [ ] R2
-- [ ] R3
-- [ ] R4
+- [x] R1: `OpenInstanceDir` abre componente a componente a partir da raiz, recusa link ou não-diretório e confere a identidade de cada componente entre o `Lstat` e a abertura; `ReadRegularIn` e `PublishIn` (staging exclusivo e rename) usam o handle.
+- [x] R2: `ReadRegularIn` abre sem bloqueio e sem seguir link, e tira tipo e tamanho do descritor aberto.
+- [ ] R3: o cache de veredito (leitura e publicação) e a leitura das settings usam o helper; falta a verificação de transcripts e o pai do worktree paralelo.
+- [x] R4: `TestInstanceIOActsOnTheCheckedObject` troca o diretório por um link relativo entre a verificação e a abertura (recusado), lê uma FIFO no lugar das settings (recusada sem bloquear) e troca o caminho depois da abertura (a publicação cai no diretório verificado); o primeiro caso reprova sem a checagem de identidade (mutação).
 
 ## 5. Decisions
 - D1: D1: os.Root (Go 1.24+) é a base; onde não há equivalente, a operação diz que a garantia é a verificação por caminho.
@@ -72,3 +74,4 @@ Ainda não implementada.
 
 ### Execution log
 - 2026-12-08: spec aberta a partir dos follow-ups em espera da rodada 14 do lote.
+- 2026-12-08: helper `instance_io.go` e consumidores cache de veredito e settings; transcripts e worktree paralelo ficam para o próximo passo desta spec.

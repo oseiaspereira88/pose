@@ -6,8 +6,10 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -238,19 +240,28 @@ func loadCloseoutVerdictCache(root, context string) *closeoutVerdictCache {
 		fresh.miss = "the inputs this run would be judged against could not be fixed"
 		return fresh
 	}
+	// The cache directory is opened from the project root without following
+	// a link, and the record is read through that handle with its type taken
+	// from the opened descriptor (spec pose-instance-io-is-bound-to-the-
+	// checked-object R1–R3).
 	path := closeoutVerdictCachePath(root)
-	info, err := os.Lstat(path)
-	if os.IsNotExist(err) {
+	dir, err := pose.OpenInstanceDir(root, pose.InstanceRel(root, "cache"), false)
+	if errors.Is(err, fs.ErrNotExist) {
 		fresh.miss = "no record yet"
 		return fresh
 	}
-	if err != nil || !info.Mode().IsRegular() || info.Size() > closeoutVerdictCacheMaxBytes {
+	if err != nil {
 		fresh.miss = "the record is not a bounded regular file"
 		return fresh
 	}
-	raw, err := pose.ReadRegularFileBounded(path, info, closeoutVerdictCacheMaxBytes)
+	raw, _, exists, err := pose.ReadRegularIn(dir, filepath.Base(path), closeoutVerdictCacheMaxBytes)
+	dir.Close()
+	if !exists {
+		fresh.miss = "no record yet"
+		return fresh
+	}
 	if err != nil {
-		fresh.miss = "the record could not be read"
+		fresh.miss = "the record is not a bounded regular file"
 		return fresh
 	}
 	var loaded closeoutVerdictCache
@@ -403,19 +414,14 @@ func (c *closeoutVerdictCache) save(root string) string {
 	if _, err := pose.EnsureInstanceCache(root); err != nil {
 		return "no record kept: the cache directory is unusable"
 	}
-	tmp, err := os.CreateTemp(filepath.Dir(path), ".closeout-verdicts-*.tmp")
+	// Staged and renamed through the handle the directory was checked with,
+	// so neither can be redirected out of it (R1).
+	dir, err := pose.OpenInstanceDir(root, pose.InstanceRel(root, "cache"), false)
 	if err != nil {
-		return "no record kept: the staging file could not be created"
+		return "no record kept: the cache directory is unusable"
 	}
-	defer os.Remove(tmp.Name())
-	if _, err := tmp.Write(raw); err != nil {
-		tmp.Close()
-		return "no record kept: the staging file could not be written"
-	}
-	if tmp.Close() != nil {
-		return "no record kept: the staging file could not be written"
-	}
-	if os.Rename(tmp.Name(), path) != nil {
+	defer dir.Close()
+	if pose.PublishIn(dir, filepath.Base(path), raw, 0o600) != nil {
 		return "no record kept: it could not be published"
 	}
 	return ""
