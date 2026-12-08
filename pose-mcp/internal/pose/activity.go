@@ -102,6 +102,7 @@ func (s Store) RecordActivity(kind, spec string, payload map[string]string, iden
 	if err := appendActivityLine(filepath.Join(dir, activityJournalName), append(line, '\n')); err != nil {
 		return fmt.Errorf("pose: activity not recorded: %w", err)
 	}
+	activityRecorded.Store(true)
 	return nil
 }
 
