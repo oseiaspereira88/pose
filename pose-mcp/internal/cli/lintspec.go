@@ -416,18 +416,21 @@ func sectionState(required bool) cliout.State {
 	return cliout.StateWarning
 }
 
-// lintProjectRoot is the directory that holds the .pose tree of specPath.
+// lintProjectRoot is the directory that holds the .pose tree of specPath:
+// the nearest .pose whose specs directory holds the spec, so a folder spec
+// named .pose is not taken for the instance (batch round 14, N11).
 func lintProjectRoot(specPath string) string {
+	child := filepath.Base(specPath)
 	dir := filepath.Dir(specPath)
 	for {
-		if filepath.Base(dir) == ".pose" {
+		if filepath.Base(dir) == ".pose" && child == "specs" {
 			return filepath.Dir(dir)
 		}
 		parent := filepath.Dir(dir)
 		if parent == dir {
 			return filepath.Dir(filepath.Dir(specPath))
 		}
-		dir = parent
+		child, dir = filepath.Base(dir), parent
 	}
 }
 
@@ -455,7 +458,11 @@ func lintOneSpecWith(r *cliout.Renderer, fields bool, specPath string, requiredO
 	sections := splitLintSections(text)
 	// The identity the catalogue resolves: a slug that is only a template
 	// comment is absent there, so it is here (batch review round 10, F2).
-	slug := posepkg.CleanFrontmatterValue(frontmatter["slug"])
+	// Read with the catalogue's own parser, so a frontmatter the two parsers
+	// read differently (a leading space before the fence) names the same
+	// spec (batch round 14, N9).
+	catalogueFrontmatter, _ := posepkg.SplitFrontmatter(string(raw))
+	slug := catalogueFrontmatter["slug"]
 	if slug == "" {
 		// The slug the index resolves for this path (batch review round 3
 		// of pose-lint-spec-validates-delivery-profiles, F1).

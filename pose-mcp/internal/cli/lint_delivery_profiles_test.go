@@ -58,6 +58,12 @@ func TestLintAndIndexAgreeOnDeliveryTargets(t *testing.T) {
 				if indexed == "" {
 					t.Fatalf("the index accepted %s", target.line)
 				}
+				// The public index command refuses the same targets with the
+				// same diagnostic, not only the helper it calls (batch round
+				// 14, N10).
+				if code, out := runPose(t, root, "index"); code == 0 || !strings.Contains(strings.Join(strings.Fields(out), " "), strings.Join(strings.Fields(indexed), " ")) {
+					t.Fatalf("pose index disagrees with its helper (%q): %d\n%s", indexed, code, out[:min(len(out), 3000)])
+				}
 				for _, args := range [][]string{{"lint-spec", "alpha"}, {"lint-spec", "alpha", "--ready-check"}} {
 					code, out := runPose(t, root, args...)
 					// The renderer wraps long lines; the words are compared.
@@ -78,5 +84,32 @@ func TestLintAndIndexAgreeOnDeliveryTargets(t *testing.T) {
 		t.Skip("this engine resolves a duplicated slug")
 	} else if code, out := runPose(t, root, "lint-spec", "alpha"); code == 0 {
 		t.Fatalf("an unreadable spec skipped the delivery check: %d\n%s", code, out)
+	}
+}
+
+// Batch round 14 of pose-lint-spec-validates-delivery-profiles, N9 and N11:
+// lint names a spec as the catalogue does when the fence has a leading
+// space, and a folder spec named .pose is not taken for the instance.
+func TestLintReadsTheSpecTheCatalogueNames(t *testing.T) {
+	if got := lintProjectRoot(filepath.FromSlash("/p/.pose/specs/.pose/spec.md")); got != filepath.FromSlash("/p") {
+		t.Fatalf("a folder spec named .pose resolved the root %s", got)
+	}
+	if got := lintProjectRoot(filepath.FromSlash("/p/.pose/specs/alpha/spec.md")); got != filepath.FromSlash("/p") {
+		t.Fatalf("a folder spec resolved the root %s", got)
+	}
+	root := surfaceFixture(t)
+	raw, _ := os.ReadFile(filepath.Join(root, ".pose/specs/alpha/spec.md"))
+	body := " " + string(raw)
+	writeArtifactTestFile(t, root, ".pose/specs/beta/spec.md", strings.Replace(body, "slug: alpha", "slug: gamma", 1))
+	fm, _ := posemodel.SplitFrontmatter(strings.Replace(body, "slug: alpha", "slug: gamma", 1))
+	if fm["slug"] != "gamma" {
+		t.Skip("the catalogue does not read this frontmatter")
+	}
+	code, out := runPose(t, root, "lint-spec", "gamma")
+	if strings.Contains(out, "spec.path=") && !strings.Contains(out, filepath.Join("beta", "spec.md")) {
+		t.Fatalf("lint read another spec for gamma: %d\n%s", code, out)
+	}
+	if strings.Contains(out, "not found") {
+		t.Fatalf("lint lost the slug the catalogue reads: %d\n%s", code, out)
 	}
 }

@@ -66,7 +66,7 @@ O que não está nos requisitos abaixo.
 Reprodução no pose-dist com o perfil que escapou; `lint-spec --all` antes e depois.
 
 ### Requirement trace
-- R1 [satisfied] test:TestLintAndIndexAgreeOnDeliveryTargets
+- R1 [satisfied] test:TestLintAndIndexAgreeOnDeliveryTargets test:TestLintReadsTheSpecTheCatalogueNames
 - R2 [satisfied] test:TestLintAndIndexAgreeOnDeliveryTargets
 
 ### Execution log
@@ -74,6 +74,7 @@ Reprodução no pose-dist com o perfil que escapou; `lint-spec --all` antes e de
 - 2026-12-04 (revisão em lote, rodada 3, revisor Sonnet 5.5, run rrn-f3a396fc86ef3ad4): F1 — uma spec sem `slug:` é verificada pelo slug que o índice lhe dá (nome do arquivo ou do diretório, sem a data), e não pelo diretório pai, então os alvos de entrega resolvem (teste `TestLintUsesTheIndexSlugForASpecWithoutOne`); F2 — o relatório final lista os arquivos, sem o risco residual, e o follow-up do teste de fixture fica concluído.
 - 2026-12-04 (revisão em lote, run rrn-fc4843440894d1e3): B1–B5 — o lint, a prontidão e o `pose index` checam os alvos pela mesma função (`collectDeliveryTargetsIn`), com o catálogo da matriz ou vazio sem ela, independentemente da política de entrega, e a prontidão checa antes do veredito; o teste compara as três saídas para perfil desconhecido e incompatível, com política ligada, desligada e sem matriz, e reprova sem a correção. O `lint-spec --all` do pose-dist dá os mesmos erros antes e depois.
 - 2026-12-02: reproduzido: `profile:governance-decision` passava no lint e falhava no `pose index`. Com a mudança, o lint dá `incompatible profile "governance-decision"` e falha; com o perfil corrigido, passa. `lint-spec --all` não ganhou nenhum achado de alvo de entrega. A revisão e o fechamento aguardam o lote.
+- 2026-12-08 — rodada 14 do lote, triada pelo mérito: N8 já estava corrigido depois da cabeça do lote (rodada 11, N13: uma spec de pasta chamada specs continua spec de pasta). Corrigidos N9 (o lint lê o slug com o parser do catálogo, então uma frontmatter com espaço antes da cerca nomeia a mesma spec), N10 (o teste roda também o `pose index` público e exige a mesma recusa e o mesmo diagnóstico) e N11 (a raiz do projeto é o `.pose` cujo diretório specs contém a spec, então uma spec de pasta chamada .pose não é tomada pela instância); cada teste reprova sem a correção. O resto espera, com o motivo abaixo.
 
 ## 7. Final Report
 
@@ -95,3 +96,4 @@ Nenhum conhecido: o teste de fixture compara o lint com o índice num perfil des
 - [open] The unconditional delivery check performs a fresh GetSpec for each entry in lint-spec --all (batch review round 10, F5). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] The shipped lint-spec and ready-check description omits the new delivery-profile failure and the validation matrix as its profile source (batch review round 10, F6). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [done] Teste de fixture em que o lint e o índice concordam sobre um perfil desconhecido: `lint_delivery_profiles_test.go`. (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] The shared diagnostic bounds the quoted input, lint reuses the catalogue across a batch, the manuals and the report match the tests, the duplicate case asserts its diagnostic, and unexpected filesystem errors propagate (batch round 14, N12 to N16: lows the reviewer accepted). (owner:@pose-maintainers crit:low review:2027-01-31)
