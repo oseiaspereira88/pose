@@ -316,6 +316,9 @@ func cmdDelegateTaskResume(root string, store posemodel.Store, f delegateFlags, 
 		handBackAttempt(plan.Existing.AttemptID)
 		return delegatePrintTask(stdout, stderr, f.jsonOut, "resume", *plan.Existing, nil)
 	}
+	if !f.wait && !f.dryRun {
+		noteEarlyResume(attempt, target, stderr)
+	}
 	return runDelegateTask(root, store, ctx, plan, f, "resume", map[string]any{"resumes": target, "attempt": attempt.AttemptID}, stdout, stderr)
 }
 

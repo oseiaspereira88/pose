@@ -82,7 +82,8 @@ A retomada antes da liberação gravada continua oferecida e avisada.
 ### Execution log
 - 2026-12-08 (rodada 14 do lote, primeiro lote pelo motor, sob a regra de convergência da política): 2 achado(s) julgados pelo mérito ficam follow-ups (nenhum é alto do código desta spec nem regressão declarada das correções recentes).
 - 2026-12-07: medido que a retomada sem `--wait-until-reset` já não esperava; a falha era o `next_actions` marcar a retomada indisponível até a liberação gravada e a skill mandar esperar.
+- 2026-12-08 — follow-ups F1 e F2 da rodada 14, rejulgados por mérito, corrigidos: o aviso de retomada antes do reset vale também para tasks e para --json, sempre em stderr.
 
 ### Follow-ups
-- [open] R1 requires a notice. A delegated task takes a separate resume path and starts before a future recorded reset without reporting it. Apply the early-resume notice to new task continuations (batch review round 14, F1). (owner:@pose-maintainers crit:low review:2027-01-31)
-- [open] R1 requires a notice. The review resume path suppresses the notice with --json and the result has no equivalent. Report the override while preserving the single JSON document on stdout (batch review round 14, F2). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [done] R1 requires a notice. A delegated task takes a separate resume path and starts before a future recorded reset without reporting it. Apply the early-resume notice to new task continuations (batch review round 14, F1). Feito em 2026-12-08: a continuação de uma task usa o mesmo aviso (noteEarlyResume). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [done] R1 requires a notice. The review resume path suppresses the notice with --json and the result has no equivalent. Report the override while preserving the single JSON document on stdout (batch review round 14, F2). Feito em 2026-12-08: com --json o aviso vai para stderr e stdout continua um documento (TestAResumeBeforeTheRecordedResetStaysAvailable, que reprova sem a correção). (owner:@pose-maintainers crit:low review:2027-01-31)

@@ -1336,11 +1336,7 @@ func cmdDelegateResume(root string, args []string, stdout, stderr io.Writer) int
 	// Resuming before a recorded reset is the person's call (R1): say it, so
 	// a refusal by the agent reads as a limit still in force.
 	if !f.wait && plan.Existing == nil {
-		if latest := attempt.Latest(); latest != nil && latest.RunID == target && latest.Interruption != nil {
-			if reset, perr := time.Parse(time.RFC3339Nano, latest.Interruption.ResetAt); perr == nil && reset.After(time.Now()) && !f.jsonOut {
-				render(stdout, stderr).Hint(tr("pose delegate: resuming before the recorded reset "+latest.Interruption.ResetAt+"; if the agent is still limited, the run stops again and `--wait-until-reset` waits for it", "pose delegate: retomando antes do reset registrado "+latest.Interruption.ResetAt+"; se o agente continua limitado, o run para de novo e `--wait-until-reset` espera por ele"))
-			}
-		}
+		noteEarlyResume(attempt, target, stderr)
 	}
 	if f.dryRun {
 		extra := map[string]any{"resumes": target, "attempt": attempt.AttemptID, "label": attempt.Label}
@@ -1658,4 +1654,20 @@ func continuationRefused(run posemodel.ReviewRun) bool {
 		return false
 	}
 	return true
+}
+
+// noteEarlyResume says, on stderr, that a resume starts before the reset the
+// stopped run recorded: stdout keeps the command's single document under
+// --json (spec pose-delegate-resume-overrides-a-stale-reset R1; batch round
+// 14, F1 and F2).
+func noteEarlyResume(attempt posemodel.DelegationAttempt, target string, stderr io.Writer) {
+	latest := attempt.Latest()
+	if latest == nil || latest.RunID != target || latest.Interruption == nil {
+		return
+	}
+	reset, err := time.Parse(time.RFC3339Nano, latest.Interruption.ResetAt)
+	if err != nil || !reset.After(time.Now()) {
+		return
+	}
+	render(io.Discard, stderr).Hint(tr("pose delegate: resuming before the recorded reset "+latest.Interruption.ResetAt+"; if the agent is still limited, the run stops again and `--wait-until-reset` waits for it", "pose delegate: retomando antes do reset registrado "+latest.Interruption.ResetAt+"; se o agente continua limitado, o run para de novo e `--wait-until-reset` espera por ele"))
 }

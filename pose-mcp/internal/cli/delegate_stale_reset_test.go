@@ -39,4 +39,14 @@ func TestAResumeBeforeTheRecordedResetStaysAvailable(t *testing.T) {
 	if !strings.Contains(errOut, "resuming before the recorded reset") {
 		t.Fatalf("R1: the resume did not say it ran before the reset: %d %s %s", code, out, errOut)
 	}
+	// Batch round 14, F2: under --json the notice still reaches stderr, and
+	// stdout stays one document.
+	runPoseSplit(t, root, "delegate", "review", "--agent", "rounder", "--label", "stale-json", "--reason", "limit", "spec:beta")
+	code, out, errOut = runPoseSplit(t, root, "delegate", "resume", "stale-json", "--json")
+	if !strings.Contains(errOut, "resuming before the recorded reset") {
+		t.Fatalf("F2: the JSON resume did not say it ran before the reset: %d %s %s", code, out, errOut)
+	}
+	if err := json.Unmarshal([]byte(out), &doc); err != nil {
+		t.Fatalf("F2: stdout is not one document: %v %s", err, out)
+	}
 }
