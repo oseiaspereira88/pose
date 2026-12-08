@@ -20,7 +20,10 @@
     {
       "id": "RepeatedV1GroupSample",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/validate.go:667 — The v1 prepass and sizing pass reread local limits, and a group with finite local and inherited limits can reread usage. Samples can disagree and a later read failure can discard usable information."
+      "text": "pose-mcp/internal/cli/validate.go:667 — The v1 prepass and sizing pass reread local limits, and a group with finite local and inherited limits can reread usage. Samples can disagree and a later read failure can discard usable information.",
+      "disposition": "wait",
+      "reason": "low: repeated sampling; follow-up",
+      "decided_at": "2026-12-08T14:49:15Z"
     },
     {
       "id": "BudgetFixtureChecksAutoOnly",
