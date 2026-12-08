@@ -344,3 +344,39 @@ func TestABMAtomicStartReconciliationNeverFabricatesHistory(t *testing.T) {
 		t.Fatalf("manual edits were not flagged: %+v", status)
 	}
 }
+
+// Spec pose-settings-and-deferred-gates-mode R6: under deferred gates a spec
+// whose only wait is an in-progress spec dependency starts, with the
+// dependency reported as pending; under full gates it still waits.
+func TestADeferredStartAcceptsAnInProgressDependency(t *testing.T) {
+	store, _ := startFixture(t, true, strings.Replace(startSpecBody, "created_at: 2026-09-27\n", "created_at: 2026-09-27\ndepends_on: dep\n", 1))
+	writeSettingsFile(t, store.Root, `{"schema_version":1,"values":{"gates.mode":"deferred"}}`)
+	for _, args := range [][]string{{"add", "--all"}, {"commit", "-q", "-m", "deferred"}} {
+		if out, err := exec.Command("git", append([]string{"-C", store.Root}, args...)...).CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v %s", args, err, out)
+		}
+	}
+	plan, err := store.PreviewStart("work")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !plan.Ready || len(plan.PendingDependencies) != 1 || plan.PendingDependencies[0] != "dep" {
+		t.Fatalf("R6: the in-progress dependency kept a deferred start waiting: %+v", plan)
+	}
+	if _, err := store.ApplyStart(plan, plan.Digest, nil); err != nil {
+		t.Fatalf("R6: the deferred start was refused: %v", err)
+	}
+	// The dependency is owed at closeout.
+	if closeout, err := store.PlanCloseout("spec:work"); err != nil || !strings.Contains(strings.Join(closeout.Blockers, "; "), "close the spec dependencies first: dep (in-progress)") {
+		t.Fatalf("R6: the dependent's closeout did not wait for its dependency: %+v %v", closeout.Blockers, err)
+	}
+	// A done-but-other wait (a draft dependency) is not accepted.
+	other, _ := startFixture(t, true, strings.Replace(startSpecBody, "created_at: 2026-09-27\n", "created_at: 2026-09-27\ndepends_on: dep\n", 1))
+	writeSettingsFile(t, other.Root, `{"schema_version":1,"values":{"gates.mode":"deferred"}}`)
+	dep := filepath.Join(other.Root, ".pose", "specs", "2026-09-27-dep.md")
+	raw, _ := os.ReadFile(dep)
+	os.WriteFile(dep, []byte(strings.Replace(string(raw), "status: in-progress", "status: draft", 1)), 0o644)
+	if plan, _ := other.PreviewStart("work"); plan.Ready {
+		t.Fatalf("R6: a draft dependency was accepted: %+v", plan)
+	}
+}

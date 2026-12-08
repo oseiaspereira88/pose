@@ -182,6 +182,15 @@ func (s Store) planCloseout(ref string) (CloseoutPlan, error) {
 		plan.Digest = closeoutPlanDigest(plan)
 		return plan, nil
 	}
+	// A spec started under deferred gates over in-progress dependencies owes
+	// them at closeout: a local spec dependency must be done first (spec
+	// pose-settings-and-deferred-gates-mode R6).
+	if open := s.openSpecDependencies(*spec); len(open) > 0 {
+		step(CloseoutStepContext, CloseoutStateBlocked, "spec dependencies are not done: "+strings.Join(open, ", "))
+		plan.Blockers = append(plan.Blockers, "close the spec dependencies first: "+strings.Join(open, ", "))
+		plan.Digest = closeoutPlanDigest(plan)
+		return plan, nil
+	}
 	dirty, gitErr := s.ungeneratedChanges(scope.Slug, plan.Inputs.Revision)
 	if gitErr != nil {
 		return CloseoutPlan{}, gitErr
@@ -623,4 +632,25 @@ func (s Store) CloseoutBlockingChanges(ref string) ([]string, error) {
 		return nil, err
 	}
 	return s.ungeneratedChanges(scope.Slug, strings.TrimSpace(string(head)))
+}
+
+// openSpecDependencies lists the local spec dependencies of sp that are not
+// done, with their status.
+func (s Store) openSpecDependencies(sp Spec) []string {
+	open := []string{}
+	for _, raw := range sp.DependsOn {
+		ref, err := ParseArtifactRef(raw)
+		if err != nil || ref.Kind != "spec" || ref.Project != "" {
+			continue
+		}
+		dep, err := s.GetSpec(ref.Slug)
+		if err != nil {
+			open = append(open, raw+" (unreadable)")
+			continue
+		}
+		if dep.Status != "done" {
+			open = append(open, raw+" ("+dep.Status+")")
+		}
+	}
+	return open
 }

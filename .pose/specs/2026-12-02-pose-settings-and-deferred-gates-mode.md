@@ -54,11 +54,16 @@ tool for settings.
 - R2: `pose settings set <key> <value>` validates the value against the setting's kind (an allowed value for an enum, an integer not below its minimum) and writes `.pose/policy/settings.json` only with `--apply`; `pose settings unset <key> --apply` returns the setting to its default; an unknown key is refused.
 - R3: The registry starts with `gates.mode` (`full` or `deferred`, default `full`) and `gates.batch_ceiling` (integer, minimum 1, default 5).
 - R4: With `gates.mode` `deferred`, `pose check` warns how many specs are `in-progress` waiting for their batch review and closeout and the ceiling; above the ceiling the warning says the batch closeout is due; `pose settings` shows the same status. With `full`, nothing changes.
+- R6: In deferred mode, `pose start` accepts a spec whose only waits are local or qualified spec dependencies that are in progress, and lists them as `pending_dependencies`; in full mode it still waits. `pose close` of a spec refuses while a local spec dependency is not done, in every mode (decision of the maintainer, 2026-12-08).
 - R5: `pose check` reports an unknown key in the settings file as a warning and an invalid value or unreadable file as an error; `pose doctor`'s policy-key check knows the file.
 
 ## 3. Technical Plan
 
 ### Artifacts
+- modified: pose-mcp/internal/pose/start.go
+- modified: pose-mcp/internal/pose/start_test.go
+- modified: pose-mcp/internal/pose/readiness.go
+- modified: pose-mcp/internal/pose/closeout_plan.go
 - modified: pose-mcp/internal/pose/open_regular_other.go
 - modified: pose-mcp/internal/pose/open_regular_unix.go
 - modified: pose-mcp/internal/pose/relocation_journal.go
@@ -121,8 +126,10 @@ Unit tests of the registry and the file; CLI tests of list/get/set/unset, previe
 - R3 [satisfied] test:TestSettingsDefaultWithoutAFile
 - R4 [satisfied] test:TestDeferredGatesCountsInProgressSpecs
 - R5 [satisfied] test:TestCheckReportsSettingsAndTheDeferredBatch
+- R6 [satisfied] test:TestADeferredStartAcceptsAnInProgressDependency
 
 ### Execution log
+- 2026-12-08 (R6, decisão do mantenedor): no modo `deferred`, o `start` aceita uma spec cujas únicas esperas são dependências de spec in-progress. A readiness passa o status da dependência em `Detail`, e o plano as lista em `pending_dependencies`. O `close` recusa enquanto uma dependência de spec local não está done, em qualquer modo (`openSpecDependencies`). Dois mutantes provados: aceitar qualquer status e ignorar o modo.
 - 2026-12-08 (rodada 14 do lote, primeiro lote pelo motor, sob a regra de convergência da política): corrigidos N504; 12 achado(s) julgados pelo mérito ficam follow-ups (nenhum é alto do código desta spec nem regressão declarada das correções recentes).
 - 2026-12-08 (rodada 14 do lote, de confirmação): N504 — um valor configurado nomeia o arquivo onde o layout do projeto o põe (`.pose/governance/policy/settings.json` no layout 2), e o preview do `set` também. Os demais achados não são regressão das correções recentes e ficam follow-ups.
 - 2026-12-07 (revisão em lote, rodada 12, de confirmação; os runs que o limite interrompeu foram retomados na própria sessão): nenhum achado é alto ou regressão das correções recentes (o N34 da autocrlf aponta o commit 075f43443, de 2026-12-04, anterior a elas); todos ficam follow-ups.

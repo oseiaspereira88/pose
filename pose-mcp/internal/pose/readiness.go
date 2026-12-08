@@ -172,7 +172,7 @@ func (s Store) SpecReadinessWithResolver(slug, project string, resolver Artifact
 
 	for _, raw := range sp.DependsOn {
 		ref, parseErr := ParseArtifactRef(raw)
-		reason, state, graph, notDone := "", "", "", false
+		reason, state, graph, status, notDone := "", "", "", "", false
 		if parseErr != nil {
 			reason, state = "invalid-artifact-reference", "invalid-artifact-reference"
 		} else {
@@ -184,6 +184,11 @@ func (s Store) SpecReadinessWithResolver(slug, project string, resolver Artifact
 			} else if resolved.Status != "done" {
 				notDone = true
 				reason = fmt.Sprintf("%s status is %q (needs done)", ref.Kind, resolved.Status)
+				if ref.Kind == "spec" {
+					// The dependency's own status, for deferred gates (spec
+					// pose-settings-and-deferred-gates-mode R6).
+					status = resolved.Status
+				}
 				if ref.Kind == "milestone" && ref.Project == "" {
 					reason = s.milestoneWaitingReason(ref.Slug + "/" + ref.Milestone)
 				}
@@ -192,7 +197,7 @@ func (s Store) SpecReadinessWithResolver(slug, project string, resolver Artifact
 			}
 		}
 		if reason != "" {
-			r.WaitingOn = append(r.WaitingOn, WaitingRef{Ref: raw, Reason: reason, Code: dependencyWaitingCode(state, graph, notDone), Detail: firstNonempty(state, graph)})
+			r.WaitingOn = append(r.WaitingOn, WaitingRef{Ref: raw, Reason: reason, Code: dependencyWaitingCode(state, graph, notDone), Detail: firstNonempty(state, graph, status)})
 		}
 	}
 

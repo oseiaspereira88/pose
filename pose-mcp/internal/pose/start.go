@@ -18,6 +18,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strings"
 	"time"
 )
 
@@ -37,7 +38,11 @@ type StartPlan struct {
 	Ready         bool         `json:"ready"`
 	WaitingOn     []WaitingRef `json:"waiting_on"`
 	Reason        string       `json:"reason,omitempty"`
-	Obligations   []string     `json:"obligations"`
+	// PendingDependencies are in-progress spec dependencies a deferred-gates
+	// start accepted; the dependent's closeout still needs them done (spec
+	// pose-settings-and-deferred-gates-mode R6).
+	PendingDependencies []string `json:"pending_dependencies,omitempty"`
+	Obligations         []string `json:"obligations"`
 	// ObligationItems types Obligations: each declared review criterion the
 	// start leaves owed at closeout (spec pose-typed-producer-diagnostics).
 	ObligationItems []Diagnostic            `json:"obligation_items,omitempty"`
@@ -144,6 +149,12 @@ func (s Store) PreviewStart(slug string) (StartPlan, error) {
 	plan.FromStatus = spec.Status
 	if readiness, err := s.SpecReadiness(slug); err == nil {
 		plan.Ready, plan.WaitingOn, plan.Reason = readiness.Ready, readiness.WaitingOn, readiness.Reason
+		if !plan.Ready {
+			if pending, ok := s.deferredStartDependencies(plan.WaitingOn); ok {
+				plan.Ready, plan.WaitingOn, plan.PendingDependencies = true, []WaitingRef{}, pending
+				plan.Reason = "ready under deferred gates; in-progress dependencies stay owed at closeout: " + strings.Join(pending, ", ")
+			}
+		}
 	} else {
 		plan.Reason = "readiness unavailable: " + err.Error()
 	}
@@ -654,4 +665,29 @@ func writeStartTransition(files Files, path string, raw []byte, expectedCurrentD
 		expect = PublishExpectation{Mode: ExpectDigest, Digest: expectedCurrentDigest}
 	}
 	return files.Publish(path, raw, 0o644, PublishAuthoritative, expect)
+}
+
+// deferredStartDependencies accepts, under deferred gates, a spec whose only
+// waits are spec dependencies that are in progress: they are reported as
+// pending, never dropped (spec pose-settings-and-deferred-gates-mode R6).
+func (s Store) deferredStartDependencies(waiting []WaitingRef) ([]string, bool) {
+	if len(waiting) == 0 {
+		return nil, false
+	}
+	settings, err := LoadProjectSettingsIn(s.fsys(), s.Root)
+	if err != nil {
+		return nil, false
+	}
+	mode, err := settings.Resolve(SettingGatesMode)
+	if err != nil || mode.Value != GateModeDeferred {
+		return nil, false
+	}
+	pending := []string{}
+	for _, w := range waiting {
+		if w.Code != "dependency-not-done" || w.Detail != "in-progress" {
+			return nil, false
+		}
+		pending = append(pending, w.Ref)
+	}
+	return pending, true
 }
