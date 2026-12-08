@@ -165,13 +165,40 @@ func batchGit(dir string, args ...string) (string, error) {
 	return strings.TrimSpace(string(out)), nil
 }
 
-// commitAllUnder commits every change of the worktree under one trailer.
+// commitAllUnder commits the batch step's changes under one trailer. A batch
+// step writes only instance records (results, indexes, bundles); a change
+// anywhere else is not the batch's to commit, and stops it (batch round 14,
+// F03).
 func commitAllUnder(dir, subject, slug string) (string, error) {
 	paths, err := worktreeChanges(dir)
 	if err != nil || len(paths) == 0 {
 		return "", err
 	}
+	instance := strings.TrimSuffix(posemodel.InstanceRel(dir, "x"), "x")
+	foreign := []string{}
+	for _, p := range paths {
+		if !strings.HasPrefix(p, instance) {
+			foreign = append(foreign, p)
+		}
+	}
+	if len(foreign) > 0 {
+		return "", fmt.Errorf("the batch step changed paths outside %s: %s; nothing was committed: inspect them in %s", instance, strings.Join(foreign, ", "), dir)
+	}
 	return commitPaths(dir, paths, subject, slug)
+}
+
+// lockBatches holds the repository's batch lock, in the common Git
+// directory every worktree shares.
+func lockBatches(root string) (func(), error) {
+	dir, err := batchGitDir(root)
+	if err != nil {
+		return nil, err
+	}
+	release, err := posemodel.LockExclusive(filepath.Join(dir, ".lock"))
+	if err != nil {
+		return nil, fmt.Errorf("another `pose review batch` prepare, run or finish holds the batch lock (%s): wait for it, or use `pose review batch status`", err)
+	}
+	return release, nil
 }
 
 // commitRecordsUnder commits the worktree's review records under one trailer.
@@ -209,26 +236,41 @@ func cmdReviewBatch(root string, args []string, stdout, stderr io.Writer) int {
 			return usageError(stderr, usage)
 		}
 	}
-	var b *reviewBatch
-	var err error
 	switch args[0] {
-	case "prepare":
-		if opts["--trailer"] == "" || opts["--lead"] == "" {
-			render(io.Discard, stderr).Failure("pose review batch prepare: --trailer and --lead are required: the batch's commits carry the trailer, and every seal names the implementing lead")
-			return usageError(stderr, usage)
-		}
-		b, err = prepareReviewBatch(root, strings.TrimPrefix(opts["--trailer"], "spec:"), opts["--lead"], flags["--supersede-interrupted"], stderr)
-	case "run":
-		b, err = runReviewBatch(root, opts["--agent"], opts["--note-file"], flags["--now"], stderr)
-	case "status":
-		b, err = loadOpenBatch(root)
-		if err == nil && b == nil {
-			err = errors.New("no review batch is open; `pose review batch prepare` opens one")
-		}
-	case "finish":
-		b, err = finishReviewBatch(root, flags["--abandon"])
+	case "prepare", "run", "status", "finish":
 	default:
 		return usageError(stderr, usage)
+	}
+	if args[0] == "prepare" && (opts["--trailer"] == "" || opts["--lead"] == "") {
+		render(io.Discard, stderr).Failure("pose review batch prepare: --trailer and --lead are required: the batch's commits carry the trailer, and every seal names the implementing lead")
+		return usageError(stderr, usage)
+	}
+	var b *reviewBatch
+	var err error
+	// One batch writer at a time per repository: prepare, run and finish
+	// read the record and act on it (batch round 14, F01/F02).
+	if args[0] != "status" {
+		release, lerr := lockBatches(root)
+		if lerr != nil {
+			err = lerr
+		} else {
+			defer release()
+		}
+	}
+	if err == nil {
+		switch args[0] {
+		case "prepare":
+			b, err = prepareReviewBatch(root, strings.TrimPrefix(opts["--trailer"], "spec:"), opts["--lead"], flags["--supersede-interrupted"], stderr)
+		case "run":
+			b, err = runReviewBatch(root, opts["--agent"], opts["--note-file"], flags["--now"], stderr)
+		case "status":
+			b, err = loadOpenBatch(root)
+			if err == nil && b == nil {
+				err = errors.New("no review batch is open; `pose review batch prepare` opens one")
+			}
+		case "finish":
+			b, err = finishReviewBatch(root, flags["--abandon"])
+		}
 	}
 	if flags["--json"] {
 		doc := map[string]any{"schema": reviewBatchSchema + "/result", "command": args[0]}
@@ -592,10 +634,24 @@ func runReviewBatch(root, agent, noteFile string, now bool, stderr io.Writer) (*
 		// Only members still to review are dispatched: a resumed run already
 		// settled its member, and an interrupted one waits for its resume.
 		pending := []string{}
+		runs, _ := cliGovernedStore(wt).ListReviewRuns("")
 		for _, m := range g.Members {
-			if st := b.scope(m).State; st == batchSealed || st == batchNotStarted {
-				pending = append(pending, m)
+			s := b.scope(m)
+			if st := s.State; st != batchSealed && st != batchNotStarted {
+				continue
 			}
+			// A run this batch already started for the member (a run whose
+			// record was not saved) is settled, never dispatched again.
+			if run := latestRunOf(runs, "spec:"+m, g.Name); run != nil && run.StartedAt >= b.CreatedAt {
+				if err := settleScope(wt, b, s, g.Name, ""); err != nil {
+					return b, err
+				}
+				if err := saveBatch(root, b); err != nil {
+					return b, err
+				}
+				continue
+			}
+			pending = append(pending, m)
 		}
 		if len(pending) == 0 {
 			g.Done = true

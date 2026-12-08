@@ -232,3 +232,36 @@ func TestAPrepareKeepsAResumableRunUnlessToldOtherwise(t *testing.T) {
 		t.Fatalf("--supersede-interrupted did not prepare: %d %s", code, out)
 	}
 }
+
+// Batch round 14, F01/F02: one batch writer at a time per repository.
+func TestABatchWriterHoldsTheBatchLock(t *testing.T) {
+	root := batchInstance(t, "")
+	release, err := lockBatches(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	code, _, out := runBatch(t, root, "prepare", "--trailer", "batchspec", "--lead", "openai/implementation-model")
+	release()
+	if code == 0 || !strings.Contains(out, "holds the batch lock") {
+		t.Fatalf("a prepare ran while another writer held the lock: %d %s", code, out)
+	}
+	if code, _, out := runBatch(t, root, "prepare", "--trailer", "batchspec", "--lead", "openai/implementation-model"); code != 0 {
+		t.Fatalf("the released lock still held the prepare: %s", out)
+	}
+}
+
+// Batch round 14, F03: a batch step commits instance records only.
+func TestABatchStepCommitsOnlyInstanceRecords(t *testing.T) {
+	root := batchInstance(t, "")
+	writeCloseoutCLIFile(t, root, ".pose/results/x.json", "{}")
+	writeCloseoutCLIFile(t, root, "pose-mcp/stray.go", "package posemcp\n")
+	if commit, err := commitAllUnder(root, "step", "batchspec"); err == nil || commit != "" || !strings.Contains(err.Error(), "pose-mcp/stray.go") {
+		t.Fatalf("a change outside the instance was committed: %q %v", commit, err)
+	}
+	if err := os.Remove(filepath.Join(root, "pose-mcp/stray.go")); err != nil {
+		t.Fatal(err)
+	}
+	if commit, err := commitAllUnder(root, "step", "batchspec"); err != nil || commit == "" {
+		t.Fatalf("the instance record was not committed: %q %v", commit, err)
+	}
+}
