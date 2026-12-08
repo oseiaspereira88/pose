@@ -1,6 +1,7 @@
 package pose
 
 import (
+	"os"
 	"testing"
 	"time"
 )
@@ -35,4 +36,54 @@ func TestReadClosureCarriesTheEarliestClockHorizon(t *testing.T) {
 	}
 	// Outside an operation nothing is recorded, and nothing fails.
 	store.noteClaimHorizon(&ReviewAuthorityClaim{ExpiresAt: "2026-12-20T00:00:00Z"}, now)
+}
+
+// Batch round 14, N22: a claim that changes exactly at the operation clock
+// bounds the verdict at that instant.
+func TestAClaimEndingAtTheClockBoundsTheVerdict(t *testing.T) {
+	store, _, _ := retentionFixture(t)
+	bindCurrentReviewFixture(t, store)
+	now := time.Date(2026, 12, 6, 12, 0, 0, 0, time.UTC)
+	var closure ReadClosure
+	err := store.WithReviewCoordinator(func(shared Store) error {
+		return shared.WithReviewScopeOperationView(func(scope Store) error {
+			scope.noteClaimHorizon(&ReviewAuthorityClaim{ExpiresAt: now.Format(time.RFC3339Nano)}, now)
+			closure, _ = scope.ReadClosure()
+			return nil
+		})
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !closure.ValidUntil.Equal(now) {
+		t.Fatalf("valid_until = %v, want %v", closure.ValidUntil, now)
+	}
+}
+
+// Batch round 14, N5: the stat digest tells a setuid, setgid or sticky
+// change apart.
+func TestTheStatDigestKeepsTheSpecialBits(t *testing.T) {
+	dir := t.TempDir()
+	p := dir + "/f"
+	if err := os.WriteFile(p, nil, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	info, err := os.Lstat(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	before := readClosureInfoDigest(info, nil)
+	if err := os.Chmod(p, 0o755|os.ModeSetgid); err != nil {
+		t.Fatal(err)
+	}
+	info, err = os.Lstat(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if info.Mode()&os.ModeSetgid == 0 {
+		t.Skip("this file system does not keep setgid on a regular file")
+	}
+	if readClosureInfoDigest(info, nil) == before {
+		t.Fatal("a setgid change left the stat digest unchanged")
+	}
 }

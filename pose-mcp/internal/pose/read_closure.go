@@ -45,9 +45,11 @@ type ReadClosure struct {
 }
 
 // noteClockHorizon records that a judgement made at now changes at t, when t
-// is after now; the operation keeps the earliest such instant.
+// is not before now; the operation keeps the earliest such instant. A claim
+// that changes exactly at now was accepted at its boundary, so the verdict
+// holds only before now (batch round 14, N22).
 func (s Store) noteClockHorizon(now, t time.Time) {
-	if !t.After(now) {
+	if t.Before(now) {
 		return
 	}
 	view, _ := governanceReadViewFromFiles(s.fsys())
@@ -178,7 +180,9 @@ func readClosureInfoDigest(info fs.FileInfo, err error) string {
 	// Type, permissions, size, modification time and object identity for
 	// every kind of entry, as the audit compares them (batch review round 3,
 	// lossy-stat-observations).
-	return fmt.Sprintf("%v:%o:%d:%d:%s", info.Mode().Type(), info.Mode().Perm(), info.Size(), info.ModTime().UnixNano(), fileIdentity(info))
+	// The permission bits include setuid, setgid and sticky, as the governed
+	// audit compares the full mode (batch round 14, N5).
+	return fmt.Sprintf("%v:%o:%d:%d:%s", info.Mode().Type(), info.Mode()&(fs.ModePerm|fs.ModeSetuid|fs.ModeSetgid|fs.ModeSticky), info.Size(), info.ModTime().UnixNano(), fileIdentity(info))
 }
 
 // readClosureErrDigest names an error by what it is, not by the path
