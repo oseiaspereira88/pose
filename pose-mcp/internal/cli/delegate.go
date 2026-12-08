@@ -1054,6 +1054,14 @@ func delegatePrintRun(stdout, stderr io.Writer, jsonOut bool, command string, ru
 		if len(next) > 0 {
 			doc["next_actions"] = next
 		}
+		// A completed review lists its follow-ups and the guidance in the
+		// one document stdout carries (spec pose-follow-ups-judged-on-merit
+		// R1; batch round 14, delegate-json-fields).
+		if run.Status == posemodel.ReviewRunCompleted && run.Purpose == posemodel.DelegationPurposeReview {
+			if followUps := draftFollowUps(run.Output); len(followUps) > 0 {
+				doc["follow_ups"], doc["follow_up_guidance"] = followUps, reviewFollowUpGuidance()
+			}
+		}
 		if err != nil {
 			doc["error"] = strings.TrimPrefix(err.Error(), "pose: ")
 		}

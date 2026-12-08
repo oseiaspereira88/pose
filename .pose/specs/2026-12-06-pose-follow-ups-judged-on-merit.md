@@ -57,6 +57,7 @@ O que não está nos requisitos abaixo.
 - modified: locales/pt-BR/.agents/skills/pose-delegate/SKILL.md
 - modified: pose-mcp/internal/scaffold/dist/.agents/skills/pose-delegate/SKILL.md
 - modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/.agents/skills/pose-delegate/SKILL.md
+- modified: pose-mcp/internal/cli/delegate.go
 
 ### Delivery targets
 - capability:follow-ups-judged-on-merit module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/review_conclude.go
@@ -77,7 +78,7 @@ O que não está nos requisitos abaixo.
 Teste da conclusão em texto e JSON com um follow-up, um bloqueio e um achado dentro de limite; teste de cobertura de locale do scaffold para os documentos.
 
 ### Requirement trace
-- R1 [satisfied] test:TestConclusionListsFollowUpsWithTheMeritGuidance
+- R1 [satisfied] test:TestConclusionListsFollowUpsWithTheMeritGuidance test:TestTheDelegateDocumentListsTheFollowUps test:TestFollowUpTextIsEscaped
 - R2 [satisfied] test:TestLocaleCoverage
 - R3 [satisfied] report:.pose/specs/2026-12-06-pose-follow-ups-judged-on-merit.md
 
@@ -91,6 +92,7 @@ A orientação na conclusão e nos documentos distribuídos, e a revisão dos fo
 - 2026-12-06 (R3): os achados não bloqueantes da rodada 6 foram julgados um a um; o registro de cada spec diz o que foi corrigido e por que o resto espera. Corrigidos 49: parallel-spec 10 de 13, closeout-verdict 5 de 12, mais o N5 da spec de contratos de entrega, sobre o mesmo relatório, check-strict 7 de 9, settings 4 de 4, cli-main e shards 10 de 10 (cinco em cada; os espelhados foram corrigidos uma vez), machine-use 2 de 2, review-groups 2 de 3, index-batches 5 de 6, gitlinks 2 de 3, transcripts 1 de 4. Ficam com motivo os que pedem infraestrutura que o motor não tem (resolvedor de raiz de componente), reorganizam a contabilidade da visão de leitura sem caso que mude o veredito, ou abrem superfície nova. Não foram mexidas as specs já aprovadas (`pose-delivery-contracts-wait-localized`, N2–N4 e N6–N8, e `pose-check-index-regression-reads-structured-severity`, F1–F2, só de teste): mudar código ou spec delas torna a aprovação obsoleta, e nenhum desses achados muda comportamento; ficam para quando essas specs forem reabertas. A paridade de publicação da spec de leituras em lote foi medida: o mesmo motor com e sem as leituras em lote publica índices idênticos byte a byte.
 - 2026-12-06: a nota da revisão em lote passou a pedir que o revisor diga quando um follow-up é pequeno e seguro de corrigir.
 - 2026-12-06: R1 e R2 implementados.
+- 2026-12-08 — rodada 14 do lote, triada pelo mérito: corrigidos os três mediums e um low. delegate-json-fields: o documento de `pose delegate review --json` de uma revisão concluída traz follow_ups e follow_up_guidance, e stdout continua um único documento. limit-citation-label: a lista diz "cites limit", porque é a conclusão que decide se o limite se aplica. closeout-blocking-policy: a skill de closeout, nas duas línguas e nas cópias do scaffold, diz que o que bloqueia é decisão da revisão pela sua policy, como o workflow de review. finding-text-controls: o texto de um achado tem os caracteres de controle escapados antes de chegar ao terminal ou ao JSON. O resto espera, com o motivo abaixo.
 
 ### Follow-ups
 - [open] File and summary can contain embedded newlines or terminal controls (batch review round 12, N3). (owner:@pose-maintainers crit:low review:2027-01-31)
@@ -98,3 +100,5 @@ A orientação na conclusão e nos documentos distribuídos, e a revisão dos fo
 - [open] The R1 test calls helpers directly and supplies a limit label without a bundle declaring it (batch review round 12, N5). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] Automatic conclusion prints merits guidance after a refused conclusion, including when the run's proof cannot be verified (batch review round 12, N6). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] The distributed closeout skill says severity and absence of a cited requirement decide what blocks (batch review round 12, N7). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] The conclusion reuses verified run data when the ledger loses findings and says so in a bounded diagnostic, the refusal path withholds or labels the merit guidance, and a journey runs delegate review --json with automatic conclusion and declared and undeclared limits (batch round 14, conclusion-ledger-loss, refusal-merit-guidance, automatic-json-test-gap: lows the reviewer accepted, waiting for the next change to the conclusion path). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] The comments at review_conclude.go and review_follow_ups_test.go name the limit rule as the spec states it (batch round 14, limit-exclusion-comments). (owner:@pose-maintainers crit:low review:2027-01-31)

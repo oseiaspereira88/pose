@@ -6,8 +6,10 @@ package cli
 import (
 	"fmt"
 	"io"
+	"strconv"
 	"strings"
 	"time"
+	"unicode"
 
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
 )
@@ -110,10 +112,13 @@ func draftFollowUps(output string) []reviewFollowUp {
 			continue
 		}
 		summary := f.Summary
+		// The draft cites the limit; whether it applies is the conclusion's
+		// check, so the list says "cites", never "within" (batch round 14,
+		// limit-citation-label).
 		if f.Limit != "" {
-			summary = "(within limit " + f.Limit + ") " + summary
+			summary = "(cites limit " + f.Limit + ") " + summary
 		}
-		out = append(out, reviewFollowUp{ID: f.ID, Severity: f.Severity, File: f.File, Line: f.Line, Summary: summary})
+		out = append(out, reviewFollowUp{ID: escapeFindingText(f.ID), Severity: escapeFindingText(f.Severity), File: escapeFindingText(f.File), Line: f.Line, Summary: escapeFindingText(summary)})
 	}
 	return out
 }
@@ -240,4 +245,19 @@ func delegateConcludeNextStep(store posemodel.Store, run posemodel.ReviewRun) st
 		command += " --issuer <name>"
 	}
 	return "pose delegate: nothing concluded this run automatically; preview its conclusion with `" + command + "`, then record it with `" + command + " --apply`"
+}
+
+// escapeFindingText quotes every control character of a reviewer-written
+// value, so a finding printed on one line cannot add lines, move the cursor
+// or recolour the terminal (batch round 14, finding-text-controls).
+func escapeFindingText(s string) string {
+	var b strings.Builder
+	for _, r := range s {
+		if unicode.IsControl(r) || r == '\u2028' || r == '\u2029' {
+			b.WriteString(strconv.QuoteRuneToASCII(r)[1 : len(strconv.QuoteRuneToASCII(r))-1])
+			continue
+		}
+		b.WriteRune(r)
+	}
+	return b.String()
 }

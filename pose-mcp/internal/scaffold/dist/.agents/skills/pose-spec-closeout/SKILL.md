@@ -38,8 +38,9 @@ never closed out. Set `completed_at` only when transitioning to `done`.
 `[open]` is a deliberate live disposition, not an untriaged item.
 
 A review's non-blocking findings reach this list only after the implementer
-has judged them: severity and the absence of a cited requirement decide what
-blocks, not what is worth fixing. Fix now each one that is clearly worth it
+has judged them: what blocks is the review's call, under its policy, and a
+finding that does not block is not deferred for being low or for citing no
+requirement. Fix now each one that is clearly worth it
 (correct, small, within the scope) and record as `[open]` only the rest, with
 why it waits.
 

@@ -45,8 +45,9 @@ Toda spec `done` exige disposição explícita em cada follow-up (o gate de
 "esquecido". `pose followups --open` agrega esses para o próximo planejamento.
 
 Os achados não bloqueantes de uma revisão só chegam a esta lista depois do
-julgamento do implementador: a severidade e a ausência de requisito citado
-decidem o que bloqueia, não o que vale corrigir. Corrija agora cada um que
+julgamento do implementador: o que bloqueia é decisão da revisão, pela sua
+policy, e um achado que não bloqueia não é adiado por ser baixo nem por não
+citar requisito. Corrija agora cada um que
 claramente vale a pena (correto, pequeno, dentro do escopo) e registre como
 `[open]` só o resto, com o motivo da espera.
 

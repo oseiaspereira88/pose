@@ -22,7 +22,7 @@ func TestConclusionListsFollowUpsWithTheMeritGuidance(t *testing.T) {
 	raw, _ := json.Marshal(draft)
 	followUps := draftFollowUps("decision: approved\n```pose-draft\n" + string(raw) + "\n```\n")
 	// Round 12, N2: a follow-up that cites a limit is listed with it.
-	if len(followUps) != 2 || followUps[0].ID != "F1" || followUps[1].ID != "F3" || !strings.Contains(followUps[1].Summary, "within limit L1") {
+	if len(followUps) != 2 || followUps[0].ID != "F1" || followUps[1].ID != "F3" || !strings.Contains(followUps[1].Summary, "cites limit L1") {
 		t.Fatalf("follow-ups = %+v, want F1 and F3 with its limit", followUps)
 	}
 	c := posemodel.ReviewConclusion{RunID: "rrn-1", State: posemodel.ReviewConclusionRecorded, Decision: "approved"}
@@ -45,5 +45,44 @@ func TestConclusionListsFollowUpsWithTheMeritGuidance(t *testing.T) {
 	printReviewConclusion(&out, &errOut, true, c, true, nil)
 	if strings.Contains(out.String(), "follow_up") {
 		t.Fatalf("a conclusion without follow-ups carries the guidance: %s", out.String())
+	}
+}
+
+// Batch round 14 of pose-follow-ups-judged-on-merit, delegate-json-fields: a
+// completed review's delegate --json document carries its follow-ups and the
+// guidance; another purpose's does not.
+func TestTheDelegateDocumentListsTheFollowUps(t *testing.T) {
+	draft := posemodel.ReviewDraft{Schema: posemodel.ReviewDraftSchema, Decision: "approved", Findings: []posemodel.ReviewDraftFinding{
+		{ID: "F1", Severity: "low", Disposition: "follow-up", File: "a.go", Line: 3, Summary: "name the bound", Action: "x", Owner: "@o", ReviewBy: "2027-01-31"},
+	}}
+	raw, _ := json.Marshal(draft)
+	run := posemodel.ReviewRun{RunID: "rrn-1", Status: posemodel.ReviewRunCompleted, Purpose: posemodel.DelegationPurposeReview, Output: "decision: approved\n```pose-draft\n" + string(raw) + "\n```\n"}
+	var out, errOut bytes.Buffer
+	delegatePrintRun(&out, &errOut, true, "review", run, nil)
+	var doc map[string]any
+	if err := json.Unmarshal(out.Bytes(), &doc); err != nil {
+		t.Fatalf("stdout is not one JSON document: %v %s", err, out.String())
+	}
+	if doc["follow_ups"] == nil || !strings.Contains(doc["follow_up_guidance"].(string), "merit") {
+		t.Fatalf("the delegate document lacks the follow-ups or the guidance: %v", doc)
+	}
+	out.Reset()
+	run.Purpose = posemodel.DelegationPurposeTask
+	delegatePrintRun(&out, &errOut, true, "run", run, nil)
+	if strings.Contains(out.String(), "follow_up") {
+		t.Fatalf("a non-review run lists follow-ups: %s", out.String())
+	}
+}
+
+// Batch round 14, finding-text-controls: a reviewer's text cannot add lines
+// or send terminal controls through the follow-up list.
+func TestFollowUpTextIsEscaped(t *testing.T) {
+	draft := posemodel.ReviewDraft{Schema: posemodel.ReviewDraftSchema, Decision: "approved", Findings: []posemodel.ReviewDraftFinding{
+		{ID: "F1", Severity: "low", Disposition: "follow-up", File: "a.go", Summary: "first\nsecond \x1b[31mred", Action: "x", Owner: "@o", ReviewBy: "2027-01-31"},
+	}}
+	raw, _ := json.Marshal(draft)
+	followUps := draftFollowUps("decision: approved\n```pose-draft\n" + string(raw) + "\n```\n")
+	if len(followUps) != 1 || strings.ContainsAny(followUps[0].Summary, "\n\x1b") || !strings.Contains(followUps[0].Summary, `first\nsecond \x1b[31mred`) {
+		t.Fatalf("the follow-up text was not escaped: %+v", followUps)
 	}
 }
