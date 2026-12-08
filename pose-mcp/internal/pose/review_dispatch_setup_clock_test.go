@@ -32,3 +32,20 @@ func TestAnExpiredSetupNeverLaunchesTheReviewer(t *testing.T) {
 		t.Fatalf("an ended setup was not refused: status=%s failure=%q err=%v", r.Status, r.Failure, err)
 	}
 }
+
+// Batch round 15, gitlinks N3: a setup that ends while the baseline
+// snapshot is taken does not start the adapter.
+func TestASetupEndedDuringTheBaselineNeverLaunchesTheReviewer(t *testing.T) {
+	f := provenanceRunFixture(t, "openai", "probe-model")
+	plan, err := f.store.PlanReviewDispatch(f.bundle.BundleID, "review", "fixture labelled notes", "fake", "probe")
+	if err != nil {
+		t.Fatal(err)
+	}
+	saved := duringBaselineSnapshot
+	defer func() { duringBaselineSnapshot = saved }()
+	duringBaselineSnapshot = func(stopSetup func()) { stopSetup() }
+	r, err := f.store.RunReviewDispatchContext(context.Background(), plan, time.Now)
+	if r.Status != ReviewRunFailed || !strings.Contains(r.Failure, "setup ended") || r.Output != "" {
+		t.Fatalf("the adapter started past the setup: status=%s failure=%q err=%v", r.Status, r.Failure, err)
+	}
+}

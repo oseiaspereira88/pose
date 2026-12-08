@@ -42,6 +42,10 @@ var beforeRunResultPublished = func(ReviewRun) {}
 // on the setup clock; a test ends the setup there.
 var duringSealedCheckoutVerification = func(stopSetup func()) {}
 
+// duringBaselineSnapshot lets a test end the setup while the baseline
+// snapshot is taken.
+var duringBaselineSnapshot = func(stopSetup func()) {}
+
 // AdapterPipeGrace is how long a finished or killed adapter's children may
 // hold its pipes before they are released. Tests that exercise a lingering
 // child shorten it (spec pose-cli-test-wall-time R1).
@@ -1211,6 +1215,18 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 	if err := verifyBundleMaterialization(worktree, material); err != nil {
 		return finish(ReviewRunFailed, err.Error())
 	}
+	// The baseline snapshot is part of the setup: the deadline checked below
+	// covers it, so the adapter never starts past the setup budget (batch
+	// round 15, gitlinks N3).
+	duringBaselineSnapshot(stopSetup)
+	diskBefore, err := dispatchDiskSnapshot(worktree, gitlinks.committedBytes)
+	if err != nil {
+		return finish(ReviewRunFailed, err.Error())
+	}
+	storesBefore, err := gitlinkStoreControls(gitlinks.metadata)
+	if err != nil {
+		return finish(ReviewRunFailed, "private gitlink stores unreadable: "+err.Error())
+	}
 	if setupCtx.Err() != nil {
 		safety.ExecutionCause = executionCause(setupCtx)
 		return finish(ReviewRunFailed, "sealed checkout setup ended (its time bound or a cancellation) before the reviewer started")
@@ -1226,14 +1242,6 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 				return finish(ReviewRunFailed, "review staging directories unavailable")
 			}
 		}
-	}
-	diskBefore, err := dispatchDiskSnapshot(worktree, gitlinks.committedBytes)
-	if err != nil {
-		return finish(ReviewRunFailed, err.Error())
-	}
-	storesBefore, err := gitlinkStoreControls(gitlinks.metadata)
-	if err != nil {
-		return finish(ReviewRunFailed, "private gitlink stores unreadable: "+err.Error())
 	}
 	// storesChanged is checked before any Git runs over the checkout after
 	// the adapter (batch round 15, gitlinks N1).
