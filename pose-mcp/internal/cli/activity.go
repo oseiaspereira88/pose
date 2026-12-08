@@ -1,7 +1,9 @@
 package cli
 
 import (
+	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"os"
 	"strings"
@@ -26,11 +28,14 @@ func warnActivity(stderr io.Writer, err error) {
 	}
 }
 
-const activityUsage = "Usage: pose activity ls [--spec <slug>] [--since <RFC 3339 instant>] [--json]"
+const activityUsage = "Usage: pose activity ls [--spec <slug>] [--since <RFC 3339 instant>] [--json]\n       pose activity flush [--json]\n       pose activity status [--json]"
 
 // cmdActivity lists the activity journal, the most recent first (spec
 // pose-activity-events-journal R4).
 func cmdActivity(root string, args []string, stdout, stderr io.Writer) int {
+	if len(args) > 0 && (args[0] == "flush" || args[0] == "status") {
+		return cmdActivityDelivery(root, args, stdout, stderr)
+	}
 	if len(args) == 0 || args[0] != "ls" {
 		return usageError(stderr, activityUsage)
 	}
@@ -96,4 +101,83 @@ func shortHead(head string) string {
 		return head[:12]
 	}
 	return head
+}
+
+// deliverActivityAfter delivers the journal after an operation; a sink that
+// failed is a hint, never a failure (spec pose-activity-sink-delivery R3, R4).
+func deliverActivityAfter(root string, stderr io.Writer) {
+	ctx, cancel := context.WithTimeout(context.Background(), posemodel.ActivityDeliveryDeadline)
+	defer cancel()
+	statuses, err := posemodel.DeliverActivity(ctx, root, false)
+	if err != nil {
+		warnActivity(stderr, err)
+		return
+	}
+	for _, s := range statuses {
+		if s.Delivered == 0 && s.Pending > 0 && s.LastError != "" && s.Skipped == "" {
+			render(io.Discard, stderr).Hint("activity sink " + s.Name + " did not take " + fmt.Sprint(s.Pending) + " event(s): " + s.LastError + "; `pose activity status` shows it, `pose activity flush` retries")
+		}
+	}
+}
+
+// cmdActivityDelivery is `pose activity flush` and `pose activity status`
+// (R3).
+func cmdActivityDelivery(root string, args []string, stdout, stderr io.Writer) int {
+	asJSON := false
+	for _, arg := range args[1:] {
+		if arg != "--json" {
+			return usageError(stderr, activityUsage)
+		}
+		asJSON = true
+	}
+	var statuses []posemodel.ActivitySinkStatus
+	var err error
+	if args[0] == "flush" {
+		if os.Getenv(posemodel.ActivityDeliveryEnv) == "off" {
+			render(io.Discard, stderr).Failure("pose activity flush: delivery is off in this run (" + posemodel.ActivityDeliveryEnv + "=off)")
+			return 1
+		}
+		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		defer cancel()
+		statuses, err = posemodel.DeliverActivity(ctx, root, true)
+	} else {
+		statuses, err = posemodel.ActivityDeliveryStatus(root)
+	}
+	if err != nil {
+		render(io.Discard, stderr).Failure("pose activity " + args[0] + ": " + err.Error())
+		return 1
+	}
+	if statuses == nil {
+		statuses = []posemodel.ActivitySinkStatus{}
+	}
+	if asJSON {
+		return writeJSON(stdout, map[string]any{"schema": posemodel.ActivitySchema + "/delivery", "sinks": statuses})
+	}
+	out := render(stdout, stderr)
+	if len(statuses) == 0 {
+		out.Hint("no activity sink is declared (setting " + posemodel.SettingActivitySinks + ")")
+		return 0
+	}
+	failed := false
+	for _, s := range statuses {
+		line := fmt.Sprintf("pending=%d", s.Pending)
+		if s.Delivered > 0 {
+			line += fmt.Sprintf(" delivered=%d", s.Delivered)
+		}
+		if s.LastSuccessAt != "" {
+			line += " last_success=" + s.LastSuccessAt
+		}
+		if s.LastError != "" {
+			line += " last_error=" + s.LastError
+			failed = failed || s.Pending > 0
+		}
+		if s.NextAttemptAt != "" {
+			line += " next_attempt=" + s.NextAttemptAt
+		}
+		out.Field("activity.sink."+s.Name, line)
+	}
+	if args[0] == "flush" && failed {
+		return 1
+	}
+	return 0
 }

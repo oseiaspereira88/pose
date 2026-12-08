@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/harne8/pose-mcp/internal/cli/cliout"
+	posemodel "github.com/harne8/pose-mcp/internal/pose"
 	usagepkg "github.com/harne8/pose-mcp/internal/usage"
 )
 
@@ -81,6 +82,12 @@ func mainWithUsage(args []string, stdout, stderr io.Writer) int {
 	}
 	wrapped := &usageOutput{Writer: stdout}
 	code := mainCommand(args, wrapped, stderr)
+	// An operation that recorded activity delivers it to the declared sinks,
+	// under a short deadline; the outcome of the command does not change
+	// (spec pose-activity-sink-delivery R2, R4).
+	if rootErr == nil && posemodel.TakeActivityRecorded() {
+		deliverActivityAfter(root, stderr)
+	}
 	if wrapped.noRecord || rootErr != nil || !shouldRecordCLIUsage(tool, code) {
 		return code
 	}

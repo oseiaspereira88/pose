@@ -113,6 +113,10 @@ var settingDefinitions = []SettingDefinition{
 		DescriptionEN: "who an activity event names: agent-or-git-name names the executing agent, or else the Git user name, never an email; pseudonym:<id> names that id",
 	},
 	{
+		Key: SettingActivitySinks, Kind: SettingKindActivitySinks, Default: "[]",
+		DescriptionEN: "the consumers the activity journal is delivered to: a JSON array of {name, url, token_env, kinds}; url is https (http only to localhost), token_env names a variable " + ActivityTokenEnvPrefix + "<NAME>",
+	},
+	{
 		Key: SettingMaxParallelSpecs, Kind: SettingKindInt, Default: "1", Min: 1,
 		DescriptionEN: "how many independent specs pose specs parallel-plan puts in one batch to implement at once",
 	},
@@ -296,6 +300,12 @@ func ParseSettingValue(def SettingDefinition, text string) (json.RawMessage, err
 			return raw, nil
 		}
 		return nil, fmt.Errorf("pose: %s must be one of %s or %s<id> (letters, digits, dots, dashes, underscores), not %q", def.Key, strings.Join(def.Allowed, ", "), def.Prefix, boundedSettingText(text))
+	case SettingKindActivitySinks:
+		sinks, err := ParseActivitySinks(text)
+		if err != nil {
+			return nil, err
+		}
+		return json.RawMessage(activitySinksText(sinks)), nil
 	}
 	return nil, fmt.Errorf("pose: %s has an unknown kind %q", def.Key, def.Kind)
 }
@@ -308,6 +318,12 @@ func settingText(def SettingDefinition, raw json.RawMessage) (string, error) {
 		if err := json.Unmarshal(raw, &text); err != nil {
 			return "", fmt.Errorf("pose: %s in %s is not a string", def.Key, SettingsPolicyFile)
 		}
+	case SettingKindActivitySinks:
+		// The stored value is the array itself, never a string holding one.
+		if trimmed := bytes.TrimSpace(raw); len(trimmed) == 0 || trimmed[0] != '[' {
+			return "", fmt.Errorf("pose: %s in %s is not a JSON array", def.Key, SettingsPolicyFile)
+		}
+		text = string(bytes.TrimSpace(raw))
 	case SettingKindInt:
 		// An integer is a JSON number, never a string holding one (batch
 		// review settings-quoted-integer).
