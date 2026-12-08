@@ -1,0 +1,263 @@
+{
+  "run": {
+    "run_id": "rrn-628af4b5c3002819",
+    "proof_id": "rrp-c434fd1d73d59012fd879dafecdd356654baa0a723d687aefe867752aafb9b83"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-9ab3c7d963a17c66",
+  "bundle_id": "rvb-e5fd65b23be4b8f7",
+  "bundle_digest": "sha256:e5fd65b23be4b8f777247adb14af62b07156556eda04e85e890660c8401188a0",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-7d25a3e5b425f68d",
+      "rationale": "Verified that the fixtures assume host-local 12-hour notices and that both callers pass captured output. Alternate diagnostic layouts, channel encoding and unusual zone changes remain material. The spec accepts no limit for them."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "N9",
+      "rationale": "Post-exit classification can delay result publication and cancellation completion despite the capture allowance."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "N7",
+      "rationale": "An interrupted task's public reset_at depends on whether the same JSONL notice arrives on stdout or stderr."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N8",
+      "rationale": "A token outside the supported local-clock syntax can produce a different timestamp."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "N7",
+      "rationale": "The task's stderr channel reaches classification only as raw data, which loses clock evidence before routing."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "N11",
+      "rationale": "An unrelated retry clock is returned as the reset without any provenance distinction. R2-N5 separately identifies clock drift across event publication."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-continuity-integration",
+      "rationale": "Read the CLI and routing consumers and the run and event definitions. They continue to use optional RFC3339 reset_at fields. N7 records an inconsistent reset value through the existing task contract."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N6",
+      "rationale": "A valid retry time in a multi-line profile-only diagnostic is lost. N7, N8 and N11 establish additional wrong or missing results."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-7d25a3e5b425f68d",
+      "rationale": "D1 binds a clock-only reset to the next local occurrence. The parser supplies the reset through the existing event and interruption fields so the existing wait and routing consumers can use it. The assessment observed five files and found no structural deltas."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "N10",
+      "rationale": "POSE.md:1033 contradicts runtime parsing of Codex vocabulary."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N11",
+      "rationale": "The CLI can recommend waiting until a time from an unrelated line, and N7 leaves the task without a reset."
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N6",
+      "rationale": "N6 establishes that a multi-line profile-only notice loses its reset. The positive R3 fixture exercises an exit code instead of an output pattern, as N12 records. N7 and N8 affect R1 and R2."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-7d25a3e5b425f68d",
+      "rationale": "Reviewed the attributed five-file diff and the spec. The work is confined to reset recognition and tests. The shared parser's use by both vendor formats is described in the spec execution log."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "N11",
+      "rationale": "Unrelated output can control the provider reset used for routing when a profile regex ends at a newline."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "finding",
+      "evidence": "N9",
+      "rationale": "A clock parser and one bounded scan of the matched vendor diagnostic can use the existing reset field without new dependencies or configuration. Per-match extraction is invalid when matches are dense, and restricting attribution to one line is insufficient when notices wrap."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" artifact-check --spec pose-codex-limit-reset-is-read --strict",
+      "rationale": "Exit 0. The nine observed paths include three generated index files from the scope's index commits."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-7d25a3e5b425f68d",
+      "rationale": "Observed five of five sealed subject files and emitted no deltas."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess discover --no-persist --component pose-mcp",
+      "rationale": "Discovered the mapped Go component."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-continuity-integration",
+      "rationale": "Assessment completed. Its HTTP consumer observations are outside this scope."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess tech-debt --no-persist",
+      "rationale": "Command completed. Two unrelated specs could not be read, limiting repository-wide coverage."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires a completed review and recorded attestation."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires a completed review and recorded attestation."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" suggest review --path pose-mcp",
+      "rationale": "Resolved the Go, security and documentation rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/spec-surface-reachability",
+      "rationale": "Strict check found one target and zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed validation evidence for the sole component."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Sealed pose-mcp validation evidence."
+    }
+  ],
+  "evidence_refs": [
+    "N10",
+    "N11",
+    "N6",
+    "N7",
+    "N8",
+    "N9",
+    "delegated-run:rrn-628af4b5c3002819",
+    "integration:pose-mcp/go/delegated-run-continuity-integration",
+    "structure:design-7d25a3e5b425f68d"
+  ],
+  "findings": [
+    {
+      "id": "N6",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_run_continuity.go:246",
+      "action": "R3: A profile-only limit notice with the marker on one line and 'Try again at 12:06 PM' on the next loses its valid reset. The classifier searches spans of matched lines only, so a multi-line vendor diagnostic no longer works with a single-line profile pattern.",
+      "disposition": "open"
+    },
+    {
+      "id": "N7",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_run_continuity.go:259",
+      "action": "R1 and R3: A Codex JSONL error on delegated-task stderr can match the profile's limit text but lose its reset when the retry phrase contains a JSON-escaped space. delegation_task.go:787 passes stderr as an extra channel, and the classifier normalizes only stdout before trying the encoded stderr text.",
+      "disposition": "open"
+    },
+    {
+      "id": "N8",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/delegation_events.go:500",
+      "action": "R2: The clock matcher treats punctuation as an unconditional token boundary. A vendor diagnostic saying 'try again at 12:06 PM+02:00' publishes an instant using the host offset and ignores the supplied offset. A timestamp outside the supported local-time grammar must not silently become a different local instant.",
+      "disposition": "open"
+    },
+    {
+      "id": "N9",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_run_continuity.go:244",
+      "action": "R3: For a bounded diagnostic line with many pattern matches, every match scans for line boundaries and appends the same line again. With no reset, the parser then searches that same line once per match. Work grows quadratically on valid in-budget input and occurs after the adapter exits, before the result can be published.",
+      "disposition": "open"
+    },
+    {
+      "id": "N10",
+      "severity": "low",
+      "evidence": "file:POSE.md:1033",
+      "action": "Document Codex's local-time retry phrase, its precedence, and the no-reset cases.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The operations manual says the engine does not infer vendor vocabulary. The delivered path parses the Codex retry phrase in host-local time and consults it for profile-only limits.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N11",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_run_continuity.go:797",
+      "action": "R2 and R3: When a profile pattern ends with the newline after a limit marker, enclosingLines starts its ending search on the next line. An unrelated retry clock on that following line then becomes the public reset, even though the pattern did not touch its text.",
+      "disposition": "open"
+    },
+    {
+      "id": "N12",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_run_continuity_test.go:159",
+      "action": "Make the positive R3 fixture trigger only a configured output pattern and assert the exact reset at a fixed instant.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The positive test named for profile pattern matching never sets OutputPatterns; continuityAdapter sets only exit code 75. The R3 trace relies on this test for the positive case, so it can pass when pattern-only reset capture is broken.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:e5fd65b23be4b8f777247adb14af62b07156556eda04e85e890660c8401188a0",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-628af4b5c3002819",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-08T12:26:06Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-e5fd65b23be4b8f7",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "IZp8wZk3UO9oOav52ueLKEzTYSlVA+LSElNKBUYD/Z7muoVFb5AUmYpqI4LYRvz3O5zhkJcol7rHz/Feeqo6Aw=="
+  },
+  "attested_at": "2026-12-08T12:26:06Z",
+  "path": ".pose/review-attestations/rva-9ab3c7d963a17c66.json"
+}
