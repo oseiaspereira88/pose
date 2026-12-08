@@ -12,7 +12,10 @@
     {
       "id": "N6",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/index_batched_reads_test.go:209 — Git emitted a raw NUL at byte 12077 of a text patch. The test omits the required blank separator and rejects for that reason. The splitter preserves a nonmarker NUL in a correctly framed body, contrary to D1 and the comment. The probe showed no patch-byte divergence."
+      "text": "pose-mcp/internal/cli/index_batched_reads_test.go:209 — Git emitted a raw NUL at byte 12077 of a text patch. The test omits the required blank separator and rejects for that reason. The splitter preserves a nonmarker NUL in a correctly framed body, contrary to D1 and the comment. The probe showed no patch-byte divergence.",
+      "disposition": "wait",
+      "reason": "splitter NUL handling; owned by the batched-reads allowance spec",
+      "decided_at": "2026-12-08T15:24:03Z"
     },
     {
       "id": "N7",
