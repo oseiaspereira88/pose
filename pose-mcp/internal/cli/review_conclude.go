@@ -99,6 +99,23 @@ func reviewRunFollowUps(store posemodel.Store, bundleID, runID string) []reviewF
 	return nil
 }
 
+// draftBlockers lists what a run's draft asks to change, one line per
+// finding: its id, severity and summary (batch round 15, triage F01).
+func draftBlockers(output string) []string {
+	draft, err := posemodel.ParseReviewDraft(output)
+	if err != nil || draft == nil {
+		return nil
+	}
+	var out []string
+	for _, f := range draft.Findings {
+		if f.Disposition != "blocker" {
+			continue
+		}
+		out = append(out, strings.TrimSpace(escapeFindingText(f.ID)+" "+escapeFindingText(f.Severity)+" — "+escapeFindingText(f.Summary)))
+	}
+	return out
+}
+
 func draftFollowUps(output string) []reviewFollowUp {
 	draft, err := posemodel.ParseReviewDraft(output)
 	if err != nil || draft == nil {

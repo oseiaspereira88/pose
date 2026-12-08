@@ -54,6 +54,12 @@ type reviewBatchScope struct {
 	// Triage is each follow-up with the implementer's decision (spec
 	// pose-review-batch-asks-a-disposition-per-follow-up).
 	Triage []batchFollowUp `json:"triage,omitempty"`
+	// Blockers are what the conclusion asks to change, by finding (batch
+	// round 15, triage F01).
+	Blockers []string `json:"blockers,omitempty"`
+	// Approved is the conclusion's own decision, kept while a fix chosen in
+	// triage sends the scope back (triage F05).
+	Approved bool `json:"approved,omitempty"`
 }
 
 type reviewBatchGroup struct {
@@ -899,7 +905,10 @@ func settleScope(wt string, b *reviewBatch, s *reviewBatchScope, group, note str
 	var concluded struct {
 		FollowUps []reviewFollowUp `json:"follow_ups"`
 	}
-	if json.Unmarshal([]byte(out), &concluded) == nil {
+	s.FollowUps, s.Triage, s.Blockers, s.Approved = nil, nil, nil, false
+	// Follow-ups take a decision only once the conclusion is recorded: a
+	// refused draft's findings were never verified (triage F08).
+	if code == 0 && json.Unmarshal([]byte(out), &concluded) == nil {
 		s.FollowUps = nil
 		for _, f := range concluded.FollowUps {
 			where := f.File
@@ -909,6 +918,7 @@ func settleScope(wt string, b *reviewBatch, s *reviewBatchScope, group, note str
 			s.FollowUps = append(s.FollowUps, strings.TrimSpace(f.ID+" "+f.Severity+" "+where+" — "+f.Summary))
 		}
 		s.Triage = triageFollowUps(concluded.FollowUps)
+		s.Blockers = draftBlockers(run.Output)
 	}
 	if code != 0 {
 		var c posemodel.ReviewConclusion
@@ -933,6 +943,7 @@ func settleScope(wt string, b *reviewBatch, s *reviewBatchScope, group, note str
 		s.State = batchChangesRequested
 		return nil
 	}
+	s.Approved = true
 	settleApproval(wt, s)
 	return nil
 }

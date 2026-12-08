@@ -343,8 +343,16 @@ func TestABatchAsksADecisionPerFollowUp(t *testing.T) {
 			if err != nil || !strings.Contains(string(raw), `"disposition": "wait"`) || !strings.Contains(string(raw), `"disposition": "`+tc.second+`"`) {
 				t.Fatalf("R2: the triage record: %v %s", err, raw)
 			}
-			if tc.second == "fix" && !strings.Contains(doc.NextAction, "beta (the requested changes and follow-ups F2)") {
+			if tc.second == "fix" && !strings.Contains(doc.NextAction, "beta (follow-ups chosen to fix F2)") {
 				t.Fatalf("R4: the correction list misses the follow-up chosen to fix: %s", doc.NextAction)
+			}
+			// Batch round 15, triage F05: amending the only fix to wait brings
+			// the approval back, and it closes.
+			if tc.second == "fix" {
+				code, doc, out = runBatch(t, root, "triage", "beta", "F2", "wait", "--reason", "reconsidered: its own change")
+				if code != 0 || doc.Batch.scope("beta").State != batchClosed {
+					t.Fatalf("F05: the amended approval did not close: %d %s", code, out)
+				}
 			}
 			if code, doc, out := runBatch(t, root, "finish"); code != 0 || doc.Batch.State != "finished" {
 				t.Fatalf("finish after the triage: %d %s", code, out)
@@ -494,5 +502,57 @@ func TestAnAbandonedRunReturnsItsMemberToTheGroup(t *testing.T) {
 	}
 	if b.Scopes[1].State != batchFailed {
 		t.Fatalf("a real failure was requeued: %+v", b.Scopes[1])
+	}
+}
+
+// Batch round 15, triage F03 and F09: a stale copy of the batch keeps the
+// decisions already committed, and triage writes only on the batch branch.
+func TestATriageKeepsCommittedDecisionsAndItsBranch(t *testing.T) {
+	f1 := `{"id":"F1","severity":"low","disposition":"follow-up","summary":"one","action":"a","owner":"@pose-maintainers","review_by":"2027-01-31"}`
+	f2 := `{"id":"F2","severity":"low","disposition":"follow-up","summary":"two","action":"b","owner":"@pose-maintainers","review_by":"2027-01-31"}`
+	f3 := `{"id":"F3","severity":"low","disposition":"follow-up","summary":"three","action":"c","owner":"@pose-maintainers","review_by":"2027-01-31"}`
+	root := batchInstance(t, "", f1, f2, f3)
+	if code, _, out := runBatch(t, root, "prepare", "--trailer", "batchspec", "--lead", "openai/implementation-model"); code != 0 {
+		t.Fatalf("prepare: %s", out)
+	}
+	if code, _, out := runBatch(t, root, "run", "--agent", "approver"); code != 0 {
+		t.Fatalf("run: %s", out)
+	}
+	stale, err := loadOpenBatch(root)
+	if err != nil || stale == nil {
+		t.Fatal(stale, err)
+	}
+	if code, _, out := runBatch(t, root, "triage", "beta", "F1", "wait", "--reason", "first"); code != 0 {
+		t.Fatalf("triage F1: %s", out)
+	}
+	// The saved batch is the copy from before F1 was decided.
+	if err := saveBatch(root, stale); err != nil {
+		t.Fatal(err)
+	}
+	code, doc, out := runBatch(t, root, "triage", "beta", "F2", "wait", "--reason", "second")
+	if code != 0 {
+		t.Fatalf("triage F2: %s", out)
+	}
+	wt := doc.Batch.Worktree
+	raw, err := os.ReadFile(filepath.Join(wt, triageRecordRel(wt, "beta", doc.Batch.scope("beta").Run)))
+	if err != nil || !strings.Contains(string(raw), `"reason": "first"`) {
+		t.Fatalf("F03: the committed decision on F1 was lost: %v %s", err, raw)
+	}
+	groupGit(t, wt, "checkout", "-q", "--detach")
+	if code, doc, _ := runBatch(t, root, "triage", "beta", "F3", "wait", "--reason", "third"); code == 0 || !strings.Contains(doc.Error, "is not on") {
+		t.Fatalf("F09: a triage off the batch branch was recorded: %d %s", code, doc.Error)
+	}
+}
+
+// Batch round 15, triage F01 and F02: the correction list carries the
+// blockers, and follow-ups recorded before triage are not settled.
+func TestTheCorrectionListNamesTheBlockers(t *testing.T) {
+	b := &reviewBatch{Scopes: []reviewBatchScope{{Slug: "a", State: batchChangesRequested, Blockers: []string{"N1 high — the read escapes"}}}}
+	if got := fixList(b); len(got) != 1 || !strings.Contains(got[0], "N1 high — the read escapes") {
+		t.Fatalf("F01: %v", got)
+	}
+	old := reviewBatchScope{Slug: "b", FollowUps: []string{"N2 low — x"}}
+	if len(old.undecided()) == 0 {
+		t.Fatal("F02: follow-ups without triage read as settled")
 	}
 }

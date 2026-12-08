@@ -40,6 +40,11 @@ type batchFollowUp struct {
 // undecided lists the scope's follow-ups that still take a decision.
 func (s *reviewBatchScope) undecided() []string {
 	ids := []string{}
+	// A batch recorded before triage lists follow-ups with no decision to
+	// take: they are not settled (batch round 15, triage F02).
+	if len(s.Triage) == 0 && len(s.FollowUps) > 0 {
+		return []string{"(follow-ups recorded before triage: run `pose review batch run` to read them again from the conclusion)"}
+	}
 	for _, f := range s.Triage {
 		if f.Disposition == "" {
 			ids = append(ids, f.ID)
@@ -162,6 +167,28 @@ func writeInsideRoot(root, rel string, data []byte) error {
 	return nil
 }
 
+// adoptCommittedTriage takes the decisions of the scope's committed triage
+// record that this copy of the batch does not hold.
+func adoptCommittedTriage(wt string, s *reviewBatchScope) {
+	raw, err := os.ReadFile(filepath.Join(wt, filepath.FromSlash(triageRecordRel(wt, s.Slug, s.Run))))
+	if err != nil {
+		return
+	}
+	var doc struct {
+		FollowUps []batchFollowUp `json:"follow_ups"`
+	}
+	if json.Unmarshal(raw, &doc) != nil {
+		return
+	}
+	for _, committed := range doc.FollowUps {
+		for i := range s.Triage {
+			if s.Triage[i].ID == committed.ID && s.Triage[i].Disposition == "" && committed.Disposition != "" {
+				s.Triage[i].Disposition, s.Triage[i].Reason, s.Triage[i].DecidedAt = committed.Disposition, committed.Reason, committed.DecidedAt
+			}
+		}
+	}
+}
+
 // triageReviewBatch records one decision (R2) and moves an approved scope on
 // once every follow-up has one (R3).
 func triageReviewBatch(root, slug, id, disposition, reason string) (*reviewBatch, error) {
@@ -195,6 +222,19 @@ func triageReviewBatch(root, slug, id, disposition, reason string) (*reviewBatch
 	if s.State == batchClosed {
 		return b, fmt.Errorf("%s is already closed: a follow-up worth fixing now goes into a spec that remediates it", slug)
 	}
+	// The record is written on the batch's own branch, still holding the
+	// prepared head (triage F09).
+	if branch, err := batchGit(b.Worktree, "symbolic-ref", "--short", "HEAD"); err != nil || branch != b.Branch {
+		return b, fmt.Errorf("the batch worktree %s is not on %s; check it out there before triaging", b.Worktree, b.Branch)
+	}
+	if b.Head != "" {
+		if _, err := batchGit(b.Worktree, "merge-base", "--is-ancestor", b.Head, "HEAD"); err != nil {
+			return b, fmt.Errorf("%s no longer holds the prepared head %s; nothing was recorded", b.Branch, b.Head)
+		}
+	}
+	// Decisions already committed are kept when this copy of the batch is
+	// older than the record (triage F03).
+	adoptCommittedTriage(b.Worktree, s)
 	f.Disposition, f.Reason, f.DecidedAt = disposition, strings.TrimSpace(reason), time.Now().UTC().Format(time.RFC3339)
 	rel, err := writeTriageRecord(b.Worktree, b, s)
 	if err != nil {
@@ -203,7 +243,9 @@ func triageReviewBatch(root, slug, id, disposition, reason string) (*reviewBatch
 	if _, err := commitPaths(b.Worktree, []string{rel}, "chore(pose): record the triage of spec:"+slug+" follow-up "+id, b.Trailer); err != nil {
 		return b, err
 	}
-	if s.State == batchApproved {
+	// An approval sent back by a fix comes back once no fix is chosen
+	// (triage F05).
+	if s.State == batchApproved || (s.Approved && s.State == batchChangesRequested) {
 		settleApproval(b.Worktree, s)
 	}
 	return b, saveBatch(root, b)
@@ -274,11 +316,16 @@ func fixList(b *reviewBatch) []string {
 		if s.State != batchChangesRequested {
 			continue
 		}
-		item := s.Slug + " (the requested changes"
-		if fix := s.toFix(); len(fix) > 0 {
-			item += " and follow-ups " + strings.Join(fix, ", ")
+		parts := []string{}
+		if len(s.Blockers) > 0 {
+			parts = append(parts, "blockers "+strings.Join(s.Blockers, "; "))
+		} else if !s.Approved {
+			parts = append(parts, "the requested changes")
 		}
-		out = append(out, item+")")
+		if fix := s.toFix(); len(fix) > 0 {
+			parts = append(parts, "follow-ups chosen to fix "+strings.Join(fix, ", "))
+		}
+		out = append(out, s.Slug+" ("+strings.Join(parts, "; ")+")")
 	}
 	return out
 }
