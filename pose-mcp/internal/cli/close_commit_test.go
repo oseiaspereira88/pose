@@ -114,3 +114,15 @@ func TestTheCloseCommitsOnlyWhatItChanged(t *testing.T) {
 		t.Fatalf("the close commit holds %q", files)
 	}
 }
+
+// Batch round 14, close F06: the records' trailer is a slug, never the
+// closed spec's own.
+func TestTheRecordsTrailerIsNotTheClosedSpec(t *testing.T) {
+	root := reviewBundleCLIFixture(t)
+	for _, slug := range []string{"bundle", "Bad Slug"} {
+		code, out := runPose(t, root, "close", "spec:bundle", "--apply", "--commit-records", slug)
+		if code == 0 || !strings.Contains(out, "--commit-records") {
+			t.Fatalf("%q was accepted as the records' trailer: %d %s", slug, code, out)
+		}
+	}
+}

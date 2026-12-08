@@ -74,6 +74,17 @@ func cmdClosePlan(root string, args []string, stdout, stderr io.Writer) int {
 			ref = args[i]
 		}
 	}
+	// The records' trailer is a spec slug, and not the closed spec's own: a
+	// commit under it would change the change set the close's evidence names
+	// (batch round 14, close F06).
+	if commitRecords != "" {
+		if err := posemodel.ValidateSlug(commitRecords); err != nil {
+			return refuse("--commit-records: " + strings.TrimPrefix(err.Error(), "pose: "))
+		}
+		if strings.TrimPrefix(ref, "spec:") == commitRecords {
+			return refuse("--commit-records names the closed spec itself; name the batch's spec, whose trailer the review records go under")
+		}
+	}
 	if ref == "" || mode == "" {
 		return usageError(stderr, usage)
 	}
