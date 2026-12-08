@@ -163,3 +163,38 @@ func TestPublishedShow2SetsKeepTheirRendering(t *testing.T) {
 		t.Fatalf("show/2 must abbreviate and show/3 must not:\nshow/2: %q\nshow/3: %q", legacy, current)
 	}
 }
+
+// Batch round 15 of pose-patch-rendering-full-index, N3: where the guard
+// refuses reuse, a show/2 set still keeps its identity (it is rendered again
+// as show/2 and any drift reported), and a show/3 set is read fresh.
+func TestARefusedGuardNeverReidentifiesAShow2Set(t *testing.T) {
+	root, _ := batchedFixture(t)
+	legacy, current := []byte(strings.Repeat("a", 32)), []byte(strings.Repeat("b", 32))
+	recorded := map[string]recordedPatch{
+		"alpha": {digest: legacy, rendering: patchRenderingLegacy},
+		"beta":  {digest: current, rendering: patchRenderingVersion},
+	}
+	wanted := map[string]bool{"alpha": true, "beta": true}
+	takePatchRenderingDrift()
+	digests, rendering := recordedPatchDecisions(nil, root, nil, recorded, wanted, false, false)
+	if string(digests["alpha"]) != string(legacy) || rendering["alpha"] != patchRenderingLegacy {
+		t.Fatalf("a show/2 set lost its identity when the guard refused reuse: %v %v", digests, rendering)
+	}
+	if digests["beta"] != nil {
+		t.Fatal("a show/3 set was reused where the guard refused it")
+	}
+	if len(takePatchRenderingDrift()) == 0 {
+		t.Fatal("the show/2 set was kept without being rendered again")
+	}
+	digests, _ = recordedPatchDecisions(nil, root, nil, recorded, wanted, true, false)
+	if len(digests) != 2 {
+		t.Fatalf("safe reuse kept %d sets, want 2", len(digests))
+	}
+	if _, set := renderingGitEnv(); set {
+		t.Skip("the test environment sets a Git variable")
+	}
+	t.Setenv("GIT_OPTIONAL_LOCKS", "0")
+	if name, set := renderingGitEnv(); set {
+		t.Fatalf("%s turned reuse off", name)
+	}
+}

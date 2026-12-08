@@ -838,30 +838,7 @@ func collectArtifactGraphInputsWithGapsIn(files posemodel.Files, root string) ([
 	// with; a show/2 set is never re-identified under show/3 (ADR
 	// patch-rendering-full-index). Where a fresh read could differ — a
 	// promisor, attributes outside the commit — nothing is reused.
-	recordedDigests := map[string][]byte{}
-	renderingOf := map[string]string{}
-	for spec, r := range recorded {
-		if !safe {
-			break
-		}
-		switch {
-		case !bypass:
-			recordedDigests[spec], renderingOf[spec] = r.digest, r.rendering
-		case r.rendering == patchRenderingLegacy && wanted[spec]:
-			// Under --no-reuse, a show/2 set is rendered again as show/2:
-			// equal, it is confirmed; different (the abbreviation grew with
-			// the repository), its digest and identity stand and the drift
-			// is reported; a read that cannot finish is reported as such,
-			// never as a confirmation (batch review round 10, N3).
-			fresh, err := legacyTrailerPatchDigest(files, root, trailerOrder, spec)
-			if err != nil {
-				notePatchRenderingDrift(spec + "\x00" + err.Error())
-			} else if !bytes.Equal(fresh, r.digest) {
-				notePatchRenderingDrift(spec)
-			}
-			recordedDigests[spec], renderingOf[spec] = r.digest, patchRenderingLegacy
-		}
-	}
+	recordedDigests, renderingOf := recordedPatchDecisions(files, root, trailerOrder, recorded, wanted, safe, bypass)
 	toRead := map[string]bool{}
 	for spec, want := range wanted {
 		toRead[spec] = want && recordedDigests[spec] == nil
@@ -2153,6 +2130,33 @@ func gitExitedOne(err error) bool {
 	return strings.Contains(err.Error(), "exit status 1")
 }
 
+// recordedPatchDecisions chooses the published digests a collection keeps.
+// Where reuse is safe and not bypassed, every recorded digest is kept with its
+// rendering. A show/2 set is never re-identified under show/3 (ADR
+// patch-rendering-full-index): under --no-reuse, and also where the guard
+// refuses reuse, it is rendered again as show/2 — equal, it is confirmed;
+// different or unreadable, its digest and identity stand and the drift is
+// reported (batch round 15 of pose-patch-rendering-full-index, N3). A show/3
+// set the guard refuses is read fresh.
+func recordedPatchDecisions(files posemodel.Files, root string, trailerOrder []posemodel.SpecTrailerLogEntry, recorded map[string]recordedPatch, wanted map[string]bool, safe, bypass bool) (map[string][]byte, map[string]string) {
+	digests, renderingOf := map[string][]byte{}, map[string]string{}
+	for spec, r := range recorded {
+		switch {
+		case safe && !bypass:
+			digests[spec], renderingOf[spec] = r.digest, r.rendering
+		case r.rendering == patchRenderingLegacy && wanted[spec]:
+			fresh, err := legacyTrailerPatchDigest(files, root, trailerOrder, spec)
+			if err != nil {
+				notePatchRenderingDrift(spec + "\x00" + err.Error())
+			} else if !bytes.Equal(fresh, r.digest) {
+				notePatchRenderingDrift(spec)
+			}
+			digests[spec], renderingOf[spec] = r.digest, patchRenderingLegacy
+		}
+	}
+	return digests, renderingOf
+}
+
 // legacyTrailerPatchDigest renders spec's trailer commits again under show/2,
 // one commit at a time in log order, as the digest was first computed.
 func legacyTrailerPatchDigest(files posemodel.Files, root string, order []posemodel.SpecTrailerLogEntry, spec string) ([]byte, error) {
@@ -2253,6 +2257,9 @@ var harmlessGitEnv = map[string]bool{
 	// way, including the configuration reads this guard makes (unlike
 	// GIT_CONFIG, which only git config honours).
 	"GIT_CEILING_DIRECTORIES": true, "GIT_CONFIG_GLOBAL": true, "GIT_CONFIG_SYSTEM": true, "GIT_CONFIG_NOSYSTEM": true,
+	// Whether git status may refresh the index: it never changes what git
+	// show renders (batch round 15, patch-rendering N3).
+	"GIT_OPTIONAL_LOCKS": true,
 }
 
 // renderingGitEnv names the first Git variable of the environment that is
