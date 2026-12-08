@@ -198,3 +198,41 @@ func TestALimitPatternReadsOnlyTheVendorsOwnText(t *testing.T) {
 		t.Fatalf("the vendor's own limit was not a limit: %s %+v %v", status, run.Interruption, err)
 	}
 }
+
+// Batch round 14 of pose-codex-limit-reset-is-read, N1: the reset is read
+// from the line the profile's limit pattern matched, never from an earlier
+// agent message quoting another time.
+func TestTheResetComesFromTheVendorNotice(t *testing.T) {
+	s := Store{Root: t.TempDir()}
+	a := continuityAdapter()
+	a.Limit.ResetPattern = ""
+	a.Limit.ExitCodes = nil
+	a.Limit.OutputPatterns = []string{`hit your usage limit`}
+	run := ReviewRun{ExitCode: 1}
+	text := []byte("session: private-ref\nagent: the docs say try again at 3:00 AM\nYou've hit your usage limit.\n")
+	status, _, e := s.classifyReviewInterruption(&run, DispatchPlan{Config: a}, text, errors.New("exit 1"), nil)
+	if e != nil || status != ReviewRunInterrupted || run.Interruption == nil {
+		t.Fatalf("the limit was not an interruption: %s %+v %v", status, run.Interruption, e)
+	}
+	if run.Interruption.ResetAt != "" {
+		t.Fatalf("a time the agent quoted became the reset: %s", run.Interruption.ResetAt)
+	}
+}
+
+// Batch round 14 of pose-codex-limit-reset-is-read, N2: a limit the profile
+// matched still reads the decoded Codex event, whose JSON-escaped text the
+// raw transcript does not show as a plain "try again at".
+func TestAMatchedLimitReadsTheDecodedEvent(t *testing.T) {
+	s := Store{Root: t.TempDir()}
+	a := continuityAdapter()
+	a.Limit.ResetPattern = ""
+	a.Limit.ExitCodes = nil
+	a.Limit.OutputPatterns = []string{`usage limit`}
+	a.Events = DelegationEventsCodexJSONL
+	run := ReviewRun{ExitCode: 1}
+	text := []byte(`{"type":"thread.started","thread_id":"t-1"}` + "\n" + `{"type":"error","message":"You've hit your usage limit. Try again at\u002011:26 PM."}` + "\n")
+	status, _, e := s.classifyReviewInterruption(&run, DispatchPlan{Config: a}, text, errors.New("exit 1"), nil)
+	if e != nil || status != ReviewRunInterrupted || run.Interruption == nil || run.Interruption.ResetAt == "" {
+		t.Fatalf("the decoded event's reset was not read: %s %+v %v", status, run.Interruption, e)
+	}
+}

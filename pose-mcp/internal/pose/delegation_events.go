@@ -16,6 +16,7 @@ import (
 	"fmt"
 	"path/filepath"
 	"regexp"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -496,37 +497,108 @@ func canonicalDelegationSessionChannel(format, pattern, channel string) (string,
 	return out.String(), nil
 }
 
-var retryAtPattern = regexp.MustCompile(`(?i)try again at ((?:[A-Z][a-z]{2,8} \d{1,2}(?:st|nd|rd|th)?, \d{4},? )?\d{1,2}:\d{2}\s*[AP]M)`)
+var retryAtPattern = regexp.MustCompile(`(?i)try again at ((?:[A-Z][a-z]{2,8} \d{1,2}(?:st|nd|rd|th)?, \d{4},? )?\d{1,2}:\d{2}\s*[AP]M)(?:[^A-Za-z0-9]|$)`)
 
 // retryAtFromText reads a vendor's "try again at <time>" in local time: a
 // bare clock time is its next occurrence after now; a dated one is that
 // instant. False when the text gives none, or an instant already past.
+//
+// The whole token is a time: "12:06 PMish" is none, hour 0 and minutes
+// past 59 are refused, and the meridiem is read in any case. A local time
+// that does not exist (spring forward) is never moved to another hour: a
+// dated one is refused, a bare one is next taken the following day; a local
+// time that occurs twice (fall back) is the first occurrence after now
+// (batch round 14, N3, N4).
 func retryAtFromText(text string, now time.Time) (time.Time, bool) {
 	m := retryAtPattern.FindStringSubmatch(text)
 	if m == nil {
 		return time.Time{}, false
 	}
-	value := strings.Join(strings.Fields(m[1]), " ")
-	for _, suffix := range []string{"st,", "nd,", "rd,", "th,"} {
+	value := strings.ToUpper(strings.Join(strings.Fields(m[1]), " "))
+	value = strings.Replace(value, "AM", " AM", 1)
+	value = strings.Replace(value, "PM", " PM", 1)
+	value = strings.Join(strings.Fields(value), " ")
+	for _, suffix := range []string{"ST,", "ND,", "RD,", "TH,"} {
 		value = strings.Replace(value, suffix, ",", 1)
 	}
 	value = strings.Replace(value, ", ", " ", -1)
 	loc := now.Location()
-	for _, layout := range []string{"Jan 2 2006 3:04 PM", "January 2 2006 3:04 PM", "Jan 2 2006 3:04PM", "January 2 2006 3:04PM"} {
-		if at, err := time.ParseInLocation(layout, value, loc); err == nil {
-			return at, at.After(now)
-		}
-	}
-	for _, layout := range []string{"3:04 PM", "3:04PM"} {
-		clock, err := time.ParseInLocation(layout, value, loc)
+	for _, layout := range []string{"Jan 2 2006 3:04 PM", "January 2 2006 3:04 PM"} {
+		wall, err := time.Parse(layout, retryAtMonthCase(value))
 		if err != nil {
 			continue
 		}
-		at := time.Date(now.Year(), now.Month(), now.Day(), clock.Hour(), clock.Minute(), 0, 0, loc)
-		if !at.After(now) {
-			at = at.AddDate(0, 0, 1)
+		if !retryAtClockValid(value) {
+			return time.Time{}, false
 		}
-		return at, true
+		for _, at := range localOccurrences(wall.Year(), wall.Month(), wall.Day(), wall.Hour(), wall.Minute(), loc) {
+			if at.After(now) {
+				return at, true
+			}
+		}
+		return time.Time{}, false
+	}
+	clock, err := time.Parse("3:04 PM", value)
+	if err != nil || !retryAtClockValid(value) {
+		return time.Time{}, false
+	}
+	for day := 0; day < 3; day++ {
+		d := now.AddDate(0, 0, day)
+		for _, at := range localOccurrences(d.Year(), d.Month(), d.Day(), clock.Hour(), clock.Minute(), loc) {
+			if at.After(now) {
+				return at, true
+			}
+		}
 	}
 	return time.Time{}, false
+}
+
+// retryAtMonthCase writes a month name as the layouts spell it ("Jan",
+// "January") after the value was upper-cased for its meridiem.
+func retryAtMonthCase(value string) string {
+	fields := strings.Fields(value)
+	if len(fields) > 0 && len(fields[0]) > 1 && fields[0][0] >= 'A' && fields[0][0] <= 'Z' && !strings.ContainsAny(fields[0], "0123456789:") {
+		fields[0] = fields[0][:1] + strings.ToLower(fields[0][1:])
+	}
+	return strings.Join(fields, " ")
+}
+
+// retryAtClockValid refuses hour 0, which Go's 12-hour parser accepts.
+func retryAtClockValid(value string) bool {
+	fields := strings.Fields(value)
+	for _, f := range fields {
+		if i := strings.IndexByte(f, ':'); i > 0 {
+			hour := strings.TrimLeft(f[:i], "0")
+			return hour != ""
+		}
+	}
+	return false
+}
+
+// localOccurrences is every instant whose wall clock in loc is the given
+// date, hour and minute, earliest first: none where the clock skips it,
+// two where it repeats.
+func localOccurrences(year int, month time.Month, day, hour, minute int, loc *time.Location) []time.Time {
+	at := time.Date(year, month, day, hour, minute, 0, 0, loc)
+	same := func(t time.Time) bool {
+		y, mo, d := t.Date()
+		return y == year && mo == month && d == day && t.Hour() == hour && t.Minute() == minute
+	}
+	if !same(at) {
+		return nil
+	}
+	out := []time.Time{}
+	for _, shift := range []time.Duration{-3 * time.Hour, -2 * time.Hour, -time.Hour, -30 * time.Minute, 0, 30 * time.Minute, time.Hour, 2 * time.Hour, 3 * time.Hour} {
+		if c := at.Add(shift); same(c) {
+			dup := false
+			for _, o := range out {
+				dup = dup || o.Equal(c)
+			}
+			if !dup {
+				out = append(out, c)
+			}
+		}
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Before(out[j]) })
+	return out
 }

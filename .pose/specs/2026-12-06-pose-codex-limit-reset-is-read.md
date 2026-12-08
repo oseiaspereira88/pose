@@ -47,6 +47,7 @@ O que não está nos requisitos abaixo.
 - modified: pose-mcp/internal/pose/review_run_continuity.go
 - modified: pose-mcp/internal/pose/review_run_continuity_test.go
 - created: pose-mcp/internal/pose/delegation_retry_at_test.go
+- created: pose-mcp/internal/pose/retry_at_clock_test.go
 
 ### Delivery targets
 - capability:codex-limit-reset module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/pose/delegation_events.go
@@ -64,9 +65,9 @@ O que não está nos requisitos abaixo.
 Teste com relógio fixo: hora no mesmo dia, hora que já passou (dia seguinte), data e hora, texto sem instante, e o evento de limite com `reset_at`.
 
 ### Requirement trace
-- R1 [satisfied] test:TestRetryAtIsReadFromTheVendorText
-- R2 [satisfied] test:TestRetryAtIsReadFromTheVendorText
-- R3 [satisfied] test:TestALimitFoundByPatternReadsItsResetFromTheText
+- R1 [satisfied] test:TestRetryAtIsReadFromTheVendorText test:TestTheResetClockIsReadExactly test:TestAMatchedLimitReadsTheDecodedEvent
+- R2 [satisfied] test:TestRetryAtIsReadFromTheVendorText test:TestTheResetClockIsReadExactly test:TestTheResetComesFromTheVendorNotice
+- R3 [satisfied] test:TestALimitFoundByPatternReadsItsResetFromTheText test:TestTheResetComesFromTheVendorNotice
 
 ## 7. Final Report
 
@@ -76,3 +77,4 @@ O `reset_at` dos limites do Codex.
 ### Execution log
 - 2026-12-06 (R3): na rodada 9 os runs do Codex pararam sem `reset_at`: o limite foi reconhecido pelos padrões do perfil, e o instante só era procurado nos eventos quando os padrões não o achavam. A classificação passa a ler o "try again at" dos canais que o run guardou.
 - 2026-12-06: R1 e R2 implementados no leitor de eventos (`limitOrError`), que serve aos dois vendors.
+- 2026-12-08 — rodada 14 do lote, triada pelo mérito: corrigidos os quatro mediums. N1: o reset é lido só da linha que o padrão de limite do perfil casou, ou, sem padrão, dos canais do fornecedor da última linha para trás, nunca de uma mensagem anterior do agente. N2: um limite que o perfil já casou ainda lê o evento decodificado, cujo reset é o do fornecedor. N3: um horário local que não existe (horário de verão) nunca vira outra hora; um datado é recusado, um sem data passa ao dia seguinte; um horário repetido (fim do horário de verão) é a primeira ocorrência depois de agora. N4: só um token inteiro é horário, hora 0 e minuto acima de 59 são recusados e o AM/PM é lido em qualquer caixa. Cada teste reprova sem a correção.

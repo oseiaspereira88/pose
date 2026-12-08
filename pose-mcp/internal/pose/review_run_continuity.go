@@ -228,6 +228,9 @@ func (s Store) classifyReviewInterruption(run *ReviewRun, plan DispatchPlan, tra
 		cause = "process-lost"
 	}
 	limit := false
+	// The lines the profile's limit patterns matched: the vendor's own
+	// diagnostic, the only text a reset is read from (batch round 14, N1).
+	var limitLines []string
 	if p := plan.Config.Limit; p != nil {
 		for _, code := range p.ExitCodes {
 			if code == run.ExitCode {
@@ -236,9 +239,11 @@ func (s Store) classifyReviewInterruption(run *ReviewRun, plan DispatchPlan, tra
 		}
 		patternChannels := vendorLimitChannels(plan, transcript, channels)
 		for _, pattern := range p.OutputPatterns {
+			re := regexp.MustCompile(pattern)
 			for _, channel := range patternChannels {
-				if regexp.MustCompile(pattern).MatchString(channel) {
+				for _, loc := range re.FindAllStringIndex(channel, -1) {
 					limit = true
+					limitLines = append(limitLines, enclosingLines(channel, loc[0], loc[1]))
 				}
 			}
 		}
@@ -247,11 +252,16 @@ func (s Store) classifyReviewInterruption(run *ReviewRun, plan DispatchPlan, tra
 	// limit was interrupted by it, whether or not the profile declares limit
 	// patterns: the Claude stream says so in a rate_limit_event, which the
 	// event parser already reads (the Claude profiles declare none).
+	// A limit the profile already matched still has its decoded event read,
+	// whose reset is the vendor's own (batch round 14, N2).
 	eventReset := ""
-	if !limit && runErr != nil && plan.Config.Events != "" {
+	if (limit || runErr != nil) && plan.Config.Events != "" {
 		for _, event := range NormalizeDelegationEvents(plan.Config.Events, transcript, "") {
 			if event.Kind == DelegationEventUsageLimit {
-				limit, eventReset = true, event.ResetAt
+				limit = true
+				if eventReset == "" {
+					eventReset = event.ResetAt
+				}
 			}
 		}
 	}
@@ -281,9 +291,20 @@ func (s Store) classifyReviewInterruption(run *ReviewRun, plan DispatchPlan, tra
 		// A limit the profile's patterns found still says when it ends in
 		// its own text ("try again at 11:26 PM"): read it from the channels
 		// the run kept (spec pose-codex-limit-reset-is-read R3).
+		// Without a pattern match (a limit known by its exit code or event),
+		// the vendor's channels are read from their last line back: its
+		// notice ends the output, after anything the agent said.
+		if len(limitLines) == 0 {
+			for _, channel := range vendorLimitChannels(plan, transcript, channels) {
+				lines := strings.Split(channel, "\n")
+				for i := len(lines) - 1; i >= 0; i-- {
+					limitLines = append(limitLines, lines[i])
+				}
+			}
+		}
 		if reset == "" {
-			for _, channel := range channels {
-				if at, ok := retryAtFromText(channel, time.Now()); ok {
+			for _, line := range limitLines {
+				if at, ok := retryAtFromText(line, time.Now()); ok {
 					reset = at.UTC().Format(time.RFC3339Nano)
 					break
 				}
@@ -768,4 +789,14 @@ func vendorLimitChannels(plan DispatchPlan, transcript []byte, channels []string
 	}
 	out := []string{strings.Join(vendor, "\n")}
 	return append(out, plan.extraChannels...)
+}
+
+// enclosingLines is the text of every line the span [start, end) touches.
+func enclosingLines(text string, start, end int) string {
+	from := strings.LastIndexByte(text[:start], '\n') + 1
+	to := strings.IndexByte(text[end:], '\n')
+	if to < 0 {
+		return text[from:]
+	}
+	return text[from : end+to]
 }
