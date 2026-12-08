@@ -1,0 +1,216 @@
+{
+  "run": {
+    "run_id": "rrn-aa101dba9d4e22eb",
+    "proof_id": "rrp-a8fb108d9ec1c9a6e66a3d08eead6476e2e00abbebfe38028bfa3a73e95bb2fb"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-3758347b97e53ef1",
+  "bundle_id": "rvb-274f8e6a7486c0c9",
+  "bundle_digest": "sha256:274f8e6a7486c0c96ac7f49a65bca580a84d6b85c0316dfff8cf420aae0c6639",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-b9bbd5a87bbfc3b5",
+      "rationale": "The batch checkout has identical contents for all three sealed subject files. Targeted tests verify the fake reviewer receives an absolute-looking path after a named review resumes. Legacy behavior follows from the dispatch assignments, and live provider behavior was not exercised. The spec accepts no limits."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-continuity-integration",
+      "rationale": "The targeted continuity suite includes concurrent resume, claim conflicts and cancelled waits. Replanning still precedes the exclusive claim in review_dispatch.go:954."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "legacy-purpose-lost-at-publication"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-continuity-integration",
+      "rationale": "The targeted continuity tests exercise budget and changed-input refusals. The planners still refuse missing predecessors and invalid or stale continuation input before dispatch."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-continuity-integration",
+      "rationale": "Both planners reach the common adapter environment setup at review_dispatch.go:1337. Existing resume and handoff integration tests passed."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/typed-diagnostics-integration",
+      "rationale": "Review dispatch retains bounded process capture and the planners still report the cause of history, session or bundle refusals. Targeted continuity tests exercised the refusal messages."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "legacy-purpose-lost-at-publication"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "legacy-purpose-lost-at-publication"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-b9bbd5a87bbfc3b5",
+      "rationale": "R1 and D1 explain the missing engine variable. Recovering the predecessor purpose in both planners enables the existing review-only export in review_dispatch.go:1337. The structural assessment observed all three subject entries and reported no structural deltas."
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-conclusion-rules-integration",
+      "rationale": "POSE.md:1078 and the generated review brief describe the sandbox's checker binary and bundle context. The common dispatch path supplies them on both continuation paths."
+    },
+    {
+      "id": "operability",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-continuity-integration",
+      "rationale": "The focused CLI test verified the checker path reaches the resumed reviewer. Existing tests exercised refusal, explicit fallback and refusal after handoff."
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "legacy-purpose-lost-at-publication"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-b9bbd5a87bbfc3b5",
+      "rationale": "The sealed range changes only the two continuation planners and their CLI regression within the declared implementation subject. The declared capability is reachable and the strict surface check found zero findings."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-adapter-containment-integration",
+      "rationale": "Both planners still validate the predecessor, transcript and sealed bundle before launch. Dispatch derives the CLI from os.Executable and writes the draft context with restrictive permissions. The review found no new source of launch authority or secret material in the diff."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-b9bbd5a87bbfc3b5",
+      "rationale": "The two plan constructors and a shared legacy fallback are proportionate. Checking only the brief kind at environment export would leave the plan and caller metadata inconsistent with D1. Reuse of the existing checker setup avoids a new API, policy or schema. The design depends on preserving the plan's normalized purpose through publication, where the implementation currently fails."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" artifact-check --spec pose-review-continuation-keeps-its-purpose --strict",
+      "rationale": "Exit 0 and the reported change set matches the brief."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-b9bbd5a87bbfc3b5",
+      "rationale": "The command observed all three subject files and reported no structural deltas."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess discover --no-persist --component pose-mcp",
+      "rationale": "Discovered the mapped Go component without persistence."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-continuity-integration",
+      "rationale": "Ran the read-only integration assessment. It reported three repository-wide HTTP observations unrelated to the continuation change."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess tech-debt --no-persist",
+      "rationale": "The command exited 0 and flagged an incomplete scan of two unrelated specs. The changed lines add no debt markers."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "The required review-complete precondition awaits the engine's recorded conclusion."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "The required review-complete precondition awaits the engine's recorded conclusion."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" suggest review --path pose-mcp",
+      "rationale": "Selected the Go backend, security and documentation rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/delivery-reachability",
+      "rationale": "Strict surface check evaluated one declared target and reported zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Answered by the sealed pose-mcp build result."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Answered by the sealed module build result."
+    }
+  ],
+  "evidence_refs": [
+    "delegated-run:rrn-aa101dba9d4e22eb",
+    "integration:pose-mcp/go/delegated-adapter-containment-integration",
+    "integration:pose-mcp/go/delegated-run-continuity-integration",
+    "integration:pose-mcp/go/review-brief-conclusion-rules-integration",
+    "integration:pose-mcp/go/typed-diagnostics-integration",
+    "legacy-purpose-lost-at-publication",
+    "structure:design-b9bbd5a87bbfc3b5"
+  ],
+  "findings": [
+    {
+      "id": "legacy-purpose-lost-at-publication",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:975",
+      "action": "R1 and the delegate run JSON contract: dispatch overwrites the normalized plan purpose with the predecessor's empty raw purpose. A resumed or handed-off legacy review gets the draft checker, but its new run record has no purpose and the command returns purpose as an empty string.",
+      "disposition": "open"
+    },
+    {
+      "id": "continuation-test-covers-only-named-resume",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/delegate_test.go:613",
+      "action": "The R1 regression covers only a named-purpose resume, ignores the run-read error, and treats an absolute-looking path as sufficient. Exercise legacy resume and handoff, check label and lead, and verify that the supplied CLI can check a draft with the dispatched context.",
+      "disposition": "open"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:274f8e6a7486c0c96ac7f49a65bca580a84d6b85c0316dfff8cf420aae0c6639",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-aa101dba9d4e22eb",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-08T07:55:06Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-274f8e6a7486c0c9",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "eUElzaKSFqcrMGLWbIJGnd3FFew4y8sxT2FuCb7M2l4NSDTgK60yvEjBUxgrVjKNoKJVxTd0oWTgBvokkGE5Bw=="
+  },
+  "attested_at": "2026-12-08T07:55:06Z",
+  "path": ".pose/review-attestations/rva-3758347b97e53ef1.json"
+}
