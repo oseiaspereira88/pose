@@ -595,12 +595,16 @@ func (checker *nativeChecker) checkReviewCloseout() {
 		verify := func(i int) {
 			ref := refs[i]
 			var state pose.CloseoutState
+			// The verdict is judged at the clock its verification began, a
+			// bound no clock reading during it can move earlier (batch round
+			// 15, ClockInterval).
+			judged := time.Now().UTC()
 			err := store.WithReviewScopeOperationView(func(scoped pose.Store) error {
 				var err error
 				state, err = scoped.GetCloseoutState(ref)
 				if cache != nil {
-					if closure, ok := scoped.ReadClosure(); ok && err == nil && state.Terminal {
-						cache.record(ref, closure)
+					if closure, ok := scoped.ReadClosure(); ok && err == nil && state.Terminal && !time.Now().Before(judged) {
+						cache.record(ref, closure, judged)
 					} else {
 						cache.forget(ref)
 					}

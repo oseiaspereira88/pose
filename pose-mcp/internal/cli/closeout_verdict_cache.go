@@ -317,8 +317,9 @@ func (c *closeoutVerdictCache) holds(ref string, replayer *pose.ReadClosureRepla
 		return false
 	}
 	// The deadline is checked again after the replay, which can take long
-	// enough to cross it (batch review round 7, N2).
-	if closeoutVerdictExpired(until, time.Now()) {
+	// enough to cross it (batch review round 7, N2), and so is a clock that
+	// went back past the judgment during it (batch round 15, ClockInterval).
+	if now := time.Now(); closeoutVerdictExpired(until, now) || now.Before(judged) {
 		c.countMiss(&c.missedClock)
 		return false
 	}
@@ -341,7 +342,7 @@ func (c *closeoutVerdictCache) missSummary() string {
 	return fmt.Sprintf("%d set aside by a read that changed, %d by the clock", c.missedReplay, c.missedClock)
 }
 
-func (c *closeoutVerdictCache) record(ref string, closure pose.ReadClosure) {
+func (c *closeoutVerdictCache) record(ref string, closure pose.ReadClosure, judged time.Time) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	indices := make([]int, 0, len(closure.Items))
@@ -355,7 +356,7 @@ func (c *closeoutVerdictCache) record(ref string, closure pose.ReadClosure) {
 		}
 		indices = append(indices, i)
 	}
-	c.Scopes[ref] = closeoutVerdictScope{Items: indices, ValidUntil: closure.ValidUntil, JudgedAt: time.Now().UTC()}
+	c.Scopes[ref] = closeoutVerdictScope{Items: indices, ValidUntil: closure.ValidUntil, JudgedAt: judged.UTC()}
 }
 
 func (c *closeoutVerdictCache) forget(ref string) {

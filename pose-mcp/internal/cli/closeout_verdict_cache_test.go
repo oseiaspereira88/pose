@@ -4,6 +4,7 @@ import (
 	"os"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/harne8/pose-mcp/internal/pose"
 )
@@ -16,9 +17,9 @@ func TestCloseoutVerdictCacheRoundTripsAndBindsItsContext(t *testing.T) {
 	root := t.TempDir()
 	shared := pose.ReadClosureItem{Kind: "file", Path: "/x", Digest: "d1"}
 	cache := loadCloseoutVerdictCache(root, "ctx")
-	cache.record("spec:a", pose.ReadClosure{Items: []pose.ReadClosureItem{shared, {Kind: "file", Path: "/a", Digest: "da"}}})
-	cache.record("spec:b", pose.ReadClosure{Items: []pose.ReadClosureItem{shared}})
-	cache.record("spec:c", pose.ReadClosure{Items: []pose.ReadClosureItem{{Kind: "file", Path: "/c", Digest: "dc"}}})
+	cache.record("spec:a", pose.ReadClosure{Items: []pose.ReadClosureItem{shared, {Kind: "file", Path: "/a", Digest: "da"}}}, time.Now())
+	cache.record("spec:b", pose.ReadClosure{Items: []pose.ReadClosureItem{shared}}, time.Now())
+	cache.record("spec:c", pose.ReadClosure{Items: []pose.ReadClosureItem{{Kind: "file", Path: "/c", Digest: "dc"}}}, time.Now())
 	cache.forget("spec:c")
 	cache.save(root)
 	loaded := loadCloseoutVerdictCache(root, "ctx")
@@ -40,7 +41,7 @@ func TestCloseoutVerdictCacheRoundTripsAndBindsItsContext(t *testing.T) {
 	// An empty context, from an unreadable input, neither reuses nor
 	// publishes (batch review context-on-error).
 	empty := loadCloseoutVerdictCache(root, "")
-	empty.record("spec:z", pose.ReadClosure{Items: []pose.ReadClosureItem{shared}})
+	empty.record("spec:z", pose.ReadClosure{Items: []pose.ReadClosureItem{shared}}, time.Now())
 	empty.save(root)
 	if after, _ := os.ReadFile(closeoutVerdictCachePath(root)); strings.Contains(string(after), "spec:z") {
 		t.Fatal("a cache without a context was published")

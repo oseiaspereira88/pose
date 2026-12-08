@@ -161,7 +161,7 @@ func TestCloseoutVerdictIsNotReusedPastItsClockHorizon(t *testing.T) {
 	// The scope record keeps the closure's valid_until through save's
 	// compaction, so a reloaded verdict carries it.
 	cache := &closeoutVerdictCache{Scopes: map[string]closeoutVerdictScope{}, index: map[string]int{}}
-	cache.record("spec:a", pose.ReadClosure{ValidUntil: now})
+	cache.record("spec:a", pose.ReadClosure{ValidUntil: now}, time.Now())
 	if !cache.Scopes["spec:a"].ValidUntil.Equal(now) {
 		t.Fatal("the scope record lost its valid_until")
 	}

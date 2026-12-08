@@ -15,7 +15,7 @@ import (
 // not reused by a run whose clock reads earlier.
 func TestAVerdictFromALaterClockIsVerifiedAgain(t *testing.T) {
 	c := &closeoutVerdictCache{Scopes: map[string]closeoutVerdictScope{}, index: map[string]int{}}
-	c.record("spec:a", pose.ReadClosure{})
+	c.record("spec:a", pose.ReadClosure{}, time.Now())
 	if c.Scopes["spec:a"].JudgedAt.IsZero() {
 		t.Fatal("the verdict was recorded without the clock it was judged at")
 	}
@@ -56,5 +56,16 @@ func TestTheVerdictCacheSaysWhyItReusedOrKeptNothing(t *testing.T) {
 	}
 	if why := c.save(root); why == "" {
 		t.Fatal("N13: a record that was not kept gave no reason")
+	}
+}
+
+// Batch round 15, ClockInterval: the verdict carries the clock its
+// verification began at, not one read after it.
+func TestAVerdictKeepsTheClockItsVerificationBeganAt(t *testing.T) {
+	c := &closeoutVerdictCache{Scopes: map[string]closeoutVerdictScope{}, index: map[string]int{}}
+	began := time.Now().Add(-time.Minute).UTC()
+	c.record("spec:a", pose.ReadClosure{}, began)
+	if got := c.Scopes["spec:a"].JudgedAt; !got.Equal(began) {
+		t.Fatalf("judged at %v, want the start of the verification %v", got, began)
 	}
 }

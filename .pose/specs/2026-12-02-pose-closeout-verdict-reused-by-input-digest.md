@@ -112,6 +112,7 @@ Testes do fecho e do registro; no pose-dist, três execuções de `check --stric
 - 2026-12-08 — a referência da CLI descreve o limite do relógio de julgamento e os motivos em --timings.
 - 2026-12-08 — follow-up N17 da rodada 14 corrigido: o digest do catálogo ignora um diretório terminado em .json, como a descoberta.
 - 2026-12-08 — follow-up N16 da rodada 14 corrigido: o alvo de um readlink tem codificação própria, e um link para um nome missing não se confunde com um link ausente.
+- 2026-12-08 — medium ClockInterval da rodada 15 corrigido: o veredito guarda o relógio do início da verificação, não um lido depois; um relógio que recua durante a verificação não grava veredito, e o reaproveitamento confere de novo após o replay que o relógio não ficou antes do julgamento (TestAVerdictKeepsTheClockItsVerificationBeganAt, que reprova sem a correção).
 
 ## 7. Final Report
 
