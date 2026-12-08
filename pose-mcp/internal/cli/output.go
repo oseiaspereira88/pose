@@ -9,6 +9,7 @@ package cli
 
 import (
 	"bytes"
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
@@ -154,4 +155,24 @@ func writeJSONOut(r *cliout.Renderer, root, path string) error {
 		return err
 	}
 	return writeAtomic(target, buf.Bytes(), 0o644)
+}
+
+// prepareJSONOut makes the report's directory and proves a file can be
+// created in it and the report's name is not a directory, so the write after
+// the verdict does not fail for the reasons a check can foresee.
+func prepareJSONOut(root, path string) error {
+	target := filepath.Join(root, filepath.FromSlash(path))
+	if info, err := os.Lstat(target); err == nil && info.IsDir() {
+		return fmt.Errorf("%s is a directory", path)
+	}
+	if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
+		return err
+	}
+	probe, err := os.CreateTemp(filepath.Dir(target), "."+filepath.Base(target)+".*.probe")
+	if err != nil {
+		return err
+	}
+	name := probe.Name()
+	probe.Close()
+	return os.Remove(name)
 }

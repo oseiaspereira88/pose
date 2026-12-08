@@ -49,6 +49,9 @@ O que não está nos requisitos abaixo.
 - modified: pose-mcp/internal/cli/help_catalog.go
 - modified: docs-site/docs/cli.md
 - created: .pose/reports/2026-12-04-check-strict-phase-profile.md
+- modified: pose-mcp/internal/cli/output.go
+- modified: pose-mcp/internal/pose/spec.go
+- created: pose-mcp/internal/pose/spec_lookup_test.go
 
 ### Delivery targets
 - capability:check-phase-timings module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/check.go
@@ -70,8 +73,8 @@ Teste da flag; perfil de CPU e contagem de processos de Git no pose-dist.
 
 ### Requirement trace
 - R1 [satisfied] test:TestCheckTimingsReportsEveryPhase
-- R2 [satisfied] report:.pose/reports/2026-12-04-check-strict-phase-profile.md
-- R3 [satisfied] check:test
+- R2 [satisfied] report:.pose/reports/2026-12-04-check-strict-phase-profile.md test:TestASpecLookupAnswersAsGetSpec
+- R3 [satisfied] check:test test:TestAnUnwritableReportFailsTheVerdict
 
 ### Execution log
 - 2026-12-07 (revisão em lote, rodada 12, de confirmação; os runs que o limite interrompeu foram retomados na própria sessão): nenhum achado é alto ou regressão das correções recentes (o N34 da autocrlf aponta o commit 075f43443, de 2026-12-04, anterior a elas); todos ficam follow-ups.
@@ -86,6 +89,7 @@ Teste da flag; perfil de CPU e contagem de processos de Git no pose-dist.
 - 2026-12-04 (revisão em lote, rodada 3, run rrn-e32d8c4e9cf92548): profile-truncates-existing-output, profile-special-file-blocks, profile-write-errors e empty-profile-path — o perfil vai só para arquivo novo, o mesmo destino do `--json-out` é recusado, caminho vazio sai com 2 e falha de escrita faz o comando falhar (teste `check_cpu_profile_test.go`); quiet-suppresses-timings — `--quiet` com `--timings` é recusado e a ajuda diz isso; profile-evidence-unreproducible — o relatório de perfil foi refeito sobre o commit publicado f40303a0, com o binário e o Build ID identificados e tabelas de CPU do fechamento e da entrega.
 - 2026-12-04 (revisão em lote, run rrn-bf6a20c6b8ea99ee): as verificações de política de release e de instância desatualizada passam a ser fases cronometradas (`checkReleasePolicy`, `checkStaleInstance`), e o teste confere todas as 18 fases; `pose check --cpu-profile <arquivo>` grava o perfil de CPU, e o relatório `.pose/reports/2026-12-04-check-strict-phase-profile.md` registra a medição reproduzível num clone limpo e indexado e para onde vai o trabalho que depende de reaproveitar leituras entre operações.
 - 2026-12-02: perfil do `check --strict` no pose-dist (280 s, 1.797 s de CPU): `checkReviewCloseout` 209 s, `checkDeliveryContracts` 65 s, o resto abaixo de 4 s. Depois de `pose-review-scope-reads-its-own-transcripts`: 222–230 s; a CPU restante do fechamento está em ler todas as atestações a cada operação (246 s de CPU), reler registros e testemunhas de runs (169 s), reconstruir a preparação do bundle na verificação proporcional (209 s) e auditar as leituras (218 s). `checkDeliveryContracts` gasta ~18 s de CPU para 65 s de relógio. O check faz 23.367 chamadas de Git (5.081 `rev-parse --verify`, 1.929 `status`, ~15 ms cada), poucas dezenas de segundos de processo no total. A revisão e o fechamento aguardam o lote.
+- 2026-12-08 — rodada 14 do lote, triada pelo mérito: corrigidos os três mediums. N701 — as fases de contrato de entrega e de artefatos listam o catálogo uma vez e cada spec lê só a sua (`Store.SpecLookup`, com as mesmas verificações de identidade e contenção do `GetSpec`; teste de paridade), em vez de reconstruir o catálogo por spec. N702 e N703 — o lugar do `--json-out` é provado gravável antes do veredito, depois de o perfil ocupar o seu caminho: um relatório que não pode ser gravado (inclusive por um alias de diretório que o preflight não vê) é erro do check e o veredito e o JSON dizem falha, nunca saída 1 depois de um sucesso impresso (teste que reprova sem a correção). O F2 adiado nas rodadas 6 a 9 (catálogo auditado único na fase de entrega) fica resolvido pelo N701. O resto espera, com o motivo abaixo.
 
 ## 7. Final Report
 
@@ -125,3 +129,5 @@ Nenhum: a flag só imprime.
 - [open] Decidir (ADR) se a verificação de fechamento de uma spec `done` pode ser reaproveitada entre execuções do `check` enquanto o digest dos seus insumos não muda. (owner:@pose-maintainers crit:medium review:2027-01-31)
 - [open] Conferir o bundle selado contra os insumos atuais na verificação proporcional, sem reconstruir a preparação inteira. (owner:@pose-maintainers crit:medium review:2027-01-31)
 - [open] Localizar os ~47 s de espera de `checkDeliveryContracts` (65 s de relógio para ~18 s de CPU). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Profile publication and cleanup are bound to the staging entry opened for sampling, cleanup failures are surfaced, and identity is compared on case- and normalization-sensitive volumes (batch round 14, N704, N705, N710): waits because it needs directory-descriptor operations, as F1 and N4 of earlier rounds. (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] The CLI docs, the report's invocation record, the final report and the timings and profile tests are completed, the zero-scope cache change is attributed and the ancestor conflict has its own diagnostic (batch round 14, N706 to N709, N711 to N713: lows the reviewer accepted). (owner:@pose-maintainers crit:low review:2027-01-31)

@@ -2,6 +2,7 @@ package cli
 
 import (
 	"bytes"
+	"encoding/json"
 	"errors"
 	"os"
 	"path/filepath"
@@ -108,5 +109,35 @@ func TestProfileNestedWithTheJSONOutputIsRefused(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(root, "reports")); err == nil {
 		t.Fatal("the refused run created the profile")
+	}
+}
+
+// Batch round 14 of pose-check-strict-remaining-cost-measured, N702 and N703:
+// a profile that reaches the report's directory through an alias the
+// preflight cannot see still fails the check's verdict, never an exit 1
+// after a printed success, and the JSON outcome says fail.
+func TestAnUnwritableReportFailsTheVerdict(t *testing.T) {
+	t.Setenv("POSE_LOCALE", "en")
+	root, _ := installFreshInstance(t)
+	if err := os.Mkdir(filepath.Join(root, "real"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink("real", filepath.Join(root, "alias")); err != nil {
+		t.Fatal(err)
+	}
+	var out, errOut bytes.Buffer
+	code := 0
+	inDir(t, root, func() {
+		code = cmdCheck(root, []string{"--json", "--cpu-profile", filepath.Join(root, "real", "reports"), "--json-out", "alias/reports/check.json"}, &out, &errOut)
+	})
+	if code != 1 {
+		t.Fatalf("an unwritable report did not fail the check: %d %s%s", code, out.String(), errOut.String())
+	}
+	var doc map[string]any
+	if err := json.Unmarshal(out.Bytes(), &doc); err != nil {
+		t.Fatalf("stdout is not one JSON document: %v %s", err, out.String())
+	}
+	if raw, _ := json.Marshal(doc); strings.Contains(string(raw), `"outcome":"pass"`) || strings.Contains(string(raw), `"state":"pass"`) {
+		t.Fatalf("the JSON verdict says pass while the check fails: %s", raw)
 	}
 }

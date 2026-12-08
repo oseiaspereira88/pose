@@ -194,6 +194,43 @@ func (s Store) GetSpec(slug string) (*Spec, error) {
 	return s.readListedSpec(*match)
 }
 
+// SpecLookup is GetSpec for many slugs of one operation: the catalogue is
+// listed once, and each lookup reads only its spec, with the same identity
+// and containment checks (spec pose-check-strict-remaining-cost-measured R2;
+// batch round 14, N701).
+func (s Store) SpecLookup() (func(slug string) (*Spec, error), error) {
+	var err error
+	s, err = s.prepareReviewOperationRead()
+	if err != nil {
+		return nil, err
+	}
+	specs, listErr := s.ListSpecs("", "")
+	bySlug := map[string][]Spec{}
+	for _, sp := range specs {
+		bySlug[sp.Slug] = append(bySlug[sp.Slug], sp)
+	}
+	return func(slug string) (*Spec, error) {
+		if err := ValidateSlug(slug); err != nil {
+			return nil, err
+		}
+		if sp, handled, err := s.reviewViewSpec(slug); handled {
+			return sp, err
+		}
+		if listErr != nil {
+			return nil, listErr
+		}
+		matches := bySlug[slug]
+		switch len(matches) {
+		case 0:
+			return nil, fmt.Errorf("pose: spec %q not found", slug)
+		case 1:
+			return s.readListedSpec(matches[0])
+		default:
+			return nil, SpecIdentityConflictError{Slug: slug}
+		}
+	}, nil
+}
+
 func (s Store) readListedSpec(match Spec) (*Spec, error) {
 	if within, err := artifactPathWithinObserved(s.fsys(), s.Root, match.Path); err != nil {
 		return nil, fmt.Errorf("pose: spec containment unavailable: %s: %w", match.Slug, err)

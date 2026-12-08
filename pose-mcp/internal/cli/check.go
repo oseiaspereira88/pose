@@ -331,6 +331,15 @@ func cmdCheckWithLocaleIn(files pose.Files, root string, args []string, stdout, 
 	if err := finishProfile(); err != nil {
 		checker.issue(cliout.StateError, err.Error())
 	}
+	// The promised report's place is proved writable before the verdict,
+	// after the profile took its own path: a report that cannot be written
+	// is an error of this check, never an exit 1 after a printed success
+	// (batch round 14, N702, N703).
+	if jsonOut != "" {
+		if err := prepareJSONOut(root, jsonOut); err != nil {
+			checker.issue(cliout.StateError, "--json-out: "+err.Error())
+		}
+	}
 	out.RecordCount("errors", checker.errors)
 	out.RecordCount("warnings", checker.warnings)
 	defer func() {
@@ -415,9 +424,13 @@ func (checker *nativeChecker) checkDeliveryContracts() {
 		}
 		slugs = append(slugs, slug)
 	}
+	lookup, lookupErr := store.SpecLookup()
+	if lookupErr != nil {
+		lookup = store.GetSpec
+	}
 	checker.failOrWarnPerItem(len(slugs), func(i int) []string {
 		slug := slugs[i]
-		full, err := store.GetSpec(slug)
+		full, err := lookup(slug)
 		if err != nil {
 			return []string{"delivery contract: spec:" + slug + ": " + err.Error()}
 		}
@@ -446,6 +459,10 @@ func (checker *nativeChecker) checkArtifactContracts() {
 		checker.failOrWarn("artifact contract: history baseline: " + problem)
 	}
 	store := pose.Store{Root: checker.root, FS: checker.fsys()}
+	lookup, lookupErr := store.SpecLookup()
+	if lookupErr != nil {
+		lookup = store.GetSpec
+	}
 	paths := findSpecFilesIn(checker.fsys(), checker.root)
 	for _, path := range paths {
 		fm := simpleFrontmatterIn(checker.fsys(), path)
@@ -456,7 +473,7 @@ func (checker *nativeChecker) checkArtifactContracts() {
 		if slug == "" {
 			slug = filepath.Base(filepath.Dir(path))
 		}
-		spec, err := store.GetSpec(slug)
+		spec, err := lookup(slug)
 		if err != nil {
 			checker.failOrWarn("artifact contract: spec:" + slug + ": " + err.Error())
 			continue
