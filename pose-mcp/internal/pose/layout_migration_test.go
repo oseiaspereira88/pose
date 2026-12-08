@@ -421,3 +421,77 @@ func TestTheCacheCanGoAtAnyTime(t *testing.T) {
 		t.Fatalf("N3: the writer locks live in the instance: %s", dir)
 	}
 }
+
+// Batch round 16 of pose-instance-layout-migrator, N1 and N2: the final
+// verification binds content that kept its size and time, keeps the
+// journal's earlier records, and refuses a record that sends a moved source
+// elsewhere.
+func TestLayoutMigrationVerifiesContentAndTheJournal(t *testing.T) {
+	layoutV2ReadersReady = true
+	defer func() { layoutV2ReadersReady = false }()
+	moved := func(t *testing.T) (string, LayoutPlan, string) {
+		root := layoutFixture(t)
+		plan, err := Store{Root: root}.PlanLayoutMigration()
+		if err != nil {
+			t.Fatal(err)
+		}
+		journal := filepath.Join(root, filepath.FromSlash(".pose/"+mapLayoutV2("relocations")))
+		done := []string{}
+		for _, move := range plan.Moves {
+			os.MkdirAll(filepath.Dir(filepath.Join(root, filepath.FromSlash(move.To))), 0o755)
+			if err := os.Rename(filepath.Join(root, filepath.FromSlash(move.From)), filepath.Join(root, filepath.FromSlash(move.To))); err != nil {
+				t.Fatal(err)
+			}
+			record := recordFileRelocationIn
+			if move.Dir {
+				record = recordDirectoryRelocationIn
+			}
+			if err := record(journal, root, move.From, move.To, "layout-migration"); err != nil {
+				t.Fatal(err)
+			}
+			done = append(done, move.From)
+		}
+		writeJSONFile(t, layoutProgressPath(root), layoutProgress{SchemaVersion: 1, PlanDigest: plan.Digest, Plan: plan, Done: done})
+		return root, plan, journal
+	}
+	refused := func(t *testing.T, root string, plan LayoutPlan, want string) {
+		t.Helper()
+		if _, err := (Store{Root: root}).ApplyLayoutMigration(plan.Digest); err == nil || !strings.Contains(err.Error(), want) {
+			t.Fatalf("published or refused for another reason: %v", err)
+		}
+		if InstanceLayoutVersion(root) != LayoutVersion1 {
+			t.Fatal("layout 2 was published")
+		}
+	}
+	t.Run("N1: a content change that kept its size and time", func(t *testing.T) {
+		root, plan, _ := moved(t)
+		path := filepath.Join(root, filepath.FromSlash(".pose/"+mapLayoutV2("indexes/generations")+"/g1/x.json"))
+		info, err := os.Stat(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		os.WriteFile(path, []byte("[]"), 0o644)
+		os.Chtimes(path, info.ModTime(), info.ModTime())
+		refused(t, root, plan, "no longer holds")
+	})
+	t.Run("N2: an earlier journal record changed", func(t *testing.T) {
+		root, plan, journal := moved(t)
+		name := relocationEntryName(RelocationEntry{From: "x", To: ".pose/specs/2026-12-02-a.md", Digest: RelocationDirectoryDigest})
+		os.WriteFile(filepath.Join(journal, name), []byte(`{"schema_version":1,"from":"x","to":".pose/specs/2026-12-02-a.md","digest":"directory","operation":"m","at":"2026-12-02T00:00:00Z","kind":"directory"}`), 0o644)
+		refused(t, root, plan, "no longer holds")
+	})
+	t.Run("N2: a record that sends a moved source elsewhere", func(t *testing.T) {
+		root, plan, journal := moved(t)
+		move := plan.Moves[0]
+		commit, err := relocationCommit(root)
+		if err != nil {
+			t.Fatal(err)
+		}
+		entry := RelocationEntry{SchemaVersion: relocationEntrySchema, From: move.From, To: ".pose/elsewhere", Digest: RelocationDirectoryDigest, Operation: "m", At: "2026-12-01T00:00:00Z", Kind: "directory", Commit: commit}
+		raw, _ := json.Marshal(entry)
+		if err := os.WriteFile(filepath.Join(journal, relocationEntryName(entry)), raw, 0o644); err != nil {
+			t.Fatal(err)
+		}
+		refused(t, root, plan, "conflicts")
+	})
+}

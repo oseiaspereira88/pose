@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -73,9 +74,16 @@ var layoutRootFixed = map[string]bool{"project.json": true, "schema-version": tr
 
 // layoutFingerprint is the fingerprint of a source: for a file its mode, size
 // and content digest; for a directory every entry's relative path, kind,
-// mode, size and modification time, so it is the same after a rename. A link
-// anywhere is refused.
+// mode, size and content digest, so it is the same after a rename and binds
+// a content change that kept the size and the time (batch round 16 of
+// pose-instance-layout-migrator, N1). A link anywhere is refused.
 func layoutFingerprint(full string) (string, error) {
+	return layoutFingerprintSkipping(full, isSelfRelocationRecord)
+}
+
+// layoutFingerprintSkipping is layoutFingerprint leaving out the files skip
+// names.
+func layoutFingerprintSkipping(full string, skip func(string) bool) (string, error) {
 	info, err := os.Lstat(full)
 	if err != nil {
 		return "", err
@@ -115,7 +123,7 @@ func layoutFingerprint(full string) (string, error) {
 		// The journal's record of its own move is written into its
 		// destination after the move: it is not what the plan moved
 		// (batch review round 3, F3).
-		if !entry.IsDir() && isSelfRelocationRecord(p) {
+		if !entry.IsDir() && skip(p) {
 			return nil
 		}
 		rel, _ := filepath.Rel(full, p)
@@ -123,13 +131,34 @@ func layoutFingerprint(full string) (string, error) {
 			fmt.Fprintf(h, "%q|dir|%o\n", filepath.ToSlash(rel), entry.Mode().Perm())
 			return nil
 		}
-		fmt.Fprintf(h, "%q|file|%o|%d|%d\n", filepath.ToSlash(rel), entry.Mode().Perm(), entry.Size(), entry.ModTime().UnixNano())
+		if !entry.Mode().IsRegular() {
+			return fmt.Errorf("pose: %s is not a regular file", p)
+		}
+		content, err := layoutFileDigest(p)
+		if err != nil {
+			return err
+		}
+		fmt.Fprintf(h, "%q|file|%o|%d|%s\n", filepath.ToSlash(rel), entry.Mode().Perm(), entry.Size(), content)
 		return nil
 	})
 	if err != nil {
 		return "", err
 	}
 	return "sha256:" + hex.EncodeToString(h.Sum(nil)), nil
+}
+
+// layoutFileDigest streams a file's content digest.
+func layoutFileDigest(path string) (string, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return "", err
+	}
+	defer f.Close()
+	h := sha256.New()
+	if _, err := io.Copy(h, f); err != nil {
+		return "", err
+	}
+	return hex.EncodeToString(h.Sum(nil)), nil
 }
 
 // layoutAncestorsSafe refuses a destination whose ancestors under .pose/
@@ -543,9 +572,28 @@ func (s Store) applyLayoutMigration(planDigest string) (LayoutPlan, error) {
 	if err != nil {
 		return plan, err
 	}
-	journaled := map[string]bool{}
+	// Each credited move has its record — the migration's, of the move's
+	// kind, with the destination's digest for a file — and no other record
+	// sends its source elsewhere; the journal's records from before the
+	// migration survive unchanged (batch round 16 of
+	// pose-instance-layout-migrator, N2).
+	planned := map[string]bool{}
+	for _, move := range plan.Moves {
+		planned[move.From+"\x00"+move.To] = true
+	}
+	journaled := map[string]RelocationEntry{}
 	for _, entry := range recorded {
-		journaled[entry.From+"\x00"+entry.To] = true
+		key := entry.From + "\x00" + entry.To
+		if planned[key] && entry.Operation == "layout-migration" {
+			journaled[key] = entry
+		}
+	}
+	for _, entry := range recorded {
+		for _, move := range plan.Moves {
+			if entry.From == move.From && entry.To != move.To {
+				return plan, fmt.Errorf("pose: the relocation journal also sends %s to %s, which conflicts with the migration's move to %s", entry.From, entry.To, move.To)
+			}
+		}
 	}
 	cachePrefix := ".pose/" + mapLayoutV2("cache") + "/"
 	for _, move := range plan.Moves {
@@ -563,15 +611,27 @@ func (s Store) applyLayoutMigration(planDigest string) (LayoutPlan, error) {
 		if info.IsDir() != move.Dir || info.Mode()&os.ModeSymlink != 0 {
 			return plan, fmt.Errorf("pose: %s is not what the plan moved there", move.To)
 		}
-		// The journal keeps receiving the records of the later moves; it is
-		// verified by reading it strictly above, each record bound to its name.
-		if to != journal {
-			if moved, err := layoutFingerprint(to); err != nil || moved != move.Input {
-				return plan, fmt.Errorf("pose: %s no longer holds what %s held when the plan was made; restore it and apply again", move.To, move.From)
-			}
+		// The journal also holds the records the migration wrote: without
+		// them it holds exactly what it held when the plan was made.
+		skip := isSelfRelocationRecord
+		if to == journal {
+			skip = func(p string) bool { return isMigrationRecordOf(p, planned) }
 		}
-		if !journaled[move.From+"\x00"+move.To] {
+		if moved, err := layoutFingerprintSkipping(to, skip); err != nil || moved != move.Input {
+			return plan, fmt.Errorf("pose: %s no longer holds what %s held when the plan was made; restore it and apply again", move.To, move.From)
+		}
+		entry, ok := journaled[move.From+"\x00"+move.To]
+		if !ok {
 			return plan, fmt.Errorf("pose: the relocation journal does not record the move of %s to %s", move.From, move.To)
+		}
+		if (entry.Kind == "directory") != move.Dir {
+			return plan, fmt.Errorf("pose: the relocation journal records the move of %s as the wrong kind", move.From)
+		}
+		if !move.Dir {
+			digest, err := digestConfined(NativeFiles(), s.Root, move.To)
+			if err != nil || digest != entry.Digest {
+				return plan, fmt.Errorf("pose: the relocation journal's digest for %s is not the digest of %s", move.From, move.To)
+			}
 		}
 		if _, err := os.Lstat(filepath.Join(s.Root, filepath.FromSlash(move.From))); err == nil {
 			return plan, fmt.Errorf("pose: %s still exists after the migration", move.From)
@@ -610,6 +670,20 @@ func (s Store) applyLayoutMigration(planDigest string) (LayoutPlan, error) {
 
 // isSelfRelocationRecord reports a journal entry recording the journal's own
 // move.
+// isMigrationRecordOf: path is a record the migration wrote for one of its
+// planned moves.
+func isMigrationRecordOf(path string, planned map[string]bool) bool {
+	if !strings.HasSuffix(path, ".json") {
+		return false
+	}
+	raw, err := readRelocationEntryBounded(NativeFiles(), path, relocationEntryMaxBytes)
+	if err != nil {
+		return false
+	}
+	var entry RelocationEntry
+	return json.Unmarshal(raw, &entry) == nil && entry.Operation == "layout-migration" && planned[entry.From+"\x00"+entry.To]
+}
+
 func isSelfRelocationRecord(path string) bool {
 	if !strings.HasSuffix(path, ".json") {
 		return false
