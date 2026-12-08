@@ -1,0 +1,46 @@
+{
+  "batch": "20261208T112655-c1217ddd",
+  "follow_ups": [
+    {
+      "id": "RepeatedV2RootSample",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/validate.go:632 — The v2 root probe and sizing walk sample the same memory.max independently.",
+      "disposition": "wait",
+      "reason": "low: repeated sampling, no wrong budget in practice; follow-up",
+      "decided_at": "2026-12-08T14:49:15Z"
+    },
+    {
+      "id": "ReviewGroupDocOwnership",
+      "severity": "low",
+      "text": "docs-site/docs/cli.md:597 — Commit 45c971535 attributes the review-group continuation and retry paragraph only to machine-use settings. The behavior has no basis in this spec."
+    },
+    {
+      "id": "RepeatedV1GroupSample",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/validate.go:667 — The v1 prepass and sizing pass reread local limits, and a group with finite local and inherited limits can reread usage. Samples can disagree and a later read failure can discard usable information."
+    },
+    {
+      "id": "BudgetFixtureChecksAutoOnly",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/validate_concurrent_test.go:224 — The budget table asserts only the auto result. The 3 GiB case yields two jobs even if unresolved is lost, and the synthetic all test bypasses the sampler."
+    },
+    {
+      "id": "VerboseSamplesUnusedBudget",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/validate.go:1483 — Verbose validation can read the settings and sample machine resources before forcing a single job."
+    },
+    {
+      "id": "SettingsFileOpenedByPath",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/settings.go:176 — The new validate and check consumers inherit a type-check/open race. The native reader checks a path and then opens it in blocking mode. A replacement can defeat the regular-file check, and the byte cap applies only after open."
+    },
+    {
+      "id": "WorkerOverrideReadsSetting",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/check_parallel.go:108 — Worker resolution reads the project setting before parsing an already supplied environment override, even though a valid override makes that read irrelevant to sizing."
+    }
+  ],
+  "run": "rrn-3535bd6dcb77e835",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-machine-use-settings"
+}
