@@ -469,14 +469,11 @@ func prepareReviewBatch(root, trailer, lead string, supersede bool, stderr io.Wr
 	// shows in the origin's status, and no tool reads it as a dot directory.
 	worktree := filepath.Join(filepath.Dir(top), "."+filepath.Base(top)+".pose-batch-"+id)
 	b := &reviewBatch{Schema: reviewBatchSchema, ID: id, State: "open", Branch: "pose-batch/" + id, Worktree: worktree, Origin: origin, BaseCommit: base, Trailer: trailer, Lead: lead, CreatedAt: time.Now().UTC().Format(time.RFC3339)}
-	if _, err := batchGit(root, "worktree", "add", "-q", "-b", b.Branch, b.Worktree, base); err != nil {
-		return nil, err
-	}
-	if err := saveBatch(root, b); err != nil {
-		return b, err
-	}
 	// A preparation that fails before sealing leaves nothing worth keeping:
 	// the worktree, the branch and the record go, and a new prepare can run.
+	// The cleanup is in place before the worktree is created, so a failure
+	// of the creation or of the first save leaves nothing either (batch
+	// round 14, prepares F02).
 	sealing := false
 	defer func() {
 		if retErr != nil && !sealing {
@@ -488,8 +485,30 @@ func prepareReviewBatch(root, trailer, lead string, supersede bool, stderr io.Wr
 			retBatch = nil
 		}
 	}()
+	if _, err := batchGit(root, "worktree", "add", "-q", "-b", b.Branch, b.Worktree, base); err != nil {
+		return nil, err
+	}
+	if err := saveBatch(root, b); err != nil {
+		return b, err
+	}
 	wt := b.Worktree
 	progress := render(io.Discard, stderr)
+	// A current approval is closed before the batch's validation, which
+	// would supersede the results it was given on (batch round 14, prepares
+	// F04); one whose close stops is reported, not reviewed again.
+	approvedBefore := map[string]*reviewBatchScope{}
+	if specs, err := cliGovernedStore(wt).ListSpecs("in-progress", ""); err == nil {
+		approving := cliGovernedStore(wt)
+		for _, spec := range specs {
+			if spec.Slug == trailer || !batchApprovalHolds(approving, "spec:"+spec.Slug) {
+				continue
+			}
+			scope := &reviewBatchScope{Slug: spec.Slug, State: batchApproved}
+			progress.Hint("pose review batch: closing the approved " + spec.Slug + " before the validation")
+			closeApproved(wt, scope)
+			approvedBefore[spec.Slug] = scope
+		}
+	}
 	// One validation at the batch head, into the results the closeout gates
 	// read (results_path), committed under the batch's trailer.
 	policy, err := posemodel.LoadDeliveryPolicy(wt)
@@ -529,6 +548,8 @@ func prepareReviewBatch(root, trailer, lead string, supersede bool, stderr io.Wr
 		switch {
 		case spec.Slug == trailer:
 			scope.State, scope.Reason = batchSkipped, "carries the batch's own trailer; its change set spans the batch"
+		case approvedBefore[spec.Slug] != nil:
+			scope = *approvedBefore[spec.Slug]
 		case batchApprovalHolds(store, ref):
 			scope.State, scope.Reason = batchSkipped, "already approved: close it (`pose close "+ref+" --apply --commit`) instead of reviewing it again"
 		default:
@@ -559,6 +580,17 @@ func prepareReviewBatch(root, trailer, lead string, supersede bool, stderr io.Wr
 			sealed[spec.Slug] = true
 		}
 		b.Scopes = append(b.Scopes, scope)
+		delete(approvedBefore, spec.Slug)
+	}
+	// A spec closed before the validation is no longer in progress: it is
+	// listed with its close.
+	closedFirst := make([]string, 0, len(approvedBefore))
+	for slug := range approvedBefore {
+		closedFirst = append(closedFirst, slug)
+	}
+	sort.Strings(closedFirst)
+	for _, slug := range closedFirst {
+		b.Scopes = append(b.Scopes, *approvedBefore[slug])
 	}
 	if _, err := commitAllUnder(wt, "chore(pose): seal the batch review bundles", trailer); err != nil {
 		return b, err

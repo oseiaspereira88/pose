@@ -417,3 +417,38 @@ func TestAFinishStoppedAfterTheWorktreeCompletes(t *testing.T) {
 		t.Fatalf("the batch branch survived: %s", branches)
 	}
 }
+
+// Batch round 14, prepares F04: a current approval is closed before the
+// batch's validation supersedes the results it was given on.
+func TestAPrepareClosesACurrentApprovalFirst(t *testing.T) {
+	root := batchInstance(t, "")
+	// A first batch approves beta, and its close is refused by a hook, so
+	// the approval reaches the origin unclosed.
+	hook := filepath.Join(root, ".git", "hooks", "commit-msg")
+	if err := os.MkdirAll(filepath.Dir(hook), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(hook, []byte("#!/bin/sh\ngrep -q 'chore(pose): close' \"$1\" && exit 1\nexit 0\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if code, _, out := runBatch(t, root, "prepare", "--trailer", "batchspec", "--lead", "openai/implementation-model"); code != 0 {
+		t.Fatalf("prepare: %s", out)
+	}
+	_, doc, out := runBatch(t, root, "run", "--agent", "approver")
+	if doc.Batch.scope("beta").State != batchApproved {
+		t.Fatalf("the fixture's approval was not left unclosed: %s", out)
+	}
+	// The stopped close's edits are discarded; its records are committed.
+	groupGit(t, doc.Batch.Worktree, "checkout", "--", ".")
+	if code, _, out := runBatch(t, root, "finish"); code != 0 {
+		t.Fatalf("finish: %s", out)
+	}
+	if err := os.Remove(hook); err != nil {
+		t.Fatal(err)
+	}
+	code, doc, out := runBatch(t, root, "prepare", "--trailer", "batchspec", "--lead", "openai/implementation-model")
+	_ = out
+	if beta := doc.Batch.scope("beta"); code != 0 || beta == nil || beta.State != batchClosed {
+		t.Fatalf("the approved scope was not closed before the validation: %d %s", code, out)
+	}
+}
