@@ -32,6 +32,10 @@ func Main(args []string, stdout, stderr io.Writer) int {
 }
 
 func mainCommand(args []string, stdout, stderr io.Writer) int {
+	// An activity event the engine could not record is a warning, never a
+	// failure of the command (spec pose-activity-events-journal R3).
+	posemodel.ActivityWarn = func(err error) { warnActivity(stderr, err) }
+	defer func() { posemodel.ActivityWarn = nil }()
 	locale := cliLocaleFor(stderr)
 	cmd := "help"
 	if len(args) > 0 {
@@ -153,6 +157,13 @@ func mainCommand(args []string, stdout, stderr io.Writer) int {
 		return cmdFollowups(root, args, stdout, stderr)
 	case "amend":
 		return cmdAmend(args, stdout, stderr)
+	case "activity":
+		root, err := projectRoot()
+		if err != nil {
+			render(io.Discard, stderr).Failure("pose activity: " + err.Error())
+			return 1
+		}
+		return cmdActivity(root, args, stdout, stderr)
 	case "assess":
 		root, err := projectRoot()
 		if err != nil {
@@ -569,6 +580,7 @@ Discovery and metrics:
   suggest | stats | insights | usage | recurrence-effect | stacks
   record-deployment | record-incident | dora-metrics | adoption-metrics
   semantic-suggest | suggest-feedback | portfolio-projection | reconcile-evidence
+  activity ls [--spec <slug>] [--since <instant>]  List the local activity journal
   assess <discover|integrate|tech-debt|design>  Bounded local assessments of modules and contracts
 
 Extensions:
@@ -651,6 +663,7 @@ Descoberta e métricas:
   suggest | stats | insights | usage | recurrence-effect | stacks
   record-deployment | record-incident | dora-metrics | adoption-metrics
   semantic-suggest | suggest-feedback | portfolio-projection | reconcile-evidence
+  activity ls [--spec <slug>] [--since <instante>]  Lista o diário local de atividade
   assess <discover|integrate|tech-debt|design>  Avaliações locais limitadas de módulos e contratos
 
 Extensões:

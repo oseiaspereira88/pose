@@ -9,6 +9,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -26,7 +27,14 @@ const (
 	// SettingKindEnumOrInt is one of the allowed words or an integer not below
 	// the minimum (spec pose-machine-use-settings).
 	SettingKindEnumOrInt = "enum-or-int"
+	// SettingKindEnumOrPrefixed is one of the allowed words or the prefix
+	// followed by an identifier of letters, digits, dots, dashes and
+	// underscores, at most 64 (spec pose-activity-events-journal R5).
+	SettingKindEnumOrPrefixed = "enum-or-prefixed"
 )
+
+// settingPrefixedIdentifier is what follows a prefixed setting's prefix.
+var settingPrefixedIdentifier = regexp.MustCompile(`^[A-Za-z0-9._-]{1,64}$`)
 
 // Machine-use values of machine.jobs.
 const (
@@ -58,6 +66,13 @@ const (
 	SettingGatesBatchCeiling   = "gates.batch_ceiling"
 	SettingMachineJobs         = "machine.jobs"
 	SettingMaxParallelSpecs    = "work.max_parallel_specs"
+	SettingActivityActor       = "activity.actor"
+)
+
+// Values of activity.actor.
+const (
+	ActivityActorAgentOrGitName = "agent-or-git-name"
+	ActivityActorPseudonym      = "pseudonym:"
 )
 
 // SettingDefinition is one registered setting. A later spec adds a setting by
@@ -68,6 +83,7 @@ type SettingDefinition struct {
 	Default       string   `json:"default"`
 	Allowed       []string `json:"allowed,omitempty"`
 	Min           int      `json:"min,omitempty"`
+	Prefix        string   `json:"prefix,omitempty"`
 	DescriptionEN string   `json:"description"`
 }
 
@@ -91,6 +107,10 @@ var settingDefinitions = []SettingDefinition{
 	{
 		Key: SettingReviewBatchGrouping, Kind: SettingKindEnum, Default: BatchGroupingAuto, Allowed: []string{BatchGroupingAuto, BatchGroupingAccumulate},
 		DescriptionEN: "in a batch review, how the waiting specs are grouped: accumulation reviews what accumulated up to the ceiling, in groups of at most six in order; auto takes the groups of pose review groups, judged by the agent",
+	},
+	{
+		Key: SettingActivityActor, Kind: SettingKindEnumOrPrefixed, Default: ActivityActorAgentOrGitName, Allowed: []string{ActivityActorAgentOrGitName}, Prefix: ActivityActorPseudonym,
+		DescriptionEN: "who an activity event names: agent-or-git-name names the executing agent, or else the Git user name, never an email; pseudonym:<id> names that id",
 	},
 	{
 		Key: SettingMaxParallelSpecs, Kind: SettingKindInt, Default: "1", Min: 1,
@@ -264,6 +284,18 @@ func ParseSettingValue(def SettingDefinition, text string) (json.RawMessage, err
 			return nil, fmt.Errorf("pose: %s must be one of %s or an integer of at least %d, not %q", def.Key, strings.Join(def.Allowed, ", "), def.Min, boundedSettingText(text))
 		}
 		return json.RawMessage(strconv.Itoa(n)), nil
+	case SettingKindEnumOrPrefixed:
+		for _, allowed := range def.Allowed {
+			if text == allowed {
+				raw, _ := json.Marshal(text)
+				return raw, nil
+			}
+		}
+		if id, ok := strings.CutPrefix(text, def.Prefix); ok && def.Prefix != "" && settingPrefixedIdentifier.MatchString(id) {
+			raw, _ := json.Marshal(text)
+			return raw, nil
+		}
+		return nil, fmt.Errorf("pose: %s must be one of %s or %s<id> (letters, digits, dots, dashes, underscores), not %q", def.Key, strings.Join(def.Allowed, ", "), def.Prefix, boundedSettingText(text))
 	}
 	return nil, fmt.Errorf("pose: %s has an unknown kind %q", def.Key, def.Kind)
 }
@@ -272,7 +304,7 @@ func ParseSettingValue(def SettingDefinition, text string) (json.RawMessage, err
 func settingText(def SettingDefinition, raw json.RawMessage) (string, error) {
 	var text string
 	switch def.Kind {
-	case SettingKindEnum:
+	case SettingKindEnum, SettingKindEnumOrPrefixed:
 		if err := json.Unmarshal(raw, &text); err != nil {
 			return "", fmt.Errorf("pose: %s in %s is not a string", def.Key, SettingsPolicyFile)
 		}

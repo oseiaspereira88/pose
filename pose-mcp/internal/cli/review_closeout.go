@@ -2157,6 +2157,10 @@ func cmdCloseLocalWithGuardedStore(root string, store posemodel.Store, ref strin
 	if transitioned != nil {
 		transitioned(unsynced)
 	}
+	// The close is an activity event (spec pose-activity-events-journal R2).
+	if scope, parseErr := posemodel.ParseScopeRef(ref); parseErr == nil && scope.Kind == "spec" {
+		warnActivity(stderr, store.RecordActivity(posemodel.ActivitySpecClosed, scope.Slug, map[string]string{"status": "done"}, ref))
+	}
 	fmt.Fprintf(stdout, "Closed: %s\n", ref)
 	renderCloseNext(render(stdout, stderr), nextCloses(store, ref))
 	return 0

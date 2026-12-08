@@ -296,6 +296,11 @@ func cmdReviewBatch(root string, args []string, stdout, stderr io.Writer) int {
 			b, err = finishReviewBatch(root, flags["--abandon"])
 		}
 	}
+	// prepare, run and finish are activity events of the batch (spec
+	// pose-activity-events-journal R2); status changes nothing.
+	if kind := map[string]string{"prepare": posemodel.ActivityBatchPrepared, "run": posemodel.ActivityBatchRan, "finish": posemodel.ActivityBatchFinished}[args[0]]; kind != "" && err == nil && b != nil {
+		warnActivity(stderr, posemodel.Store{Root: root}.RecordActivity(kind, "", map[string]string{"batch": b.ID, "status": b.State}, b.ID, b.State))
+	}
 	return reportBatch(stdout, stderr, args[0], b, err, flags["--json"])
 }
 

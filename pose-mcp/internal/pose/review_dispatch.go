@@ -822,6 +822,17 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 	// budget; a record unchanged since it was read is not charged again (spec
 	// pose-inventory-reads-share-one-allowance R1, R2).
 	s = s.WithReviewInventory()
+	{
+		kind := ActivityRunDispatched
+		identity := plan.Bundle.BundleID + "\x00" + plan.Adapter + "\x00" + plan.Reason
+		if plan.PendingContinuation != nil {
+			kind = ActivityRunResumed
+		}
+		if plan.predecessor != nil {
+			identity += "\x00" + plan.predecessor.RunID
+		}
+		s.emitActivity(kind, plan.Bundle.Payload.Scope.Slug, map[string]string{"bundle": plan.Bundle.BundleID, "adapter": plan.Adapter, "scope": plan.Bundle.Payload.Scope.Ref}, identity, activityNow().UTC().Format(time.RFC3339Nano))
+	}
 	if why := routingAgainstAnotherBundle(plan); why != "" {
 		return ReviewRun{}, errors.New("pose: " + why)
 	}
@@ -2036,6 +2047,21 @@ func (s Store) recordReviewRun(run ReviewRun, transcript []byte) (ReviewRun, err
 		return ReviewRun{}, err
 	}
 	run.Path = filepath.ToSlash(filepath.Join(reviewRunsDir, run.RunID+".json"))
+	// The run's end is an activity event: interrupted (with its cause and
+	// when the limit lifts) or concluded with its status (spec
+	// pose-activity-events-journal R2).
+	{
+		kind := ActivityRunConcluded
+		payload := map[string]string{"run": run.RunID, "bundle": run.BundleID, "status": run.Status, "adapter": run.Adapter, "scope": run.Scope}
+		if run.Status == ReviewRunInterrupted {
+			kind = ActivityRunInterrupted
+			if run.Interruption != nil {
+				payload["cause"] = run.Interruption.Cause
+				payload["release_at"] = run.Interruption.ResetAt
+			}
+		}
+		s.emitActivity(kind, activitySpecOf(run.Scope), payload, run.RunID)
+	}
 	return run, nil
 }
 

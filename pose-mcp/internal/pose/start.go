@@ -216,6 +216,9 @@ func (s Store) ApplyStart(plan StartPlan, expectedDigest string, failAfter Start
 		result, err = guarded.applyStart(plan, expectedDigest, failAfter)
 		return err
 	})
+	if err == nil && result.Phase == "started" {
+		s.emitActivity(ActivitySpecStarted, result.Spec, map[string]string{"status": "in-progress"}, result.PlanDigest)
+	}
 	return result, err
 }
 

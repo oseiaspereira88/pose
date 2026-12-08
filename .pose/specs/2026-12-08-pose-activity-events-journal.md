@@ -1,6 +1,6 @@
 ---
 slug: pose-activity-events-journal
-status: draft
+status: in-progress
 created_at: 2026-12-08
 completed_at:
 supersedes:
@@ -46,16 +46,32 @@ Enviar o diário a consumidores (spec `pose-activity-sink-delivery`). Reconstrui
 ### Artifacts
 - created: .pose/specs/2026-12-08-pose-activity-events-journal.md
 - created: .pose/adr/2026-12-08-engine-emits-an-activity-feed.md
+- created: pose-mcp/internal/pose/activity.go
+- created: pose-mcp/internal/pose/activity_test.go
+- created: pose-mcp/internal/cli/activity.go
+- modified: pose-mcp/internal/cli/cli.go
+- modified: pose-mcp/internal/cli/help_catalog.go
+- modified: pose-mcp/internal/cli/review_batch.go
+- modified: pose-mcp/internal/cli/review_closeout.go
+- modified: pose-mcp/internal/pose/settings.go
+- modified: pose-mcp/internal/pose/start.go
+- modified: pose-mcp/internal/pose/review_bundle.go
+- modified: pose-mcp/internal/pose/review_dispatch.go
+- modified: pose-mcp/internal/cli/usage.go
+- modified: POSE.md
+- modified: locales/pt-BR/POSE.md
+- modified: pose-mcp/internal/scaffold/dist/POSE.md
+- modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md
 
 ### Delivery targets
 - capability:activity-journal module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
 
 ## 4. Tasks
 
-- [ ] Esquema e diário (R1, R3)
-- [ ] Emissores (R2)
-- [ ] `pose activity ls` (R4)
-- [ ] Ator (R5)
+- [x] Esquema e diário (R1, R3): `activity.go` define `pose.activity/v1`; o `event_id` é o hash de tipo, projeto, spec, head e da identidade da operação, então a mesma operação repetida tem o mesmo id; o payload só guarda chaves de uma lista fechada, sem `@` e sem quebra de linha, até 128 caracteres. O diário `pose-activity.jsonl` fica no diretório Git comum, é limitado a 4 MiB e roda para uma geração `.1`; uma falha de escrita volta como erro que o CLI imprime como aviso (`ActivityWarn`).
+- [x] Emissores (R2): `ApplyStart` (spec.started), `sealReviewBundle` (review.bundle.sealed), início de `RunReviewDispatchContext` (review.run.dispatched ou review.run.resumed), `recordReviewRun` (review.run.concluded ou review.run.interrupted, com causa e horário de liberação), `pose close` de spec (spec.closed) e `pose review batch prepare`, `run` e `finish`.
+- [x] `pose activity ls` (R4): filtros `--spec` e `--since`, saída `--json`, mais recentes primeiro, cada `event_id` uma vez.
+- [x] Ator (R5): setting `activity.actor` (`agent-or-git-name` ou `pseudonym:<id>`); o padrão nomeia `claude-code` ou `codex` pela sessão, senão o `user.name` do Git, e um nome com `@` vira `unknown`.
 
 ## 5. Decisions
 - D1: Segue a ADR `engine-emits-an-activity-feed`.
@@ -63,7 +79,7 @@ Enviar o diário a consumidores (spec `pose-activity-sink-delivery`). Reconstrui
 
 ## 6. Validation
 
-Estratégia, a ser completada com o rastreio dos requisitos no start: fixture que inicia, sela, revisa, conclui e fecha uma spec gera um evento por operação, com o mesmo `event_id` quando a operação se repete; um diário sem permissão de escrita avisa e não falha a operação; nenhum evento contém e-mail, transcript ou nota.
+`TestActivityEventsAreStableBoundedAndCarryNoEmail` cobre R1, R3, R4 e R5: um selo repetido tem um `event_id` e aparece uma vez; nenhum evento tem e-mail ou texto livre; os filtros funcionam; o diário cheio roda; um diário que não pode ser escrito volta como erro; um `user.name` com e-mail vira `unknown` e o pseudônimo é usado. `TestASealedAndReviewedSpecLeavesItsActivity` cobre R2 com o despacho real: selo, run despachado e conclusão do run, com spec e status.
 
 ## 7. Final Report
 

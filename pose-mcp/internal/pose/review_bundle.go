@@ -1988,7 +1988,17 @@ func (s Store) sealReviewBundleLead(ref, lead string, now time.Time) (ReviewBund
 // bundle already holds when that bundle records another identity. A nil
 // identity seals the way bundles were sealed before they recorded one, which
 // only the tests of the legacy reading need.
+// sealReviewBundle seals ref and records the seal as an activity event
+// (spec pose-activity-events-journal R2).
 func (s Store) sealReviewBundle(ref string, identity *ReviewBundleImplementation, declared bool, warning string, now time.Time) (ReviewBundle, error) {
+	bundle, err := s.sealReviewBundleOnce(ref, identity, declared, warning, now)
+	if err == nil {
+		s.emitActivity(ActivityBundleSealed, bundle.Payload.Scope.Slug, map[string]string{"bundle": bundle.BundleID, "scope": bundle.Payload.Scope.Ref}, bundle.BundleID)
+	}
+	return bundle, err
+}
+
+func (s Store) sealReviewBundleOnce(ref string, identity *ReviewBundleImplementation, declared bool, warning string, now time.Time) (ReviewBundle, error) {
 	bundle, err := s.PrepareReviewBundle(ref)
 	if err != nil {
 		return ReviewBundle{}, err

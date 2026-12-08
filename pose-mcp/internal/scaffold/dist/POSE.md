@@ -286,6 +286,7 @@ pose suggest-feedback | pose portfolio-projection | pose reconcile-evidence
 
 # Assessment and extensions
 pose assess <discover|integrate|tech-debt|stale|request|snapshot> [--json] [--update-state]
+pose activity ls [--spec <slug>] [--since <instant>] [--json]  # local journal of starts, seals, review runs, batch steps and closes; never committed
 pose extension <install|list|remove|verify> [...]
 
 # Artifact generation and maintenance
