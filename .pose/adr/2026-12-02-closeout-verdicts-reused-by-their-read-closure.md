@@ -35,11 +35,11 @@ confere no fim da operação.
      da saída).
    Nada que a operação não leu entra na chave. Nada que ela leu fica de fora.
 2. **O reaproveitamento repete as leituras, não a decisão.** Para reaproveitar,
-   o `check` refaz cada leitura do fecho e compara digests. Dentro de uma
-   mesma execução do `check`, uma mesma leitura (mesmo arquivo, mesmos
+   o `check` refaz cada leitura do fecho e compara digests. Dentro de cada
+   passada de replay do `check`, uma mesma leitura (mesmo arquivo, mesmos
    argumentos de Git) é feita uma vez e servida a todos os escopos que a
    pedem. Isso transforma ~500 × (todos os ledgers) em uma leitura de cada
-   ledger por execução. Um digest diferente, uma leitura que falha ou um
+   ledger por passada. Um digest diferente, uma leitura que falha ou um
    item do fecho que não pode ser repetido levam à verificação completa
    daquele escopo. Um veredito reaproveitado é repetido uma segunda vez no
    fim do gate, como a auditoria do coordenador confirma o que leu; uma
