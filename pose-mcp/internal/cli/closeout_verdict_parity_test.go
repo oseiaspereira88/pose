@@ -131,6 +131,15 @@ func TestCatalogueDigestReadsRecordBytes(t *testing.T) {
 	if after := digest(); after == before {
 		t.Fatal("a record rewritten with the same size and time kept the digest")
 	}
+	// Batch round 14, N17: a directory, which fresh discovery skips, is
+	// skipped here too.
+	withDir := digest()
+	if err := os.Mkdir(filepath.Join(dir, "nested.json"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if got := digest(); got == "none" || got != withDir {
+		t.Fatalf("a directory named like a record changed the digest: %s", got)
+	}
 	os.Symlink(path, filepath.Join(dir, "rvb-b.json"))
 	if digest() != "none" {
 		t.Fatal("a linked record allowed reuse")

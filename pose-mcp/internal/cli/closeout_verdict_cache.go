@@ -443,7 +443,9 @@ func writeCatalogueDigest(files pose.Files, h io.Writer, dir string) bool {
 		// The records a fresh review reads, and no other entry: a file it
 		// ignores neither changes the digest nor is opened (batch review
 		// round 7, N1).
-		if !strings.HasSuffix(entry.Name(), ".json") {
+		// A directory is skipped as fresh discovery skips it (batch round
+		// 14, N17).
+		if !strings.HasSuffix(entry.Name(), ".json") || entry.IsDir() {
 			continue
 		}
 		path := filepath.Join(dir, entry.Name())
