@@ -643,3 +643,46 @@ func TestAUsageLimitWithoutASessionStopsTheBatch(t *testing.T) {
 		t.Fatalf("R6: the member was dispatched again before its reset: %d runs, then %d", len(before), len(after))
 	}
 }
+
+// Batch round 16, ResumePreflightClassification: a resume that cannot be
+// planned for a reason other than a superseded bundle keeps the interrupted
+// run and stops the batch with the reason; nothing is sealed again.
+func TestAnUnplannableResumeIsReportedNotResealed(t *testing.T) {
+	limit := filepath.Join(t.TempDir(), "limited")
+	if err := os.WriteFile(limit, nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	root := batchInstance(t, limit)
+	if code, _, out := runBatch(t, root, "prepare", "--trailer", "batchspec", "--lead", "openai/implementation-model"); code != 0 {
+		t.Fatalf("prepare: %s", out)
+	}
+	_, doc, out := runBatch(t, root, "run", "--agent", "approver")
+	interrupted := doc.Batch.scope("beta").Run
+	if doc.Batch.scope("beta").State != batchInterrupted {
+		t.Fatalf("the limit did not stop the batch: %s", out)
+	}
+	path := filepath.Join(doc.Batch.Worktree, ".pose/policy/delegation.json")
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var policy map[string]any
+	if err := json.Unmarshal(raw, &policy); err != nil {
+		t.Fatal(err)
+	}
+	delete(policy["agents"].(map[string]any)["approver"].(map[string]any), "resume")
+	raw, _ = json.Marshal(policy)
+	if err := os.WriteFile(path, raw, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	code, doc, out := runBatch(t, root, "run", "--agent", "approver", "--now")
+	beta := doc.Batch.scope("beta")
+	if code == 0 || !strings.Contains(doc.Error, "cannot resume") || beta.State != batchInterrupted || beta.Run != interrupted {
+		t.Fatalf("an unplannable resume was not reported with the run kept: %d %+v %s", code, beta, out)
+	}
+	for _, g := range doc.Batch.Groups {
+		if strings.HasPrefix(g.Name, "resealed") {
+			t.Fatalf("the scope was sealed again: %+v", doc.Batch.Groups)
+		}
+	}
+}

@@ -703,6 +703,30 @@ func requeueAbandoned(b *reviewBatch, runs []posemodel.ReviewRun) {
 	}
 }
 
+// continuationOf is the run that resumes or hands off run, if any.
+func continuationOf(runs []posemodel.ReviewRun, run string) *posemodel.ReviewRun {
+	var found *posemodel.ReviewRun
+	for i := range runs {
+		if runs[i].Resumes == run || runs[i].HandsOffFrom == run {
+			found = &runs[i]
+		}
+	}
+	return found
+}
+
+// supersededRun: the scope's current sealed bundle is not the one run
+// reviewed, so the run can no longer govern it.
+func supersededRun(wt string, runs []posemodel.ReviewRun, slug, run string) bool {
+	var bundle string
+	for _, r := range runs {
+		if r.RunID == run {
+			bundle = r.BundleID
+		}
+	}
+	current, err := cliGovernedStore(wt).CurrentReviewBundle("spec:" + slug)
+	return bundle != "" && err == nil && (current == nil || current.BundleID != bundle)
+}
+
 // batchUsageLimitCause is the interruption cause of a reviewer's usage limit.
 const batchUsageLimitCause = "usage-limit"
 
@@ -783,14 +807,24 @@ func runReviewBatch(root, agent, noteFile string, now bool, stderr io.Writer) (*
 		if s.State != batchInterrupted || s.Run == "" {
 			continue
 		}
-		// A run whose bundle a newer validation superseded cannot resume:
-		// its scope is sealed again at the batch head and reviewed in its own
-		// group (batch round 14: every round-13 interruption was superseded).
+		// A run whose bundle a newer seal superseded cannot resume: its scope
+		// is sealed again at the batch head and reviewed in its own group
+		// (batch round 14). Any other reason the resume cannot be planned is
+		// reported and stops the batch, the interrupted run kept: it does not
+		// show the old review cannot govern (batch round 16,
+		// ResumePreflightClassification).
 		if _, perr := cliGovernedStore(wt).PlanReviewResume(s.Run); perr != nil {
-			if err := resealScope(wt, b, s, strings.TrimPrefix(perr.Error(), "pose: ")); err != nil {
+			why := strings.TrimPrefix(perr.Error(), "pose: ")
+			if supersededRun(wt, runs, s.Slug, s.Run) {
+				if err := resealScope(wt, b, s, why); err != nil {
+					return b, err
+				}
+				continue
+			}
+			if err := saveBatch(root, b); err != nil {
 				return b, err
 			}
-			continue
+			return b, fmt.Errorf("the interrupted run %s of %s cannot resume: %s", s.Run, s.Slug, why)
 		}
 		if limited(s) {
 			return b, saveBatch(root, b)
@@ -798,14 +832,28 @@ func runReviewBatch(root, agent, noteFile string, now bool, stderr io.Writer) (*
 		progress.Hint("pose review batch: resuming " + s.Run + " (" + s.Slug + ")")
 		code, out, errOut := batchStep(wt, "delegate", "resume", s.Run, "--json")
 		note := dispatchNote(out, errOut)
-		before := s.Run
-		if err := settleScope(wt, b, s, "", note); err != nil {
+		// Only the run that continues this one settles the scope: a resume
+		// that continued nothing is the resume's refusal, never the newest
+		// run of the scope (batch round 16, ResumeResultBinding).
+		after, err := batchLedger(wt)
+		if err != nil {
 			return b, err
 		}
-		// A resume that failed before it continued the run leaves the scope
-		// where it was; what it said is kept (batch round 14, runs F04).
-		if code != 0 && s.State == batchInterrupted && s.Run == before {
-			s.Reason = strings.TrimSpace(s.Reason + "; the resume exited " + strconv.Itoa(code) + ": " + note)
+		if continuationOf(after, s.Run) == nil {
+			if supersededRun(wt, after, s.Slug, s.Run) {
+				if err := resealScope(wt, b, s, "the resume was refused: "+note); err != nil {
+					return b, err
+				}
+				continue
+			}
+			s.Reason = strings.TrimSpace("stopped; the resume exited " + strconv.Itoa(code) + " without continuing the run: " + note)
+			if err := saveBatch(root, b); err != nil {
+				return b, err
+			}
+			return b, fmt.Errorf("the resume of %s (%s) did not continue it: %s", s.Run, s.Slug, note)
+		}
+		if err := settleScope(wt, b, s, "", note); err != nil {
+			return b, err
 		}
 		if s.State == batchInterrupted {
 			return b, saveBatch(root, b)
