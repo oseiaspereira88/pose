@@ -79,6 +79,6 @@ O limite único e a recusa por leitura refeita.
 - 2026-12-08 — follow-up F3 da rodada 14, rejulgado por mérito, corrigido: a republicação de uma recusa distingue o predecessor inalterado de uma substituição concorrente.
 
 ### Follow-ups
-- [open] R1 and D1 require one shared 256 MiB inventory allowance (batch review round 14, F1). (owner:@pose-maintainers crit:low review:2027-01-31)
-- [open] R1 requires all inventory readers to use the shared limit (batch review round 14, F2). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [spawned: pose-inventory-reads-share-one-allowance] R1 and D1 require one shared 256 MiB inventory allowance (batch review round 14, F1). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [spawned: pose-inventory-reads-share-one-allowance] R1 requires all inventory readers to use the shared limit (batch review round 14, F2). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [done] R2 makes the old unreadable-run refusal retryable (batch review round 14, F3). Feito em 2026-12-08: uma republicação que falha sobre o predecessor inalterado devolve o erro em vez de um replay (TestAFailedRepublishIsNotAReplay, que reprova sem a correção). (owner:@pose-maintainers crit:low review:2027-01-31)
