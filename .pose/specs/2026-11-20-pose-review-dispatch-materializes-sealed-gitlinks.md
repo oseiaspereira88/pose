@@ -58,6 +58,7 @@ Use the validated origin's local submodule and stage a standalone detached check
 - created: pose-mcp/internal/pose/review_dispatch_gitlinks.go
 - modified: pose-mcp/internal/cli/git_snapshot_integrity_test.go
 - modified: pose-mcp/internal/cli/review_dispatch_test.go
+- created: pose-mcp/internal/pose/review_dispatch_setup_clock_test.go
 
 ### Delivery targets
 
@@ -83,7 +84,7 @@ Run the CLI regression against the parent first. It must reach sealing and fail 
 
 - R1 [satisfied] test:TestReviewDispatchMaterializesSealedGitlinks
 - R2 [satisfied] test:TestReviewDispatchMaterializesSealedGitlinks
-- R3 [satisfied] test:TestReviewDispatchMaterializesSealedGitlinks test:TestReviewCleanupCoversLargePrivateGitlinkStore test:TestReviewGitlinkSetupChecksAvailabilityAndSizeBeforeFetch test:TestEngineGitNeverFetchesLazily
+- R3 [satisfied] test:TestReviewDispatchMaterializesSealedGitlinks test:TestReviewCleanupCoversLargePrivateGitlinkStore test:TestReviewGitlinkSetupChecksAvailabilityAndSizeBeforeFetch test:TestEngineGitNeverFetchesLazily test:TestAnExpiredSetupNeverLaunchesTheReviewer
 
 ### Execution log
 - 2026-12-07 (revisão em lote, rodada 12, de confirmação; os runs que o limite interrompeu foram retomados na própria sessão): nenhum achado é alto ou regressão das correções recentes (o N34 da autocrlf aponta o commit 075f43443, de 2026-12-04, anterior a elas); todos ficam follow-ups.
@@ -95,6 +96,7 @@ Run the CLI regression against the parent first. It must reach sealing and fail 
 - 2026-12-05 (revisão em lote, rodada 5, run rrn-7563c88fddfbf76f, sob a regra de convergência do mantenedor): no-fetch-version-floor — o Git só conta como seguro a partir de 2.44.1, 2.45.1 e 2.46 (teste dos casos de borda); partial-origin-guard-coverage — a exigência de não buscar objetos é conferida antes do primeiro objeto lido, no planejamento do dispatch e na coleta do índice, na origem e nos repositórios de submódulo; promisor-config-detection — um `partialclonefilter` também caracteriza promisor. unlisted-tree-object-budget e gitlink-setup-capture ficam como follow-ups.
 - 2026-12-05 (revisão em lote, rodada 4, run rrn-becf2cb5a978fa94): F1 — um Git anterior ao 2.44, que ignora `GIT_NO_LAZY_FETCH`, faz o dispatch recusar uma origem que é clone parcial antes de qualquer leitura; F2 — a mensagem do índice e a referência do CLI mandam buscar o histórico sem o filtro do clone, ou usar um clone sem `--filter`; F3 — o promisor é lido como booleano do Git (`yes` conta; um remote com `true` no nome e promisor falso, não) (teste); F4 — o armazenamento privado de cada gitlink é admitido com o checkout contra o teto da limpeza antes de qualquer transferência.
 - 2026-12-04 (revisão em lote, rodada 3, revisor Sonnet 5.5, run rrn-036c3f30f692a1f4): F1 — os gitlinks que a verificação do worktree exige são os mesmos que o checkout materializa, então num batch head um gitlink que difere do checkout não é exigido (a reprodução do revisor fica para a próxima rodada); F2 — num clone parcial em que o motor não consegue ler o histórico sem buscar, a coleta para com o remédio em vez de publicar change sets vazios, e a referência do CLI documenta isso (teste `TestAPartialCloneIsRecognizedAndNotFetched`); F3–F5 já são riscos aceitos.
+- 2026-12-08 — rodada 14 do lote, triada pelo mérito: corrigido N3 — a verificação do checkout selado corre no relógio de setup, que só para depois dela, e um setup que terminou (prazo ou cancelamento) nunca lança o revisor (teste que reprova sem a correção). O resto espera, com o motivo abaixo.
 
 ## 7. Final Report
 
@@ -127,3 +129,6 @@ The CLI fixture reached the empty gitlink identity error on the parent commit an
 - [done] Separate bounded stdout and stderr and return sanitized failure categories (batch review round 5, gitlink-setup-capture). (owner:@pose-maintainers crit:low review:2027-01-31)
 
 - [done] Keep the gitlink setup's stderr apart from the NUL-delimited tree output and return bounded, sanitized failure categories (batch review F6). (owner:@pose-maintainers crit:low review:2026-12-31)
+- [open] The old-Git guard is scoped to the repositories the operation reads, runs before their first object read, tells an absent marker from an inspection failure, and every probe runs on the shared setup clock with the bounded runner (batch round 14, N1, N2, N4): waits because the guard and its probes are redesigned together, as one scoped inspection. (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] No-fetch is enforced where objects are read, or a Git version that honours it is required, so a configuration change between the guard and the reads cannot fetch into the source (batch round 14, N10): waits with N1, whose scoped inspection decides which. (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] The private store's bytes and entries are charged before transfer, the duplicated follow-ups are consolidated, the partial-clone test runs through pose index, the CLI docs list the dispatch prerequisites and Git failures carry stage-specific remediation (batch round 14, N5 to N9, N11: lows). (owner:@pose-maintainers crit:low review:2027-01-31)

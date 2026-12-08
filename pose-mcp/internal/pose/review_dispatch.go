@@ -38,6 +38,10 @@ import (
 // attempt result is published (spec pose-delegation-result-before-marker).
 var beforeRunResultPublished = func(ReviewRun) {}
 
+// duringSealedCheckoutVerification runs while the sealed checkout is verified,
+// on the setup clock; a test ends the setup there.
+var duringSealedCheckoutVerification = func(stopSetup func()) {}
+
 // AdapterPipeGrace is how long a finished or killed adapter's children may
 // hold its pipes before they are released. Tests that exercise a lingering
 // child shorten it (spec pose-cli-test-wall-time R1).
@@ -1210,7 +1214,10 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 		}
 		return finish(ReviewRunFailed, "sealed gitlink setup failed: "+gitlinkErr.Error())
 	}
-	stopSetup()
+	duringSealedCheckoutVerification(stopSetup)
+	// The checkout's verification is setup too: the clock stops after it,
+	// and an expired setup never launches the adapter (batch round 14 of
+	// pose-review-dispatch-materializes-sealed-gitlinks, N3).
 	checkout := s
 	checkout.Root, checkout.indexPin = worktree, nil
 	if prepared, err := checkout.PrepareReviewBundle(plan.Brief.Scope); err != nil {
@@ -1226,6 +1233,11 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 	if err := verifyBundleMaterialization(worktree, material); err != nil {
 		return finish(ReviewRunFailed, err.Error())
 	}
+	if setupCtx.Err() != nil {
+		safety.ExecutionCause = executionCause(setupCtx)
+		return finish(ReviewRunFailed, "sealed checkout setup ended (its time bound or a cancellation) before the reviewer started")
+	}
+	stopSetup()
 	if plan.Purpose == DelegationPurposeReview && plan.Config.Events == DelegationEventsClaudeStreamJSON {
 		policy, _, found, err := s.LoadDelegationPolicy()
 		if err != nil {
