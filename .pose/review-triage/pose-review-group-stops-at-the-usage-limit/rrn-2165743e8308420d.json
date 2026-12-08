@@ -1,0 +1,16 @@
+{
+  "batch": "20261208T112655-c1217ddd",
+  "follow_ups": [
+    {
+      "id": "N2",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/delegate.go:570 — The new text hint prints skipped member operands verbatim before any resolution or validation. A skipped operand containing a newline or control character can insert or obscure lines in the terminal result; JSON safely escapes it.",
+      "disposition": "fix",
+      "reason": "terminal text must escape operands",
+      "decided_at": "2026-12-08T15:24:05Z"
+    }
+  ],
+  "run": "rrn-2165743e8308420d",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-group-stops-at-the-usage-limit"
+}
