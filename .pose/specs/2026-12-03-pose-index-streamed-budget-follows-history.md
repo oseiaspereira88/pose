@@ -89,6 +89,7 @@ O `pose index` do pose-dist fecha com o limite novo; a suíte do pacote passa.
 - R4 [satisfied] test:TestBatchedPatchesSplitInHalves
 
 ### Execution log
+- 2026-12-08 (rodada 14 do lote, primeiro lote pelo motor, sob a regra de convergência da política): corrigidos N2, N5, N6; 3 achado(s) julgados pelo mérito ficam follow-ups (nenhum é alto do código desta spec nem regressão declarada das correções recentes).
 - 2026-12-07 (revisão em lote, rodada 10, de confirmação: só bloqueia achado alto ou regressão das correções recentes; o resto fica follow-up): N4 — a franquia de desperdício dos lotes, introduzida na rodada 7, sobe de 128 para 512 MiB (um dezesseis avos do orçamento de 8 GiB), para que a divisão ao meio recupere os lotes pequenos ao lado de poucos patches grandes. N1, N2, N3 e N5 foram corrigidos na spec `pose-patch-rendering-full-index` (identidade no `artifact-check`, releitura show/2 que não termina, `GIT_ATTR_SOURCE`, leitura única do desvio). Os demais ficam follow-ups.
 - 2026-12-06 (revisão em lote, rodada 8, sob a regra de convergência com a reclassificação pelo implementador decidida pelo mantenedor: baixos e follow-ups já adiados com motivo e reabertos continuam follow-ups): N2 — num clone parcial, ou com atributos fora do commit, os digests publicados não substituem a leitura nova do patch (commit da spec `pose-delivery-contracts-wait-localized`). N1 é a abreviação `core.abbrev=auto` na renderização fixada: corrigir muda a identidade de todo change set publicado, e a migração vai ao mantenedor. N3 (folga do orçamento depois de lotes recusados) fica follow-up.
 - 2026-12-04 (revisão em lote, rodada 3, revisor Sonnet 5.5, run rrn-7dc14cd8cf72687e): ISB-1 — a renderização do patch fixa também `log.showRoot`, `core.abbrev`, `diff.orderFile`, `diff.ignoreSubmodules` e `diff.submodule` nos valores padrão do Git; os bytes de 301 commits do pose-dist e de 61 commits de gitlink do Harne8 não mudam sob a configuração padrão, e uma configuração hostil não muda o patch (teste); ISB-2 — o change set publicado diz com qual renderização seu digest foi calculado (`diff_rendering: show/2`), e um digest sem ela, ou com outra, é calculado de novo; o primeiro `pose index` depois da atualização recalcula uma vez; ISB-3 aceito como L2.
@@ -105,6 +106,9 @@ O índice reaproveita os digests de patch do grafo publicado para as specs sem c
 `pose index` e `check --strict` do pose-dist na publicação.
 
 ### Follow-ups
+- [open] R4 still fails below the operation budget (batch review round 14, N1). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] R2-N2 remains partly fixed (batch review round 14, N3). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] In this sealed linked worktree, rev-parse resolves info/attributes outside the operation root (batch review round 14, N4). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] Hash and release successful splits in order, or document the actual retained-memory bound (batch review round 10, N6). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] Describe bypass at the point of selection and keep the holder lifetime guarantee (batch review round 10, N7). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] Add the patch behavior to both help translations when the comparison behavior is corrected (batch review round 10, N8). (owner:@pose-maintainers crit:low review:2027-01-31)
