@@ -60,6 +60,7 @@ Use the validated origin's local submodule and stage a standalone detached check
 - modified: pose-mcp/internal/cli/review_dispatch_test.go
 - created: pose-mcp/internal/pose/review_dispatch_setup_clock_test.go
 - created: pose-mcp/internal/pose/gitlink_store_controls_test.go
+- created: pose-mcp/internal/pose/review_run_governs_no_fetch_test.go
 
 ### Delivery targets
 

@@ -2159,6 +2159,12 @@ func (s Store) ReviewRunStillGoverns(run ReviewRun) string {
 	if err != nil {
 		return "the bundle of the run can no longer be read: " + err.Error()
 	}
+	// The materialization below reads origin objects recursively: on a Git
+	// that would fetch a missing object of a partial repository, it is not
+	// run, as dispatch does not run it (batch round 15, gitlinks N2).
+	if err := RequireNoLazyFetch(s.Root); err != nil {
+		return "persisted review inputs cannot be checked without fetching: " + err.Error()
+	}
 	if err := verifyBundleMaterialization(s.Root, batchMaterialBundle(s.Root, bundle, run.SealedCommit, run.CheckoutBasis, run.BatchTouched)); err != nil {
 		return "persisted review inputs no longer materialize: " + err.Error()
 	}
