@@ -1,0 +1,56 @@
+{
+  "batch": "20261208T112655-c1217ddd",
+  "follow_ups": [
+    {
+      "id": "N3",
+      "severity": "low",
+      "text": ".pose/knowledge/2026-12-02-handoff-pose-instance-layout-and-migration.md:83 — The handoff sends generation history to cache while its table and ADR line 75 retain it under index until the switch decision.",
+      "disposition": "wait",
+      "reason": "handoff text; handoffs are refreshed at the switch",
+      "decided_at": "2026-12-08T15:24:04Z"
+    },
+    {
+      "id": "N4",
+      "severity": "low",
+      "text": ".pose/knowledge/2026-12-02-handoff-pose-instance-layout-and-migration.md:149 — The handoff omits private placement and puts documentation and switch ahead of evidence grouping and archive, contrary to the roadmap."
+    },
+    {
+      "id": "N5",
+      "severity": "low",
+      "text": ".pose/knowledge/2026-12-02-handoff-pose-instance-layout-and-migration.md:144 — The handoff describes the barrier design as open even though the ADR selects markers and leaves implementation to the switch."
+    },
+    {
+      "id": "N6",
+      "severity": "low",
+      "text": ".pose/knowledge/2026-12-02-handoff-pose-dist-architecture-and-capability-map.md:25 — The layout scope carries an unrelated engine modularization proposal and import policy."
+    },
+    {
+      "id": "N7",
+      "severity": "low",
+      "text": ".pose/specs/2026-12-02-pose-instance-layout-decision.md:106 — Strict knowledge checking fails with 17 overdue entries and zero allowed. Both reviewed handoffs expire on 2027-01-01."
+    },
+    {
+      "id": "N9",
+      "severity": "medium",
+      "text": ".pose/roadmaps/pose-instance-layout.md:36 — The migration milestone requires both instances migrated with green historical verification before the milestone containing the switch, whose R1, R2 and R6 own readiness and those migrations. The rehearsal override still produced a red Harne8 result."
+    },
+    {
+      "id": "N10",
+      "severity": "medium",
+      "text": ".pose/adr/2026-12-02-instance-layout-by-purpose.md:70 — The ADR describes all of private-evidence as ignored and unversioned. The pose-dist ignore rule covers only private-evidence/legacy-cleanup, so other content under that directory is eligible for Git staging."
+    },
+    {
+      "id": "N11",
+      "severity": "medium",
+      "text": ".pose/adr/2026-12-02-instance-layout-by-purpose.md:146 — The ADR promises historical verification before publishing layout_version 2. The adjacent migrator checks moved paths and fingerprints before publication, and the rehearsal runs historical verification afterward. The roadmap identifies no pre-publication historical verification step."
+    },
+    {
+      "id": "N12",
+      "severity": "low",
+      "text": ".pose/knowledge/2026-12-02-handoff-pose-instance-layout-and-migration.md:105 — The handoff describes a content digest for every journal entry. ADR lines 99–106 specify directory markers and seal-based verification of files inside them."
+    }
+  ],
+  "run": "rrn-0942841a571d6e63",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-instance-layout-decision"
+}
