@@ -479,6 +479,14 @@ func parseCgroupMounts(raw string) []cgroupMount {
 // innermost first, up to the mount's own root; false when the path is not in
 // that subtree.
 func (m cgroupMount) visibleCgroupDirs(path string) ([]string, bool) {
+	// A membership that names a parent (a namespace-relative "/.." path)
+	// is outside every view: it is unresolved, never joined onto the mount
+	// (batch round 15, machine-use CgroupMembershipContainment).
+	for _, part := range strings.Split(path, "/") {
+		if part == ".." || part == "." {
+			return nil, false
+		}
+	}
 	root := strings.TrimRight(m.root, "/")
 	if path != root && !strings.HasPrefix(path, root+"/") {
 		return nil, false

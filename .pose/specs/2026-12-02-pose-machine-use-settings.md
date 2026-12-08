@@ -54,6 +54,7 @@ O que não está nos requisitos abaixo.
 - modified: docs-site/docs/cli.md
 - created: pose-mcp/internal/cli/validate_machine_jobs_test.go
 - modified: .pose/policy/settings.json
+- created: pose-mcp/internal/cli/validate_cgroup_containment_test.go
 
 ### Delivery targets
 - capability:machine-use-settings module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/validate.go
@@ -94,6 +95,7 @@ Testes da configuração, da escolha de jobs do validate e dos workers do check.
 - 2026-12-02: implementada no modo de gates adiados; testes de `internal/pose` (settings) e `internal/cli` (workers, validate) passam. O pose-dist usa `machine.jobs all`. A revisão e o fechamento aguardam o lote.
 - 2026-12-08 — follow-up N106 da rodada 14 corrigido: a mudança governada de .pose/policy/settings.json que seleciona all está declarada.
 - 2026-12-08 — follow-up N105 da rodada 14, rejulgado por mérito, corrigido: o rótulo da origem dos jobs distingue um arquivo de settings ilegível de um machine.jobs inválido.
+- 2026-12-08 — medium CgroupMembershipContainment da rodada 15 corrigido: uma participação de cgroup com componente .. ou . fica não resolvida e nunca é juntada ao ponto de montagem (TestACgroupMembershipOutsideTheMountIsUnresolved, que reprova sem a correção).
 
 ## 7. Final Report
 
