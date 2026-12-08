@@ -1,0 +1,330 @@
+{
+  "run": {
+    "run_id": "rrn-331de4e110caf422",
+    "proof_id": "rrp-ccfc1fb45d13d96d58d38e6416d01002345b840fd17a9f1568590d19504e7201"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-71ccabb858684469",
+  "bundle_id": "rvb-af90a38251594904",
+  "bundle_digest": "sha256:af90a38251594904d112f5707e873dbaab0c7181117fef9af64406992f5ec4ae",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "N9",
+      "rationale": "The focused test verifies layout 2 on the local filesystem. Hard-link availability across supported install targets is unverified and the shared helper now requires it. L1 explicitly accepts the pre-switch defaults."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "N9"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "Focused tests verified linked-directory rejection. The ready-install test also checks rejection of malformed project.json before scaffold writes."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "N1",
+      "rationale": "The installer can pass a different ID to MCP than the authoritative declaration."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "N6"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "N9"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N8"
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "finding",
+      "evidence": "N3",
+      "rationale": "The sealed standard journey is relevant. Its layout-1 assertions leave the ready-engine upgrade boundary unverified."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-a9bd15b3f4e5b596",
+      "rationale": "R3 and D1 require a whole bootstrap declaration before layout-2 writes. D2 fixes directory-plus-leaf paths at the I/O boundary. D3 applies layout normalization to Git classifications while active-path checks retain spelling. The structural assessment observed all 16 entries and emitted no deltas to map."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "N7",
+      "rationale": "R1, R2 and R4 are deferred within L1. N4 and N6 also identify misleading path output on ready installs."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N4"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N8",
+      "rationale": "R3 is verified for ordinary fresh installs and fails on restart with unpublished staging. R1, R2 and R4 are deferred within L1."
+    },
+    {
+      "id": "scope",
+      "disposition": "finding",
+      "evidence": "N9",
+      "rationale": "A declaration-specific whole-publication requirement changes shared writes across existing action and configuration workflows."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0",
+      "rationale": "Reviewed authority paths and lock-family validation. Focused tests verified the linked instance guard and 0600 mode under umask 077."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "finding",
+      "evidence": "N9",
+      "rationale": "Keeping the readiness gate and central path resolution is proportionate. A declaration-specific publication primitive is smaller in behavioral impact than imposing hard links on existing exclusive writes."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-instance-layout-docs-and-scaffold --strict",
+      "rationale": "Exited 0. Reconciled 16 claims and 21 observations with repository-wide warnings."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-a9bd15b3f4e5b596",
+      "rationale": "Observed all 16 sealed entries and zero structural deltas."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Discovered the component."
+    },
+    {
+      "id": "assess-discover",
+      "component": "tests",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component tests",
+      "rationale": "Discovered the component."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/install-and-upgrade-journeys-integration",
+      "rationale": "The assessment exited 0 and reported three HTTP consumers unobserved outside this scope. The sealed journey covers the standard install integration."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Exited 0. Two unrelated spec inputs could not be read."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completion of the review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completion of the review."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Read the selected review rules."
+    },
+    {
+      "id": "suggest-review",
+      "component": "tests",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path tests",
+      "rationale": "Read the selected review rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/fresh-install-health-integration",
+      "rationale": "Strict surface-check exited 0 with one target and zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Answered by sealed batch evidence for the delivery component."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Answered by sealed batch evidence for pose-mcp."
+    },
+    {
+      "id": "validate",
+      "component": "tests",
+      "disposition": "not-used",
+      "rationale": "The plan declares no validation producer for tests."
+    }
+  ],
+  "evidence_refs": [
+    "N1",
+    "N3",
+    "N4",
+    "N6",
+    "N7",
+    "N8",
+    "N9",
+    "delegated-run:rrn-331de4e110caf422",
+    "structure:design-a9bd15b3f4e5b596",
+    "unit:pose-mcp/go/test-cli-0",
+    "unit:pose-mcp/go/test-pose-0"
+  ],
+  "findings": [
+    {
+      "id": "N1",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/install.go:219",
+      "action": "R3: a concurrent ready install can lose the project.json publication and continue with its cached layout 1 and its own identity. The declaration helper returns false on both losing branches and invalidates the cache only for the winner. Bind all scaffold and MCP writes to the winning declaration, or serialize installation before those writes.",
+      "disposition": "open"
+    },
+    {
+      "id": "N2",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/install_layout_ready_test.go:55",
+      "action": "Check the complete legacy directory set and assert setup and install outcomes.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The ready-install test checks only seven legacy paths. Its legacy fixture setup and install exit are discarded at lines 65–70, so the test can miss a failed legacy install.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N3",
+      "severity": "low",
+      "evidence": "file:tests/journeys/install-and-upgrade.sh:192",
+      "action": "Use active-layout paths and cover the upgrade with a ready build.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Second-update checks watch only legacy spec and action paths. Lines 170 and 191 also match only the legacy configuration-review message. The sealed upgrade journey uses a standard build.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N4",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/install.go:257",
+      "action": "Report the early identity publication and the resolved onboarding path.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The early layout-2 publication skips the identity summary, and the onboarding message at line 269 prints the producer's legacy path.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N5",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/git_snapshot_integrity.go:587",
+      "action": "Drop redundant normalization and require an active layout wherever this candidate informs an allowance.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The candidate classifier normalizes twice and matches either transfer-lock spelling. The active Git status filters compare the resolved lock path at line 210.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N6",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/doctor.go:443",
+      "action": "Report the checked instance-relative destination.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Doctor tests the resolved config path and reports the legacy spelling for a missing file.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N7",
+      "severity": "medium",
+      "evidence": "file:.pose/specs/2026-12-02-pose-instance-layout-docs-and-scaffold.md:67",
+      "action": "L1 expressly defers the standard binary's layout-2 behavior and the distributed documentation, scaffold README and missing-path gate until the switch. The roadmap leaves layout-documented dependent on that work.",
+      "disposition": "within-limit",
+      "rationale": "L1 expressly defers the standard binary's layout-2 behavior and the distributed documentation, scaffold README and missing-path gate until the switch. The roadmap leaves layout-documented dependent on that work.",
+      "limit": "L1"
+    },
+    {
+      "id": "N8",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/install.go:182",
+      "action": "R3: process interruption before the final link can leave only the declaration's staging file. Any entry marks .pose as established, so the next ready install skips its layout-2 declaration and can install layout 1. Distinguish unpublished installer staging from established instance content and test restart.",
+      "disposition": "open"
+    },
+    {
+      "id": "N9",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/operation_files.go:150",
+      "action": "The shared exclusive-create change imposes hard-link support on the existing layout-1 install, configuration-review and action-journal write contracts. Before this scope those callers used exclusive open. Keep the stronger whole-file rule for declaration or provide compatible publication for the other callers.",
+      "disposition": "open"
+    },
+    {
+      "id": "N10",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/operation_files.go:130",
+      "action": "Use the shared staging naming contract and test cleanup or recognition of interrupted publications.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The new hex staging suffix does not match IsPublisherStaging's decimal-only rule. An interrupted action or review publication can leave an unrecognized extra path that closeout treats as user changes.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N11",
+      "severity": "medium",
+      "evidence": "file:.pose/roadmaps/pose-instance-layout.md:42",
+      "action": "Reorder the gates so readiness and the switch migrations precede the migration exit gate.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Putting the switch under layout-documented leaves it after a milestone whose exit requires both instances already migrated with green historical verification. The switch's R1, R2 and R6 own readiness and those migrations.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:af90a38251594904d112f5707e873dbaab0c7181117fef9af64406992f5ec4ae",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-331de4e110caf422",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-08T04:33:45Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-af90a38251594904",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "kOEkQ5vOBku3BxSSHBXmndvyQtnC3rpPJCoykjJNMSZ9K/ax8Dhi9Woj0AY8BS/5//iJnO+HLYvtADi9bCTEBw=="
+  },
+  "attested_at": "2026-12-08T04:33:45Z",
+  "path": ".pose/review-attestations/rva-71ccabb858684469.json"
+}
