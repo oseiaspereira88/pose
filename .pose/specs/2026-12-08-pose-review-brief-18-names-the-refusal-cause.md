@@ -38,6 +38,7 @@ O que não está nos requisitos abaixo.
 - R1: O brief 18, na família de recusa da `validate`, diz que uma recusa que nomeia a disposição ou a citação da ferramenta se corrige refazendo a disposição ou a citação, e que só uma recusa que diz que a evidência está ausente leva a ferramenta a `failed` com o `rationale` que nomeia o resultado ausente.
 - R2: O brief 18 liga as mensagens de pré-verificação às demais regras que recusam uma conclusão (mapeamentos de causalidade, decisão de achado, reuso), como já faz para a forma do rascunho.
 - R3: Um golden por versão cobre o brief 18 com uma ferramenta `validate` com precondições e marcador de produtor sem check, e os modelos de adjudicação e smoke, renderizados de um script fixo, para que qualquer edição de texto exija versão nova.
+- R4: O brief 18, na regra (n), diz que uma ferramenta `validate` sem classe de evidência respondida com `check:validate` só passa com um resultado aprovado e selado do seu componente (contrato `validate-sealed-result`, rodada 15 em lote de `pose-review-validate-answered-by-sealed-results`, N1), e o teste de ligação da pré-verificação passa a exigir essa frase em vez da isenção.
 
 ## 3. Technical Plan
 
