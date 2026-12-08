@@ -70,6 +70,7 @@ Teste com repositório temporário e configuração global isolada (`GIT_CONFIG_
 - 2026-12-07 (revisão em lote, rodada 10, de confirmação: só bloqueia achado alto ou regressão das correções recentes; o resto fica follow-up): N1 e N2 (configuração pessoal e atributos ambientes na verificação do checkout) não são regressões das correções recentes e ficam follow-ups, com os baixos.
 - 2026-12-04 (revisão em lote, run rrn-9c4224b26252345a): 1 bloqueio — um checkout novo sob `core.autocrlf=true` grava CRLF para um blob LF e era dado como alterado. Um arquivo agora conta como inalterado quando bate com o blob sem conversão ou com a conversão da configuração; uma edição real não bate com nenhum dos dois (teste `TestWorktreeDivergenceIgnoresAutocrlfTrueCheckout`, que reprova sem a correção).
 - 2026-12-03: reproduzido no clone de fechamento (os `.tsv` de `.pose/reports/spec-archive-study/` divergiam num worktree recém-criado); o teste falha sem a correção e passa com ela.
+- 2026-12-08 — rodada 14 do lote, triada pelo mérito: os quatro achados pedem a mesma mudança — uma política de conversão fixa no checkout e na verificação — e esperam juntos, com o motivo abaixo.
 
 ## 7. Final Report
 
@@ -101,3 +102,4 @@ Teste de unidade; a revisão delegada que falhava volta a rodar.
 - [open] The new fallback discards its subprocess error and reports ordinary worktree divergence instead (batch review round 10, N3). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] D1 describes only the pinned comparison (batch review round 10, N4). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] The autocrlf=true fixture discards the read error and skips when the read buffer has no CRLF (batch review round 10, N5). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Checkout and verification use one fixed conversion policy that excludes ambient attributes and keeps the project's declared conversion, compare against the bytes that policy materializes, and keep staged and untracked evidence (batch round 14, N41 to N44): waits because it replaces how the snapshot reads the worktree, which needs its own spec with the conversion matrix as fixture. (owner:@pose-maintainers crit:low review:2027-01-31)
