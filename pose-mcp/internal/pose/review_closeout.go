@@ -2152,6 +2152,11 @@ var reviewContracts = []ReviewContract{
 		Summary:      "a criterion answering for observed structure maps each material fact to a decision basis, or disposes of it as missing evidence, not applicable or accepted risk",
 		IntroducedIn: "6.0.0",
 	},
+	{
+		ID:           "validate-sealed-result",
+		Summary:      "a validate tool listing no evidence class, answered with check:validate, needs a passing sealed result of its component",
+		IntroducedIn: "7.5.0",
+	},
 }
 
 // ContractsIntroducedIn returns the contracts a release first shipped, in

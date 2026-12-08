@@ -3921,6 +3921,9 @@ func (s Store) attestationContentBlockers(bundle ReviewBundle, att ReviewAttesta
 	toolWarnings, toolBlockers := evaluateReviewToolCoverageIn(s.fsys(), s.Root, bundle.Payload.Plan.Tools, att.Tools, sealedEvidence, hasDeliveryTarget)
 	_ = toolWarnings
 	blockers = append(blockers, toolBlockers...)
+	if governed, _ := BundleGovernedBy(bundle, "validate-sealed-result"); governed && sealedEvidence != nil {
+		blockers = append(blockers, classlessValidateBlockers(bundle.Payload.Plan.Tools, att.Tools, sealedEvidence)...)
+	}
 	blockers = append(blockers, reviewFindingDecisionBlockers(bundle, att)...)
 	return blockers
 }
@@ -4913,4 +4916,35 @@ func checkoutHeadChanges(root, head, checkout string, scope ScopeRef, components
 // entry at all.
 func regularOrAbsentMode(mode string) bool {
 	return mode == "100644" || mode == "100755" || mode == "000000"
+}
+
+// classlessValidateBlockers holds a `validate` tool that lists no evidence
+// class, answered `passed` with `check:validate`, to a passing sealed result
+// of its component: the citation records no command run, so without one the
+// approval rests on nothing (spec pose-review-validate-answered-by-sealed-
+// results, batch round 15, N1). Bundles sealed before the contract are not
+// held to it.
+func classlessValidateBlockers(tools []ReviewPlanTool, dispositions []ReviewToolDisposition, sealed map[string]ReviewBundleEvidence) []string {
+	var out []string
+	for _, tool := range tools {
+		if tool.ID != "validate" || len(tool.EvidenceClasses) > 0 {
+			continue
+		}
+		for _, d := range dispositions {
+			if d.ID != tool.ID || d.Component != tool.Component || d.Disposition != "passed" || d.Evidence != "check:validate" {
+				continue
+			}
+			found := false
+			for _, ev := range sealed {
+				if ev.Outcome == "pass" && (tool.Component == "" || moduleMatchesTarget(ev.Module, tool.Component)) {
+					found = true
+					break
+				}
+			}
+			if !found {
+				out = append(out, "review tool "+reviewToolLabel(tool.ID, tool.Component)+" cites check:validate with no passing sealed result of its component")
+			}
+		}
+	}
+	return out
 }

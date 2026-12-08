@@ -19,12 +19,13 @@ import (
 // saying so, or without someone writing down why it need not.
 
 var preflightFunctions = map[string][]string{
-	"review_bundle.go":   {"validateBundleAttestationWith", "attestationContentBlockers", "reviewCriterionEvidenceBlockers"},
+	"review_bundle.go":   {"validateBundleAttestationWith", "attestationContentBlockers", "reviewCriterionEvidenceBlockers", "classlessValidateBlockers"},
 	"review_closeout.go": {"evaluateReviewToolCoverageIn", "reviewToolEvidenceBlocker"},
 }
 
 // stated maps a fragment to the words of the current brief that state its rule.
 var stated = map[string]string{
+	"check:validate":                 "cite `check:validate`",
 	"unknown criterion":              "every required criterion and every tool above is answered",
 	"duplicate criterion":            "every required criterion and every tool above is answered",
 	"missing criterion":              "every required criterion and every tool above is answered",
@@ -66,11 +67,16 @@ var exempt = map[string]string{
 	"review policy requires human approval": "a policy refusal of a delegated run altogether",
 	"explicit-judgment":                     "a contract name, not a message",
 	"structural-causality":                  "a contract name, not a message",
-	"not-applicable":                        "a disposition name, not a message",
-	"review-complete":                       "a precondition name, not a message",
-	"delivery-target-declared":              "a precondition name, not a message",
-	"required review tool":                  "the prefix of a message whose rule is stated by its other fragment",
-	"recommended review tool":               "the prefix of a message whose rule is stated by its other fragment",
+	"validate-sealed-result":                "a contract name, not a message",
+	// Stated to the reviewer from review-brief/18 (spec
+	// pose-review-brief-18-names-the-refusal-cause R4); until then the brief
+	// requires draft-check, which names this refusal, before an approval.
+	"cites check:validate with no passing sealed result of its component": "stated from review-brief/18; draft-check names it before then",
+	"not-applicable":           "a disposition name, not a message",
+	"review-complete":          "a precondition name, not a message",
+	"delivery-target-declared": "a precondition name, not a message",
+	"required review tool":     "the prefix of a message whose rule is stated by its other fragment",
+	"recommended review tool":  "the prefix of a message whose rule is stated by its other fragment",
 }
 
 func preflightFragments(t *testing.T) []string {

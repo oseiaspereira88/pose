@@ -43,7 +43,7 @@ sandbox that can run the matrix.
 
 ## 2. Requirements
 
-- R1: The current review brief (`review-brief/15`) marks every `validate` tool as answered by the sealed evidence of its component and not run in the review, exempts it from the instruction to run each planned `pose` command and from rules (g) and (h), states as rule (n) that it is disposed as any tool from the sealed evidence and checked with draft-check on an approving draft, and how it is recorded when no disposition passes and that a review unable to run the matrix is not a finding, shows each tool's preconditions and missing producer coverage, and names the module of each sealed result.
+- R1: The review brief, from `review-brief/15` on (the current one is `review-brief/17`), marks every `validate` tool as answered by the sealed evidence of its component and not run in the review, exempts it from the instruction to run each planned `pose` command and from rules (g) and (h), states as rule (n) that it is disposed as any tool from the sealed evidence and checked with draft-check on an approving draft, and how it is recorded when no disposition passes and that a review unable to run the matrix is not a finding, shows each tool's preconditions and missing producer coverage, and names the module of each sealed result.
 - R2: `review-brief/11`, `/12` (in both texts rounds 1 and 2 were sent) `/13` and `/14` keep rendering byte for byte what runs were briefed with, and `/15` has a recorded golden digest.
 - R3: The manual says so in both locales.
 
@@ -71,6 +71,8 @@ sandbox that can run the matrix.
 - modified: pose-mcp/internal/cli/review_closeout_test.go
 - modified: pose-mcp/internal/cli/review_assurance_cli_test.go
 - modified: pose-mcp/internal/cli/review_domain_preflight_test.go
+- created: pose-mcp/internal/pose/classless_validate_test.go
+- modified: pose-mcp/internal/pose/review_brief_preflight_tie_test.go
 
 The last twelve paths were changed by rounds 1 and 2 and restored to the code before this spec when it was reduced to the brief (D2): commits of this spec touch them, and their content at the end of the spec equals the base.
 
@@ -125,7 +127,7 @@ Each new test fails with its change removed; the brief golden of `/12` is record
 ## 7. Final Report
 
 ### Delivered scope
-Delegated reviews are told, by `review-brief/15`, to answer `validate` from the sealed evidence and not to run the matrix, and that a review unable to run it has no finding in that.
+Delegated reviews are told, from `review-brief/15` on (currently `review-brief/17`), to answer `validate` from the sealed evidence and not to run the matrix, and that a review unable to run it has no finding in that.
 
 ### Files and modules changed
 `pose-mcp/internal/pose/review_brief.go` with its tests and golden digests, and the manual in both locales with its embedded copies.
