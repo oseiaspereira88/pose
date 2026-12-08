@@ -163,9 +163,17 @@ func cmdClosePlan(root string, args []string, stdout, stderr io.Writer) int {
 			result.NextAction = hint
 		}
 	}
-	commitNote := ""
+	commitNote, commitFailed := "", false
 	if commitClose {
 		commitNote = commitCloseout(root, ref, dirtyBefore, &result)
+		// A close that took effect and could not be committed is not a
+		// success of --commit (batch round 14, close-orders F04).
+		commitFailed = strings.HasPrefix(commitNote, "not committed")
+		if data, ok := result.Data.(*closeApplyData); ok && data != nil {
+			data.Commit = commitNote
+		} else if result.Data == nil && commitNote != "" {
+			result.Data = &closeApplyData{Commit: commitNote}
+		}
 	}
 	if result.Outcome == posemodel.OutcomeWaiting {
 		// A stop on another actor is not a failed execution (R8).
@@ -181,7 +189,10 @@ func cmdClosePlan(root string, args []string, stdout, stderr io.Writer) int {
 			out.Field("closeout_plan.commit", commitNote)
 		}
 	}
-	return closePlanExitCode(result)
+	if code := closePlanExitCode(result); code != 0 || !commitFailed {
+		return code
+	}
+	return 1
 }
 
 // resultsSnapshot is the results file as it stood before this run.
@@ -261,6 +272,9 @@ type closeApplyData struct {
 	// progress the repository no longer reflects, replaced by this run
 	// because the caller applied the plan it reviewed.
 	ReplacedCheckpoint *posemodel.CloseoutCheckpoint `json:"replaced_checkpoint,omitempty"`
+	// Commit is what --commit did: the commit and the paths it left, or why
+	// it committed nothing (batch round 14, close-orders F07).
+	Commit string `json:"commit,omitempty"`
 }
 
 // closeoutEffectSteps are the steps whose completion is an effect in the

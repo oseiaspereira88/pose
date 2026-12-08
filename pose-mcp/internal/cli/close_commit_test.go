@@ -126,3 +126,29 @@ func TestTheRecordsTrailerIsNotTheClosedSpec(t *testing.T) {
 		}
 	}
 }
+
+// Batch round 14, close-orders F04 and F07: a close that took effect and
+// could not be committed fails the call, and under --json the result says
+// what --commit did.
+func TestAFailedCloseoutCommitFailsTheCall(t *testing.T) {
+	root := reviewBundleCLIFixture(t)
+	withCommitIdentity(t, root)
+	code, out, _ := runPoseSplit(t, root, "close", "spec:bundle", "--apply", "--commit", "--json")
+	if code == 0 || !strings.Contains(out, `"commit": "nothing committed`) {
+		t.Fatalf("F07: the JSON result of a stopped close omits what --commit did: %d %s", code, out)
+	}
+	hook := filepath.Join(root, ".git", "hooks", "commit-msg")
+	if err := os.MkdirAll(filepath.Dir(hook), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(hook, []byte("#!/bin/sh\ngrep -q 'chore(pose): close' \"$1\" && { echo 'closeouts are refused here' >&2; exit 1; }\nexit 0\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	code, out = runPose(t, root, "close", "spec:bundle", "--apply", "--reviewer", "agent:closeout-reviewer", "--commit")
+	if !strings.Contains(out, "closeout_plan.result=closed spec:bundle") || !strings.Contains(out, "closeout_plan.commit=not committed") {
+		t.Fatalf("the fixture did not reach a failed closeout commit: %d %s", code, out)
+	}
+	if code == 0 {
+		t.Fatalf("F04: a closeout that was not committed exited 0: %s", out)
+	}
+}
