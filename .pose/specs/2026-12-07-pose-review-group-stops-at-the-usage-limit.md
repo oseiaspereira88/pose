@@ -75,4 +75,8 @@ Teste com um agente que atinge o limite no primeiro membro: o segundo não é de
 A parada no limite e a orientação na skill.
 
 ### Execution log
+- 2026-12-08 (rodada 14 do lote, primeiro lote pelo motor, sob a regra de convergência da política): 1 achado(s) julgados pelo mérito ficam follow-ups (nenhum é alto do código desta spec nem regressão declarada das correções recentes).
 - 2026-12-07: R1 e R2 implementados.
+
+### Follow-ups
+- [open] R2 requires actionable same-session resume guidance (batch review round 14, F1). (owner:@pose-maintainers crit:low review:2027-01-31)
