@@ -28,7 +28,10 @@
     {
       "id": "N8",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/index_batched_reads.go:177 — Successful name-status batches accumulate every raw per-commit list in one map until resolution completes. The 64 MiB limit applies per subprocess. A native collector has no operation-wide cap here, and a governed collector retains these reconstructed lists in addition to the captured evidence."
+      "text": "pose-mcp/internal/cli/index_batched_reads.go:177 — Successful name-status batches accumulate every raw per-commit list in one map until resolution completes. The 64 MiB limit applies per subprocess. A native collector has no operation-wide cap here, and a governed collector retains these reconstructed lists in addition to the captured evidence.",
+      "disposition": "wait",
+      "reason": "operation-wide memory cap is the subject of pose-index-batched-reads-keep-the-individual-allowance",
+      "decided_at": "2026-12-08T15:24:04Z"
     }
   ],
   "run": "rrn-cdb4ab6272de4d7d",
