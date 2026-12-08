@@ -1,0 +1,36 @@
+{
+  "batch": "20261208T112655-c1217ddd",
+  "follow_ups": [
+    {
+      "id": "N7",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/index.go:62 — Index and check reset and drain one global drift list. Overlapping calls can lose or misroute diagnostics across roots, and a discarded capture can contribute warnings to a later attempt.",
+      "disposition": "wait",
+      "reason": "process-wide drift list; same as streamed-budget N10",
+      "decided_at": "2026-12-08T15:24:05Z"
+    },
+    {
+      "id": "N8",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2138 — Legacy comparison scans the full trailer order once per spec and streams shared commits repeatedly. The historical 4435434dc publication has 4,474 show/2 memberships for 4,084 unique commits."
+    },
+    {
+      "id": "N9",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/index.go:66 — Index emits drift and failed comparisons only as stderr hints. Quiet mode suppresses them and structured output has no corresponding warning."
+    },
+    {
+      "id": "N10",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/index_recorded_digests_test.go:136 — The test cited for R3 checks helper matching and index line formats without running either no-reuse entry point on a seeded show/2 publication with drift or a failed stream."
+    },
+    {
+      "id": "N11",
+      "severity": "low",
+      "text": ".pose/reports/2026-12-06-patch-rendering-identity-measure.md:11 — The R4 recipe names a revision in prose but uses the clone's default checkout, then runs no-reuse against the normal run's output. A rewrite by the first run can mask a failure in the second comparison."
+    }
+  ],
+  "run": "rrn-9dfb10f3162c2fb2",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-patch-rendering-full-index"
+}
