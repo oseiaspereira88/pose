@@ -706,6 +706,16 @@ func (s Store) applyLayoutMigration(planDigest string) (LayoutPlan, error) {
 	}
 	// A legacy entry that appeared after the plan was made would be left
 	// behind once layout 2 is published (batch round 14, F15).
+	// Every live entry is reconciled, not only the mapped names: an unknown
+	// one added after the checkpoint would be left behind too (batch round
+	// 16, N12).
+	unknown, err := unreconciledLayoutEntries(s.Root)
+	if err != nil {
+		return plan, err
+	}
+	if len(unknown) > 0 {
+		return plan, fmt.Errorf("pose: %s is not part of layout 2 and appeared after the plan was made; move it into its layout-2 place by hand, or remove it, and apply again", strings.Join(unknown, ", "))
+	}
 	if late := lateLegacyEntries(s.Root, plan); len(late) > 0 {
 		return plan, fmt.Errorf("pose: %s appeared after the plan was made and would be left behind by layout 2; move it into the layout-2 place by hand, or remove it, and apply again", strings.Join(late, ", "))
 	}
@@ -941,6 +951,33 @@ func confineCheckpointDir(root string) error {
 		return fmt.Errorf("pose: %s is not a directory of the instance; the migration checkpoint is written only there", dir)
 	}
 	return nil
+}
+
+// unreconciledLayoutEntries lists the live top-level entries of .pose/ that
+// layout 2 has no place for: neither fixed, nor a layout-2 place, nor a
+// legacy name (lateLegacyEntries names those). An entry that cannot be
+// inspected is an error, not a pass.
+func unreconciledLayoutEntries(root string) ([]string, error) {
+	known := map[string]bool{"indexes": true, "transfers": true}
+	for name := range layoutRootFixed {
+		known[name] = true
+	}
+	for legacy, mapped := range layoutV2Map {
+		known[strings.SplitN(legacy, "/", 2)[0]] = true
+		known[strings.SplitN(mapped, "/", 2)[0]] = true
+	}
+	entries, err := os.ReadDir(filepath.Join(root, ".pose"))
+	if err != nil {
+		return nil, fmt.Errorf("pose: .pose cannot be listed to reconcile layout 2: %w", err)
+	}
+	unknown := []string{}
+	for _, entry := range entries {
+		if !known[entry.Name()] {
+			unknown = append(unknown, ".pose/"+entry.Name())
+		}
+	}
+	sort.Strings(unknown)
+	return unknown, nil
 }
 
 // lateLegacyEntries lists layout-1 entries of .pose/ that exist although no

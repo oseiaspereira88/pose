@@ -111,6 +111,7 @@ Testes da prévia, das recusas (leitores não prontos, plano diferente, item des
 - 2026-12-08 (rodada 16, N8, N15, N17 e parte do N4): a reescrita do `.gitignore` é calculada antes do primeiro move (`planIgnoreRewrite`). Cada grafia de layout 2 entra logo abaixo da regra de origem, para que um override posterior continue valendo, e uma grafia já presente não é adicionada de novo. Uma regra-padrão sob `.pose/` que pode casar com um caminho movido é recusada. A declaração de layout 2 é validada antes de mover qualquer coisa, contra o limite e o parser do leitor (`layoutDeclarationCandidate`).
 - 2026-12-08 (rodada 16, N11): quando a primeira entrada aprovada muda antes de qualquer move, o checkpoint escrito para aquele plano é removido, então o conselho "preview again" passa a funcionar e o digest do novo preview é aceito.
 - 2026-12-08 (rodada 16, N13): o arquivo de staging do escritor do journal (`.relocation.*.tmp`) que sobra de uma escrita interrompida não entra no fingerprint e é removido sob o write guard antes dos moves, então não bloqueia mais o resume.
+- 2026-12-08 (rodada 16, N12): antes de publicar o layout 2, o apply reconcilia o inventário vivo inteiro de `.pose/` (`unreconciledLayoutEntries`). Uma entrada desconhecida que apareceu depois do checkpoint bloqueia a publicação, e uma falha ao listar vira erro.
 
 ## 7. Final Report
 

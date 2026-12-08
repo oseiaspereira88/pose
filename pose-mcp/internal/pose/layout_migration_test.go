@@ -625,3 +625,36 @@ func TestJournalStagingResidueDoesNotBlockTheMigration(t *testing.T) {
 		}
 	}
 }
+
+// Batch round 16 of pose-instance-layout-migrator, N12: an unknown entry
+// that appears after the plan is not left behind silently.
+func TestAnUnknownLateEntryStopsThePublication(t *testing.T) {
+	root := layoutFixture(t)
+	if got, err := unreconciledLayoutEntries(root); err != nil || len(got) != 0 {
+		t.Fatalf("the fixture has unreconciled entries: %v %v", got, err)
+	}
+	os.WriteFile(filepath.Join(root, ".pose", "stray.json"), []byte("{}"), 0o644)
+	if got, err := unreconciledLayoutEntries(root); err != nil || len(got) != 1 || got[0] != ".pose/stray.json" {
+		t.Fatalf("N12: the late unknown entry was not reported: %v %v", got, err)
+	}
+	// A resume from a checkpoint made before the entry appeared refuses to
+	// publish without it.
+	layoutV2ReadersReady = true
+	defer func() { layoutV2ReadersReady = false }()
+	os.Remove(filepath.Join(root, ".pose", "stray.json"))
+	store := Store{Root: root}
+	plan, err := store.PlanLayoutMigration()
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, _ := json.Marshal(layoutProgress{SchemaVersion: 1, PlanDigest: plan.Digest, Plan: plan, Done: []string{}})
+	os.MkdirAll(filepath.Dir(layoutProgressPath(root)), 0o755)
+	os.WriteFile(layoutProgressPath(root), raw, 0o644)
+	os.WriteFile(filepath.Join(root, ".pose", "stray.json"), []byte("{}"), 0o644)
+	if _, err := store.ApplyLayoutMigration(plan.Digest); err == nil || !strings.Contains(err.Error(), "stray.json") {
+		t.Fatalf("N12: layout 2 was published with a late unknown entry: %v", err)
+	}
+	if InstanceLayoutVersion(root) != LayoutVersion1 {
+		t.Fatal("N12: layout 2 was declared")
+	}
+}
