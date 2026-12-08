@@ -84,5 +84,5 @@ A retomada antes da liberação gravada continua oferecida e avisada.
 - 2026-12-07: medido que a retomada sem `--wait-until-reset` já não esperava; a falha era o `next_actions` marcar a retomada indisponível até a liberação gravada e a skill mandar esperar.
 
 ### Follow-ups
-- [open] R1 requires a notice (batch review round 14, F1). (owner:@pose-maintainers crit:low review:2027-01-31)
-- [open] R1 requires a notice (batch review round 14, F2). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] R1 requires a notice. A delegated task takes a separate resume path and starts before a future recorded reset without reporting it. Apply the early-resume notice to new task continuations (batch review round 14, F1). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] R1 requires a notice. The review resume path suppresses the notice with --json and the result has no equivalent. Report the override while preserving the single JSON document on stdout (batch review round 14, F2). (owner:@pose-maintainers crit:low review:2027-01-31)
