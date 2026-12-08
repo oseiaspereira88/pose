@@ -1,6 +1,6 @@
 ---
 slug: pose-activity-sink-delivery
-status: draft
+status: in-progress
 created_at: 2026-12-08
 completed_at:
 supersedes:
