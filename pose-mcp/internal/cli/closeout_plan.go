@@ -172,6 +172,7 @@ func cmdClosePlan(root string, args []string, stdout, stderr io.Writer) int {
 	}
 	commitNote, commitFailed := "", false
 	if commitClose {
+		result.NextAction = resumeKeepsCommit(result.NextAction, ref)
 		commitNote = commitCloseout(root, ref, dirtyBefore, &result)
 		// A close that took effect and could not be committed is not a
 		// success of --commit (batch round 14, close-orders F04).
@@ -364,6 +365,13 @@ func applyClosePlan(root string, store posemodel.Store, ref, mode, digest, revie
 		result.NextAction = "retry after the root's current governance writer has finished"
 	}
 	return result
+}
+
+// resumeKeepsCommit carries --commit into the resume command a stopped
+// close shows: following it without the flag would transition the spec and
+// leave the Git action the caller asked for undone (batch round 15, N14).
+func resumeKeepsCommit(next, ref string) string {
+	return strings.ReplaceAll(next, "`pose close "+ref+" --resume`", "`pose close "+ref+" --resume --commit`")
 }
 
 // closeoutStopLeavesNoCheckpoint reports a stop that is not progress: the verification of
