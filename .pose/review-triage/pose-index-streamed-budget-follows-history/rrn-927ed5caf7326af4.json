@@ -1,0 +1,46 @@
+{
+  "batch": "20261208T112655-c1217ddd",
+  "follow_ups": [
+    {
+      "id": "N7",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/index_batched_reads.go:122 — Successful recursive children accumulate in the same map before hashing. Two successful 60 MiB halves retain about 120 MiB of patch bodies before temporary parser copies, contrary to D2's per-batch memory rationale.",
+      "disposition": "wait",
+      "reason": "memory retention of children; owned by the batched-reads allowance spec",
+      "decided_at": "2026-12-08T15:24:04Z"
+    },
+    {
+      "id": "N8",
+      "severity": "low",
+      "text": ".pose/specs/2026-12-03-pose-index-streamed-budget-follows-history.md:66 — L1 is disputed as written. An ordinary operation can keep a digest it selected before a bypass holder entered. The counter still keeps bypass active for each remaining holder."
+    },
+    {
+      "id": "N9",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/help_catalog.go:156 — Both check help locales omit the fresh trailer-patch comparison behavior of --no-reuse."
+    },
+    {
+      "id": "N10",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/index.go:62 — Index and check reset and drain one process-wide drift list. A concurrent operation can clear a warning or emit one from another project even though the list is protected by a mutex."
+    },
+    {
+      "id": "N11",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/index_recorded_digests_test.go:93 — The R3 trace exercises a helper called only by tests. The assertion can stay green when the production index or check bypass is broken."
+    },
+    {
+      "id": "N12",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/help_catalog.go:678 — Index accepts --verify with --no-reuse but dispatches generation verification without rendering patches. The help's promise to reread every attributed patch leaves the combined invocation ambiguous."
+    },
+    {
+      "id": "N13",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:849 — A damaged full clone can keep a published hit after a historical blob becomes unavailable. Commit and tree metadata can remain readable while the fresh patch fails. The guard checks promisor configuration but does not establish object availability in a full clone."
+    }
+  ],
+  "run": "rrn-927ed5caf7326af4",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-index-streamed-budget-follows-history"
+}
