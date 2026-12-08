@@ -1,0 +1,269 @@
+{
+  "run": {
+    "run_id": "rrn-cdb4ab6272de4d7d",
+    "proof_id": "rrp-4313df1903e4bcf86ffe772925b28c99552ac567f05c38c2d6e283c634d2b530"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-6f8defd038ed46f1",
+  "bundle_id": "rvb-947376ba9fab1923",
+  "bundle_digest": "sha256:947376ba9fab192350f6a3be2c55117e6f019fe46f5c31866dfd94cc070e1640",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "N1",
+      "rationale": "Ordinary fixture parity and branch-specific limits were verified. The shared headroom premise fails by accounting, and the late-NUL probe disproves the general binary-rendering assumption in D1. The spec declares no accepted limit."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/read-view-streamed-object-digests-integration",
+      "rationale": "Focused race tests passed, including concurrent streamed reads and audit replay. The new batch buffers are local and the shared accounting uses locks."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N2"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "N4"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/read-view-streamed-object-digests-integration",
+      "rationale": "Local cuts and shared exhaustion are distinguished in focused tests. Final-audit budget errors identify the affected producer and the Git verb."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N3"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "finding",
+      "evidence": "N1",
+      "rationale": "D1 framing and D2 chunking reduce Git launches, and streamed patch capture avoids retaining patch bodies in the governed view. The pinned measured improvement is real for that fixture. Both chunk paths spend the allowances needed by the fallback, which defeats D2 under pressure. The structural assessment observed all eight paths and reported no structural deltas."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "N7"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N2",
+      "rationale": "The same-budget design can turn a recoverable local capture cut into a global publication refusal. The reported exceeded budget does not identify the preceding speculative reads as the cause."
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N1",
+      "rationale": "The R1 mixed-history fixture passed and the pinned R3 report supplies timing. The R2 publication result does not generalize to the shared-budget paths in N1 through N4."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-55773896edde5673",
+      "rationale": "Reviewed the eight sealed paths. The changes concern trailer patch and path reads, their governed capture and audit, and targeted tests. The other history queries D3 leaves out are outside this batching path."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/read-view-streamed-object-digests-integration",
+      "rationale": "Reviewed explicit object arguments to the raw Git reader, bounded subprocess output, framing checks and final-audit producer handling. Budget exhaustion fails closed. N5 separately covers excessive audit work after exhaustion."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-55773896edde5673",
+      "rationale": "Retaining the per-commit loop is simpler but preserves the measured subprocess cost. Bounded groups with exact framing and a per-commit fallback address that cost without a new service or storage contract. The choice requires separate accounting for work a baseline read would never perform, and its benefit is invalidated if that accounting cannot preserve publication parity."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" artifact-check --spec pose-index-batches-trailer-commit-reads --strict",
+      "rationale": "Exited zero and resolved cs-a135b68e1612."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-55773896edde5673",
+      "rationale": "Matched the subject range and observed eight paths with no structural deltas."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess discover --no-persist --component pose-mcp",
+      "rationale": "Discovered the scoped module."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/governance-operation-performance-integration",
+      "rationale": "Ran without persistence. The three HTTP consumer inventory gaps are outside this batch change."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess tech-debt --no-persist",
+      "rationale": "Ran without persistence. Two unrelated legacy spec parse failures limit repository-wide completeness."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires a completed review attestation."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires a completed review attestation."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" suggest review --path pose-mcp",
+      "rationale": "Selected the Go backend, security and documentation rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/delivery-reachability",
+      "rationale": "Strict check exited zero with one target and zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Covered by sealed pose-mcp evidence under rule (n)."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Covered by sealed pose-mcp evidence under rule (n)."
+    }
+  ],
+  "evidence_refs": [
+    "N1",
+    "N2",
+    "N3",
+    "N4",
+    "N7",
+    "delegated-run:rrn-cdb4ab6272de4d7d",
+    "integration:pose-mcp/go/read-view-streamed-object-digests-integration",
+    "structure:design-55773896edde5673"
+  ],
+  "findings": [
+    {
+      "id": "N1",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/index_batched_reads.go:102",
+      "action": "Preserve the per-commit stream allowance and prove fallback through the real collector with a reduced shared cap.",
+      "disposition": "open"
+    },
+    {
+      "id": "N2",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/index_batched_reads.go:168",
+      "action": "Preserve the baseline capture allowance and test rejected name-status batches through the governed collector.",
+      "disposition": "open"
+    },
+    {
+      "id": "N3",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:570",
+      "action": "Account for unused suffixes and test batch and single behavior when the first patch in each chunk fails.",
+      "disposition": "open"
+    },
+    {
+      "id": "N4",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:883",
+      "action": "Keep prefetch behind per-spec validation or preserve the individual allowance when lists will be discarded.",
+      "disposition": "open"
+    },
+    {
+      "id": "N5",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/governance_read_view_git.go:600",
+      "action": "Debit the admitted portion on the shared-limit branch and test multiple audit captures after a cut.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The captured final audit marks affected producers unknown on a shared-budget cut, then leaves the spent remainder available to later commands. Actual replay can exceed the advertised shared cap.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N6",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/index_batched_reads_test.go:209",
+      "action": "Use a valid late-NUL frame and document the actual accepted framing or enforce the advertised rejection.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Git emitted a raw NUL at byte 12077 of a text patch. The test omits the required blank separator and rejects for that reason. The splitter preserves a nonmarker NUL in a correctly framed body, contrary to D1 and the comment. The probe showed no patch-byte divergence.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N7",
+      "severity": "low",
+      "evidence": "file:.pose/specs/2026-12-02-pose-index-batches-trailer-commit-reads.md:77",
+      "action": "Point the trace to publication evidence and refresh the parity comparison for the current fallback behavior.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The R2 trace names a splitter rejection test that never publishes an index. The pinned report directly compares published generations, but at 790105e4 before the current fallback changes.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N8",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/index_batched_reads.go:177",
+      "action": "Bound the retained name-status data or process it incrementally as specs consume it.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Successful name-status batches accumulate every raw per-commit list in one map until resolution completes. The 64 MiB limit applies per subprocess. A native collector has no operation-wide cap here, and a governed collector retains these reconstructed lists in addition to the captured evidence.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:947376ba9fab192350f6a3be2c55117e6f019fe46f5c31866dfd94cc070e1640",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-cdb4ab6272de4d7d",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-08T14:41:43Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-947376ba9fab1923",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "YMNaF8+EfOKGUGrmpbH6g5ypWaPMASeknQnyn0UbvlBN6ZdsCp/fA82jO0EywdnG6AQePPIGFwK2I/Nit6zVDw=="
+  },
+  "attested_at": "2026-12-08T14:41:43Z",
+  "path": ".pose/review-attestations/rva-6f8defd038ed46f1.json"
+}
