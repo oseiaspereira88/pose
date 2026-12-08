@@ -51,6 +51,7 @@ Despachar revisões e fechar escopos (spec `pose-review-batch-runs-and-closes`).
 - modified: pose-mcp/internal/cli/review_closeout.go
 - modified: pose-mcp/internal/cli/help_catalog.go
 - modified: docs-site/docs/cli.md
+- created: pose-mcp/internal/pose/exclusive_lock.go
 
 ### Delivery targets
 - capability:review-batch-prepare module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/review_closeout.go
@@ -89,6 +90,7 @@ Repositório temporário com duas specs em andamento: o preparo valida, indexa e
 - 2026-12-08 — follow-up F06 da rodada 14, rejulgado por mérito, corrigido: o finish é retomável depois de uma parada entre a remoção do worktree e o registro do lote.
 - 2026-12-08 — follow-ups F02 e F04 da rodada 14, rejulgados por mérito, corrigidos: a limpeza do prepare cobre a criação do worktree, e uma aprovação vigente é fechada antes da validação do lote, que a substituiria.
 - 2026-12-08 — achado ao preparar a rodada 15: uma validação reprovada dizia só a contagem de passos; a recusa agora nomeia os passos que falharam.
+- 2026-12-08 — o prepare da rodada 15 recusou o selo por um artefato não declarado; pose-mcp/internal/pose/exclusive_lock.go passa a constar em Artifacts.
 
 ### Follow-ups
 - [done] R4: Cleanup is installed after worktree creation and the first save, so either can fail after creating Git state with no cleanup (batch review round 14, F02). Feito em 2026-12-08: a limpeza é instalada antes de criar o worktree. (owner:@pose-maintainers crit:low review:2027-01-31)
