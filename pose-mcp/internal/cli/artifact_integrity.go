@@ -1085,7 +1085,7 @@ func cmdArtifactCheck(root string, args []string, stdout, stderr io.Writer) int 
 				// patch-rendering N6).
 				publishedSets, perr := publishedChangeSetsChecked(nil, root)
 				if perr != nil {
-					fmt.Fprintf(stderr, "pose artifact-check: %v\n", perr)
+					render(stdout, stderr).Failure("pose artifact-check: " + perr.Error())
 					return 1
 				}
 				for _, published := range publishedSets {
@@ -1133,7 +1133,7 @@ func cmdArtifactCheck(root string, args []string, stdout, stderr io.Writer) int 
 	var removals []posemodel.ArtifactRemoval
 	_, allClaims, allSets, _, _, gaps, err := collectArtifactGraphInputsWithGapsIn(posemodel.NativeFiles(), root)
 	if err != nil {
-		fmt.Fprintf(stderr, "pose artifact-check: %v\n", err)
+		render(stdout, stderr).Failure("pose artifact-check: " + err.Error())
 		return 1
 	}
 	removals = artifactRemovals(root, allClaims, allSets, tracked, gaps, sets...)

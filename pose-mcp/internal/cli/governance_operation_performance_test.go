@@ -77,7 +77,10 @@ func TestGovernanceOperationPerformanceCapturesTrailersOnce(t *testing.T) {
 			// A trailer change set no longer lists its range with rev-list, whose
 			// output it discarded: one launch fewer per spec (spec
 			// pose-delivery-contracts-wait-localized).
-			wantCalls := map[int]int{1: 12, 3: 20, 6: 32}[count]
+			// With no published index, one launch per operation asks whether
+			// HEAD tracks a descriptor the worktree lost (batch round 15 of
+			// pose-patch-rendering-full-index, N2); it does not grow per spec.
+			wantCalls := map[int]int{1: 13, 3: 21, 6: 33}[count]
 			if calls != wantCalls {
 				t.Fatalf("Git subprocesses=%d want%d", calls, wantCalls)
 			}
