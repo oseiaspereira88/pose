@@ -74,4 +74,17 @@ func TestArtifactCheckKeepsThePublishedIdentityAndTheCurrentMaterial(t *testing.
 	if prior.MaterialDigest != "" && reported.MaterialDigest == prior.MaterialDigest {
 		t.Fatalf("N3: the material digest is the published one, not HEAD's: %s", reported.MaterialDigest)
 	}
+	// Batch round 15, N6: a publication that cannot be read stops
+	// artifact-check, as it stops index.
+	descriptor := posemodel.InstancePath(root, "indexes/generation.json")
+	raw, err := os.ReadFile(descriptor)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(descriptor, raw[:len(raw)/2], 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if code, out := runPose(t, root, "artifact-check", "--spec", "alpha", "--json"); code == 0 || !strings.Contains(strings.Join(strings.Fields(out), " "), "cannot be read") {
+		t.Fatalf("N6: artifact-check read past an unreadable publication: %d %.1500s", code, out)
+	}
 }

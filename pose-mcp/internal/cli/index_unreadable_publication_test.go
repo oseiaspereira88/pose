@@ -2,6 +2,7 @@ package cli
 
 import (
 	"os"
+	"os/exec"
 	"strings"
 	"testing"
 
@@ -38,5 +39,21 @@ func TestAnUnreadablePublicationStopsTheIndex(t *testing.T) {
 	}
 	if sets, err := publishedChangeSetsChecked(nil, root); err != nil || sets != nil {
 		t.Fatalf("an index without a descriptor is not read as no publication: %v %v", sets, err)
+	}
+	// Batch round 15, N2: a descriptor HEAD tracks and the worktree lost is
+	// a publication that cannot be read.
+	if code, out := runPose(t, root, "index"); code != 0 {
+		t.Fatalf("index: %d %s", code, out)
+	}
+	for _, args := range [][]string{{"add", "-A"}, {"commit", "-qm", "publish the index"}} {
+		if out, err := exec.Command("git", append([]string{"-C", root}, args...)...).CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v %s", args, err, out)
+		}
+	}
+	if err := os.Remove(descriptor); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := publishedChangeSetsChecked(nil, root); err == nil || !strings.Contains(err.Error(), "tracked at HEAD") {
+		t.Fatalf("a tracked descriptor the worktree lost was read as no publication: %v", err)
 	}
 }

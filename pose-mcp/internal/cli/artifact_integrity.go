@@ -1080,7 +1080,15 @@ func cmdArtifactCheck(root string, args []string, stdout, stderr io.Writer) int 
 			// same commits (N2).
 			matchedPublished := false
 			if safe {
-				for _, published := range publishedChangeSetsUnconditionalIn(nil, root) {
+				// A publication that cannot be read stops the check, as it
+				// stops index: its identities are unknown (batch round 15,
+				// patch-rendering N6).
+				publishedSets, perr := publishedChangeSetsChecked(nil, root)
+				if perr != nil {
+					fmt.Fprintf(stderr, "pose artifact-check: %v\n", perr)
+					return 1
+				}
+				for _, published := range publishedSets {
 					if published.Spec == spec && published.Selector == set.Selector && knownPatchRendering(published.DiffRendering) && slices.Equal(published.Commits, set.Commits) {
 						set.ID, set.DiffRendering = published.ID, published.DiffRendering
 						matchedPublished = true
@@ -1123,9 +1131,12 @@ func cmdArtifactCheck(root string, args []string, stdout, stderr io.Writer) int 
 	// A later removal by another spec is read from every spec's claims and
 	// change sets (spec pose-delivery-later-removal R4).
 	var removals []posemodel.ArtifactRemoval
-	if _, allClaims, allSets, _, _, gaps, err := collectArtifactGraphInputsWithGapsIn(posemodel.NativeFiles(), root); err == nil {
-		removals = artifactRemovals(root, allClaims, allSets, tracked, gaps, sets...)
+	_, allClaims, allSets, _, _, gaps, err := collectArtifactGraphInputsWithGapsIn(posemodel.NativeFiles(), root)
+	if err != nil {
+		fmt.Fprintf(stderr, "pose artifact-check: %v\n", err)
+		return 1
 	}
+	removals = artifactRemovals(root, allClaims, allSets, tracked, gaps, sets...)
 	graph := posemodel.BuildDeliveryIntegrityWithHistoryIn(posemodel.NativeFiles(), []posemodel.Spec{*full}, claims, sets, tracked, policy, posemodel.LoadArchivedFragments(root), removals)
 	for _, claim := range claims {
 		if claim.Action == "none" {
@@ -1893,6 +1904,13 @@ func publishedChangeSetsChecked(files posemodel.Files, root string) ([]posemodel
 	// review F1).
 	raw, err := posemodel.ReadPublishedIndexFileIn(files, root, "delivery-integrity.json")
 	if errors.Is(err, posemodel.ErrIndexGenerationUnavailable) {
+		// A descriptor HEAD tracks was published: missing from the worktree,
+		// it is a publication that cannot be read, not none (batch round 15
+		// of pose-patch-rendering-full-index, N2).
+		descriptor := filepath.ToSlash(posemodel.InstancePath(".", "indexes/generation.json"))
+		if _, terr := gitOutputBoundedIn(files, root, 4096, "cat-file", "-e", "HEAD:"+strings.TrimPrefix(descriptor, "./")); terr == nil {
+			return nil, fmt.Errorf("the published index descriptor %s is tracked at HEAD and cannot be read (%v); restore it from Git (git restore -- %s) and run again", descriptor, err, posemodel.InstancePath(".", "indexes"))
+		}
 		return nil, nil
 	}
 	if err != nil {
