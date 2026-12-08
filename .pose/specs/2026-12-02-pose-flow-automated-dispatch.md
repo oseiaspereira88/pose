@@ -25,7 +25,7 @@ O despacho manual é o próximo gargalo depois do custo dos gates. Proposta do b
 
 ### Constraints
 
-Só depois de qualificados o isolamento de worktrees e a revalidação de evidência; recuperação sem duplicar tentativas.
+Só depois de qualificados o isolamento de worktrees e a revalidação de evidência; recuperação sem duplicar tentativas. Uma revisão despachada usa a versão mais recente do brief (`review-brief/18` ou posterior, spec pose-review-brief-18-names-the-refusal-cause); uma mudança de texto que este despacho precise entra numa versão nova, nunca numa já publicada.
 
 ### Non-goals
 
