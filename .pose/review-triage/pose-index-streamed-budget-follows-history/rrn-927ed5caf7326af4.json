@@ -52,7 +52,10 @@
     {
       "id": "N13",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/artifact_integrity.go:849 — A damaged full clone can keep a published hit after a historical blob becomes unavailable. Commit and tree metadata can remain readable while the fresh patch fails. The guard checks promisor configuration but does not establish object availability in a full clone."
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:849 — A damaged full clone can keep a published hit after a historical blob becomes unavailable. Commit and tree metadata can remain readable while the fresh patch fails. The guard checks promisor configuration but does not establish object availability in a full clone.",
+      "disposition": "wait",
+      "reason": "damaged-clone residual already tracked in the spec execution log",
+      "decided_at": "2026-12-08T15:24:04Z"
     }
   ],
   "run": "rrn-927ed5caf7326af4",
