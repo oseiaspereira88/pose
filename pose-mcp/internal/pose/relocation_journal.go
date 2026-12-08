@@ -269,7 +269,32 @@ func lockInstanceFile(root, name string) (func(), error) {
 	if err != nil {
 		return nil, err
 	}
-	path := filepath.Join(dir, name)
+	return lockFileAt(filepath.Join(dir, name), name)
+}
+
+// LockInstall serializes the installs of one project, so a concurrent or a
+// later install never decides the layout or the identity from a half-written
+// instance (batch round 14 of pose-instance-layout-docs-and-scaffold, N1). It
+// writes nothing under .pose/: the lock lives in the common Git directory,
+// or, outside a repository, in the system's temporary directory under a name
+// derived from the project's path.
+func LockInstall(root string) (func(), error) {
+	if out, err := RawHistoryGit(root, "rev-parse", "--path-format=absolute", "--git-common-dir").Output(); err == nil {
+		dir := filepath.Join(strings.TrimSpace(string(out)), "pose-locks")
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			return nil, err
+		}
+		return lockFileAt(filepath.Join(dir, "install.lock"), "install.lock")
+	}
+	abs, err := filepath.Abs(root)
+	if err != nil {
+		return nil, err
+	}
+	sum := sha256.Sum256([]byte(abs))
+	return lockFileAt(filepath.Join(os.TempDir(), "pose-install-"+hex.EncodeToString(sum[:8])+".lock"), "install.lock")
+}
+
+func lockFileAt(path, name string) (func(), error) {
 	deadline := time.Now().Add(30 * time.Second)
 	// The lock is checked before it is opened and opened without following
 	// a link, so a dangling link cannot make the open create its target

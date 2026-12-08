@@ -2,6 +2,7 @@ package cli
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -21,7 +22,11 @@ func TestAReadyEngineInstallsLayoutTwo(t *testing.T) {
 	if raw, err := build.CombinedOutput(); err != nil {
 		t.Fatalf("go build: %v\n%s", err, raw)
 	}
-	for _, precreated := range []bool{false, true} {
+	// "staging": the declaration of an interrupted install left only its
+	// staging file, which is not instance content (batch round 14, N8);
+	// "concurrent": two installs at once end in one layout-2 instance (N1).
+	for _, mode := range []string{"absent", "empty", "staging", "concurrent"} {
+		precreated := mode != "absent" && mode != "concurrent"
 		repo := t.TempDir()
 		env := append(os.Environ(), "LC_ALL=C", "POSE_PROJECT_ROOT=", "POSE_PROJECT_ROOTS=", "POSE_DEFAULT_PROJECT_ID=")
 		if out, err := exec.Command("git", "-C", repo, "init", "-q").CombinedOutput(); err != nil {
@@ -32,10 +37,35 @@ func TestAReadyEngineInstallsLayoutTwo(t *testing.T) {
 				t.Fatal(err)
 			}
 		}
-		install := exec.Command(bin, "install", repo, "--skip-mcp")
-		install.Env = env
-		if out, err := install.CombinedOutput(); err != nil {
-			t.Fatalf("install (precreated=%v): %v\n%s", precreated, err, out)
+		staging := filepath.Join(repo, ".pose", ".project.json.0123456789abcdef.tmp")
+		if mode == "staging" {
+			if err := os.WriteFile(staging, []byte(`{"schema_version":2`), 0o644); err != nil {
+				t.Fatal(err)
+			}
+		}
+		runs := 1
+		if mode == "concurrent" {
+			runs = 2
+		}
+		errs := make(chan string, runs)
+		for i := 0; i < runs; i++ {
+			go func() {
+				install := exec.Command(bin, "install", repo, "--skip-mcp")
+				install.Env = env
+				if out, err := install.CombinedOutput(); err != nil {
+					errs <- fmt.Sprintf("%v\n%s", err, out)
+					return
+				}
+				errs <- ""
+			}()
+		}
+		for i := 0; i < runs; i++ {
+			if msg := <-errs; msg != "" {
+				t.Fatalf("install (%s): %s", mode, msg)
+			}
+		}
+		if _, err := os.Stat(staging); err == nil {
+			t.Fatalf("%s: the staging file is still there", mode)
 		}
 		raw, err := os.ReadFile(filepath.Join(repo, ".pose", "project.json"))
 		if err != nil {
@@ -45,16 +75,16 @@ func TestAReadyEngineInstallsLayoutTwo(t *testing.T) {
 			LayoutVersion int `json:"layout_version"`
 		}
 		if json.Unmarshal(raw, &doc) != nil || doc.LayoutVersion != 2 {
-			t.Fatalf("precreated=%v: the project file declares %s", precreated, raw)
+			t.Fatalf("%s: the project file declares %s", mode, raw)
 		}
 		for _, rel := range []string{".pose/project/specs", ".pose/governance/policy", ".pose/governance/validation-matrix.json"} {
 			if _, err := os.Stat(filepath.Join(repo, filepath.FromSlash(rel))); err != nil {
-				t.Fatalf("precreated=%v: %s is missing: %v", precreated, rel, err)
+				t.Fatalf("%s: %s is missing: %v", mode, rel, err)
 			}
 		}
 		for _, rel := range []string{".pose/specs", ".pose/policy", ".pose/indexes/validation-matrix.json", ".pose/review-profiles", ".pose/workflows", ".pose/templates", ".pose/state"} {
 			if _, err := os.Stat(filepath.Join(repo, filepath.FromSlash(rel))); err == nil {
-				t.Fatalf("precreated=%v: the layout-1 path %s was created", precreated, rel)
+				t.Fatalf("%s: the layout-1 path %s was created", mode, rel)
 			}
 		}
 	}

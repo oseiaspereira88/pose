@@ -13,12 +13,17 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"time"
 
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
 	"github.com/harne8/pose-mcp/internal/scaffold"
 )
+
+// installStagingName is the staging file of a whole publication under .pose/
+// (CreateExclusive): ".<name>.<16 hex>.tmp".
+var installStagingName = regexp.MustCompile(`^\.[^/]+\.[0-9a-f]{16}\.tmp$`)
 
 func cmdInstallIn(files posemodel.Files, args []string, stdout, stderr io.Writer) int {
 	commandLocale := cliLocaleValue()
@@ -113,6 +118,7 @@ func cmdInstallIn(files posemodel.Files, args []string, stdout, stderr io.Writer
 		render(stdout, stderr).Failure(fmt.Sprintf(text("pose install: --project-id %q is not a valid project id; use lowercase letters, digits, '.', '_' or '-' (for example %q)", "pose install: --project-id %q não é um id de projeto válido; use letras minúsculas, dígitos, '.', '_' ou '-' (por exemplo %q)"), projectID, posemodel.ProjectIDFor(strings.TrimPrefix(projectID, "proj."))))
 		return 2
 	}
+	explicitProjectID := projectID != ""
 	if projectName == "" || projectID == "" {
 		// An already-installed target's declared identity is recovered from
 		// its own AGENTS.md/.mcp.json before ever falling back to the
@@ -161,6 +167,30 @@ func cmdInstallIn(files posemodel.Files, args []string, stdout, stderr io.Writer
 	// Checking here, before any write, lets the final gate failure (if
 	// any) say so plainly instead of reading as something this install
 	// broke.
+	// One install at a time per project: the layout, the identity and every
+	// scaffold write are decided from an instance no other install is
+	// writing (batch round 14 of pose-instance-layout-docs-and-scaffold, N1).
+	if posemodel.IsNativeFiles(files) {
+		release, err := posemodel.LockInstall(target)
+		if err != nil {
+			render(stdout, stderr).Failure("pose install: another install of this project is running (" + err.Error() + "); wait for it, then install again")
+			return 1
+		}
+		defer release()
+		// What this process read of the layout before the lock may predate
+		// another install's declaration: it is read again under the lock.
+		posemodel.ForgetInstanceLayoutVersion(target)
+		// The identity too: one declared by an install that finished while
+		// this one waited is the instance's, and every write below uses it.
+		if declared, ok, err := posemodel.ReadProjectFileIn(files, target); err == nil && ok && declared != projectID {
+			if explicitProjectID {
+				render(stdout, stderr).Failure(fmt.Sprintf("pose install: this instance already declares the project id %s, not %s; install again without --project-id, or change the declaration with its own procedure", declared, projectID))
+				return 1
+			}
+			projectID = declared
+			log("project id:   %s (declared by the instance)", "id do projeto:   %s (declarado pela instância)", projectID)
+		}
+	}
 	preExistingFailure := false
 	instanceDir := filepath.Join(target, ".pose")
 	// An instance directory reached through a link is refused before any
@@ -179,7 +209,19 @@ func cmdInstallIn(files posemodel.Files, args []string, stdout, stderr io.Writer
 	freshInstance := errors.Is(poseDirErr, os.ErrNotExist)
 	if poseDirErr == nil {
 		entries, readErr := files.ReadDir(instanceDir)
-		freshInstance = readErr == nil && len(entries) == 0
+		// A staging file an interrupted declaration left is not instance
+		// content: it is removed, under the install lock, and the instance
+		// is still fresh (batch round 14, N8).
+		established := 0
+		for _, entry := range entries {
+			if installStagingName.MatchString(entry.Name()) && entry.Type().IsRegular() && posemodel.IsNativeFiles(files) {
+				if err := files.Remove(filepath.Join(instanceDir, entry.Name())); err == nil {
+					continue
+				}
+			}
+			established++
+		}
+		freshInstance = readErr == nil && established == 0
 		if _, statErr := files.Stat(posemodel.InstancePath(target, "project.json")); statErr == nil {
 			if _, _, projectErr := posemodel.ReadProjectFileIn(files, target); projectErr != nil {
 				render(stdout, stderr).Failure(fmt.Sprintf("pose install: the existing project file is not valid (%v); repair or remove it, then install again", projectErr))
