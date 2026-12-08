@@ -20,7 +20,10 @@
     {
       "id": "N5",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/trailer_patch_digest_cache.go:107 — The cache reader rejects an immediate cache-directory link and validates the opened file, but an ancestor link can redirect the read outside the instance."
+      "text": "pose-mcp/internal/cli/trailer_patch_digest_cache.go:107 — The cache reader rejects an immediate cache-directory link and validates the opened file, but an ancestor link can redirect the read outside the instance.",
+      "disposition": "wait",
+      "reason": "ancestor-link redirection belongs to pose-instance-io-is-bound-to-the-checked-object, which binds every instance read to the checked directory",
+      "decided_at": "2026-12-08T15:24:03Z"
     },
     {
       "id": "N6",
