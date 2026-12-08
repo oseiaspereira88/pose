@@ -1,0 +1,248 @@
+package cli
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
+
+	posemodel "github.com/harne8/pose-mcp/internal/pose"
+)
+
+// The follow-up triage of a review batch (spec
+// pose-review-batch-asks-a-disposition-per-follow-up): the convergence rule
+// decides what blocks an approval; the implementer decides, on merit, what is
+// fixed now. Every follow-up of a conclusion takes a recorded decision — fix
+// now, or wait with a reason — before its scope closes or the batch finishes.
+
+const reviewTriageSchema = "pose.review.triage/v1"
+
+const (
+	triageFix  = "fix"
+	triageWait = "wait"
+)
+
+// batchFollowUp is one follow-up of a scope's conclusion and its decision.
+type batchFollowUp struct {
+	ID          string `json:"id"`
+	Severity    string `json:"severity,omitempty"`
+	Text        string `json:"text"`
+	Disposition string `json:"disposition,omitempty"`
+	Reason      string `json:"reason,omitempty"`
+	DecidedAt   string `json:"decided_at,omitempty"`
+}
+
+// undecided lists the scope's follow-ups that still take a decision.
+func (s *reviewBatchScope) undecided() []string {
+	ids := []string{}
+	for _, f := range s.Triage {
+		if f.Disposition == "" {
+			ids = append(ids, f.ID)
+		}
+	}
+	return ids
+}
+
+// toFix lists the scope's follow-ups chosen to be fixed now.
+func (s *reviewBatchScope) toFix() []string {
+	ids := []string{}
+	for _, f := range s.Triage {
+		if f.Disposition == triageFix {
+			ids = append(ids, f.ID)
+		}
+	}
+	return ids
+}
+
+// triageFollowUps turns a conclusion's follow-ups into the scope's triage,
+// each without a decision.
+func triageFollowUps(follow []reviewFollowUp) []batchFollowUp {
+	out := []batchFollowUp{}
+	for _, f := range follow {
+		where := f.File
+		if where != "" && f.Line > 0 {
+			where += fmt.Sprintf(":%d", f.Line)
+		}
+		text := f.Summary
+		if where != "" {
+			text = where + " — " + text
+		}
+		out = append(out, batchFollowUp{ID: f.ID, Severity: f.Severity, Text: text})
+	}
+	return out
+}
+
+// settleApproval decides what an approved scope does next: it waits for its
+// triage, goes back for the follow-ups chosen to fix, or closes.
+func settleApproval(wt string, s *reviewBatchScope) {
+	if open := s.undecided(); len(open) > 0 {
+		s.State = batchApproved
+		s.Reason = fmt.Sprintf("approved; %d follow-up(s) take a decision before the close: %s", len(open), triageCommand(s.Slug))
+		return
+	}
+	if fix := s.toFix(); len(fix) > 0 {
+		s.State = batchChangesRequested
+		s.Reason = "approved, with follow-ups chosen to fix now: " + strings.Join(fix, ", ") + "; the fix is reviewed in the next round"
+		return
+	}
+	closeApproved(wt, s)
+}
+
+func triageCommand(slug string) string {
+	return "`pose review batch triage " + slug + " <follow-up> fix|wait --reason <why>`"
+}
+
+// triageRecordRel is the triage record of a conclusion, relative to root.
+func triageRecordRel(root, slug, run string) string {
+	return posemodel.InstanceRel(root, filepath.ToSlash(filepath.Join("review-triage", slug, run+".json")))
+}
+
+// writeTriageRecord writes the scope's decisions as a review record, which
+// the batch commits under its own trailer: it never changes the spec, so an
+// approval stays bound to the subject it reviewed.
+func writeTriageRecord(wt string, b *reviewBatch, s *reviewBatchScope) (string, error) {
+	rel := triageRecordRel(wt, s.Slug, s.Run)
+	doc := map[string]any{
+		"schema":     reviewTriageSchema,
+		"scope":      "spec:" + s.Slug,
+		"run":        s.Run,
+		"batch":      b.ID,
+		"follow_ups": s.Triage,
+	}
+	raw, err := json.MarshalIndent(doc, "", "  ")
+	if err != nil {
+		return "", err
+	}
+	path := filepath.Join(wt, filepath.FromSlash(rel))
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		return "", err
+	}
+	if err := os.WriteFile(path, append(raw, '\n'), 0o644); err != nil {
+		return "", err
+	}
+	return rel, nil
+}
+
+// triageReviewBatch records one decision (R2) and moves an approved scope on
+// once every follow-up has one (R3).
+func triageReviewBatch(root, slug, id, disposition, reason string) (*reviewBatch, error) {
+	b, err := loadOpenBatch(root)
+	if err != nil {
+		return nil, err
+	}
+	if b == nil {
+		return nil, errors.New("no review batch is open; `pose review batch prepare` opens one")
+	}
+	s := b.scope(slug)
+	if s == nil {
+		return b, fmt.Errorf("%s is not a scope of batch %s", slug, b.ID)
+	}
+	var f *batchFollowUp
+	for i := range s.Triage {
+		if s.Triage[i].ID == id {
+			f = &s.Triage[i]
+		}
+	}
+	if f == nil {
+		known := []string{}
+		for _, t := range s.Triage {
+			known = append(known, t.ID)
+		}
+		if len(known) == 0 {
+			return b, fmt.Errorf("%s has no follow-up to triage", slug)
+		}
+		return b, fmt.Errorf("%s has no follow-up %s; its follow-ups are %s", slug, id, strings.Join(known, ", "))
+	}
+	if s.State == batchClosed {
+		return b, fmt.Errorf("%s is already closed: a follow-up worth fixing now goes into a spec that remediates it", slug)
+	}
+	f.Disposition, f.Reason, f.DecidedAt = disposition, strings.TrimSpace(reason), time.Now().UTC().Format(time.RFC3339)
+	rel, err := writeTriageRecord(b.Worktree, b, s)
+	if err != nil {
+		return b, err
+	}
+	if _, err := commitPaths(b.Worktree, []string{rel}, "chore(pose): record the triage of spec:"+slug+" follow-up "+id, b.Trailer); err != nil {
+		return b, err
+	}
+	if s.State == batchApproved {
+		settleApproval(b.Worktree, s)
+	}
+	return b, saveBatch(root, b)
+}
+
+// cmdReviewBatchTriage parses `pose review batch triage <slug> <follow-up>
+// fix|wait --reason <why> [--json]`.
+func cmdReviewBatchTriage(root string, args []string, stdout, stderr io.Writer) int {
+	const usage = "Usage: pose review batch triage <spec slug> <follow-up> fix|wait --reason <why> [--json]"
+	positional := []string{}
+	reason, asJSON := "", false
+	for i := 0; i < len(args); i++ {
+		switch args[i] {
+		case "--json":
+			asJSON = true
+		case "--reason":
+			if i+1 >= len(args) {
+				return usageError(stderr, usage)
+			}
+			reason = args[i+1]
+			i++
+		default:
+			if strings.HasPrefix(args[i], "-") {
+				return usageError(stderr, usage)
+			}
+			positional = append(positional, args[i])
+		}
+	}
+	if len(positional) != 3 || (positional[2] != triageFix && positional[2] != triageWait) {
+		return usageError(stderr, usage)
+	}
+	slug := strings.TrimPrefix(positional[0], "spec:")
+	if strings.TrimSpace(reason) == "" {
+		render(io.Discard, stderr).Failure("pose review batch triage: --reason is required: a decision says why the follow-up is fixed now or why it waits")
+		return 2
+	}
+	var b *reviewBatch
+	release, err := lockBatches(root)
+	if err == nil {
+		defer release()
+		b, err = triageReviewBatch(root, slug, positional[1], positional[2], reason)
+	}
+	return reportBatch(stdout, stderr, "triage", b, err, asJSON)
+}
+
+// triageNextAction names what the follow-ups still ask for, or "".
+func triageNextAction(b *reviewBatch) string {
+	open := []string{}
+	for i := range b.Scopes {
+		s := &b.Scopes[i]
+		for _, id := range s.undecided() {
+			open = append(open, s.Slug+" "+id)
+		}
+	}
+	if len(open) == 0 {
+		return ""
+	}
+	return fmt.Sprintf("judge each follow-up on its merit, whatever its severity: `pose review batch triage <slug> <follow-up> fix|wait --reason <why>` for %d without a decision (%s)", len(open), strings.Join(open, ", "))
+}
+
+// fixList is every scope's correction list: what blocks it, and the
+// follow-ups chosen to fix now (R4).
+func fixList(b *reviewBatch) []string {
+	out := []string{}
+	for i := range b.Scopes {
+		s := &b.Scopes[i]
+		if s.State != batchChangesRequested {
+			continue
+		}
+		item := s.Slug + " (the requested changes"
+		if fix := s.toFix(); len(fix) > 0 {
+			item += " and follow-ups " + strings.Join(fix, ", ")
+		}
+		out = append(out, item+")")
+	}
+	return out
+}

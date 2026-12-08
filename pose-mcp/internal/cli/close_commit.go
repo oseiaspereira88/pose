@@ -15,7 +15,7 @@ import (
 var reviewRecordDirs = []string{
 	"review-runs/", "review-run-ledger/", "review-run-proofs/", "review-attempts/",
 	"review-conclusions/", "review-continuations/", "review-attestations/",
-	"review-bundles/", "review-attribution-supplements/",
+	"review-bundles/", "review-attribution-supplements/", "review-triage/",
 }
 
 // isReviewRecordPath reports whether a project-relative path is a review

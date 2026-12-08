@@ -50,6 +50,9 @@ type reviewBatchScope struct {
 	// FollowUps are the conclusion's follow-ups, each to be judged on its
 	// merit (spec pose-follow-ups-judged-on-merit).
 	FollowUps []string `json:"follow_ups,omitempty"`
+	// Triage is each follow-up with the implementer's decision (spec
+	// pose-review-batch-asks-a-disposition-per-follow-up).
+	Triage []batchFollowUp `json:"triage,omitempty"`
 }
 
 type reviewBatchGroup struct {
@@ -217,9 +220,13 @@ func cmdReviewBatch(root string, args []string, stdout, stderr io.Writer) int {
 	const usage = "Usage: pose review batch prepare --trailer <spec slug> --lead <vendor/model> [--supersede-interrupted] [--json]\n" +
 		"       pose review batch run [--agent <name>] [--note-file <path>] [--now] [--json]\n" +
 		"       pose review batch status [--json]\n" +
+		"       pose review batch triage <spec slug> <follow-up> fix|wait --reason <why> [--json]\n" +
 		"       pose review batch finish [--abandon] [--json]"
 	if len(args) == 0 {
 		return usageError(stderr, usage)
+	}
+	if args[0] == "triage" {
+		return cmdReviewBatchTriage(root, args[1:], stdout, stderr)
 	}
 	opts := map[string]string{}
 	flags := map[string]bool{}
@@ -280,8 +287,13 @@ func cmdReviewBatch(root string, args []string, stdout, stderr io.Writer) int {
 			b, err = finishReviewBatch(root, flags["--abandon"])
 		}
 	}
-	if flags["--json"] {
-		doc := map[string]any{"schema": reviewBatchSchema + "/result", "command": args[0]}
+	return reportBatch(stdout, stderr, args[0], b, err, flags["--json"])
+}
+
+// reportBatch renders a batch verb's result, as text or JSON.
+func reportBatch(stdout, stderr io.Writer, command string, b *reviewBatch, err error, asJSON bool) int {
+	if asJSON {
+		doc := map[string]any{"schema": reviewBatchSchema + "/result", "command": command}
 		if b != nil {
 			doc["batch"] = b
 			doc["next_action"] = batchNextAction(b)
@@ -299,7 +311,7 @@ func cmdReviewBatch(root string, args []string, stdout, stderr io.Writer) int {
 		renderBatch(out, b)
 	}
 	if err != nil {
-		out.Failure("pose review batch " + args[0] + ": " + err.Error())
+		out.Failure("pose review batch " + command + ": " + err.Error())
 		return 1
 	}
 	return 0
@@ -328,12 +340,23 @@ func renderBatch(out interface{ Field(string, string) }, b *reviewBatch) {
 			line += " — " + s.Reason
 		}
 		out.Field("review_batch.scope."+s.Slug, line)
-		for _, f := range s.FollowUps {
-			out.Field("review_batch.follow_up."+s.Slug, f)
+		for _, f := range s.Triage {
+			line := f.ID + " " + f.Severity + " " + f.Text
+			if f.Disposition != "" {
+				line += " [" + f.Disposition + ": " + f.Reason + "]"
+			} else {
+				line += " [no decision]"
+			}
+			out.Field("review_batch.follow_up."+s.Slug, line)
+		}
+		if len(s.Triage) == 0 {
+			for _, f := range s.FollowUps {
+				out.Field("review_batch.follow_up."+s.Slug, f)
+			}
 		}
 	}
 	for _, s := range b.Scopes {
-		if len(s.FollowUps) > 0 {
+		if len(s.FollowUps) > 0 || len(s.Triage) > 0 {
 			out.Field("review_batch.follow_up_guidance", reviewFollowUpGuidance())
 			break
 		}
@@ -360,13 +383,28 @@ func batchNextAction(b *reviewBatch) string {
 			}
 		}
 	}
+	triage := triageNextAction(b)
 	switch {
 	case limited != "":
-		return "the reviewer is limited until " + limited + ": `pose review batch run` after it, or `pose review batch run --now` if the agent is available again"
+		action := "the reviewer is limited until " + limited + ": `pose review batch run` after it, or `pose review batch run --now` if the agent is available again"
+		if triage != "" {
+			action += "; meanwhile, " + triage
+		}
+		return action
 	case pending:
-		return "`pose review batch run` reviews the remaining groups"
+		action := "`pose review batch run` reviews the remaining groups"
+		if triage != "" {
+			action += "; meanwhile, " + triage
+		}
+		return action
+	case triage != "":
+		return triage
 	default:
-		return "every group is reviewed: fix what was requested, then `pose review batch finish` brings the batch into " + b.Origin
+		action := "every group is reviewed and every follow-up has a decision: "
+		if fix := fixList(b); len(fix) > 0 {
+			action += "fix " + strings.Join(fix, "; ") + ", recording the follow-ups that wait under ### Follow-ups with their reason; then "
+		}
+		return action + "`pose review batch finish` brings the batch into " + b.Origin
 	}
 }
 
@@ -609,8 +647,10 @@ func runReviewBatch(root, agent, noteFile string, now bool, stderr io.Writer) (*
 	// Approved scopes whose close stopped are closed first (runs F08).
 	for i := range b.Scopes {
 		if s := &b.Scopes[i]; s.State == batchApproved {
-			progress.Hint("pose review batch: closing " + s.Slug)
-			closeApproved(wt, s)
+			if len(s.undecided()) == 0 {
+				progress.Hint("pose review batch: closing " + s.Slug)
+			}
+			settleApproval(wt, s)
 			if err := saveBatch(root, b); err != nil {
 				return b, err
 			}
@@ -768,6 +808,7 @@ func settleScope(wt string, b *reviewBatch, s *reviewBatchScope, group, note str
 			}
 			s.FollowUps = append(s.FollowUps, strings.TrimSpace(f.ID+" "+f.Severity+" "+where+" — "+f.Summary))
 		}
+		s.Triage = triageFollowUps(concluded.FollowUps)
 	}
 	if code != 0 {
 		var c posemodel.ReviewConclusion
@@ -785,8 +826,7 @@ func settleScope(wt string, b *reviewBatch, s *reviewBatchScope, group, note str
 		s.State = batchChangesRequested
 		return nil
 	}
-	s.State = batchApproved
-	closeApproved(wt, s)
+	settleApproval(wt, s)
 	return nil
 }
 
@@ -828,6 +868,15 @@ func finishReviewBatch(root string, abandon bool) (*reviewBatch, error) {
 			case batchInterrupted, batchSealed, batchNotStarted:
 				waiting = append(waiting, s.Slug+" ("+s.State+")")
 			}
+		}
+		undecided := []string{}
+		for i := range b.Scopes {
+			for _, id := range b.Scopes[i].undecided() {
+				undecided = append(undecided, b.Scopes[i].Slug+" "+id)
+			}
+		}
+		if len(undecided) > 0 {
+			return b, fmt.Errorf("%d follow-up(s) have no decision: %s; `pose review batch triage <slug> <follow-up> fix|wait --reason <why>` decides each, or `pose review batch finish --abandon` leaves them undecided", len(undecided), strings.Join(undecided, ", "))
 		}
 		if len(waiting) > 0 {
 			return b, fmt.Errorf("%d scope(s) still wait in the batch: %s; `pose review batch run` reviews them (an interrupted run resumes only from the batch worktree), or `pose review batch finish --abandon` gives them up", len(waiting), strings.Join(waiting, ", "))

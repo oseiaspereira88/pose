@@ -46,11 +46,16 @@ policy, containment and signing configuration.
    Review in-progress specs as a batch with `pose review batch prepare`,
    `run`, `status` and `finish`: it validates and seals once at the batch
    head, reviews one group at a time, records each conclusion and closes each
-   approval at once (new evidence supersedes an approval that has not been
-   closed), in a worktree whose commits reach the branch unrewritten. The
+   approval as soon as its follow-ups are triaged (new evidence supersedes an
+   approval that has not been closed), in a worktree whose commits reach the branch unrewritten. The
    rule on what blocks, and from which round a review only confirms, is the
    review policy's `convergence` (`blocks`, `confirmation_after_round`): the
-   engine briefs it to the reviewer. A review group stops at the agent's usage limit; resume the interrupted
+   engine briefs it to the reviewer. Every follow-up takes a decision,
+   whatever its severity: `pose review batch triage <slug> <follow-up>
+   fix|wait --reason <why>` records it without editing the spec; an approval
+   closes once all wait, a follow-up chosen to fix sends its scope back to the
+   next round with the requested changes, and `finish` refuses while one has
+   no decision. A review group stops at the agent's usage limit; resume the interrupted
    run in its own session before starting a new round, so its work is not
    thrown away: `pose delegate resume <attempt>` now when the agent is
    available again (another account, a renewed limit; the recorded reset was
