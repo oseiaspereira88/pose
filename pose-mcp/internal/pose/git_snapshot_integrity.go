@@ -829,6 +829,19 @@ func RepositoryIsPartialClone(root string) bool {
 	return false
 }
 
+// RequireGitNeverFetches refuses a Git that ignores GIT_NO_LAZY_FETCH. Review
+// dispatch reads the origin's objects and its gitlinks' with
+// GIT_NO_LAZY_FETCH=1, so with such a Git no configuration, read before or
+// changed after, can make a read fetch; no repository is probed, and none
+// outside the sealed scope can refuse a dispatch (spec
+// pose-dispatch-git-guard-is-scoped R1–R4, D2).
+func RequireGitNeverFetches() error {
+	if gitHonorsNoLazyFetch() {
+		return nil
+	}
+	return fmt.Errorf("pose: review dispatch needs a Git that never fetches a missing object (GIT_NO_LAZY_FETCH is honored from 2.44.1, 2.45.1 and 2.46); update Git and dispatch again")
+}
+
 // RequireNoLazyFetch is RequireNoLazyFetchContext under a 30-second
 // deadline of its own.
 func RequireNoLazyFetch(root string) error {

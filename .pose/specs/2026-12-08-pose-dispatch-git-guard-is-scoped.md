@@ -1,6 +1,6 @@
 ---
 slug: pose-dispatch-git-guard-is-scoped
-status: draft
+status: in-progress
 created_at: 2026-12-08
 completed_at:
 supersedes:
@@ -45,24 +45,26 @@ O que não está nos requisitos abaixo.
 ### Artifacts
 - created: .pose/specs/2026-12-08-pose-dispatch-git-guard-is-scoped.md
 - modified: pose-mcp/internal/pose/git_snapshot_integrity.go
-- modified: pose-mcp/internal/pose/review_dispatch_gitlinks.go
+- modified: pose-mcp/internal/pose/review_dispatch.go
+- created: pose-mcp/internal/pose/dispatch_git_guard_scoped_test.go
 
 ### Delivery targets
 
 ## 4. Tasks
 
-- [ ] R1
-- [ ] R2
-- [ ] R3
-- [ ] R4
+- [x] R1: o despacho não inspeciona repositório nenhum: exige um Git que respeite `GIT_NO_LAZY_FETCH` (D2), então nenhum repositório fora do escopo selado recusa um despacho.
+- [x] R2: sem probe de marcador `.git` no despacho, não há falha de inspeção a confundir com ausência.
+- [x] R3: sem probe, não há probe fora do relógio de setup; a verificação é a sonda de versão única por processo.
+- [x] R4: toda leitura de objeto do despacho roda com `GIT_NO_LAZY_FETCH=1`, e o despacho exige um Git que o respeite: uma mudança de configuração entre o planejamento e a leitura não busca na origem.
 
 ## 5. Decisions
 - D1: D1: Impor o no-fetch onde se lê, em vez de confiar numa observação anterior da configuração.
+- D2: O despacho exige um Git que respeite `GIT_NO_LAZY_FETCH` (2.44.1, 2.45.1, 2.46 ou posterior), a opção que R4 prevê. Os probes de repositório deixam o despacho; continuam no índice e na coleta de artefatos, que não são deste escopo. Motivo: cada rodada de 5 a 14 achou um caminho novo entre a observação da configuração e a leitura; com o Git que respeita a variável, o próprio comando que lê se recusa a buscar. Custo aceito: um Git anterior a essas versões não despacha revisões e recebe a mensagem de atualização.
 
 ## 6. Validation
 
 ### Strategy
-Testes com um repositório parcial fora do escopo (o despacho segue), um probe que não termina (o setup expira), e uma configuração alterada entre guarda e leitura (nenhum fetch).
+Com D2, o teste `TestADispatchNeedsAGitThatNeverFetches` cobre o despacho recusado no planejamento e na execução por um Git que buscaria, e o controle segue com um Git que não busca; os testes da guarda em si (`git_no_lazy_fetch_guard_test.go`) seguem cobrindo o índice.
 
 ## 7. Final Report
 
@@ -71,3 +73,4 @@ Ainda não implementada.
 
 ### Execution log
 - 2026-12-08: spec aberta a partir dos follow-ups em espera da rodada 14 do lote.
+- 2026-12-08: `RequireGitNeverFetches` substitui os cinco probes do despacho (`planReviewDispatch`, execução, setup, `checkDispatchOrigin`, `ReviewRunStillGoverns`); o teste reprova com a exigência desligada (mutação).

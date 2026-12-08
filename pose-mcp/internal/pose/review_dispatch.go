@@ -693,7 +693,7 @@ func (s Store) planReviewDispatch(target, kind, notes, adapter string, member *R
 	// origin and at every repository a gitlink checkout reads (batch review
 	// round 5 of pose-review-dispatch-materializes-sealed-gitlinks,
 	// partial-origin-guard-coverage).
-	if err := RequireNoLazyFetch(s.Root); err != nil {
+	if err := RequireGitNeverFetches(); err != nil {
 		return DispatchPlan{}, err
 	}
 	if err := validateReviewNotes(notes); err != nil {
@@ -825,7 +825,7 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 	// review round 6, origin-preflight-runs-after-verification).
 	// Under the caller's context, so a cancellation stops it (batch review
 	// round 8, N2).
-	if err := RequireNoLazyFetchContext(parent, s.Root); err != nil {
+	if err := RequireGitNeverFetches(); err != nil {
 		return ReviewRun{}, err
 	}
 	// pose delegate cancel stops the run through this context (R13).
@@ -1126,7 +1126,7 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 	defer stopSetup()
 	// Inside the setup's deadline and cancellation (batch review round 7,
 	// N3).
-	if err := RequireNoLazyFetchContext(setupCtx, s.Root); err != nil {
+	if err := RequireGitNeverFetches(); err != nil {
 		return finish(ReviewRunFailed, err.Error())
 	}
 	setup := reviewSetupCommand(setupCtx, gitCommand("-C", s.Root, "-c", "core.hooksPath="+hooks, "worktree", "add", "--detach", worktree, plan.SealedCommit))
@@ -1708,7 +1708,7 @@ func (s Store) checkDispatchOrigin(plan DispatchPlan) error {
 	// Every origin verification reads objects: the no-fetch prerequisite is
 	// part of each, not only of the one after the agent (batch review round
 	// 9, origin-rechecks-without-guard).
-	if err := RequireNoLazyFetch(s.Root); err != nil {
+	if err := RequireGitNeverFetches(); err != nil {
 		return err
 	}
 	origin, err := dispatchWorktreeIdentity(s.Root)
@@ -2170,7 +2170,7 @@ func (s Store) ReviewRunStillGoverns(run ReviewRun) string {
 	// The materialization below reads origin objects recursively: on a Git
 	// that would fetch a missing object of a partial repository, it is not
 	// run, as dispatch does not run it (batch round 15, gitlinks N2).
-	if err := RequireNoLazyFetch(s.Root); err != nil {
+	if err := RequireGitNeverFetches(); err != nil {
 		return "persisted review inputs cannot be checked without fetching: " + err.Error()
 	}
 	if err := verifyBundleMaterialization(s.Root, batchMaterialBundle(s.Root, bundle, run.SealedCommit, run.CheckoutBasis, run.BatchTouched)); err != nil {
