@@ -36,7 +36,10 @@
     {
       "id": "N608",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/relocation_journal.go:357 — The advisory-lock path now preserves permanent errors, but the directory fallback still calls a failed mkdir contention even for permission and other permanent errors."
+      "text": "pose-mcp/internal/pose/relocation_journal.go:357 — The advisory-lock path now preserves permanent errors, but the directory fallback still calls a failed mkdir contention even for permission and other permanent errors.",
+      "disposition": "fix",
+      "reason": "fixed in d5d4e1e0d: a directory lock that cannot be created returns its error, not contention",
+      "decided_at": "2026-12-08T14:49:17Z"
     },
     {
       "id": "N609",
