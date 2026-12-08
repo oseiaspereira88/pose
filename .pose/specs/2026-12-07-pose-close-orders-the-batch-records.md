@@ -78,4 +78,14 @@ Repositório temporário: a recusa nomeia os registros e o comando; `--commit-re
 A recusa que nomeia os registros de revisão, `--commit-records` e `--commit`.
 
 ### Execution log
+- 2026-12-08 (rodada 14 do lote, primeiro lote pelo motor, sob a regra de convergência da política): corrigidos F03, F06; 7 achado(s) julgados pelo mérito ficam follow-ups (nenhum é alto do código desta spec nem regressão declarada das correções recentes). F01 (alto) é anterior a esta spec (isenção de 2026-10-20) e o atestado é assinado e verificado: follow-up.
 - 2026-12-07: implementado; os registros da revisão que bloqueiam são os da lista do próprio plano (as saídas do fechamento, como índices, ficam para ele regenerar).
+
+### Follow-ups
+- [open] R1: The clean-worktree gate exempts fresh bundle and attestation files before consulting the worktree-backed verifier (batch review round 14, F01). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] R2: The records commit uses the filtered blocker list, which omits new, normally named bundle and attestation files (batch review round 14, F02). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] R3: A failed final Git commit leaves the result completed with exit code 0 (batch review round 14, F04). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] The public close --digest contract checks the preview before applying it (batch review round 14, F05). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] R3: A stopped --commit call drops its leftover-path report in JSON mode (batch review round 14, F07). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] R2: Any changed path beneath a ledger directory is accepted as a review record, including unrelated files and deletions or edits of records already in history (batch review round 14, F09). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] R1: With both review records and unrelated changes, the refusal suppresses the review-record diagnosis and batch commit command (batch review round 14, F10). (owner:@pose-maintainers crit:low review:2027-01-31)
