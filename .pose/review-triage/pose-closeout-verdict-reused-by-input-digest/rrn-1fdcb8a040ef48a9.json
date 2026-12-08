@@ -12,7 +12,10 @@
     {
       "id": "ReplayDirectoryOpen",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/read_closure.go:497 — Directory replay performs a blocking open after a separate pathname stat. A concurrent replacement can block before ReadDir. Use a descriptor-validated nonblocking directory open."
+      "text": "pose-mcp/internal/pose/read_closure.go:497 — Directory replay performs a blocking open after a separate pathname stat. A concurrent replacement can block before ReadDir. Use a descriptor-validated nonblocking directory open.",
+      "disposition": "wait",
+      "reason": "low: descriptor-bound directory replay belongs to pose-instance-io-is-bound-to-the-checked-object",
+      "decided_at": "2026-12-08T14:49:14Z"
     },
     {
       "id": "KeyDirectoryBinding",
