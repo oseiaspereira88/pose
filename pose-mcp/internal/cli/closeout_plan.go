@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -927,12 +928,34 @@ func dirtyContents(root string) map[string]string {
 	return out
 }
 
-// closeoutFileDigest is the SHA-256 of a worktree file, or "absent".
+// closeoutFileDigest names a worktree file's state: "absent", the kind of a
+// non-regular entry (never followed), the size and time of one past the read
+// bound, an unreadable one by its error, or the SHA-256 of its bytes (batch
+// round 15, close-orders N11).
 func closeoutFileDigest(root, rel string) string {
-	raw, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(rel)))
-	if err != nil {
+	const bound = 64 << 20
+	path := filepath.Join(root, filepath.FromSlash(rel))
+	info, err := os.Lstat(path)
+	if errors.Is(err, fs.ErrNotExist) {
 		return "absent"
 	}
-	sum := sha256.Sum256(raw)
-	return hex.EncodeToString(sum[:])
+	if err != nil {
+		return "unreadable:" + err.Error()
+	}
+	if !info.Mode().IsRegular() {
+		return "kind:" + info.Mode().Type().String()
+	}
+	if info.Size() > bound {
+		return fmt.Sprintf("large:%d:%d", info.Size(), info.ModTime().UnixNano())
+	}
+	f, err := os.Open(path)
+	if err != nil {
+		return "unreadable:" + err.Error()
+	}
+	defer f.Close()
+	h := sha256.New()
+	if _, err := io.Copy(h, io.LimitReader(f, bound+1)); err != nil {
+		return "unreadable:" + err.Error()
+	}
+	return hex.EncodeToString(h.Sum(nil))
 }
