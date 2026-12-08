@@ -60,6 +60,7 @@ O que não está nos requisitos abaixo.
 - modified: pose-mcp/internal/pose/project_file.go
 - modified: tests/journeys/install-and-upgrade.sh
 - modified: pose-mcp/internal/pose/relocation_journal.go
+- created: pose-mcp/internal/pose/exclusive_staging_name_test.go
 
 ### Delivery targets
 - capability:fresh-install-declares-instance-layout module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/install.go

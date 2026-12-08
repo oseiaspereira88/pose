@@ -19,7 +19,7 @@ package pose
 import (
 	"bytes"
 	"crypto/rand"
-	"encoding/hex"
+	"encoding/binary"
 	"errors"
 	"fmt"
 	"io"
@@ -27,6 +27,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"syscall"
@@ -123,11 +124,14 @@ func (nativeFiles) CreateExclusive(name string, data []byte, perm fs.FileMode, s
 	var tmp *os.File
 	var err error
 	for attempt := 0; attempt < 16; attempt++ {
+		// A decimal suffix: IsPublisherStaging recognizes it, so an
+		// interrupted publication is not reported as a user change (batch
+		// round 15 of pose-instance-layout-docs-and-scaffold, N10).
 		var suffix [8]byte
 		if _, err = rand.Read(suffix[:]); err != nil {
 			return err
 		}
-		tmp, err = os.OpenFile(filepath.Join(filepath.Dir(path), "."+filepath.Base(path)+"."+hex.EncodeToString(suffix[:])+".tmp"), os.O_CREATE|os.O_EXCL|os.O_WRONLY, perm)
+		tmp, err = os.OpenFile(filepath.Join(filepath.Dir(path), "."+filepath.Base(path)+"."+strconv.FormatUint(binary.BigEndian.Uint64(suffix[:]), 10)+".tmp"), os.O_CREATE|os.O_EXCL|os.O_WRONLY, perm)
 		if !errors.Is(err, fs.ErrExist) {
 			break
 		}
@@ -147,7 +151,7 @@ func (nativeFiles) CreateExclusive(name string, data []byte, perm fs.FileMode, s
 	if err != nil {
 		return err
 	}
-	if err := os.Link(tmpName, path); err != nil {
+	if err := linkFile(tmpName, path); err != nil {
 		if errors.Is(err, fs.ErrExist) {
 			return err
 		}
