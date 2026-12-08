@@ -472,30 +472,55 @@ func ListReleaseTags(root string) (string, error) {
 // gitTreeEntry looks one path up in a commit's tree. found=false with a nil error is the tree
 // proving the path is not there; any failure to read the tree is an error, never absence.
 func gitTreeEntry(root, commit, rel string) (mode, kind, object string, found bool, err error) {
-	// A tree of another layout spells .pose/ paths in its own vocabulary:
-	// a path absent in one spelling is looked up in the other (spec
-	// pose-instance-path-resolver).
-	mode, kind, object, found, err = gitTreeEntryExact(root, commit, rel)
+	// A tree spells .pose/ paths in the layout its own declaration names:
+	// that spelling is the one looked up, so an explicit layout-1 path keeps
+	// verifying in a layout-1 tree whatever occupies the other spelling
+	// (batch round 16 of pose-instance-path-resolver, P2-N7).
+	spelled, err := treeLayoutSpelling(root, commit, rel)
 	if err != nil {
-		return mode, kind, object, found, err
+		return "", "", "", false, err
 	}
-	alt := OtherLayoutSpelling(rel)
-	if alt == rel {
-		return mode, kind, object, found, err
+	return gitTreeEntryExact(root, commit, spelled)
+}
+
+// treeLayoutSpelling is rel spelled in the layout commit's tree declares.
+func treeLayoutSpelling(root, commit, rel string) (string, error) {
+	if OtherLayoutSpelling(rel) == rel {
+		return rel, nil
 	}
-	altMode, altKind, altObject, altFound, altErr := gitTreeEntryExact(root, commit, alt)
-	if altErr != nil {
-		return "", "", "", false, altErr
+	v, err := treeLayoutVersion(root, commit)
+	if err != nil {
+		return "", err
 	}
-	// A tree holding both spellings is ambiguous: which one a fixed tag
-	// verifies never depends on the live checkout (batch review P5).
-	if found && altFound {
-		return "", "", "", false, fmt.Errorf("pose: commit %s holds both %s and %s; its layout is ambiguous", commit, rel, alt)
+	v1 := LayoutV1Path(rel)
+	if v < LayoutVersion2 {
+		return v1, nil
 	}
-	if !found && altFound {
-		return altMode, altKind, altObject, true, nil
+	return ".pose/" + mapLayoutV2(strings.TrimPrefix(v1, ".pose/")), nil
+}
+
+// treeLayoutVersion reads the layout commit's tree declares in its own
+// .pose/project.json: 1 when the file or the field is absent.
+func treeLayoutVersion(root, commit string) (int, error) {
+	_, kind, object, found, err := gitTreeEntryExact(root, commit, ".pose/project.json")
+	if err != nil {
+		return 0, err
 	}
-	return mode, kind, object, found, err
+	if !found {
+		return LayoutVersion1, nil
+	}
+	if kind != "blob" {
+		return 0, fmt.Errorf("pose: .pose/project.json of commit %s is not a file", commit)
+	}
+	raw, err := gitOutput(root, "cat-file", "blob", object)
+	if err != nil {
+		return 0, err
+	}
+	v := parseLayoutVersion([]byte(raw))
+	if err := layoutVersionSupported(v); err != nil {
+		return 0, fmt.Errorf("commit %s: %w", commit, err)
+	}
+	return v, nil
 }
 
 func gitTreeEntryExact(root, commit, rel string) (mode, kind, object string, found bool, err error) {
@@ -561,27 +586,16 @@ func gitBlobAt(root, commit, rel string) ([]byte, error) {
 // directory, and Git cannot version an empty one. A tree that cannot be read, and an entry that is
 // not a directory, are errors.
 func gitTreeNames(root, commit, dir string) (names []string, exists bool, err error) {
+	// The directory is spelled in the tagged tree's declared layout (P2-N7).
+	dir, err = treeLayoutSpelling(root, commit, dir)
+	if err != nil {
+		return nil, false, err
+	}
 	_, kind, _, found, err := gitTreeEntryExact(root, commit, dir)
 	if err != nil {
 		return nil, false, err
 	}
-	// The tree may spell the directory in another layout. Both spellings are
-	// probed whatever the live layout, and a tree that holds both is
-	// ambiguous: verifying one would omit the other's entries (batch review
-	// round 3 of pose-instance-path-resolver,
-	// historical-fragment-tree-ambiguous).
-	if alt := OtherLayoutSpelling(dir); alt != dir {
-		_, altKind, _, altFound, altErr := gitTreeEntryExact(root, commit, alt)
-		if altErr != nil {
-			return nil, false, altErr
-		}
-		switch {
-		case found && altFound:
-			return nil, true, fmt.Errorf("pose: the tagged tree holds both %s and %s; its layout is ambiguous", dir, alt)
-		case altFound:
-			dir, kind, found = alt, altKind, true
-		}
-	}
+
 	if !found {
 		return nil, false, nil
 	}

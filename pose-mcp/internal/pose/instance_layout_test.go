@@ -311,7 +311,7 @@ func TestLayoutDeclarationIsReadStrictlyAndFreshly(t *testing.T) {
 
 // Batch review P5: a historical tree holding both spellings of a path is
 // ambiguous, never resolved by whichever the caller asked first.
-func TestHistoricalLookupRefusesAnAmbiguousTree(t *testing.T) {
+func TestHistoricalLookupFollowsTheTreeDeclaration(t *testing.T) {
 	root := t.TempDir()
 	git := func(args ...string) string {
 		t.Helper()
@@ -330,8 +330,34 @@ func TestHistoricalLookupRefusesAnAmbiguousTree(t *testing.T) {
 	git("add", "-A")
 	git("commit", "-qm", "both")
 	head := git("rev-parse", "HEAD")
-	if _, _, _, _, err := gitTreeEntry(root, head, ".pose/specs/a.md"); err == nil || !strings.Contains(err.Error(), "ambiguous") {
-		t.Fatalf("an ambiguous tree resolved: %v", err)
+	// The tree's own declaration picks the spelling, so a tree holding both
+	// is not ambiguous: a layout-1 tree keeps its exact layout-1 lookups,
+	// even from a layout-2 spelling (batch round 16, P2-N7).
+	read := func(rel string) string {
+		_, _, object, found, err := gitTreeEntry(root, head, rel)
+		if err != nil || !found {
+			t.Fatalf("%s: %v %v", rel, found, err)
+		}
+		return git("cat-file", "blob", object)
+	}
+	for _, rel := range []string{".pose/specs/a.md", ".pose/project/specs/a.md"} {
+		if got := read(rel); got != ".pose/specs/a.md" {
+			t.Fatalf("P2-N7: a layout-1 tree served %s for %s", got, rel)
+		}
+	}
+	os.WriteFile(filepath.Join(root, ".pose", "project.json"), []byte(`{"layout_version":2}`), 0o644)
+	git("add", "-A")
+	git("commit", "-qm", "layout 2")
+	head = git("rev-parse", "HEAD")
+	if got := read(".pose/specs/a.md"); got != ".pose/project/specs/a.md" {
+		t.Fatalf("P2-N7: a layout-2 tree served %s", got)
+	}
+	os.WriteFile(filepath.Join(root, ".pose", "project.json"), []byte(`{"layout_version":"x"}`), 0o644)
+	git("add", "-A")
+	git("commit", "-qm", "invalid")
+	head = git("rev-parse", "HEAD")
+	if _, _, _, _, err := gitTreeEntry(root, head, ".pose/specs/a.md"); err == nil {
+		t.Fatal("P2-N7: a tree with an invalid declaration was read")
 	}
 }
 

@@ -342,7 +342,7 @@ func TestTheJournalIsConfinedBeforeItIsCreated(t *testing.T) {
 // Batch review round 3 of pose-instance-path-resolver,
 // historical-fragment-tree-ambiguous: a tagged tree holding a directory in
 // both layout spellings is refused, never listed by one of them.
-func TestAnAmbiguousHistoricalDirectoryIsRefused(t *testing.T) {
+func TestAHistoricalDirectoryFollowsTheTreeDeclaration(t *testing.T) {
 	root := relocationRepo(t)
 	dir := ".pose/changelogs/unreleased"
 	alt := OtherLayoutSpelling(dir)
@@ -357,8 +357,11 @@ func TestAnAmbiguousHistoricalDirectoryIsRefused(t *testing.T) {
 		}
 	}
 	head, _ := relocationCommit(root)
-	if _, _, err := gitTreeNames(root, head, dir); err == nil || !strings.Contains(err.Error(), "ambiguous") {
-		t.Fatalf("an ambiguous directory was listed: %v", err)
+	// A layout-1 tree lists its layout-1 directory, whatever the other
+	// spelling holds (batch round 16 of pose-instance-path-resolver, P2-N7).
+	names, exists, err := gitTreeNames(root, head, alt)
+	if err != nil || !exists || len(names) != 1 || !strings.HasSuffix(names[0], "a.md") {
+		t.Fatalf("P2-N7: the layout-1 directory was not listed: %v %v %v", names, exists, err)
 	}
 }
 
