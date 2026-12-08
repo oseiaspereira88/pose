@@ -703,6 +703,22 @@ func requeueAbandoned(b *reviewBatch, runs []posemodel.ReviewRun) {
 	}
 }
 
+// batchUsageLimitCause is the interruption cause of a reviewer's usage limit.
+const batchUsageLimitCause = "usage-limit"
+
+// batchLedger reads the worktree's review runs, refusing a read that lost
+// records (batch round 16, BatchLedgerRecovery).
+func batchLedger(wt string) ([]posemodel.ReviewRun, error) {
+	runs, lost, err := cliGovernedStore(wt).ReadReviewRuns("")
+	if err != nil {
+		return nil, fmt.Errorf("the review ledger cannot be read, so the batch dispatches nothing: %w", err)
+	}
+	if len(lost) > 0 {
+		return nil, fmt.Errorf("the review ledger was not read completely (%s), so the batch dispatches nothing", strings.Join(lost, "; "))
+	}
+	return runs, nil
+}
+
 // abandonedRun is a run released after its dispatching process ended
 // before the run was recorded: no review took place.
 func abandonedRun(run *posemodel.ReviewRun) bool {
@@ -749,6 +765,18 @@ func runReviewBatch(root, agent, noteFile string, now bool, stderr io.Writer) (*
 			}
 		}
 	}
+	// The ledger is read whole before anything is dispatched: a run the
+	// batch did not save (a stopped run, an abandoned one) is recovered
+	// first, and an unreadable ledger dispatches nothing, since a previous
+	// effect could not be ruled out (batch round 16, BatchLedgerRecovery).
+	runs, err := batchLedger(wt)
+	if err != nil {
+		return b, err
+	}
+	// A member whose only run was abandoned before it was recorded was never
+	// reviewed: it goes back to its group (batch round 15: a session that
+	// ended mid-dispatch left a member failed without a review).
+	requeueAbandoned(b, runs)
 	// Interrupted runs first, in their own sessions (R1).
 	for i := range b.Scopes {
 		s := &b.Scopes[i]
@@ -783,12 +811,6 @@ func runReviewBatch(root, agent, noteFile string, now bool, stderr io.Writer) (*
 			return b, saveBatch(root, b)
 		}
 	}
-	// A member whose only run was abandoned before it was recorded was never
-	// reviewed: it goes back to its group (batch round 15: a session that
-	// ended mid-dispatch left a member failed without a review).
-	if runs, err := cliGovernedStore(wt).ListReviewRuns(""); err == nil {
-		requeueAbandoned(b, runs)
-	}
 	// Then the groups, one at a time; a usage limit stops the batch (R2).
 	for gi := range b.Groups {
 		g := &b.Groups[gi]
@@ -798,7 +820,10 @@ func runReviewBatch(root, agent, noteFile string, now bool, stderr io.Writer) (*
 		// Only members still to review are dispatched: a resumed run already
 		// settled its member, and an interrupted one waits for its resume.
 		pending := []string{}
-		runs, _ := cliGovernedStore(wt).ListReviewRuns("")
+		runs, err := batchLedger(wt)
+		if err != nil {
+			return b, err
+		}
 		for _, m := range g.Members {
 			s := b.scope(m)
 			if st := s.State; st != batchSealed && st != batchNotStarted {
@@ -819,6 +844,11 @@ func runReviewBatch(root, agent, noteFile string, now bool, stderr io.Writer) (*
 				if err := saveBatch(root, b); err != nil {
 					return b, err
 				}
+				// A recovered run that stopped at a usage limit stops the
+				// batch as if it had just stopped (R2).
+				if s.State == batchInterrupted {
+					return b, nil
+				}
 				continue
 			}
 			pending = append(pending, m)
@@ -826,6 +856,13 @@ func runReviewBatch(root, agent, noteFile string, now bool, stderr io.Writer) (*
 		if len(pending) == 0 {
 			g.Done = true
 			continue
+		}
+		// A member that stopped at a usage limit waits for its reset like an
+		// interrupted run (R6).
+		for _, m := range pending {
+			if limited(b.scope(m)) {
+				return b, saveBatch(root, b)
+			}
 		}
 		// A member whose bundle is no longer the current one (a later commit
 		// of the batch moved its semantic inputs) is sealed again at the
@@ -889,6 +926,7 @@ func runReviewBatch(root, agent, noteFile string, now bool, stderr io.Writer) (*
 				stop = true
 			case batchNotStarted:
 				g.Done = false
+				stop = stop || s.ResetAt != ""
 			}
 		}
 		if err := saveBatch(root, b); err != nil {
@@ -940,6 +978,15 @@ func settleScope(wt string, b *reviewBatch, s *reviewBatchScope, group, note str
 		if run.Interruption != nil && run.Interruption.Resumable {
 			s.State, s.ResetAt = batchInterrupted, run.Interruption.ResetAt
 			s.Reason = "stopped: " + run.Interruption.Cause
+			return nil
+		}
+		// A usage limit with no session to resume still stops the batch, and
+		// the member is dispatched again after the reset: the limit is the
+		// reviewer's, not the member's (batch round 16,
+		// NonresumableUsageLimit).
+		if run.Interruption != nil && run.Interruption.Cause == batchUsageLimitCause {
+			s.State, s.ResetAt = batchNotStarted, run.Interruption.ResetAt
+			s.Reason = "stopped at a usage limit with no session to resume; dispatched again after the reset"
 			return nil
 		}
 		s.State, s.Reason = batchFailed, "the run ended "+run.Status+": "+run.Failure

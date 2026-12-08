@@ -576,3 +576,70 @@ func TestAResealedScopeHasOneGroup(t *testing.T) {
 		t.Fatalf("sealing again added a group or left it done: %+v", b.Groups)
 	}
 }
+
+// Batch round 16, BatchLedgerRecovery: a ledger the batch cannot read whole
+// dispatches nothing.
+func TestABatchDispatchesNothingOverAnUnreadableLedger(t *testing.T) {
+	root := batchInstance(t, "")
+	if code, _, out := runBatch(t, root, "prepare", "--trailer", "batchspec", "--lead", "openai/implementation-model"); code != 0 {
+		t.Fatalf("prepare: %s", out)
+	}
+	_, doc, _ := runBatch(t, root, "status")
+	dir := posemodel.InstancePath(doc.Batch.Worktree, ".pose/review-runs")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "rrn-0123456789abcdef.json"), []byte("{not json"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	code, doc, out := runBatch(t, root, "run", "--agent", "approver")
+	if code == 0 || !strings.Contains(doc.Error, "dispatches nothing") {
+		t.Fatalf("the batch ran over an unreadable ledger: %d %s", code, out)
+	}
+	runs, _, _ := posemodel.Store{Root: doc.Batch.Worktree}.ReadReviewRuns("")
+	if len(runs) != 0 {
+		t.Fatalf("the batch dispatched %d run(s) over an unreadable ledger", len(runs))
+	}
+}
+
+// Batch round 16, NonresumableUsageLimit: a usage limit with no session to
+// resume stops the batch, and the member waits for the reset.
+func TestAUsageLimitWithoutASessionStopsTheBatch(t *testing.T) {
+	limit := filepath.Join(t.TempDir(), "limited")
+	if err := os.WriteFile(limit, nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	root := batchInstance(t, limit)
+	path := filepath.Join(root, ".pose/policy/delegation.json")
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := string(raw)
+	i := strings.Index(text, `,
+      "resume": {"command":`)
+	j := strings.Index(text[i:], "}}")
+	if i < 0 || j < 0 {
+		t.Fatal("fixture: no resume declaration to remove")
+	}
+	text = text[:i] + text[i+j+1:]
+	text = strings.Replace(text, `"session": {"pattern": "session: (\\S+)"},`, "", 1)
+	if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	groupGit(t, root, "commit", "-q", "-am", "no resume", "-m", "POSE-Spec: batchspec")
+	if code, _, out := runBatch(t, root, "prepare", "--trailer", "batchspec", "--lead", "openai/implementation-model"); code != 0 {
+		t.Fatalf("prepare: %s", out)
+	}
+	_, doc, out := runBatch(t, root, "run", "--agent", "approver")
+	beta := doc.Batch.scope("beta")
+	if beta.State != batchNotStarted || beta.ResetAt == "" {
+		t.Fatalf("R2: a usage limit without a session did not leave the member waiting for its reset: %+v %s", beta, out)
+	}
+	before, _, _ := posemodel.Store{Root: doc.Batch.Worktree}.ReadReviewRuns("")
+	_, doc, _ = runBatch(t, root, "run", "--agent", "approver")
+	after, _, _ := posemodel.Store{Root: doc.Batch.Worktree}.ReadReviewRuns("")
+	if len(after) != len(before) {
+		t.Fatalf("R6: the member was dispatched again before its reset: %d runs, then %d", len(before), len(after))
+	}
+}
