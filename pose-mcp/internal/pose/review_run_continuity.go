@@ -238,12 +238,21 @@ func (s Store) classifyReviewInterruption(run *ReviewRun, plan DispatchPlan, tra
 			}
 		}
 		patternChannels := vendorLimitChannels(plan, transcript, channels)
+		// A line is kept once however many matches it holds, so the work
+		// grows with the text, not with matches times lines (batch round
+		// 15, codex-limit-reset N9).
 		for _, pattern := range p.OutputPatterns {
 			re := regexp.MustCompile(pattern)
 			for _, channel := range patternChannels {
+				covered := -1
 				for _, loc := range re.FindAllStringIndex(channel, -1) {
 					limit = true
-					limitLines = append(limitLines, enclosingLines(channel, loc[0], loc[1]))
+					if loc[0] < covered {
+						continue
+					}
+					line := enclosingLines(channel, loc[0], loc[1])
+					covered = strings.LastIndexByte(channel[:loc[0]], '\n') + 1 + len(line)
+					limitLines = append(limitLines, line)
 				}
 			}
 		}
