@@ -44,7 +44,10 @@
     {
       "id": "N609",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/relocation_journal.go:309 — The post-open lock check inspects the pathname's type without comparing it to the open file. If the name is replaced, two cooperating writers can acquire locks on different inodes."
+      "text": "pose-mcp/internal/pose/relocation_journal.go:309 — The post-open lock check inspects the pathname's type without comparing it to the open file. If the name is replaced, two cooperating writers can acquire locks on different inodes.",
+      "disposition": "wait",
+      "reason": "low: belongs to pose-instance-io-is-bound-to-the-checked-object",
+      "decided_at": "2026-12-08T14:49:17Z"
     },
     {
       "id": "N610",
