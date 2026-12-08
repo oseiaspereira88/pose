@@ -28,7 +28,10 @@
     {
       "id": "ReplayFrequencyDocs",
       "severity": "low",
-      "text": ".pose/adr/2026-12-02-closeout-verdicts-reused-by-their-read-closure.md:39 — The ADR still promises one read per execution and then describes two passes. State deduplication per pass and keep the second-pass description."
+      "text": ".pose/adr/2026-12-02-closeout-verdicts-reused-by-their-read-closure.md:39 — The ADR still promises one read per execution and then describes two passes. State deduplication per pass and keep the second-pass description.",
+      "disposition": "fix",
+      "reason": "fixed in cfc142daf: the ADR deduplicates reads per replay pass",
+      "decided_at": "2026-12-08T14:49:14Z"
     },
     {
       "id": "UnavailableCacheWork",
