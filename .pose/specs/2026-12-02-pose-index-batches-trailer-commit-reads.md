@@ -102,6 +102,7 @@ Testes de equivalência e de recusa; comparação dos índices publicados e medi
 
 ### Residual risks
 Um formato de saída do Git diferente em outra versão faria os blocos voltarem às leituras individuais (mais lento, não errado).
+- 2026-12-08 (revisão em lote, rodada 15, run rrn-cdb4ab6272de4d7d): N1–N4 (o orçamento compartilhado entre lotes recusados, o fallback individual e as listas de nomes) são do escopo da spec `pose-index-batched-reads-keep-the-individual-allowance`, que reserva a folga do caminho individual; reclassificados pelo líder como follow-up dela, sem regressão de requisito desta spec: um corte marca o produtor como desconhecido e nunca publica um digest errado.
 
 ### Follow-ups
 - [open] The new 128 MiB waste threshold caps retries but does not preserve fallback headroom (batch review round 8, N1). (owner:@pose-maintainers crit:low review:2027-01-31)
