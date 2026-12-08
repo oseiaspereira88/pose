@@ -107,14 +107,14 @@ Testes de `internal/pose` e `internal/cli`. Revisão e fechamento aguardam o lot
 `all` pode sobrecarregar uma máquina onde cada check já usa todos os núcleos; o limite de memória por check é heurístico.
 
 ### Follow-ups
-- [open] R1 (batch review round 14, N101). (owner:@pose-maintainers crit:low review:2027-01-31)
-- [open] R1 (batch review round 14, N102). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] R1. The v1 walk compares each directory's inherited limit with the minimum across the whole visible walk, including descendants. A root with local 36 GiB and inherited 18 GiB is treated as resolved if its visible leaf sets 12 GiB. With 17 GiB in a sibling outside the view, all can schedule eight jobs against 1 GiB of actual headroom (batch review round 14, N101). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] R1. A visible root and a hidden parent can each set 12 GiB. The visible root's usage cannot account for siblings charged to the hidden parent. Equality is treated as proof of visibility and can select eight jobs even when the parent has 1 GiB free (batch review round 14, N102). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] The v2 root probe and sizing walk sample the same memory.max separately (batch review round 14, N103). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] Commit 45c971535 attributes the review-group continuation and retry hunk solely to machine-use settings (batch review round 14, N104). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] The same bounded source label blames machine.jobs when the whole settings file cannot be read or decoded (batch review round 14, N105). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] The spec does not declare the governed .pose/policy/settings.json change that selects all (batch review round 14, N106). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] The v1 prepass reads each local limit again during sizing, and finite local and inherited limits repeat usage reads (batch review round 14, N107). (owner:@pose-maintainers crit:low review:2027-01-31)
-- [open] The budget table asserts auto only (batch review round 14, N108). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] The budget table asserts auto only. Its 12 GiB root fixture distinguishes some unresolved results indirectly, but the 3 GiB fixture yields two jobs regardless. Assert the unresolved state and all behavior above the fallback ceiling (batch review round 14, N108). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] Verbose validation resolves settings and can read machine resources before forcing a single job (batch review round 14, N109). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] The new settings consumer inherits a pathname race from settings.go:158–175 (batch review round 14, N110). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] The v2 probe and walk sample the same root memory.max separately (batch review round 12, N60). (owner:@pose-maintainers crit:low review:2027-01-31)
