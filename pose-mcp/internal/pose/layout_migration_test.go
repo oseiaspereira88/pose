@@ -598,3 +598,30 @@ func TestAnUntouchedPlanCanBePreviewedAgain(t *testing.T) {
 		t.Fatalf("N11: the new preview did not apply: %v", err)
 	}
 }
+
+// Batch round 16 of pose-instance-layout-migrator, N13: a journal staging
+// file left by an interrupted write is residue, not an input that blocks
+// the resume.
+func TestJournalStagingResidueDoesNotBlockTheMigration(t *testing.T) {
+	layoutV2ReadersReady = true
+	defer func() { layoutV2ReadersReady = false }()
+	root := layoutFixture(t)
+	store := Store{Root: root}
+	plan, err := store.PlanLayoutMigration()
+	if err != nil {
+		t.Fatal(err)
+	}
+	residue := filepath.Join(root, ".pose", "relocations", ".relocation.123.tmp")
+	if err := os.WriteFile(residue, []byte("{"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.ApplyLayoutMigration(plan.Digest); err != nil {
+		t.Fatalf("N13: the staging residue blocked the migration: %v", err)
+	}
+	moved := filepath.Join(root, ".pose", filepath.FromSlash(mapLayoutV2("relocations")), ".relocation.123.tmp")
+	for _, p := range []string{residue, moved} {
+		if _, err := os.Lstat(p); err == nil {
+			t.Fatalf("N13: the staging residue was kept at %s", p)
+		}
+	}
+}

@@ -121,6 +121,11 @@ func layoutFingerprintSkipping(full string, skip func(string) bool) (string, err
 		if d.Name() == ".authority-transfer.lock" {
 			return nil
 		}
+		// The journal writer's staging file is residue of an interrupted
+		// write, removed under the guard before the moves (N13).
+		if staging, _ := filepath.Match(".relocation.*.tmp", d.Name()); staging && entry.Mode().IsRegular() {
+			return nil
+		}
 		// The journal's record of its own move is written into its
 		// destination after the move: it is not what the plan moved
 		// (batch review round 3, F3).
@@ -528,6 +533,15 @@ func (s Store) applyLayoutMigration(planDigest string) (LayoutPlan, error) {
 			return plan, err
 		}
 	}
+	// A journal write interrupted with the journal leaves its staging file
+	// beside the entries; the migration holds the writer guard, so that
+	// residue is no one's write in progress, and it is not an input of the
+	// plan (batch round 16, N13).
+	for _, dir := range []string{filepath.Join(s.Root, ".pose", "relocations"), journal} {
+		if err := removeJournalStagingResidue(dir); err != nil {
+			return plan, err
+		}
+	}
 	if err := save(); err != nil {
 		return plan, err
 	}
@@ -881,6 +895,35 @@ func layoutDeclarationCandidate(project map[string]json.RawMessage) ([]byte, err
 		return nil, errors.New("pose: .pose/project.json with layout_version 2 would not read as layout 2; fix the file and apply again")
 	}
 	return raw, nil
+}
+
+// removeJournalStagingResidue removes the journal writer's staging files
+// (.relocation.*.tmp, regular files) from dir, a journal directory that is
+// not a link. Call it only under the governance write guard.
+func removeJournalStagingResidue(dir string) error {
+	info, err := os.Lstat(dir)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if !info.IsDir() || info.Mode()&os.ModeSymlink != 0 {
+		return nil
+	}
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return err
+	}
+	for _, entry := range entries {
+		if ok, _ := filepath.Match(".relocation.*.tmp", entry.Name()); !ok || !entry.Type().IsRegular() {
+			continue
+		}
+		if err := os.Remove(filepath.Join(dir, entry.Name())); err != nil && !errors.Is(err, fs.ErrNotExist) {
+			return fmt.Errorf("pose: the journal's interrupted staging file %s could not be removed: %w", entry.Name(), err)
+		}
+	}
+	return nil
 }
 
 // confineCheckpointDir refuses a .pose/migrations that is a link or not a
