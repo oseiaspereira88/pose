@@ -1256,6 +1256,16 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 	if err != nil {
 		return finish(ReviewRunFailed, err.Error())
 	}
+	storesBefore, err := gitlinkStoreControls(gitlinks.metadata)
+	if err != nil {
+		return finish(ReviewRunFailed, "private gitlink stores unreadable: "+err.Error())
+	}
+	// storesChanged is checked before any Git runs over the checkout after
+	// the adapter (batch round 15, gitlinks N1).
+	storesChanged := func() bool {
+		after, err := gitlinkStoreControls(gitlinks.metadata)
+		return err != nil || !reflect.DeepEqual(storesBefore, after)
+	}
 
 	rawTree, err := json.Marshal(diskBefore)
 	if err != nil {
@@ -1592,7 +1602,7 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 	if status != "" {
 		// Partial drafts are evidence only after the same containment checks.
 		after, err := dispatchDiskSnapshot(worktree, gitlinks.committedBytes)
-		if err != nil || !reflect.DeepEqual(diskBefore, after) {
+		if err != nil || !reflect.DeepEqual(diskBefore, after) || storesChanged() {
 			return finish(ReviewRunFailed, "interrupted adapter changed or obscured the sealed worktree")
 		}
 		if err := verifyDispatchWorktreeFor(worktree, plan.SealedCommit, submodules); err != nil {
@@ -1624,6 +1634,9 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 		}
 		sort.Strings(changed)
 		return finish(ReviewRunFailed, fmt.Sprintf("the run changed files in the sealed worktree (including ignored materialization): %q", changed))
+	}
+	if storesChanged() {
+		return finish(ReviewRunFailed, "the run changed the configuration of a private gitlink store; the checkout is not verified with it")
 	}
 	if err := verifyDispatchWorktreeFor(worktree, plan.SealedCommit, submodules); err != nil {
 		return finish(ReviewRunFailed, err.Error())

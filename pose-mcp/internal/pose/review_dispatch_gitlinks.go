@@ -3,6 +3,8 @@ package pose
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"os"
@@ -261,4 +263,75 @@ func (s *reviewGitlinkSetup) git(limit int64, args ...string) ([]byte, error) {
 		return nil, fmt.Errorf("gitlink setup command %s", category)
 	}
 	return data, nil
+}
+
+// gitlinkStoreControls digests what in the private gitlink stores steers Git:
+// each store's config, HEAD, commondir, info/, hooks/ and objects/info/. The
+// worktree snapshot sees only the .git marker, and an adapter that rewrote a
+// store's configuration (a filter, an fsmonitor, a hooks path) would have the
+// engine's recursive verification run it outside containment (batch round 15,
+// gitlinks N1). Objects and indexes are not compared: they steer nothing.
+func gitlinkStoreControls(metadata string) (map[string]string, error) {
+	out := map[string]string{}
+	stores, err := os.ReadDir(metadata)
+	if os.IsNotExist(err) {
+		return out, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	for _, store := range stores {
+		base := filepath.Join(metadata, store.Name())
+		if !store.IsDir() {
+			out[store.Name()] = "not a directory: " + store.Type().String()
+			continue
+		}
+		for _, name := range []string{"config", "HEAD", "commondir", "info", "hooks", filepath.Join("objects", "info")} {
+			if err := digestControlTree(filepath.Join(base, name), filepath.ToSlash(filepath.Join(store.Name(), name)), out); err != nil {
+				return nil, err
+			}
+		}
+	}
+	return out, nil
+}
+
+func digestControlTree(path, rel string, out map[string]string) error {
+	info, err := os.Lstat(path)
+	if os.IsNotExist(err) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	switch {
+	case info.Mode().IsRegular():
+		if info.Size() > 1<<20 {
+			out[rel] = fmt.Sprintf("large:%d:%d", info.Size(), info.ModTime().UnixNano())
+			return nil
+		}
+		raw, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		sum := sha256.Sum256(raw)
+		out[rel] = info.Mode().String() + ":" + hex.EncodeToString(sum[:])
+	case info.IsDir():
+		out[rel] = "dir"
+		entries, err := os.ReadDir(path)
+		if err != nil {
+			return err
+		}
+		if len(entries) > 4096 {
+			return fmt.Errorf("private gitlink store %s holds more than 4096 entries", rel)
+		}
+		for _, e := range entries {
+			if err := digestControlTree(filepath.Join(path, e.Name()), rel+"/"+e.Name(), out); err != nil {
+				return err
+			}
+		}
+	default:
+		target, _ := os.Readlink(path)
+		out[rel] = info.Mode().String() + ":" + target
+	}
+	return nil
 }
