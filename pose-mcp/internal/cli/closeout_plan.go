@@ -79,8 +79,8 @@ func cmdClosePlan(root string, args []string, stdout, stderr io.Writer) int {
 	// (batch round 14, close F06).
 	// The scope is read once, as the parser reads it: the same-slug guard and
 	// both trailers name the parsed slug (batch round 15, close-orders N6).
-	if scope, perr := posemodel.ParseScopeRef(ref); perr == nil {
-		ref = scope.Kind + ":" + scope.Slug
+	if scope, perr := posemodel.ParseScopeRef(ref); perr == nil && scope.Kind == "spec" {
+		ref = "spec:" + scope.Slug
 	}
 	// A given option is validated even when empty (close-orders N12).
 	if commitRecordsGiven {
