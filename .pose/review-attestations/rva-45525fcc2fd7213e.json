@@ -1,0 +1,282 @@
+{
+  "run": {
+    "run_id": "rrn-34e7efe6c93c0e26",
+    "proof_id": "rrp-3b21f926463b474f6489619680ab5bf0688a3cdc695871faa58774fcd579a1d2"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-45525fcc2fd7213e",
+  "bundle_id": "rvb-488c7103813d4d15",
+  "bundle_digest": "sha256:488c7103813d4d15eba0ee633a6df98e0972b40d3924f93c872f7115e6bb3c34",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "N41"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "N46"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "N44"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N45"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "N43"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "N45"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "N41"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N44"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "finding",
+      "evidence": "N41"
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "N47"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N45"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N42"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-5498bf3ebf277497",
+      "rationale": "Checked the scope trailer commits, the two sealed implementation entries, and the dispatch entry point. The attributed implementation is confined to checkout comparison and targeted tests."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "N44"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "finding",
+      "evidence": "N41"
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-worktree-check-ignores-personal-autocrlf --strict",
+      "rationale": "Exited zero and reported cs-90cc01234200."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-5498bf3ebf277497",
+      "rationale": "Observed both subject entries and zero structural deltas."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Found the affected component."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/git-and-dispatch-snapshot-integrity-integration",
+      "rationale": "The read-only scan ran. Its HTTP consumer warnings are outside this scope. The sealed integration result covers dispatch composition."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "The scan completed with two unrelated unreadable spec documents. The attributed hunks add no debt markers."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires the completed, verified review conclusion."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires the completed, verified review conclusion."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected Go backend, security, and documentation rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/spec-surface-reachability",
+      "rationale": "Strict check found one target and zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed module build result under rule (n)."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed pose-mcp build result under rule (n)."
+    }
+  ],
+  "evidence_refs": [
+    "N41",
+    "N42",
+    "N43",
+    "N44",
+    "N45",
+    "N46",
+    "N47",
+    "delegated-run:rrn-34e7efe6c93c0e26",
+    "structure:design-5498bf3ebf277497"
+  ],
+  "findings": [
+    {
+      "id": "N41",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/git_snapshot_integrity.go:437",
+      "action": "Use one fixed conversion policy at checkout and verification.",
+      "disposition": "open"
+    },
+    {
+      "id": "N42",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/git_snapshot_integrity.go:422",
+      "action": "Exclude ambient attributes while retaining the project's declared conversion.",
+      "disposition": "open"
+    },
+    {
+      "id": "N43",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/git_snapshot_integrity.go:632",
+      "action": "Keep staged and untracked evidence while using the same conversion policy for tracked worktree comparisons.",
+      "disposition": "open"
+    },
+    {
+      "id": "N44",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/git_snapshot_integrity.go:439",
+      "action": "Compare with the expected materialized bytes under the fixed policy.",
+      "disposition": "open"
+    },
+    {
+      "id": "N45",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/git_snapshot_integrity.go:439",
+      "action": "Preserve the path and cause in a typed GitSnapshotError.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "A failing retry is reported as ordinary divergence.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N46",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/git_snapshot_integrity.go:437",
+      "action": "Bind any retained retry to the caller's verification deadline.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The extra per-file hash runs under a background context and has no deadline.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N47",
+      "severity": "low",
+      "evidence": "file:.pose/specs/2026-12-03-pose-worktree-check-ignores-personal-autocrlf.md:51",
+      "action": "Align the decision and report with the implemented fixed checkout policy.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "D1 and the final report describe verification independent of personal configuration even though the fallback uses it.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N48",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/worktree_autocrlf_test.go:85",
+      "action": "Fail on read errors and assert the expected checkout bytes.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The true-checkout fixture discards the read error and skips if the buffer lacks CRLF.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N49",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/worktree_autocrlf_test.go:41",
+      "action": "Use a fresh linked checkout, force a stat recheck, and separately exercise a status-hidden edit.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The R1 fixture reuses the commit workspace without forcing a stat recheck, and its real-edit assertion can pass from status alone.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N50",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/worktree_autocrlf_test.go:21",
+      "action": "Isolate user and system attribute sources and add a controlled project .gitattributes case.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The fixture isolates global config but leaves default user and system Git attribute sources visible, and neither fixture checks preservation of project-declared attributes.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:488c7103813d4d15eba0ee633a6df98e0972b40d3924f93c872f7115e6bb3c34",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-34e7efe6c93c0e26",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-08T04:48:27Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-488c7103813d4d15",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "xY6V7sz3n/FcYSoBfNzC935l0xvDkmbAg+J3qNfUniH8wmyWpZrHjkn8dpQCdT8uJezMFFow1fscfh0sIozrCg=="
+  },
+  "attested_at": "2026-12-08T04:48:27Z",
+  "path": ".pose/review-attestations/rva-45525fcc2fd7213e.json"
+}
