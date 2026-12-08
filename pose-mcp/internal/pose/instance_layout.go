@@ -96,6 +96,10 @@ type layoutVersionMemo struct {
 	digest  [32]byte
 	exists  bool
 	checked time.Time
+	// pinned is a version an admission read fresh: it holds until the next
+	// admission of the root, so an operation reads one path family
+	// throughout (batch round 16 of pose-instance-path-resolver, P2-N1).
+	pinned bool
 }
 
 // layoutVersionInvalid is a declaration that is not a positive integer the
@@ -118,7 +122,7 @@ func InstanceLayoutVersion(root string) int {
 	path := filepath.Join(root, ".pose", "project.json")
 	if v, ok := layoutVersions.Load(key); ok {
 		memo := v.(layoutVersionMemo)
-		if time.Since(memo.checked) < 250*time.Millisecond {
+		if memo.pinned || time.Since(memo.checked) < 250*time.Millisecond {
 			return memo.version
 		}
 	}
@@ -200,7 +204,32 @@ func ForgetInstanceLayoutVersion(root string) {
 
 // CheckInstanceLayoutVersion refuses a layout this engine does not know.
 func CheckInstanceLayoutVersion(root string) error {
+	// Admission reads the declaration as it is now, never a remembered one,
+	// and pins what it admitted for the operation (P2-N1).
+	ForgetInstanceLayoutVersion(root)
 	v := InstanceLayoutVersion(root)
+	if v, ok := layoutVersions.Load(filepath.Clean(root)); ok {
+		memo := v.(layoutVersionMemo)
+		memo.pinned = true
+		layoutVersions.Store(filepath.Clean(root), memo)
+	}
+	return layoutVersionSupported(v)
+}
+
+// CheckReferencedInstanceLayoutVersion is the admission of a root an
+// operation reads without selecting it, such as a federated reference: the
+// declaration is read fresh and refused the same way, without pinning the
+// root, which its own operations admit (batch round 16 of
+// pose-instance-path-resolver, P2-N5).
+func CheckReferencedInstanceLayoutVersion(root string) error {
+	if v, ok := layoutVersions.Load(filepath.Clean(root)); ok && v.(layoutVersionMemo).pinned {
+		return layoutVersionSupported(v.(layoutVersionMemo).version)
+	}
+	ForgetInstanceLayoutVersion(root)
+	return layoutVersionSupported(InstanceLayoutVersion(root))
+}
+
+func layoutVersionSupported(v int) error {
 	if v == layoutVersionInvalid {
 		return fmt.Errorf("pose: .pose/project.json declares a layout_version that is not a supported positive integer")
 	}
@@ -390,10 +419,7 @@ func layoutPath(name string) string {
 		if i < 0 {
 			return name
 		}
-		root, rest = slash[:i], slash[i+len("/.pose/"):]
-		if root == "" {
-			root = "/"
-		}
+		root, rest = volumeAwareRoot(slash[:i], filepath.VolumeName), slash[i+len("/.pose/"):]
 	}
 	if InstanceLayoutVersion(filepath.FromSlash(root)) < LayoutVersion2 {
 		return name
@@ -407,6 +433,20 @@ func layoutPath(name string) string {
 		return name
 	}
 	return filepath.FromSlash(strings.TrimSuffix(root, "/") + "/.pose/" + mapped)
+}
+
+// volumeAwareRoot is the instance root left of "/.pose/": the filesystem
+// root for an empty one, and a volume's root, not the drive-relative bare
+// volume ("C:"), for an instance at a drive's root (batch round 16 of
+// pose-instance-path-resolver, P2-N11).
+func volumeAwareRoot(root string, volumeName func(string) string) string {
+	if root == "" {
+		return "/"
+	}
+	if vol := volumeName(filepath.FromSlash(root)); vol != "" && filepath.ToSlash(vol) == root {
+		return root + "/"
+	}
+	return root
 }
 
 // OtherLayoutSpelling returns the path a .pose/ artifact has in the other

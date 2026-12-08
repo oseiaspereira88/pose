@@ -169,6 +169,12 @@ func (r ArtifactResolver) resolve(localProject, raw string, redirectPath map[str
 		out.State = "unavailable-project"
 		return out
 	}
+	// A referenced root is admitted like a selected one before its
+	// transfers and specs are read (P2-N5).
+	if err := CheckReferencedInstanceLayoutVersion(s.Root); err != nil {
+		out.State = "unavailable-project"
+		return out
+	}
 	var pending bool
 	var operationID string
 	if s.specs != nil {

@@ -521,3 +521,26 @@ func TestArtifactGraphTransferRedirectChainBound(t *testing.T) {
 		})
 	}
 }
+
+// Batch round 16 of pose-instance-path-resolver, P2-N5: a referenced root
+// whose layout this engine does not know is refused before its specs are
+// read.
+func TestAReferencedRootWithAnUnknownLayoutIsUnavailable(t *testing.T) {
+	root := t.TempDir()
+	qualifiedFile(t, root, "specs/flat.md", "---\nslug: flat\nstatus: done\n---\n# Work\n")
+	if out, err := exec.Command("git", "-C", root, "init", "-q").CombinedOutput(); err != nil {
+		t.Fatalf("git init: %s %v", out, err)
+	}
+	if out, err := exec.Command("git", "-C", root, "-c", "user.name=fixture", "-c", "user.email=fixture@example.invalid", "commit", "--allow-empty", "-qm", "fixture").CombinedOutput(); err != nil {
+		t.Fatalf("git commit: %s %v", out, err)
+	}
+	r := ArtifactResolver{Roots: NewRoots(RootsConfig{Explicit: map[string]string{"proj.ref": root}})}
+	if got := r.Resolve("proj.ref", "flat"); !got.Resolved {
+		t.Fatalf("fixture: %+v", got)
+	}
+	qualifiedFile(t, root, "project.json", `{"project_id":"proj.ref","layout_version":999}`)
+	defer ForgetInstanceLayoutVersion(root)
+	if got := r.Resolve("proj.ref", "flat"); got.Resolved || got.State != "unavailable-project" {
+		t.Fatalf("P2-N5: a root with an unknown layout was read: %+v", got)
+	}
+}

@@ -521,3 +521,47 @@ func TestANestedCheckoutKeepsItsOwnLayout(t *testing.T) {
 		t.Fatalf("the outer instance's own path was not mapped: %s", got)
 	}
 }
+
+// Batch round 16 of pose-instance-path-resolver, P2-N1: admission reads the
+// declaration fresh, even within the memo's window, and pins what it
+// admitted until the next admission.
+func TestAdmissionReadsFreshAndPinsTheLayout(t *testing.T) {
+	root := t.TempDir()
+	os.MkdirAll(filepath.Join(root, ".pose"), 0o755)
+	decl := filepath.Join(root, ".pose", "project.json")
+	os.WriteFile(decl, []byte(`{"layout_version":1}`), 0o644)
+	defer ForgetInstanceLayoutVersion(root)
+	if InstanceLayoutVersion(root) != LayoutVersion1 {
+		t.Fatal("fixture")
+	}
+	os.WriteFile(decl, []byte(`{"layout_version":999}`), 0o644)
+	if err := CheckInstanceLayoutVersion(root); err == nil {
+		t.Fatal("P2-N1: admission accepted a remembered declaration over a newly unsupported one")
+	}
+	os.WriteFile(decl, []byte(`{"layout_version":1}`), 0o644)
+	if err := CheckInstanceLayoutVersion(root); err != nil {
+		t.Fatal(err)
+	}
+	os.WriteFile(decl, []byte(`{"layout_version":2}`), 0o644)
+	time.Sleep(300 * time.Millisecond)
+	if InstanceLayoutVersion(root) != LayoutVersion1 {
+		t.Fatal("P2-N1: the admitted layout changed during the operation")
+	}
+}
+
+// Batch round 16 of pose-instance-path-resolver, P2-N11: an instance at a
+// drive's root is looked up at the volume's root, not the drive-relative
+// bare volume.
+func TestAnInstanceAtADriveRootUsesTheVolumeRoot(t *testing.T) {
+	windows := func(p string) string {
+		if len(p) >= 2 && p[1] == ':' {
+			return p[:2]
+		}
+		return ""
+	}
+	for in, want := range map[string]string{"C:": "C:/", "C:/repo": "C:/repo", "": "/", "/srv/repo": "/srv/repo"} {
+		if got := volumeAwareRoot(in, windows); got != want {
+			t.Fatalf("P2-N11: %q -> %q, want %q", in, got, want)
+		}
+	}
+}

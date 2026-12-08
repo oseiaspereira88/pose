@@ -96,6 +96,7 @@ O que não está nos requisitos abaixo.
 - modified: pose-mcp/internal/mcpserver/validate_orchestration.go
 - modified: pose-mcp/internal/pose/action_resolution.go
 - modified: pose-mcp/internal/pose/artifact_ref.go
+- modified: pose-mcp/internal/pose/artifact_ref_test.go
 - modified: pose-mcp/internal/pose/artifacts.go
 - modified: pose-mcp/internal/pose/assessment_freshness.go
 - modified: pose-mcp/internal/pose/capabilities.go
@@ -232,6 +233,7 @@ Testes do mapeamento por versão e da recusa; a trava de literais; a suíte comp
 - 2026-12-02 (segunda etapa): o classificador de caminhos do sujeito de revisão foi para `review_subject_classes.go` e passou a classificar o layout 2 mapeando-o de volta ao layout 1 (`LayoutV1Path`); 77 literais de string dentro de funções com a raiz à mão viraram `InstanceRel`. A suíte pegou uma conversão que normalizava `"starts/."` para `"starts"` (a trava de início deixou de ser reconhecida como gerada); corrigida, e `InstanceRel` passou a preservar a barra final de prefixos. Trava: 352 para 204 literais.
 - 2026-12-02: ~517 referências a `.pose/` em ~150 arquivos de produção (603 ocorrências na contagem da trava). A conversão mecânica trocou 244 chamadas `filepath.Join(..., ".pose", ...)` em 94 arquivos; a suíte completa passou sem falhas. Restam os literais de string (`".pose/..."`) e os `Join` relativos, convertidos nas próximas etapas com a trava. A revisão e o fechamento aguardam o lote.
 - 2026-12-08 — rodada 14 do lote, triada pelo mérito: corrigidos version-bypasses-layout-guard (pose version recusa um layout desconhecido antes de ler a instância), update-remediation-loops (pose update atualiza o binário antes da guarda de layout, que então recusa o trabalho na instância), native-layout-uses-outer-root (a instância mais interna governa o caminho; o clone de pose-dist dentro de .pose/bin do Harne8 é esse caso) e literal-ratchet-can-increase (o baseline só desce, e uma queda sem atualização reprova; a folga deixada em index_generation.go foi retirada); o resto espera, com o motivo abaixo.
+- 2026-12-08 (rodada 16, P2-N1, P2-N5 e P2-N11): a admissão lê a declaração do disco, nunca da memória, e fixa a versão admitida até a próxima admissão do root, então uma operação lê uma só família de caminhos. Um root referenciado (resolução federada) é admitido do mesmo jeito antes de ter transfers e specs lidos, sem ser fixado. Uma instância na raiz de um drive é procurada na raiz do volume, não no volume relativo.
 
 ## 7. Final Report
 
