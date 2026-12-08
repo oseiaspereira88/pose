@@ -86,4 +86,10 @@ Unidade: o texto da regra por rodada e os conselhos por achado. Integração: um
 A regra de convergência na política, no brief e no `draft-check`.
 
 ### Execution log
+- 2026-12-08 (rodada 14 do lote, primeiro lote pelo motor, sob a regra de convergência da política): corrigidos F1, F3, F4, F8; 3 achado(s) julgados pelo mérito ficam follow-ups (nenhum é alto do código desta spec nem regressão declarada das correções recentes).
 - 2026-12-07: implementado; substitui a nota escrita à mão que o líder passava com `--note-file`.
+
+### Follow-ups
+- [open] R3 and D1 require advice consistent with the rule the review received (batch review round 14, F2). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] R3 misses uncited contract blockers and blockers that disavow regression (batch review round 14, F5). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] The delegate --note-file contract accepts up to 16 KiB of caller notes (batch review round 14, F6). (owner:@pose-maintainers crit:low review:2027-01-31)
