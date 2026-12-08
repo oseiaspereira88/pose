@@ -53,6 +53,7 @@ O que não está nos requisitos abaixo.
 - created: pose-mcp/internal/cli/closeout_commit_selection_test.go
 - created: pose-mcp/internal/cli/close_commit_round15_test.go
 - created: pose-mcp/internal/cli/closeout_file_digest_test.go
+- created: pose-mcp/internal/cli/close_resume_commit_test.go
 
 ### Delivery targets
 - capability:close-orders-batch-records module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/closeout_plan.go
