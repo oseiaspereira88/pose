@@ -658,3 +658,88 @@ func TestAnUnknownLateEntryStopsThePublication(t *testing.T) {
 		t.Fatal("N12: layout 2 was declared")
 	}
 }
+
+// Batch round 16 of pose-instance-layout-migrator, N5: the precondition is
+// checked under the writer lease, and a failing one moves nothing.
+func TestALayoutPreconditionUnderTheLeaseStopsTheMigration(t *testing.T) {
+	layoutV2ReadersReady = true
+	defer func() { layoutV2ReadersReady = false }()
+	root := layoutFixture(t)
+	store := Store{Root: root}
+	plan, err := store.PlanLayoutMigration()
+	if err != nil {
+		t.Fatal(err)
+	}
+	called := false
+	_, err = store.ApplyLayoutMigrationUnder(plan.Digest, func() error {
+		called = true
+		return errors.New("dirty")
+	})
+	if !called || err == nil || !strings.Contains(err.Error(), "dirty") {
+		t.Fatalf("N5: the precondition did not stop the migration: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(root, ".pose", "specs")); err != nil || InstanceLayoutVersion(root) != LayoutVersion1 {
+		t.Fatal("N5: the migration moved entries after its precondition failed")
+	}
+}
+
+// Batch round 16 of pose-instance-layout-migrator, N6: when layout 2 is
+// published, its writer lock is already held by the migration.
+func TestTheLayout2WriterLockIsHeldAcrossPublication(t *testing.T) {
+	layoutV2ReadersReady = true
+	defer func() { layoutV2ReadersReady = false }()
+	root := layoutFixture(t)
+	store := Store{Root: root}
+	plan, err := store.PlanLayoutMigration()
+	if err != nil {
+		t.Fatal(err)
+	}
+	busy := false
+	layoutBeforePublish = func() {
+		f, err := os.OpenFile(filepath.Join(root, ".pose", filepath.FromSlash(mapLayoutV2("transfers")), ".authority-transfer.lock"), os.O_RDWR, 0)
+		if err != nil {
+			return
+		}
+		defer f.Close()
+		if unlock, err := lockSpecTransferFile(f); err != nil {
+			busy = true
+		} else {
+			unlock()
+		}
+	}
+	defer func() { layoutBeforePublish = nil }()
+	if _, err := store.ApplyLayoutMigration(plan.Digest); err != nil {
+		t.Fatal(err)
+	}
+	if !busy {
+		t.Fatal("N6: the layout-2 writer lock was free when layout 2 was published")
+	}
+}
+
+// Batch round 16 of pose-instance-layout-migrator, N4: a journal record that
+// conflicts with a move of the plan stops the migration before anything
+// moves.
+func TestAConflictingJournalRecordStopsTheMigrationFirst(t *testing.T) {
+	layoutV2ReadersReady = true
+	defer func() { layoutV2ReadersReady = false }()
+	root := layoutFixture(t)
+	store := Store{Root: root}
+	plan, err := store.PlanLayoutMigration()
+	if err != nil {
+		t.Fatal(err)
+	}
+	last := plan.Moves[len(plan.Moves)-1]
+	if err := recordDirectoryRelocationIn(filepath.Join(root, ".pose", "relocations"), root, last.From, ".pose/elsewhere", "m"); err != nil {
+		t.Fatal(err)
+	}
+	plan, err = store.PlanLayoutMigration()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.ApplyLayoutMigration(plan.Digest); !errors.Is(err, ErrRelocationConflict) {
+		t.Fatalf("N4: the conflicting record did not stop the migration: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(root, filepath.FromSlash(plan.Moves[0].From))); err != nil {
+		t.Fatalf("N4: the migration moved %s before finding the conflict", plan.Moves[0].From)
+	}
+}

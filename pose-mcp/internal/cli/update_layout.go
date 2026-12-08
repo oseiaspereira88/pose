@@ -50,10 +50,8 @@ func updateInstanceLayoutIn(files posemodel.Files, root string, stdout, stderr i
 	if len(plan.Conflicts) > 0 {
 		blockers = append(blockers, text("conflicts: ", "conflitos: ")+strings.Join(plan.Conflicts, ", "))
 	}
-	if out, err := gitOutputBoundedIn(files, root, 1024*1024, "status", "--porcelain", "--", instanceDirRel(root)); err != nil {
-		blockers = append(blockers, text("the Git status of the instance directory could not be read: ", "o status Git do diretório da instância não pôde ser lido: ")+err.Error())
-	} else if strings.TrimSpace(string(out)) != "" {
-		blockers = append(blockers, text("the instance directory has uncommitted changes; commit them first", "o diretório da instância tem mudanças não commitadas; commite-as antes"))
+	if err := layoutPathsClean(files, root, text); err != nil {
+		blockers = append(blockers, err.Error())
 	}
 	// The preview evaluates the same preconditions as the apply, and says
 	// that the steps after the migration are not evaluated in the new layout
@@ -71,12 +69,27 @@ func updateInstanceLayoutIn(files posemodel.Files, root string, stdout, stderr i
 		render(stdout, stderr).Failure(fmt.Sprintf(text("pose update: the layout migration to v%d is not unambiguous: %s. Resolve it, then run `pose migrate layout --dry-run` and `pose migrate layout --apply --plan-digest <digest>`, or run pose update again.", "pose update: a migração para o layout v%d não é inequívoca: %s. Resolva, depois rode `pose migrate layout --dry-run` e `pose migrate layout --apply --plan-digest <digest>`, ou rode pose update de novo."), plan.ToVersion, strings.Join(blockers, "; ")))
 		return 1
 	}
-	if _, err := store.ApplyLayoutMigration(plan.Digest); err != nil {
+	// The status is read again under the migration's writer lease (batch
+	// round 16 of pose-instance-layout-migrator, N5).
+	if _, err := store.ApplyLayoutMigrationUnder(plan.Digest, func() error { return layoutPathsClean(files, root, text) }); err != nil {
 		render(stdout, stderr).Failure(fmt.Sprintf(text("pose update: applying the layout migration: %v; resume with `pose migrate layout --apply --plan-digest %s`", "pose update: aplicando a migração de layout: %v; retome com `pose migrate layout --apply --plan-digest %s`"), err, plan.Digest))
 		return 1
 	}
 	render(stdout, stderr).ContractLine(fmt.Sprintf(text("[INFO] layout migration: v%d -> v%d applied, %d move(s) recorded in the relocation journal", "[INFO] migração de layout: v%d -> v%d aplicada, %d movimento(s) registrados no journal de realocação"), plan.FromVersion, plan.ToVersion, len(plan.Moves)))
 	return 0
+}
+
+// layoutPathsClean refuses uncommitted changes in what the migration
+// rewrites: the instance directory and the root .gitignore (N5).
+func layoutPathsClean(files posemodel.Files, root string, text func(string, string) string) error {
+	out, err := gitOutputBoundedIn(files, root, 1024*1024, "status", "--porcelain", "--", instanceDirRel(root), ".gitignore")
+	if err != nil {
+		return fmt.Errorf("%s%v", text("the Git status of the instance directory could not be read: ", "o status Git do diretório da instância não pôde ser lido: "), err)
+	}
+	if strings.TrimSpace(string(out)) != "" {
+		return fmt.Errorf("%s", text("the instance directory or .gitignore has uncommitted changes; commit them first", "o diretório da instância ou o .gitignore tem mudanças não commitadas; commite-as antes"))
+	}
+	return nil
 }
 
 // instanceDirRel is the instance directory, relative to root: the directory

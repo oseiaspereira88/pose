@@ -361,3 +361,36 @@ func TestAnAmbiguousHistoricalDirectoryIsRefused(t *testing.T) {
 		t.Fatalf("an ambiguous directory was listed: %v", err)
 	}
 }
+
+// Batch round 16 of pose-instance-layout-migrator, N14: a path that moved
+// only with its directory and later left it is an absence at the
+// destination it would have had, so a historical fallback can look it up;
+// a path the journal recorded itself keeps the hard error.
+func TestAnInheritedDestinationThatLeftIsAnAbsence(t *testing.T) {
+	root := relocationRepo(t)
+	store := Store{Root: root}
+	writeRelocated(t, root, "new/dir/kept.md", "kept")
+	journal := filepath.Join(root, ".pose", "relocations")
+	if err := recordDirectoryRelocationIn(journal, root, "old/dir", "new/dir", "layout-migration"); err != nil {
+		t.Fatal(err)
+	}
+	got, err := store.ResolveRelocatedPath("old/dir/archived.md")
+	var inherited *InheritedDestinationMissing
+	if !errors.Is(err, fs.ErrNotExist) || !errors.As(err, &inherited) || got != "new/dir/archived.md" {
+		t.Fatalf("N14: an inherited destination that left is not an absence at its destination: %q %v", got, err)
+	}
+	writeRelocated(t, root, "new/file.md", "body")
+	if _, err := store.RecordRelocation("old/file.md", "new/file.md", "m"); err != nil {
+		t.Fatal(err)
+	}
+	os.Remove(filepath.Join(root, "new", "file.md"))
+	if _, err := store.ResolveRelocatedPath("old/file.md"); !errors.Is(err, ErrRelocationDestinationMissing) || errors.Is(err, fs.ErrNotExist) {
+		t.Fatalf("N14: a recorded file move lost its hard error: %v", err)
+	}
+	if err := recordDirectoryRelocationIn(journal, root, "old/gone", "new/gone", "layout-migration"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.ResolveRelocatedPath("old/gone"); !errors.Is(err, ErrRelocationDestinationMissing) || errors.Is(err, fs.ErrNotExist) {
+		t.Fatalf("N14: a recorded directory move lost its hard error: %v", err)
+	}
+}

@@ -1,6 +1,7 @@
 package cli
 
 import (
+	posemodel "github.com/harne8/pose-mcp/internal/pose"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -99,5 +100,28 @@ func TestUpdateMigratesTheInstanceLayoutWhenThePlanIsUnambiguous(t *testing.T) {
 	git("commit", "-q", "-m", "migrate", "--no-verify")
 	if out, err := run(repo, ready, "check", "--strict"); err != nil {
 		t.Fatalf("the migrated instance fails check --strict: %v\n%s", err, out)
+	}
+}
+
+// Batch round 16 of pose-instance-layout-migrator, N5: an uncommitted root
+// .gitignore, which the migration rewrites, blocks it like the instance
+// directory does.
+func TestAnUncommittedGitignoreBlocksTheLayoutMigration(t *testing.T) {
+	repo := t.TempDir()
+	for _, args := range [][]string{{"init", "-q"}, {"-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-q", "--allow-empty", "-m", "init"}} {
+		cmd := exec.Command("git", args...)
+		cmd.Dir = repo
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v\n%s", args, err, out)
+		}
+	}
+	os.MkdirAll(filepath.Join(repo, ".pose"), 0o755)
+	text := func(en, _ string) string { return en }
+	if err := layoutPathsClean(posemodel.NativeFiles(), repo, text); err != nil {
+		t.Fatalf("a clean repository was refused: %v", err)
+	}
+	os.WriteFile(filepath.Join(repo, ".gitignore"), []byte(".pose/cache/\n"), 0o644)
+	if err := layoutPathsClean(posemodel.NativeFiles(), repo, text); err == nil {
+		t.Fatal("N5: an uncommitted .gitignore did not block the migration")
 	}
 }
