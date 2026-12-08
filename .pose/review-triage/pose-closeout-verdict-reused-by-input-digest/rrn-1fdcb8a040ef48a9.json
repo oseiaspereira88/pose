@@ -92,7 +92,10 @@
     {
       "id": "CachePublishDirectory",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/closeout_verdict_cache.go:405 — Publication validates an instance cache directory and then reopens it by pathname for staging and rename. Directory replacement can redirect the write or strand the temporary file."
+      "text": "pose-mcp/internal/cli/closeout_verdict_cache.go:405 — Publication validates an instance cache directory and then reopens it by pathname for staging and rename. Directory replacement can redirect the write or strand the temporary file.",
+      "disposition": "wait",
+      "reason": "low: belongs to pose-instance-io-is-bound-to-the-checked-object",
+      "decided_at": "2026-12-08T14:49:15Z"
     },
     {
       "id": "UnrecordedScopeTiming",
