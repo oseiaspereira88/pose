@@ -26,6 +26,9 @@ const (
 )
 
 func (c ReviewConvergence) blocks() (string, error) {
+	if c.ConfirmationAfterRound < 0 {
+		return "", fmt.Errorf("pose: review policy convergence.confirmation_after_round is %d; use a round number, or 0 to never confirm", c.ConfirmationAfterRound)
+	}
 	switch c.Blocks {
 	case "":
 		return ConvergenceBlocksHighOrContract, nil
@@ -52,6 +55,12 @@ func ReviewConvergenceNote(c *ReviewConvergence, round int) (string, error) {
 	}
 	var b strings.Builder
 	b.WriteString("Convergence rule (from the project's review policy, not from the implementer):\n")
+	// A confirmation round has one rule, which replaces the ordinary one
+	// (batch round 14, F4).
+	if c.confirms(round) {
+		fmt.Fprintf(&b, "- This is a confirmation round (round %d; the policy confirms from round %d on), and this rule replaces the ordinary one: state what became of each blocker of the previous round, and dispose as `blocker` only a high finding or a regression of the latest fixes, of any severity but low (say which change introduced it). Every other finding, and one raised and deferred before, is a `follow-up` with `action`, `owner` and `review_by`.\n", round, c.ConfirmationAfterRound)
+		return b.String(), nil
+	}
 	switch blocks {
 	case ConvergenceBlocksHigh:
 		b.WriteString("- Only a high finding is disposed `blocker`; every other finding is a `follow-up` with `action`, `owner` and `review_by`.\n")
@@ -60,8 +69,8 @@ func ReviewConvergenceNote(c *ReviewConvergence, round int) (string, error) {
 	default:
 		b.WriteString("- Dispose each finding as its severity and impact call for; a low finding is still a `follow-up`, never a `blocker`.\n")
 	}
-	if c.confirms(round) {
-		fmt.Fprintf(&b, "- This is a confirmation round (round %d; the policy confirms from round %d on): state what became of each blocker of the previous round, and block only on a high finding or on a regression of the latest fixes (say which change introduced it). A finding raised and deferred before stays a follow-up.\n", round, c.ConfirmationAfterRound)
+	if c.ConfirmationAfterRound > 0 {
+		fmt.Fprintf(&b, "- From round %d on, a review only confirms (this is round %d).\n", c.ConfirmationAfterRound, round)
 	}
 	return b.String(), nil
 }
@@ -93,10 +102,13 @@ func ReviewConvergenceAdvisories(c *ReviewConvergence, round int, draft *ReviewD
 		case severity == "low" || severity == "info":
 			out = append(out, fmt.Sprintf("%s is a %s blocker; the policy's convergence rule makes it a follow-up", f.ID, severity))
 		case severity == "high" || severity == "critical":
+		// A confirmation round's rule replaces the ordinary one: a regression
+		// of the latest fixes blocks whatever the ordinary rule says.
+		case confirming && regression:
+		case confirming:
+			out = append(out, fmt.Sprintf("%s is a %s blocker in a confirmation round and does not say it is a regression of the latest fixes", f.ID, severity))
 		case blocks == ConvergenceBlocksHigh:
 			out = append(out, fmt.Sprintf("%s is a %s blocker; the policy blocks only on high findings", f.ID, severity))
-		case confirming && !regression:
-			out = append(out, fmt.Sprintf("%s is a %s blocker in a confirmation round and does not say it is a regression of the latest fixes", f.ID, severity))
 		case blocks == ConvergenceBlocksHighOrContract && !cites:
 			out = append(out, fmt.Sprintf("%s is a %s blocker that cites no requirement (R-id) or contract it breaks", f.ID, severity))
 		}

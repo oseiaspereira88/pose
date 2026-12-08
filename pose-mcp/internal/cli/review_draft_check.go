@@ -73,7 +73,13 @@ func cmdReviewDraftCheck(root string, args []string, stdout, stderr io.Writer) i
 			return 1
 		}
 	}
-	advice := convergenceAdvice(store, ctx, string(raw))
+	// The run's round applies only to the run's own bundle (batch round 14,
+	// F1): another bundle is advised without a round.
+	applies := ctx
+	if ctx != nil && bundleID != "" && bundleID != ctx.Bundle.BundleID {
+		applies = nil
+	}
+	advice := convergenceAdvice(store, applies, string(raw))
 	if jsonOut {
 		doc := map[string]any{"ok": len(reasons) == 0, "reasons": nonNilStrings(reasons)}
 		if len(advice) > 0 {

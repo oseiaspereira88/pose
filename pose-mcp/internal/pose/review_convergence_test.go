@@ -45,4 +45,20 @@ func TestTheConvergenceRuleIsBriefedAndAdvised(t *testing.T) {
 	if !strings.Contains(got, "M1 is a medium blocker in a confirmation round") || strings.Contains(got, "M3 ") || strings.Contains(got, "H1 ") {
 		t.Fatalf("R3: confirmation-round advice:\n%s", got)
 	}
+	// Batch round 14: the ordinary brief names the threshold (F3); the
+	// confirmation rule replaces the ordinary one, in the brief and in the
+	// advice, whatever blocks says (F4); a negative threshold is refused (F8).
+	if note, _ := ReviewConvergenceNote(c, 3); !strings.Contains(note, "From round 10 on, a review only confirms (this is round 3)") {
+		t.Fatalf("F3: the ordinary brief does not name the threshold: %s", note)
+	}
+	if note, _ := ReviewConvergenceNote(c, 11); strings.Contains(note, "breaks a stated requirement") {
+		t.Fatalf("F4: the confirmation brief still states the ordinary rule: %s", note)
+	}
+	high := &ReviewConvergence{Blocks: ConvergenceBlocksHigh, ConfirmationAfterRound: 10}
+	if got := strings.Join(ReviewConvergenceAdvisories(high, 11, draft), "\n"); strings.Contains(got, "M3 ") || !strings.Contains(got, "M1 is a medium blocker in a confirmation round") {
+		t.Fatalf("F4: a declared medium regression was advised against under the high-only rule:\n%s", got)
+	}
+	if _, err := ReviewConvergenceNote(&ReviewConvergence{ConfirmationAfterRound: -1}, 1); err == nil {
+		t.Fatal("F8: a negative confirmation_after_round was accepted")
+	}
 }
