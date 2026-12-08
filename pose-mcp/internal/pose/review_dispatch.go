@@ -1346,20 +1346,22 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 		env = append(env, ReviewShimReportEnv+"="+fmt.Sprint(os.Getpid()))
 	}
 	// The reviewer checks its draft against the sealed bundle and the round
-	// before it finishes (spec pose-review-readiness-before-seal R3). A
-	// context that cannot be built leaves the check unavailable, never the
-	// review.
+	// before it finishes (spec pose-review-readiness-before-seal R3), as the
+	// brief tells it to. A check that cannot be set up stops the run before
+	// the reviewer starts, so no round is spent without it (batch round 15,
+	// continuation DraftCheckerSetupLoss).
 	if plan.Purpose == DelegationPurposeReview {
-		if draftCtx, err := s.reviewDraftContextBriefed(plan.Bundle, plan.Brief.round); err == nil {
-			if path, err := writeReviewDraftContext(tmp, draftCtx); err == nil {
-				env = append(env, ReviewDraftContextEnv+"="+path)
-				// The reviewer's shell may resolve another `pose` first; the
-				// engine that dispatched the run is the one that checks it.
-				if self, err := os.Executable(); err == nil {
-					env = append(env, ReviewCLIEnv+"="+self)
-				}
+		checkEnv, err := reviewDraftCheckEnv(func() (string, error) {
+			draftCtx, err := s.reviewDraftContextBriefed(plan.Bundle, plan.Brief.round)
+			if err != nil {
+				return "", err
 			}
+			return writeReviewDraftContext(tmp, draftCtx)
+		}, os.Executable)
+		if err != nil {
+			return finish(ReviewRunFailed, "the reviewer's draft check could not be set up, and the reviewer was not started: "+err.Error())
 		}
+		env = append(env, checkEnv...)
 	}
 	cmd.Env = env
 	combined := &reviewBoundedCapture{limit: safety.StreamBytes, cancel: cancel}
@@ -2810,4 +2812,21 @@ func continuationPurpose(predecessor, planned string) string {
 		return predecessor
 	}
 	return planned
+}
+
+// reviewDraftCheckEnv is the environment that gives a reviewer the engine's
+// draft check: the written context and the dispatching executable. Either
+// one failing is an error, never an environment without the check.
+func reviewDraftCheckEnv(context func() (string, error), executable func() (string, error)) ([]string, error) {
+	path, err := context()
+	if err != nil {
+		return nil, err
+	}
+	// The reviewer's shell may resolve another `pose` first; the engine
+	// that dispatched the run is the one that checks it.
+	self, err := executable()
+	if err != nil {
+		return nil, err
+	}
+	return []string{ReviewDraftContextEnv + "=" + path, ReviewCLIEnv + "=" + self}, nil
 }
