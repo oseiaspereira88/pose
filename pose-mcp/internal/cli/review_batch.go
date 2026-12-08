@@ -804,6 +804,12 @@ func runReviewBatch(root, agent, noteFile string, now bool, stderr io.Writer) (*
 			if st := s.State; st != batchSealed && st != batchNotStarted {
 				continue
 			}
+			// A member sealed again belongs to its new group: the run its old
+			// group left is not its run any more, and settling it here put
+			// the member back to that run on every batch run (batch round 16).
+			if !memberOfGroup(s, g.Name) {
+				continue
+			}
 			// A run this batch already started for the member (a run whose
 			// record was not saved) is settled, never dispatched again.
 			if run := latestRunOf(runs, "spec:"+m, g.Name); run != nil && run.StartedAt >= b.CreatedAt && !abandonedRun(run) {
@@ -819,6 +825,33 @@ func runReviewBatch(root, agent, noteFile string, now bool, stderr io.Writer) (*
 		}
 		if len(pending) == 0 {
 			g.Done = true
+			continue
+		}
+		// A member whose bundle is no longer the current one (a later commit
+		// of the batch moved its semantic inputs) is sealed again at the
+		// batch head, in its group, before the group is dispatched: the
+		// delegate refuses a stale member and the whole group never started
+		// (batch round 16).
+		for _, m := range pending {
+			s := b.scope(m)
+			if current, err := cliGovernedStore(wt).CurrentReviewBundle("spec:" + m); err == nil && current != nil && (s.Bundle == "" || current.BundleID == s.Bundle) {
+				continue
+			}
+			if err := resealMember(wt, b, s); err != nil {
+				return b, err
+			}
+		}
+		kept := pending[:0]
+		for _, m := range pending {
+			if b.scope(m).State != batchFailed {
+				kept = append(kept, m)
+			}
+		}
+		if pending = kept; len(pending) == 0 {
+			g.Done = true
+			if err := saveBatch(root, b); err != nil {
+				return b, err
+			}
 			continue
 		}
 		args := []string{"delegate", "review", "--group", g.Name, "--batch-head", "--reason", "batch review " + b.ID, "--json"}
@@ -847,9 +880,15 @@ func runReviewBatch(root, agent, noteFile string, now bool, stderr io.Writer) (*
 			if err := settleScope(wt, b, s, g.Name, note); err != nil {
 				return b, err
 			}
-			if s.State == batchInterrupted || s.State == batchNotStarted {
+			// A usage limit stops the batch (R2); a group that did not start
+			// for another reason stays to do and the next groups go on: it
+			// no longer holds every later group back (batch round 16).
+			switch s.State {
+			case batchInterrupted:
 				g.Done = false
 				stop = true
+			case batchNotStarted:
+				g.Done = false
 			}
 		}
 		if err := saveBatch(root, b); err != nil {
@@ -1259,7 +1298,46 @@ func resealScope(wt string, b *reviewBatch, s *reviewBatchScope, why string) err
 		}
 	}
 	s.Group = batchGroupName("resealed", b.ID, s.Slug)
-	b.Groups = append(b.Groups, reviewBatchGroup{Name: s.Group, Members: []string{s.Slug}})
+	openGroup(b, s.Group, s.Slug)
+	return nil
+}
+
+// memberOfGroup: a scope sealed again belongs to its new group only (batch
+// round 16).
+func memberOfGroup(s *reviewBatchScope, group string) bool {
+	return s.Group == "" || s.Group == group
+}
+
+// openGroup opens group for slug: an existing one is reused, so a scope
+// sealed again twice has one group to do, not one per seal (batch round 16).
+func openGroup(b *reviewBatch, group, slug string) {
+	for gi := range b.Groups {
+		if b.Groups[gi].Name == group {
+			b.Groups[gi].Done = false
+			return
+		}
+	}
+	b.Groups = append(b.Groups, reviewBatchGroup{Name: group, Members: []string{slug}})
+}
+
+// resealMember seals a group member again at the batch head and keeps it in
+// its group (batch round 16).
+func resealMember(wt string, b *reviewBatch, s *reviewBatchScope) error {
+	ref := "spec:" + s.Slug
+	code, out, errOut := batchStep(wt, "review", "bundle", ref, "--seal", "--lead", b.Lead)
+	if code != 0 {
+		s.State, s.Reason = batchFailed, "its bundle is no longer current and the seal was refused: "+lastLine(strings.TrimSpace(out+"\n"+errOut))
+		return nil
+	}
+	if _, err := commitAllUnder(wt, "chore(pose): seal "+ref+" again at the batch head", b.Trailer); err != nil {
+		return err
+	}
+	for _, line := range strings.Split(out, "\n") {
+		if v, ok := strings.CutPrefix(line, "review_bundle.id="); ok {
+			s.Bundle = strings.TrimSpace(v)
+		}
+	}
+	s.State, s.Reason = batchSealed, "sealed again: its bundle was no longer current"
 	return nil
 }
 

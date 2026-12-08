@@ -556,3 +556,23 @@ func TestTheCorrectionListNamesTheBlockers(t *testing.T) {
 		t.Fatal("F02: follow-ups without triage read as settled")
 	}
 }
+
+// Batch round 16: a scope sealed again is its new group's member only, and
+// sealing it again reuses that group instead of adding one per seal.
+func TestAResealedScopeHasOneGroup(t *testing.T) {
+	b := &reviewBatch{Groups: []reviewBatchGroup{{Name: "g", Members: []string{"a"}, Done: true}}}
+	s := &reviewBatchScope{Slug: "a"}
+	if !memberOfGroup(s, "g") {
+		t.Fatal("a scope of its prepared group is not a member")
+	}
+	s.Group = "resealed-a"
+	if memberOfGroup(s, "g") || !memberOfGroup(s, "resealed-a") {
+		t.Fatal("a resealed scope is still settled by its old group")
+	}
+	openGroup(b, "resealed-a", "a")
+	b.Groups[1].Done = true
+	openGroup(b, "resealed-a", "a")
+	if len(b.Groups) != 2 || b.Groups[1].Done {
+		t.Fatalf("sealing again added a group or left it done: %+v", b.Groups)
+	}
+}
