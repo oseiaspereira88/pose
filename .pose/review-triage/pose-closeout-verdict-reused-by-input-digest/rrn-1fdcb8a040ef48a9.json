@@ -84,7 +84,10 @@
     {
       "id": "CacheReadContainment",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/closeout_verdict_cache.go:251 — The cache read rejects a final symlink but follows intermediate symlinks, allowing a bounded read outside the project before project-bound authentication."
+      "text": "pose-mcp/internal/cli/closeout_verdict_cache.go:251 — The cache read rejects a final symlink but follows intermediate symlinks, allowing a bounded read outside the project before project-bound authentication.",
+      "disposition": "wait",
+      "reason": "low: the read is bounded and authenticated before use; descriptor binding belongs to pose-instance-io-is-bound-to-the-checked-object",
+      "decided_at": "2026-12-08T14:49:15Z"
     },
     {
       "id": "CachePublishDirectory",
