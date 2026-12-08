@@ -96,7 +96,7 @@ func cmdUpdate(root string, args []string, stdout, stderr io.Writer) int {
 	// the binary is what answers it (batch round 14 of
 	// pose-instance-path-resolver, update-remediation-loops).
 	if err := posemodel.CheckInstanceLayoutVersion(root); err != nil {
-		fmt.Fprintf(stderr, "pose update: %v\n", err)
+		render(io.Discard, stderr).Failure("pose update: " + err.Error())
 		return 1
 	}
 	run := instanceUpdate{root: root, force: force, localeFlag: localeFlag, locale: commandLocale}

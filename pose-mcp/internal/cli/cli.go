@@ -295,7 +295,7 @@ func mainCommand(args []string, stdout, stderr io.Writer) int {
 	case "review", "review-plan", "review-check", "closeout-check", "close", "continuous-closeout", "artifact-check", "artifact-backfill", "surface-check", "roadmap-check":
 		root, err := projectRoot()
 		if err != nil {
-			fmt.Fprintf(stderr, "pose %s: %v\n", cmd, err)
+			render(io.Discard, stderr).Failure("pose " + cmd + ": " + err.Error())
 			return 1
 		}
 		switch cmd {
@@ -487,7 +487,7 @@ func cmdVersion(w io.Writer, target string) int {
 		// the instance is read (batch round 14 of
 		// pose-instance-path-resolver, version-bypasses-layout-guard).
 		if err := posemodel.CheckInstanceLayoutVersion(root); err != nil {
-			fmt.Fprintf(w, "instance: %v\n", err)
+			render(io.Discard, w).Failure("instance: " + err.Error())
 			return 1
 		}
 		sv := posemodel.InstancePath(root, "schema-version")
