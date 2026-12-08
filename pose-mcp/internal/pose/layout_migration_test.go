@@ -495,3 +495,26 @@ func TestLayoutMigrationVerifiesContentAndTheJournal(t *testing.T) {
 		refused(t, root, plan, "conflicts")
 	})
 }
+
+// Batch round 16 of pose-instance-layout-migrator, N3: the checkpoint is read
+// confined and bounded: a link to a file elsewhere is not followed, and an
+// oversized one is refused.
+func TestTheLayoutCheckpointIsReadConfined(t *testing.T) {
+	root := layoutFixture(t)
+	outside := filepath.Join(t.TempDir(), "elsewhere.json")
+	os.WriteFile(outside, []byte(`{"schema_version":1,"plan_digest":"sha256:x"}`), 0o644)
+	os.MkdirAll(filepath.Join(root, ".pose", "migrations"), 0o755)
+	if err := os.Symlink(outside, layoutProgressPath(root)); err != nil {
+		t.Fatal(err)
+	}
+	if digest, err := PendingLayoutMigration(root); err == nil {
+		t.Fatalf("N3: a linked checkpoint was followed: %q", digest)
+	}
+	os.Remove(layoutProgressPath(root))
+	if err := os.WriteFile(layoutProgressPath(root), make([]byte, layoutProgressMaxBytes+1), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := PendingLayoutMigration(root); err == nil || !strings.Contains(err.Error(), "at most") {
+		t.Fatalf("N3: an oversized checkpoint was read: %v", err)
+	}
+}

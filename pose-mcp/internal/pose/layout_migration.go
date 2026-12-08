@@ -327,10 +327,36 @@ func layoutProgressPath(root string) string {
 	return filepath.Join(root, ".pose", "migrations", "layout-2.json")
 }
 
+// layoutProgressMaxBytes bounds the checkpoint: it lists the plan's moves.
+const layoutProgressMaxBytes = 8 << 20
+
+// readLayoutProgress reads the checkpoint through the confined directory
+// handle: no link at any component, a regular file, within its bound (batch
+// round 16 of pose-instance-layout-migrator, N3). A missing checkpoint is
+// fs.ErrNotExist.
+func readLayoutProgress(root string) ([]byte, error) {
+	dir, err := OpenInstanceDir(root, ".pose/migrations", false)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, fs.ErrNotExist
+	}
+	if err != nil {
+		return nil, err
+	}
+	defer dir.Close()
+	raw, _, exists, err := ReadRegularIn(dir, "layout-2.json", layoutProgressMaxBytes)
+	if err != nil {
+		return nil, err
+	}
+	if !exists {
+		return nil, fs.ErrNotExist
+	}
+	return raw, nil
+}
+
 // PendingLayoutMigration returns the digest of an interrupted migration's
 // plan, or "" when none is recorded (batch review F10).
 func PendingLayoutMigration(root string) (string, error) {
-	raw, err := os.ReadFile(layoutProgressPath(root))
+	raw, err := readLayoutProgress(root)
 	if errors.Is(err, fs.ErrNotExist) {
 		return "", nil
 	}
@@ -442,7 +468,7 @@ func (s Store) applyLayoutMigration(planDigest string) (LayoutPlan, error) {
 	if err != nil {
 		return LayoutPlan{}, err
 	}
-	raw, readErr := os.ReadFile(layoutProgressPath(s.Root))
+	raw, readErr := readLayoutProgress(s.Root)
 	switch {
 	case readErr == nil:
 		if err := json.Unmarshal(raw, &progress); err != nil {
