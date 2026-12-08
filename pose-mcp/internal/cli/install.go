@@ -13,7 +13,6 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"regexp"
 	"strings"
 	"time"
 
@@ -21,9 +20,6 @@ import (
 	"github.com/harne8/pose-mcp/internal/scaffold"
 )
 
-// installStagingName is the staging file of a whole publication under .pose/
-// (CreateExclusive): ".<name>.<16 hex>.tmp".
-var installStagingName = regexp.MustCompile(`^\.[^/]+\.[0-9a-f]{16}\.tmp$`)
 
 func cmdInstallIn(files posemodel.Files, args []string, stdout, stderr io.Writer) int {
 	commandLocale := cliLocaleValue()
@@ -214,7 +210,7 @@ func cmdInstallIn(files posemodel.Files, args []string, stdout, stderr io.Writer
 		// is still fresh (batch round 14, N8).
 		established := 0
 		for _, entry := range entries {
-			if installStagingName.MatchString(entry.Name()) && entry.Type().IsRegular() && posemodel.IsNativeFiles(files) {
+			if posemodel.IsPublisherStaging(entry.Name()) && entry.Type().IsRegular() && posemodel.IsNativeFiles(files) {
 				if err := files.Remove(filepath.Join(instanceDir, entry.Name())); err == nil {
 					continue
 				}

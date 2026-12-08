@@ -37,7 +37,7 @@ func TestAReadyEngineInstallsLayoutTwo(t *testing.T) {
 				t.Fatal(err)
 			}
 		}
-		staging := filepath.Join(repo, ".pose", ".project.json.0123456789abcdef.tmp")
+		staging := filepath.Join(repo, ".pose", ".project.json.1234567890123456789.tmp")
 		if mode == "staging" {
 			if err := os.WriteFile(staging, []byte(`{"schema_version":2`), 0o644); err != nil {
 				t.Fatal(err)
