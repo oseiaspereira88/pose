@@ -712,3 +712,54 @@ func TestAGroupMemberIsBoundToItsReportedRun(t *testing.T) {
 		t.Fatalf("DispatchResultBinding: a reported run the ledger lacks settled the member: %+v", s)
 	}
 }
+
+// Batch round 16, PendingCloseFinish: an approval whose close stopped is
+// named by the next action and holds a plain finish.
+func TestAPendingCloseHoldsTheFinish(t *testing.T) {
+	b := &reviewBatch{State: "open", Scopes: []reviewBatchScope{{Slug: "a", State: batchApproved}}, Groups: []reviewBatchGroup{{Name: "g", Members: []string{"a"}, Done: true}}}
+	if action := batchNextAction(b); !strings.Contains(action, "closes the approved a") {
+		t.Fatalf("the next action does not name the pending close: %q", action)
+	}
+}
+
+// Batch round 16, RecordedDecision: a recorded approval the gate does not
+// accept is reported with the gate's reason, not as changes requested.
+func TestARecordedApprovalTheGateRefusesSaysWhy(t *testing.T) {
+	v := posemodel.ReviewBundleVerification{State: "stale", Blockers: []string{"the bundle is superseded"}}
+	if state, reason := unapprovedState("approved", v); state != batchFailed || !strings.Contains(reason, "superseded") {
+		t.Fatalf("a recorded approval was reported as %s: %q", state, reason)
+	}
+	if state, _ := unapprovedState("changes-requested", v); state != batchChangesRequested {
+		t.Fatalf("a request for changes was reported as %s", state)
+	}
+}
+
+// Batch round 16, CloseCommitRecovery: a close that transitioned the spec
+// but whose commit failed is committed by the next run, not left approved.
+func TestAStoppedCloseCommitIsRecovered(t *testing.T) {
+	root := batchInstance(t, "")
+	hook := filepath.Join(root, ".git", "hooks", "commit-msg")
+	if err := os.MkdirAll(filepath.Dir(hook), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(hook, []byte("#!/bin/sh\ngrep -q 'chore(pose): close' \"$1\" && exit 1\nexit 0\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if code, _, out := runBatch(t, root, "prepare", "--trailer", "batchspec", "--lead", "openai/implementation-model"); code != 0 {
+		t.Fatalf("prepare: %s", out)
+	}
+	_, doc, out := runBatch(t, root, "run", "--agent", "approver")
+	if doc.Batch.scope("beta").State != batchApproved {
+		t.Fatalf("the fixture's close commit was not refused: %s", out)
+	}
+	if err := os.Remove(hook); err != nil {
+		t.Fatal(err)
+	}
+	_, doc, out = runBatch(t, root, "run", "--agent", "approver")
+	if beta := doc.Batch.scope("beta"); beta.State != batchClosed {
+		t.Fatalf("the stopped close was not committed by the next run: %+v %s", beta, out)
+	}
+	if log := strings.Join(batchLog(t, doc.Batch.Worktree, 3), "\n"); !strings.Contains(log, "close") {
+		t.Fatalf("no close commit in the batch worktree:\n%s", log)
+	}
+}

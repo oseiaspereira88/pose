@@ -407,8 +407,16 @@ func batchNextAction(b *reviewBatch) string {
 			}
 		}
 	}
+	closing := []string{}
+	for _, s := range b.Scopes {
+		if s.State == batchApproved && len(s.undecided()) == 0 {
+			closing = append(closing, s.Slug)
+		}
+	}
 	triage := triageNextAction(b)
 	switch {
+	case len(closing) > 0 && limited == "" && !pending:
+		return "`pose review batch run` closes the approved " + strings.Join(closing, ", ") + ", whose close stopped"
 	case limited != "":
 		action := "the reviewer is limited until " + limited + ": `pose review batch run` after it, or `pose review batch run --now` if the agent is available again"
 		if triage != "" {
@@ -1171,6 +1179,7 @@ func settleScopeRun(wt string, b *reviewBatch, s *reviewBatchScope, group, note,
 	code, out, errOut := batchStep(wt, "review", "conclude", run.RunID, "--apply", "--json")
 	var concluded struct {
 		FollowUps []reviewFollowUp `json:"follow_ups"`
+		Decision  string           `json:"decision"`
 	}
 	s.FollowUps, s.Triage, s.Blockers, s.Approved = nil, nil, nil, false
 	// Follow-ups take a decision only once the conclusion is recorded: a
@@ -1201,18 +1210,33 @@ func settleScopeRun(wt string, b *reviewBatch, s *reviewBatchScope, group, note,
 	}
 	// An approval that cannot be verified is a failure to read, not a
 	// request for changes (batch round 14, runs F09).
-	approved, verr := batchApproval(store, ref)
+	verification, verr := store.VerifyReviewBundle(ref)
 	if verr != nil {
 		s.State, s.Reason = batchFailed, "the approval could not be verified: "+strings.TrimPrefix(verr.Error(), "pose: ")
 		return nil
 	}
-	if !approved {
-		s.State = batchChangesRequested
+	if !verification.Approved {
+		s.State, s.Reason = unapprovedState(concluded.Decision, verification)
 		return nil
 	}
 	s.Approved = true
 	settleApproval(wt, s)
 	return nil
+}
+
+// unapprovedState classifies a conclusion the gate does not approve. The
+// recorded decision is the reviewer's and the gate is the verification's: a
+// recorded approval the gate does not accept is not a request for changes,
+// and says why (batch round 16, RecordedDecision).
+func unapprovedState(decision string, v posemodel.ReviewBundleVerification) (string, string) {
+	if decision != "approved" {
+		return batchChangesRequested, ""
+	}
+	why := strings.Join(v.Blockers, "; ")
+	if why == "" {
+		why = v.State
+	}
+	return batchFailed, "the conclusion approved, but the approval does not hold: " + why
 }
 
 // closeApproved closes an approved scope and commits the closeout. The scope
@@ -1227,6 +1251,18 @@ func closeApproved(wt string, s *reviewBatchScope) {
 		}
 	}
 	if code == 0 && strings.Contains(out, "closeout_plan.result=closed") && committed {
+		s.State, s.Reason = batchClosed, ""
+		return
+	}
+	// A close that transitioned the spec and stopped before its commit is
+	// already satisfied when it runs again, and commits nothing: the
+	// transition left in the worktree is committed here under the spec's own
+	// trailer (batch round 16, CloseCommitRecovery).
+	if code == 0 && strings.Contains(out, "closeout_plan.result=already-satisfied") {
+		if _, err := commitAllUnder(wt, "chore(pose): close spec:"+s.Slug, s.Slug); err != nil {
+			s.Reason = "approved; the spec is closed but its closeout was not committed: " + err.Error() + "; `pose review batch run` tries it again"
+			return
+		}
 		s.State, s.Reason = batchClosed, ""
 		return
 	}
@@ -1268,6 +1304,13 @@ func finishReviewBatch(root string, abandon bool) (*reviewBatch, error) {
 			switch s.State {
 			case batchInterrupted, batchSealed, batchNotStarted:
 				waiting = append(waiting, s.Slug+" ("+s.State+")")
+			case batchApproved:
+				// An approval whose close stopped is outstanding work: the
+				// worktree holding it is not removed on a plain finish
+				// (batch round 16, PendingCloseFinish).
+				if len(s.undecided()) == 0 {
+					waiting = append(waiting, s.Slug+" (approved, its close pending)")
+				}
 			}
 		}
 		undecided := []string{}
