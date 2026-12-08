@@ -159,10 +159,12 @@ func TestRunContinuityReadsTheClaudeRateLimitEvent(t *testing.T) {
 func TestALimitFoundByPatternReadsItsResetFromTheText(t *testing.T) {
 	s := Store{Root: t.TempDir()}
 	a := continuityAdapter()
-	a.Limit.ResetPattern = ""
-	run := ReviewRun{ExitCode: 75}
+	// The limit is found by the profile's pattern alone: no declared exit
+	// code, no reset pattern (batch round 15, codex-limit-reset N12).
+	a.Limit = &ReviewerLimit{OutputPatterns: []string{`(?i)you've hit your usage limit`}}
+	run := ReviewRun{ExitCode: 1}
 	text := []byte("session: private-ref\nYou've hit your usage limit. ... or try again at 11:26 PM.\n")
-	status, _, e := s.classifyReviewInterruption(&run, DispatchPlan{Config: a}, text, errors.New("exit75"), nil)
+	status, _, e := s.classifyReviewInterruption(&run, DispatchPlan{Config: a}, text, errors.New("exit status 1"), nil)
 	if e != nil || status != ReviewRunInterrupted || run.Interruption == nil || run.Interruption.ResetAt == "" {
 		t.Fatalf("the reset was not read from the text: %+v %v", run.Interruption, e)
 	}
