@@ -686,3 +686,29 @@ func TestAnUnplannableResumeIsReportedNotResealed(t *testing.T) {
 		}
 	}
 }
+
+// Batch round 16, DispatchResultBinding and GroupDiagnostics: a member is
+// settled by the run the dispatch reported, and a member without one keeps
+// what the dispatch said about it.
+func TestAGroupMemberIsBoundToItsReportedRun(t *testing.T) {
+	doc := parseGroupDispatch(`{"schema":"pose.delegate.group/v1","members":[{"scope":"spec:a","exit":1,"status":"not-started","reason":"the batch-head preflight failed","error":"bundle stale"},{"scope":"spec:b","exit":0,"result":{"run":"rrn-0000000000000001"}}]}`)
+	if got := doc.member("spec:a").diagnostic("group note"); !strings.Contains(got, "the batch-head preflight failed") || !strings.Contains(got, "bundle stale") || !strings.Contains(got, "exit 1") {
+		t.Fatalf("GroupDiagnostics: the member's own diagnostic was lost: %q", got)
+	}
+	if doc.member("spec:b").Result.Run != "rrn-0000000000000001" {
+		t.Fatal("the reported run was not read")
+	}
+	single := parseGroupDispatch(`{"scope":"spec:c","run":"rrn-0000000000000002","status":"completed"}`)
+	if m := single.member("spec:c"); m == nil || m.Result.Run != "rrn-0000000000000002" {
+		t.Fatalf("a group of one was not read: %+v", single)
+	}
+	wt := t.TempDir()
+	b := &reviewBatch{}
+	s := &reviewBatchScope{Slug: "b", State: batchSealed}
+	if err := settleScopeRun(wt, b, s, "g", "", "rrn-0000000000000001"); err != nil {
+		t.Fatal(err)
+	}
+	if s.State != batchFailed || !strings.Contains(s.Reason, "does not hold") {
+		t.Fatalf("DispatchResultBinding: a reported run the ledger lacks settled the member: %+v", s)
+	}
+}

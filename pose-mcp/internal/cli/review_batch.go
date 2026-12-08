@@ -860,6 +860,7 @@ func runReviewBatch(root, agent, noteFile string, now bool, stderr io.Writer) (*
 		}
 	}
 	// Then the groups, one at a time; a usage limit stops the batch (R2).
+	var groupFailures []string
 	for gi := range b.Groups {
 		g := &b.Groups[gi]
 		if g.Done {
@@ -960,10 +961,24 @@ func runReviewBatch(root, agent, noteFile string, now bool, stderr io.Writer) (*
 		}
 		g.Done = true
 		stop := false
+		// Each member is settled by the run the dispatch reported for it,
+		// never by the newest run of its scope; a member with no run keeps
+		// what the dispatch said about it (batch round 16,
+		// DispatchResultBinding, GroupDiagnostics).
+		reported := parseGroupDispatch(out)
+		ran := false
 		for _, m := range pending {
 			s := b.scope(m)
-			if err := settleScope(wt, b, s, g.Name, note); err != nil {
-				return b, err
+			member := reported.member("spec:" + m)
+			if member == nil || member.Result.Run == "" {
+				if s.State != batchInterrupted {
+					s.State, s.Reason = batchNotStarted, "no run started for this member: "+member.diagnostic(note)
+				}
+			} else {
+				ran = true
+				if err := settleScopeRun(wt, b, s, g.Name, note, member.Result.Run); err != nil {
+					return b, err
+				}
 			}
 			// A usage limit stops the batch (R2); a group that did not start
 			// for another reason stays to do and the next groups go on: it
@@ -980,17 +995,110 @@ func runReviewBatch(root, agent, noteFile string, now bool, stderr io.Writer) (*
 		if err := saveBatch(root, b); err != nil {
 			return b, err
 		}
+		if code != 0 && !ran {
+			groupFailures = append(groupFailures, g.Name+" exited "+strconv.Itoa(code)+": "+note)
+		}
 		if stop {
 			break
 		}
 	}
-	return b, saveBatch(root, b)
+	if err := saveBatch(root, b); err != nil {
+		return b, err
+	}
+	// A group that failed before any member ran fails the command; the
+	// members keep their own diagnostics (GroupDiagnostics).
+	if len(groupFailures) > 0 {
+		return b, fmt.Errorf("the group dispatch failed before any member ran: %s", strings.Join(groupFailures, "; "))
+	}
+	return b, nil
+}
+
+// groupDispatch is the document `pose delegate review --group --json` writes.
+type groupDispatch struct {
+	Error   string                `json:"error"`
+	Members []groupDispatchMember `json:"members"`
+}
+
+type groupDispatchMember struct {
+	Scope  string `json:"scope"`
+	Exit   int    `json:"exit"`
+	Status string `json:"status"`
+	Reason string `json:"reason"`
+	Error  string `json:"error"`
+	Result struct {
+		Run    string `json:"run"`
+		Bundle string `json:"bundle"`
+		Error  string `json:"error"`
+	} `json:"result"`
+}
+
+func parseGroupDispatch(out string) groupDispatch {
+	var doc groupDispatch
+	_ = json.Unmarshal([]byte(out), &doc)
+	if len(doc.Members) > 0 {
+		return doc
+	}
+	// A group of one member writes that member's run document.
+	var one struct {
+		Scope   string `json:"scope"`
+		Run     string `json:"run"`
+		Bundle  string `json:"bundle"`
+		Status  string `json:"status"`
+		Failure string `json:"failure"`
+		Error   string `json:"error"`
+	}
+	if json.Unmarshal([]byte(out), &one) == nil && one.Scope != "" {
+		m := groupDispatchMember{Scope: one.Scope, Status: one.Status, Error: strings.TrimSpace(one.Failure + " " + one.Error)}
+		m.Result.Run, m.Result.Bundle = one.Run, one.Bundle
+		doc.Members = []groupDispatchMember{m}
+	}
+	return doc
+}
+
+func (d groupDispatch) member(scope string) *groupDispatchMember {
+	for i := range d.Members {
+		if d.Members[i].Scope == scope {
+			return &d.Members[i]
+		}
+	}
+	return nil
+}
+
+// diagnostic is what the dispatch said about a member that did not run, or
+// the group's note when it said nothing.
+func (m *groupDispatchMember) diagnostic(note string) string {
+	if m == nil {
+		if note == "" {
+			return "the dispatch did not report this member"
+		}
+		return note
+	}
+	parts := []string{}
+	for _, part := range []string{m.Status, m.Reason, m.Error, m.Result.Error} {
+		if part != "" {
+			parts = append(parts, part)
+		}
+	}
+	if m.Exit != 0 {
+		parts = append(parts, "exit "+strconv.Itoa(m.Exit))
+	}
+	if len(parts) == 0 {
+		return note
+	}
+	return strings.Join(parts, "; ")
 }
 
 // settleScope reads where the scope's latest run left it, records a completed
 // run's conclusion, commits the records under the batch's trailer and closes
 // an approval at once (R3, R4).
 func settleScope(wt string, b *reviewBatch, s *reviewBatchScope, group, note string) error {
+	return settleScopeRun(wt, b, s, group, note, "")
+}
+
+// settleScopeRun is settleScope bound to the run the dispatch reported, when
+// it reported one; that run must be of the scope and, when the batch knows
+// the member's bundle, of that bundle (batch round 16, DispatchResultBinding).
+func settleScopeRun(wt string, b *reviewBatch, s *reviewBatchScope, group, note, runID string) error {
 	ref := "spec:" + s.Slug
 	store := cliGovernedStore(wt)
 	runs, err := store.ListReviewRuns("")
@@ -998,6 +1106,26 @@ func settleScope(wt string, b *reviewBatch, s *reviewBatchScope, group, note str
 		return err
 	}
 	run := latestRunOf(runs, ref, group)
+	if runID != "" {
+		run = nil
+		for i := range runs {
+			if runs[i].RunID == runID {
+				run = &runs[i]
+			}
+		}
+		if run == nil {
+			s.State, s.Reason = batchFailed, "the dispatch reported run "+runID+", which the review ledger does not hold"
+			return nil
+		}
+		if run.Scope != ref {
+			s.State, s.Reason = batchFailed, "the dispatch reported run "+runID+" of "+run.Scope+" for "+ref
+			return nil
+		}
+	}
+	if run != nil && s.Bundle != "" && run.BundleID != s.Bundle && run.Resumes == "" && run.HandsOffFrom == "" {
+		s.State, s.Reason = batchFailed, "run "+run.RunID+" reviewed bundle "+run.BundleID+", not the member's "+s.Bundle
+		return nil
+	}
 	if run == nil || (group != "" && s.Run != "" && run.RunID == s.Run) {
 		// Nothing ran: a group stopped before this member.
 		if s.State != batchInterrupted {
