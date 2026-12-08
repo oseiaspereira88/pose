@@ -1,0 +1,365 @@
+{
+  "run": {
+    "run_id": "rrn-f964dfa7d87f84c8",
+    "proof_id": "rrp-c289b0b470abea1d87f3c320d2fb39d952ef5dbe1d370b12c9aa0412903ce58b"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-206266d6ef82b1ff",
+  "bundle_id": "rvb-5aa15c0fd7211629",
+  "bundle_digest": "sha256:5aa15c0fd721162972a972a2d8fc5af4e802b9ff558628e26c5789783c66035c",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "N711",
+      "rationale": "The report measures one indexed clone. Source confirms catalogue repetition. Filesystem alias assumptions and the residual-risk statement exceed the observed evidence."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "N704",
+      "rationale": "StopCPUProfile synchronizes sampling completion. Staging ownership is lost at pathname publication and cleanup."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "N702",
+      "rationale": "A static alias can prevent publication of the requested JSON file."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N702",
+      "rationale": "The parser rejects empty paths, quiet with timing and direct nesting, but alias-aware ancestor validation is incomplete."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "The opt-in timing emitter is local to the check CLI. Its existing renderer boundary is exercised and the modified code declares no new MCP surface."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "N703",
+      "rationale": "A publication error reaches stderr and exit status, while the machine verdict and error count still describe a passing run."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "N703",
+      "rationale": "The public check result can report success with a failing exit status and an absent promised output."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N702",
+      "rationale": "The focused Go tests pass for direct conflicts. Static aliased ancestry remains a counterexample to the output guard."
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "The strict surface check recognizes the composed capability. The integration assessment's HTTP consumer gaps concern unchanged endpoints."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-81af9dc6ae1c6c9c",
+      "rationale": "D1 is implemented by the shared phase wrapper and cliout.Hint routing to stderr. The staged pprof artifact enables R2 diagnosis. D2 explains the closeout reduction delegated to its owning spec. The remaining delivery cost is N701.",
+      "mappings": [
+        {
+          "delta": "SD-c0148acb",
+          "basis": "R2",
+          "disposition": "mapped",
+          "rationale": "The existing x/text v0.42.0 requirement becomes direct when check.go imports unicode/norm to compare R2 profile and JSON destinations. This is an implementation dependency of profile output validation."
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "N706",
+      "rationale": "The sealed site and native help omit operational constraints and the report recipe is incomplete (N708)."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N703",
+      "rationale": "The exit, stderr and stdout signals disagree on file publication failure."
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N701",
+      "rationale": "The phase wrapper supplies R1. The profile and delivery loop establish that R2 still has an operation-local reduction available. The profiling changes do not themselves cache authorization decisions."
+    },
+    {
+      "id": "scope",
+      "disposition": "finding",
+      "evidence": "N712",
+      "rationale": "The cache preflight change is carried by the normalization commit and lacks a decision in this scope."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "N704",
+      "rationale": "Creation is exclusive at the destination and the staging file is private. Publication can still link a replacement from a directory with concurrent writers."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "finding",
+      "evidence": "N701",
+      "rationale": "The phase wrapper and standard pprof provider add little machinery. One audited catalogue per invocation addresses the measured duplicate reads without a storage migration or persistent cache. Before-and-after CPU measurements can validate the reduction and audit cost."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" artifact-check --spec pose-check-strict-remaining-cost-measured --strict",
+      "rationale": "Completed with exit 0 and identified the attributed change set cs-1bbc83d3a890."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-81af9dc6ae1c6c9c",
+      "rationale": "Observed the same subject and direct x/text dependency delta."
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess discover --no-persist --component docs-site",
+      "rationale": "Read-only discovery resolved one component."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess discover --no-persist --component pose-mcp",
+      "rationale": "Read-only discovery resolved one component."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "The command assessed 70 contracts. Its three unobserved HTTP consumers are outside the changed CLI paths."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess tech-debt --no-persist",
+      "rationale": "Exit 0. The scan reports two unreadable specs outside this scope, so its completeness is limited."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Review completion and recorded attestation are preconditions."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Review completion and recorded attestation are preconditions."
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" suggest review --path docs-site",
+      "rationale": "Selected security and documentation rules."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" suggest review --path pose-mcp",
+      "rationale": "Selected security, documentation and Go backend rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/delivery-reachability",
+      "rationale": "The command resolved one delivery target and returned zero surface findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Answered by sealed validation under rule (n)."
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "The validation matrix declares no check for docs-site."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "Answered by current sealed validation for the component under rule (n)."
+    }
+  ],
+  "evidence_refs": [
+    "N701",
+    "N702",
+    "N703",
+    "N704",
+    "N706",
+    "N711",
+    "N712",
+    "delegated-run:rrn-f964dfa7d87f84c8",
+    "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+    "integration:pose-mcp/go/delivery-integration",
+    "structure:design-81af9dc6ae1c6c9c"
+  ],
+  "findings": [
+    {
+      "id": "N701",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/check.go:420",
+      "action": "R2 remains incomplete. Each eligible delivery spec calls GetSpec on an unscoped Store and rebuilds the catalogue (spec.go:165–194, 301–337). The profile records 16.3 CPU seconds in GetSpec/ListSpecs. Amortizing catalogue parsing within the phase requires neither cross-operation reuse nor new storage.",
+      "disposition": "open"
+    },
+    {
+      "id": "N702",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/check.go:1814",
+      "action": "The --json-out file contract still fails for a static directory alias. With alias pointing to real and real/reports absent, --cpu-profile real/reports and --json-out alias/reports/check.json pass preflight. The profile occupies the directory needed by the report (output.go:152–156).",
+      "disposition": "open"
+    },
+    {
+      "id": "N703",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/check.go:340",
+      "action": "This breaks the public check verdict contract. When an otherwise passing check cannot publish --json-out, the deferred failure sets exit 1 after stdout has rendered SUCCESS or recorded JSON outcome pass. Failure writes only to stderr (cliout/render.go:219).",
+      "disposition": "open"
+    },
+    {
+      "id": "N704",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/check.go:238",
+      "action": "Bind publication to the file opened for sampling and test a replaced staging entry.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Profile publication links the staging pathname after closing the opened descriptor. A replacement staging entry can be published instead of the sampled file.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N705",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/check.go:215",
+      "action": "Bind cleanup to the original staging entry and surface cleanup failures.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Staging cleanup unconditionally removes the pathname, allowing removal of a replacement entry. It also ignores removal errors, so a staging file can remain without a diagnostic.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N706",
+      "severity": "low",
+      "evidence": "file:docs-site/docs/cli.md:61",
+      "action": "Document timing routing and the profile path and filesystem prerequisites.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The CLI reference omits stderr routing and the incompatibility with --quiet. The reference and native help (help_catalog.go:155) omit the parent-traversal restriction and the hard-link requirement.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N707",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/check_cpu_profile_test.go:38",
+      "action": "Test a profile publication failure through the command and decode a successfully published profile.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The failure test exercises only profileSink. The command success test at line 76 checks size but does not decode the profile. The command-level error verdict and exit code lack regression coverage.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N708",
+      "severity": "low",
+      "evidence": "file:.pose/reports/2026-12-04-check-strict-phase-profile.md:12",
+      "action": "Record each invocation, its input/cache state and which sample supplies each table value.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The recipe includes the cold and --no-reuse commands but omits the warm command and the cache state entering each comparison. The same 15.5-second value appears in the cold table and reuse comparison without identifying the comparison sample.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N709",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/check_timings_test.go:14",
+      "action": "Assert strict-mode timings with parseable elapsed values and unchanged JSON stdout.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The timing test runs tolerant human output only and checks phase-name prefixes without validating durations. The strict JSON timing contract can regress with this test green.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N710",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/check.go:1752",
+      "action": "Compare actual destination identity and test distinct names on case- and normalization-sensitive volumes.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Unconditional case and NFC folding rejects distinct files on volumes that distinguish those names. The same folding at line 1820 rejects a profile reports and a report Reports/check.json on a case-sensitive volume.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N711",
+      "severity": "low",
+      "evidence": "file:.pose/specs/2026-12-02-pose-check-strict-remaining-cost-measured.md:102",
+      "action": "Update the final report with the profile's filesystem effects and known remaining risks.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The residual-risk statement says the flag only prints. The delivered profiling option publishes a file and has outstanding publication and cleanup risks.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N712",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/check.go:560",
+      "action": "Attribute the zero-scope cache change to its governing spec.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The scope-tagged normalization commit changes whether closeout prepares its cache with zero eligible scopes. The scope has no decision linking this cache behavior to the profiling change.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N713",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/check.go:180",
+      "action": "Use a directory-conflict diagnostic and document the ancestor restriction.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The direct ancestor collision reports that the outputs name the same file. One output occupies a directory required by the other. Native help at line 155 omits this restriction.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:5aa15c0fd721162972a972a2d8fc5af4e802b9ff558628e26c5789783c66035c",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-f964dfa7d87f84c8",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-08T05:07:32Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-5aa15c0fd7211629",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "+seW3eHvDJeRTMPPr1Xo1xxMPZPJ739dca+IFn8PsbVY7OZAysku6hyR7F18+uUQ1o1r9rU9Y7USXawKiMyACQ=="
+  },
+  "attested_at": "2026-12-08T05:07:32Z",
+  "path": ".pose/review-attestations/rva-206266d6ef82b1ff.json"
+}
