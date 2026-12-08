@@ -9,6 +9,7 @@ import (
 	"io"
 	"io/fs"
 	"os"
+	"path"
 	"path/filepath"
 	"sort"
 	"strconv"
@@ -516,6 +517,17 @@ func (s Store) applyLayoutMigration(planDigest string) (LayoutPlan, error) {
 			}
 		}
 	}
+	// What publication needs is checked before the first move too: the
+	// ignore rewrite and the layout-2 declaration (batch round 16, N4, N8,
+	// N15).
+	if len(progress.Done) == 0 {
+		if _, _, err := planIgnoreRewrite(s.Root, plan.Moves); err != nil {
+			return plan, err
+		}
+		if _, err := layoutDeclarationCandidate(project); err != nil {
+			return plan, err
+		}
+	}
 	if err := save(); err != nil {
 		return plan, err
 	}
@@ -681,9 +693,11 @@ func (s Store) applyLayoutMigration(planDigest string) (LayoutPlan, error) {
 	if _, err := rewriteIgnoredLayoutPaths(s.Root, plan.Moves); err != nil {
 		return plan, err
 	}
-	project["layout_version"] = json.RawMessage(strconv.Itoa(LayoutVersion2))
-	raw, _ = json.MarshalIndent(project, "", "  ")
-	if err := publishLayoutFile(filepath.Join(s.Root, ".pose", "project.json"), append(raw, '\n')); err != nil {
+	declaration, err := layoutDeclarationCandidate(project)
+	if err != nil {
+		return plan, err
+	}
+	if err := publishLayoutFile(filepath.Join(s.Root, ".pose", "project.json"), declaration); err != nil {
 		return plan, err
 	}
 	ForgetInstanceLayoutVersion(s.Root)
@@ -726,30 +740,53 @@ func isSelfRelocationRecord(path string) bool {
 // moved path at its destination, so ignored runtime data stays ignored after
 // the move (batch review round 3, F4). It returns the rules it changed.
 func rewriteIgnoredLayoutPaths(root string, moves []LayoutMove) ([]string, error) {
+	content, changed, err := planIgnoreRewrite(root, moves)
+	if err != nil || len(changed) == 0 {
+		return nil, err
+	}
+	return changed, publishLayoutFile(filepath.Join(root, ".gitignore"), content)
+}
+
+// planIgnoreRewrite computes the rewritten .gitignore without writing it, so
+// apply checks it before the first move (batch round 16 of
+// pose-instance-layout-migrator, N4). A rule gaining a layout-2 spelling has
+// it right after itself, so a later override keeps winning (N8), and a
+// spelling already present is not added again (N17). A glob rule under
+// .pose/ that could match a moved path is refused: rewriting it cannot keep
+// what it ignores (N8).
+func planIgnoreRewrite(root string, moves []LayoutMove) ([]byte, []string, error) {
 	path := filepath.Join(root, ".gitignore")
 	info, err := os.Lstat(path)
 	if errors.Is(err, fs.ErrNotExist) {
-		return nil, nil
+		return nil, nil, nil
 	}
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	if !info.Mode().IsRegular() {
-		return nil, fmt.Errorf("pose: .gitignore is not a regular file")
+		return nil, nil, fmt.Errorf("pose: .gitignore is not a regular file")
 	}
 	raw, err := ReadRegularFileBounded(path, info, 1<<20)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	lines := strings.Split(string(raw), "\n")
-	changed, additions := []string{}, []string{}
-	for i, line := range lines {
+	present := map[string]bool{}
+	for _, line := range lines {
+		present[line] = true
+	}
+	out := make([]string, 0, len(lines))
+	changed := []string{}
+	for _, line := range lines {
 		prefix, body := "", line
 		if strings.HasPrefix(body, "!") {
 			prefix, body = "!", body[1:]
 		}
 		if strings.HasPrefix(body, "/") {
 			prefix, body = prefix+"/", body[1:]
+		}
+		if strings.ContainsAny(body, "*?[") && ignoreGlobMayMatchMove(strings.TrimSuffix(body, "/"), moves) {
+			return nil, nil, fmt.Errorf("pose: the .gitignore rule %q is a pattern that may match a path the migration moves; rewrite it with the layout-2 paths (or as plain paths) and apply again", line)
 		}
 		best := ""
 		for _, move := range moves {
@@ -758,9 +795,10 @@ func rewriteIgnoredLayoutPaths(root string, moves []LayoutMove) ([]string, error
 			}
 		}
 		if best == "" {
+			out = append(out, line)
 			// A rule for a path no move carries, but which the engine writes
 			// at its layout-2 spelling from now on (the guard's lock, the
-			// runtime locks), gains that spelling beside it.
+			// runtime locks), gains that spelling right after it.
 			if strings.HasPrefix(body, ".pose/") {
 				rest := strings.TrimPrefix(body, ".pose/")
 				if mapped := mapLayoutV2(strings.TrimSuffix(rest, "/")); mapped != strings.TrimSuffix(rest, "/") {
@@ -768,30 +806,74 @@ func rewriteIgnoredLayoutPaths(root string, moves []LayoutMove) ([]string, error
 					if strings.HasSuffix(rest, "/") {
 						extra += "/"
 					}
-					additions = append(additions, extra)
-					changed = append(changed, line+" + "+extra)
+					if !present[extra] {
+						present[extra] = true
+						out = append(out, extra)
+						changed = append(changed, line+" + "+extra)
+					}
 				}
 			}
 			continue
 		}
 		for _, move := range moves {
 			if move.From == best {
-				lines[i] = prefix + move.To + strings.TrimPrefix(body, best)
-				changed = append(changed, line+" -> "+lines[i])
+				rewritten := prefix + move.To + strings.TrimPrefix(body, best)
+				out = append(out, rewritten)
+				changed = append(changed, line+" -> "+rewritten)
+				break
 			}
 		}
 	}
 	if len(changed) == 0 {
-		return nil, nil
+		return nil, nil, nil
 	}
-	if len(additions) > 0 {
-		if n := len(lines); n > 0 && lines[n-1] == "" {
-			lines = append(lines[:n-1], append(additions, "")...)
-		} else {
-			lines = append(lines, additions...)
+	return []byte(strings.Join(out, "\n")), changed, nil
+}
+
+// ignoreGlobMayMatchMove reports a glob rule that matches a moved path, a
+// path inside one, or one of its ancestors.
+func ignoreGlobMayMatchMove(body string, moves []LayoutMove) bool {
+	if !strings.HasPrefix(body, ".pose/") && !strings.HasPrefix(body, "**") && !strings.HasPrefix(body, "*/") && !strings.HasPrefix(body, ".pose*") {
+		return false
+	}
+	segs := strings.Split(body, "/")
+	for _, move := range moves {
+		from := strings.Split(move.From, "/")
+		n := len(segs)
+		if n > len(from) {
+			n = len(from)
+		}
+		if strings.Contains(body, "**") {
+			return true
+		}
+		if ok, _ := path.Match(strings.Join(segs[:n], "/"), strings.Join(from[:n], "/")); ok {
+			return true
 		}
 	}
-	return changed, publishLayoutFile(path, []byte(strings.Join(lines, "\n")))
+	return false
+}
+
+// layoutDeclarationCandidate is the project file layout 2 publishes, checked
+// against the declaration reader's own bound and parser before any move
+// (N15).
+func layoutDeclarationCandidate(project map[string]json.RawMessage) ([]byte, error) {
+	next := make(map[string]json.RawMessage, len(project)+1)
+	for k, v := range project {
+		next[k] = v
+	}
+	next["layout_version"] = json.RawMessage(strconv.Itoa(LayoutVersion2))
+	raw, err := json.MarshalIndent(next, "", "  ")
+	if err != nil {
+		return nil, err
+	}
+	raw = append(raw, '\n')
+	if len(raw) > 1<<20 {
+		return nil, fmt.Errorf("pose: .pose/project.json would be %d bytes with layout_version 2, past the declaration reader's 1 MiB; shrink it and apply again", len(raw))
+	}
+	if parseLayoutVersion(raw) != LayoutVersion2 {
+		return nil, errors.New("pose: .pose/project.json with layout_version 2 would not read as layout 2; fix the file and apply again")
+	}
+	return raw, nil
 }
 
 // confineCheckpointDir refuses a .pose/migrations that is a link or not a

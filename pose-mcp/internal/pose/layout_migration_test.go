@@ -518,3 +518,36 @@ func TestTheLayoutCheckpointIsReadConfined(t *testing.T) {
 		t.Fatalf("N3: an oversized checkpoint was read: %v", err)
 	}
 }
+
+// Batch round 16 of pose-instance-layout-migrator, N8, N15, N17: a rule's
+// layout-2 spelling sits right after it, before a later override; computing
+// the rewrite again adds nothing; a glob that may match a moved path and a
+// declaration past the reader's bound are refused before any move.
+func TestTheIgnoreRewriteKeepsOrderAndIsIdempotent(t *testing.T) {
+	root := t.TempDir()
+	moves := []LayoutMove{{From: ".pose/indexes/generations", To: ".pose/index/generations"}}
+	os.WriteFile(filepath.Join(root, ".gitignore"), []byte(".pose/transfers/.authority-transfer.lock\n!.pose/transfers/.authority-transfer.lock\n"), 0o644)
+	content, changed, err := planIgnoreRewrite(root, moves)
+	if err != nil || len(changed) != 2 {
+		t.Fatalf("the rewrite: %v %v", changed, err)
+	}
+	lines := strings.Split(string(content), "\n")
+	if lines[1] != ".pose/execution/transfers/.authority-transfer.lock" || lines[3] != "!.pose/execution/transfers/.authority-transfer.lock" {
+		t.Fatalf("N8: the added spelling does not precede the override:\n%s", content)
+	}
+	os.WriteFile(filepath.Join(root, ".gitignore"), content, 0o644)
+	if again, changed, err := planIgnoreRewrite(root, moves); err != nil || len(changed) > 0 {
+		t.Fatalf("N17: a second rewrite added again: %v\n%s", changed, again)
+	}
+	os.WriteFile(filepath.Join(root, ".gitignore"), []byte("/.pose/index*/gen*/\n"), 0o644)
+	if _, _, err := planIgnoreRewrite(root, moves); err == nil {
+		t.Fatal("N8: an anchored glob matching a moved path was rewritten blindly")
+	}
+	big := map[string]json.RawMessage{"pad": json.RawMessage(`"` + strings.Repeat("x", 1<<20) + `"`)}
+	if _, err := layoutDeclarationCandidate(big); err == nil {
+		t.Fatal("N15: a declaration past the reader's bound was accepted")
+	}
+	if raw, err := layoutDeclarationCandidate(map[string]json.RawMessage{}); err != nil || parseLayoutVersion(raw) != LayoutVersion2 {
+		t.Fatalf("a plain declaration was refused: %v", err)
+	}
+}
