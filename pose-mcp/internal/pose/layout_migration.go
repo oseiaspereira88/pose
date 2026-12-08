@@ -899,6 +899,21 @@ func ignoreGlobMayMatchMove(body string, moves []LayoutMove) bool {
 	if !strings.HasPrefix(body, ".pose/") && !strings.HasPrefix(body, "**") && !strings.HasPrefix(body, "*/") && !strings.HasPrefix(body, ".pose*") {
 		return false
 	}
+	// A name pattern at any depth (".pose/**/<name>" or "**/<name>") keeps
+	// what it ignores when every move keeps its match: the moves stay under
+	// .pose/, so only a renamed last segment could change it.
+	for _, anyDepth := range []string{".pose/**/", "**/"} {
+		if tail, ok := strings.CutPrefix(body, anyDepth); ok && !strings.Contains(tail, "/") && !strings.Contains(tail, "**") {
+			for _, move := range moves {
+				before, _ := path.Match(tail, path.Base(move.From))
+				after, _ := path.Match(tail, path.Base(move.To))
+				if before != after {
+					return true
+				}
+			}
+			return false
+		}
+	}
 	segs := strings.Split(body, "/")
 	literal := 0
 	for literal < len(segs) && !strings.ContainsAny(segs[literal], "*?[") {

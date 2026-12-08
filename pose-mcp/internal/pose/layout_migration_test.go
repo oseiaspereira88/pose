@@ -544,6 +544,16 @@ func TestTheIgnoreRewriteKeepsOrderAndIsIdempotent(t *testing.T) {
 	if _, _, err := planIgnoreRewrite(root, moves); err == nil {
 		t.Fatal("N8: an anchored glob matching a moved path was rewritten blindly")
 	}
+	// A name pattern at any depth that no move renames out of or into its
+	// match is kept; one a move's rename changes is refused.
+	os.WriteFile(filepath.Join(root, ".gitignore"), []byte(".pose/**/.*.[0-9]*.tmp\n**/*.lock\n"), 0o644)
+	if _, _, err := planIgnoreRewrite(root, moves); err != nil {
+		t.Fatalf("N8: a name pattern no move affects was refused: %v", err)
+	}
+	os.WriteFile(filepath.Join(root, ".gitignore"), []byte(".pose/**/indexes\n"), 0o644)
+	if _, _, err := planIgnoreRewrite(root, []LayoutMove{{From: ".pose/indexes", To: ".pose/index"}}); err == nil {
+		t.Fatal("N8: a name pattern a move renames out of was rewritten blindly")
+	}
 	// A pattern only inside the moved path is rewritten with its prefix.
 	os.WriteFile(filepath.Join(root, ".gitignore"), []byte(".pose/indexes/generations/.*.lock\n"), 0o644)
 	if content, _, err := planIgnoreRewrite(root, moves); err != nil || !strings.Contains(string(content), ".pose/index/generations/.*.lock") {
