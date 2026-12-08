@@ -69,6 +69,7 @@ var layoutV2Map = map[string]string{
 	"review-ledgers":                 "evidence/review-ledgers",
 	"reviews":                        "evidence/reviews",
 	"review-closeouts":               "evidence/review-closeouts",
+	"review-triage":                  "evidence/review-triage",
 	"adjudications":                  "evidence/adjudications",
 	"events":                         "evidence/events",
 	"parity":                         "evidence/parity",

@@ -44,7 +44,7 @@ func batchInstance(t *testing.T, limitFile string, findings ...string) string {
 		t.Fatal(err)
 	}
 	writeCloseoutCLIFile(t, root, ".pose/indexes/validation-matrix.json", `{"defaults":{"mode":"strict"},"stacks":{"go":{"checks":[{"name":"ok","program":"true","severity":"required"}]}}}`)
-	policy := map[string]any{"schema_version": 2, "enabled": true, "adopted_at": "2026-08-02", "profiles": map[string]string{"spec": "spec-closeout@1"}, "review_bundles": true, "review_bundles_adopted_at": "2026-08-14", "delegated_review": true, "reviewer_independence": map[string]string{"spec": "different-actor"}, "authority_project": "proj.fixture", "authority_audience": "fixture-audience", "trusted_attestation_issuers": []string{key.Pin()}}
+	policy := map[string]any{"schema_version": 2, "enabled": true, "adopted_at": "2026-08-02", "profiles": map[string]string{"spec": "spec-closeout@1"}, "review_bundles": true, "review_bundles_adopted_at": "2026-08-14", "delegated_review": true, "reviewer_independence": map[string]string{"spec": "different-actor"}, "authority_project": "proj.fixture", "authority_audience": "fixture-audience", "trusted_attestation_issuers": []string{key.Pin()}, "accepted_risk_severities": []string{"low"}}
 	raw, _ := json.Marshal(policy)
 	writeCloseoutCLIFile(t, root, ".pose/policy/review.json", string(raw))
 	writeDelegation(t, root, strings.Replace(delegationPolicy(approvingBatchAgent("approver", limitFile, findings...)), `"purposes"`, `"provenance": {"trust": "executor-attested"}, "conclusions": {"issuer": "fixture-executor"}, "purposes"`, 1))
@@ -194,7 +194,7 @@ func TestABatchListsTheFollowUps(t *testing.T) {
 		t.Fatalf("run: %s", out)
 	}
 	code, out, _ := runPoseSplit(t, root, "review", "batch", "status")
-	if code != 0 || !strings.Contains(out, "review_batch.follow_up.beta=F1 low pose-mcp/beta.go:1 — name the package after its role") || !strings.Contains(out, "review_batch.follow_up_guidance=") {
+	if code != 0 || !strings.Contains(out, "review_batch.follow_up.beta=F1 low pose-mcp/beta.go:1 — name the package after its role [no decision]") || !strings.Contains(out, "review_batch.follow_up_guidance=") {
 		t.Fatalf("the follow-up is not listed: %d %s", code, out)
 	}
 }
@@ -283,5 +283,67 @@ func TestABatchNamesGroupsTheDelegateAccepts(t *testing.T) {
 	root := batchInstance(t, "")
 	if code, out, errOut := runPoseSplit(t, root, "review", "batch", "prepare", "--trailer", "bad slug\nPOSE-Spec: other", "--lead", "openai/implementation-model"); code == 0 || !strings.Contains(out+errOut, "invalid spec slug") {
 		t.Fatalf("F10: a malformed trailer was accepted: %d %s %s", code, out, errOut)
+	}
+}
+
+// Spec pose-review-batch-asks-a-disposition-per-follow-up: an approval with
+// follow-ups waits for a decision on each before it closes (R3); the batch
+// asks for the triage (R1) and finish refuses without it (R5); a wait is
+// recorded under the batch's trailer and never edits the spec (R2); a
+// follow-up chosen to fix sends the scope back for the next round (R3, R4).
+func TestABatchAsksADecisionPerFollowUp(t *testing.T) {
+	f1 := `{"id":"F1","severity":"low","disposition":"follow-up","file":"pose-mcp/beta.go","line":1,"summary":"name the package after its role","action":"rename it","owner":"@pose-maintainers","review_by":"2027-01-31"}`
+	f2 := `{"id":"F2","severity":"low","disposition":"follow-up","summary":"bound the read","action":"bound it","owner":"@pose-maintainers","review_by":"2027-01-31"}`
+	for _, tc := range []struct {
+		name   string
+		second string
+		state  string
+	}{{"wait closes", "wait", batchClosed}, {"fix goes back", "fix", batchChangesRequested}} {
+		t.Run(tc.name, func(t *testing.T) {
+			root := batchInstance(t, "", f1, f2)
+			if code, _, out := runBatch(t, root, "prepare", "--trailer", "batchspec", "--lead", "openai/implementation-model"); code != 0 {
+				t.Fatalf("prepare: %s", out)
+			}
+			code, doc, out := runBatch(t, root, "run", "--agent", "approver")
+			beta := doc.Batch.scope("beta")
+			if code != 0 || beta.State != batchApproved || len(beta.undecided()) != 2 || !strings.Contains(beta.Reason, "pose review batch triage beta") {
+				t.Fatalf("R3: an approval with undecided follow-ups was not held: %d %s", code, out)
+			}
+			if !strings.Contains(doc.NextAction, "beta F1, beta F2") || !strings.Contains(doc.NextAction, "whatever its severity") {
+				t.Fatalf("R1: the next action does not ask for the triage: %s", doc.NextAction)
+			}
+			if code, doc, _ := runBatch(t, root, "finish"); code == 0 || !strings.Contains(doc.Error, "2 follow-up(s) have no decision") {
+				t.Fatalf("R5: finish did not refuse: %d %+v", code, doc.Error)
+			}
+			if code, _, _ := runPoseSplit(t, root, "review", "batch", "triage", "beta", "F1", "wait"); code == 0 {
+				t.Fatal("R2: a decision without a reason was recorded")
+			}
+			wt := doc.Batch.Worktree
+			spec := groupGit(t, wt, "log", "-1", "--format=%H", "--", ".pose/specs")
+			code, doc, out = runBatch(t, root, "triage", "beta", "F1", "wait", "--reason", "a rename across packages is its own change")
+			if code != 0 || doc.Batch.scope("beta").State != batchApproved {
+				t.Fatalf("R3: one decision of two moved the scope: %d %s", code, out)
+			}
+			if log := batchLog(t, wt, 1); log[0] != "chore(pose): record the triage of spec:beta follow-up F1|batchspec" {
+				t.Fatalf("R2: the decision was committed as %q", log)
+			}
+			if groupGit(t, wt, "log", "-1", "--format=%H", "--", ".pose/specs") != spec {
+				t.Fatal("R2: the triage edited a spec")
+			}
+			code, doc, out = runBatch(t, root, "triage", "beta", "F2", tc.second, "--reason", "small and in scope")
+			if code != 0 || doc.Batch.scope("beta").State != tc.state {
+				t.Fatalf("R3: after both decisions beta is not %s: %d %s", tc.state, code, out)
+			}
+			raw, err := os.ReadFile(filepath.Join(wt, triageRecordRel(wt, "beta", doc.Batch.scope("beta").Run)))
+			if err != nil || !strings.Contains(string(raw), `"disposition": "wait"`) || !strings.Contains(string(raw), `"disposition": "`+tc.second+`"`) {
+				t.Fatalf("R2: the triage record: %v %s", err, raw)
+			}
+			if tc.second == "fix" && !strings.Contains(doc.NextAction, "beta (the requested changes and follow-ups F2)") {
+				t.Fatalf("R4: the correction list misses the follow-up chosen to fix: %s", doc.NextAction)
+			}
+			if code, doc, out := runBatch(t, root, "finish"); code != 0 || doc.Batch.State != "finished" {
+				t.Fatalf("finish after the triage: %d %s", code, out)
+			}
+		})
 	}
 }

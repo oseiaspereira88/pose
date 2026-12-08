@@ -1,6 +1,6 @@
 ---
 slug: pose-review-batch-asks-a-disposition-per-follow-up
-status: draft
+status: in-progress
 created_at: 2026-12-08
 completed_at:
 supersedes:
@@ -36,9 +36,9 @@ Classificar o mérito automaticamente. Mudar o formato da conclusão registrada.
 ## 2. Requirements
 
 - R1: `pose review batch status` e `run` listam, por scope, os follow-ups ainda sem decisão. Enquanto houver algum, o próximo passo é `pose review batch triage`, e não "fix what was requested".
-- R2: `pose review batch triage <slug> <follow-up-id> fix|wait --reason <texto>` grava a decisão no registro do lote. `wait` também a escreve em `### Follow-ups` da spec, na forma de linha única com o motivo, sob o trailer da spec.
-- R3: Um scope aprovado com follow-ups sem decisão não é fechado: o run o marca como aprovado aguardando triagem. Quando todos estão em `wait`, o close segue. Quando algum está em `fix`, o scope vai para correção e depois para uma rodada de confirmação, junto com os scopes que pediram mudanças.
-- R4: Para um scope com mudanças pedidas, o próximo passo lista os bloqueios e os follow-ups em `fix` como uma única lista de correção. A selagem seguinte recusa enquanto houver follow-up sem decisão.
+- R2: `pose review batch triage <slug> <follow-up> fix|wait --reason <texto>` grava a decisão no registro do lote e num registro de revisão (`review-triage/<slug>/<run>.json` do diretório da instância), commitado sob o trailer do lote. A spec não é editada: uma edição dela depois da aprovação é material e derrubaria a aprovação. Sem `--reason`, a decisão é recusada.
+- R3: Um scope aprovado com follow-ups sem decisão não é fechado: fica aprovado, com o motivo e o comando da triagem. Quando todos estão em `wait`, o close segue na hora. Quando algum está em `fix`, o scope passa a pedir mudanças, e a correção é revista na rodada seguinte.
+- R4: Quando todos os grupos foram revistos e todo follow-up tem decisão, o próximo passo lista, por scope com mudanças pedidas, os bloqueios e os follow-ups em `fix` como uma única lista de correção, e pede que os follow-ups em `wait` desses scopes sejam escritos em `### Follow-ups` com o motivo durante a correção, já que essas specs serão editadas de qualquer forma.
 - R5: `pose review batch finish` recusa enquanto houver follow-up sem decisão, salvo com `--abandon`.
 - R6: A skill `pose-delegate` e o workflow de revisão, em inglês e pt-BR, descrevem a triagem como passo do lote.
 
@@ -46,17 +46,31 @@ Classificar o mérito automaticamente. Mudar o formato da conclusão registrada.
 
 ### Artifacts
 - created: .pose/specs/2026-12-08-pose-review-batch-asks-a-disposition-per-follow-up.md
+- created: pose-mcp/internal/cli/review_batch_triage.go
+- modified: pose-mcp/internal/cli/review_batch.go
+- modified: pose-mcp/internal/cli/review_batch_test.go
+- modified: pose-mcp/internal/cli/close_commit.go
+- modified: pose-mcp/internal/pose/instance_layout.go
+- modified: pose-mcp/internal/pose/review_subject_classes.go
+- modified: .agents/skills/pose-delegate/SKILL.md
+- modified: locales/pt-BR/.agents/skills/pose-delegate/SKILL.md
+- modified: pose-mcp/internal/scaffold/dist/.agents/skills/pose-delegate/SKILL.md
+- modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/.agents/skills/pose-delegate/SKILL.md
+- modified: .pose/workflows/review.md
+- modified: locales/pt-BR/.pose/workflows/review.md
+- modified: pose-mcp/internal/scaffold/dist/.pose/workflows/review.md
+- modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/.pose/workflows/review.md
 
 ### Delivery targets
-- capability:review-batch-follow-up-disposition module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
+- capability:review-batch-follow-up-disposition module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/review_closeout.go
 
 ## 4. Tasks
 
-- [ ] Decisões no registro e verbo `triage` (R1, R2)
-- [ ] Close de aprovados espera a triagem (R3)
-- [ ] Lista de correção e recusa na selagem (R4)
-- [ ] `finish` (R5)
-- [ ] Skill e workflow (R6)
+- [x] Decisões no registro e verbo `triage` (R1, R2)
+- [x] Close de aprovados espera a triagem (R3)
+- [x] Lista de correção (R4)
+- [x] `finish` (R5)
+- [x] Skill e workflow (R6)
 
 ## 5. Decisions
 - D1: Segue a ADR `engine-runs-the-review-batch` e a decisão do mantenedor registrada em `pose-follow-ups-judged-on-merit`.
@@ -64,12 +78,16 @@ Classificar o mérito automaticamente. Mudar o formato da conclusão registrada.
 
 ## 6. Validation
 
-Estratégia, a ser completada com o rastreio dos requisitos no start:
-- Lote de fixture com um scope aprovado com dois follow-ups e um scope com mudanças pedidas com um follow-up baixo.
-- O run não fecha o aprovado enquanto faltar decisão.
-- `wait` escreve a linha na spec e libera o close.
-- `fix` manda o scope para confirmação.
-- A selagem e o `finish` recusam enquanto houver follow-up sem decisão.
+### Strategy
+Lote de fixture com um scope aprovado com dois follow-ups baixos (o fixture aceita risco baixo). Em dois casos: o run não fecha o aprovado e pede a triagem; o `finish` recusa; uma decisão sem motivo é recusada; a primeira decisão é commitada sob o trailer do lote sem tocar em spec; depois da segunda, `wait` fecha o scope e `fix` o devolve com a lista de correção; o `finish` passa.
+
+### Requirement trace
+- R1 [satisfied] test:TestABatchAsksADecisionPerFollowUp test:TestABatchListsTheFollowUps
+- R2 [satisfied] test:TestABatchAsksADecisionPerFollowUp
+- R3 [satisfied] test:TestABatchAsksADecisionPerFollowUp
+- R4 [satisfied] test:TestABatchAsksADecisionPerFollowUp
+- R5 [satisfied] test:TestABatchAsksADecisionPerFollowUp
+- R6 [satisfied] test:TestLocaleCoverage
 
 ## 7. Final Report
 

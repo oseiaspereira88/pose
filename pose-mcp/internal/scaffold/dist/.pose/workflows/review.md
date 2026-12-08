@@ -25,7 +25,7 @@ Verify that a change is correct, production-safe, and aligned with its approved 
 10. Require validation evidence from `.pose/indexes/validation-matrix.json` proportional to risk.
 11. Identify regression and rollout or rollback risks.
 12. Run plan-selected assessments, including tech-debt and integration when applicable.
-13. Classify findings by severity and propose objective actions. Whether a finding blocks is the review's call; whether it is fixed now is the implementer's: a non-blocking finding is not deferred for being low or for citing no requirement. The implementer judges each one on its merit, fixes now those that are clearly worth it (correct, small, within the scope) and records only the rest as follow-ups, saying why each waits.
+13. Classify findings by severity and propose objective actions. Whether a finding blocks is the review's call; whether it is fixed now is the implementer's: a non-blocking finding is not deferred for being low or for citing no requirement. The implementer judges each one on its merit, fixes now those that are clearly worth it (correct, small, within the scope) and records only the rest as follow-ups, saying why each waits. In a review batch the decision is recorded per follow-up with `pose review batch triage`.
 14. **Produce a handoff** in `.pose/knowledge/` when findings result in accepted risk, post-merge monitoring, or deferred work (`pose new-knowledge handoff <slug>`); link it from the review.
 15. Seal the validated subject with `pose review bundle <scope> --seal`; stop if any input is unclassified or changed since preparation.
 16. Issue a final decision: approved, approved with reservations, changes requested, or rejected.
