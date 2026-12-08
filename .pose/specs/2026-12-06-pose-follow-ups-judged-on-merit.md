@@ -78,7 +78,7 @@ O que não está nos requisitos abaixo.
 Teste da conclusão em texto e JSON com um follow-up, um bloqueio e um achado dentro de limite; teste de cobertura de locale do scaffold para os documentos.
 
 ### Requirement trace
-- R1 [satisfied] test:TestConclusionListsFollowUpsWithTheMeritGuidance test:TestTheDelegateDocumentListsTheFollowUps test:TestFollowUpTextIsEscaped
+- R1 [satisfied] test:TestConclusionListsFollowUpsWithTheMeritGuidance test:TestTheDelegateDocumentListsTheFollowUps test:TestFollowUpTextIsEscaped test:TestARefusedConclusionListsUnverifiedFollowUps
 - R2 [satisfied] test:TestLocaleCoverage
 - R3 [satisfied] report:.pose/specs/2026-12-06-pose-follow-ups-judged-on-merit.md
 
@@ -93,6 +93,7 @@ A orientação na conclusão e nos documentos distribuídos, e a revisão dos fo
 - 2026-12-06: a nota da revisão em lote passou a pedir que o revisor diga quando um follow-up é pequeno e seguro de corrigir.
 - 2026-12-06: R1 e R2 implementados.
 - 2026-12-08 — rodada 14 do lote, triada pelo mérito: corrigidos os três mediums e um low. delegate-json-fields: o documento de `pose delegate review --json` de uma revisão concluída traz follow_ups e follow_up_guidance, e stdout continua um único documento. limit-citation-label: a lista diz "cites limit", porque é a conclusão que decide se o limite se aplica. closeout-blocking-policy: a skill de closeout, nas duas línguas e nas cópias do scaffold, diz que o que bloqueia é decisão da revisão pela sua policy, como o workflow de review. finding-text-controls: o texto de um achado tem os caracteres de controle escapados antes de chegar ao terminal ou ao JSON. O resto espera, com o motivo abaixo.
+- 2026-12-08 — follow-ups da rodada 14 adiantados: refusal-merit-guidance (uma conclusão recusada lista os follow-ups do rascunho como não verificados e não dá a orientação de mérito; teste) e limit-exclusion-comments (os comentários do código e do teste dizem a regra da spec).
 
 ### Follow-ups
 - [open] File and summary can contain embedded newlines or terminal controls (batch review round 12, N3). (owner:@pose-maintainers crit:low review:2027-01-31)
