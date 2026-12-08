@@ -53,6 +53,7 @@ O que não está nos requisitos abaixo.
 - modified: pose-mcp/internal/cli/check_workers_test.go
 - modified: docs-site/docs/cli.md
 - created: pose-mcp/internal/cli/validate_machine_jobs_test.go
+- modified: .pose/policy/settings.json
 
 ### Delivery targets
 - capability:machine-use-settings module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/validate.go
@@ -91,6 +92,7 @@ Testes da configuração, da escolha de jobs do validate e dos workers do check.
 - 2026-12-04 (revisão em lote, rodada 3, run rrn-e7bd9873e0a8bb01): F1 — limite finito com uso ilegível, ou membership ilegível com cgroups montados, deixam o orçamento não resolvido, e `all` cai no padrão conservador (casos novos na tabela de orçamento); F2 — `jobs_source` é só um rótulo e não copia o valor recusado; F3 — `pose check --timings` informa o tamanho do pool e a origem (padrão, `machine.jobs` ou `POSE_CHECK_WORKERS`); F4 — a descrição embutida de `machine.jobs` diz que `auto` e `all` dimensionam o `validate`, e que `all` cai para 4 sem orçamento.
 - 2026-12-04 (revisão em lote, run rrn-1aaec85ff85fa9fc): F1 — `all` sem orçamento de memória efetivo (cgroup não resolvido ou plataforma sem leitura de memória) fica no teto conservador do `auto`; F2/F3 — `MachineJobsIn` devolve o modo, o valor validado (aparado como o `Resolve` apara), a origem e o motivo de um valor descartado, e o `validate` os reporta; F4 — a referência diz que só um número limita os workers do `check` e que `POSE_CHECK_WORKERS` vence; F5 — teste de comando lê `machine.jobs` do disco, com `--jobs` concorrente, valor com espaços e valor rejeitado; F6 — os workers do `check` vêm da visão de arquivos da operação; F7 — a linha de configuração aparece mesmo sem checks com duração.
 - 2026-12-02: implementada no modo de gates adiados; testes de `internal/pose` (settings) e `internal/cli` (workers, validate) passam. O pose-dist usa `machine.jobs all`. A revisão e o fechamento aguardam o lote.
+- 2026-12-08 — follow-up N106 da rodada 14 corrigido: a mudança governada de .pose/policy/settings.json que seleciona all está declarada.
 
 ## 7. Final Report
 
@@ -112,7 +114,7 @@ Testes de `internal/pose` e `internal/cli`. Revisão e fechamento aguardam o lot
 - [open] The v2 root probe and sizing walk sample the same memory.max separately (batch review round 14, N103). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] Commit 45c971535 attributes the review-group continuation and retry hunk solely to machine-use settings (batch review round 14, N104). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] The same bounded source label blames machine.jobs when the whole settings file cannot be read or decoded (batch review round 14, N105). (owner:@pose-maintainers crit:low review:2027-01-31)
-- [open] The spec does not declare the governed .pose/policy/settings.json change that selects all (batch review round 14, N106). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [done] The spec does not declare the governed .pose/policy/settings.json change that selects all (batch review round 14, N106). Feito em 2026-12-08: o artefato está declarado. (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] The v1 prepass reads each local limit again during sizing, and finite local and inherited limits repeat usage reads (batch review round 14, N107). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] The budget table asserts auto only. Its 12 GiB root fixture distinguishes some unresolved results indirectly, but the 3 GiB fixture yields two jobs regardless. Assert the unresolved state and all behavior above the fallback ceiling (batch review round 14, N108). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] Verbose validation resolves settings and can read machine resources before forcing a single job (batch review round 14, N109). (owner:@pose-maintainers crit:low review:2027-01-31)
