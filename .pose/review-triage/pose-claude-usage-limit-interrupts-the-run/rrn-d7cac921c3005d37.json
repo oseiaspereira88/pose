@@ -1,0 +1,16 @@
+{
+  "batch": "20261208T112655-c1217ddd",
+  "follow_ups": [
+    {
+      "id": "N12",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_run_continuity.go:770 — Structured filtering passes task stderr through wholesale and falls back to every raw channel when normalization yields no events. JSON tool output and agent messages on those channels can still satisfy limit.output_patterns, despite the vendor-only filtering claimed by the change.",
+      "disposition": "wait",
+      "reason": "low: stderr is the vendor's own channel in the structured adapters; narrowing it further is the profile follow-up, not a defect of this spec's requirements",
+      "decided_at": "2026-12-08T14:49:14Z"
+    }
+  ],
+  "run": "rrn-d7cac921c3005d37",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-claude-usage-limit-interrupts-the-run"
+}
