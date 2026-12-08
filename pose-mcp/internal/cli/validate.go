@@ -1512,6 +1512,9 @@ func cmdValidateWithStore(store posemodel.Store, args []string, stdout, stderr i
 				// A source label, never the rejected value (batch review,
 				// machine-use F2).
 				jobsSource = "auto: machine.jobs was set aside as not valid"
+				if choice.FileUnreadable {
+					jobsSource = "auto: the settings file was set aside as unreadable"
+				}
 			}
 		}
 	}

@@ -629,6 +629,9 @@ type MachineJobsChoice struct {
 	N       int
 	Source  string
 	Problem string
+	// FileUnreadable is set when the whole settings file, not machine.jobs,
+	// was set aside (batch round 14, N105).
+	FileUnreadable bool
 }
 
 // MachineJobsIn resolves machine.jobs through the operation's files. The
@@ -637,7 +640,7 @@ type MachineJobsChoice struct {
 func MachineJobsIn(files Files, root string) MachineJobsChoice {
 	settings, err := LoadProjectSettingsIn(FilesOrNative(files), root)
 	if err != nil {
-		return MachineJobsChoice{Mode: MachineJobsAuto, Source: "default", Problem: "the settings file cannot be read: " + err.Error()}
+		return MachineJobsChoice{Mode: MachineJobsAuto, Source: "default", Problem: "the settings file cannot be read: " + err.Error(), FileUnreadable: true}
 	}
 	value, err := settings.Resolve(SettingMachineJobs)
 	if err != nil {

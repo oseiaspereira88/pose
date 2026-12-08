@@ -21,13 +21,20 @@ func TestValidateAppliesMachineJobsFromTheProject(t *testing.T) {
 		{`3`, "2", 2, "flag"},
 		{`" 2 "`, "", 2, "setting machine.jobs"},
 		{`"lots"`, "", 0, "machine.jobs was set aside"},
+		// Batch round 14, N105: an unreadable file is not blamed on
+		// machine.jobs.
+		{"<broken file>", "", 0, "the settings file was set aside"},
 	} {
 		root := checksFixture(t, shellCheck("a", "true"))
 		path := filepath.Join(root, ".pose", "policy", "settings.json")
 		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 			t.Fatal(err)
 		}
-		if err := os.WriteFile(path, []byte(`{"schema_version":1,"values":{"machine.jobs":`+tc.stored+`}}`), 0o644); err != nil {
+		body := `{"schema_version":1,"values":{"machine.jobs":` + tc.stored + `}}`
+		if tc.stored == "<broken file>" {
+			body = `{"schema_version":1,`
+		}
+		if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
 			t.Fatal(err)
 		}
 		args := []string{"--json", "result.json"}
