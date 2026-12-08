@@ -39,6 +39,9 @@ type closeoutVerdictCache struct {
 	// miss says, bounded and without paths or key material, why a loaded
 	// record was set aside (batch review round 3, silent-cache-misses).
 	miss string
+	// missedClock and missedReplay count the recorded verdicts set aside by
+	// their clock and by a read that changed (batch round 14, N24).
+	missedClock, missedReplay int
 }
 
 type closeoutVerdictScope struct {
@@ -46,10 +49,15 @@ type closeoutVerdictScope struct {
 	// ValidUntil is when a clock-bound judgement of the verdict may change;
 	// the verdict is not reused from then on.
 	ValidUntil time.Time `json:"valid_until,omitempty"`
+	// JudgedAt is the clock the verdict was judged at: a later run whose
+	// clock reads earlier verifies again, since a claim judged then may not
+	// have been issued yet (batch round 14, N6).
+	JudgedAt time.Time `json:"judged_at"`
 }
 
-// Schema 2 carries the record's MAC; schema 3 each scope's valid_until.
-const closeoutVerdictCacheSchema = 3
+// Schema 2 carries the record's MAC; schema 3 each scope's valid_until;
+// schema 4 each scope's judged_at.
+const closeoutVerdictCacheSchema = 4
 
 // closeoutVerdictCacheMaxBytes bounds the cache file a check reads.
 const closeoutVerdictCacheMaxBytes = 64 << 20
@@ -225,6 +233,9 @@ func closeoutVerdictMAC(key []byte, root string, record *closeoutVerdictCache) s
 func loadCloseoutVerdictCache(root, context string) *closeoutVerdictCache {
 	fresh := &closeoutVerdictCache{SchemaVersion: closeoutVerdictCacheSchema, Context: context, Scopes: map[string]closeoutVerdictScope{}, index: map[string]int{}}
 	if context == "" {
+		// Without a context nothing is reused, and --timings says why
+		// (batch round 14, N19).
+		fresh.miss = "the inputs this run would be judged against could not be fixed"
 		return fresh
 	}
 	path := closeoutVerdictCachePath(root)
@@ -289,16 +300,45 @@ func (c *closeoutVerdictCache) holds(ref string, replayer *pose.ReadClosureRepla
 	for _, i := range scope.Items {
 		items = append(items, c.Items[i])
 	}
-	until := scope.ValidUntil
+	until, judged := scope.ValidUntil, scope.JudgedAt
 	c.mu.Unlock()
 	// A verdict whose clock-bound judgements may have changed is verified
-	// again (batch review round 6, F7).
-	if !ok || closeoutVerdictExpired(until, time.Now()) {
+	// again (batch review round 6, F7), and so is one judged at a clock
+	// later than this run's (batch round 14, N6).
+	if !ok {
+		return false
+	}
+	if closeoutVerdictExpired(until, time.Now()) || judged.IsZero() || time.Now().Before(judged) {
+		c.countMiss(&c.missedClock)
+		return false
+	}
+	if !replayer.Holds(pose.ReadClosure{Items: items}) {
+		c.countMiss(&c.missedReplay)
 		return false
 	}
 	// The deadline is checked again after the replay, which can take long
 	// enough to cross it (batch review round 7, N2).
-	return replayer.Holds(pose.ReadClosure{Items: items}) && !closeoutVerdictExpired(until, time.Now())
+	if closeoutVerdictExpired(until, time.Now()) {
+		c.countMiss(&c.missedClock)
+		return false
+	}
+	return true
+}
+
+func (c *closeoutVerdictCache) countMiss(n *int) {
+	c.mu.Lock()
+	*n++
+	c.mu.Unlock()
+}
+
+// missSummary says why recorded verdicts were not reused, for --timings.
+func (c *closeoutVerdictCache) missSummary() string {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.missedClock == 0 && c.missedReplay == 0 {
+		return ""
+	}
+	return fmt.Sprintf("%d set aside by a read that changed, %d by the clock", c.missedReplay, c.missedClock)
 }
 
 func (c *closeoutVerdictCache) record(ref string, closure pose.ReadClosure) {
@@ -315,7 +355,7 @@ func (c *closeoutVerdictCache) record(ref string, closure pose.ReadClosure) {
 		}
 		indices = append(indices, i)
 	}
-	c.Scopes[ref] = closeoutVerdictScope{Items: indices, ValidUntil: closure.ValidUntil}
+	c.Scopes[ref] = closeoutVerdictScope{Items: indices, ValidUntil: closure.ValidUntil, JudgedAt: time.Now().UTC()}
 }
 
 func (c *closeoutVerdictCache) forget(ref string) {
@@ -325,7 +365,7 @@ func (c *closeoutVerdictCache) forget(ref string) {
 }
 
 // save writes the cache keeping only the items a scope still names.
-func (c *closeoutVerdictCache) save(root string) {
+func (c *closeoutVerdictCache) save(root string) string {
 	c.mu.Lock()
 	used := map[int]int{}
 	compact := []pose.ReadClosureItem{}
@@ -341,40 +381,43 @@ func (c *closeoutVerdictCache) save(root string) {
 			}
 			indices = append(indices, j)
 		}
-		scopes[ref] = closeoutVerdictScope{Items: indices, ValidUntil: scope.ValidUntil}
+		scopes[ref] = closeoutVerdictScope{Items: indices, ValidUntil: scope.ValidUntil, JudgedAt: scope.JudgedAt}
 	}
 	out := closeoutVerdictCache{SchemaVersion: closeoutVerdictCacheSchema, Context: c.Context, Items: compact, Scopes: scopes}
 	c.mu.Unlock()
 	key := closeoutVerdictKey(root)
 	if out.Context == "" || key == nil {
-		return
+		return "no record kept: this host keeps no verdict key, or the context is unknown"
 	}
 	out.MAC = closeoutVerdictMAC(key, root, &out)
 	raw, err := json.Marshal(&out)
 	if err != nil {
-		return
+		return "no record kept: it could not be encoded"
 	}
 	// What is published can be read back (batch review round 6, F13).
 	if len(raw) > closeoutVerdictCacheMaxBytes {
-		return
+		return fmt.Sprintf("no record kept: it would exceed %d bytes", closeoutVerdictCacheMaxBytes)
 	}
 	path := closeoutVerdictCachePath(root)
 	if _, err := pose.EnsureInstanceCache(root); err != nil {
-		return
+		return "no record kept: the cache directory is unusable"
 	}
 	tmp, err := os.CreateTemp(filepath.Dir(path), ".closeout-verdicts-*.tmp")
 	if err != nil {
-		return
+		return "no record kept: the staging file could not be created"
 	}
 	defer os.Remove(tmp.Name())
 	if _, err := tmp.Write(raw); err != nil {
 		tmp.Close()
-		return
+		return "no record kept: the staging file could not be written"
 	}
 	if tmp.Close() != nil {
-		return
+		return "no record kept: the staging file could not be written"
 	}
-	_ = os.Rename(tmp.Name(), path)
+	if os.Rename(tmp.Name(), path) != nil {
+		return "no record kept: it could not be published"
+	}
+	return ""
 }
 
 // writeCatalogueDigest writes every record of dir, read through files, to h:

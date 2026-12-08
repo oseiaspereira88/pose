@@ -504,7 +504,11 @@ func (checker *nativeChecker) checkReviewCloseout() {
 	var viewErr error
 	defer func() {
 		if saveCache != nil && viewErr == nil {
-			saveCache.save(checker.root)
+			// A record that could not be kept is said under --timings
+			// (batch round 14, N13).
+			if why := saveCache.save(checker.root); why != "" && checker.timings != nil {
+				checker.timings("closeout verdict cache: " + why)
+			}
 		}
 	}()
 	viewErr = store.WithReviewCoordinator(func(store pose.Store) error {
@@ -644,7 +648,11 @@ func (checker *nativeChecker) checkReviewCloseout() {
 				verify(i)
 			}
 			if checker.timings != nil {
-				checker.timings(fmt.Sprintf("closeout verdict cache: %d of %d scope(s) reused", reused, len(refs)))
+				line := fmt.Sprintf("closeout verdict cache: %d of %d scope(s) reused", reused, len(refs))
+				if why := cache.missSummary(); why != "" {
+					line += " (" + why + ")"
+				}
+				checker.timings(line)
 			}
 		}
 		for _, messages := range results {

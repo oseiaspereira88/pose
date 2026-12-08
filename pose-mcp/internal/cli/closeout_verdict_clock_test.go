@@ -1,0 +1,60 @@
+package cli
+
+import (
+	"crypto/sha256"
+	"encoding/hex"
+	"os"
+	"path/filepath"
+	"testing"
+	"time"
+
+	"github.com/harne8/pose-mcp/internal/pose"
+)
+
+// Batch round 14, N6: a verdict is judged at a clock, recorded with it, and
+// not reused by a run whose clock reads earlier.
+func TestAVerdictFromALaterClockIsVerifiedAgain(t *testing.T) {
+	c := &closeoutVerdictCache{Scopes: map[string]closeoutVerdictScope{}, index: map[string]int{}}
+	c.record("spec:a", pose.ReadClosure{})
+	if c.Scopes["spec:a"].JudgedAt.IsZero() {
+		t.Fatal("the verdict was recorded without the clock it was judged at")
+	}
+	// One read that replays: only the clock can set the verdict aside.
+	root := t.TempDir()
+	path := filepath.Join(root, "read.txt")
+	if err := os.WriteFile(path, []byte("x"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	sum := sha256.Sum256([]byte("x"))
+	c.Items = []pose.ReadClosureItem{{Kind: "file", Path: path, Digest: hex.EncodeToString(sum[:])}}
+	replayer := pose.NewReadClosureReplayer(root)
+	c.Scopes["spec:a"] = closeoutVerdictScope{Items: []int{0}, JudgedAt: time.Now().Add(-time.Minute)}
+	if !c.holds("spec:a", replayer) {
+		t.Fatal("the fixture's verdict does not replay")
+	}
+	c.Scopes["spec:a"] = closeoutVerdictScope{Items: []int{0}, JudgedAt: time.Now().Add(time.Hour)}
+	if c.holds("spec:a", replayer) {
+		t.Fatal("a verdict judged an hour ahead of this clock was reused")
+	}
+	c.Scopes["spec:a"] = closeoutVerdictScope{Items: []int{0}}
+	if c.holds("spec:a", replayer) {
+		t.Fatal("a verdict without the clock it was judged at was reused")
+	}
+}
+
+// Batch round 14, N13, N19 and N24: --timings can say why nothing was
+// reused and why no record was kept.
+func TestTheVerdictCacheSaysWhyItReusedOrKeptNothing(t *testing.T) {
+	root := t.TempDir()
+	if c := loadCloseoutVerdictCache(root, ""); c.miss == "" {
+		t.Fatal("N19: an empty context gave no reason")
+	}
+	c := &closeoutVerdictCache{Scopes: map[string]closeoutVerdictScope{"spec:a": {Items: []int{}, JudgedAt: time.Now().Add(time.Hour)}}, index: map[string]int{}}
+	c.holds("spec:a", nil)
+	if got := c.missSummary(); got != "0 set aside by a read that changed, 1 by the clock" {
+		t.Fatalf("N24: the misses are summarised as %q", got)
+	}
+	if why := c.save(root); why == "" {
+		t.Fatal("N13: a record that was not kept gave no reason")
+	}
+}

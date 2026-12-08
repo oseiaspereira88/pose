@@ -63,6 +63,7 @@ O que não está nos requisitos abaixo.
 - modified: docs-site/docs/cli.md
 - modified: .gitignore
 - modified: pose-mcp/internal/pose/review_bundle.go
+- created: pose-mcp/internal/cli/closeout_verdict_clock_test.go
 
 ### Delivery targets
 - capability:closeout-verdict-reuse module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/check.go
@@ -86,9 +87,9 @@ Testes do fecho e do registro; no pose-dist, três execuções de `check --stric
 
 ### Requirement trace
 - R1 [satisfied] test:TestCloseoutVerdictCacheRoundTripsAndBindsItsContext test:TestTheStatDigestKeepsTheSpecialBits
-- R2 [satisfied] test:TestReadClosureHoldsUntilAReadChanges test:TestAClaimEndingAtTheClockBoundsTheVerdict
+- R2 [satisfied] test:TestReadClosureHoldsUntilAReadChanges test:TestAClaimEndingAtTheClockBoundsTheVerdict test:TestAVerdictFromALaterClockIsVerifiedAgain
 - R3 [satisfied] test:TestReadClosureOutsideAnOperationIsRefused
-- R4 [satisfied] check:test
+- R4 [satisfied] check:test test:TestTheVerdictCacheSaysWhyItReusedOrKeptNothing
 - R5 [satisfied] check:test
 
 ### Execution log
@@ -106,6 +107,7 @@ Testes do fecho e do registro; no pose-dist, três execuções de `check --stric
 - 2026-12-04 (revisão em lote, rodada 3, run rrn-8a839258f645625e): unbound-shared-catalogue — o contexto do cache inclui o digest de cada registro do catálogo de bundles; reuse-outside-audit — cada veredito reutilizado é confirmado por um segundo replay no fim do coordenador, e um insumo que mudou é verificado por inteiro; replay-follows-links — o replay de arquivo, stat, diretório e readlink passa por `os.Root` nas raízes autorizadas; key-trust-boundary — a chave só é usada se for arquivo regular, do usuário, fechado a outros, fora do projeto e não link; replay-git-authority — chaves de configuração exatas e opções que rodam programas recusadas; unbounded-cache-and-replay-io — leituras limitadas do objeto aberto, sem esperar FIFO, tipo do diretório conferido antes de abrir; lossy-stat-observations — o digest de stat tem tipo, permissões, tamanho, mtime e identidade (dev:ino) para todo tipo, e o errno; missing-parity-test — teste pelo gate de produção compara frio, quente, `--no-reuse` e insumo alterado; windows-test-config — o teste isola AppData; silent-cache-misses — `--timings` diz quantos vereditos foram reutilizados ou por que nenhum; docs-omit-cache-eligibility — a referência descreve as condições e o fallback. unverified-performance-baseline: medição nova no commit publicado, registrada em seguida.
 - 2026-12-02: primeira medição sem ganho: o reuso estava desligado porque o check recebe `Files` nativos explícitos. Depois, todos os fechos eram recusados por tipos de observação não cobertos (`eval-symlinks`, `eval-parent-symlinks`, `readlink`); e gravar o registro dentro da operação mudou a listagem de `.pose/` durante a auditoria. Corrigidos. Medição no pose-dist, mesmo HEAD: `checkReviewCloseout` de 155,8 s para 2,6 s; `check --strict` de 228 s para 76 s; achados idênticos ao oráculo nas três execuções; 503 escopos e 32.513 leituras distintas no registro (32 MB). O teste do fecho achou que um item irrepetível com digest "unreplayable" validava; corrigido (D4). A suíte completa pediu a classificação de `.pose/cache/` como evidência derivada; feita. Entre commits: depois do commit do índice, nenhum veredito foi reaproveitado (`checkReviewCloseout` 161 s). Um commit muda 125 de 32.513 leituras, mas todos os 503 escopos leem `rev-parse --verify HEAD`; sem essa leitura, 378 de 503 continuariam valendo num commit sem reindexação. Como todos os escopos também leem os arquivos inteiros do índice (`delivery-integrity.json` e outros), que mudam a cada `pose index`, o reuso vale hoje para `check` repetido no mesmo estado. A revisão e o fechamento aguardam o lote.
 - 2026-12-08 — follow-ups N5 e N22 da rodada 14, rejulgados por mérito, corrigidos: o digest do stat compara os bits especiais, e uma prova que expira no relógio da operação limita o veredito.
+- 2026-12-08 — follow-ups N6, N13, N19 e N24 da rodada 14, rejulgados por mérito, corrigidos: o veredito guarda o relógio em que foi julgado e um relógio anterior o verifica de novo; --timings diz por que nada foi reaproveitado ou mantido.
 
 ## 7. Final Report
 
@@ -127,25 +129,25 @@ Todo escopo lê `rev-parse --verify HEAD` e os arquivos inteiros do índice, ent
 - [open] R4. The parity fixture sets noReuse directly and calls one phase. It leaves dispatch, flag parsing, complete findings and exit status untested (batch review round 14, N3). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] Windows Go test contract. Key creation always declines on Windows, but privacy, round-trip and warm parity tests require a key or a hit (batch review round 14, N4). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [done] R1/R2. The stat digest drops setuid, setgid and sticky bits. The governed audit compares the full mode (batch review round 14, N5). Feito em 2026-12-08: o digest do stat inclui setuid, setgid e sticky (TestTheStatDigestKeepsTheSpecialBits, que reprova sem a correção). (owner:@pose-maintainers crit:low review:2027-01-31)
-- [open] R2/R4. Only an upper clock bound is checked. After clock rollback a cached terminal verdict can survive a signed attested_at becoming future-dated (batch review round 14, N6). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [done] R2/R4. Only an upper clock bound is checked. After clock rollback a cached terminal verdict can survive a signed attested_at becoming future-dated (batch review round 14, N6). Feito em 2026-12-08: cada veredito grava o relógio em que foi julgado (schema 4) e não é reaproveitado por um run cujo relógio lê antes (TestAVerdictFromALaterClockIsVerifiedAgain, que reprova sem a correção). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] R3. Owner and mode checks accept macOS keys without establishing effective ACL privacy at admission or creation (batch review round 14, N7). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] R3/R4. Cache preflight reads the generation descriptor through the verdict coordinator. A nonregular descriptor marks it unknown before fallback, and full verification cannot clear that cache-only observation (batch review round 14, N8). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] Git replay permits entire subcommands with a denylist (batch review round 14, N9). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] Directory replay uses a blocking open after a separate stat (batch review round 14, N10). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] Key-directory validation and key access use separate pathname operations without a verified directory chain (batch review round 14, N11). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] The ADR describes next-action records, one pass and a directory-shaped path (batch review round 14, N12). (owner:@pose-maintainers crit:low review:2027-01-31)
-- [open] Cache publication failures are silent under timings (batch review round 14, N13). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [done] Cache publication failures are silent under timings (batch review round 14, N13). Feito em 2026-12-08: --timings diz por que nenhum registro foi mantido. (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] Eligible scopes capture and compact closures even when an unsupported host or empty context precludes publication (batch review round 14, N14). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] The invalid-index fixture uses obsolete schema and lacks a MAC (batch review round 14, N15). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] A missing Readlink and a successful target named missing share the same encoding (batch review round 14, N16). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] The catalogue digest rejects a directory ending in .json (batch review round 14, N17). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] Directory results are retained in the replay memo without charging their bytes to the aggregate budget (batch review round 14, N18). (owner:@pose-maintainers crit:low review:2027-01-31)
-- [open] An empty context returns without a miss reason even with timings enabled (batch review round 14, N19). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [done] An empty context returns without a miss reason even with timings enabled (batch review round 14, N19). Feito em 2026-12-08: um contexto vazio dá o motivo em --timings. (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] The benchmark builds an engine but calls bare pose (batch review round 14, N20). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] Fixture replayers open root descriptors without deterministic cleanup (batch review round 14, N21). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [done] R2. A consulted run proof expiring exactly at the operation clock is accepted by verification but contributes no horizon. The verdict can outlive the proof (batch review round 14, N22). Feito em 2026-12-08: uma prova que expira exatamente no relógio da operação limita o veredito àquele instante (TestAClaimEndingAtTheClockBoundsTheVerdict, que reprova sem a correção). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] The trace fixture generates its expected digests with replay, permitting a production capture/replay mismatch to escape (batch review round 14, N23). (owner:@pose-maintainers crit:low review:2027-01-31)
-- [open] A loaded cache emits only a count when every candidate misses on replay or time, leaving the timings reason absent (batch review round 14, N24). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [done] A loaded cache emits only a count when every candidate misses on replay or time, leaving the timings reason absent (batch review round 14, N24). Feito em 2026-12-08: --timings conta os vereditos deixados de lado por leitura alterada e pelo relógio (TestTheVerdictCacheSaysWhyItReusedOrKeptNothing). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] Cache reads follow intermediate symlinks and can read outside the project (batch review round 14, N25). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] Cache publication validates the directory by path, then reopens it by path for staging and rename (batch review round 14, N26). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] R2 (batch review round 12, N72). (owner:@pose-maintainers crit:low review:2027-01-31)
