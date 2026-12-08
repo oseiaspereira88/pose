@@ -115,7 +115,7 @@ Attestation and bundle reads stay O(all records) per operation.
 
 ### Follow-ups
 - [open] R1 and Store.ReadReviewRuns (batch review round 14, N701). (owner:@pose-maintainers crit:low review:2027-01-31)
-- [open] R4 (batch review round 14, N702). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] R4. If the run record is missing, the sweep reports that loss and skips transcript verification even when a valid witness supplies the digest and run ID. Recovery walks readable run records only. The missing-record finding still fails the gate, but a second transcript finding can be lost (batch review round 14, N702). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] Later consumers of a shared transcript verdict register metadata only (batch review round 14, N703). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] Relocation can hash destination bytes before budget admission and on memo hits (batch review round 14, N704). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] The sweep reports the count of unverified transcripts and names only 50 (batch review round 14, N705). (owner:@pose-maintainers crit:low review:2027-01-31)
