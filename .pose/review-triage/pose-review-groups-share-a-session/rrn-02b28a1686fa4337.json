@@ -12,7 +12,10 @@
     {
       "id": "RetryAdmission",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/delegate.go:610 — R3. A genuine expired session can use the last allowed attempt, so admission denies the fresh review even when the refusal is correctly identified."
+      "text": "pose-mcp/internal/cli/delegate.go:610 — R3. A genuine expired session can use the last allowed attempt, so admission denies the fresh review even when the refusal is correctly identified.",
+      "disposition": "wait",
+      "reason": "medium design: admission budget for a fresh retry; follow-up with RetryClassification",
+      "decided_at": "2026-12-08T14:49:16Z"
     },
     {
       "id": "RetryUnconfirmedCleanup",
