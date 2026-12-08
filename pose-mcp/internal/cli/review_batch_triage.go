@@ -89,6 +89,10 @@ func settleApproval(wt string, s *reviewBatchScope) {
 		s.Reason = "approved, with follow-ups chosen to fix now: " + strings.Join(fix, ", ") + "; the fix is reviewed in the next round"
 		return
 	}
+	// Approved before the close is tried: a close that stops leaves the
+	// scope approved, for the next run to close, never sealed and reviewed
+	// again.
+	s.State = batchApproved
 	closeApproved(wt, s)
 }
 

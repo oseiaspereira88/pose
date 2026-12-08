@@ -48,6 +48,7 @@ Corrigir achados; julgar follow-ups.
 - created: .pose/specs/2026-12-07-pose-review-batch-runs-and-closes.md
 - modified: pose-mcp/internal/cli/review_batch.go
 - modified: pose-mcp/internal/cli/review_batch_test.go
+- modified: pose-mcp/internal/cli/review_batch_triage.go
 
 ### Delivery targets
 - capability:review-batch-run module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/review_closeout.go
@@ -86,6 +87,7 @@ Agente falso que aprova citando a evidência selada do brief, e que atinge o lim
 - 2026-12-07: o código do run (`pose-mcp/internal/cli/review_batch.go`, testes em `review_batch_test.go`) entrou no commit da spec `pose-review-batch-prepares-in-a-worktree`, que o declara: os dois comandos são um arquivo. Um grupo só despacha os membros ainda a revisar (um run retomado já resolveu o seu).
 - 2026-12-08: a rodada 14 (o primeiro lote real) achou o run sem artefatos próprios (F01): os commits de correção do run vão sob este trailer e o declaram. Corrigidos: o lote para em qualquer run interrompido de um grupo, com ou sem horário de liberação (F03); um escopo só é dado como fechado quando o close diz que commitou (F07); um aprovado cujo close parou é fechado de novo no próximo `run` (F08). Os demais achados da rodada viraram follow-ups.
 - 2026-12-08 — follow-ups F04, F06, F09 e F10 da rodada 14, rejulgados por mérito, corrigidos: a saída da retomada e do despacho do grupo chegam ao motivo do escopo, uma aprovação não verificável é failed com o motivo, e o JSON leva a orientação de mérito.
+- 2026-12-08 — achado no teste do F04 de prepares: um close que parava deixava o escopo aprovado como sealed, e o run seguinte o revisaria de novo; agora ele fica approved e o run seguinte tenta só o close.
 
 ### Follow-ups
 - [done] R1/R6: The batch discards the resume exit code (batch review round 14, F04). Feito em 2026-12-08: o código de saída e a mensagem de uma retomada que para antes de continuar o run ficam no motivo do escopo (TestABatchKeepsWhatAFailedResumeSaid cobre a falha do próprio run retomado). (owner:@pose-maintainers crit:low review:2027-01-31)
