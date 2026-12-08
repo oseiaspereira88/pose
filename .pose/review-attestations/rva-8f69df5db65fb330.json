@@ -1,0 +1,201 @@
+{
+  "run": {
+    "run_id": "rrn-3fb58296f8a16279",
+    "proof_id": "rrp-5327860ba57d75e4346a8d11042f21a0bb986b41a5775bc7b7eb63baad67ae04"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-8f69df5db65fb330",
+  "bundle_id": "rvb-05b9259adc84e05d",
+  "bundle_digest": "sha256:05b9259adc84e05d027cf1f6feb081ddbfcf68f7cde6a06fd1b59b91c15148ef",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-templates-are-immutable-integration"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-templates-are-immutable-integration"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-templates-are-immutable-integration",
+      "rationale": "Historical template checks preserve established wire text."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-ca654a89a99ac963",
+      "rationale": "D1 targets the validate ID and D2 preserves the underlying approval contract. D3 and D4 retain historical renderings. D5 delegates coverage to approval draft-check."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "N2"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-ca654a89a99ac963",
+      "rationale": "The change is limited to brief guidance, historical rendering, tests and documentation after reverting the admission work."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "finding",
+      "evidence": "N1"
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-validate-answered-by-sealed-results --strict"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-ca654a89a99ac963"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/attest-preflight-integration"
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "The repository-wide scan reported two unreadable unrelated specs."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires a completed review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires a recorded conclusion."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-conclusion-rules-integration"
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    }
+  ],
+  "evidence_refs": [
+    "N1",
+    "N2",
+    "delegated-run:rrn-3fb58296f8a16279",
+    "integration:pose-mcp/go/review-brief-templates-are-immutable-integration",
+    "structure:design-ca654a89a99ac963"
+  ],
+  "findings": [
+    {
+      "id": "N1",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_brief.go:218",
+      "action": "R1: Rule (n) offers check:validate as a passing answer for a validate tool with no evidence classes, without requiring any sealed validation result for the component. A read-only draft-check fixture approved it both with no sealed results and with only a sibling module's result. The classless branch at review_closeout.go:2029–2030 validates no sealed reference. In a new brief, make this fallback conditional on corroborating sealed evidence and distinguish approval preflight from evidence coverage, while preserving D2's existing gate contract.",
+      "disposition": "open"
+    },
+    {
+      "id": "N2",
+      "severity": "low",
+      "evidence": "file:.pose/specs/2026-12-01-pose-review-validate-answered-by-sealed-results.md:46",
+      "action": "Name the current template and retain older versions as historical compatibility references in the spec and manuals.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "R1 labels review-brief/15 as the current version and the API section repeats that version, while the renderer and dispatched brief use /17. The manuals also point only to /15 when explaining the workflow.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:05b9259adc84e05d027cf1f6feb081ddbfcf68f7cde6a06fd1b59b91c15148ef",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-3fb58296f8a16279",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-08T14:12:20Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-05b9259adc84e05d",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "6EcZGkmO4nO/UWSjFb9De8qZ3szZj1inkITlPAltsrcFeC68Z6v0hInqFyXtcfxkqUw1CdaR3uqf3RmLmccWCw=="
+  },
+  "attested_at": "2026-12-08T14:12:20Z",
+  "path": ".pose/review-attestations/rva-8f69df5db65fb330.json"
+}
