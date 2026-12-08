@@ -3,6 +3,7 @@ package pose
 import (
 	"encoding/json"
 	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -549,5 +550,51 @@ func TestTheIgnoreRewriteKeepsOrderAndIsIdempotent(t *testing.T) {
 	}
 	if raw, err := layoutDeclarationCandidate(map[string]json.RawMessage{}); err != nil || parseLayoutVersion(raw) != LayoutVersion2 {
 		t.Fatalf("a plain declaration was refused: %v", err)
+	}
+}
+
+// Batch round 16 of pose-instance-layout-migrator, N11: when the first input
+// changes before anything moved, the advice to preview again works: the new
+// preview's digest applies.
+func TestAnUntouchedPlanCanBePreviewedAgain(t *testing.T) {
+	layoutV2ReadersReady = true
+	defer func() { layoutV2ReadersReady = false }()
+	root := layoutFixture(t)
+	store := Store{Root: root}
+	plan, err := store.PlanLayoutMigration()
+	if err != nil || len(plan.Moves) == 0 {
+		t.Fatalf("plan: %v", err)
+	}
+	// The checkpoint is written, then the first input changes.
+	first := filepath.Join(root, filepath.FromSlash(plan.Moves[0].From))
+	progress := layoutProgress{SchemaVersion: 1, PlanDigest: plan.Digest, Plan: plan, Done: []string{}}
+	raw, _ := json.Marshal(progress)
+	os.MkdirAll(filepath.Dir(layoutProgressPath(root)), 0o755)
+	os.WriteFile(layoutProgressPath(root), raw, 0o644)
+	// A change the next preview still accepts: a record's time.
+	changed := false
+	filepath.WalkDir(first, func(p string, d fs.DirEntry, err error) error {
+		if err == nil && !d.IsDir() && !changed {
+			body, _ := os.ReadFile(p)
+			if next := strings.Replace(string(body), "2026-12-01T00:00:00Z", "2026-12-01T00:00:01Z", 1); next != string(body) {
+				changed = os.WriteFile(p, []byte(next), 0o644) == nil
+			} else if !strings.Contains(p, "relocations") {
+				changed = os.WriteFile(p, append(body, ' '), 0o644) == nil
+			}
+		}
+		return nil
+	})
+	if !changed {
+		t.Fatalf("the fixture's first input %s was not changed", plan.Moves[0].From)
+	}
+	if _, err := store.ApplyLayoutMigration(plan.Digest); err == nil || !strings.Contains(err.Error(), "preview again") {
+		t.Fatalf("a changed input was not refused: %v", err)
+	}
+	again, err := store.PlanLayoutMigration()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.ApplyLayoutMigration(again.Digest); err != nil {
+		t.Fatalf("N11: the new preview did not apply: %v", err)
 	}
 }

@@ -561,7 +561,14 @@ func (s Store) applyLayoutMigration(planDigest string) (LayoutPlan, error) {
 				if i > 0 || len(progress.Done) > 0 {
 					return plan, fmt.Errorf("pose: %s changed since the preview, after %d of %d moves were made; restore it to what the preview approved and apply again to resume, or move the remaining entries by hand (the checkpoint %s lists what was done)", move.From, len(progress.Done), len(plan.Moves), layoutProgressPath(s.Root))
 				}
-				return plan, fmt.Errorf("pose: %s changed since the preview; preview again", move.From)
+				// Nothing moved yet: the checkpoint written for this plan is
+				// dropped, so a new preview's digest is accepted (batch round
+				// 16, N11).
+				if err := os.Remove(layoutProgressPath(s.Root)); err != nil && !errors.Is(err, fs.ErrNotExist) {
+					return plan, fmt.Errorf("pose: %s changed since the preview and nothing was moved, but the checkpoint %s could not be removed (%v); remove it, then preview again", move.From, layoutProgressPath(s.Root), err)
+				}
+				_ = os.Remove(filepath.Dir(layoutProgressPath(s.Root)))
+				return plan, fmt.Errorf("pose: %s changed since the preview; nothing was moved: preview again", move.From)
 			}
 			// A move into the cache goes into a cache that already ignores
 			// itself, so nothing moved there is ever exposed to Git (batch
