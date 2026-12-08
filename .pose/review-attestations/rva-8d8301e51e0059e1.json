@@ -1,0 +1,240 @@
+{
+  "run": {
+    "run_id": "rrn-42d90f625d81a07a",
+    "proof_id": "rrp-5d641af75e36f11c011eb359e16f11227be249f8ec77c6d25d02c21425b698d5"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-8d8301e51e0059e1",
+  "bundle_id": "rvb-b620fe30458c93b2",
+  "bundle_digest": "sha256:b620fe30458c93b27798847774e457dc1dfa9d6e2bebcc00f309193d84ff0303",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "approved",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-6dc5a68c02f8659b",
+      "rationale": "Verified that readiness and closeout parse the same raw bytes and that only closeout requires coverage. The targeted tests pin ordinary error parity and complete traces. The documented test and display gaps are residual low risks. The spec declares no accepted limits."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "The readiness branch parses local data synchronously. It introduces no shared state, asynchronous work, or new resource lifetime."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/lint-spec-all-gate-contract",
+      "rationale": "Existing finding and readiness fields convey the spec-authorized rejection. The change introduces no public file format or tool schema."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/lint-spec-all-gate-contract",
+      "rationale": "The CLI invokes the existing model parser. Strict surface check found zero delivery issues, and the integration assessment warnings concern unrelated HTTP providers."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/lint-spec-all-gate-contract",
+      "rationale": "Examined readiness findings and return codes, the existing trace grammar, and the CLI-to-model call. Invalid supplied traces now trigger the specified failure through the same output fields. The file format and MCP interface are preserved."
+    },
+    {
+      "id": "correctness",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "Both scope tests passed locally alongside the direct parser and closeout tests. Readiness rejects bad supplied traces and accepts the clean fixture. Code inspection confirms the D1 coverage distinction."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-6dc5a68c02f8659b",
+      "rationale": "D1 addresses the early return that previously skipped validation by calling the shared parser on raw bytes before the readiness verdict. This avoids repeated comment stripping and reserves full coverage for closeout. The assessment observed all three subject entries and reported zero structural deltas."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "N4"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-6dc5a68c02f8659b",
+      "rationale": "R1 and R2 account for the scope-attributed readiness branch and two tests. The strict surface check reached the one declared capability with zero findings."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "N2"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-6dc5a68c02f8659b",
+      "rationale": "Selecting the shared parser's errors and orphans is the smallest sufficient reuse. A duplicate-only check would miss the other R1 errors, and reusing the full closeout gate would impose coverage during readiness. No new grammar, extension point, dependency, or configuration appears. Revisit the projection if closeout gains a new defect category that readiness must reject."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-ready-check-refuses-duplicate-trace --strict",
+      "rationale": "The dispatching engine exited zero and reported cs-031868856d40."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-6dc5a68c02f8659b",
+      "rationale": "Observed three subject entries and zero structural deltas."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Discovered the affected component without persistence."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/lint-spec-all-gate-contract",
+      "rationale": "Completed the read-only scan. Three HTTP provider-consumer gaps are outside this CLI scope. The sealed CLI integration result covers the affected boundary."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Completed with two unreadable historical specs outside the subject. Inspection found no added debt markers in the attributed hunks."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "The tool requires the completed, verified review conclusion."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "The tool requires the completed, verified review conclusion."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected Go backend, security and documentation rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/spec-surface-reachability",
+      "rationale": "Strict surface check found one declared target and zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Answered by sealed module evidence under rule (n)."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Answered by sealed pose-mcp evidence under rule (n)."
+    }
+  ],
+  "evidence_refs": [
+    "N1",
+    "N2",
+    "N4",
+    "delegated-run:rrn-42d90f625d81a07a",
+    "integration:pose-mcp/go/lint-spec-all-gate-contract",
+    "structure:design-6dc5a68c02f8659b",
+    "unit:pose-mcp/go/test-cli-0"
+  ],
+  "findings": [
+    {
+      "id": "N1",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/lintspec.go:604",
+      "action": "Bound variable fields while preserving the reason and exercise both output paths.",
+      "disposition": "accepted-risk",
+      "owner": "POSE maintainers",
+      "rationale": "Orphan IDs bypass the diagnostic bound. An oversized ID can also consume the parser diagnostic at line 600 before its reason appears.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "N2",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/lintspec.go:1299",
+      "action": "Render directional controls visibly and assert the finding output.",
+      "disposition": "accepted-risk",
+      "owner": "POSE maintainers",
+      "rationale": "Malformed bullet excerpts retain Unicode bidi controls that can reorder displayed text.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "N3",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/ready_check_trace_test.go:59",
+      "action": "Add absent and incomplete cases, assert closeout reasons and test diagnostic bounds through readiness.",
+      "disposition": "accepted-risk",
+      "owner": "POSE maintainers",
+      "rationale": "The fixture omits absent and incomplete traces, the helper-only test misses finding-site bypasses, and any closeout blocker satisfies the negative assertion.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "N4",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/scaffold/dist/POSE.md:371",
+      "action": "Document supplied trace validation and optional coverage in the maintained and shipped manuals.",
+      "disposition": "accepted-risk",
+      "owner": "POSE maintainers",
+      "rationale": "The shipped readiness instructions omit the rejection of invalid supplied traces.",
+      "review_by": "2027-01-15"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:b620fe30458c93b27798847774e457dc1dfa9d6e2bebcc00f309193d84ff0303",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-42d90f625d81a07a",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-08T04:43:46Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-b620fe30458c93b2",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "tJuRTY43pqyU2mIaSaF7cY1LmFSS6S2SEbhjXoI36JqcK5Cdjq3EaCeuBaVDT51zFRKIodvoH9dVG/tjQ+WmDw=="
+  },
+  "attested_at": "2026-12-08T04:43:46Z",
+  "path": ".pose/review-attestations/rva-8d8301e51e0059e1.json"
+}

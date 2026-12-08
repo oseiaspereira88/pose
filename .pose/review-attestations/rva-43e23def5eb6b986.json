@@ -1,0 +1,342 @@
+{
+  "run": {
+    "run_id": "rrn-fd92793490fc4f0e",
+    "proof_id": "rrp-2c3279c58c7850f70473ecdeca7f1e7a21f9e3226157b62e01cf13a241745864"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-43e23def5eb6b986",
+  "bundle_id": "rvb-a7ed1b4e0e36b1af",
+  "bundle_digest": "sha256:a7ed1b4e0e36b1af5d8d2bb2db58335adf5826de20b1b137c6c129bb760fbd90",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "F8"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "F7"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "F14"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "F5"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "F8"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "F12"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "F8"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "F3"
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "finding",
+      "evidence": "F8"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-792ec03780c28b8a",
+      "rationale": "I examined the ADR path map, D1 and the journal-first ordering. Moving whole directories keeps records byte-identical, and callers can use the journal to resolve path changes while retaining each seal's own content check.",
+      "mappings": [
+        {
+          "delta": "SD-d7bd0d2e",
+          "basis": "R4",
+          "disposition": "mapped",
+          "rationale": "R4 requires retaining historical evidence. The ADR keeps all results in delivery/results because a whole-directory rename cannot separate retained evidence by reference. D1 supplies the rename and relocation journal design."
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "F10"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "F12"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "F1"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-792ec03780c28b8a",
+      "rationale": "I compared the sealed design subject and the artifact check with R1-R4. The implementation, resolver and evidence changes, update wiring and documentation belong to the named migration capability."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "F4"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-792ec03780c28b8a",
+      "rationale": "I compared the versioned rename plan and reused journal with a direct rename script. The script could relocate data but would need durable progress and path history to meet R2 and R4. The implementation keeps retention and private-data placement out of the mover. The approach ceases to suffice if a supported layout requires a copy across filesystems or record-level repartitioning."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" artifact-check --spec pose-instance-layout-migrator --strict",
+      "rationale": "Exit 0; confirmed change set cs-ea06baa89c1f."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-792ec03780c28b8a",
+      "rationale": "Observed one governance-contract delta across 22 entries."
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess discover --no-persist --component docs-site",
+      "rationale": "Discovered docs-site."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess discover --no-persist --component pose-mcp",
+      "rationale": "Discovered pose-mcp."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/writer-coordination-and-atomic-publication-integration",
+      "rationale": "Exit 0; three reported HTTP consumer gaps are outside the migration scope."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess tech-debt --no-persist",
+      "rationale": "Exit 0; the scan flagged two unrelated invalid spec records and is incomplete for them."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires a completed recorded review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires a completed recorded review."
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" suggest review --path docs-site",
+      "rationale": "Selected security and documentation rules."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" suggest review --path pose-mcp",
+      "rationale": "Selected security, Go backend and documentation rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/migrate-dryrun-integration",
+      "rationale": "Exit 0; one delivery target and zero surface findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Answered by sealed validation."
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "The validation matrix declares no producer for docs-site."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Answered by the sealed pose-mcp validation."
+    }
+  ],
+  "evidence_refs": [
+    "F1",
+    "F10",
+    "F12",
+    "F14",
+    "F3",
+    "F4",
+    "F5",
+    "F7",
+    "F8",
+    "delegated-run:rrn-fd92793490fc4f0e",
+    "structure:design-792ec03780c28b8a"
+  ],
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/layout_migration.go:125",
+      "action": "R1: Directory fingerprints bind names, modes, sizes and mtimes only. A same-length content edit with preserved or restored mtime leaves the approved digest unchanged. Hash regular-file bytes within moved directories.",
+      "disposition": "open"
+    },
+    {
+      "id": "F2",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/migrate_dryrun.go:119",
+      "action": "R1: Text preview omits every move's input digest. The final plan digest and the JSON-only input fields do not satisfy the default preview contract.",
+      "disposition": "open"
+    },
+    {
+      "id": "F3",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/pose/layout_migration.go:521",
+      "action": "R2: Resume skips completed checkpoint entries and publication checks destination existence only. A destination with replaced content, the wrong kind or no journal record can be published as layout 2. Reverify completed moves and their journal entries before publishing.",
+      "disposition": "open"
+    },
+    {
+      "id": "F4",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/layout_migration.go:429",
+      "action": "R2 and D1: Checkpoint reads and publication use native paths without rejecting a linked migrations directory. A fresh apply can create or replace layout-2.json outside the instance and remove it during cleanup. Confine the checkpoint directory and use a bounded regular-file read.",
+      "disposition": "open"
+    },
+    {
+      "id": "F5",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/layout_migration.go:493",
+      "action": "R2: A malformed or conflicting existing journal, an oversized standalone file or an invalid .gitignore can pass preview. Apply renames inputs before these failures surface, and retry reaches the same failure. Preflight journal compatibility, file size and ignore-file publication before moving data.",
+      "disposition": "open"
+    },
+    {
+      "id": "F6",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/update_layout.go:53",
+      "action": "R3: Git cleanliness is checked before the migration obtains its writer lease and .gitignore is outside that check. An intervening write or uncommitted ignore-file edit can be incorporated into an automatic migration. Check cleanliness inside the lease and include files the migration rewrites.",
+      "disposition": "open"
+    },
+    {
+      "id": "F7",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/layout_migration.go:544",
+      "action": "R2: The writer lock resolves through the instance layout. Publishing layout 2 switches new processes to a different lock while the migrator still holds the layout-1 lock and before checkpoint cleanup. Keep one writer lock identity across the transition.",
+      "disposition": "open"
+    },
+    {
+      "id": "F8",
+      "severity": "medium",
+      "evidence": "file:.pose/reports/2026-12-04-layout-migration-rehearsal.sh:22",
+      "action": "R4: The rehearsal logs apply failures and continues, never checks that layout 2 was published, and exits through cat even when the comparison reports differences. The report gives a non-green Harne8 run and the sealed brief provides no exception. Require successful migration and an explicit historical verification result for both copies.",
+      "disposition": "open"
+    },
+    {
+      "id": "F9",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/layout_migration.go:602",
+      "action": "R2: Ignore-rule rewriting recognizes literal move prefixes only and appends remapped rules after existing overrides. A legacy anchored glob such as /.pose/review-*/ can leave moved runtime evidence visible to Git. Preserve ignore behavior or stop before moving data when it cannot be preserved.",
+      "disposition": "open"
+    },
+    {
+      "id": "F10",
+      "severity": "low",
+      "evidence": "file:docs-site/docs/cli.md:166",
+      "action": "Correct bilingual help, the ADR and the CLI reference.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The CLI reference says update migrates only with the unready engine that refuses apply. The sealed ADR also advertises --resume and bilingual help says no apply is available. Align the reference, ADR and help with readiness and same-digest retry.",
+      "review_by": "2026-12-31"
+    },
+    {
+      "id": "F11",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/migrate_dryrun.go:84",
+      "action": "Validate mode-specific flags and duplicate values.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The layout parser accepts --plan-digest in preview, silently ignores --json on apply and lets a repeated digest replace the first. Reject unsupported or ambiguous flag combinations.",
+      "review_by": "2026-12-31"
+    },
+    {
+      "id": "F12",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/layout_migration.go:479",
+      "action": "R2: On a resumed migration with an unchanged checkpoint and a source now differing from its fingerprint, apply says to preview again. A fresh preview interprets moved destinations as unknown or conflicting and apply still requires the checkpoint's original digest. Report how to restore the approved source and resume, or provide a safe restart path.",
+      "disposition": "open"
+    },
+    {
+      "id": "F13",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/layout_migration.go:164",
+      "action": "R2: Project metadata is decoded into map[string]any and then republished. JSON integers above 2^53 can change value in unrelated project fields during migration. Preserve untouched members as raw JSON.",
+      "disposition": "open"
+    },
+    {
+      "id": "F14",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/layout_migration.go:381",
+      "action": "R2 and the Store preview contract: A Store carrying PreviewFiles receives a non-locking preview lease, but apply uses native filesystem writes. Refuse an apply on preview stores or stage all effects through their Files interface.",
+      "disposition": "open"
+    },
+    {
+      "id": "F15",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/layout_migration.go:410",
+      "action": "R2 and D3: Resume trusts the saved inventory and never checks for new legacy inputs. A legacy entry added between runs stays behind while the resolver switches to layout 2. Reconcile the live inventory with the checkpoint before publishing.",
+      "disposition": "open"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:a7ed1b4e0e36b1af5d8d2bb2db58335adf5826de20b1b137c6c129bb760fbd90",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-fd92793490fc4f0e",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-08T05:51:21Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-a7ed1b4e0e36b1af",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "JOfpUXDFqbKf/q/kRc0fGcs59385OtLxuz4eYU0bA+vKZvZWYHNwvrCb2k53XlD2iR2jFk0nMD+K00PSwd4rDw=="
+  },
+  "attested_at": "2026-12-08T05:51:21Z",
+  "path": ".pose/review-attestations/rva-43e23def5eb6b986.json"
+}

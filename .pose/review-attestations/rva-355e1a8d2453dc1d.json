@@ -1,0 +1,295 @@
+{
+  "run": {
+    "run_id": "rrn-e01d22ea58ad4117",
+    "proof_id": "rrp-d40ea52518e791154e91512bb15e96086385dafb81fe2dd96bdf28f6cb0260ad"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-355e1a8d2453dc1d",
+  "bundle_id": "rvb-12e6df5d2cc75faf",
+  "bundle_digest": "sha256:12e6df5d2cc75faf5161102e9f26aaef2f04ec6fb0467ea698401565c17a398c",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-f26023dfd0d8fd61",
+      "rationale": "The run records the policy text and round it received. The draft checker does not carry that policy snapshot, and its keyword checks do not verify the claimed basis of a finding. The spec declares no accepted limits."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "F7"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "F6"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "F8"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "F2"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "F1"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "F6"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "F4"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-f26023dfd0d8fd61",
+      "rationale": "I traced the original reliance on handwritten notes to R2 and D1. Putting policy text before caller notes in the run preserves historical brief verification. D2 keeps the convergence advice outside the refusal path. Findings identify where the rendering and checker diverge.",
+      "mappings": [
+        {
+          "delta": "SD-ed2bc742",
+          "basis": "R4",
+          "disposition": "mapped",
+          "rationale": "The canonical skill points operators to the review policy's convergence keys and the native review batch commands."
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/distributed-instructions-parity-integration",
+      "rationale": "I compared the English and Portuguese skills with the shipped copies and checked the keys and batch commands they name against runtime code."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "F5"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "F3"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-f26023dfd0d8fd61",
+      "rationale": "I compared the ten sealed entries with R1 through R4 and reconciled the eleven artifact claims, including the spec. The implementation changes policy, briefing, advice and skill guidance within the intended scope."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-templates-are-immutable-integration",
+      "rationale": "I inspected brief reconstruction, draft preflight and the rendered note fence. Advice cannot change the approval decision or elevate the authority of a draft. The existing signed conclusion path remains the authority boundary."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-f26023dfd0d8fd61",
+      "rationale": "The minimum is one authoritative policy interpretation, a recorded brief, and an advisory check using the same round and rule. Existing run notes preserve replay without a new template for the basic feature. Mandatory automatic reclassification would invalidate this advisory design and require a separately governed decision."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-convergence-is-policy --strict",
+      "rationale": "Exited zero with 11 claims and 11 observations. The command reported repository-wide warnings."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-f26023dfd0d8fd61",
+      "rationale": "Observed the single skill governance delta across ten sealed entries."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Inspected the mapped Go component."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-conclusion-rules-integration",
+      "rationale": "The producer and consumer were read in scope. The assessment's three HTTP consumer observations concern unchanged endpoints."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "The scan completed with two unreadable specs outside this scope. No new debt marker is present in the patch."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires a recorded review conclusion."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires a recorded review conclusion."
+    },
+    {
+      "id": "skills-check",
+      "disposition": "passed",
+      "evidence": "command:pose skills-check --strict",
+      "rationale": "Checked 24 skills with zero errors and warnings."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Resolved the Go, security and documentation rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-conclusion-rules-integration",
+      "rationale": "The strict command found one target and zero findings. The sealed integration evidence covers the brief and conclusion boundary."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Covered by the sealed validation for the only affected component."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Covered by the sealed pose-mcp build result."
+    }
+  ],
+  "evidence_refs": [
+    "F1",
+    "F2",
+    "F3",
+    "F4",
+    "F5",
+    "F6",
+    "F7",
+    "F8",
+    "delegated-run:rrn-e01d22ea58ad4117",
+    "integration:pose-mcp/go/distributed-instructions-parity-integration",
+    "integration:pose-mcp/go/review-brief-templates-are-immutable-integration",
+    "structure:design-f26023dfd0d8fd61"
+  ],
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_draft_check.go:122",
+      "action": "R3 requires confirmation-round advice. A named run or bundle outside delegated context is validated against its resolved round, while convergence advice defaults to round 1. A named target different from an ambient context also gets the ambient round. Use the context resolved for the requested target.",
+      "disposition": "open"
+    },
+    {
+      "id": "F2",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_draft_check.go:108",
+      "action": "R3 and D1 require advice consistent with the rule the review received. The checker reloads policy from its current checkout instead of using the run's recorded rule. A policy change or checkout without the dispatch policy can change or suppress advice for the same run.",
+      "disposition": "open"
+    },
+    {
+      "id": "F3",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_convergence.go:63",
+      "action": "R2 requires each brief to carry both policy rules. Before the confirmation threshold the brief omits the threshold entirely, even when configured. Include the threshold in the ordinary brief and mark confirmation when the round qualifies.",
+      "disposition": "open"
+    },
+    {
+      "id": "F4",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_convergence.go:96",
+      "action": "R1 and R3 establish high findings and regressions of the latest fixes as the confirmation rule. The high-only advisory branch wins even for a declared medium regression, and high-or-contract still requires a citation for such a regression. The brief prints both rules without precedence. Apply one round-specific rule in both places.",
+      "disposition": "open"
+    },
+    {
+      "id": "F5",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_convergence.go:90",
+      "action": "R3 misses uncited contract blockers and blockers that disavow regression. A substring match treats 'no public contract is affected' as a contract citation and 'this is not a regression' as a regression declaration. A nonexistent R-id also passes. Require an identifiable citation or an affirmative regression claim.",
+      "disposition": "open"
+    },
+    {
+      "id": "F6",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:719",
+      "action": "The delegate --note-file contract accepts up to 16 KiB of caller notes. The new policy text consumes that same budget, so notes accepted at the public boundary can be rejected during planning. Bound generated policy text separately from caller notes.",
+      "disposition": "open"
+    },
+    {
+      "id": "F7",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:723",
+      "action": "Render the final notes using the same resolved bundle and round snapshot.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "The policy text derives its round from an initial brief, then the engine independently resolves the current bundle and round again. A concurrent history update between renders can attach the policy text to a different round.",
+      "review_by": "2027-01-07"
+    },
+    {
+      "id": "F8",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_convergence.go:38",
+      "action": "R1 requires rejection of unknown convergence values. A negative confirmation_after_round is accepted and silently turns confirmation off. Reject negative values while preserving zero as disabled.",
+      "disposition": "open"
+    },
+    {
+      "id": "F9",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_convergence_test.go:53",
+      "action": "Use a valid fenced draft and assert the verdict and exit code alongside the advisory.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "The integration test uses bare JSON and drops the exit code. It can pass while the draft checker refuses the draft for lacking the required fence, so it does not verify that convergence advice preserves acceptance.",
+      "review_by": "2027-01-07"
+    },
+    {
+      "id": "F10",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:717",
+      "action": "Make the engine-provided policy attribution unambiguous while preserving replay of existing briefs.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "The new policy text is inserted under the legacy heading that says everything in the section was written by the implementer and should not be treated as instructions. The actual brief therefore gives conflicting provenance labels.",
+      "review_by": "2027-01-07"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:12e6df5d2cc75faf5161102e9f26aaef2f04ec6fb0467ea698401565c17a398c",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-e01d22ea58ad4117",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-08T02:22:51Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-12e6df5d2cc75faf",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "QuQ3lGiq+3F3LGYwq47sbj8600inXFnt4smYXEXgEbtg3qtfhNIMVN7FfIOgGGFBQbeEE10dQ5aEkwesIZPPCQ=="
+  },
+  "attested_at": "2026-12-08T02:22:51Z",
+  "path": ".pose/review-attestations/rva-355e1a8d2453dc1d.json"
+}

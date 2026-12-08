@@ -1,0 +1,282 @@
+{
+  "run": {
+    "run_id": "rrn-37a126e32d5b60fe",
+    "proof_id": "rrp-a1b44aef06a56766fdd095d1fd6e24e62ed08f19407061087e928e0444f23463"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-feeb507f7edd02b6",
+  "bundle_id": "rvb-ac14d5e3d0e4b892",
+  "bundle_digest": "sha256:ac14d5e3d0e4b8929bc8d073b7ad6284c394f585890540666e6821f513cbb053",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-9e2314c386dd3fe6",
+      "rationale": "The declared layout and cache rule are observable. The current migration apply gate is verified at layout_migration.go:381-384, while eventual compatibility with custom proof locations and deletion during active work remains unresolved. The spec declares no accepted limit."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "N3",
+      "rationale": "The selected race tests passed in process. The on-disk lock can lose its cross-process exclusion when the directory is deleted."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N2"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "N1",
+      "rationale": "Migration and the delivery-policy consumer disagree about valid legacy proof locations."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "N6"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N8"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-9e2314c386dd3fe6",
+      "rationale": "D1 places a wildcard beside disposable data and D2 uses one setup helper. The ADR and longest-prefix resolver give editable inputs and the published index separate homes, addressing the mixed-authority cause. The design assessment observed all 13 entries and emitted no structural delta."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "N5"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N6"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N9",
+      "rationale": "R1 does not handle an already tracked cache, R3 lacks a warm-reuse witness, and R4 has migration and resolved-path gaps. R2 resolver and index layout checks passed."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-9e2314c386dd3fe6",
+      "rationale": "The 13 sealed implementation entries cover cache setup, its callers, migration, the delivery reader and layout-aware paths. Generation-history retention follows the referenced ADR. The operational goal text drift is recorded as a documentation finding."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "N2"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-9e2314c386dd3fe6",
+      "rationale": "A cache-local wildcard plus one helper is the smallest sufficient approach for initially untracked disposable data and keeps ordinary setup local. A separate extensible cache framework would add no value. This choice depends on cache contents being disposable and Git-untracked. Live coordination or a resumable move needing a cache destination invalidates that premise for those callers."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-instance-cache-family --strict",
+      "rationale": "The required strict attribution command completed."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-9e2314c386dd3fe6"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "The live assessment reported three unobserved HTTP consumers outside the sealed subject."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "The command completed with an incomplete repository-wide scan because two out-of-scope specs could not be read."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires the recorded review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires the recorded review."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/delivery-reachability",
+      "rationale": "Strict surface check reported one target and zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Answered by sealed component evidence."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/check-index-generation-integration",
+      "rationale": "Answered by sealed component evidence."
+    }
+  ],
+  "evidence_refs": [
+    "N1",
+    "N2",
+    "N3",
+    "N5",
+    "N6",
+    "N8",
+    "N9",
+    "delegated-run:rrn-37a126e32d5b60fe",
+    "structure:design-9e2314c386dd3fe6"
+  ],
+  "findings": [
+    {
+      "id": "N1",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/layout_migration.go:179",
+      "action": "R4 and the delivery policy results_path contract: the plan only inventories .pose, so a valid layout-1 policy pointing to a tracked repository-root proof is left behind. Layout 2 is published at line 542, then the policy rejects the same proof at delivery_surface.go:186. Move it with its historical reference or refuse the preview with concrete remediation. The default apply gate currently defers exposure.",
+      "disposition": "open"
+    },
+    {
+      "id": "N2",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/delivery_surface.go:186",
+      "action": "R4: the delivery-family check uses the lexical path and allows an in-project alias into another family. The separate cache check at line 182 resolves against the native filesystem, even when the policy and result are read through an operation Files view. Enforce both family rules on the resolved destination in that same view.",
+      "disposition": "open"
+    },
+    {
+      "id": "N3",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/relocation_journal.go:267",
+      "action": "The cache deletion constraint and relocation journal conflict contract fail while a writer is active. Removing the cache unlinks the held file lock, so another process can lock a different file at the same path and both can make a conflict decision on the same old journal. Settings uses the same helper. Keep live coordination outside the disposable family.",
+      "disposition": "open"
+    },
+    {
+      "id": "N4",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/instance_cache_journey_test.go:71",
+      "action": "Run a layout-2 fixture with a reusable cache entry, assert a warm hit, and compare exit codes and published bytes after deletion.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The R3 journey starts in layout 1 and counts the settings lock created before index/check as evidence of cache reuse. It also ignores check exit status and published-index read errors.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N5",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/help_catalog.go:121",
+      "action": "Name the layout-2 matrix path in both languages.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "English and Portuguese validate help point layout-2 users to the layout-1 matrix.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N6",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/closeout_verdict_cache.go:362",
+      "action": "Emit a bounded cache diagnostic while preserving the authoritative verdict.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The verdict saver silently skips cache initialization failures, including a non-regular cache ignore file, hiding why reuse remains disabled.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N7",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/layout_migration.go:623",
+      "action": "Exclude cache destinations from root ignore rewrites and additions.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Moving .pose/bin rewrites matching project ignore rules to .pose/cache/bin even though the cache has its own wildcard. The no-move branch at line 611 can also add the cache spelling.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N8",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/layout_migration.go:523",
+      "action": "The cache deletion constraint and the pose migrate layout --apply --plan-digest resume contract fail across interrupted migration. After a .pose/bin move is checkpointed and the process exits, deleting .pose/cache removes its only destination. Resume skips the checkpointed move and then requires the deleted destination, so the migration cannot finish by retrying. This path is gated until layout-2 apply is enabled.",
+      "disposition": "open"
+    },
+    {
+      "id": "N9",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/instance_layout.go:300",
+      "action": "R1: a valid local wildcard leaves previously tracked cache entries tracked. The helper returns success without checking the Git index, and layout migration leaves a pre-existing cache in place. Detect tracked cache paths and provide explicit untracking remediation without changing the project ignore file.",
+      "disposition": "open"
+    },
+    {
+      "id": "N10",
+      "severity": "low",
+      "evidence": "file:.pose/specs/2026-12-02-pose-instance-cache-family.md:22",
+      "action": "Align the goal and validation trace with R2, R4 and the ADR's retention boundary.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The spec goal places index generation history and noncanonical results under cache, while the adopted ADR and implementation retain history in index and move the results family to delivery.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:ac14d5e3d0e4b8929bc8d073b7ad6284c394f585890540666e6821f513cbb053",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-37a126e32d5b60fe",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-08T05:44:37Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-ac14d5e3d0e4b892",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "4lk0oP9jpA9u4kgYdxYZSSrlr/jRC/nhedC1tIn/04Y9Hg2zqZgkzIyyVFoy0Y4rytPdGRqPRm3bxw6dqAoGAQ=="
+  },
+  "attested_at": "2026-12-08T05:44:37Z",
+  "path": ".pose/review-attestations/rva-feeb507f7edd02b6.json"
+}

@@ -1,0 +1,336 @@
+{
+  "run": {
+    "run_id": "rrn-362e7efd9f36d504",
+    "proof_id": "rrp-41425c276e0da162fa0321d557a19810ed417934f09b2d5dc970bcef18253c5b"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-32eacaf9ecf9c7e2",
+  "bundle_id": "rvb-ce809d6d9ec2c53b",
+  "bundle_digest": "sha256:ce809d6d9ec2c53b2e41eb6b4813d897e2a7f1b9bf05ba663f30dad845dde8bd",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "N3"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "N5"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N3"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "N8"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "N2"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N2"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-1ee2bb8eb8fa3d09",
+      "rationale": "The process-count test confirms the hot path avoids repeated patch work. Ordered inputs, pinned show arguments and cache misses implement D1; D3 motivates exercising the CLI guard and platform-specific safety probes.",
+      "mappings": [
+        {
+          "delta": "SD-7d7dadfa",
+          "disposition": "not-applicable",
+          "rationale": "The attributed matrix change adds Windows vet coverage for internal/cli after splitting platform-specific test helpers. The scope declares the matrix as an artifact, but no requirement or decision mandates this portability check."
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "N9"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N8"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N2"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-1ee2bb8eb8fa3d09",
+      "rationale": "The sealed delta and strict artifact check cover the cache, its check wiring, the history and portability tests, and validation metadata declared by the spec."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/governance-operation-performance-integration",
+      "rationale": "Fresh batched reads are the smallest sufficient correctness baseline. A bounded cache avoids repeated patch I/O on warm runs without a new service or schema migration. It is justified only where the renderer and governed input state can be established."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-delivery-contracts-wait-localized --strict"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-1ee2bb8eb8fa3d09"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration"
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Command exited successfully and reported incomplete repository-wide scanning of two unrelated specs."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires a completed review and recorded attestation."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires a completed review and recorded attestation."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/delivery-reachability"
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    }
+  ],
+  "evidence_refs": [
+    "N1",
+    "N2",
+    "N3",
+    "N5",
+    "N8",
+    "N9",
+    "delegated-run:rrn-362e7efd9f36d504",
+    "integration:pose-mcp/go/governance-operation-performance-integration",
+    "structure:design-1ee2bb8eb8fa3d09"
+  ],
+  "findings": [
+    {
+      "id": "N1",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:2059",
+      "action": "R6-N4 persists. In the sealed linked worktree, Git resolves info/attributes into the common Git directory outside the operation root. The guard uses host Stat there and for external user/system sources. Changing an empty or absent file changes fresh Git output while replay still sees the same path and listing. A governed published hit can bypass the governing Files read contract. Audit those inputs or bypass the hit.",
+      "disposition": "open"
+    },
+    {
+      "id": "N2",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:2031",
+      "action": "GIT_LITERAL_PATHSPECS=1 turns the guard's glob into literal text. Git 2.56 returned an empty listing for an analogous tracked-file glob with the variable set, and show still used attributes. A worktree .gitattributes can therefore change the fresh digest while both reuse paths retain the previous change-set identity. This breaks the public check --no-reuse comparison contract, D1 and the identical-output constraint. Make the inventory independent of pathspec environment or bypass reuse.",
+      "disposition": "open"
+    },
+    {
+      "id": "N3",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:2162",
+      "action": "Invalid Git booleans are treated as true, so system source resolution is skipped. On 110321451 the sealed show/3 arguments fail with GIT_ATTR_NOSYSTEM=bogus, while a warm hit can skip the failure and preserve a change set. This breaks the check --no-reuse comparison contract and D1. Bypass reuse on invalid values or let Git resolve the source and fail closed.",
+      "disposition": "open"
+    },
+    {
+      "id": "N4",
+      "severity": "low",
+      "evidence": "file:.pose/specs/2026-12-02-pose-delivery-contracts-wait-localized.md:65",
+      "action": "Describe the guarantee at lookup time.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "L1 is disputed. A hit selected before an overlapping bypass holder starts can survive until the ordinary operation finishes. The requesting operation still reads fresh patches and release is reference-counted.",
+      "review_by": "2026-12-21"
+    },
+    {
+      "id": "N5",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:485",
+      "action": "Pass permission with the check operation.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "D3's check-only boundary is process-wide: an unrelated native collector can inherit a concurrent check's opt-in.",
+      "review_by": "2026-12-21"
+    },
+    {
+      "id": "N6",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/trailer_patch_digest_cache.go:107",
+      "action": "Apply equivalent ancestry checks to cache reads and writes.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "The reader checks its immediate directory and opened file. A symlinked ancestor can still redirect the read outside the instance.",
+      "review_by": "2026-12-21"
+    },
+    {
+      "id": "N7",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:607",
+      "action": "Prune obsolete keys when the requested set changes.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "Retired entries persist when no successful miss triggers a rewrite, despite D3's current-list retention rule.",
+      "review_by": "2026-12-21"
+    },
+    {
+      "id": "N8",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/trailer_patch_digest_cache.go:174",
+      "action": "Report bounded reason counters only in timing output.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "Cache load rejections and publication failures are indistinguishable from cold misses in --timings.",
+      "review_by": "2026-12-21"
+    },
+    {
+      "id": "N9",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/help_catalog.go:156",
+      "action": "Document patch rereads in both help locales.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "Check help omits that --no-reuse rereads trailer patches.",
+      "review_by": "2026-12-21"
+    },
+    {
+      "id": "N10",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/trailer_patch_digest_cache_test.go:59",
+      "action": "Exercise real check dispatch with a portable probe.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "The cache test holds the opt-in directly, so check flag dispatch can regress while it passes. Its extensionless shell wrapper also prevents native Windows execution.",
+      "review_by": "2026-12-21"
+    },
+    {
+      "id": "N11",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/trailer_patch_digest_cache_test.go:215",
+      "action": "Isolate Git inputs and test the guard branches independently.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "Ignored fixture operation errors can mask failed guard branches. The positive case inherits host attributes, and linked-worktree and alternate shallow-file routing remain uncovered.",
+      "review_by": "2026-12-21"
+    },
+    {
+      "id": "N12",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/fifo_unix_test.go:16",
+      "action": "Fail or explicitly skip with the setup error.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "FIFO setup failure silently bypasses the regression assertion.",
+      "review_by": "2026-12-21"
+    },
+    {
+      "id": "N13",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/fifo_other_test.go:10",
+      "action": "Use a platform probe or explicitly skip the unsupported assertion.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "The non-Unix liveness stub reports every PID gone, which the caller accepts as proof of exit.",
+      "review_by": "2026-12-21"
+    },
+    {
+      "id": "N14",
+      "severity": "low",
+      "evidence": "file:.pose/reports/2026-12-04-delivery-contracts-timing.md:13",
+      "action": "Publish a reproducible comparison isolating local reuse on a pinned revision.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "The R2 recipe invokes an unpinned after binary and names ed1fda75, which git cat-file cannot resolve here. The later pinned report measures both reuse paths together.",
+      "review_by": "2026-12-21"
+    },
+    {
+      "id": "N15",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:500",
+      "action": "Track object availability independently of the warm digest.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "A damaged full clone can retain a hit after a historical blob goes missing and mask the fresh history gap. The execution log already tracks the damaged-clone residual.",
+      "review_by": "2026-12-21"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:ce809d6d9ec2c53b2e41eb6b4813d897e2a7f1b9bf05ba663f30dad845dde8bd",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-362e7efd9f36d504",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-08T02:36:02Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-ce809d6d9ec2c53b",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "n3F1TqKtQ7OCJ+fz8QtcJp5voP4M6GGhZsbPsFW44otcZoaRiCUSAgVjOE5osQ7gc4UPqctrCsaE1mM775PGAQ=="
+  },
+  "attested_at": "2026-12-08T02:36:02Z",
+  "path": ".pose/review-attestations/rva-32eacaf9ecf9c7e2.json"
+}

@@ -1,0 +1,1091 @@
+{
+  "safety": {
+    "schema_version": 1,
+    "profile": "legacy-trusted",
+    "platform": "linux/amd64",
+    "capabilities": {
+      "automatic-expiry": "unavailable",
+      "bounded-capture": "available",
+      "cpu-limit": "unavailable",
+      "credential-filesystem-isolation": "unavailable",
+      "environment-allowlist": "available",
+      "escaped-descendant-termination": "environment-marked",
+      "filesystem-isolation": "unavailable",
+      "memory-limit": "unavailable",
+      "network-isolation": "unavailable",
+      "origin-isolation": "unavailable",
+      "parent-termination": "available",
+      "process-group-termination": "available",
+      "shared-git-isolation": "unavailable"
+    },
+    "limitations": [
+      "trusted local executable required; worktree is not a sandbox",
+      "outside writes, transient writes, shared Git and credential files are not isolated",
+      "no memory/CPU quota; the review run shim ends every process left in the run's subtree, including one in its own session",
+      "cleanup filesystem calls remain subject to operating-system I/O latency",
+      "legacy compatibility: HOME retained; other ambient credentials excluded"
+    ],
+    "stream_bytes": 8388608,
+    "output_bytes": 65536,
+    "retained_bytes": 16777216,
+    "timeout_ms": 3600000,
+    "max_runs_per_bundle": 3,
+    "retention": "retain-evidence; ttl=0; no automatic deletion",
+    "capture_complete": true,
+    "runtime_id": "pose-review-run-7d391ca81d",
+    "operation": {
+      "schema_version": 1,
+      "operation": "review.dispatch.cleanup",
+      "scope": "spec:pose-review-dispatch-materializes-sealed-gitlinks",
+      "outcome": "completed",
+      "steps_run": [
+        {
+          "id": "cleanup",
+          "result": "done"
+        }
+      ],
+      "effects": [],
+      "resumable": false
+    }
+  },
+  "provenance": {
+    "execution_state": "started",
+    "planned_wire_digest": "sha256:ab3dadceb13a096276fde5998248a95b81197110a35fa779f9352ea61c691366",
+    "wire_bytes": 65893,
+    "wire_complete": true,
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "audience": "proj.pose-dist",
+    "worktree_digest": "sha256:43097916b19b210628ba04a25823ca65a162b6ad7bdf1af44e7c3e2bf175f35e",
+    "trust": "executor-attested",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5"
+    },
+    "reviewer": {
+      "principal": "agent:openai/gpt-6-luna",
+      "vendor": "openai",
+      "model": "gpt-6.2-sol"
+    },
+    "config_digest": "sha256:1048f1cff8c6f1a46316348a16f445740ebbde5ae2ca061aa799f6f5b9f8c670",
+    "command_template_digest": "sha256:a8b3a8b1d0a865c41c8b8f4b9df547d110380f68ed2805340cad99431fd4a541",
+    "argv_digest": "sha256:9c6ca96a5c5f46507ce2eecf5bbea104d33df24b9391b5c4d6eaf371c82e7732",
+    "executable_digest": "sha256:2df5872e22d0da48d1a4bcc4791ce30ae7e00f9b9214b2dd261ba6d9baae590b",
+    "template_version": "review-brief/17",
+    "wire_digest": "sha256:ab3dadceb13a096276fde5998248a95b81197110a35fa779f9352ea61c691366",
+    "notes_digest": "sha256:ada003ea5b16a30464f469d52218bf5fdca2eecb9dfd72d9b6ac1fee7ca86603",
+    "raw_transcript_digest": "sha256:a18e1b8a9549bb08c1da158e2fa6f1ccf1756512557da818f4c696c79efaa2e2",
+    "raw_output_digest": "sha256:2c8ba0b90521e2aa3b72c6b76f39d6958de442b6f907d96f9dc38b4f956ba0b4",
+    "output_source": "file",
+    "output_complete": true
+  },
+  "session_digest": "sha256:fc5b0968f6f230f3cd15bd668d16199951a565170c41dafa81113ebf98062df4",
+  "tree_digest": "sha256:1c9344dbbbab4f1ad111b1b4180d6d28c59c78723192ec40a627032e1be0ba61",
+  "brief_notes": "Convergence rule (from the project's review policy, not from the implementer):\n- A finding is disposed `blocker` only when it is high, or medium and breaks a stated requirement (cite its R-id) or a public contract (name it); every other finding, low ones always, is a `follow-up` with `action`, `owner` and `review_by`.\n- From round 10 on, a review only confirms (this is round 6).\n",
+  "ledger_version": 1,
+  "attempt_id": "rat-7d391ca81d02a5d38d376ee2aeb2dabbb13a81c0e3cddde26be09cf941b8399a",
+  "reason": "batch review 20261208T000559-2da296b3",
+  "schema_version": 1,
+  "run_id": "rrn-7463cd8a70449f93",
+  "scope": "spec:pose-review-dispatch-materializes-sealed-gitlinks",
+  "bundle_id": "rvb-bc58c20668918976",
+  "bundle_digest": "sha256:bc58c2066891897610aa3fdd9a74489b082a6d44aa647732b16603ed3d41f4cb",
+  "sealed_commit": "f33bb5e2e82ebae19fc23b531db44f6e2c220d4c",
+  "checkout_basis": "batch-head",
+  "batch_commits": [
+    {
+      "commit": "536f5b4900e8d58f6102145a684f56ac1c996b57",
+      "specs": [
+        "pose-review-groups-share-a-session"
+      ],
+      "subject": "docs(pose): record round 12 under the confirmation rule"
+    },
+    {
+      "commit": "a584bad7ef0132e01c3a793b0ae047a7cc7aad58",
+      "specs": [
+        "pose-review-scope-reads-its-own-transcripts"
+      ],
+      "subject": "docs(pose): record round 12 under the confirmation rule"
+    },
+    {
+      "commit": "ee2a245f0101be4258e5b2f92816c2aaf2863b0e",
+      "specs": [
+        "pose-settings-and-deferred-gates-mode"
+      ],
+      "subject": "docs(pose): record round 12 under the confirmation rule"
+    },
+    {
+      "commit": "2f1213261f9002121b49a68581812bd36759b030",
+      "specs": [
+        "pose-worktree-check-ignores-personal-autocrlf"
+      ],
+      "subject": "docs(pose): record round 12 under the confirmation rule"
+    },
+    {
+      "commit": "095bd6766c8007b913c369dd73fc0e830b32e465",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): index pose-batch-review-checks-out-the-batch-head"
+    },
+    {
+      "commit": "3bf7ef1bf1ac50ffd881271bb8c6db6424b61e03",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the resumed round 12 runs"
+    },
+    {
+      "commit": "3e0539e699606002c925b2c421a4e1868dd170bc",
+      "subject": "chore(pose): bring in the later resumed round 12 runs"
+    },
+    {
+      "commit": "de3c235b39bef7444f9d4d2438a568e6e2eab53e",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): index pose-batch-review-checks-out-the-batch-head"
+    },
+    {
+      "commit": "1a0722814abbeb97fd1467714eb36737b137670c",
+      "specs": [
+        "pose-review-batch-prepares-in-a-worktree"
+      ],
+      "subject": "docs(pose): decide that the engine runs the review batch"
+    },
+    {
+      "commit": "a63d4674c0fab73c5cc35d96a2e782e80312d13f",
+      "specs": [
+        "pose-review-batch-runs-and-closes"
+      ],
+      "subject": "docs(pose): specify pose-review-batch-runs-and-closes"
+    },
+    {
+      "commit": "5ece70dc980849f9d69f7283ccaee0ded62d9074",
+      "specs": [
+        "pose-close-orders-the-batch-records"
+      ],
+      "subject": "docs(pose): specify pose-close-orders-the-batch-records"
+    },
+    {
+      "commit": "3d1197ba55347aef1faa95a68631a37711606896",
+      "specs": [
+        "pose-review-convergence-is-policy"
+      ],
+      "subject": "docs(pose): specify pose-review-convergence-is-policy"
+    },
+    {
+      "commit": "b0870e943de26976b130b014e8dc1dc0d3cb333f",
+      "specs": [
+        "pose-delegate-resume-overrides-a-stale-reset"
+      ],
+      "subject": "docs(pose): specify pose-delegate-resume-overrides-a-stale-reset"
+    },
+    {
+      "commit": "8b180dac1a84c70fb3e1208d487fff46bc348c74",
+      "specs": [
+        "pose-attribution-follows-head"
+      ],
+      "subject": "docs(pose): specify pose-attribution-follows-head"
+    },
+    {
+      "commit": "73e5a92c7df5e6a2c6d4b68f270c359f69a561b3",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch validation at the batch head"
+    },
+    {
+      "commit": "604a0edb3349aa63960273f8bb2a33e69f0828e5",
+      "specs": [
+        "pose-close-orders-the-batch-records"
+      ],
+      "subject": "feat(pose): close commits the review records, then the closeout, in order"
+    },
+    {
+      "commit": "4435434dc3ee2166686bce57527c1edc2ab2a863",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): regenerate indexes after the batch validation"
+    },
+    {
+      "commit": "abb5c9f15ea15a010d40da522909d660ef32e8da",
+      "specs": [
+        "pose-delegate-resume-overrides-a-stale-reset"
+      ],
+      "subject": "fix(pose): resuming before a recorded reset stays offered and is announced"
+    },
+    {
+      "commit": "6c9d1d818fbf7ba6c98bca9f661b5a51a573a796",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal the batch review bundles"
+    },
+    {
+      "commit": "2673981cc2619f22711d8736f313570a84874469",
+      "specs": [
+        "pose-review-batch-prepares-in-a-worktree"
+      ],
+      "subject": "feat(pose): the engine prepares, runs and finishes the review batch"
+    },
+    {
+      "commit": "310af9024648ab3dcde05ee58867d9d2fbebe485",
+      "specs": [
+        "pose-review-batch-runs-and-closes"
+      ],
+      "subject": "docs(pose): trace the review batch run"
+    },
+    {
+      "commit": "780af763ed000f98cac62c9ec36276a92fda4b1a",
+      "specs": [
+        "pose-review-convergence-is-policy"
+      ],
+      "subject": "feat(pose): the convergence rule is review policy, briefed and advised"
+    },
+    {
+      "commit": "ef686c5a7f02c35a48dbc8c349afabef15f82997",
+      "specs": [
+        "pose-close-orders-the-batch-records"
+      ],
+      "subject": "fix(pose): close commits through the raw history reader and the layout resolver"
+    },
+    {
+      "commit": "c5341d70c3c22858f64898f29c1ee5bcb341f4cf",
+      "specs": [
+        "pose-review-batch-prepares-in-a-worktree"
+      ],
+      "subject": "fix(pose): the review batch starts git through the raw history reader"
+    },
+    {
+      "commit": "287062fa5fec99cb38a6181f7bc9daf08c9e65e9",
+      "specs": [
+        "pose-review-batch-prepares-in-a-worktree"
+      ],
+      "subject": "chore(pose): index pose-review-batch-prepares-in-a-worktree"
+    },
+    {
+      "commit": "653f7a1fa4ade81b7a0eb5c50f3c920e1e1429f0",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review runs and conclusions"
+    },
+    {
+      "commit": "8b3c6d69d28c0743ffef46e5c0b3557c4c3dc5c8",
+      "specs": [
+        "pose-ci-keeps-complete-go-coverage-in-bounded-shards"
+      ],
+      "subject": "docs(pose): close pose-ci-keeps-complete-go-coverage-in-bounded-shards"
+    },
+    {
+      "commit": "1ab86aa6d391ca4ef8c43d5b2a0e3c6bca9bd1a4",
+      "subject": "chore(pose): bring in the batch review clone"
+    },
+    {
+      "commit": "795775e21dcb1187e5663a38d18880079ee101b8",
+      "subject": "chore(pose): adopt the review convergence rule (high or contract; confirmation from round 10)"
+    },
+    {
+      "commit": "2fca8f69968e5c69cdcd8f8e63d3cb0a0bb923d9",
+      "specs": [
+        "pose-review-batch-prepares-in-a-worktree"
+      ],
+      "subject": "chore(pose): index pose-review-batch-prepares-in-a-worktree"
+    },
+    {
+      "commit": "f2a24c228c59d03d1a7617cf29f961312f08c8f6",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch validation at the batch head"
+    },
+    {
+      "commit": "e55a2a966fc0404f4db61220efc44d547babc762",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): regenerate indexes after the batch validation"
+    },
+    {
+      "commit": "67898aa17cae99d060f9e8a57115627c534dc3c3",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal the batch review bundles"
+    },
+    {
+      "commit": "620a39c57ae63c47279db56bc68a546b9c69c526",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal spec:pose-check-strict-remaining-cost-measured again at the batch head"
+    },
+    {
+      "commit": "f9dd5712b4a1bb947cf263bdc299f5ae84f8a56e",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal spec:pose-claude-usage-limit-interrupts-the-run again at the batch head"
+    },
+    {
+      "commit": "a474da68c4f513a5cf4fb3efa5bf361797b8a27a",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal spec:pose-codex-limit-reset-is-read again at the batch head"
+    },
+    {
+      "commit": "5d34d13d46b6e2668852f7ba7b40446e0c7d36d5",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal spec:pose-follow-ups-judged-on-merit again at the batch head"
+    },
+    {
+      "commit": "1e9933ea857c418a7530cffb194a80b3ac3bdf8f",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal spec:pose-index-batches-trailer-commit-reads again at the batch head"
+    },
+    {
+      "commit": "b7f90faa77ba51c0ab171416b39a2aadc2500b27",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal spec:pose-instance-cache-family again at the batch head"
+    },
+    {
+      "commit": "9f6ec34c0b907d45eec8c5c1450107e3e1618ad1",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal spec:pose-instance-layout-migrator again at the batch head"
+    },
+    {
+      "commit": "c4fcbc20eeff5978f391a14b6c6835e3ad4b5fc9",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal spec:pose-instance-path-resolver again at the batch head"
+    },
+    {
+      "commit": "c644d91b2a30b939da68a458aca96fc88f100129",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal spec:pose-instance-relocation-journal again at the batch head"
+    },
+    {
+      "commit": "d0f1207eb06e59fcff37898ab613e7e08c940c8b",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal spec:pose-lint-spec-validates-delivery-profiles again at the batch head"
+    },
+    {
+      "commit": "7b39e8fd6cb264fc793e8fe41de795d7afe3dc5c",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal spec:pose-review-continuation-keeps-its-purpose again at the batch head"
+    },
+    {
+      "commit": "971f8bf452640b69753be8c8e28fab324dd1bf19",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal spec:pose-review-dispatch-materializes-sealed-gitlinks again at the batch head"
+    },
+    {
+      "commit": "191a77a66173045c841f7e999758cc06f7307e5a",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-closeout-verdict-reused-by-input-digest"
+    },
+    {
+      "commit": "5ad293ec66f9ceee58e1d9cded5974dbccd7ff66",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-machine-use-settings"
+    },
+    {
+      "commit": "8c75c31213e5c354590123b2d2361b67ece319c4",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-review-groups-share-a-session"
+    },
+    {
+      "commit": "a430c880a0ea05a1565271c9bb58d41ec1658915",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-review-scope-reads-its-own-transcripts"
+    },
+    {
+      "commit": "4a8d3a3d3978779af84e1b77efa22fe5a401a1ea",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-settings-and-deferred-gates-mode"
+    },
+    {
+      "commit": "73697630d351d7b77885b49519860fb5c6e127f2",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-close-orders-the-batch-records"
+    },
+    {
+      "commit": "70ee6fa6d4a51df30b9a833080e9298403318548",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-parallel-spec-execution"
+    },
+    {
+      "commit": "614f339bdfa36b9af1f52bcdc652f11452e0d454",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-review-batch-prepares-in-a-worktree"
+    },
+    {
+      "commit": "ed6d856ce4e81e88b9a37c5dd7f4ca7490576a39",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-review-batch-runs-and-closes"
+    },
+    {
+      "commit": "3d4480704589433b45be27596d4d6184a49ff730",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-delegate-resume-overrides-a-stale-reset"
+    },
+    {
+      "commit": "ee861ea021bc9e0d56b9716a63eee6da8a2d9c24",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-review-convergence-is-policy"
+    },
+    {
+      "commit": "846021b302c372ac83ac5c63ef641239fb668376",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-review-group-stops-at-the-usage-limit"
+    },
+    {
+      "commit": "94453bf9bf6569dd3faad505708381ce6f8bbe60",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-review-ledger-read-budget-scales"
+    },
+    {
+      "commit": "85fa71a7d121ba8d159f0a6e898731ef94b497df",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-delivery-contracts-wait-localized"
+    },
+    {
+      "commit": "28c5d2ccf879d8de175837eea960b16b4942a458",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-index-streamed-budget-follows-history"
+    },
+    {
+      "commit": "21a988be47e1df369c38f34f2fc8823dae52a8b7",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-instance-layout-decision"
+    },
+    {
+      "commit": "3a0ad34dca4b511bae437824122ef7619fbee0eb",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-instance-layout-docs-and-scaffold"
+    },
+    {
+      "commit": "7b5f1735ea120ca22dd654b11b074c9c92e10447",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-ready-check-refuses-duplicate-trace"
+    },
+    {
+      "commit": "37beb86495febd512f8b395ff55240caad397328",
+      "specs": [
+        "pose-ready-check-refuses-duplicate-trace"
+      ],
+      "subject": "chore(pose): close pose-ready-check-refuses-duplicate-trace"
+    },
+    {
+      "commit": "8e9cffdb13f9338297f7e77f6426e8a0ec2f2aef",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-worktree-check-ignores-personal-autocrlf"
+    },
+    {
+      "commit": "8c938c817b2b69a3f21132fc7a311439f8bd5143",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-review-validate-answered-by-sealed-results"
+    },
+    {
+      "commit": "cc01af8f50f39bed9559e15e59979d00a7bf6050",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-signed-encodings-decode-strictly"
+    },
+    {
+      "commit": "5d3042b087a43e93d1b104b27100f553e877493a",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-check-strict-remaining-cost-measured"
+    },
+    {
+      "commit": "d9c5a57bddb34307af71f2a6208cc23ece0957d7",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the stopped batch review of spec:pose-claude-usage-limit-interrupts-the-run"
+    },
+    {
+      "commit": "225b48df5d4713f38e1ad53bd81fc80cf528a44e",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-claude-usage-limit-interrupts-the-run"
+    },
+    {
+      "commit": "af171036c8067fa73f095132e8d820ad56eacfca",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal spec:pose-patch-rendering-full-index again at the batch head"
+    },
+    {
+      "commit": "907614bc6e124e7108f529e0669cce8a3b564113",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-codex-limit-reset-is-read"
+    },
+    {
+      "commit": "ace3613a53ab4cc663412e5a6f433b8b816e2858",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-follow-ups-judged-on-merit"
+    },
+    {
+      "commit": "84a2048e5cb3a9836d917e9fc46d3149a4b7d35c",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-index-batches-trailer-commit-reads"
+    },
+    {
+      "commit": "60882dfd5b25d5eb6bf43ffbd792a7a844157198",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-instance-cache-family"
+    },
+    {
+      "commit": "ea7c18032468cc131472fb01de9abe051f8dcecf",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-instance-layout-migrator"
+    },
+    {
+      "commit": "c4fa8853bd37464ff5d4babd79f2b77b55bf2b18",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-instance-path-resolver"
+    },
+    {
+      "commit": "d75e2750117e57e1b89760e0e02efd21bbb40a60",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-instance-relocation-journal"
+    },
+    {
+      "commit": "1721ffae0f455ea9890f4da35951147b0dde2892",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the stopped batch review of spec:pose-lint-spec-validates-delivery-profiles"
+    },
+    {
+      "commit": "88edf92e6017132d4919533038410ed214246b5d",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-lint-spec-validates-delivery-profiles"
+    },
+    {
+      "commit": "f33bb5e2e82ebae19fc23b531db44f6e2c220d4c",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-review-continuation-keeps-its-purpose"
+    }
+  ],
+  "kind": "review",
+  "brief_digest": "sha256:7b2e6dc179a1ba11649dea0b6fc1bd97aebbbf20853c6a886fa42d3fe5436759",
+  "adapter": "sol-medium",
+  "vendor": "openai",
+  "model": "gpt-6.2-sol",
+  "started_at": "2026-12-08T07:55:32.761858165Z",
+  "ended_at": "2026-12-08T08:01:18.803397504Z",
+  "exit_code": 0,
+  "status": "completed",
+  "transcript_digest": "sha256:3be79c5500de99c461f6357bcb8d97515cb3eb7755f40565c42a59f58a576f6b",
+  "transcript_path": ".pose/review-runs/rrn-7463cd8a70449f93.transcript",
+  "output": "decision: changes-requested\n\nFour recurring blockers remain. The old-Git guard can miss a child required by the sealed tree, and it can reject a valid operation because of an unrelated module. The preflight and checkout verification can exceed the shared setup deadline. The old-Git guard also checks source configuration before transfer reopens it. A concurrent configuration change can invalidate that check, violating R1 and R2.\n\nThe focused Go tests passed on Git 2.56.0. Artifact attribution matched all 15 declared paths, and strict surface-check found one target and zero findings. The spec has no accepted limits. The low-severity findings below remain open.\n\nI applied the POSE review workflow with the Go backend, security, and documentation rules. The ADR addition SD-6fae28db maps to R1 because it binds child revisions to committed trees and limits transfer to required objects from the selected local origin. It also records the private metadata and setup constraints in R2 and R3.\n\n```pose-draft\n{\n  \"schema\": \"pose.review.draft/v1\",\n  \"decision\": \"changes-requested\",\n  \"prior_findings\": [\n    {\"id\":\"R1-standalone-partial-gitlink-not-guarded\",\"status\":\"partial\",\"evidence\":\"pose-mcp/internal/pose/git_snapshot_integrity.go:919–935 covers indexed standalone children only.\"},\n    {\"id\":\"R1-gitlink-preflight-outside-setup-limits\",\"status\":\"partial\",\"evidence\":\"pose-mcp/internal/pose/review_dispatch.go:842,1143 pass contexts, but pose-mcp/internal/pose/git_snapshot_integrity.go:894,1034–1036 still have an eager walk and independent version probe.\"},\n    {\"id\":\"R1-unlisted-tree-object-budget\",\"status\":\"not-fixed\",\"evidence\":\"pose-mcp/internal/pose/review_dispatch_gitlinks.go:122,166 estimates trees from a leaf listing.\"},\n    {\"id\":\"R2-N1\",\"status\":\"partial\",\"evidence\":\"pose-mcp/internal/pose/git_no_lazy_fetch_guard_test.go:36–51 covers indexed nested children. pose-mcp/internal/pose/git_snapshot_integrity.go:921 still omits committed-only paths.\"},\n    {\"id\":\"R2-N2\",\"status\":\"fixed\",\"evidence\":\"pose-mcp/internal/pose/git_snapshot_integrity.go:865–870,921–924 reject index output overflow. Lines 967–978 propagate configuration errors other than exit 1. The focused guard test passed.\"},\n    {\"id\":\"R2-N3\",\"status\":\"partial\",\"evidence\":\"pose-mcp/internal/pose/git_snapshot_integrity.go:848,863–871 bound discovery capture and add a local timeout. Lines 894,1034–1036 still use an eager walk and a separate version probe.\"},\n    {\"id\":\"R2-N4\",\"status\":\"not-fixed\",\"evidence\":\"pose-mcp/internal/pose/review_dispatch_gitlinks.go:122,166,200 uses a leaf listing estimate and caps fetch output only.\"},\n    {\"id\":\"R2-N5\",\"status\":\"not-fixed\",\"evidence\":\"pose-mcp/internal/pose/review_dispatch_gitlinks.go:147–170 charges checkout entries only. pose-mcp/internal/pose/review_adapter_containment.go:655 checks private entries at cleanup.\"},\n    {\"id\":\"R3-N2\",\"status\":\"partial\",\"evidence\":\"pose-mcp/internal/pose/review_dispatch.go:842 passes the caller context, before the shared deadline at line 1139. Line 942 still reaches the background guard at line 1698.\"},\n    {\"id\":\"R3-N3\",\"status\":\"partial\",\"evidence\":\"pose-mcp/internal/pose/git_snapshot_integrity.go:863–871,962–978 bound stdout. Lines 894,1034–1036 still lack bounded directory reads and bounded, caller-owned version capture.\"},\n    {\"id\":\"R3-N4\",\"status\":\"not-fixed\",\"evidence\":\"pose-mcp/internal/pose/review_dispatch.go:1213 stops setup before verification at lines 1216–1227.\"},\n    {\"id\":\"R3-N5\",\"status\":\"not-fixed\",\"evidence\":\"pose-mcp/internal/pose/review_dispatch_gitlinks.go:122,166 omits leafless tree objects.\"},\n    {\"id\":\"R3-N6\",\"status\":\"not-fixed\",\"evidence\":\"pose-mcp/internal/pose/review_dispatch_gitlinks.go:148,170 accounts for checkout entries only.\"},\n    {\"id\":\"R3-N7\",\"status\":\"partial\",\"evidence\":\".pose/specs/2026-11-20-pose-review-dispatch-materializes-sealed-gitlinks.md:108–109,117–118 duplicates the budget items. Capture follow-ups are marked done later in the same section.\"},\n    {\"id\":\"R3-N8\",\"status\":\"not-fixed\",\"evidence\":\"pose-mcp/internal/pose/git_snapshot_integrity.go:921–935 follows the index and ignores marker errors. pose-mcp/internal/pose/review_dispatch.go:1760–1764 verifies first.\"},\n    {\"id\":\"R4-gitlink-discovery-follows-index\",\"status\":\"not-fixed\",\"evidence\":\"pose-mcp/internal/pose/git_snapshot_integrity.go:921–935 uses live index membership and skips a failed marker stat.\"},\n    {\"id\":\"R4-guard-probes-outside-setup-limits\",\"status\":\"not-fixed\",\"evidence\":\"pose-mcp/internal/pose/git_snapshot_integrity.go:864–867,894,962–967,1034–1036 retain the separate version probe, eager walk and non-setup process runner.\"},\n    {\"id\":\"R4-checkout-verification-outside-deadline\",\"status\":\"not-fixed\",\"evidence\":\"pose-mcp/internal/pose/review_dispatch.go:1213,1223–1227 and pose-mcp/internal/pose/git_snapshot_integrity.go:59–62 show separate clocks.\"},\n    {\"id\":\"R4-old-git-guard-overruns-scope\",\"status\":\"not-fixed\",\"evidence\":\"pose-mcp/internal/pose/git_snapshot_integrity.go:894–935 and pose-mcp/internal/cli/artifact_integrity.go:763 still scan unrelated repositories.\"},\n    {\"id\":\"R4-private-store-leafless-tree-budget\",\"status\":\"not-fixed\",\"evidence\":\"pose-mcp/internal/pose/review_dispatch_gitlinks.go:122,166,200 omits leafless tree bytes and bounds subprocess capture only.\"},\n    {\"id\":\"R4-private-store-entry-admission\",\"status\":\"not-fixed\",\"evidence\":\"pose-mcp/internal/pose/review_dispatch_gitlinks.go:148 and pose-mcp/internal/pose/review_adapter_containment.go:655 still have separate checkout admission and private-store cleanup counts.\"},\n    {\"id\":\"R4-duplicate-gitlink-followups\",\"status\":\"not-fixed\",\"evidence\":\".pose/specs/2026-11-20-pose-review-dispatch-materializes-sealed-gitlinks.md:108–109,117–118 repeats both budget follow-ups.\"},\n    {\"id\":\"R4-index-remedy-test-misses-entrypoint\",\"status\":\"not-fixed\",\"evidence\":\"pose-mcp/internal/cli/index_partial_clone_test.go:45–51 reads a raw blob and never invokes index.\"},\n    {\"id\":\"R5-committed-child-outside-guard\",\"status\":\"not-fixed\",\"evidence\":\"pose-mcp/internal/pose/git_snapshot_integrity.go:921–935 remains index-based. pose-mcp/internal/pose/review_dispatch.go:1760–1764 verifies before the source comparison.\"},\n    {\"id\":\"R5-guard-setup-budget\",\"status\":\"not-fixed\",\"evidence\":\"pose-mcp/internal/pose/review_dispatch.go:842,942,1139,1698 and pose-mcp/internal/pose/git_snapshot_integrity.go:894,1034–1036 retain the separate clocks, eager walk and background probe.\"},\n    {\"id\":\"R5-checkout-verification-budget\",\"status\":\"not-fixed\",\"evidence\":\"pose-mcp/internal/pose/review_dispatch.go:1213–1227 stops the setup clock before verification.\"},\n    {\"id\":\"R5-old-git-scope\",\"status\":\"not-fixed\",\"evidence\":\"pose-mcp/internal/pose/git_snapshot_integrity.go:894–935 and pose-mcp/internal/cli/artifact_integrity.go:763 still inspect unrelated repositories.\"},\n    {\"id\":\"R5-private-store-tree-bytes\",\"status\":\"not-fixed\",\"evidence\":\"pose-mcp/internal/pose/review_dispatch_gitlinks.go:122,166,200 still lacks an inventory of serialized tree objects.\"},\n    {\"id\":\"R5-private-store-entries\",\"status\":\"not-fixed\",\"evidence\":\"pose-mcp/internal/pose/review_dispatch_gitlinks.go:148 and pose-mcp/internal/pose/review_adapter_containment.go:655 still lack private-store entry admission.\"},\n    {\"id\":\"R5-duplicate-budget-followups\",\"status\":\"not-fixed\",\"evidence\":\".pose/specs/2026-11-20-pose-review-dispatch-materializes-sealed-gitlinks.md:108–109,117–118 keeps the duplicate entries.\"},\n    {\"id\":\"R5-index-fixture-coverage\",\"status\":\"not-fixed\",\"evidence\":\"pose-mcp/internal/cli/index_partial_clone_test.go:45–51 never reaches index publication or its remedy.\"},\n    {\"id\":\"R5-dispatch-gitlink-prerequisites-undocumented\",\"status\":\"not-fixed\",\"evidence\":\"docs-site/docs/cli.md:624–636 omits clean pinned origin submodules and required nested checkouts. The old-Git advice is at line 170 under index.\"}\n  ],\n  \"sweep\": \"Swept the spec and ADR, sealed diff and CLI reference, root and nested gitlink selection, old-Git and index paths, local transfer, checkout verification, containment, and both cleanup inventories. Ran focused tests for the version floor, old-Git guard, missing objects, size admission, private-store cleanup, repeated dispatch and partial-clone reads.\",\n  \"findings\": [\n    {\"id\":\"N1\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/pose/git_snapshot_integrity.go\",\"line\":921,\"summary\":\"R1 and R2. The old-Git guard follows the mutable index and overlooks failed .git marker stats. Committed verification reads selected standalone children before the source comparison. Guard the selected repositories before their first object read and distinguish absent markers from inspection failures.\"},\n    {\"id\":\"N2\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/pose/git_snapshot_integrity.go\",\"line\":1036,\"summary\":\"R3. The initial guard and background origin recheck precede the shared setup timer. The version probe uses independent, unbounded Output, the config and index probes bypass setup process-group and pipe handling, and WalkDir reads full directories before enforcing the entry limit. Apply the shared context and bounded runner to each probe and bound directory reads.\"},\n    {\"id\":\"N3\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/pose/review_dispatch.go\",\"line\":1213,\"summary\":\"R3. Dispatch stops the setup clock immediately after transfer. It then verifies the checkout and its nested gitlinks using readers with fresh deadlines. Keep verification on the shared clock and refuse adapter launch if setup has expired.\"},\n    {\"id\":\"N4\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/pose/git_snapshot_integrity.go\",\"line\":894,\"summary\":\"R1 and the delegate review and index CLI contracts. The old-Git guard visits retained module stores and every indexed standalone child before scope resolution. A partial repository unrelated to the sealed subject can reject dispatch, and the same check rejects root-only index collection. Scope inspections to the repositories the operation needs.\"},\n    {\"id\":\"N5\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/pose/review_dispatch_gitlinks.go\",\"line\":166,\"summary\":\"The private-store byte estimate uses a recursive leaf listing that omits leafless serialized trees. The fetch capture bound does not bound the written pack. Account for serialized tree bytes independently.\"},\n    {\"id\":\"N6\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/pose/review_dispatch_gitlinks.go\",\"line\":148,\"summary\":\"Checkout entry admission excludes the private Git metadata. Many small stores can fit checkout admission and exceed the separate cleanup inventory. Charge private directory entries before transfer.\"},\n    {\"id\":\"N7\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\".pose/specs/2026-11-20-pose-review-dispatch-materializes-sealed-gitlinks.md\",\"line\":108,\"summary\":\"The byte and entry follow-ups are repeated at lines 117–118 and later. Consolidate the open items while retaining prior-round references.\"},\n    {\"id\":\"N8\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/cli/index_partial_clone_test.go\",\"line\":45,\"summary\":\"The partial-clone test performs a raw object read. Drive the fixture through pose index and assert the documented remedy and preservation of the previous generation.\"},\n    {\"id\":\"N9\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"docs-site/docs/cli.md\",\"line\":624,\"summary\":\"The dispatch snapshot reference omits clean local origin submodules at the sealed pins, including required nested checkouts. Put those prerequisites and the applicable Git-version guidance in the dispatch section.\"},\n    {\"id\":\"N10\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/pose/review_dispatch_gitlinks.go\",\"line\":122,\"summary\":\"R1 and R2. On older Git the guard observes origin configuration before worktree creation. Source tree reads and transfer then open the live configuration again. A concurrent configuration change between those steps can make missing-object reads fetch into the source. Enforce no-fetch where the objects are read or require a Git version that enforces it for these operations.\"},\n    {\"id\":\"N11\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/pose/review_dispatch_gitlinks.go\",\"line\":261,\"summary\":\"The sanitized error for an ordinary Git failure carries an exit code but drops the distinction between unavailable local objects and other failures. Add safe, operation-specific remediation for the local-tree and transfer stages.\"}\n  ],\n  \"criteria\": [\n    {\"id\":\"assumption-integrity\",\"disposition\":\"finding\",\"evidence\":\"N10\",\"rationale\":\"The focused tests verify the clean, offline fixture and stable snapshots under Git 2.56.0. An unchanged live source configuration between the old-Git probe and the read remains unproven. The spec accepts no limit for it.\"},\n    {\"id\":\"backend-concurrency\",\"disposition\":\"finding\",\"evidence\":\"N2\",\"rationale\":\"The first guard and prelaunch origin recheck do not share the setup deadline. N3 also covers checkout verification.\"},\n    {\"id\":\"backend-contracts\",\"disposition\":\"finding\",\"evidence\":\"N4\",\"rationale\":\"The guard rejects valid local delegate review and root-only index invocations for unrelated retained modules.\"},\n    {\"id\":\"backend-input-errors\",\"disposition\":\"finding\",\"evidence\":\"N1\",\"rationale\":\"The old-Git guard skips marker inspection errors and misses a committed-only child.\"},\n    {\"id\":\"backend-integration-impact\",\"disposition\":\"finding\",\"evidence\":\"N4\",\"rationale\":\"The shared check imports review-specific child traversal into artifact collection.\"},\n    {\"id\":\"backend-observability\",\"disposition\":\"finding\",\"evidence\":\"N11\",\"rationale\":\"Git setup capture is separated and bounded. A local tree read or transfer failure still lacks specific remediation.\"},\n    {\"id\":\"compatibility\",\"disposition\":\"finding\",\"evidence\":\"N4\",\"rationale\":\"Reviewed the delegate review and index entry paths. The change creates a new failure dependency on unscoped child state.\"},\n    {\"id\":\"correctness\",\"disposition\":\"finding\",\"evidence\":\"N1\",\"rationale\":\"Focused success, nested checkout, dirty-origin and cleanup tests passed. The old-Git tests keep all children in the index and do not cover committed-only children.\"},\n    {\"id\":\"cross-component-integration\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/git-dispatch-snapshot-integrity-integration\",\"rationale\":\"The focused dispatch test reaches the adapter with exact pinned local contents. The integration assessment found three unmatched HTTP endpoints outside this change.\"},\n    {\"id\":\"design-causality\",\"disposition\":\"passed\",\"evidence\":\"structure:design-0ce66d4eb418fe9d\",\"rationale\":\"The parent worktree lacks child objects and a checked-out child. A shallow local transfer puts the sealed child there and gives verification a private repository with a stable marker.\",\"mappings\":[{\"delta\":\"SD-6fae28db\",\"basis\":\"R1\",\"disposition\":\"mapped\",\"rationale\":\"The ADR specifies reading the revisions from committed trees and transferring only the pinned objects of each required gitlink from the selected local origin. It also records the private stores and bounded setup called for by R2 and R3.\"}]},\n    {\"id\":\"documentation\",\"disposition\":\"finding\",\"evidence\":\"N9\",\"rationale\":\"The ADR records the dispatch prerequisites, while the CLI dispatch section omits them. N7 covers duplicated follow-ups.\"},\n    {\"id\":\"operability\",\"disposition\":\"finding\",\"evidence\":\"N11\",\"rationale\":\"The ordinary Git failure category does not tell the operator how to restore unavailable local objects.\"},\n    {\"id\":\"requirements\",\"disposition\":\"finding\",\"evidence\":\"N1\",\"rationale\":\"R1 and R2 fail on the old-Git guard boundary in N1 and N10. N2 and N3 show that R3 setup deadlines do not cover the complete path.\"},\n    {\"id\":\"scope\",\"disposition\":\"finding\",\"evidence\":\"N4\",\"rationale\":\"The ADR limits reads to needed child repositories, while the old-Git guard walks unrelated module stores.\"},\n    {\"id\":\"security\",\"disposition\":\"finding\",\"evidence\":\"N1\",\"rationale\":\"Private metadata, file-only transport and path checks protect the normal setup. N1 and N10 leave source object-store writes possible on older Git.\"},\n    {\"id\":\"solution-proportionality\",\"disposition\":\"passed\",\"evidence\":\"structure:design-0ce66d4eb418fe9d\",\"rationale\":\"Local shallow transfer with private Git admin is the smallest reviewed option that preserves a verifiable Git checkout and stable marker. Sharing a worktree would share source metadata, and recursive update would add remote authority. Keep the walk limited to required children. Revisit the shallow transfer if review requires history beyond the sealed pins.\"}\n  ],\n  \"tools\": [\n    {\"id\":\"artifact-check\",\"disposition\":\"passed\",\"evidence\":\"command:\\\"$POSE_REVIEW_CLI\\\" artifact-check --spec pose-review-dispatch-materializes-sealed-gitlinks --strict\"},\n    {\"id\":\"assess-design\",\"disposition\":\"passed\",\"evidence\":\"structure:design-0ce66d4eb418fe9d\",\"rationale\":\"The sealed engine reported an observed design.\"},\n    {\"id\":\"assess-discover\",\"component\":\"docs-site\",\"disposition\":\"passed\",\"evidence\":\"command:\\\"$POSE_REVIEW_CLI\\\" assess discover --no-persist --component docs-site\"},\n    {\"id\":\"assess-discover\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"command:\\\"$POSE_REVIEW_CLI\\\" assess discover --no-persist --component pose-mcp\"},\n    {\"id\":\"assess-integrate\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/git-dispatch-snapshot-integrity-integration\",\"rationale\":\"Ran assess integrate --no-persist. It completed and reported three unrelated HTTP consumer gaps.\"},\n    {\"id\":\"assess-tech-debt\",\"disposition\":\"passed\",\"evidence\":\"command:\\\"$POSE_REVIEW_CLI\\\" assess tech-debt --no-persist\",\"rationale\":\"The assessment ran and reported an incomplete scan of two specs outside this scope.\"},\n    {\"id\":\"closeout-check\",\"disposition\":\"deferred\",\"rationale\":\"Requires a recorded review conclusion.\"},\n    {\"id\":\"review-check\",\"disposition\":\"deferred\",\"rationale\":\"Requires a recorded review conclusion.\"},\n    {\"id\":\"suggest-review\",\"component\":\"docs-site\",\"disposition\":\"passed\",\"evidence\":\"command:\\\"$POSE_REVIEW_CLI\\\" suggest review --path docs-site\"},\n    {\"id\":\"suggest-review\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"command:\\\"$POSE_REVIEW_CLI\\\" suggest review --path pose-mcp\"},\n    {\"id\":\"surface-check\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/git-dispatch-snapshot-integrity-integration\",\"rationale\":\"Ran strict surface-check on the scope. It found one target, 244 results, and zero findings.\"},\n    {\"id\":\"validate\",\"disposition\":\"passed\",\"evidence\":\"build:pose-mcp/go/build\",\"rationale\":\"Sealed matrix evidence.\"},\n    {\"id\":\"validate\",\"component\":\"docs-site\",\"disposition\":\"not-used\",\"rationale\":\"The validation matrix declares no producer for docs-site.\"},\n    {\"id\":\"validate\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"unit:pose-mcp/go/test\",\"rationale\":\"Sealed module matrix evidence.\"}\n  ]\n}\n```",
+  "policy_digest": "sha256:50ff632113ea9056c7940826f1356a3ef5969af87166b69a716d7d6dffeece9a",
+  "purpose": "review",
+  "env_removed": [
+    "CLAUDECODE",
+    "CLAUDE_CODE_BRIDGE_SESSION_ID",
+    "CLAUDE_CODE_CHILD_SESSION",
+    "CLAUDE_CODE_ENTRYPOINT",
+    "CLAUDE_CODE_EXECPATH",
+    "CLAUDE_CODE_MESSAGING_SOCKET",
+    "CLAUDE_CODE_MESSAGING_TOKEN",
+    "CLAUDE_CODE_SESSION_ATTENDED",
+    "CLAUDE_CODE_SESSION_ID",
+    "CLAUDE_EFFORT",
+    "CLAUDE_PID"
+  ],
+  "events": "codex-jsonl",
+  "events_digest": "sha256:01af54a96b220c47ed486ffaac39d5016b26412bdbc669ccb4bcaa67d3c7935f",
+  "routing": {
+    "requested": "sol-medium",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5",
+      "execution_digest": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+      "source": "declared"
+    },
+    "implementation_from": "bundle",
+    "step": "explicit"
+  },
+  "independence_achieved": "different-vendor",
+  "round": 6,
+  "brief_round": {
+    "number": 6,
+    "prior_run_id": "rrn-7f85833c46b59f43",
+    "prior_bundle_id": "rvb-631eb9ca08d6c19e",
+    "prior_head": "378b236bce7fb4b3a1b71671ac3b0197a8022c5d",
+    "prior_draft_digest": "sha256:8d6f874f44a44bb065339fe7cbd331b610a16ccaff43ff90e4a649f4c850a364",
+    "open": [
+      {
+        "id": "R1-standalone-partial-gitlink-not-guarded",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/git_snapshot_integrity.go",
+        "line": 845,
+        "summary": "R1 and R2. The old-Git preflight checks the origin and configurations below its common Git modules directory. A materialized gitlink may instead be a standalone worktree with its own Git directory. Its promisor configuration is never checked, so older Git can lazily fetch missing objects into that origin during verification or setup.",
+        "carried": "partial",
+        "source": "rrn-fd0e7c57493ed017",
+        "origin": "standalone-partial-gitlink-not-guarded"
+      },
+      {
+        "id": "R1-gitlink-preflight-outside-setup-limits",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_dispatch.go",
+        "line": 1092,
+        "summary": "R3. The newly added preflight runs before the setup timeout starts. On older Git it walks the common modules tree without a traversal bound and runs configuration probes with unbounded output and no caller context. Setup can remain in the preflight after cancellation or the intended deadline.",
+        "carried": "partial",
+        "source": "rrn-fd0e7c57493ed017",
+        "origin": "gitlink-preflight-outside-setup-limits"
+      },
+      {
+        "id": "R1-unlisted-tree-object-budget",
+        "round": 1,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_dispatch_gitlinks.go",
+        "line": 165,
+        "summary": "The private-store estimate uses a recursive leaf listing as an upper bound for serialized Git tree objects. The listing omits tree entries that have no leaves, so the estimate can undercount store bytes.",
+        "carried": "not-fixed",
+        "source": "rrn-fd0e7c57493ed017",
+        "origin": "unlisted-tree-object-budget"
+      },
+      {
+        "id": "R2-N1",
+        "round": 2,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/git_snapshot_integrity.go",
+        "line": 870,
+        "summary": "R1 and R2: standalone gitlink discovery stops at the origin index. A standalone child can contain its own partial nested gitlink or have its own modules directory. The guard does not inspect those repositories before recursive verification reads them. On older Git those reads can lazily fetch and modify the selected origin. Inspect the nested source repositories before object reads.",
+        "carried": "partial",
+        "source": "rrn-f36cfeeef57fedf3",
+        "origin": "N1"
+      },
+      {
+        "id": "R2-N2",
+        "round": 2,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/git_snapshot_integrity.go",
+        "line": 870,
+        "summary": "R1 and R2: inability to determine whether a needed repository is partial is treated as success on older Git. An index listing over 4 MiB discards every standalone gitlink even if an early entry identified one. Non-absence configuration probe failures are also treated as no promisor. Fail closed when discovery or configuration inspection cannot complete.",
+        "carried": "partial",
+        "source": "rrn-f36cfeeef57fedf3",
+        "origin": "N2"
+      },
+      {
+        "id": "R2-N3",
+        "round": 2,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_dispatch.go",
+        "line": 1111,
+        "summary": "R3: the preflight sits outside the caller-derived setup deadline and can keep running after cancellation. Its version and configuration probes use background commands; discovery uses Output before checking the byte count; the modules walk does not observe the deadline. Use the caller/setup context and bound capture during execution.",
+        "carried": "partial",
+        "source": "rrn-f36cfeeef57fedf3",
+        "origin": "N3"
+      },
+      {
+        "id": "R2-N4",
+        "round": 2,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_dispatch_gitlinks.go",
+        "line": 166,
+        "summary": "The private-store byte estimate still omits serialized leafless subtrees. The recursive leaf listing cannot bound those object bytes, and subprocess output capture does not cap the pack written to disk. Budget the serialized object inventory independently.",
+        "carried": "not-fixed",
+        "source": "rrn-f36cfeeef57fedf3",
+        "origin": "N4"
+      },
+      {
+        "id": "R2-N5",
+        "round": 2,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_dispatch_gitlinks.go",
+        "line": 148,
+        "summary": "Admission counts the checkout entries only. Git metadata for many small repositories can grow past the independent private-store cleanup entry ceiling, which is checked only after the adapter. Add a separate admission budget for private-store entries.",
+        "carried": "not-fixed",
+        "source": "rrn-f36cfeeef57fedf3",
+        "origin": "N5"
+      },
+      {
+        "id": "R3-N2",
+        "round": 3,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_dispatch.go",
+        "line": 814,
+        "summary": "R3. The first execution preflight calls RequireNoLazyFetch with a background context, before the cancellable setup phase at line 1111. Cancellation during this first pass leaves discovery and configuration inspection running until their own limits. Use the caller-derived setup context for the first guard, before source verification.",
+        "carried": "partial",
+        "source": "rrn-fdac2e24ff7d6315",
+        "origin": "N2"
+      },
+      {
+        "id": "R3-N3",
+        "round": 3,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/git_snapshot_integrity.go",
+        "line": 948,
+        "summary": "R3. Configuration queries use Output, so they capture unbounded stdout and run outside the setup process-group and pipe handling. The version probe at line 1009 also uses unbounded Output and a background context. The modules walk at line 882 loads a directory's entries before callbacks can enforce the entry cap. Apply capture and process limits to all probes and bound directory reads as they occur.",
+        "carried": "partial",
+        "source": "rrn-fdac2e24ff7d6315",
+        "origin": "N3"
+      },
+      {
+        "id": "R3-N4",
+        "round": 3,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_dispatch.go",
+        "line": 1185,
+        "summary": "R3. Setup ends immediately after transfer, before the materialized checkout's verification. The recursive checks at lines 1195–1198 use readers without the shared setup context, so cancellation or timeout does not bound the added gitlink verification. Carry the setup context through verification and check it before launching the adapter.",
+        "carried": "not-fixed",
+        "source": "rrn-fdac2e24ff7d6315",
+        "origin": "N4"
+      },
+      {
+        "id": "R3-N5",
+        "round": 3,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_dispatch_gitlinks.go",
+        "line": 166,
+        "summary": "The private-store byte estimate still omits serialized leafless subtrees. The fetch output bound does not cap the pack written to disk. Account for unique tree objects or independently enforce a hard private-store byte budget. This is the same defect tracked by the two earlier tree-budget findings.",
+        "carried": "not-fixed",
+        "source": "rrn-fdac2e24ff7d6315",
+        "origin": "N5"
+      },
+      {
+        "id": "R3-N6",
+        "round": 3,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_dispatch_gitlinks.go",
+        "line": 148,
+        "summary": "Setup counts checkout entries only. A large number of small private repositories can fit that count while exceeding their independent cleanup entry ceiling, causing owned resources to be retained. Admit private Git directory entries against their own ceiling before transfer.",
+        "carried": "not-fixed",
+        "source": "rrn-fdac2e24ff7d6315",
+        "origin": "N6"
+      },
+      {
+        "id": "R3-N7",
+        "round": 3,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": ".pose/specs/2026-11-20-pose-review-dispatch-materializes-sealed-gitlinks.md",
+        "line": 103,
+        "summary": "The follow-up list duplicates the tree-object budget item and keeps two obsolete capture-separation entries open after the bounded stdout and stderr split at review_dispatch_gitlinks.go:231–255. Consolidate the budget follow-up and close the completed capture items. The documentation edit is small.",
+        "carried": "partial",
+        "source": "rrn-fdac2e24ff7d6315",
+        "origin": "N7"
+      },
+      {
+        "id": "R3-N8",
+        "round": 3,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/git_snapshot_integrity.go",
+        "line": 909,
+        "summary": "R1 and R2. Repository discovery walks the mutable index. Origin verification follows the sealed subject and committed child trees, and it runs before the source material comparison rejects a mismatch. A committed standalone gitlink missing from the current index can therefore reach old-Git verification without the promisor check. Cover the committed paths consumed by verification, and distinguish missing markers from failed stat calls at line 919.",
+        "carried": "not-fixed",
+        "source": "rrn-fdac2e24ff7d6315",
+        "origin": "N8"
+      },
+      {
+        "id": "R4-gitlink-discovery-follows-index",
+        "round": 4,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/git_snapshot_integrity.go",
+        "line": 909,
+        "summary": "R1 and R2. A scoped standalone gitlink present in the sealed commit but absent from the live index is outside the guard even though origin verification follows committed child trees. A marker stat error also skips the path at line 919. Guard the exact repositories consumed before their object reads and distinguish absent from unreadable.",
+        "carried": "not-fixed",
+        "source": "rrn-3d7a1002d8a2a551",
+        "origin": "gitlink-discovery-follows-index"
+      },
+      {
+        "id": "R4-guard-probes-outside-setup-limits",
+        "round": 4,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/git_snapshot_integrity.go",
+        "line": 845,
+        "summary": "R3. The first version probe uses background Output at line 1020 before any guard timeout, and the initial execution guard has a separate clock from setup. Configuration and index capture gained byte bounds but still bypass the setup process-group runner. WalkDir at line 882 loads a directory before the entry counter applies. Use the caller-derived setup budget, bounded directory batches and the existing process safeguards throughout.",
+        "carried": "partial",
+        "source": "rrn-3d7a1002d8a2a551",
+        "origin": "guard-probes-outside-setup-limits"
+      },
+      {
+        "id": "R4-checkout-verification-outside-deadline",
+        "round": 4,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_dispatch.go",
+        "line": 1191,
+        "summary": "R3. The setup timer is stopped before verification of the materialized repo and its recursively populated children. If transfer finishes near the deadline, verification can consume fresh per-listing timeouts and the adapter can run past the shared setup deadline. Pass the setup context through verification and check it before launch.",
+        "carried": "not-fixed",
+        "source": "rrn-3d7a1002d8a2a551",
+        "origin": "checkout-verification-outside-deadline"
+      },
+      {
+        "id": "R4-old-git-guard-overruns-scope",
+        "round": 4,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/git_snapshot_integrity.go",
+        "line": 882,
+        "summary": "The delegate review contract admits a fully local sealed subject, and the ADR limits the walk to its required gitlinks. The old-Git preflight scans every common modules directory and standalone index gitlink before resolving the bundle. An unrelated retained partial submodule can prevent an otherwise valid review. Limit child discovery to repositories actually read, especially for index collection, which needs only the root history.",
+        "carried": "not-fixed",
+        "source": "rrn-3d7a1002d8a2a551",
+        "origin": "old-git-guard-overruns-scope"
+      },
+      {
+        "id": "R4-private-store-leafless-tree-budget",
+        "round": 4,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_dispatch_gitlinks.go",
+        "line": 166,
+        "summary": "The private-store estimate uses the recursive leaf listing, which omits serialized leafless subtrees. Fetch stdout and stderr bounds do not bound pack bytes on disk. Account for the unique serialized objects or enforce an independent store byte limit before adapter launch.",
+        "carried": "not-fixed",
+        "source": "rrn-3d7a1002d8a2a551",
+        "origin": "private-store-leafless-tree-budget"
+      },
+      {
+        "id": "R4-private-store-entry-admission",
+        "round": 4,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_dispatch_gitlinks.go",
+        "line": 148,
+        "summary": "Admission budgets checkout entries but does not budget the private Git metadata against its separate cleanup entry limit. Many small stores can pass admission and be retained when cleanup rejects their inventory.",
+        "carried": "not-fixed",
+        "source": "rrn-3d7a1002d8a2a551",
+        "origin": "private-store-entry-admission"
+      },
+      {
+        "id": "R4-duplicate-gitlink-followups",
+        "round": 4,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": ".pose/specs/2026-11-20-pose-review-dispatch-materializes-sealed-gitlinks.md",
+        "line": 106,
+        "summary": "The capture items are now closed, but lines 103–107 still duplicate the private-store byte and entry follow-ups. Consolidating each pair is a small documentation edit.",
+        "carried": "not-fixed",
+        "source": "rrn-3d7a1002d8a2a551",
+        "origin": "duplicate-gitlink-followups"
+      },
+      {
+        "id": "R4-index-remedy-test-misses-entrypoint",
+        "round": 4,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/index_partial_clone_test.go",
+        "line": 16,
+        "summary": "The partial-clone fixture tests clone classification and a raw object read. It never calls index or the artifact collection error path, so it cannot check that unreadable history prevents generation publication and prints the documented remedy. Extend the existing fixture through the command entry point.",
+        "carried": "not-fixed",
+        "source": "rrn-3d7a1002d8a2a551",
+        "origin": "index-remedy-test-misses-entrypoint"
+      },
+      {
+        "id": "R5-committed-child-outside-guard",
+        "round": 5,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/git_snapshot_integrity.go",
+        "line": 921,
+        "summary": "R1 and R2. A standalone child present at the sealed commit and removed from the live index is outside the old-Git guard. Origin verification reads the committed child before checking source materialization. The guard also treats any marker stat error as absence. Guard the repositories selected by committed verification before object reads.",
+        "source": "rrn-7f85833c46b59f43",
+        "origin": "committed-child-outside-guard"
+      },
+      {
+        "id": "R5-guard-setup-budget",
+        "round": 5,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/git_snapshot_integrity.go",
+        "line": 1036,
+        "summary": "R3. The initial guard precedes the setup deadline. The version probe uses unbounded Output under a separate background timeout, config and index probes bypass setup process-group and pipe handling, and WalkDir reads a directory before the entry cap applies. Commit 378b236bc also routes the prelaunch check at review_dispatch.go:920 through a second guard at 1676 that discards the caller context.",
+        "source": "rrn-7f85833c46b59f43",
+        "origin": "guard-setup-budget"
+      },
+      {
+        "id": "R5-checkout-verification-budget",
+        "round": 5,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_dispatch.go",
+        "line": 1191,
+        "summary": "R3. Setup stops its timer before verifying the populated checkout. Child tree listings take fresh background timeouts, so verification can overrun the setup deadline. Keep verification under the setup context and check it before the adapter starts.",
+        "source": "rrn-7f85833c46b59f43",
+        "origin": "checkout-verification-budget"
+      },
+      {
+        "id": "R5-old-git-scope",
+        "round": 5,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/git_snapshot_integrity.go",
+        "line": 894,
+        "summary": "R1 and the delegate review contract. On older Git, an unrelated retained partial module can stop an otherwise fully local scoped review. The same traversal runs for index collection at artifact_integrity.go:763, although index collection needs root history only. Scope guard checks to repositories that the operation reads.",
+        "source": "rrn-7f85833c46b59f43",
+        "origin": "old-git-scope"
+      },
+      {
+        "id": "R5-private-store-tree-bytes",
+        "round": 5,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_dispatch_gitlinks.go",
+        "line": 166,
+        "summary": "The estimate omits leafless serialized tree objects. Fetch output limits do not bound the pack written to disk.",
+        "source": "rrn-7f85833c46b59f43",
+        "origin": "private-store-tree-bytes"
+      },
+      {
+        "id": "R5-private-store-entries",
+        "round": 5,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_dispatch_gitlinks.go",
+        "line": 148,
+        "summary": "Checkout entries are admitted independently of Git metadata entries. Many small stores can pass admission and be retained at cleanup.",
+        "source": "rrn-7f85833c46b59f43",
+        "origin": "private-store-entries"
+      },
+      {
+        "id": "R5-duplicate-budget-followups",
+        "round": 5,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": ".pose/specs/2026-11-20-pose-review-dispatch-materializes-sealed-gitlinks.md",
+        "line": 109,
+        "summary": "The spec repeats the same private-store byte and entry follow-ups. Consolidation is a small documentation edit.",
+        "source": "rrn-7f85833c46b59f43",
+        "origin": "duplicate-budget-followups"
+      },
+      {
+        "id": "R5-index-fixture-coverage",
+        "round": 5,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/index_partial_clone_test.go",
+        "line": 16,
+        "summary": "The fixture never calls index, so the documented remedy and preservation of the previous generation are untested.",
+        "source": "rrn-7f85833c46b59f43",
+        "origin": "index-fixture-coverage"
+      },
+      {
+        "id": "R5-dispatch-gitlink-prerequisites-undocumented",
+        "round": 5,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "docs-site/docs/cli.md",
+        "line": 620,
+        "summary": "The dispatch reference omits the requirement to materialize scoped origin submodules cleanly at their sealed pins, including required nested submodules. The old-Git warning appears only under pose index.",
+        "source": "rrn-7f85833c46b59f43",
+        "origin": "dispatch-gitlink-prerequisites-undocumented"
+      }
+    ]
+  },
+  "thread": {
+    "round": 6,
+    "mode": "new",
+    "from": "rrn-7f85833c46b59f43",
+    "reason": "review group resealed-eb918ca005-pose-review-dispatch-materializes-sealed-git: a member run on its own opens its own session"
+  },
+  "group": "resealed-eb918ca005-pose-review-dispatch-materializes-sealed-git"
+}

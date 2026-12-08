@@ -1,0 +1,290 @@
+{
+  "run": {
+    "run_id": "rrn-2713c2ceabfff117",
+    "proof_id": "rrp-6a4a2bd157e6078b22724fd8bb1557807af77966c15fdd98749120f5a45cb9e6"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-f9e7af47daf0b4c6",
+  "bundle_id": "rvb-dd83eea06234b277",
+  "bundle_digest": "sha256:dd83eea06234b2777a39002a121e2d1be2ffbaca4c8993b5b0434d3d716714e8",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "N5"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "N2"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "N7"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "N3"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N10"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-aa5972c41c8ca840",
+      "rationale": "I checked the ADR against patchShowArgsFor, recordedTrailerPatches and the Git golden tests. Full index lines remove auto-abbreviation from new digest bytes, while reusing the versioned digest addresses historical identity churn when the baseline is readable. D2 isolates file and binding verification from legacy patch reads.",
+      "mappings": [
+        {
+          "delta": "SD-6d3ea549",
+          "basis": "R1",
+          "disposition": "mapped",
+          "rationale": "The ADR records the repository-size dependence of automatic abbreviations and selects full object names to meet R1. D1 points to the ADR, which also specifies historical retention and audit behavior for R2 and R3."
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "N9"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N7"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-aa5972c41c8ca840",
+      "rationale": "I inspected all eight sealed paths and attributed patch-rendering hunks. The change is focused on trailer rendering, reuse, warning output, tests and the ADR. Explicit range rendering remains outside D1."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "N4"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-aa5972c41c8ca840",
+      "rationale": "I compared versioned digest selection and one extra Git flag with a full historical migration and fixed abbreviations. Fixed abbreviations can grow on collision. Migration would rewrite pinned identities. Two modes are enough and need no general rendering framework. The small design depends on a trustworthy recoverable baseline, as N1 demonstrates."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" artifact-check --spec pose-patch-rendering-full-index --strict",
+      "rationale": "Exit 0. Attributed cs-a5721022bcc0; warning-level repository findings did not fail the check."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-aa5972c41c8ca840",
+      "rationale": "Observed SD-6d3ea549 over all eight subject entries."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess discover --no-persist --component pose-mcp",
+      "rationale": "Confirmed the Go component without persisting state."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "The read-only assessment ran and reported three unrelated HTTP routes without an observed consumer."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess tech-debt --no-persist",
+      "rationale": "Ran successfully. It flagged incomplete scan coverage for two unrelated specs; inspected the subject directly."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Runs after the review attestation exists."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Runs after the review attestation exists."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" suggest review --path pose-mcp",
+      "rationale": "Selected the Go backend, security and documentation-style rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/delivery-reachability",
+      "rationale": "Strict surface check returned one target and zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Rule (n). Uses the sealed passing build for the delivery's module."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "Rule (n). Uses the sealed passing CLI unit result for pose-mcp."
+    }
+  ],
+  "evidence_refs": [
+    "N1",
+    "N10",
+    "N2",
+    "N3",
+    "N4",
+    "N5",
+    "N7",
+    "N9",
+    "delegated-run:rrn-2713c2ceabfff117",
+    "structure:design-aa5972c41c8ca840"
+  ],
+  "findings": [
+    {
+      "id": "N1",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:1864",
+      "action": "R2/R4: A descriptor or delivery-index read failure is treated as an empty publication. Between verified generation 4435434dc and 2fca8f699, 538 show/2 trailer sets kept identical ordered commit lists and all 538 changed IDs. At merge 1ab86aa6d the tracked file disagreed with its descriptor and the matching immutable file was absent from the committed tree. Independently rendered show/3 digests matched sample replacements. Distinguish a first publication from damaged published history and require recovery of a trusted baseline before regenerating.",
+      "disposition": "open"
+    },
+    {
+      "id": "N2",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:1095",
+      "action": "R5: artifact-check prints the first report-history entry even when a matching published trailer set was selected. On the sealed checkout artifact-check --strict --spec pose-compat-gate-candidate-integrity returned cs-6b153fe9345a while the published trailer set for the same ordered commits is cs-06f5b088946f. Use the published trailer identity in the default summary and retain history for adjudication.",
+      "disposition": "open"
+    },
+    {
+      "id": "N3",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:1074",
+      "action": "The artifact-check JSON ChangeSet.material_digest contract regresses. Replacing the entire fresh set with a published set discards the current HEAD material digest computed at lines 415–427. A later untagged edit to an attributed path or the validation matrix leaves the trailer list unchanged and can return a stale material digest. Reuse only the identity and patch fields and keep current material evidence.",
+      "disposition": "open"
+    },
+    {
+      "id": "N4",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:1992",
+      "action": "D1/R3: an explicitly empty GIT_ATTR_SOURCE passes the reuse guard. On Git 2.56.0, git show of bf271755c failed with a bad attribute source while the corresponding diff-tree and attribute enumeration succeeded. An ordinary published hit can hide the failure. Detect whether the variable is set.",
+      "disposition": "open"
+    },
+    {
+      "id": "N5",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:2112",
+      "action": "Collect diagnostics per operation and publish only the final capture's warnings.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The process-wide drift queue can lose or transfer R3 warnings between overlapping operations and retain warnings from a discarded index capture.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N6",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:2097",
+      "action": "Use bounded ordered fan-out for legacy hashers or document and bound the extra work.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The legacy reader scans trailer history per spec and re-streams commits shared by multiple legacy sets.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N7",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/index.go:66",
+      "action": "Record a typed warning and preserve the human diagnostic.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Index drift and incomplete comparisons are stderr hints suppressed by --quiet and absent from the JSON result.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N8",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/index_recorded_digests_test.go:136",
+      "action": "Exercise both no-reuse entry points with a seeded publication and assert identity, rendering and diagnostics.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The R3 test never runs either command against a seeded legacy generation with drift or a failed patch stream.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N9",
+      "severity": "low",
+      "evidence": "file:.pose/reports/2026-12-06-patch-rendering-identity-measure.md:11",
+      "action": "Run both modes from separate temporary clones pinned to the same published baseline.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The R4 recipe does not pin the revision and runs both commands over the same index, allowing the second run to inherit rewritten labels.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N10",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:838",
+      "action": "R3: when a published legacy record is known but the reuse guard rejects external attributes, --no-reuse skips the legacy comparison, renders show/3 and emits no legacy warning. D1's reuse restriction should prevent accepting an unsafe proof. The R3 path must still attempt the legacy comparison and report what happened, or the spec must define the precedence and an explicit refusal.",
+      "disposition": "open"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:dd83eea06234b2777a39002a121e2d1be2ffbaca4c8993b5b0434d3d716714e8",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-2713c2ceabfff117",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-08T08:09:22Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-dd83eea06234b277",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "69hgBJzSYjAjm7gIAUhA9G708XqrvVJELJxlyRBomHSQBCR+JxkK76YQiTO0NS+QfVFz0A/IKMjgSrFYndHnCA=="
+  },
+  "attested_at": "2026-12-08T08:09:22Z",
+  "path": ".pose/review-attestations/rva-f9e7af47daf0b4c6.json"
+}

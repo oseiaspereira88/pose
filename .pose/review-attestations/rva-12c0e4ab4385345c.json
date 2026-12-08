@@ -1,0 +1,278 @@
+{
+  "run": {
+    "run_id": "rrn-fa5c39d6eaf02127",
+    "proof_id": "rrp-4497f10a8b2d632224b69c0257369fe68e7e2e83717b532e6bdf0f8072444aa5"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-12c0e4ab4385345c",
+  "bundle_id": "rvb-142cc43351d89cab",
+  "bundle_digest": "sha256:142cc43351d89cab81ec9644316f3d09dc34c9f20bd24276db2b3b71d7242e0c",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-d70c0ba8ec387855",
+      "rationale": "I compared the six sealed blobs and batch checkout and traced the matrix source and the public index call. Shared validation is verified in source. The parity fixture leaves public index behavior unproven, and the later folder fix is outside the subject. The spec declares no accepted limit."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "The new calls are synchronous reads with local state and introduce no goroutines, writes or new lifecycle."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "N8"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N16"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "N11"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "N12"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "N8"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N9"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-d70c0ba8ec387855",
+      "rationale": "D1 addresses the drift that let unknown profiles reach index publication by sharing the matrix loader and collector. I traced surface_check.go:17-29, :38-53 and :520-528 to index_generation_build.go:228-230. The design assessment observed all six files and emitted no structural deltas. The callers still have the identity and root defects above."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "N14"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N9"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N10"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-d70c0ba8ec387855",
+      "rationale": "Artifact reconciliation and the six sealed paths show changes confined to lint, target collection, identity support and their tests. The changes address R1 and R2."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "N11"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "finding",
+      "evidence": "N13",
+      "rationale": "Sharing the existing validator and profile loader is the smallest useful design. Passing the already resolved root and spec to it would avoid a separate identity parser and repeated catalogue reads. A separate catalogue or plugin layer has no requirement here. The choice would need revisiting if lint were required to read a different validation snapshot."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" artifact-check --spec pose-lint-spec-validates-delivery-profiles --strict",
+      "rationale": "Exit 0. A large repository-wide warning list accompanied the scoped result."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-d70c0ba8ec387855",
+      "rationale": "Observed all six files and reported zero structural deltas."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess discover --no-persist --component pose-mcp",
+      "rationale": "Read-only component discovery completed."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/spec-surface-integration",
+      "rationale": "The command completed. Its three repository-wide HTTP consumer observations are outside the six changed entries."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess tech-debt --no-persist",
+      "rationale": "The command completed with incomplete coverage for two out-of-scope spec reads."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires a recorded completed review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires a recorded completed review."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" suggest review --path pose-mcp",
+      "rationale": "Selected Go backend, security and documentation-style rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/spec-surface-integration",
+      "rationale": "The strict command found one scoped delivery target and zero findings at batch head."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Used sealed matrix evidence under rule (n)."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Used sealed matrix evidence for pose-mcp under rule (n)."
+    }
+  ],
+  "evidence_refs": [
+    "N10",
+    "N11",
+    "N12",
+    "N13",
+    "N14",
+    "N16",
+    "N8",
+    "N9",
+    "delegated-run:rrn-fa5c39d6eaf02127",
+    "structure:design-d70c0ba8ec387855",
+    "unit:pose-mcp/go/test-cli-0"
+  ],
+  "findings": [
+    {
+      "id": "N8",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/spec.go:727",
+      "action": "R1 and the folder-spec CLI contract fail at the sealed commit. A slugless folder named specs is catalogued as specs while lint derives spec, so lint can fail lookup or validate a different flat spec. The batch-head fix is outside the sealed subject.",
+      "disposition": "open"
+    },
+    {
+      "id": "N9",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/lintspec.go:458",
+      "action": "R1 fails when catalogue and lint frontmatter parsing disagree. A leading space before the opening fence preserves the explicit slug in the catalogue but loses it in lint, which can query a different spec or emit a lookup error. Pass the catalogue-resolved slug through the CLI.",
+      "disposition": "open"
+    },
+    {
+      "id": "N10",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/lint_delivery_profiles_test.go:27",
+      "action": "R2 is unproven. The expected error comes from the same helper lint calls, so a bypass in the public index command leaves this test green. Assert both public commands’ exit status and shared diagnostic for the same fixture.",
+      "disposition": "open"
+    },
+    {
+      "id": "N11",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/lintspec.go:423",
+      "action": "R1 fails for an accepted folder spec whose folder is named .pose. Lint selects the wrong project root, and both lint modes can skip delivery validation when that root has no catalogue. Use the root already resolved by the CLI.",
+      "disposition": "open"
+    },
+    {
+      "id": "N12",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/surface_check.go:528",
+      "action": "Bound the quoted input in the shared diagnostic while retaining the target and reason.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Lint and readiness copy the full invalid profile token into the finding.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N13",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/lintspec.go:843",
+      "action": "Reuse the catalogue or pass the resolved spec through the batch.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Batch lint re-lists and parses the whole catalogue per spec even with delivery policy disabled.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N14",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/scaffold/dist/POSE.md:371",
+      "action": "Update both manuals and correct the spec report and trace to match the test evidence.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The shipped and root manuals omit delivery-profile rejection and its matrix source. The spec final report at line 90 claims public index parity despite its open follow-up.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N15",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/lint_delivery_profiles_test.go:77",
+      "action": "Require a conflict and assert its diagnostic in the public CLI output.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The duplicate-slug case skips when the helper unexpectedly succeeds and otherwise checks only for a nonzero lint exit. It can pass without verifying the claimed conflict diagnostic.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N16",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/surface_check.go:517",
+      "action": "Propagate unexpected filesystem errors and restrict an intentional skip to a verified absent catalogue.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The catalogue preflight silently skips all stat failures. An I/O or permission failure at this step can turn unavailable validation into an apparent pass.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:142cc43351d89cab81ec9644316f3d09dc34c9f20bd24276db2b3b71d7242e0c",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-fa5c39d6eaf02127",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-08T07:50:34Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-142cc43351d89cab",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "RXsz4LEeG8ahqBDO6LhZDzFrt7zEOFpeUEe8tlWDPq7qAMHNNx3M9K6Qqz9/Z3XvEVd8nJtkLDpbXRGG5WDwCA=="
+  },
+  "attested_at": "2026-12-08T07:50:34Z",
+  "path": ".pose/review-attestations/rva-12c0e4ab4385345c.json"
+}

@@ -1,0 +1,231 @@
+{
+  "run": {
+    "run_id": "rrn-f7d20465975e8dc3",
+    "proof_id": "rrp-9f437de96da61d0e6d7d7b1a8b5ba819bae28b71214f97142c4e6a6920c1aa51"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-d0d983b7a8616ea1",
+  "bundle_id": "rvb-5f56cae455eccc6f",
+  "bundle_digest": "sha256:5f56cae455eccc6ffb436eb7baded9ae0b298f115355e18857fc01fbfbddd5ee",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-c864c7aff0446fc9",
+      "rationale": "The spec's incident establishes a need for more inventory headroom. The code verifies that some reads share a counter and others create additional counters. The historical conclusion changed from a read-only refusal to a recorded result. The spec declares no accepted limits."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/writer-coordination-and-atomic-publication-integration",
+      "rationale": "The apply path retains the project guard, per-run lock and compare-and-publish precondition. The focused concurrent conclusion and recovery tests passed."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-attempt-ledger-integration",
+      "rationale": "The record and receipt schemas are unchanged. The intended retry uses existing conclusion states and only matches the legacy read-refusal reason."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "F2"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "F2"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "F3"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "I inspected the persisted conclusion and receipt shapes, CLI outcomes and replacement path. Existing formats remain readable without migration. Retrying an unreadable-record refusal is the intended semantic change."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "F1"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-c864c7aff0446fc9",
+      "rationale": "D1 allocates half of the operation's 512 MiB input view to the growing inventory. A shared counter is the direct mechanism for that limit, but several consumers still allocate independent counters. R2 distinguishes an unreadable run from a judgment and reuses conditional publication for replacement."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "F1"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "F3"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "F1"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-c864c7aff0446fc9",
+      "rationale": "I reviewed the four attributed implementation entries against R1 and R2. The patch is confined to ledger reads, conclusion recovery and tests. The two unchanged readers are cited because R1 applies to every ledger inventory path."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-attempt-ledger-integration",
+      "rationale": "I checked record identity, file limits, receipt binding, and the locked signing path. The retry still verifies provenance and requires the normal signing and attestation gates. Budget integration issues are recorded separately."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-c864c7aff0446fc9",
+      "rationale": "Passing one counter through the existing readers and replacing only the unreadable-record refusal are sufficient at the recorded scale. This avoids new storage formats, parallel scans, or a wider replay policy. Sustained legitimate histories beyond 256 MiB would invalidate the fixed-budget choice."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-ledger-read-budget-scales --strict",
+      "rationale": "Exited zero with five claims and five observations. Repository-wide warnings were reported."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-c864c7aff0446fc9",
+      "rationale": "The assessment observed four entries and produced no structural deltas."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Inspected the mapped Go component."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-attempt-ledger-integration",
+      "rationale": "The three HTTP observations concern unchanged endpoints. The sealed ledger integration covers the changed boundary."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "The scan completed and reported two unreadable specs outside this scope."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires the recorded review conclusion."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires the recorded review conclusion."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Resolved the Go, security and documentation rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-attempt-ledger-integration",
+      "rationale": "The strict check found one composed target and zero findings. The sealed ledger integration covers the component."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Covered by the sealed validation for the only affected component."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Covered by the sealed pose-mcp build result."
+    }
+  ],
+  "evidence_refs": [
+    "F1",
+    "F2",
+    "F3",
+    "delegated-run:rrn-f7d20465975e8dc3",
+    "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+    "integration:pose-mcp/go/delegated-attempt-ledger-integration",
+    "integration:pose-mcp/go/writer-coordination-and-atomic-publication-integration",
+    "structure:design-c864c7aff0446fc9"
+  ],
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_attempt_ledger.go:695",
+      "action": "R1 and D1 require one shared 256 MiB inventory allowance. The history reader scans the run ledger and attempts, then starts a fresh 256 MiB receipt allowance. Receipt verification rereads final run records. Admission, summaries and insights also start independent allowances, so the inventory can consume more than its allocation.",
+      "disposition": "open"
+    },
+    {
+      "id": "F2",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:516",
+      "action": "R1 requires all inventory readers to use the shared limit. The main scan calls continuation verification without passing its counter. Continuation and provenance verification still use 32 MiB budgets, so they can report incomplete history below the new limit. The provenance allowance also reads ordinary attempt receipts.",
+      "disposition": "open"
+    },
+    {
+      "id": "F3",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_conclusions.go:711",
+      "action": "R2 makes the old unreadable-run refusal retryable. If republishing a refusal fails while the old record is unchanged, the fallback returns that same record as a successful replay and hides the publication error. Distinguish an unchanged predecessor from a concurrent replacement.",
+      "disposition": "open"
+    },
+    {
+      "id": "F4",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_ledger_budget_test.go:10",
+      "action": "Exercise cumulative charging across record types and the in-place retry including a failed publication.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "The regression test accepts any constant at or above 256 MiB and checks only the retry predicate, so it misses split counters and failed replacement of a stored refusal.",
+      "review_by": "2027-01-07"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:5f56cae455eccc6ffb436eb7baded9ae0b298f115355e18857fc01fbfbddd5ee",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-f7d20465975e8dc3",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-08T02:23:37Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-5f56cae455eccc6f",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "GlRscl6sDkityuBEBAcjoP1U9vX6tn3NNvKlSGUYYQh+GWQhtUwX/TZHUXh/qokfoRlGNVG18+VzCY5GhX02Cg=="
+  },
+  "attested_at": "2026-12-08T02:23:37Z",
+  "path": ".pose/review-attestations/rva-d0d983b7a8616ea1.json"
+}

@@ -1,0 +1,281 @@
+{
+  "run": {
+    "run_id": "rrn-422e2b4659e6148d",
+    "proof_id": "rrp-2ca3553f36f3697eb4a6f4a6910af8c1d66086eb21d0cc4366f0a1bb0a4ce7cb"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-36be3ad09d19637f",
+  "bundle_id": "rvb-39ec416e9ff4be4e",
+  "bundle_digest": "sha256:39ec416e9ff4be4e377ad180dc49f0b07bb9907ed986a3dbe83cc2831e3d9d15",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "layout-not-pinned-per-operation"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "layout-not-pinned-per-operation"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "validation-output-aliases"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "demo-declaration-diverges"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "native-layout-uses-outer-root"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "layout-read-error-misreported"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "version-bypasses-layout-guard"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "native-layout-uses-outer-root"
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "finding",
+      "evidence": "demo-declaration-diverges"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-893b8ebbeef16cdb",
+      "rationale": "ADR instance-layout-by-purpose and D1/D2 address duplicated path spelling by putting the old vocabulary and the longest-prefix mapping in one table. The sealed design scan observed 153 files and emitted no structural deltas."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "skill-link-hint-repeats-broken-path"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "update-remediation-loops"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "literal-ratchet-can-increase"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-893b8ebbeef16cdb",
+      "rationale": "The attributed subject and declared capability cover resolver adoption, compatibility fallbacks and checks. Fresh-layout rollout, migration and cache policy are covered by separate scopes."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "layout-not-pinned-per-operation"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "finding",
+      "evidence": "native-layout-uses-outer-root"
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-instance-path-resolver --strict"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-893b8ebbeef16cdb"
+    },
+    {
+      "id": "assess-discover",
+      "component": "examples",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component examples"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration"
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "failed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "The command exited zero and reported an incomplete scan of two unrelated spec records."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires a recorded review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires a recorded review."
+    },
+    {
+      "id": "suggest-review",
+      "component": "examples",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path examples"
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/effective-governance-reachability"
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    },
+    {
+      "id": "validate",
+      "component": "examples",
+      "disposition": "not-used",
+      "rationale": "The sealed plan declares no validation producer for examples."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    }
+  ],
+  "evidence_refs": [
+    "delegated-run:rrn-422e2b4659e6148d",
+    "demo-declaration-diverges",
+    "layout-not-pinned-per-operation",
+    "layout-read-error-misreported",
+    "literal-ratchet-can-increase",
+    "native-layout-uses-outer-root",
+    "skill-link-hint-repeats-broken-path",
+    "structure:design-893b8ebbeef16cdb",
+    "update-remediation-loops",
+    "validation-output-aliases",
+    "version-bypasses-layout-guard"
+  ],
+  "findings": [
+    {
+      "id": "version-bypasses-layout-guard",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/cli.go:478",
+      "action": "`pose version [target]` resolves the root without the layout guard, reads instance schema and engine-version metadata, and returns success for an unsupported layout. R3 requires refusal before reading those instance files.",
+      "disposition": "open"
+    },
+    {
+      "id": "update-remediation-loops",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/cli.go:324",
+      "action": "The R3 diagnostic recommends `pose update`, but its dispatcher runs the same rejecting guard before reaching binary self-update in maintenance.go:71. Give users a working binary upgrade path or run the binary-only update before the instance guard.",
+      "disposition": "open"
+    },
+    {
+      "id": "layout-not-pinned-per-operation",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/instance_layout.go:120",
+      "action": "R3 checks a shared 250 ms memo at entry and re-reads it during path resolution. A warm MCP process can accept a previously supported layout after the declaration changes, and an in-flight operation can switch path families when the memo refreshes. The memo is outside the governed read view and its store can republish an old read after invalidation. Validate and pin the admitted declaration for the operation.",
+      "disposition": "open"
+    },
+    {
+      "id": "native-layout-uses-outer-root",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/instance_layout.go:385",
+      "action": "The R1 fallback uses the first `/.pose/` to infer the root. A checkout below another instance's `.pose/` gets its parent layout applied, or its own layout ignored. Resolve against the caller's project root so native reads and previews agree with `InstancePath`.",
+      "disposition": "open"
+    },
+    {
+      "id": "literal-ratchet-can-increase",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/instance_layout_test.go:92",
+      "action": "The R1 baseline updater writes current counts before comparing them. The check also leaves unused headroom after a deletion and excludes production Python and two non-resolver Go files. Enforce monotonically shrinking counts over the covered production sources.",
+      "disposition": "open"
+    },
+    {
+      "id": "demo-declaration-diverges",
+      "severity": "medium",
+      "evidence": "file:examples/demo/capture.py:34",
+      "action": "The demo's `project.json` reader accepts duplicate `layout_version` keys and selects the last one, while the Go engine rejects the declaration. It also reads the declaration without the engine's regular-file size bound and echoes arbitrary invalid values. Align the demo with the shared project.json layout contract.",
+      "disposition": "open"
+    },
+    {
+      "id": "validation-output-aliases",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/validate.go:1052",
+      "action": "The `pose validate` output contract checks only cleaned spellings. Distinct spellings of one destination on a case-insensitive filesystem or through a symlinked parent pass preflight. The subsequent writers can replace one requested report with another. Check resolved output destinations before running validation.",
+      "disposition": "open"
+    },
+    {
+      "id": "skill-link-hint-repeats-broken-path",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/skills_check.go:123",
+      "action": "Return the candidate that actually exists and use it in the hint.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "In layout 1, the helper can find the legacy spelling while the hint prints the original missing layout-2 spelling. In a layout-2 mixed tree, the hint can also name a canonical spelling the helper did not find.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "layout-read-error-misreported",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/instance_layout.go:204",
+      "action": "Preserve a bounded diagnostic that distinguishes filesystem and format failures.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Read failures, oversized files, non-regular files and malformed declarations all produce a positive-integer error. The diagnostic directs attention to the field when the file could not be read.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:39ec416e9ff4be4e377ad180dc49f0b07bb9907ed986a3dbe83cc2831e3d9d15",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-422e2b4659e6148d",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-08T05:57:40Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-39ec416e9ff4be4e",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "eyl2a6gv6tLf6vQBQUs6AL5oolGqedARef5kqkbRIK+6xrWXFtnA5mevFOmzbD4nu4sPwqpRQBCIVWaVRCb/DQ=="
+  },
+  "attested_at": "2026-12-08T05:57:40Z",
+  "path": ".pose/review-attestations/rva-36be3ad09d19637f.json"
+}

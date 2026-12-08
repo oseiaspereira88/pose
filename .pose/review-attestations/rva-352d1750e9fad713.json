@@ -1,0 +1,268 @@
+{
+  "run": {
+    "run_id": "rrn-94772f90e3dc8889",
+    "proof_id": "rrp-990af8fb26fda7f91cfd88ef4343198a665ff537b55153e677b6bdc362688128"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-352d1750e9fad713",
+  "bundle_id": "rvb-98cff6e7805dbd49",
+  "bundle_digest": "sha256:98cff6e7805dbd49208fe6543c0a9b71a148b643d499b7c298e0c5697a91a811",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "F01"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "F02"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "F07"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "F04"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "F05"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "F06"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "F10"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "F03"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-55a465d08b669e70",
+      "rationale": "D1 and the ADR put resume before dispatch to retain reviewer sessions, and put closeout after the recorded conclusion to preserve approval currency. I compared the written sequence with the dependency entrypoint. The live structural assessment observed zero subject files, so this conclusion covers the decision rationale."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "F11"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "F08"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "F01"
+    },
+    {
+      "id": "scope",
+      "disposition": "finding",
+      "evidence": "F01"
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "F05"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "finding",
+      "evidence": "F05"
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-batch-runs-and-closes --strict"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-55a465d08b669e70"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-bundle-convergence"
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist"
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires a completed review and recorded attestation."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires a completed review and recorded attestation."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-bundle-convergence"
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    }
+  ],
+  "evidence_refs": [
+    "F01",
+    "F02",
+    "F03",
+    "F04",
+    "F05",
+    "F06",
+    "F07",
+    "F08",
+    "F10",
+    "F11",
+    "delegated-run:rrn-94772f90e3dc8889",
+    "structure:design-55a465d08b669e70"
+  ],
+  "findings": [
+    {
+      "id": "F01",
+      "severity": "medium",
+      "evidence": "file:.pose/specs/2026-12-07-pose-review-batch-runs-and-closes.md:48",
+      "action": "R1-R6: The sealed implementation subject is empty. The artifact list claims only the spec, while the run implementation and tests are attributed to the prepare scope. Bind the run entrypoint, implementation and tests to this delivery before claiming those requirements are satisfied.",
+      "disposition": "open"
+    },
+    {
+      "id": "F02",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:526",
+      "action": "R2/R3: Batch run reads and later overwrites shared state without an operation lease or compare-and-swap. Concurrent invocations can act on the same pending groups, and a failed save can cause redispatch before recorded runs are reconciled. Serialize batch writers and reconcile existing run effects before dispatch.",
+      "disposition": "open"
+    },
+    {
+      "id": "F03",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:601",
+      "action": "R2: For a usage limit on a group's last member, stop depends on a reset timestamp or a later not-started member. The batch can dispatch the next group after a limit with no reset, or when the interrupted run is not resumable. Stop on the typed usage-limit result independently of reset metadata.",
+      "disposition": "open"
+    },
+    {
+      "id": "F04",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:552",
+      "action": "R1/R6: The batch discards the resume exit code. If the resume is refused and creates no continuation, settlement can reselect the same interrupted run and return success with the same state forever. Require an observed continuation or report the refusal, and handle a superseded bundle explicitly.",
+      "disposition": "open"
+    },
+    {
+      "id": "F05",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:624",
+      "action": "R2/R3: The batch settles the newest ledger entry for a scope and group without binding it to the current dispatch result, sealed bundle, or review purpose. A failed or stopped dispatch can settle an older run when the batch row has no recorded run ID. Use the typed per-member run ID and verify its scope, bundle and purpose.",
+      "disposition": "open"
+    },
+    {
+      "id": "F06",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:590",
+      "action": "R2/R5: The batch discards the group exit status and most per-member structured diagnostics. A cancelled or failed group can become a successful batch invocation that says only that no run started. Persist and return the observed interruption or failure, including actionable per-member reasons.",
+      "disposition": "open"
+    },
+    {
+      "id": "F07",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:685",
+      "action": "R4/R5: The batch treats the human closed marker with exit zero as proof that closeout is committed. A spec transition can print that marker even when its Git commit fails. Check the structured closeout-committed effect and retain an actionable pending-close state when it is absent.",
+      "disposition": "open"
+    },
+    {
+      "id": "F08",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:570",
+      "action": "R4/R5: An approved scope whose close stops is omitted from every later dispatch and settlement pass. The group can be marked done and status recommends finish, with no batch retry for the outstanding close. Retry pending closeouts and report the verified next command.",
+      "disposition": "open"
+    },
+    {
+      "id": "F09",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:679",
+      "action": "R3/R5: Approval verification errors and non-current approvals are reduced to changes-requested, even when the recorded review did not ask for changes. Derive the review decision from its recorded conclusion and report gate errors or staleness separately.",
+      "disposition": "open"
+    },
+    {
+      "id": "F10",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:233",
+      "action": "R3: JSON mode returns follow-up summaries but omits the merit-based guidance printed by the human renderer. Include the same guidance in the machine response when follow-ups are present.",
+      "disposition": "open"
+    },
+    {
+      "id": "F11",
+      "severity": "low",
+      "evidence": "file:.pose/specs/2026-12-07-pose-review-batch-runs-and-closes.md:71",
+      "action": "Cover multiple groups and usage limits without a reset.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The requirement trace marks cross-group stopping and resume-first ordering satisfied with a one-reviewable-member fixture. Add a multi-group case with a final-member limit and no reset, and verify dispatch order across invocations.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:98cff6e7805dbd49208fe6543c0a9b71a148b643d499b7c298e0c5697a91a811",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-94772f90e3dc8889",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-08T02:04:08Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-98cff6e7805dbd49",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "KsBwVp/D/epASbCJxkcEqtMVutA4GTqqLIVgXD88dD/uf3sTD6LdfOeK9ILdi/fMJgIfhL1B6+kCSoO2t6gDBw=="
+  },
+  "attested_at": "2026-12-08T02:04:08Z",
+  "path": ".pose/review-attestations/rva-352d1750e9fad713.json"
+}

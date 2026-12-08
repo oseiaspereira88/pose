@@ -1,0 +1,264 @@
+{
+  "run": {
+    "run_id": "rrn-6fe7c07bfbcd94af",
+    "proof_id": "rrp-d4755335afb0dc51ce14e194bcf1207c9c95fa478565e95cccd4040e16c32116"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-7f5cfc657faa2f2e",
+  "bundle_id": "rvb-d35d7758c5774933",
+  "bundle_digest": "sha256:d35d7758c577493354192fa813ab39aaf1195dfd5ddb08137e8a34718c3c0714",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "approved",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-9e8ae7b8819f240e",
+      "rationale": "Verified the decoder inventory, preserved writers, and folded SSH path. The spec's 936-value inventory is reported historical evidence. This review did not repeat that scan, and external noncanonical values remain a documented compatibility risk."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/generation-bound-query-cursors-integration",
+      "rationale": "The helper uses call-local state and preserves the process-local cursor key and lifetime."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/generation-bound-query-cursors-integration",
+      "rationale": "Canonical writer output, cursor format and public error codes remain supported. R1 and R2 explicitly tighten accepted input."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/generation-bound-query-cursors-integration",
+      "rationale": "Cursor bounds and typed rejection paths held in focused tests. The legacy format remains recognized."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/signed-action-answers-integration",
+      "rationale": "Reviewed SSH, Ed25519 and HMAC caller boundaries. The sealed signed-action and run-provenance integrations passed."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "issuer-name-error-rendering-r14"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/signed-action-answers-integration",
+      "rationale": "Compared old and sealed writers and exercised paging and ssh-keygen interoperability. Canonical input and folded SSH armor remain compatible under the documented input tightening."
+    },
+    {
+      "id": "correctness",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/generation-bound-query-cursors-integration",
+      "rationale": "Focused helper, cursor and SSH tests passed."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-9e8ae7b8819f240e",
+      "rationale": "D1 inventories the read boundaries. D2 compares the exact encoding output because strict decoding skips CR and LF. D4 defers the source guard. The structural assessment observed all 11 files and no structural deltas."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "strict-decode-guard-report-r14"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "issuer-key-error-order-r14"
+    },
+    {
+      "id": "requirements",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/generation-bound-query-cursors-integration",
+      "rationale": "R1 checked against the base and sealed-source inventories plus helper tests. R2 checked through typed cursor tests, both payload and signature helper calls, and SSH interoperability."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-9e8ae7b8819f240e",
+      "rationale": "Compared all 11 sealed entries and checked the final test file against D4. The guard is deferred."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-provenance-integration",
+      "rationale": "Examined decode, trust and signature ordering across cursors, actions, reviews, run proofs and legacy ledgers. Malformed encodings are refused, while trust stays bound to pins, project and signed contents."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-9e8ae7b8819f240e",
+      "rationale": "Strict decoding alone would still admit CR and LF. The shared encode-and-compare check applies one rule across current encodings without changing writers or adding the deferred guard. A format requiring equivalent external spellings or streaming decode would reopen the design."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-signed-encodings-decode-strictly --strict",
+      "rationale": "Strict check exited zero for cs-766e8705f203 and reported repository-wide findings."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-9e8ae7b8819f240e",
+      "rationale": "Observed all 11 subject entries and no structural deltas."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Discovered the component without persistence."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "command:pose assess integrate --no-persist",
+      "rationale": "Evaluated 70 contracts and found three HTTP consumer gaps outside this scope."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Assessment exited zero and flagged two unread specs outside this scope."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires review completion."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires review completion."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Confirmed Go, security and documentation guidance."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/spec-surface-integration",
+      "rationale": "Strict surface check reported one target and zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Uses the sealed pose-mcp result."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Uses the sealed result scoped to pose-mcp."
+    }
+  ],
+  "evidence_refs": [
+    "delegated-run:rrn-6fe7c07bfbcd94af",
+    "integration:pose-mcp/go/delegated-run-provenance-integration",
+    "integration:pose-mcp/go/generation-bound-query-cursors-integration",
+    "integration:pose-mcp/go/signed-action-answers-integration",
+    "issuer-key-error-order-r14",
+    "issuer-name-error-rendering-r14",
+    "strict-decode-guard-report-r14",
+    "structure:design-9e8ae7b8819f240e"
+  ],
+  "findings": [
+    {
+      "id": "issuer-key-error-order-r14",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_bundle.go:4438",
+      "action": "Decode and length-check the key once before matching the grant.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Malformed keys surface as untrusted in action claims and run proofs.",
+      "review_by": "2026-12-31"
+    },
+    {
+      "id": "issuer-name-error-rendering-r14",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/action_resolution.go:376",
+      "action": "Validate the field or return a bounded, escaped name.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The pre-existing trust diagnostic includes an unvalidated issuer field without a bound or escaping.",
+      "review_by": "2026-12-31"
+    },
+    {
+      "id": "cursor-payload-pad-bit-fixture-r14",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/generation_query_test.go:147",
+      "action": "Add a cursor payload with unused pad bits and assert CursorMalformed.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The cursor API test omits payload pad-bit rejection. The shared helper separately covers it.",
+      "review_by": "2026-12-31"
+    },
+    {
+      "id": "strict-decode-guard-report-r14",
+      "severity": "low",
+      "evidence": "file:.pose/specs/2026-12-01-pose-signed-encodings-decode-strictly.md:121",
+      "action": "Correct the delivered file list and move the pin fixture reference to the guard follow-up.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The final report lists the deferred guard, and line 132 still refers to its removed pin fixture.",
+      "review_by": "2026-12-31"
+    },
+    {
+      "id": "strict-decode-armor-trace-r14",
+      "severity": "low",
+      "evidence": "file:.pose/specs/2026-12-01-pose-signed-encodings-decode-strictly.md:89",
+      "action": "Add TestSSHSigInteroperatesWithSSHKeygen to the R2 trace.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The R2 trace omits the folded OpenSSH signature test.",
+      "review_by": "2026-12-31"
+    },
+    {
+      "id": "strict-decode-matrix-report-r14",
+      "severity": "low",
+      "evidence": "file:.pose/specs/2026-12-01-pose-signed-encodings-decode-strictly.md:124",
+      "action": "Identify the batch result as the source of the matrix evidence.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The final report locates matrix execution in the review round. This round consumed sealed batch evidence.",
+      "review_by": "2026-12-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:d35d7758c577493354192fa813ab39aaf1195dfd5ddb08137e8a34718c3c0714",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-6fe7c07bfbcd94af",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-08T04:58:38Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-d35d7758c5774933",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "1UXWLGGISswe/+KBbHfr8YtPZtyO3Wl0eNszZDO/de+PYkTtPeyi0IuofCTj+R6itLJ0sMyaK7iFv2Nu1FLNDg=="
+  },
+  "attested_at": "2026-12-08T04:58:38Z",
+  "path": ".pose/review-attestations/rva-7f5cfc657faa2f2e.json"
+}
