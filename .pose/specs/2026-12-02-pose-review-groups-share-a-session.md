@@ -159,6 +159,7 @@ Teste de ponta a ponta com o agente falso de rodadas (sessão e resume), teste d
 - R5 [withdrawn: movido para a R5 de pose-batch-review-checks-out-the-batch-head]
 
 ### Execution log
+- 2026-12-08 (rodada 14 do lote, primeiro lote pelo motor, sob a regra de convergência da política): 0 achado(s) julgados pelo mérito ficam follow-ups (nenhum é alto do código desta spec nem regressão declarada das correções recentes).
 - 2026-12-07 (revisão em lote, rodada 12, de confirmação; os runs que o limite interrompeu foram retomados na própria sessão): nenhum achado é alto ou regressão das correções recentes (o N34 da autocrlf aponta o commit 075f43443, de 2026-12-04, anterior a elas); todos ficam follow-ups.
 - 2026-12-07 (revisão em lote, rodada 11, de confirmação; conclusões registradas depois da correção do orçamento do ledger, spec `pose-review-ledger-read-budget-scales`): N3201 e N3202 reabrem a falta de sinal de recusa do vendor, já adiada; ficam follow-ups com os demais.
 - 2026-12-06 (revisão em lote, rodada 9; o mantenedor decidiu corrigir os médios concretos e fazer a rodada 10 como rodada de confirmação): batch-preflight-error-loses-group-results — uma falha na checagem prévia do HEAD do lote sai como documento de grupo, com o membro que falhou e todos os não iniciados (teste). nonrefusal-retried e last-attempt-prevents-fresh-session reabrem N30A/N30B, adiados por falta de sinal de recusa do vendor; ficam follow-ups com os demais.
