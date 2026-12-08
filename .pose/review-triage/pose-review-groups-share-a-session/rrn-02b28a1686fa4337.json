@@ -20,7 +20,10 @@
     {
       "id": "RetryUnconfirmedCleanup",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/delegate.go:1650 — R3. The retry predicate ignores Safety.Operation.Unconfirmed. A failed continuation with uncertain cleanup can launch again despite the dispatch record prohibiting automatic respawn."
+      "text": "pose-mcp/internal/cli/delegate.go:1650 — R3. The retry predicate ignores Safety.Operation.Unconfirmed. A failed continuation with uncertain cleanup can launch again despite the dispatch record prohibiting automatic respawn.",
+      "disposition": "fix",
+      "reason": "fixed in round 15: a continuation with unconfirmed cleanup is not relaunched",
+      "decided_at": "2026-12-08T14:49:16Z"
     },
     {
       "id": "PredecessorCleanup",
