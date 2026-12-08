@@ -1163,3 +1163,34 @@ func treeDigest(files Files, root, rel string) (string, bool) {
 	}
 	return "sha256:" + hex.EncodeToString(h.Sum(nil)), true
 }
+
+// IndexGeneratedPath reports whether a project-relative path is a file the
+// index writer produces in root's layout: the descriptor, a flat index, or a
+// file of a generation directory. The validation matrix and every other file
+// beside them are not (spec pose-review-batch-finish-regenerates-indexes D1).
+func IndexGeneratedPath(root, path string) bool {
+	v1 := LayoutV1Path(path)
+	if ResolveInstanceRef(root, v1) != path {
+		return false
+	}
+	names := append(append([]string{}, IndexGenerationFiles...), indexDescriptorName)
+	for _, name := range names {
+		if v1 == ".pose/indexes/"+name {
+			return true
+		}
+	}
+	parts := strings.Split(v1, "/")
+	if len(parts) != 5 || parts[0] != ".pose" || parts[1] != "indexes" || parts[2] != indexGenerationsDir || !strings.HasPrefix(parts[3], "gen-") {
+		return false
+	}
+	id := strings.TrimPrefix(parts[3], "gen-")
+	if len(id) != 16 || strings.Trim(id, "0123456789abcdef") != "" {
+		return false
+	}
+	for _, name := range IndexGenerationFiles {
+		if parts[4] == name {
+			return true
+		}
+	}
+	return false
+}

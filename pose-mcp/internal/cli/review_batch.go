@@ -988,7 +988,9 @@ func finishReviewBatch(root string, abandon bool) (*reviewBatch, error) {
 		return b, errors.New("finish runs on " + b.Origin + ", the branch the batch started from")
 	}
 	if _, err := batchGit(root, "merge", "--no-edit", "-m", "chore(pose): bring in review batch "+b.ID, b.Branch); err != nil {
-		return b, err
+		if rerr := settleIndexConflicts(root, b, err); rerr != nil {
+			return b, rerr
+		}
 	}
 	if _, err := batchGit(root, "worktree", "remove", b.Worktree); err != nil {
 		return b, err
@@ -998,6 +1000,73 @@ func finishReviewBatch(root string, abandon bool) (*reviewBatch, error) {
 	}
 	b.State = "finished"
 	return b, saveBatch(root, b)
+}
+
+// settleIndexConflicts finishes a merge that conflicted only in files the
+// index generates: the merge is concluded and the index regenerated over the
+// merged tree, in a commit under the batch's trailer (spec
+// pose-review-batch-finish-regenerates-indexes R1). A conflict in any other
+// file aborts the merge, leaving every file as it was, and names the files
+// (R2).
+func settleIndexConflicts(root string, b *reviewBatch, mergeErr error) error {
+	raw, err := batchGit(root, "diff", "--name-only", "--relative", "--diff-filter=U")
+	if err != nil || strings.TrimSpace(raw) == "" {
+		return mergeErr
+	}
+	conflicted := strings.Split(raw, "\n")
+	others := []string{}
+	for _, path := range conflicted {
+		if !posemodel.IndexGeneratedPath(root, path) {
+			others = append(others, path)
+		}
+	}
+	if len(others) > 0 {
+		_, _ = batchGit(root, "merge", "--abort")
+		return fmt.Errorf("merging %s conflicts in %s; the merge was aborted and nothing changed: resolve it with git merge %s, then finish again", b.Branch, strings.Join(others, ", "), b.Branch)
+	}
+	// The conflicted indexes take any side: they are regenerated next.
+	for _, path := range conflicted {
+		if _, err := batchGit(root, "checkout", "--theirs", "--", path); err != nil {
+			if _, err := batchGit(root, "checkout", "--ours", "--", path); err != nil {
+				if _, err := batchGit(root, "rm", "-q", "--", path); err != nil {
+					_, _ = batchGit(root, "merge", "--abort")
+					return fmt.Errorf("the conflicted index %s could not be taken from either side: %w", path, err)
+				}
+				continue
+			}
+		}
+		if _, err := batchGit(root, "add", "--", path); err != nil {
+			_, _ = batchGit(root, "merge", "--abort")
+			return err
+		}
+	}
+	if _, err := batchGit(root, "commit", "-q", "-m", "chore(pose): bring in review batch "+b.ID, "-m", "POSE-Spec: "+b.Trailer); err != nil {
+		_, _ = batchGit(root, "merge", "--abort")
+		return err
+	}
+	// The index is regenerated over the merged history, which holds both
+	// sides' trailers.
+	if code, out, errOut := batchStep(root, "index"); code != 0 {
+		return fmt.Errorf("the batch was merged, and regenerating its conflicted indexes failed: %s; run pose index and commit it, then finish again", lastLine(strings.TrimSpace(out+"\n"+errOut)))
+	}
+	paths, err := worktreeChanges(root)
+	if err != nil {
+		return err
+	}
+	stray := []string{}
+	for _, path := range paths {
+		if !posemodel.IndexGeneratedPath(root, path) {
+			stray = append(stray, path)
+		}
+	}
+	if len(stray) > 0 {
+		return fmt.Errorf("the batch was merged, and the index left changes it does not generate (%s); commit or discard them, then finish again", strings.Join(stray, ", "))
+	}
+	if len(paths) == 0 {
+		return nil
+	}
+	_, err = commitPaths(root, paths, "chore(pose): regenerate the indexes of review batch "+b.ID, b.Trailer)
+	return err
 }
 
 // dispatchNote is what a dispatch said when it failed: its error field under

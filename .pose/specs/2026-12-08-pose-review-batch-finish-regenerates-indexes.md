@@ -1,6 +1,6 @@
 ---
 slug: pose-review-batch-finish-regenerates-indexes
-status: draft
+status: in-progress
 created_at: 2026-12-08
 completed_at:
 supersedes:
@@ -44,28 +44,37 @@ O que não está nos requisitos abaixo.
 ### Artifacts
 - created: .pose/specs/2026-12-08-pose-review-batch-finish-regenerates-indexes.md
 - modified: pose-mcp/internal/cli/review_batch.go
+- modified: pose-mcp/internal/pose/index_generation.go
+- created: pose-mcp/internal/cli/review_batch_finish_index_test.go
 
 ### Delivery targets
 - capability:review-batch-finish-regenerates-indexes module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/review_batch.go
 
 ## 4. Tasks
 
-- [ ] R1
-- [ ] R2
-- [ ] R3
+- [x] R1
+- [x] R2
+- [x] R3
 
 ## 5. Decisions
-- D1: D1: A lista do que é gerado vem do descritor da geração publicada, não de um padrão de caminho.
+- D1: O que é gerado é o conjunto que o escritor do índice produz (o descritor, os índices planos e os arquivos de um diretório de geração), em `IndexGeneratedPath`; a matriz de validação, que mora em `indexes/`, não é. Um padrão `.pose/indexes/*` regeneraria por cima dela.
+- D2: Os arquivos em conflito são tomados de qualquer lado, o merge é commitado e só então o índice é regenerado: antes do commit do merge, o histórico ainda não tem os trailers do lote, e o índice sairia sem eles.
 
 ## 6. Validation
 
 ### Strategy
 Teste com dois ramos que reindexam specs diferentes (conflito só no índice: finish conclui) e com um conflito numa spec (finish para e lista).
 
+### Requirement trace
+- R1 [satisfied] test:TestAFinishRegeneratesConflictingIndexes
+- R2 [satisfied] test:TestAFinishStopsOnAConflictOutsideTheIndexes
+- R3 [satisfied] test:TestAFinishRegeneratesConflictingIndexes
+
 ## 7. Final Report
 
 ### Delivered scope
-Ainda não implementada.
+Um conflito do finish restrito ao que o índice gera é resolvido: o merge é concluído com o trailer do lote, o índice é regenerado sobre o histórico mesclado e commitado, e o finish segue como sem conflito. Qualquer outro conflito aborta o merge, sem mudar nada, e nomeia os arquivos. Os dois testes reprovam sem a correção.
 
 ### Execution log
 - 2026-12-08: spec aberta a partir dos follow-ups em espera da rodada 14 do lote.
+- 2026-12-08: implementada (`settleIndexConflicts`, `IndexGeneratedPath`); a fixture com conflito na matriz de validação prova que ela não é tratada como gerada.
