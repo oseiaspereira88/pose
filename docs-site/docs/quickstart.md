@@ -278,13 +278,18 @@ closeout_plan.stopped=waiting on a reviewer: ...
 closeout_plan.attest=pose review attest rvb-... --reviewer <id> --decision approved --evidence unit:svc/go/test --tool 'artifact-check|-|passed|check:artifact|' ... --criterion 'security|passed|unit:svc/go/test|<your conclusion>' --apply
 ```
 
-The reviewer writes each conclusion, runs it, and the plan resumes:
+The reviewer writes each conclusion and runs it. The attestation is an approval
+input, so it must be in history before the spec closes; committing it under the
+spec's own trailer would change the change set the evidence describes, so
+`--commit-records` commits it under another spec's trailer first and the plan
+resumes:
 
 ```bash
-pose close spec:customer-export --resume
+pose close spec:customer-export --resume --commit-records pose-onboarding
 ```
 
 ```
+closeout_plan.records_committed=1 review record(s) in <commit> under POSE-Spec: pose-onboarding
 closeout_plan.result=closed spec:customer-export; commit the closeout (spec, index, results, bundle, attestation) in one commit with its POSE-Spec trailer
 ```
 

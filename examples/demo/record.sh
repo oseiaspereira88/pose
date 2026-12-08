@@ -165,8 +165,8 @@ ATTEST="${ATTEST/#pose /\"$BIN\" }"
 eval "$ATTEST" >/dev/null 2>&1 || fail "the printed attest command was refused: $ATTEST"
 beat 2
 
-run "pose close spec:customer-export --resume"
-OUT="$("$BIN" close spec:customer-export --resume 2>&1)" || fail "close --resume failed: $(tail -3 <<<"$OUT")"
+run "pose close spec:customer-export --resume --commit-records pose-onboarding"
+OUT="$("$BIN" close spec:customer-export --resume --commit-records pose-onboarding 2>&1)" || fail "close --resume failed: $(tail -3 <<<"$OUT")"
 grep -q "closeout_plan.result=closed spec:customer-export" <<<"$OUT" || fail "close did not report the spec closed"
 [ "$VERIFY" -eq 1 ] || printf '%s\n' "$OUT" | grep -E "closeout_plan.result" | cut -c1-70
 grep -q "^status: done" "$SPEC" || fail "the spec is not done after the close"

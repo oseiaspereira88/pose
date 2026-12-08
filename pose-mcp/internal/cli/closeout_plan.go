@@ -298,6 +298,13 @@ var closeoutEffectSteps = map[string]bool{
 func checkpointNotReflected(cp posemodel.CloseoutCheckpoint, plan posemodel.CloseoutPlan) []string {
 	done := map[string]bool{}
 	for _, st := range plan.Steps {
+		// A plan stopped at its context evaluates no later step: their
+		// effects are unknown, not lost, and the context blocker is what
+		// the caller acts on (batch round 15: an uncommitted reviewer
+		// attestation read as lost evidence).
+		if st.ID == posemodel.CloseoutStepContext && st.State == posemodel.CloseoutStateBlocked {
+			return nil
+		}
 		done[st.ID] = st.State == posemodel.CloseoutStateDone
 	}
 	var lost []string
