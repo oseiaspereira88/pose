@@ -353,3 +353,13 @@ func TestASettingsUpdateKeepsTheFileMode(t *testing.T) {
 		t.Fatalf("the update widened the settings file to %o", info.Mode().Perm())
 	}
 }
+
+// Batch round 15, settings N601: a repeated empty key is a duplicate, and
+// the walk does not stop inside it and miss a later duplicate field.
+func TestARepeatedEmptyKeyIsADuplicate(t *testing.T) {
+	for _, doc := range []string{`{"values":{"":1,"":2}}`, `{"values":{"":{"":1,"":2}},"values":{}}`} {
+		if _, found := findDuplicateJSONKey([]byte(doc)); !found {
+			t.Errorf("%s: no duplicate found", doc)
+		}
+	}
+}

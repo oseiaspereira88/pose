@@ -84,6 +84,7 @@ tool for settings.
 - modified: pose-mcp/internal/pose/spec_transfer_lock_windows.go
 - modified: pose-mcp/internal/pose/spec_transfer_lock_other.go
 - created: pose-mcp/internal/pose/lock_contended_unix_test.go
+- modified: pose-mcp/internal/pose/instance_layout.go
 
 ### Delivery targets
 - capability:settings-and-deferred-gates-mode module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/settings_cmd.go
@@ -131,6 +132,7 @@ Unit tests of the registry and the file; CLI tests of list/get/set/unset, previe
 - 2026-12-02: spec written; implemented under D3. The whole `pose-mcp` suite passed but for the strict-JSON guard, which required `DecodeStrictJSON`; fixed and its test passes. The command prints through `cliout` (the print guard) and is listed in help and the manuals. `gates.mode` set to `deferred` in this repository with the built engine. Review and closeout wait for the batch.
 - 2026-12-08 — follow-ups N510, N511 e N513 da rodada 14, rejulgados por mérito, corrigidos: o arquivo de settings é declarado, uma atualização preserva o modo do arquivo, e WriteProjectSettings passa pelo caminho de atualização limitado e serializado.
 - 2026-12-08 — follow-up N509 da rodada 14 corrigido: um erro permanente de lock não é mais esperado até o prazo nem reportado como contenção.
+- 2026-12-08 — medium N601 da rodada 15 corrigido: uma chave vazia repetida é duplicata, e a varredura não para dentro dela deixando passar um campo values repetido (TestARepeatedEmptyKeyIsADuplicate, que reprova sem a correção).
 
 ## 7. Final Report
 

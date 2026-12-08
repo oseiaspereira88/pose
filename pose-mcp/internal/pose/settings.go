@@ -191,7 +191,7 @@ func readSettingsRaw(files Files, root string) ([]byte, bool, error) {
 func decodeProjectSettings(raw []byte) (ProjectSettings, error) {
 	// A key given twice is refused: the last would silently win (batch
 	// review settings-duplicate-key).
-	if key := duplicateJSONKey(raw); key != "" {
+	if key, found := findDuplicateJSONKey(raw); found {
 		return ProjectSettings{}, fmt.Errorf("pose: %s gives %q more than once", SettingsPolicyFile, key)
 	}
 	var settings ProjectSettings
@@ -423,16 +423,24 @@ func UpdateProjectSettings(root string, change func(ProjectSettings) ProjectSett
 
 // duplicateJSONKey returns a key an object of raw gives twice, or "".
 func duplicateJSONKey(raw []byte) string {
+	key, _ := findDuplicateJSONKey(raw)
+	return key
+}
+
+// findDuplicateJSONKey reports whether an object of raw gives a key twice,
+// and which: an empty key repeated is a duplicate too, never the "none"
+// answer (batch round 15, settings N601).
+func findDuplicateJSONKey(raw []byte) (string, bool) {
 	dec := json.NewDecoder(bytes.NewReader(raw))
 	// The document's own fields are matched by Go's decoder without case,
 	// by Unicode simple folding, so two spellings of one field collide;
 	// keys below them (the values map) are matched exactly, so only an exact
 	// repeat collides there (batch review round 10, N1, N2).
-	var walk func(fold bool) string
-	walk = func(fold bool) string {
+	var walk func(fold bool) (string, bool)
+	walk = func(fold bool) (string, bool) {
 		tok, err := dec.Token()
 		if err != nil {
-			return ""
+			return "", false
 		}
 		switch d := tok.(type) {
 		case json.Delim:
@@ -442,7 +450,7 @@ func duplicateJSONKey(raw []byte) string {
 				for dec.More() {
 					keyTok, err := dec.Token()
 					if err != nil {
-						return ""
+						return "", false
 					}
 					key, _ := keyTok.(string)
 					identity := key
@@ -450,24 +458,24 @@ func duplicateJSONKey(raw []byte) string {
 						identity = simpleFoldKey(key)
 					}
 					if seen[identity] {
-						return key
+						return key, true
 					}
 					seen[identity] = true
-					if dup := walk(false); dup != "" {
-						return dup
+					if dup, found := walk(false); found {
+						return dup, true
 					}
 				}
 				_, _ = dec.Token()
 			case '[':
 				for dec.More() {
-					if dup := walk(false); dup != "" {
-						return dup
+					if dup, found := walk(false); found {
+						return dup, true
 					}
 				}
 				_, _ = dec.Token()
 			}
 		}
-		return ""
+		return "", false
 	}
 	return walk(true)
 }
