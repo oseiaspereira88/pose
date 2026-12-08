@@ -43,6 +43,8 @@ O que não está nos requisitos abaixo.
 ## 3. Technical Plan
 
 ### Artifacts
+- created: pose-mcp/internal/pose/review_inventory_id_unix.go
+- created: pose-mcp/internal/pose/review_inventory_id_other.go
 - created: .pose/specs/2026-12-08-pose-inventory-reads-share-one-allowance.md
 - modified: pose-mcp/internal/pose/review_attempt_ledger.go
 - modified: pose-mcp/internal/pose/review_dispatch.go
