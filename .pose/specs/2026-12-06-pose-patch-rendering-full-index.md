@@ -54,6 +54,7 @@ O que não está nos requisitos abaixo.
 - modified: pose-mcp/internal/cli/governance_operation_performance_test.go
 - modified: pose-mcp/internal/cli/change_set_streamed_digest_test.go
 - created: .pose/reports/2026-12-06-patch-rendering-identity-measure.md
+- created: pose-mcp/internal/cli/artifact_check_published_identity_test.go
 
 ### Delivery targets
 - capability:patch-rendering-full-index module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/artifact_integrity.go
@@ -77,7 +78,7 @@ Testes das duas renderizações e do reuso pela renderização gravada; mediçã
 - R1 [satisfied] test:TestPublishedShow2SetsKeepTheirRendering
 - R2 [satisfied] test:TestPublishedShow2SetsKeepTheirRendering
 - R3 [satisfied] test:TestPublishedShow2SetsKeepTheirRendering
-- R5 [satisfied] report:.pose/reports/2026-12-06-patch-rendering-identity-measure.md
+- R5 [satisfied] report:.pose/reports/2026-12-06-patch-rendering-identity-measure.md test:TestArtifactCheckKeepsThePublishedIdentityAndTheCurrentMaterial
 - R4 [satisfied] report:.pose/reports/2026-12-06-patch-rendering-identity-measure.md
 
 ## 7. Final Report
@@ -89,6 +90,7 @@ A renderização show/3, o reuso pela renderização gravada e a reverificação
 - 2026-12-07 (revisão em lote, rodada 10): N2 — o `artifact-check` lia só o histórico de fechamento e calculava a spec em andamento de novo em `show/3`; passa a dar a identidade do change set publicado de commits iguais (no pose-dist, `pose-index-streamed-budget-follows-history` volta a `cs-7a0cd55fdeda`, a do índice). N3 — uma releitura `show/2` que não termina avisa que ficou sem verificação, em vez de passar calada. N4 — o desvio do reuso é lido uma vez por coleta. N5 — `GIT_ATTR_SOURCE` desliga o reuso. N1 — a R3 nomeava o `--verify`, que não renderiza patches: restrita ao `--no-reuse` (D2).
 - 2026-12-06 (R4): num clone do pose-dist, `pose index` e `pose index --no-reuse` com o motor novo mantêm 676 das 677 identidades publicadas; a outra é a da spec que ganhou um commit depois da publicação, calculada de novo como `show/3`. Sob `--no-reuse`, 545 change sets `show/2` avisam deriva e ficam com a identidade gravada.
 - 2026-12-06: R1–R3 implementados. Os change sets de intervalo explícito (`git diff <base> <head>`) são uma consulta histórica, nunca reaproveitados, e ficam fora desta mudança.
+- 2026-12-08 — rodada 14 do lote, triada pelo mérito: N4 já estava fechado pela guarda da classe de variáveis de ambiente do Git (qualquer GIT_* fora de uma lista curta desliga o reuso, definida mesmo vazia). Corrigidos N2 e N3: o artifact-check toma do conjunto publicado só a identidade e a renderização, mantém o material digest lido agora do HEAD e reporta esse conjunto à frente de uma entrada de histórico de relatório dos mesmos commits (teste pelo comando que reprova sem a correção, com uma edição sem trailer num caminho atribuído). O resto espera, com o motivo abaixo.
 
 ### Follow-ups
 - [open] Carry diagnostics with the operation and publish those from its final attempt (batch review round 10, N6). (owner:@pose-maintainers crit:low review:2027-01-31)
@@ -96,3 +98,6 @@ A renderização show/3, o reuso pela renderização gravada e a reverificação
 - [open] Record a typed drift warning in the result and keep the human-readable warning (batch review round 10, N8). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] Cover both command entry points with a seeded legacy generation, actual drift, and a failed patch read (batch review round 10, N9). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] Pin the stated revision in two independent temporary clones and compare each result to the preserved published graph (batch review round 10, N10). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] A descriptor or delivery-index read failure is never taken for an empty publication: it stops reuse with a diagnostic (batch round 14, N1): waits because it changes the publication reader that index, check and close share, and needs the measured generation pair as its fixture. (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Under --no-reuse a known legacy record is still compared when the reuse guard rejects external attributes, and the outcome is reported (batch round 14, N10): waits because it needs a spec decision on what a comparison under unsafe attributes may prove (D1). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Diagnostics are collected per operation, the legacy hashers fan out bounded, index records a typed warning, both no-reuse entry points are exercised with a seeded publication and the report is rerun from pinned clones (batch round 14, N5 to N9: lows the reviewer accepted). (owner:@pose-maintainers crit:low review:2027-01-31)

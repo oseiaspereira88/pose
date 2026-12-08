@@ -1070,23 +1070,39 @@ func cmdArtifactCheck(root string, args []string, stdout, stderr io.Writer) int 
 			// The published index's trailer set of the same commits is the
 			// same change set too: its identity is the one index and check
 			// report, whatever the current rendering.
+			// Only its identity is taken: the material digest and the rest
+			// stay the ones read now from HEAD (batch round 14, N3), and it
+			// is the set reported, ahead of a report-history entry of the
+			// same commits (N2).
+			matchedPublished := false
 			if safe {
 				for _, published := range publishedChangeSetsUnconditionalIn(nil, root) {
 					if published.Spec == spec && published.Selector == set.Selector && knownPatchRendering(published.DiffRendering) && slices.Equal(published.Commits, set.Commits) {
-						set = published
+						set.ID, set.DiffRendering = published.ID, published.DiffRendering
+						matchedPublished = true
 						break
 					}
 				}
 			}
-			alreadyPresent := false
-			for _, existing := range sets {
-				if existing.ID == set.ID || safe && knownPatchRendering(existing.DiffRendering) && slices.Equal(existing.Commits, set.Commits) {
-					alreadyPresent = true
-					break
+			if matchedPublished {
+				kept := []posemodel.ChangeSet{set}
+				for _, existing := range sets {
+					if existing.ID != set.ID && !(knownPatchRendering(existing.DiffRendering) && slices.Equal(existing.Commits, set.Commits)) {
+						kept = append(kept, existing)
+					}
 				}
-			}
-			if !alreadyPresent {
-				sets = append(sets, set)
+				sets = kept
+			} else {
+				alreadyPresent := false
+				for _, existing := range sets {
+					if existing.ID == set.ID || safe && knownPatchRendering(existing.DiffRendering) && slices.Equal(existing.Commits, set.Commits) {
+						alreadyPresent = true
+						break
+					}
+				}
+				if !alreadyPresent {
+					sets = append(sets, set)
+				}
 			}
 		}
 		if len(sets) == 0 {
