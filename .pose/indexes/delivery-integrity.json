@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
-  "input_digest": "sha256:6349c1ff284e35c0167f942e78d65e1500b0eef4440bc99fcb38cf2e62e6804c",
-  "provenance_digest": "sha256:47099f65630db9a24f90091b58d3153eeb4186e611541571d1dc616b25b7f1ba",
+  "input_digest": "sha256:06950a745e5aa117637de7255076262ff920b67e49c691bca21cf7afb25fb130",
+  "provenance_digest": "sha256:0d2c5a2d0d74d94351b725f51475c98593a7c98135d51ecf8ca2e0ba111949a1",
   "implied_edges": [
     "changes"
   ],
@@ -59129,6 +59129,13 @@
       }
     },
     {
+      "id": "artifact:pose-mcp/internal/cli/review_batch_triage.go",
+      "type": "artifact",
+      "attributes": {
+        "path": "pose-mcp/internal/cli/review_batch_triage.go"
+      }
+    },
+    {
       "id": "artifact:pose-mcp/internal/cli/review_brief.go",
       "type": "artifact",
       "attributes": {
@@ -69550,6 +69557,14 @@
       }
     },
     {
+      "id": "change-set:cs-38263309aa04",
+      "type": "change-set",
+      "attributes": {
+        "diff_digest": "sha256:88ea807c399b39472a759c1e7f8606df4fbf6a376e790e41ac80feb45546d117",
+        "selector": "trailers:pose-review-batch-runs-and-closes"
+      }
+    },
+    {
       "id": "change-set:cs-3853c51cba9c",
       "type": "change-set",
       "attributes": {
@@ -73182,14 +73197,6 @@
       }
     },
     {
-      "id": "change-set:cs-e3aee7c1ab81",
-      "type": "change-set",
-      "attributes": {
-        "diff_digest": "sha256:8df88a7528fc650b9df5a445ffaca2e2035872f0443b6f9ec804444c7849b729",
-        "selector": "trailers:pose-review-batch-asks-a-disposition-per-follow-up"
-      }
-    },
-    {
       "id": "change-set:cs-e3c31791d76a",
       "type": "change-set",
       "attributes": {
@@ -73398,14 +73405,6 @@
       }
     },
     {
-      "id": "change-set:cs-ee6dba2818ec",
-      "type": "change-set",
-      "attributes": {
-        "diff_digest": "sha256:7e5bec08decb295e4105526c534e0bc6eadfbc1bd3540627aa2e0c1540d2c394",
-        "selector": "trailers:pose-review-batch-runs-and-closes"
-      }
-    },
-    {
       "id": "change-set:cs-ee9935c0f6b6",
       "type": "change-set",
       "attributes": {
@@ -73443,6 +73442,14 @@
       "attributes": {
         "diff_digest": "sha256:dc59d8c65db09acfad338d724b5ee6542c91e39735b0351cf074503efb95aa30",
         "selector": "trailers:pose-v6-2-0-delivery-authority-diagnostics"
+      }
+    },
+    {
+      "id": "change-set:cs-efc5401c0084",
+      "type": "change-set",
+      "attributes": {
+        "diff_digest": "sha256:11b939bddf42b62dfaec07b1046f5b313bb2910ffd65d4df642d7da86676103f",
+        "selector": "trailers:pose-review-batch-asks-a-disposition-per-follow-up"
       }
     },
     {
@@ -82202,7 +82209,7 @@
       "id": "spec:pose-review-batch-asks-a-disposition-per-follow-up",
       "type": "spec",
       "attributes": {
-        "status": "draft"
+        "status": "in-progress"
       }
     },
     {
@@ -85827,6 +85834,11 @@
     {
       "from": "artifact:.agents/skills/pose-delegate/SKILL.md",
       "to": "delivery:capability:resume-stale-reset",
+      "type": "implemented-by"
+    },
+    {
+      "from": "artifact:.agents/skills/pose-delegate/SKILL.md",
+      "to": "delivery:capability:review-batch-follow-up-disposition",
       "type": "implemented-by"
     },
     {
@@ -97626,6 +97638,11 @@
     },
     {
       "from": "artifact:.pose/workflows/review.md",
+      "to": "delivery:capability:review-batch-follow-up-disposition",
+      "type": "implemented-by"
+    },
+    {
+      "from": "artifact:.pose/workflows/review.md",
       "to": "delivery:contract:review-bundle-mcp",
       "type": "implemented-by"
     },
@@ -101031,6 +101048,11 @@
     },
     {
       "from": "artifact:locales/pt-BR/.agents/skills/pose-delegate/SKILL.md",
+      "to": "delivery:capability:review-batch-follow-up-disposition",
+      "type": "implemented-by"
+    },
+    {
+      "from": "artifact:locales/pt-BR/.agents/skills/pose-delegate/SKILL.md",
       "to": "delivery:capability:review-convergence-policy",
       "type": "implemented-by"
     },
@@ -101492,6 +101514,11 @@
     {
       "from": "artifact:locales/pt-BR/.pose/workflows/review.md",
       "to": "delivery:capability:follow-ups-judged-on-merit",
+      "type": "implemented-by"
+    },
+    {
+      "from": "artifact:locales/pt-BR/.pose/workflows/review.md",
+      "to": "delivery:capability:review-batch-follow-up-disposition",
       "type": "implemented-by"
     },
     {
@@ -104267,6 +104294,11 @@
     {
       "from": "artifact:pose-mcp/internal/cli/close_commit.go",
       "to": "delivery:capability:close-orders-batch-records",
+      "type": "implemented-by"
+    },
+    {
+      "from": "artifact:pose-mcp/internal/cli/close_commit.go",
+      "to": "delivery:capability:review-batch-follow-up-disposition",
       "type": "implemented-by"
     },
     {
@@ -108761,6 +108793,11 @@
     },
     {
       "from": "artifact:pose-mcp/internal/cli/review_batch.go",
+      "to": "delivery:capability:review-batch-follow-up-disposition",
+      "type": "implemented-by"
+    },
+    {
+      "from": "artifact:pose-mcp/internal/cli/review_batch.go",
       "to": "delivery:capability:review-batch-prepare",
       "type": "implemented-by"
     },
@@ -108771,12 +108808,22 @@
     },
     {
       "from": "artifact:pose-mcp/internal/cli/review_batch_test.go",
+      "to": "delivery:capability:review-batch-follow-up-disposition",
+      "type": "implemented-by"
+    },
+    {
+      "from": "artifact:pose-mcp/internal/cli/review_batch_test.go",
       "to": "delivery:capability:review-batch-prepare",
       "type": "implemented-by"
     },
     {
       "from": "artifact:pose-mcp/internal/cli/review_batch_test.go",
       "to": "delivery:capability:review-batch-run",
+      "type": "implemented-by"
+    },
+    {
+      "from": "artifact:pose-mcp/internal/cli/review_batch_triage.go",
+      "to": "delivery:capability:review-batch-follow-up-disposition",
       "type": "implemented-by"
     },
     {
@@ -116545,6 +116592,11 @@
       "type": "implemented-by"
     },
     {
+      "from": "artifact:pose-mcp/internal/pose/instance_layout.go",
+      "to": "delivery:capability:review-batch-follow-up-disposition",
+      "type": "implemented-by"
+    },
+    {
       "from": "artifact:pose-mcp/internal/pose/instance_layout_test.go",
       "to": "delivery:capability:fresh-install-declares-instance-layout",
       "type": "implemented-by"
@@ -120800,6 +120852,11 @@
       "type": "implemented-by"
     },
     {
+      "from": "artifact:pose-mcp/internal/pose/review_subject_classes.go",
+      "to": "delivery:capability:review-batch-follow-up-disposition",
+      "type": "implemented-by"
+    },
+    {
       "from": "artifact:pose-mcp/internal/pose/review_subject_head_newest_test.go",
       "to": "delivery:governance:review-subject-head-is-the-newest",
       "type": "implemented-by"
@@ -121871,6 +121928,11 @@
     },
     {
       "from": "artifact:pose-mcp/internal/scaffold/dist/.agents/skills/pose-delegate/SKILL.md",
+      "to": "delivery:capability:review-batch-follow-up-disposition",
+      "type": "implemented-by"
+    },
+    {
+      "from": "artifact:pose-mcp/internal/scaffold/dist/.agents/skills/pose-delegate/SKILL.md",
       "to": "delivery:capability:review-convergence-policy",
       "type": "implemented-by"
     },
@@ -122482,6 +122544,11 @@
     {
       "from": "artifact:pose-mcp/internal/scaffold/dist/.pose/workflows/review.md",
       "to": "delivery:capability:follow-ups-judged-on-merit",
+      "type": "implemented-by"
+    },
+    {
+      "from": "artifact:pose-mcp/internal/scaffold/dist/.pose/workflows/review.md",
+      "to": "delivery:capability:review-batch-follow-up-disposition",
       "type": "implemented-by"
     },
     {
@@ -123441,6 +123508,11 @@
     },
     {
       "from": "artifact:pose-mcp/internal/scaffold/dist/locales/pt-BR/.agents/skills/pose-delegate/SKILL.md",
+      "to": "delivery:capability:review-batch-follow-up-disposition",
+      "type": "implemented-by"
+    },
+    {
+      "from": "artifact:pose-mcp/internal/scaffold/dist/locales/pt-BR/.agents/skills/pose-delegate/SKILL.md",
       "to": "delivery:capability:review-convergence-policy",
       "type": "implemented-by"
     },
@@ -123727,6 +123799,11 @@
     {
       "from": "artifact:pose-mcp/internal/scaffold/dist/locales/pt-BR/.pose/workflows/review.md",
       "to": "delivery:capability:follow-ups-judged-on-merit",
+      "type": "implemented-by"
+    },
+    {
+      "from": "artifact:pose-mcp/internal/scaffold/dist/locales/pt-BR/.pose/workflows/review.md",
+      "to": "delivery:capability:review-batch-follow-up-disposition",
       "type": "implemented-by"
     },
     {
@@ -127145,11 +127222,6 @@
       "type": "composes"
     },
     {
-      "from": "delivery:capability:follow-ups-judged-on-merit",
-      "to": "validation-set:cf62b73b2f38838b",
-      "type": "validated-by"
-    },
-    {
       "from": "delivery:capability:followup-metadata-and-routing-integrity",
       "to": "entrypoint:pose-mcp/internal/pose/followup_candidates.go",
       "type": "composes"
@@ -127158,11 +127230,6 @@
       "from": "delivery:capability:fresh-install-declares-instance-layout",
       "to": "entrypoint:pose-mcp/internal/cli/install.go",
       "type": "composes"
-    },
-    {
-      "from": "delivery:capability:fresh-install-declares-instance-layout",
-      "to": "validation-set:cf62b73b2f38838b",
-      "type": "validated-by"
     },
     {
       "from": "delivery:capability:fresh-install-health",
@@ -128096,7 +128163,7 @@
     },
     {
       "from": "delivery:capability:review-batch-follow-up-disposition",
-      "to": "entrypoint:pose-mcp/cmd/pose/main.go",
+      "to": "entrypoint:pose-mcp/internal/cli/review_closeout.go",
       "type": "composes"
     },
     {
@@ -131266,11 +131333,6 @@
     },
     {
       "from": "entrypoint:pose-mcp/internal/cli/index.go",
-      "to": "validation-set:cf62b73b2f38838b",
-      "type": "validated-by"
-    },
-    {
-      "from": "entrypoint:pose-mcp/internal/cli/install.go",
       "to": "validation-set:cf62b73b2f38838b",
       "type": "validated-by"
     },
@@ -164616,7 +164678,77 @@
     },
     {
       "from": "spec:pose-review-batch-asks-a-disposition-per-follow-up",
+      "to": "artifact:.agents/skills/pose-delegate/SKILL.md",
+      "type": "declares"
+    },
+    {
+      "from": "spec:pose-review-batch-asks-a-disposition-per-follow-up",
       "to": "artifact:.pose/specs/2026-12-08-pose-review-batch-asks-a-disposition-per-follow-up.md",
+      "type": "declares"
+    },
+    {
+      "from": "spec:pose-review-batch-asks-a-disposition-per-follow-up",
+      "to": "artifact:.pose/workflows/review.md",
+      "type": "declares"
+    },
+    {
+      "from": "spec:pose-review-batch-asks-a-disposition-per-follow-up",
+      "to": "artifact:locales/pt-BR/.agents/skills/pose-delegate/SKILL.md",
+      "type": "declares"
+    },
+    {
+      "from": "spec:pose-review-batch-asks-a-disposition-per-follow-up",
+      "to": "artifact:locales/pt-BR/.pose/workflows/review.md",
+      "type": "declares"
+    },
+    {
+      "from": "spec:pose-review-batch-asks-a-disposition-per-follow-up",
+      "to": "artifact:pose-mcp/internal/cli/close_commit.go",
+      "type": "declares"
+    },
+    {
+      "from": "spec:pose-review-batch-asks-a-disposition-per-follow-up",
+      "to": "artifact:pose-mcp/internal/cli/review_batch.go",
+      "type": "declares"
+    },
+    {
+      "from": "spec:pose-review-batch-asks-a-disposition-per-follow-up",
+      "to": "artifact:pose-mcp/internal/cli/review_batch_test.go",
+      "type": "declares"
+    },
+    {
+      "from": "spec:pose-review-batch-asks-a-disposition-per-follow-up",
+      "to": "artifact:pose-mcp/internal/cli/review_batch_triage.go",
+      "type": "declares"
+    },
+    {
+      "from": "spec:pose-review-batch-asks-a-disposition-per-follow-up",
+      "to": "artifact:pose-mcp/internal/pose/instance_layout.go",
+      "type": "declares"
+    },
+    {
+      "from": "spec:pose-review-batch-asks-a-disposition-per-follow-up",
+      "to": "artifact:pose-mcp/internal/pose/review_subject_classes.go",
+      "type": "declares"
+    },
+    {
+      "from": "spec:pose-review-batch-asks-a-disposition-per-follow-up",
+      "to": "artifact:pose-mcp/internal/scaffold/dist/.agents/skills/pose-delegate/SKILL.md",
+      "type": "declares"
+    },
+    {
+      "from": "spec:pose-review-batch-asks-a-disposition-per-follow-up",
+      "to": "artifact:pose-mcp/internal/scaffold/dist/.pose/workflows/review.md",
+      "type": "declares"
+    },
+    {
+      "from": "spec:pose-review-batch-asks-a-disposition-per-follow-up",
+      "to": "artifact:pose-mcp/internal/scaffold/dist/locales/pt-BR/.agents/skills/pose-delegate/SKILL.md",
+      "type": "declares"
+    },
+    {
+      "from": "spec:pose-review-batch-asks-a-disposition-per-follow-up",
+      "to": "artifact:pose-mcp/internal/scaffold/dist/locales/pt-BR/.pose/workflows/review.md",
       "type": "declares"
     },
     {
@@ -164626,7 +164758,7 @@
     },
     {
       "from": "spec:pose-review-batch-asks-a-disposition-per-follow-up",
-      "to": "change-set:cs-e3aee7c1ab81",
+      "to": "change-set:cs-efc5401c0084",
       "type": "observed-by"
     },
     {
@@ -164696,7 +164828,7 @@
     },
     {
       "from": "spec:pose-review-batch-runs-and-closes",
-      "to": "change-set:cs-ee6dba2818ec",
+      "to": "change-set:cs-38263309aa04",
       "type": "observed-by"
     },
     {
@@ -206405,6 +206537,76 @@
       "path": ".pose/specs/2026-12-08-pose-review-batch-asks-a-disposition-per-follow-up.md"
     },
     {
+      "spec": "pose-review-batch-asks-a-disposition-per-follow-up",
+      "action": "created",
+      "path": "pose-mcp/internal/cli/review_batch_triage.go"
+    },
+    {
+      "spec": "pose-review-batch-asks-a-disposition-per-follow-up",
+      "action": "modified",
+      "path": ".agents/skills/pose-delegate/SKILL.md"
+    },
+    {
+      "spec": "pose-review-batch-asks-a-disposition-per-follow-up",
+      "action": "modified",
+      "path": ".pose/workflows/review.md"
+    },
+    {
+      "spec": "pose-review-batch-asks-a-disposition-per-follow-up",
+      "action": "modified",
+      "path": "locales/pt-BR/.agents/skills/pose-delegate/SKILL.md"
+    },
+    {
+      "spec": "pose-review-batch-asks-a-disposition-per-follow-up",
+      "action": "modified",
+      "path": "locales/pt-BR/.pose/workflows/review.md"
+    },
+    {
+      "spec": "pose-review-batch-asks-a-disposition-per-follow-up",
+      "action": "modified",
+      "path": "pose-mcp/internal/cli/close_commit.go"
+    },
+    {
+      "spec": "pose-review-batch-asks-a-disposition-per-follow-up",
+      "action": "modified",
+      "path": "pose-mcp/internal/cli/review_batch.go"
+    },
+    {
+      "spec": "pose-review-batch-asks-a-disposition-per-follow-up",
+      "action": "modified",
+      "path": "pose-mcp/internal/cli/review_batch_test.go"
+    },
+    {
+      "spec": "pose-review-batch-asks-a-disposition-per-follow-up",
+      "action": "modified",
+      "path": "pose-mcp/internal/pose/instance_layout.go"
+    },
+    {
+      "spec": "pose-review-batch-asks-a-disposition-per-follow-up",
+      "action": "modified",
+      "path": "pose-mcp/internal/pose/review_subject_classes.go"
+    },
+    {
+      "spec": "pose-review-batch-asks-a-disposition-per-follow-up",
+      "action": "modified",
+      "path": "pose-mcp/internal/scaffold/dist/.agents/skills/pose-delegate/SKILL.md"
+    },
+    {
+      "spec": "pose-review-batch-asks-a-disposition-per-follow-up",
+      "action": "modified",
+      "path": "pose-mcp/internal/scaffold/dist/.pose/workflows/review.md"
+    },
+    {
+      "spec": "pose-review-batch-asks-a-disposition-per-follow-up",
+      "action": "modified",
+      "path": "pose-mcp/internal/scaffold/dist/locales/pt-BR/.agents/skills/pose-delegate/SKILL.md"
+    },
+    {
+      "spec": "pose-review-batch-asks-a-disposition-per-follow-up",
+      "action": "modified",
+      "path": "pose-mcp/internal/scaffold/dist/locales/pt-BR/.pose/workflows/review.md"
+    },
+    {
       "spec": "pose-review-batch-prepares-in-a-worktree",
       "action": "created",
       "path": ".pose/adr/2026-12-07-engine-runs-the-review-batch.md"
@@ -228013,7 +228215,7 @@
         "pose-mcp/schemas/README.md",
         "pose-mcp/schemas/v1/review-plan.schema.json"
       ],
-      "material_digest": "sha256:395411b56a0aa8dde85c7df3687360b9e3bb37012e0f9bf2471ff669e69eae1c",
+      "material_digest": "sha256:8af49b0a4ce38b18e1856af7980904bfd8dc499769e1fd8ea8c02765290f8a96",
       "material_inputs": {
         "names": [
           ".agents/skills/pose-review/SKILL.md",
@@ -233408,7 +233610,7 @@
         "pose-mcp/internal/scaffold/manual_locale_parity_test.go",
         "pose-mcp/internal/scaffold/scaffold_test.go"
       ],
-      "material_digest": "sha256:3d55854ba3d2ea97823f7bb5243d15ce09c1ede38b8495ef037fb635977c7caa",
+      "material_digest": "sha256:b2ca88e84065a7882eeaa65b93696ca2d4f12291703525ef1d0cb6d545ee3dae",
       "material_inputs": {
         "names": [
           ".agents/skills/pose-bugfix/SKILL.md",
@@ -235250,7 +235452,7 @@
         "pose-mcp/internal/scaffold/dist/locales/pt-BR/AGENTS.md",
         "tests/release/independent-verify.sh"
       ],
-      "material_digest": "sha256:aab45738bb1a5d4f07c79dbf1e4f546a0b83ca354e58d44835cc4ad4bfbc784d",
+      "material_digest": "sha256:197197cfa2c98f85d3ddb4952176e02a8e7c1fa62d4fb5543612aaf55e036aa3",
       "material_inputs": {
         "names": [
           ".github/workflows/release.yml",
@@ -237434,7 +237636,7 @@
       ],
       "diff_digest": "sha256:6a004cabefcb62ce474dd1779731f090eb73943bf576b3031ee83c49223e9cb7",
       "diff_rendering": "show/3",
-      "material_digest": "sha256:83af2b9bb58130f370f9cfd7f644355938751a1872db063419d9dc94158840d3",
+      "material_digest": "sha256:ce8847948a19f1dc351ed521072eccd189664c13c98a0dbee5b9882c7a16e157",
       "material_inputs": {
         "names": [
           ".pose/adr/2026-12-07-engine-runs-the-review-batch.md",
@@ -251241,6 +251443,62 @@
       }
     },
     {
+      "id": "cs-38263309aa04",
+      "spec": "pose-review-batch-runs-and-closes",
+      "selector": "trailers:pose-review-batch-runs-and-closes",
+      "base": "a63d4674c0fab73c5cc35d96a2e782e80312d13f^",
+      "head": "a48b11651b1321fe2dbf17c447fe05d2a63237b6",
+      "resolved_base": "1a0722814abbeb97fd1467714eb36737b137670c",
+      "resolved_head": "a48b11651b1321fe2dbf17c447fe05d2a63237b6",
+      "commits": [
+        "a63d4674c0fab73c5cc35d96a2e782e80312d13f",
+        "310af9024648ab3dcde05ee58867d9d2fbebe485",
+        "23d286624555c413e20ad26ad7e68ed6f6fdea1d",
+        "4db836d9bde585771e3e78524c608e2db5478613",
+        "a48b11651b1321fe2dbf17c447fe05d2a63237b6"
+      ],
+      "paths": [
+        {
+          "action": "created",
+          "path": ".pose/specs/2026-12-07-pose-review-batch-runs-and-closes.md"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/indexes/delivery-integrity.json"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/indexes/generation.json"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/indexes/spec-graph.json"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/review_batch.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/review_batch_test.go"
+        }
+      ],
+      "diff_digest": "sha256:88ea807c399b39472a759c1e7f8606df4fbf6a376e790e41ac80feb45546d117",
+      "diff_rendering": "show/3",
+      "material_digest": "sha256:cf5fddfbc5d6f97c4f9f6b101a5d86f0566edd66c8a64c72c95c0826f12d9a9a",
+      "material_inputs": {
+        "names": [
+          ".pose/indexes/delivery-integrity.json",
+          ".pose/indexes/generation.json",
+          ".pose/indexes/spec-graph.json",
+          ".pose/indexes/validation-matrix.json",
+          ".pose/specs/2026-12-07-pose-review-batch-runs-and-closes.md",
+          "pose-mcp/internal/cli/review_batch.go",
+          "pose-mcp/internal/cli/review_batch_test.go"
+        ]
+      }
+    },
+    {
       "id": "cs-3853c51cba9c",
       "spec": "pose-action-waiver-and-supersession-authority",
       "selector": "trailers:pose-action-waiver-and-supersession-authority",
@@ -252697,7 +252955,7 @@
       ],
       "diff_digest": "sha256:d0f2cb10f29344b450e38f5b6e8afc21fd5e49baf000d3b7d9c9ae0e33dff604",
       "diff_rendering": "show/3",
-      "material_digest": "sha256:728e479fe41b9cce40fecce440da46b2dba5ed2b20c556ed2b74e9e89decba96",
+      "material_digest": "sha256:94dde4fedf16b47cf47517a57b61b65dc7133dda46cd53901cfb719473ca64a0",
       "material_inputs": {
         "names": [
           ".agents/skills/pose-delegate/SKILL.md",
@@ -253698,7 +253956,7 @@
         "pose-mcp/internal/scaffold/scaffold.go",
         "tests/journeys/install-and-upgrade.sh"
       ],
-      "material_digest": "sha256:a39ff5fdfba21db7e062c12b1e312a979c87546735ee961b850409baa82ad7aa",
+      "material_digest": "sha256:8840589f34b3bf7f604c501bea71cb16f8a59c4323171a0335f593c55cd9ba47",
       "material_inputs": {
         "names": [
           ".agents/skills/README.md",
@@ -259602,7 +259860,7 @@
       ],
       "diff_digest": "sha256:aea893eaf3c23d47ca056c2afe3c8f58df5650380f13e2dca433a15bc067b199",
       "diff_rendering": "show/3",
-      "material_digest": "sha256:15c40080939b427be30d20cb9d4bd33a028f9e1757ac439c2b2989b39bd0b04c",
+      "material_digest": "sha256:44dc7b9349947f0cbd9bbcf357a6a1e4875add8ab55f21651788c6974b4e0bc3",
       "material_inputs": {
         "names": [
           ".pose/indexes/delivery-integrity.json",
@@ -277845,7 +278103,7 @@
       ],
       "diff_digest": "sha256:dcc869d888e70b6d71ca3ab3ef361789f1d7201eb5285706448f8d7fa32487fd",
       "diff_rendering": "show/3",
-      "material_digest": "sha256:3b37bc58d44c681b6ad5068e8e06bd448878b2223d9606ee5b0539a3975a4dbc",
+      "material_digest": "sha256:52a67683c5b9617d5a1fea82ae91827e4523c87dcb614743c90f917ddf0b3d97",
       "material_inputs": {
         "names": [
           ".agents/skills/pose-delegate/SKILL.md",
@@ -289188,7 +289446,7 @@
       ],
       "diff_digest": "sha256:a369aedd668ef2e994eedbaa35a6b1e40323df4c6c3ea4444507bef56a08800f",
       "diff_rendering": "show/3",
-      "material_digest": "sha256:13fa0e4ea126339304a675afd37d915020cdbf9b86fb009bcd872a9ba5af7e11",
+      "material_digest": "sha256:ca4243a01ae5b9c090ffcccd5d0d73438d9230b9106fcf369d83cfe3eb1741a3",
       "material_inputs": {
         "names": [
           ".pose/indexes/validation-matrix.json",
@@ -311801,7 +312059,7 @@
       ],
       "diff_digest": "sha256:f900317a74bc713337dd08e1f2a8b1877222057be13377f1d38ea0496e11f850",
       "diff_rendering": "show/3",
-      "material_digest": "sha256:a7df497f74f42b5eea9f31a9800f0d9d24e74b3b541f476f9f87a00b427e9b77",
+      "material_digest": "sha256:ec33db4f8bf6d172840280758c30c80872545df0c18696e35c8c9d8980001849",
       "material_inputs": {
         "names": [
           ".agents/skills/pose-delegate/SKILL.md",
@@ -330460,7 +330718,7 @@
         "pose-mcp/internal/scaffold/locale_coverage_test.go",
         "pose-mcp/internal/scaffold/scaffold_test.go"
       ],
-      "material_digest": "sha256:ce93e32ee79856b4d1a4d28e04431f5f01df7b86455e092cba446587a87fc6cc",
+      "material_digest": "sha256:98598a008a5ffb83d62015ee98b2463d48a6b39210353887089416b40ecb1c48",
       "material_inputs": {
         "names": [
           ".pose/adr/2026-08-15-retired-machinery-files-stay-on-disk-never-auto-migrated-by-pose-update.md",
@@ -340361,7 +340619,7 @@
         "pose-mcp/schemas/v1/review-bundle.schema.json",
         "tests/e2e/review-bundle/run.sh"
       ],
-      "material_digest": "sha256:5bc93af37ea7bbe6c675c79c2a39b1d3515bf5ee8989323c391a758f5608fa75",
+      "material_digest": "sha256:b70e421adbdccd1466b8278cfd67fcc8ae337f25f46137c9b5213674afe48ff1",
       "material_inputs": {
         "names": [
           ".agents/skills/pose-feature/SKILL.md",
@@ -354049,7 +354307,7 @@
       ],
       "diff_digest": "sha256:f8339455b5c86db63da18da95f7bc151dcde019d49bcbc950c3dc69dd9f1819c",
       "diff_rendering": "show/3",
-      "material_digest": "sha256:89116bf8d6d32f6413b1a2579e5222509491f5a190f571c2e71d70d64a352d97",
+      "material_digest": "sha256:3a1739730f1c0bdcccbbe06d225ff608386ada4627d08f5ccd99984446c40862",
       "material_inputs": {
         "names": [
           ".pose/indexes/validation-matrix.json",
@@ -363260,34 +363518,6 @@
       "diff_digest": "sha256:9e1da6ac99fd3ef7a83251e6c8ef2fad4adad8a9ec3020e00be0a97a2b53aaa4"
     },
     {
-      "id": "cs-e3aee7c1ab81",
-      "spec": "pose-review-batch-asks-a-disposition-per-follow-up",
-      "selector": "trailers:pose-review-batch-asks-a-disposition-per-follow-up",
-      "base": "adaab3579c76fee75c1e7193621d36a1ef7fd343^",
-      "head": "867405170aa71413ea65a5028ee28d27c9f838bf",
-      "resolved_base": "4f4af791e8447ab987b9a68f4174279b32bf34fb",
-      "resolved_head": "867405170aa71413ea65a5028ee28d27c9f838bf",
-      "commits": [
-        "adaab3579c76fee75c1e7193621d36a1ef7fd343",
-        "867405170aa71413ea65a5028ee28d27c9f838bf"
-      ],
-      "paths": [
-        {
-          "action": "created",
-          "path": ".pose/specs/2026-12-08-pose-review-batch-asks-a-disposition-per-follow-up.md"
-        }
-      ],
-      "diff_digest": "sha256:8df88a7528fc650b9df5a445ffaca2e2035872f0443b6f9ec804444c7849b729",
-      "diff_rendering": "show/3",
-      "material_digest": "sha256:9d855763ca9a97228a736ec611ed6e75d7d23a669c5b8296c336215fdc7e445e",
-      "material_inputs": {
-        "names": [
-          ".pose/indexes/validation-matrix.json",
-          ".pose/specs/2026-12-08-pose-review-batch-asks-a-disposition-per-follow-up.md"
-        ]
-      }
-    },
-    {
       "id": "cs-e3c31791d76a",
       "spec": "pose-writer-coordination-and-atomic-publication",
       "selector": "trailers:pose-writer-coordination-and-atomic-publication",
@@ -364600,7 +364830,7 @@
       ],
       "diff_digest": "sha256:9ced0e1c8c9b94d80d97b17cddd085406da846f6667445f1c5aaf7855a6d9375",
       "diff_rendering": "show/3",
-      "material_digest": "sha256:b4d10c32711115c022f86e29f8b19e5b3b64bbd93056108aef094ab9a13d8ec3",
+      "material_digest": "sha256:c56f140003754faf8bbe6ac9154552a739a7b827f875deb4e5a1f5801d277748",
       "material_inputs": {
         "names": [
           ".pose/indexes/delivery-integrity.json",
@@ -367417,7 +367647,7 @@
       ],
       "diff_digest": "sha256:5dc6936752f4f5704e987eb9473e6c906c6c6d3577fffbb67f55eb284dde8913",
       "diff_rendering": "show/3",
-      "material_digest": "sha256:7c14c19db709f8acd1007b523dccad2718e5b00f42153b9c893f8feaafa1e784",
+      "material_digest": "sha256:60bc89b852b74d7de788e7b61f22d321140282eccae326636aec998c14dc41fc",
       "material_inputs": {
         "names": [
           ".pose/adr/2026-12-02-instance-layout-by-purpose.md",
@@ -369908,46 +370138,6 @@
       }
     },
     {
-      "id": "cs-ee6dba2818ec",
-      "spec": "pose-review-batch-runs-and-closes",
-      "selector": "trailers:pose-review-batch-runs-and-closes",
-      "base": "a63d4674c0fab73c5cc35d96a2e782e80312d13f^",
-      "head": "4db836d9bde585771e3e78524c608e2db5478613",
-      "resolved_base": "1a0722814abbeb97fd1467714eb36737b137670c",
-      "resolved_head": "4db836d9bde585771e3e78524c608e2db5478613",
-      "commits": [
-        "a63d4674c0fab73c5cc35d96a2e782e80312d13f",
-        "310af9024648ab3dcde05ee58867d9d2fbebe485",
-        "23d286624555c413e20ad26ad7e68ed6f6fdea1d",
-        "4db836d9bde585771e3e78524c608e2db5478613"
-      ],
-      "paths": [
-        {
-          "action": "created",
-          "path": ".pose/specs/2026-12-07-pose-review-batch-runs-and-closes.md"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/review_batch.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/review_batch_test.go"
-        }
-      ],
-      "diff_digest": "sha256:7e5bec08decb295e4105526c534e0bc6eadfbc1bd3540627aa2e0c1540d2c394",
-      "diff_rendering": "show/3",
-      "material_digest": "sha256:d9cf14248c0be47069a315e109e50d9b93442272d020c4bbc4bde9afbf2320a4",
-      "material_inputs": {
-        "names": [
-          ".pose/indexes/validation-matrix.json",
-          ".pose/specs/2026-12-07-pose-review-batch-runs-and-closes.md",
-          "pose-mcp/internal/cli/review_batch.go",
-          "pose-mcp/internal/cli/review_batch_test.go"
-        ]
-      }
-    },
-    {
       "id": "cs-ee9935c0f6b6",
       "spec": "pose-done-spec-keeps-its-sealed-plan",
       "selector": "trailers:pose-done-spec-keeps-its-sealed-plan",
@@ -371250,6 +371440,105 @@
           "pose-mcp/internal/pose/review_bundle.go",
           "pose-mcp/internal/pose/review_bundle_test.go",
           "pose-mcp/internal/pose/review_closeout.go"
+        ]
+      }
+    },
+    {
+      "id": "cs-efc5401c0084",
+      "spec": "pose-review-batch-asks-a-disposition-per-follow-up",
+      "selector": "trailers:pose-review-batch-asks-a-disposition-per-follow-up",
+      "base": "adaab3579c76fee75c1e7193621d36a1ef7fd343^",
+      "head": "dece929ef1df03345849d630942c00906c259028",
+      "resolved_base": "4f4af791e8447ab987b9a68f4174279b32bf34fb",
+      "resolved_head": "dece929ef1df03345849d630942c00906c259028",
+      "commits": [
+        "adaab3579c76fee75c1e7193621d36a1ef7fd343",
+        "867405170aa71413ea65a5028ee28d27c9f838bf",
+        "dece929ef1df03345849d630942c00906c259028"
+      ],
+      "paths": [
+        {
+          "action": "created",
+          "path": ".pose/specs/2026-12-08-pose-review-batch-asks-a-disposition-per-follow-up.md"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/cli/review_batch_triage.go"
+        },
+        {
+          "action": "modified",
+          "path": ".agents/skills/pose-delegate/SKILL.md"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/workflows/review.md"
+        },
+        {
+          "action": "modified",
+          "path": "locales/pt-BR/.agents/skills/pose-delegate/SKILL.md"
+        },
+        {
+          "action": "modified",
+          "path": "locales/pt-BR/.pose/workflows/review.md"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/close_commit.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/review_batch.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/review_batch_test.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/instance_layout.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/review_subject_classes.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/scaffold/dist/.agents/skills/pose-delegate/SKILL.md"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/scaffold/dist/.pose/workflows/review.md"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/scaffold/dist/locales/pt-BR/.agents/skills/pose-delegate/SKILL.md"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/scaffold/dist/locales/pt-BR/.pose/workflows/review.md"
+        }
+      ],
+      "diff_digest": "sha256:11b939bddf42b62dfaec07b1046f5b313bb2910ffd65d4df642d7da86676103f",
+      "diff_rendering": "show/3",
+      "material_digest": "sha256:07202284049c3b045eb05daafb470e955b1561a9845bc62154cc65d5494b3a0d",
+      "material_inputs": {
+        "names": [
+          ".agents/skills/pose-delegate/SKILL.md",
+          ".pose/indexes/validation-matrix.json",
+          ".pose/specs/2026-12-08-pose-review-batch-asks-a-disposition-per-follow-up.md",
+          ".pose/workflows/review.md",
+          "locales/pt-BR/.agents/skills/pose-delegate/SKILL.md",
+          "locales/pt-BR/.pose/workflows/review.md",
+          "pose-mcp/internal/cli/close_commit.go",
+          "pose-mcp/internal/cli/review_batch.go",
+          "pose-mcp/internal/cli/review_batch_test.go",
+          "pose-mcp/internal/cli/review_batch_triage.go",
+          "pose-mcp/internal/pose/instance_layout.go",
+          "pose-mcp/internal/pose/review_subject_classes.go",
+          "pose-mcp/internal/scaffold/dist/.agents/skills/pose-delegate/SKILL.md",
+          "pose-mcp/internal/scaffold/dist/.pose/workflows/review.md",
+          "pose-mcp/internal/scaffold/dist/locales/pt-BR/.agents/skills/pose-delegate/SKILL.md",
+          "pose-mcp/internal/scaffold/dist/locales/pt-BR/.pose/workflows/review.md"
         ]
       }
     },
@@ -379372,7 +379661,7 @@
       ],
       "diff_digest": "sha256:eb372a0cc91488a98069d04ccc83554ca0c3538a9c68f3fd4a75e674fd76f986",
       "diff_rendering": "show/3",
-      "material_digest": "sha256:10edca2ba57145a05fd70e27c3afd524b4b6901c2f9c0d6ef47bc738b75f5cf1",
+      "material_digest": "sha256:d0f5b810008419e462565d5b79b11eb14b71e5b5a78380f837eb6494d477d718",
       "material_inputs": {
         "names": [
           ".agents/skills/pose-delegate/SKILL.md",
@@ -382210,6 +382499,7 @@
       "pose-delegate-resume-overrides-a-stale-reset",
       "pose-delegated-review-capability",
       "pose-follow-ups-judged-on-merit",
+      "pose-review-batch-asks-a-disposition-per-follow-up",
       "pose-review-convergence-is-policy",
       "pose-review-group-stops-at-the-usage-limit"
     ],
@@ -387826,6 +388116,7 @@
       "pose-follow-ups-judged-on-merit",
       "pose-locale-coverage-contract",
       "pose-proportional-next-action",
+      "pose-review-batch-asks-a-disposition-per-follow-up",
       "pose-review-bundle-convergence"
     ],
     ".pose/workflows/ui-surface.md": [
@@ -388496,6 +388787,7 @@
       "pose-delegate-resume-overrides-a-stale-reset",
       "pose-delegated-review-capability",
       "pose-follow-ups-judged-on-merit",
+      "pose-review-batch-asks-a-disposition-per-follow-up",
       "pose-review-convergence-is-policy",
       "pose-review-group-stops-at-the-usage-limit"
     ],
@@ -388615,6 +388907,7 @@
       "pose-domain-rule-extension-migration",
       "pose-follow-ups-judged-on-merit",
       "pose-locale-coverage-contract",
+      "pose-review-batch-asks-a-disposition-per-follow-up",
       "pose-review-bundle-convergence"
     ],
     "locales/pt-BR/.pose/workflows/ui-surface.md": [
@@ -389231,7 +389524,8 @@
       "pose-cli-profile-parity"
     ],
     "pose-mcp/internal/cli/close_commit.go": [
-      "pose-close-orders-the-batch-records"
+      "pose-close-orders-the-batch-records",
+      "pose-review-batch-asks-a-disposition-per-follow-up"
     ],
     "pose-mcp/internal/cli/close_commit_test.go": [
       "pose-close-orders-the-batch-records"
@@ -390496,12 +390790,17 @@
       "pose-review-validate-answered-by-sealed-results"
     ],
     "pose-mcp/internal/cli/review_batch.go": [
+      "pose-review-batch-asks-a-disposition-per-follow-up",
       "pose-review-batch-prepares-in-a-worktree",
       "pose-review-batch-runs-and-closes"
     ],
     "pose-mcp/internal/cli/review_batch_test.go": [
+      "pose-review-batch-asks-a-disposition-per-follow-up",
       "pose-review-batch-prepares-in-a-worktree",
       "pose-review-batch-runs-and-closes"
+    ],
+    "pose-mcp/internal/cli/review_batch_triage.go": [
+      "pose-review-batch-asks-a-disposition-per-follow-up"
     ],
     "pose-mcp/internal/cli/review_brief.go": [
       "pose-delegated-review-brief"
@@ -392754,7 +393053,8 @@
       "pose-instance-cache-family",
       "pose-instance-layout-docs-and-scaffold",
       "pose-instance-layout-migrator",
-      "pose-instance-path-resolver"
+      "pose-instance-path-resolver",
+      "pose-review-batch-asks-a-disposition-per-follow-up"
     ],
     "pose-mcp/internal/pose/instance_layout_test.go": [
       "pose-instance-cache-family",
@@ -394014,7 +394314,8 @@
       "review-subject-classifies-capabilities"
     ],
     "pose-mcp/internal/pose/review_subject_classes.go": [
-      "pose-instance-path-resolver"
+      "pose-instance-path-resolver",
+      "pose-review-batch-asks-a-disposition-per-follow-up"
     ],
     "pose-mcp/internal/pose/review_subject_head_newest_test.go": [
       "pose-review-subject-head-is-the-newest"
@@ -394400,6 +394701,7 @@
       "pose-delegate-resume-overrides-a-stale-reset",
       "pose-delegated-review-capability",
       "pose-follow-ups-judged-on-merit",
+      "pose-review-batch-asks-a-disposition-per-follow-up",
       "pose-review-convergence-is-policy",
       "pose-review-group-stops-at-the-usage-limit"
     ],
@@ -394587,6 +394889,7 @@
       "pose-component-aware-review-plans",
       "pose-contributor-mode-workflow-and-cli-hints",
       "pose-follow-ups-judged-on-merit",
+      "pose-review-batch-asks-a-disposition-per-follow-up",
       "pose-review-bundle-convergence"
     ],
     "pose-mcp/internal/scaffold/dist/.pose/workflows/ui-surface.md": [
@@ -394770,6 +395073,7 @@
       "pose-delegate-resume-overrides-a-stale-reset",
       "pose-delegated-review-capability",
       "pose-follow-ups-judged-on-merit",
+      "pose-review-batch-asks-a-disposition-per-follow-up",
       "pose-review-convergence-is-policy",
       "pose-review-group-stops-at-the-usage-limit"
     ],
@@ -394854,6 +395158,7 @@
       "pose-component-aware-review-plans",
       "pose-contributor-mode-workflow-and-cli-hints",
       "pose-follow-ups-judged-on-merit",
+      "pose-review-batch-asks-a-disposition-per-follow-up",
       "pose-review-bundle-convergence"
     ],
     "pose-mcp/internal/scaffold/dist/locales/pt-BR/.pose/workflows/ui-surface.md": [
@@ -398027,6 +398332,15 @@
       "remediation": "declare a typed delivery target or narrow the attributed change set"
     },
     {
+      "id": "dif-755b147e01c0",
+      "code": "unconsumed-capability",
+      "severity": "error",
+      "spec": "pose-instance-layout-docs-and-scaffold",
+      "path": "capability:fresh-install-declares-instance-layout",
+      "message": "required current evidence is missing: integration",
+      "remediation": "run registered checks with the required evidenceClass against the current provenance digest"
+    },
+    {
       "id": "dif-760687884b2d",
       "code": "existence",
       "severity": "error",
@@ -398337,6 +398651,16 @@
       "path": "pose-mcp/internal/pose/obligation_projection.go",
       "message": "declared artifact action is absent from the attributed Git change sets",
       "remediation": "no Git change sets are attributed to spec pose-proportional-next-action (ensure commits carry 'POSE-Spec: pose-proportional-next-action' trailer or generate report with pose report)"
+    },
+    {
+      "id": "dif-85d94a26f01f",
+      "code": "stale-evidence",
+      "severity": "error",
+      "spec": "pose-follow-ups-judged-on-merit",
+      "path": "capability:follow-ups-judged-on-merit",
+      "change_set": "pose-mcp/go/abm-atomic-start-integration",
+      "message": "passed integration evidence is bound to a different scoped provenance digest",
+      "remediation": "rerun the registered validation check for this delivery scope"
     },
     {
       "id": "dif-867a9e0145a7",
@@ -399760,6 +400084,15 @@
       "remediation": "rerun the registered validation check for this delivery scope"
     },
     {
+      "id": "dif-c0f197a32f95",
+      "code": "unconsumed-capability",
+      "severity": "error",
+      "spec": "pose-follow-ups-judged-on-merit",
+      "path": "capability:follow-ups-judged-on-merit",
+      "message": "required current evidence is missing: integration",
+      "remediation": "run registered checks with the required evidenceClass against the current provenance digest"
+    },
+    {
       "id": "dif-c367d27f1b74",
       "code": "undeclared-delivery",
       "severity": "warning",
@@ -400041,6 +400374,16 @@
       "path": "pose-mcp/internal/cli/check.go",
       "message": "declared artifact action is absent from the attributed Git change sets",
       "remediation": "correct the action or record the exact attributed revisions"
+    },
+    {
+      "id": "dif-cca1fbda879f",
+      "code": "stale-evidence",
+      "severity": "error",
+      "spec": "pose-instance-layout-docs-and-scaffold",
+      "path": "capability:fresh-install-declares-instance-layout",
+      "change_set": "pose-mcp/go/abm-atomic-start-integration",
+      "message": "passed integration evidence is bound to a different scoped provenance digest",
+      "remediation": "rerun the registered validation check for this delivery scope"
     },
     {
       "id": "dif-cdf3f338ea59",
@@ -403367,7 +403710,7 @@
       "id": "review-batch-follow-up-disposition",
       "module": "pose-mcp",
       "profile": "composed-capability",
-      "entrypoint": "pose-mcp/cmd/pose/main.go"
+      "entrypoint": "pose-mcp/internal/cli/review_closeout.go"
     },
     {
       "spec": "pose-review-batch-runs-groups-in-parallel",
@@ -412366,8 +412709,7 @@
       "artifact:pose-mcp/internal/scaffold/dist/locales/pt-BR/.agents/skills/pose-spec-closeout/SKILL.md",
       "artifact:pose-mcp/internal/scaffold/dist/locales/pt-BR/.pose/workflows/review.md",
       "delivery:capability:follow-ups-judged-on-merit",
-      "entrypoint:pose-mcp/internal/cli/review_conclude.go",
-      "validation-set:cf62b73b2f38838b"
+      "entrypoint:pose-mcp/internal/cli/review_conclude.go"
     ],
     "capability:followup-metadata-and-routing-integrity": [
       "spec:pose-followup-metadata-and-routing-integrity",
@@ -412393,8 +412735,7 @@
       "artifact:pose-mcp/internal/pose/project_file.go",
       "artifact:tests/journeys/install-and-upgrade.sh",
       "delivery:capability:fresh-install-declares-instance-layout",
-      "entrypoint:pose-mcp/internal/cli/install.go",
-      "validation-set:cf62b73b2f38838b"
+      "entrypoint:pose-mcp/internal/cli/install.go"
     ],
     "capability:fresh-install-health": [
       "spec:pose-fresh-install-doctor-is-clean",
@@ -414737,8 +415078,22 @@
     "capability:review-batch-follow-up-disposition": [
       "spec:pose-review-batch-asks-a-disposition-per-follow-up",
       "artifact:.pose/specs/2026-12-08-pose-review-batch-asks-a-disposition-per-follow-up.md",
+      "artifact:pose-mcp/internal/cli/review_batch_triage.go",
+      "artifact:.agents/skills/pose-delegate/SKILL.md",
+      "artifact:.pose/workflows/review.md",
+      "artifact:locales/pt-BR/.agents/skills/pose-delegate/SKILL.md",
+      "artifact:locales/pt-BR/.pose/workflows/review.md",
+      "artifact:pose-mcp/internal/cli/close_commit.go",
+      "artifact:pose-mcp/internal/cli/review_batch.go",
+      "artifact:pose-mcp/internal/cli/review_batch_test.go",
+      "artifact:pose-mcp/internal/pose/instance_layout.go",
+      "artifact:pose-mcp/internal/pose/review_subject_classes.go",
+      "artifact:pose-mcp/internal/scaffold/dist/.agents/skills/pose-delegate/SKILL.md",
+      "artifact:pose-mcp/internal/scaffold/dist/.pose/workflows/review.md",
+      "artifact:pose-mcp/internal/scaffold/dist/locales/pt-BR/.agents/skills/pose-delegate/SKILL.md",
+      "artifact:pose-mcp/internal/scaffold/dist/locales/pt-BR/.pose/workflows/review.md",
       "delivery:capability:review-batch-follow-up-disposition",
-      "entrypoint:pose-mcp/cmd/pose/main.go"
+      "entrypoint:pose-mcp/internal/cli/review_closeout.go"
     ],
     "capability:review-batch-parallel-groups": [
       "spec:pose-review-batch-runs-groups-in-parallel",
