@@ -12,6 +12,7 @@ package pose
 // says why (R3). One run concludes once: replaying it returns its record (R4).
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -708,6 +709,14 @@ func (s Store) publishReviewConclusion(result ReviewConclusion, apply bool, over
 		return result, nil
 	}
 	if _, err := s.writeReviewConclusion(result, over); err != nil {
+		// The record this write was to replace, still in place, is not a
+		// concurrent writer's: the failure is returned, not hidden as a
+		// replay (batch round 14, ledger F3).
+		if over != nil {
+			if current, rerr := s.fsys().ReadFile(reviewConclusionPath(s.Root, result.RunID)); rerr == nil && bytes.Equal(current, over) {
+				return result, err
+			}
+		}
 		if existing, rerr := s.ReadReviewConclusion(result.RunID); rerr == nil && existing != nil {
 			existing.Replayed = true
 			return *existing, nil
