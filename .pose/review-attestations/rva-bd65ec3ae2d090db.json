@@ -1,0 +1,269 @@
+{
+  "run": {
+    "run_id": "rrn-c4034ae603612e8b",
+    "proof_id": "rrp-d76f5db52ce1c4c3327cf089460e32ffe6a2079ea39c6ed63c6e43a1bef1e2fb"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-bd65ec3ae2d090db",
+  "bundle_id": "rvb-152d7f7060b126ec",
+  "bundle_digest": "sha256:152d7f7060b126ec2ad9414c78b77bc2288c5cb5520b481e10010d61622262b4",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "N203"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N205"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-ledger-is-read-once-per-operation-integration"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "N205"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "Reviewed unchanged external CLI and record schemas; the internal allowance does not require a format migration."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N206"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-25ebcb9cfcbbebba",
+      "rationale": "D1 locates shared reads at operation lifetime, avoiding repeated allocation; no structural deltas were observed. The separate transcript and replay counters still fail R1."
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "structure:design-25ebcb9cfcbbebba",
+      "rationale": "Read the spec's allowance contract and checked that no new public flags or formats are introduced; runtime deviations are captured under requirements."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N205"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N201"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-25ebcb9cfcbbebba",
+      "rationale": "Reviewed listed subject files against R1-R4; inventory accounting and tests are in scope."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "N203"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-25ebcb9cfcbbebba",
+      "rationale": "A single coordinator-owned counter and memo is sufficient; no persistent cache or external interface is needed. Separate budgets invalidate the proposed design if aggregate consumption differs from the declared limit."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-inventory-reads-share-one-allowance --strict"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-25ebcb9cfcbbebba"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-ledger-is-read-once-per-operation-integration"
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist"
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed recorded review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed recorded review."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/spec-surface-integration"
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    }
+  ],
+  "evidence_refs": [
+    "N201",
+    "N203",
+    "N205",
+    "N206",
+    "delegated-run:rrn-c4034ae603612e8b",
+    "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+    "integration:pose-mcp/go/review-ledger-is-read-once-per-operation-integration",
+    "structure:design-25ebcb9cfcbbebba",
+    "unit:pose-mcp/go/test"
+  ],
+  "findings": [
+    {
+      "id": "N201",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:2877",
+      "action": "Unify accounting across all inventory classes.",
+      "disposition": "open"
+    },
+    {
+      "id": "N203",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_inventory_budget.go:72",
+      "action": "Record content observations on memo hits.",
+      "disposition": "open"
+    },
+    {
+      "id": "N204",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_inventory_budget.go:79",
+      "action": "Bound the read by admitted remaining bytes.",
+      "disposition": "open"
+    },
+    {
+      "id": "N205",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_attempt_ledger.go:575",
+      "action": "Propagate the shared typed exhaustion error.",
+      "disposition": "open"
+    },
+    {
+      "id": "N206",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_run_continuity.go:640",
+      "action": "Report exhaustion only on failed admission.",
+      "disposition": "open"
+    },
+    {
+      "id": "N207",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:2278",
+      "action": "Centralize admission at the common verifier.",
+      "disposition": "open"
+    },
+    {
+      "id": "N208",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_run_continuity.go:384",
+      "action": "Route continuation reads through the operation's budget.",
+      "disposition": "open"
+    },
+    {
+      "id": "N209",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_inventory_budget_test.go:49",
+      "action": "Test aggregate mixed-class reads and findings parity under a reduced limit.",
+      "disposition": "open"
+    },
+    {
+      "id": "N210",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_inventory_id_other.go:10",
+      "action": "Add conservative platform identity tests.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Non-Unix memo identity is limited to size, time and mode; platform-specific invalidation testing is absent.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N211",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_run_provenance.go:394",
+      "action": "Use the operation's inventory reader for provenance proofs.",
+      "disposition": "open"
+    },
+    {
+      "id": "N212",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_inventory_budget.go:78",
+      "action": "Account actual consumed bytes and retain bounded admission.",
+      "disposition": "open"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:152d7f7060b126ec2ad9414c78b77bc2288c5cb5520b481e10010d61622262b4",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-c4034ae603612e8b",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-09T22:07:42Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-152d7f7060b126ec",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "F4uOnwohDnX51pU7Hwm7rh+v0BWMmPU9MVN0aojV3hnlbDzKb+TkdEJQ79qvR7EqpSwNgMAces1j08TxNj5yBQ=="
+  },
+  "attested_at": "2026-12-09T22:07:42Z",
+  "path": ".pose/review-attestations/rva-bd65ec3ae2d090db.json"
+}
