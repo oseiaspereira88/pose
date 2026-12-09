@@ -1,0 +1,220 @@
+{
+  "run": {
+    "run_id": "rrn-8bff9bef26061a6b",
+    "proof_id": "rrp-3d09ed636a399ede1cd54112e7099ad608c3749898084a6e87e198b8f0493dfa"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-e4be72b8c81d4f4d",
+  "bundle_id": "rvb-49b49d6959b33176",
+  "bundle_digest": "sha256:49b49d6959b3317667949f3fa4577f48c1d840cc615eb03f118abf6871eb7ef8",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "BR18-AdjudicationGolden",
+      "rationale": "The old digest values were unchanged and targeted tests passed, but the assumption that the golden represents an actual adjudication is disproven by the renderer branch."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-templates-are-immutable-integration",
+      "rationale": "Only deterministic rendering, local string builders and static template registration changed; no new concurrent mutable state or cancellation lifecycle."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-templates-are-immutable-integration",
+      "rationale": "Current template changes version; earlier versions remain registered for digest matching."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-conclusion-rules-integration",
+      "rationale": "R1 distinguishes citation/disposition corrections and the explicit missing-result case; R4 classless requirement tied to classlessValidateBlockers."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-continuity-integration",
+      "rationale": "Registration, prior-run matching and pinned rounds remain in the existing rendering path."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-conclusion-rules-integration",
+      "rationale": "New text distinguishes refusal families and retains original draft-check diagnostics."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-templates-are-immutable-integration",
+      "rationale": "Compared digest file before and after the implementing commit: old review digests unchanged; historical templates remain recognized."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "BR18-AdjudicationGolden",
+      "rationale": "Runtime template version and text are correct, but golden hashes the wrong return contract."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-b174264c1d3212c0",
+      "rationale": "D1 version bump confines new refusal text to /18; prior versions retain branches and digests. New golden cases are intended to guard text immutability but have gaps noted separately."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "BR18-SpecReport"
+    },
+    {
+      "id": "operability",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-conclusion-rules-integration",
+      "rationale": "Read rule (n), step 7, preflight fragment mapping and manual; new wording separates citation/disposition from explicit absence and directs reviewers to the relevant rule."
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "BR18-AdjudicationGolden",
+      "rationale": "R1, R2 and R4 text tested; R3 new adjudication/smoke digest fixtures do not exercise actual populated verdict and surface rows."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-b174264c1d3212c0",
+      "rationale": "Reviewed sealed subject entries, version bump, tests, digest registry and manuals. No unrelated runtime changes in this spec."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-templates-are-immutable-integration",
+      "rationale": "The text does not widen permissions, modify evidence or write attestations; historical digest registration and sealed evidence rules remain in place."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-b174264c1d3212c0",
+      "rationale": "Text-only versioned rendering plus goldens is simpler than replacing the draft parser or adding a new schema. Historical bytes remain intact; this choice ceases to suffice if actual preflight reasons require new semantics, rather than clearer wording."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-brief-18-names-the-refusal-cause --strict"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-b174264c1d3212c0"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-conclusion-rules-integration"
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist"
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Precondition review-complete; after recorded attestation."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Precondition review-complete; after recorded attestation."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/spec-surface-integration"
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    }
+  ],
+  "evidence_refs": [
+    "BR18-AdjudicationGolden",
+    "BR18-SpecReport",
+    "delegated-run:rrn-8bff9bef26061a6b",
+    "integration:pose-mcp/go/delegated-run-continuity-integration",
+    "integration:pose-mcp/go/review-brief-conclusion-rules-integration",
+    "integration:pose-mcp/go/review-brief-templates-are-immutable-integration",
+    "structure:design-b174264c1d3212c0"
+  ],
+  "findings": [
+    {
+      "id": "BR18-AdjudicationGolden",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_brief_versions_test.go:72",
+      "action": "R3: The adjudication golden passes a non-nil smokeScript to renderReviewBriefBody. Actual adjudication dispatch passes nil (review_brief.go:371-398); the golden takes the smoke return at 684-692 and never renders the adjudication verdict instructions at 694-699. Consequently edits to those instructions leave its golden unchanged. Render each kind with the same argument shape as production and assert the expected sections.",
+      "disposition": "open"
+    },
+    {
+      "id": "BR18-SmokeSurfaceGolden",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_brief_versions_test.go:70",
+      "action": "R3: The fixed smoke script specifies a requirement but no actual delivery surface. It only hashes the no-target message, never the surface-row text in review_brief.go:509-514. An edit to the entrypoint instruction can therefore pass the golden unchanged. Include a nonempty delivery target in the smoke fixture and the empty variant separately.",
+      "disposition": "open"
+    },
+    {
+      "id": "BR18-SpecReport",
+      "severity": "low",
+      "evidence": "file:.pose/specs/2026-12-08-pose-review-brief-18-names-the-refusal-cause.md:80",
+      "action": "Reconcile final report with implementation and validation.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "The final report still says the spec is not implemented even though tasks and execution log describe shipped implementation. Update the report when the corrected implementation is recorded.",
+      "review_by": "2027-01-09"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:49b49d6959b3317667949f3fa4577f48c1d840cc615eb03f118abf6871eb7ef8",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-8bff9bef26061a6b",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-09T18:53:43Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-49b49d6959b33176",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "HY2/kXB0YLZYAn18H3UXZ0LvFFPGP7EHJaic3oaBLsmvsiWk4PcXaod2fCny/SAj5cNUpxZGW8ON1zduR/MQAQ=="
+  },
+  "attested_at": "2026-12-09T18:53:43Z",
+  "path": ".pose/review-attestations/rva-e4be72b8c81d4f4d.json"
+}
