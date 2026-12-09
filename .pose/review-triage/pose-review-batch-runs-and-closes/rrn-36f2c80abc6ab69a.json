@@ -1,0 +1,31 @@
+{
+  "batch": "20261209T160256-36e6e651",
+  "follow_ups": [
+    {
+      "id": "BR311",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:408 — Next-action reset guidance only checks interrupted state, not nonresumable limited members stored as not-started.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-09T20:35:39Z"
+    },
+    {
+      "id": "BR312",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch_test.go:126 — Cross-group resume-first ordering still lacks a live second group and no-reset last-member case; the added nonresumable test checks only before-reset behavior."
+    },
+    {
+      "id": "BR313",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:244 — Shared parser accepts flags on verbs that ignore them."
+    },
+    {
+      "id": "BR314",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:213 — All lock failures are described as another writer holding the lock."
+    }
+  ],
+  "run": "rrn-36f2c80abc6ab69a",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-batch-runs-and-closes"
+}
