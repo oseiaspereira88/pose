@@ -1259,6 +1259,16 @@ func settleScopeRun(wt string, b *reviewBatch, s *reviewBatchScope, group, note,
 	// A conclusion whose follow-ups could not be read is not settled: the
 	// member would otherwise pass with nothing to decide (batch round 20,
 	// BT204).
+	// A recorded conclusion whose document cannot be read is not settled
+	// either: its decision and follow-ups are unknown (batch round 20,
+	// BR309).
+	if code == 0 && json.Unmarshal([]byte(out), &concluded) != nil {
+		if _, err := commitRecordsUnder(wt, "chore(pose): record the batch review of "+ref, b.Trailer); err != nil {
+			return err
+		}
+		s.State, s.Reason = batchFailed, "the conclusion was recorded but its document could not be read"
+		return nil
+	}
 	if code == 0 && concluded.FollowUpsUnread != "" {
 		if _, err := commitRecordsUnder(wt, "chore(pose): record the batch review of "+ref, b.Trailer); err != nil {
 			return err
