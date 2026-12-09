@@ -12,7 +12,10 @@
     {
       "id": "Q11N2",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/closeout_verdict_cache.go:90 — On cache-enabled non-Linux hosts, os.Executable can name a replacement binary, binding a verdict to a different engine than the one that judged it."
+      "text": "pose-mcp/internal/cli/closeout_verdict_cache.go:90 — On cache-enabled non-Linux hosts, os.Executable can name a replacement binary, binding a verdict to a different engine than the one that judged it.",
+      "disposition": "wait",
+      "reason": "waits: affects only non-Linux cache-enabled hosts replacing the binary mid-run; the verdict still binds the engine version",
+      "decided_at": "2026-12-09T20:35:36Z"
     },
     {
       "id": "Q11N3",
