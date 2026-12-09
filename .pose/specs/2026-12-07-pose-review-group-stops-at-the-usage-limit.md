@@ -36,7 +36,7 @@ Fazer uma aprovação sobreviver a evidência nova sem fechamento: muda a garant
 ## 2. Requirements
 
 - R1: Depois que um membro de um grupo é interrompido pelo limite de uso do agente, os membros seguintes não são despachados; o documento do grupo os dá como não iniciados, com o membro em que o limite foi atingido.
-- R2: A skill `pose-delegate`, em inglês e pt-BR, orienta fechar cada escopo aprovado logo depois da conclusão, no mesmo HEAD e antes de validar de novo, e retomar o run interrompido na própria sessão antes de uma rodada nova.
+- R2: A skill `pose-delegate`, em inglês e pt-BR, orienta fechar cada escopo aprovado logo depois da conclusão, no mesmo HEAD e antes de validar de novo, e retomar o run interrompido na própria sessão antes de uma rodada nova; um membro que continuou a sessão de um scope anterior do grupo não é retomável sozinho, e a skill nomeia o que o motor suporta para ele (selar de novo e revisar numa sessão própria).
 
 ## 3. Technical Plan
 
@@ -78,6 +78,7 @@ A parada no limite e a orientação na skill.
 - 2026-12-08 (rodada 14 do lote, primeiro lote pelo motor, sob a regra de convergência da política): 1 achado(s) julgados pelo mérito ficam follow-ups (nenhum é alto do código desta spec nem regressão declarada das correções recentes).
 - 2026-12-07: R1 e R2 implementados.
 - 2026-12-08 — follow-up F1 da rodada 14, rejulgado por mérito, corrigido: a orientação de retomada da skill pose-delegate qualifica --wait-until-reset.
+- 2026-12-09 (rodada 20): resolvido N3GroupRecovery reconciliando o R2 com o motor. A skill dizia que rodar o grupo de novo retomava o membro interrompido; não retoma, porque a sessão do membro é do grupo e a retomada a recusa. A skill (en e pt-BR, raiz e scaffold) agora diz o que o motor suporta: `pose review batch run` sela o scope de novo no HEAD do lote e o revisa num grupo só dele; fora de um lote, revisar o scope numa sessão própria. O trabalho interrompido não é aproveitado. O R2 nomeia esse limite.
 
 ### Follow-ups
 - [done] R2 requires actionable same-session resume guidance (batch review round 14, F1). Feito em 2026-12-08: a skill, nas duas línguas e no scaffold, diz quando --wait-until-reset se aplica e dá o comando da mesma sessão para os outros casos. (owner:@pose-maintainers crit:low review:2027-01-31)
