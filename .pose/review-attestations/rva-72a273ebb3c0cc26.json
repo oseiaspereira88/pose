@@ -1,0 +1,308 @@
+{
+  "run": {
+    "run_id": "rrn-36f2c80abc6ab69a",
+    "proof_id": "rrp-02e8643e6d818721cb7695a18f14b2a36f074f039beb7a4b0dac5beffa41cc09"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-72a273ebb3c0cc26",
+  "bundle_id": "rvb-8171efa07fcd708f",
+  "bundle_digest": "sha256:8171efa07fcd708f4078dcd15ddd3ee2fa974c929180acd19f80b7590eb64880",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "BR304"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "BR301"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "BR308"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "BR309"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "BR305"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "BR306"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "BR303"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "BR302"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-e5dc5bc96cd89775",
+      "rationale": "D1 and ADR decisions 3–4 justify serialized groups, resume-first and ordered commit close; the design addresses lost approvals and quota waste but implementation recovery remains incomplete."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "BR311"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "BR303"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "BR302"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-e5dc5bc96cd89775",
+      "rationale": "Reviewed three subject files and spec R1–R6; changes focus on batch run recovery, settlement, close and state reporting."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "BR307"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-e5dc5bc96cd89775",
+      "rationale": "Reusing native review and close gates in one serial orchestrator is sufficient and smaller than separate review scheduler or new signing system. Precise receipts and committed output reconciliation are needed; reconsider only if independent groups must run concurrently."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-batch-runs-and-closes --strict"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-e5dc5bc96cd89775"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "not-used",
+      "rationale": "Targeted source inspection and sealed evidence used."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "not-used",
+      "rationale": "Inspected native command and ledger contracts; sealed integration evidence used."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Scan reports unrelated unread specs."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review attestation."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review attestation."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegation-surface-integration"
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0"
+    }
+  ],
+  "evidence_refs": [
+    "BR301",
+    "BR302",
+    "BR303",
+    "BR304",
+    "BR305",
+    "BR306",
+    "BR307",
+    "BR308",
+    "BR309",
+    "BR311",
+    "delegated-run:rrn-36f2c80abc6ab69a",
+    "structure:design-e5dc5bc96cd89775"
+  ],
+  "findings": [
+    {
+      "id": "BR301",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:900",
+      "action": "R1/R2: recovery of an unsaved dispatch happens only inside group iteration, after the resume pass and potentially after earlier groups dispatch. A recovered nonresumable limit is not treated as a stop at line 909. Reconcile all durable effects before dispatch.",
+      "disposition": "open"
+    },
+    {
+      "id": "BR302",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:1003",
+      "action": "R2: nonresumable usage limit still stops a group only when ResetAt is nonempty; resumed nonresumable limits also pass the test at line 869. Stop on typed usage-limit cause independent of reset or session.",
+      "disposition": "open"
+    },
+    {
+      "id": "BR303",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:900",
+      "action": "R2: after a nonresumable limit is saved as not-started, the next run finds the same ledger record and calls settleScope; its same-run guard at line 1140 returns without dispatch, and the pending scan skips the member. The group can be marked done while the row still waits. Recognize already-accounted stopped runs as eligible for a fresh dispatch after reset or --now.",
+      "disposition": "open"
+    },
+    {
+      "id": "BR304",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:1115",
+      "action": "R1/R2/R3: settlement rereads the ledger without coverage losses, and direct dispatch checks scope but not purpose or group; bundle mismatch is exempted for any continuation. Recovery still selects latest by scope/group. Bind reviewed run to the exact recorded operation and verified bundle/purpose.",
+      "disposition": "open"
+    },
+    {
+      "id": "BR305",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:853",
+      "action": "R1/R6: continuation existence is checked, but the exact returned continuation is not passed into settlement; line 1152 searches all continuations including handoffs and does not validate selected continuation's bundle/purpose. Use the actual resumed run or an explicit pending receipt.",
+      "disposition": "open"
+    },
+    {
+      "id": "BR306",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:1009",
+      "action": "R2/R5: group errors propagate only when no member ran; a partial group failure or cancellation can return success and continue into later groups. Preserve the typed operation outcome and actionable per-member failure.",
+      "disposition": "open"
+    },
+    {
+      "id": "BR307",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:1265",
+      "action": "R4 / close ordering contract: retry of an already-satisfied close commits every dirty instance path under the target spec trailer, without proof those paths were produced by its transition. Recover only the verified closeout inventory; reconcile existing committed outputs separately.",
+      "disposition": "open"
+    },
+    {
+      "id": "BR308",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:1249",
+      "action": "R4/R5: close success is still inferred from text markers rather than structured transition and commit effects. Require the operation's actual durable result before setting closed.",
+      "disposition": "open"
+    },
+    {
+      "id": "BR309",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:1190",
+      "action": "R3/R5: conclusion JSON decode failure does not stop settlement; the empty decision and follow-up projection can be treated as a changes request or an approval. Require a complete recorded conclusion tied to this run and surface projection loss.",
+      "disposition": "open"
+    },
+    {
+      "id": "BR310",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:782",
+      "action": "R4: batch run uses the stored worktree without the branch and prepared-head admission checks that finish and triage use. Verify the worktree and batch branch before any resume, reseal or close.",
+      "disposition": "open"
+    },
+    {
+      "id": "BR311",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:408",
+      "action": "Include these members in reset-aware next actions.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Next-action reset guidance only checks interrupted state, not nonresumable limited members stored as not-started.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "BR312",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_test.go:126",
+      "action": "Add multi-group, reset-free and after-reset/now regression coverage.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Cross-group resume-first ordering still lacks a live second group and no-reset last-member case; the added nonresumable test checks only before-reset behavior.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "BR313",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:244",
+      "action": "Reject unsupported per-verb flags.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Shared parser accepts flags on verbs that ignore them.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "BR314",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:213",
+      "action": "Distinguish contention from setup or filesystem failures.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "All lock failures are described as another writer holding the lock.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "BR315",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:934",
+      "action": "R1/R2: pending-member bundle lookup failure is treated as a superseded bundle and triggers reseal, although an error does not establish supersession. Distinguish unavailable evidence from a verified stale bundle before changing the review subject.",
+      "disposition": "open"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:8171efa07fcd708f4078dcd15ddd3ee2fa974c929180acd19f80b7590eb64880",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-36f2c80abc6ab69a",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-09T17:18:11Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-8171efa07fcd708f",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "6hVCgX6+UmSydY6CO7CRKq4JFNpUF2BJqQlGQI25gMkqkiHPJbPOD0YFmr/28MQ/ElfJuxKp+ud1hgVqKNU4CA=="
+  },
+  "attested_at": "2026-12-09T17:18:11Z",
+  "path": ".pose/review-attestations/rva-72a273ebb3c0cc26.json"
+}
