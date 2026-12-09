@@ -1,0 +1,326 @@
+{
+  "run": {
+    "run_id": "rrn-decf3fff835250e7",
+    "proof_id": "rrp-8d3e0d8191bec629e3d91e0bbf13b9aa3779e87275bb8598dadef986fe767494"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-e40cbca286a51214",
+  "bundle_id": "rvb-7ff301067ef479f5",
+  "bundle_digest": "sha256:7ff301067ef479f5d56f2bc34560e7b14ea90afd0bdce4ef67fe6474d0cfb0d8",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "N303"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "N303"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "N305"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N304"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "N302"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "N307"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "N305"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N308"
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "finding",
+      "evidence": "N302"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "finding",
+      "evidence": "N303"
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "N311"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N304"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N302"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-faf5a2db1312135f",
+      "rationale": "Inspected spec R1–R3 and 17 subject entries; CLI, planner, tests and docs relate to ordered closeout."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "N301"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "finding",
+      "evidence": "N303"
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-close-orders-the-batch-records --strict"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-faf5a2db1312135f"
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "Sealed component evidence and source review used instead."
+    },
+    {
+      "id": "assess-discover",
+      "component": "examples",
+      "disposition": "not-used",
+      "rationale": "Sealed component evidence and source review used instead."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "not-used",
+      "rationale": "Sealed component evidence and source review used instead."
+    },
+    {
+      "id": "assess-discover",
+      "component": "tests",
+      "disposition": "not-used",
+      "rationale": "Sealed component evidence and source review used instead."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/closeout-plan-integration"
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Scan reports two unrelated unread specs; no blanket debt-free claim."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review attestation."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review attestation."
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path docs-site"
+    },
+    {
+      "id": "suggest-review",
+      "component": "examples",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path examples"
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "suggest-review",
+      "component": "tests",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path tests"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/closeout-plan-reachability"
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "Plan declares no validation matrix check for this component."
+    },
+    {
+      "id": "validate",
+      "component": "examples",
+      "disposition": "not-used",
+      "rationale": "Plan declares no validation matrix check for this component."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0"
+    },
+    {
+      "id": "validate",
+      "component": "tests",
+      "disposition": "not-used",
+      "rationale": "Plan declares no validation matrix check for this component."
+    }
+  ],
+  "evidence_refs": [
+    "N301",
+    "N302",
+    "N303",
+    "N304",
+    "N305",
+    "N307",
+    "N308",
+    "N311",
+    "delegated-run:rrn-decf3fff835250e7",
+    "structure:design-faf5a2db1312135f"
+  ],
+  "findings": [
+    {
+      "id": "N301",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/pose/closeout_plan.go:334",
+      "action": "R1/D1: checkpoint path membership is not proof of operation ownership; the gate does not bind the attestation content or producer to the checkpoint. Require committed external approval and independently verified ownership of mechanical outputs.",
+      "disposition": "open"
+    },
+    {
+      "id": "N302",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/close_commit.go:191",
+      "action": "R2: filtered blocking changes omit fresh bundle records, so the batch commit does not inventory all review inputs.",
+      "disposition": "open"
+    },
+    {
+      "id": "N303",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/cli/closeout_plan.go:917",
+      "action": "R3: all newly dirty instance paths and unchanged generated index paths are selected without proof of ownership; commit occurs outside the writer guard (lines 164–176, 366). Use an exact producer output inventory and guard publication.",
+      "disposition": "open"
+    },
+    {
+      "id": "N304",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/closeout_plan.go:895",
+      "action": "R3: failed final commit leaves completed outcome and no recoverable transition inventory; retry on a done spec cannot commit the outputs (line 435).",
+      "disposition": "open"
+    },
+    {
+      "id": "N305",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/closeout_plan.go:145",
+      "action": "Public close --digest contract: records commit occurs before digest validation at line 420. Reject stale authorization before any write and define authorization of the refreshed plan.",
+      "disposition": "open"
+    },
+    {
+      "id": "N306",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/close_commit.go:27",
+      "action": "R2: directory membership alone accepts arbitrary new entries, not just producer records. Validate the producer contract.",
+      "disposition": "open"
+    },
+    {
+      "id": "N307",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/close_commit.go:197",
+      "action": "R1: explicit refusal omits the review record group and retry command when unrelated changes coexist.",
+      "disposition": "open"
+    },
+    {
+      "id": "N308",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/close_commit.go:163",
+      "action": "R2/R3: preserving staged path names does not preserve staged bytes; add overwrites partially staged paths and failure cleanup leaves those overwritten entries staged.",
+      "disposition": "open"
+    },
+    {
+      "id": "N309",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/closeout_plan.go:937",
+      "action": "R3: snapshot errors are silently converted to nil or string sentinels instead of stopping selection; ownership cannot be inferred from failed observations.",
+      "disposition": "open"
+    },
+    {
+      "id": "N310",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/close_commit.go:114",
+      "action": "R2: HEAD inventory uses nonliteral pathspecs even though publication now uses literal paths; classification must use consistent literal interpretation.",
+      "disposition": "open"
+    },
+    {
+      "id": "N311",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/close_commit.go:225",
+      "action": "Correct single-spec guidance",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "R1/D1 guidance recommends the closed spec trailer for review inputs outside a batch, conflicting with the specified stable attribution rationale; document a safe separate records trailer.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:7ff301067ef479f5d56f2bc34560e7b14ea90afd0bdce4ef67fe6474d0cfb0d8",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-decf3fff835250e7",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-09T17:14:57Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-7ff301067ef479f5",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "CsaaLD9keu/3XwgeRnsMUdh5MlVEjC3KRXWSeT4px74Y79mzPGZersTS3uhJbWSVFcdFyTKxPxaHtVFjwdIfBA=="
+  },
+  "attested_at": "2026-12-09T17:14:57Z",
+  "path": ".pose/review-attestations/rva-e40cbca286a51214.json"
+}
