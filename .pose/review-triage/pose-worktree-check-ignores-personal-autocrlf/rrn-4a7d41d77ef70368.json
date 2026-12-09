@@ -1,0 +1,41 @@
+{
+  "batch": "20261209T160256-36e6e651",
+  "follow_ups": [
+    {
+      "id": "N505",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/git_snapshot_integrity.go:439 — Retry error is discarded, making verification failure indistinguishable from divergence.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-09T20:35:41Z"
+    },
+    {
+      "id": "N506",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/git_snapshot_integrity.go:437 — Retry subprocess has no caller-controlled deadline."
+    },
+    {
+      "id": "N507",
+      "severity": "low",
+      "text": ".pose/specs/2026-12-03-pose-worktree-check-ignores-personal-autocrlf.md:51 — D1 and final report describe personal configuration as excluded, but runtime uses an ambient retry."
+    },
+    {
+      "id": "N508",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/worktree_autocrlf_test.go:85 — Fixture discards read error and skips on missing expected conversion."
+    },
+    {
+      "id": "N509",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/worktree_autocrlf_test.go:41 — Positive fixture reuses commit workspace and edit check observes combined status and materialization rather than independently testing changed comparison."
+    },
+    {
+      "id": "N510",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/worktree_autocrlf_test.go:21 — Fixture does not isolate all personal and system attribute inputs or assert project attribute preservation."
+    }
+  ],
+  "run": "rrn-4a7d41d77ef70368",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-worktree-check-ignores-personal-autocrlf"
+}
