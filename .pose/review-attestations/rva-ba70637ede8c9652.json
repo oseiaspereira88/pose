@@ -1,0 +1,278 @@
+{
+  "run": {
+    "run_id": "rrn-b0ba22d6cd5af3b1",
+    "proof_id": "rrp-ec5f99056a91575ab49e1040a165609a752209bb73cfa32f0071b72974c757f2"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-ba70637ede8c9652",
+  "bundle_id": "rvb-1b93ddeb4363af28",
+  "bundle_digest": "sha256:1b93ddeb4363af28d7c7be79a20b55120daee01e2fa0d13479ed2f7a9dd2f2e3",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "BT202"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "BT202"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "BT201"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "BT203"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "BT204"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "BT207"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "BT201"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "BT202"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-5c7f61895e0a3ad9",
+      "rationale": "D1/D2 require explicit decisions without changing signed spec material. Separate evidence-classified triage record and state machine address this directly, but authoritative reconciliation remains incomplete.",
+      "mappings": [
+        {
+          "delta": "SD-c1955519",
+          "basis": "R6",
+          "disposition": "mapped",
+          "rationale": "Delegate skill establishes batch triage step and conditional close."
+        },
+        {
+          "delta": "SD-dceb6ef3",
+          "basis": "R6",
+          "disposition": "mapped",
+          "rationale": "Review workflow directs per-follow-up triage rather than automatic deferral."
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "BT201"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "BT201"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "BT204"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-5c7f61895e0a3ad9",
+      "rationale": "Inspected the 17 subject entries; batch triage, close admission, record classification, help and localized workflow changes fit R1–R6."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "BT205"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-5c7f61895e0a3ad9",
+      "rationale": "A separate per-run triage record and existing batch lock are a smaller alternative than changing signed conclusion schema or automated merit classification. Revisit if multiple concurrent independent triage actors require a different coordination model; current recovery must still be corrected."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-batch-asks-a-disposition-per-follow-up --strict"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-5c7f61895e0a3ad9"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "not-used",
+      "rationale": "Targeted source inspection and sealed component evidence used."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "not-used",
+      "rationale": "Inspected batch/conclusion and Git boundaries directly and used sealed integration evidence."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Scan reports unrelated unread specs."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review attestation."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review attestation."
+    },
+    {
+      "id": "skills-check",
+      "disposition": "passed",
+      "evidence": "command:pose skills-check --strict"
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegation-surface-integration"
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0"
+    }
+  ],
+  "evidence_refs": [
+    "BT201",
+    "BT202",
+    "BT203",
+    "BT204",
+    "BT205",
+    "BT207",
+    "delegated-run:rrn-b0ba22d6cd5af3b1",
+    "structure:design-5c7f61895e0a3ad9"
+  ],
+  "findings": [
+    {
+      "id": "BT201",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_triage.go:45",
+      "action": "R1/R3/R5: legacy batches with follow_ups but no triage are now held, but the suggested batch run does not reconstruct them; completed groups and approved/changes-requested members are not re-settled. Provide a verified migration or an explicit actionable refusal.",
+      "disposition": "open"
+    },
+    {
+      "id": "BT202",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_triage.go:173",
+      "action": "R2/R3: recovery described as committed-record reconciliation reads worktree data instead of committed history, ignores read/parse failures and only fills empty decisions. A stale batch can lose an amended committed decision; status, run and finish never perform reconciliation. Reconcile authoritative committed state and transition recovery before every relevant operation.",
+      "disposition": "open"
+    },
+    {
+      "id": "BT203",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_triage.go:185",
+      "action": "R2/R3: reconciliation validates neither record identity nor decision vocabulary, reason or matching finding inventory. A nonempty invalid disposition is treated as settled by undecided (line 49). Validate the committed record against its batch, run and verified finding set.",
+      "disposition": "open"
+    },
+    {
+      "id": "BT204",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:1190",
+      "action": "R1/R3/R5: successful conclusion with missing or unreadable follow-up projection is treated as no triage; reviewRunFollowUps silently returns nil on ledger read failure (review_conclude.go:90–99). Require complete verified findings before settling or closing an approved member.",
+      "disposition": "open"
+    },
+    {
+      "id": "BT205",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_triage.go:146",
+      "action": "R2: rooted publication contains external links but still resolves internal linked parent directories, so it is not confined to the intended instance record directory. Use validated instance-owned directory handles for publication and reject ambiguous paths.",
+      "disposition": "open"
+    },
+    {
+      "id": "BT206",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:532",
+      "action": "R3: preparation closes pre-existing current approvals without loading their outstanding follow-up dispositions. Determine whether triage is owed before closing or explicitly exclude such approvals with actionable guidance.",
+      "disposition": "open"
+    },
+    {
+      "id": "BT207",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_triage.go:173",
+      "action": "Bound and validate record reads and report failures.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Recovery read is unbounded and lacks a regular-file check; read failures are not diagnostic.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "BT208",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:372",
+      "action": "Escape control characters when rendering reasons while preserving raw JSON.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Recorded reason text is rendered directly in human output, unlike escaped finding summaries.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "BT209",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_test.go:552",
+      "action": "Add end-to-end legacy batch recovery and amended decision replay fixtures.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Legacy regression tests only check that undecided is nonempty; they do not demonstrate the advertised batch run migration.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:1b93ddeb4363af28d7c7be79a20b55120daee01e2fa0d13479ed2f7a9dd2f2e3",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-b0ba22d6cd5af3b1",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-09T17:17:14Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-1b93ddeb4363af28",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "TLk+gkSDOxNH3h1/c0UARxH+lmie1lnt+ULNxKGUBoj3kyic38EcWh+DtTUQ8L8Ch+Pg5skmL152hrACdIOcBg=="
+  },
+  "attested_at": "2026-12-09T17:17:14Z",
+  "path": ".pose/review-attestations/rva-ba70637ede8c9652.json"
+}
