@@ -1277,6 +1277,11 @@ func settleScopeRun(wt string, b *reviewBatch, s *reviewBatchScope, group, note,
 		return nil
 	}
 	if code != 0 {
+		// A refused conclusion is a record too: left in the worktree it
+		// stops the next close as a change no step produced (round 21).
+		if _, err := commitRecordsUnder(wt, "chore(pose): record the refused conclusion of "+ref, b.Trailer); err != nil {
+			return err
+		}
 		var c posemodel.ReviewConclusion
 		reason := lastLine(strings.TrimSpace(errOut))
 		if json.Unmarshal([]byte(out), &c) == nil && c.State != "" {

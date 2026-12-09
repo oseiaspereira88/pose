@@ -49,6 +49,8 @@ Corrigir achados; julgar follow-ups.
 - modified: pose-mcp/internal/cli/review_batch.go
 - modified: pose-mcp/internal/cli/review_batch_test.go
 - modified: pose-mcp/internal/cli/review_batch_triage.go
+- modified: pose-mcp/internal/cli/close_commit_round20_test.go
+- created: pose-mcp/internal/cli/review_batch_refused_round21_test.go
 
 ### Delivery targets
 - capability:review-batch-run module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/review_closeout.go
@@ -97,6 +99,7 @@ Agente falso que aprova citando a evidência selada do brief, e que atinge o lim
 - 2026-12-09 (rodada 20): o checkpoint de um close parado não é mudança de nenhum passo do lote. O próximo passo começa sobre ele e nunca o commita (`stepChanges`, `TestACloseCheckpointIsNoStepsChange`).
 - 2026-12-09 (rodada 20): corrigido BR309. Uma conclusão gravada cujo documento não pode ser lido deixa o membro como falho, em vez de assentá-lo com decisão e follow-ups vazios. Não há teste dedicado, porque o caminho exige um passo de conclusão com saída corrompida; a suíte do lote continua verde.
 - 2026-12-09 (rodada 20): o lote regenera e commita o índice depois de cada close commitado (`reindexAfterClose`, coberto por `TestTheEngineRunsAReviewBatch`), para que o close seguinte não pare numa geração desatualizada.
+- 2026-12-09 (rodada 21): a conclusão recusada de um membro falho ficava sem commit no worktree do lote e parava o close seguinte como mudança que nenhum passo produziu. O lote agora commita os registros também quando a conclusão é recusada (`TestARefusedConclusionIsCommitted`; a mutação reprova).
 
 ### Follow-ups
 - [done] R1/R6: The batch discards the resume exit code (batch review round 14, F04). Feito em 2026-12-08: o código de saída e a mensagem de uma retomada que para antes de continuar o run ficam no motivo do escopo (TestABatchKeepsWhatAFailedResumeSaid cobre a falha do próprio run retomado). (owner:@pose-maintainers crit:low review:2027-01-31)
