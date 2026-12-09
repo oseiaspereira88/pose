@@ -1,0 +1,3145 @@
+{
+  "safety": {
+    "schema_version": 1,
+    "profile": "legacy-trusted",
+    "platform": "linux/amd64",
+    "capabilities": {
+      "automatic-expiry": "unavailable",
+      "bounded-capture": "available",
+      "cpu-limit": "unavailable",
+      "credential-filesystem-isolation": "unavailable",
+      "environment-allowlist": "available",
+      "escaped-descendant-termination": "environment-marked",
+      "filesystem-isolation": "unavailable",
+      "memory-limit": "unavailable",
+      "network-isolation": "unavailable",
+      "origin-isolation": "unavailable",
+      "parent-termination": "available",
+      "process-group-termination": "available",
+      "shared-git-isolation": "unavailable"
+    },
+    "limitations": [
+      "trusted local executable required; worktree is not a sandbox",
+      "outside writes, transient writes, shared Git and credential files are not isolated",
+      "no memory/CPU quota; the review run shim ends every process left in the run's subtree, including one in its own session",
+      "cleanup filesystem calls remain subject to operating-system I/O latency",
+      "legacy compatibility: HOME retained; other ambient credentials excluded"
+    ],
+    "stream_bytes": 8388608,
+    "output_bytes": 65536,
+    "retained_bytes": 16777216,
+    "timeout_ms": 3600000,
+    "max_runs_per_bundle": 3,
+    "retention": "retain-evidence; ttl=0; no automatic deletion",
+    "capture_complete": true,
+    "runtime_id": "pose-review-run-991bc8b4b0",
+    "operation": {
+      "schema_version": 1,
+      "operation": "review.dispatch.cleanup",
+      "scope": "spec:pose-closeout-verdict-reused-by-input-digest",
+      "outcome": "completed",
+      "steps_run": [
+        {
+          "id": "cleanup",
+          "result": "done"
+        }
+      ],
+      "effects": [],
+      "resumable": false
+    }
+  },
+  "provenance": {
+    "execution_state": "started",
+    "planned_wire_digest": "sha256:694e6df47f74fcc27c6e67a517724752865dfcea9fe00d2cd27543cc2e8c5cc8",
+    "wire_bytes": 118413,
+    "wire_complete": true,
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "audience": "proj.pose-dist",
+    "worktree_digest": "sha256:0cfb55e701f5e06168bcecbe48424e7571c20534f6244b9a6132fce366df0e90",
+    "trust": "executor-attested",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5"
+    },
+    "reviewer": {
+      "principal": "agent:openai/gpt-6-luna",
+      "vendor": "openai",
+      "model": "gpt-6.2-sol"
+    },
+    "config_digest": "sha256:1048f1cff8c6f1a46316348a16f445740ebbde5ae2ca061aa799f6f5b9f8c670",
+    "command_template_digest": "sha256:a8b3a8b1d0a865c41c8b8f4b9df547d110380f68ed2805340cad99431fd4a541",
+    "argv_digest": "sha256:64671fd023d7bbdce4cce3124d3edf83f7229e48f23bb73df5760fbe20366ecd",
+    "executable_digest": "sha256:2df5872e22d0da48d1a4bcc4791ce30ae7e00f9b9214b2dd261ba6d9baae590b",
+    "template_version": "review-brief/18",
+    "wire_digest": "sha256:694e6df47f74fcc27c6e67a517724752865dfcea9fe00d2cd27543cc2e8c5cc8",
+    "notes_digest": "sha256:477a6b06ea555723d3e149ce7ae1d46405c45668089369e3d66fe5ddca60cd46",
+    "raw_transcript_digest": "sha256:dac4b2e434d0715d7c3f37a3addb9909fea4be7510a77f000b7c6d20b1a9c413",
+    "raw_output_digest": "sha256:2d8542d73b263bfc4e6fcea9c2cea97974bd0866521a4c83ef6cd5ab2fbc0cf1",
+    "output_source": "file",
+    "output_complete": true
+  },
+  "session_digest": "sha256:551b3313bb8d984bbc98fb10184d8ac9b0f28665ff02e08bfb23b28bbf375e9f",
+  "tree_digest": "sha256:1562338e19745af92bf185e4dbbcd11b158227aa5d9275e07a0843f2e2c70361",
+  "brief_notes": "Convergence rule (from the project's review policy, not from the implementer):\n- This is a confirmation round (round 11; the policy confirms from round 10 on), and this rule replaces the ordinary one: state what became of each blocker of the previous round, and dispose as `blocker` only a high finding or a regression of the latest fixes, of any severity but low (say which change introduced it). Every other finding, and one raised and deferred before, is a `follow-up` with `action`, `owner` and `review_by`.\n",
+  "ledger_version": 1,
+  "attempt_id": "rat-991bc8b4b07aa4560d88e3f4a3cd83fbd1bd35220b41011ad725d7db76d1b5d6",
+  "reason": "batch review 20261209T160256-36e6e651",
+  "schema_version": 1,
+  "run_id": "rrn-b75ace557623cdc1",
+  "scope": "spec:pose-closeout-verdict-reused-by-input-digest",
+  "bundle_id": "rvb-2410cb24afeb6c7b",
+  "bundle_digest": "sha256:2410cb24afeb6c7b643c22949238b9caa79b345be2ef25056c1d4e91442f4cc8",
+  "sealed_commit": "eb6259a1e1ca029e226551502bcf7494c94232ab",
+  "checkout_basis": "batch-head",
+  "batch_commits": [
+    {
+      "commit": "63b0f83dce24b89f3b175a51318ee2da82092740",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch validation at the batch head"
+    },
+    {
+      "commit": "d3685292fb97414865987c08ae83a4432db24195",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): regenerate indexes after the batch validation"
+    },
+    {
+      "commit": "4c8ebf39356bf786c1dfdcf4e3cbf842b879f6bd",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal the batch review bundles"
+    },
+    {
+      "commit": "f085a163c6d2bee76d826c2f2508807fe058970d",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-closeout-verdict-reused-by-input-digest"
+    },
+    {
+      "commit": "93c67f8035ac4cd828c421e877353802ca8b9317",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-machine-use-settings"
+    },
+    {
+      "commit": "eb0eaa7bbb4030128959e0a892e19f3e08ebac13",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-review-continuation-keeps-its-purpose"
+    },
+    {
+      "commit": "6bea457a78811014dd8849276fc91ee058720a05",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-review-groups-share-a-session"
+    },
+    {
+      "commit": "15e4e4ffc2f87012229c3b98b3624dbb03664f49",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-settings-and-deferred-gates-mode"
+    },
+    {
+      "commit": "de7cfb522d659cc32090f529a0a5d219dcf9f133",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-claude-usage-limit-interrupts-the-run"
+    },
+    {
+      "commit": "79d75b60882b02b8b11646dfe17f0ab30958731c",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-codex-limit-reset-is-read"
+    },
+    {
+      "commit": "1c0db896e082349aeeeac20915a8eaa57bf667db",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-close-orders-the-batch-records"
+    },
+    {
+      "commit": "236272ff68c379c1eb039bf9a72ff7f6ce9342fb",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the stopped batch review of spec:pose-follow-ups-judged-on-merit"
+    },
+    {
+      "commit": "a1873398d196ac4127b6190dca7bfade16cf4022",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-follow-ups-judged-on-merit"
+    },
+    {
+      "commit": "0c64e4cfc332acc349f7a2117f0e49c661d4081b",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal spec:pose-delegate-resume-overrides-a-stale-reset again at the batch head"
+    },
+    {
+      "commit": "93ec62b60a4a59d131a1a8d7b3255d811d6ee19d",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-review-batch-asks-a-disposition-per-follow-up"
+    },
+    {
+      "commit": "ec985f56d0556bfe41bdb8ba4c1a13b1f628c965",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal spec:pose-delegate-resume-overrides-a-stale-reset again at the batch head"
+    },
+    {
+      "commit": "49ade395366db2ca945899991dbd4a240b5abe80",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-review-batch-finish-regenerates-indexes"
+    },
+    {
+      "commit": "f12c1b12d39c01ac66cd54f1249eab305aa36aa1",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-review-convergence-is-policy"
+    },
+    {
+      "commit": "3059829506c7087c80a6420a03c03202a9329a9f",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-review-dispatch-materializes-sealed-gitlinks"
+    },
+    {
+      "commit": "3a87e4eb5938c30b7ae460e0e92985885b8612fb",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-review-group-stops-at-the-usage-limit"
+    },
+    {
+      "commit": "747639247a1eec70e4cf09de671357f517fc38ec",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-review-validate-answered-by-sealed-results"
+    },
+    {
+      "commit": "2c8f1e561a0b7094f4d3204913422d8903b11515",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-signed-encodings-decode-strictly"
+    },
+    {
+      "commit": "b3091b8f85b5a1b916683fb0893be3f88f81666c",
+      "specs": [
+        "pose-signed-encodings-decode-strictly"
+      ],
+      "subject": "chore(pose): close pose-signed-encodings-decode-strictly"
+    },
+    {
+      "commit": "cd922366f3d5e9e883b531f7e1347cd85e6d4c6f",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-delivery-contracts-wait-localized"
+    },
+    {
+      "commit": "962f9b1a71cbe9736e9b02918ba47e3f5877d6da",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-index-batches-trailer-commit-reads"
+    },
+    {
+      "commit": "83a6d3d2f61021b098d43622b7b53bb1c46c99b3",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-index-streamed-budget-follows-history"
+    },
+    {
+      "commit": "0ef1d772ea70886140fb19c7dff1e6771805833c",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-patch-rendering-full-index"
+    },
+    {
+      "commit": "6e4e0f6a61048c906e06966be41408019e8f335f",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the stopped batch review of spec:pose-instance-cache-family"
+    },
+    {
+      "commit": "a022becc330593d4508882357429ffe559f0463e",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the stopped batch review of spec:pose-instance-cache-family"
+    },
+    {
+      "commit": "43fe9df3f3ccc0d2d80dc555e9c5c09e4e0854f9",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-claude-usage-limit-interrupts-the-run follow-up N12"
+    },
+    {
+      "commit": "99ae51ef84ba0fb87954df0c8fdbd0a84c2237bb",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-close-orders-the-batch-records follow-up N7"
+    },
+    {
+      "commit": "35f2bc6fc387b63361194bcb3dadde3465dea1e4",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-close-orders-the-batch-records follow-up N14"
+    },
+    {
+      "commit": "4a1ca8ef58fc0ac6bc3d72153c4694bb157fc331",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-closeout-verdict-reused-by-input-digest follow-up ReplayGitForms"
+    },
+    {
+      "commit": "ad5f9ef8b2e18f81770455890b1ac0f23400832e",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-closeout-verdict-reused-by-input-digest follow-up ReplayDirectoryOpen"
+    },
+    {
+      "commit": "7b5c21bc275db9b2225c5108cf8ff60af56c86d0",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-closeout-verdict-reused-by-input-digest follow-up KeyDirectoryBinding"
+    },
+    {
+      "commit": "3d251bb7faf3d2f4424c48f7fbd6ad114cb8db44",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-closeout-verdict-reused-by-input-digest follow-up ReplayFrequencyDocs"
+    },
+    {
+      "commit": "501488d8b440b409d912274c8b5aa5c5a7f4453b",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-closeout-verdict-reused-by-input-digest follow-up UnavailableCacheWork"
+    },
+    {
+      "commit": "873bdfb41c8890cd4fbeb47888405be71d581836",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-closeout-verdict-reused-by-input-digest follow-up AuthenticatedIndexFixture"
+    },
+    {
+      "commit": "b18338cf8f1dc8f375b49e2ac977eedc73ee11ed",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-closeout-verdict-reused-by-input-digest follow-up ReplayDirectoryBudget"
+    },
+    {
+      "commit": "67f33999c02f43f28a60f540923fbb7f4d7fa819",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-closeout-verdict-reused-by-input-digest follow-up BenchmarkVersionCommand"
+    },
+    {
+      "commit": "cc3dfc1de6d72cfc3ef1efa228533f8f52eee113",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-closeout-verdict-reused-by-input-digest follow-up ReplayTestDescriptors"
+    },
+    {
+      "commit": "8db4e59631fcba76eeba0e28034ca497807b5e54",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-closeout-verdict-reused-by-input-digest follow-up ProductionCaptureFixture"
+    },
+    {
+      "commit": "7b3251998187872cdfe6d81ed035b6543f28e490",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-closeout-verdict-reused-by-input-digest follow-up CacheReadContainment"
+    },
+    {
+      "commit": "5bbe318fd7fde17f4f61ee7ad620485a74c2ebdf",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-closeout-verdict-reused-by-input-digest follow-up CachePublishDirectory"
+    },
+    {
+      "commit": "a8b8febfeb34dd15aab3fe7641736992f77cfd7a",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-closeout-verdict-reused-by-input-digest follow-up UnrecordedScopeTiming"
+    },
+    {
+      "commit": "423527c87d1589e62a176cf76ebb07ae1ddd9055",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-codex-limit-reset-is-read follow-up N10"
+    },
+    {
+      "commit": "fcef3fc9c8a1ef9b48ad4d4baa2afbf20e768527",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-codex-limit-reset-is-read follow-up N12"
+    },
+    {
+      "commit": "c052ff52295d1e90307739b16313afef3d2829e4",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-follow-ups-judged-on-merit follow-up N2"
+    },
+    {
+      "commit": "74776724af5e5f49c419670efc8ee5b45d1deafb",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-follow-ups-judged-on-merit follow-up N3"
+    },
+    {
+      "commit": "38dc4a22566f63bc389eb870cfd57a7d238e0e56",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-follow-ups-judged-on-merit follow-up N4"
+    },
+    {
+      "commit": "cbef0d501fa5f89820ece616d77f1c367722f1e7",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-follow-ups-judged-on-merit follow-up N5"
+    },
+    {
+      "commit": "01959dd6b1af605b9d05960a13ea7b485b48aeb3",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-machine-use-settings follow-up RepeatedV2RootSample"
+    },
+    {
+      "commit": "7067a4426bf10f73a7bf592d92e64261afc2f731",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-machine-use-settings follow-up ReviewGroupDocOwnership"
+    },
+    {
+      "commit": "96d63f83d95c01632309877d956c4dea6dae7acc",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-machine-use-settings follow-up RepeatedV1GroupSample"
+    },
+    {
+      "commit": "b4ff15a17851b8177a870b5d34fb3abcdd18b665",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-machine-use-settings follow-up BudgetFixtureChecksAutoOnly"
+    },
+    {
+      "commit": "594e93bec30e51be5ff33065c1f1e567b4d8ad1b",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-machine-use-settings follow-up VerboseSamplesUnusedBudget"
+    },
+    {
+      "commit": "5aedf5606b2312ddeda776d7a47c042d4d81c3bc",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-machine-use-settings follow-up SettingsFileOpenedByPath"
+    },
+    {
+      "commit": "41ba3f0519f598a631af55d42c4ea906f09253e5",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-machine-use-settings follow-up WorkerOverrideReadsSetting"
+    },
+    {
+      "commit": "346e1b22c273292dc34bc50f7dafb335ee45d40c",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-review-batch-asks-a-disposition-per-follow-up follow-up F07"
+    },
+    {
+      "commit": "67dba27af05c3de9c9e5e2d2d01c82630f4470e9",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-review-continuation-keeps-its-purpose follow-up LegacyContinuationCommandCov"
+    },
+    {
+      "commit": "1854348346dc8aac68e36a218e21dc3a537ae023",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-review-groups-share-a-session follow-up RetryClassification"
+    },
+    {
+      "commit": "7e0f1835cc7a72610242d2b89bb5cb1868dff90c",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-review-groups-share-a-session follow-up RetryAdmission"
+    },
+    {
+      "commit": "73c2cf94078291fa795adf2c8012a9f85d0a12fc",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-review-groups-share-a-session follow-up RetryUnconfirmedCleanup"
+    },
+    {
+      "commit": "e52bd02b5cd1e030152afb2d45a45b6f8e26c4f2",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-review-groups-share-a-session follow-up PredecessorCleanup"
+    },
+    {
+      "commit": "a9be2eb0a7bd51a7dd1138555e126e721282043e",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-review-groups-share-a-session follow-up GroupManual"
+    },
+    {
+      "commit": "8012ed93af89b54c1411c37f0b521edcd8eb54c2",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-review-groups-share-a-session follow-up FallbackReleaseFixture"
+    },
+    {
+      "commit": "376039a629272c84967fcb6e627ee91dcf4ae9b5",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-review-groups-share-a-session follow-up EscalationWait"
+    },
+    {
+      "commit": "9f70a8cdacff9b5e82a0cfb38a8986a2024f1cf0",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-review-groups-share-a-session follow-up EscalationFixture"
+    },
+    {
+      "commit": "9f0a0db8eafb88999d771322c98f7c2706859ed7",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-review-groups-share-a-session follow-up CancelledResult"
+    },
+    {
+      "commit": "711917aba3b0f29709edcde49230d5303c6f9167",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-review-groups-share-a-session follow-up LaterRoundBoundaries"
+    },
+    {
+      "commit": "c964e0448fd74019257f249ac6a6f906e2df3338",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-review-groups-share-a-session follow-up SignedIsolationFixture"
+    },
+    {
+      "commit": "9caa3a12379afb6dd20b9d84d794aa030a576831",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-review-groups-share-a-session follow-up RoutingCancellation"
+    },
+    {
+      "commit": "7e183e66d41fb40c2f709ac0154d066a25452e43",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-review-groups-share-a-session follow-up PreflightText"
+    },
+    {
+      "commit": "22b5d8c538d52490f03440fa999313ea5bec450f",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-review-groups-share-a-session follow-up GroupLabelHint"
+    },
+    {
+      "commit": "e2a25036e1db819819e259f1207cd3aa07d5592c",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-review-groups-share-a-session follow-up UnrelatedModuleHunk"
+    },
+    {
+      "commit": "ce8797ed60466d7afaf7fcb2799da7464f416eae",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-review-groups-share-a-session follow-up AffinityCost"
+    },
+    {
+      "commit": "65aabffec8ab2f73093dcaf5c8ab76a8b79b8d0d",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-review-groups-share-a-session follow-up PlanningCancellation"
+    },
+    {
+      "commit": "70efda207c04c880c565a5dc24056f531d4b4b03",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-review-groups-share-a-session follow-up GlobalLedgerLoss"
+    },
+    {
+      "commit": "e57db1016e4051a6ba3cba73807203424bfd49c8",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-review-groups-share-a-session follow-up TemporaryRootExclusion"
+    },
+    {
+      "commit": "fd9d5e9a4827ec746f4e756836c2119dde5ecdfc",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-review-groups-share-a-session follow-up UnprovenLaunch"
+    },
+    {
+      "commit": "f5af6da15d8687413c6416c7d2286ecb00a31508",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-review-groups-share-a-session follow-up OlderGroupReader"
+    },
+    {
+      "commit": "090984a910731755d47e7195c201532b38746605",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-review-groups-share-a-session follow-up ParallelOrdinaryRound"
+    },
+    {
+      "commit": "6c6f23701961663e71aad51519818f9ca2d17735",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-settings-and-deferred-gates-mode follow-up N604"
+    },
+    {
+      "commit": "8e090c403986bc618796f4c25a480c43714e97cd",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-settings-and-deferred-gates-mode follow-up N605"
+    },
+    {
+      "commit": "86b73224683a8b3083b547e07e7164f4adba6de9",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-settings-and-deferred-gates-mode follow-up N606"
+    },
+    {
+      "commit": "571b5c160debf3925b46917070cab2de75fe0c20",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-settings-and-deferred-gates-mode follow-up N607"
+    },
+    {
+      "commit": "e7466e66041596a13848da96cb4b8e798d71f541",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-settings-and-deferred-gates-mode follow-up N608"
+    },
+    {
+      "commit": "a699fb9c5fea0145d8d233857eade02305c5b443",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-settings-and-deferred-gates-mode follow-up N609"
+    },
+    {
+      "commit": "af22a9d9431b60ab86c84125e8c09bd21b6a9319",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-settings-and-deferred-gates-mode follow-up N610"
+    },
+    {
+      "commit": "35bc329586ff2cb5e6228907aae2d2c1843ca5a6",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-delivery-contracts-wait-localized follow-up N3"
+    },
+    {
+      "commit": "2d4020c3c74c4fac430f95b74619ea550c873539",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-delivery-contracts-wait-localized follow-up N4"
+    },
+    {
+      "commit": "e2689883d64acd52b2c7701ed3d654c0c1f483e0",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-delivery-contracts-wait-localized follow-up N5"
+    },
+    {
+      "commit": "2238b9c3f2bdd66f72db5029acd91840e7a2fad4",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-delivery-contracts-wait-localized follow-up N6"
+    },
+    {
+      "commit": "873338b8e4a45557608218382a1fe5039f429558",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-delivery-contracts-wait-localized follow-up N7"
+    },
+    {
+      "commit": "939fc30e0f1e9a48c3ececff49bf989e62444a51",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-delivery-contracts-wait-localized follow-up N8"
+    },
+    {
+      "commit": "9c99c2486fdaef4af79ecf5260678b6e5cc51f4e",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-delivery-contracts-wait-localized follow-up N9"
+    },
+    {
+      "commit": "46e443e1c8f8faeec8eaad3644f660657d023a00",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-delivery-contracts-wait-localized follow-up N10"
+    },
+    {
+      "commit": "2de7bf76cb71d9902d7572dc3b626f07ea8f322a",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-delivery-contracts-wait-localized follow-up N11"
+    },
+    {
+      "commit": "e1f248ff07a8d92062642301227e7bf2f7ac251c",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-delivery-contracts-wait-localized follow-up N12"
+    },
+    {
+      "commit": "0041235b58c6ee2d3013e0bbef301cf909648939",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-delivery-contracts-wait-localized follow-up N13"
+    },
+    {
+      "commit": "34043a8fd2f63d779d97244de611c00442530ddd",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-delivery-contracts-wait-localized follow-up N14"
+    },
+    {
+      "commit": "88247e71c7fd65c2b9ce8ac7bb2a6f084a38ec29",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-index-batches-trailer-commit-reads follow-up N5"
+    },
+    {
+      "commit": "91b5469b3084a39c4b8f392c0f13412e4374d82f",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-index-batches-trailer-commit-reads follow-up N6"
+    },
+    {
+      "commit": "70f5d153ba696753ba9b3c7d24a4803ba6f1fcef",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-index-batches-trailer-commit-reads follow-up N7"
+    },
+    {
+      "commit": "34086dd21e6da61c559b647e6bf6374aa619d5f3",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-index-batches-trailer-commit-reads follow-up N8"
+    },
+    {
+      "commit": "17fcc9934455438606d570d307f6b65bfa269161",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-index-streamed-budget-follows-history follow-up N7"
+    },
+    {
+      "commit": "560ac1ce7513bbd0aa3b29101c9181c9d68273a6",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-index-streamed-budget-follows-history follow-up N8"
+    },
+    {
+      "commit": "eb7094e3334136ceeccc790550928fd8cedbb55e",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-index-streamed-budget-follows-history follow-up N9"
+    },
+    {
+      "commit": "194fe2092487ae725f5c33d233f25824d5a06359",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-index-streamed-budget-follows-history follow-up N10"
+    },
+    {
+      "commit": "531f3152b074522cb95c1adfbb6953003e407599",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-index-streamed-budget-follows-history follow-up N11"
+    },
+    {
+      "commit": "95f3f7d9ae16d7797e12a808183d7cdddfb0d995",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-index-streamed-budget-follows-history follow-up N12"
+    },
+    {
+      "commit": "292f631db6f3ef2c82275623228dbc40f1f61b5c",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-index-streamed-budget-follows-history follow-up N13"
+    },
+    {
+      "commit": "18a4a4c285baedf55cb77dbc664c4c313a371a60",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-instance-layout-decision follow-up N3"
+    },
+    {
+      "commit": "4031eef38e9e82b6228260cd8bf490787eb9eede",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-instance-layout-decision follow-up N4"
+    },
+    {
+      "commit": "8f4acc855ca691a98585b81c48282527eb926dc5",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-instance-layout-decision follow-up N5"
+    },
+    {
+      "commit": "4f2fbe0a1aea111953106c7a939a96bf12f53c82",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-instance-layout-decision follow-up N6"
+    },
+    {
+      "commit": "accd9d02676bf45fcfb404c091c3173a43e1c6e1",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-instance-layout-decision follow-up N7"
+    },
+    {
+      "commit": "aece23ae8bb9925576e1263e530b362a49d8328e",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-instance-layout-decision follow-up N9"
+    },
+    {
+      "commit": "70af7952d6c59c651847b8b85cc1e25d64f6c3f5",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-instance-layout-decision follow-up N10"
+    },
+    {
+      "commit": "b3c9ba5a369dfb1c7f0a5a8fa7eab16df75abad5",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-instance-layout-decision follow-up N11"
+    },
+    {
+      "commit": "40c12998a2976f41c36e7698fda457c30728623b",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-instance-layout-decision follow-up N12"
+    },
+    {
+      "commit": "b8381b42d87e6fe66a09be46ae17454db7e43a07",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-instance-layout-docs-and-scaffold follow-up N2"
+    },
+    {
+      "commit": "fa82e609a4029d1080a97ba1fb159403c0593606",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-instance-layout-docs-and-scaffold follow-up N3"
+    },
+    {
+      "commit": "6d401f396db01829ac91a12cbef7b70c5e6629a3",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-instance-layout-docs-and-scaffold follow-up N4"
+    },
+    {
+      "commit": "b93656a81e4138a71da4ab05724c5d6682cc8f0e",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-instance-layout-docs-and-scaffold follow-up N5"
+    },
+    {
+      "commit": "190b03dfbfd1d663a910901c22ecd59a0bd01441",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-instance-layout-docs-and-scaffold follow-up N6"
+    },
+    {
+      "commit": "a01a7f754a793fac352b97f8f207815e10238e11",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-instance-layout-docs-and-scaffold follow-up N7"
+    },
+    {
+      "commit": "a85aea3a18a5a421c9fa79bf9af77686d6dd0cb7",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-instance-layout-docs-and-scaffold follow-up N10"
+    },
+    {
+      "commit": "1903177a94b172e5c480a4597ce00503dcc06845",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-instance-layout-docs-and-scaffold follow-up N11"
+    },
+    {
+      "commit": "7f8ee9dbb1d7373df7e60df124183e33960e2602",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-patch-rendering-full-index follow-up N7"
+    },
+    {
+      "commit": "4023e302a24e27ff1278b7463c3f7a076f4772d9",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-patch-rendering-full-index follow-up N8"
+    },
+    {
+      "commit": "523497f3323116daaebbad467976736f91353e25",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-patch-rendering-full-index follow-up N9"
+    },
+    {
+      "commit": "beff51b48048b8d2e34aef60cfd66c43748bb38c",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-patch-rendering-full-index follow-up N10"
+    },
+    {
+      "commit": "1020321c0915b2e329a7866cc5d81ab17aa76fe1",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-patch-rendering-full-index follow-up N11"
+    },
+    {
+      "commit": "ebb2f27c6a107d118ab119f59d99e6b5bb13cab5",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-review-batch-finish-regenerates-indexes follow-up F06"
+    },
+    {
+      "commit": "aaac4c2d746d7fadfa2527869cff28a3be178239",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-review-convergence-is-policy follow-up N2"
+    },
+    {
+      "commit": "1b971b780aa856e25b95d530636ca7923ae01911",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-review-convergence-is-policy follow-up N3"
+    },
+    {
+      "commit": "466c426d1f1a702743ea092a595151cc5c341f5e",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-review-dispatch-materializes-sealed-gitlinks follow-up N4"
+    },
+    {
+      "commit": "f9794b88690f619a4e6440de1010e5f50a591e94",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-review-group-stops-at-the-usage-limit follow-up N2"
+    },
+    {
+      "commit": "d9a041a28edea4e0b1808ee99534cfe01859ccbd",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-review-validate-answered-by-sealed-results follow-up N2"
+    },
+    {
+      "commit": "ca99eebbf8b067f9a55a8aac4ef4dc5e27935717",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal spec:pose-instance-cache-family again at the batch head"
+    },
+    {
+      "commit": "d08e14afbd917faa0f787358f088b2b34ff95d2f",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal spec:pose-delegate-resume-overrides-a-stale-reset again at the batch head"
+    },
+    {
+      "commit": "ff3fd3eecb53ef1741acd5c9bbde6f4452442e6e",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal spec:pose-review-batch-runs-and-closes again at the batch head"
+    },
+    {
+      "commit": "048e6c58c472de3ee00f4188dc5e33a8d3bca6ff",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-review-batch-runs-and-closes"
+    },
+    {
+      "commit": "f7a2f718ae9ac6e860cb2c8584d166a099aa2e03",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal spec:pose-instance-layout-migrator again at the batch head"
+    },
+    {
+      "commit": "a2c9120a56c457f0095fd9491397c568e7030ca7",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal spec:pose-instance-path-resolver again at the batch head"
+    },
+    {
+      "commit": "57dfd09d2de34569314dc66324e0329d8aa6a3cc",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal spec:pose-instance-relocation-journal again at the batch head"
+    },
+    {
+      "commit": "c913944da5f43eacb05285031d05564ee9fe44a2",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-instance-layout-migrator"
+    },
+    {
+      "commit": "096d1c6fd820c7b3468d823968ba26329181d886",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-instance-path-resolver"
+    },
+    {
+      "commit": "e4c06f5c72d01c743a30d50176be15c6ff850413",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-instance-layout-migrator follow-up N9"
+    },
+    {
+      "commit": "142e5df9fea581db83f23d10ff92db964d1386b3",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-instance-layout-migrator follow-up N10"
+    },
+    {
+      "commit": "0f9aa03d3cfdcdf3ef5edd5899005ffa1717dacf",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-instance-layout-migrator follow-up N16"
+    },
+    {
+      "commit": "94eeb9209161e73ad69f0dbf108031744f9dda5f",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-instance-path-resolver follow-up P2-N6"
+    },
+    {
+      "commit": "7915fcf64c7319e1d2a1b1ce54189b1ab74889aa",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-instance-path-resolver follow-up P2-N8"
+    },
+    {
+      "commit": "0908355e852ec0880460741949e777af03889673",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-instance-path-resolver follow-up P2-N9"
+    },
+    {
+      "commit": "fd07411c814a86a593958df9d7f85c87c7f47bf2",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-instance-path-resolver follow-up P2-N10"
+    },
+    {
+      "commit": "6b63177a2be891813a0c1e13886891107605149b",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-review-batch-runs-and-closes follow-up CrossGroupFixture"
+    },
+    {
+      "commit": "c4134123eb8fa9e38ae5327725eb4fbf2562ffa3",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-review-batch-runs-and-closes follow-up IgnoredBatchFlags"
+    },
+    {
+      "commit": "504d8d6cb3e898770cdf93e33c1bf9925d63578b",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-review-batch-runs-and-closes follow-up BatchLockDiagnostics"
+    },
+    {
+      "commit": "9d48a5663c8438aad938ae7f1a7ab37c66d0df8e",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): bring in review batch 20261208T112655-c1217ddd"
+    },
+    {
+      "commit": "9dbbd67051f16244f17403730d41b586541c9ae1",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): regenerate the indexes of review batch 20261208T112655-c1217ddd"
+    },
+    {
+      "commit": "8026b0ea4ef0eeefeda42064c4e1c0aee6eadf66",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch validation at the batch head"
+    },
+    {
+      "commit": "dad9410f36776f6fb8830583f1d8661bd84216cf",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): regenerate indexes after the batch validation"
+    },
+    {
+      "commit": "d516dc727fc6644bdc30c56a80b0e9f4caa84c2e",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal the batch review bundles"
+    },
+    {
+      "commit": "22410ccb5c1d985aa920d8c036019e2aa6729bc0",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-activity-events-journal"
+    },
+    {
+      "commit": "cdd7efee837d5d77589dd9798543898c15f8772b",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-activity-sink-delivery"
+    },
+    {
+      "commit": "839852263bba8b3dc62bda55c5ebbf54acd036cd",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-closeout-verdict-reused-by-input-digest"
+    },
+    {
+      "commit": "4d549aee5caad2f5329864dd7b1243c4016beb48",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-machine-use-settings"
+    },
+    {
+      "commit": "423c768639f05b0aefbb272bfa17945b7cb41621",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-activity-events-journal follow-up J11"
+    },
+    {
+      "commit": "bf4cde5ef1dc062defe3cd8749080230d9d02c91",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-activity-events-journal follow-up J12"
+    },
+    {
+      "commit": "5d4711ed1b7f5d4c85ca96982cef3007037d5813",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-activity-events-journal follow-up J13"
+    },
+    {
+      "commit": "838c41920abb5246ecbdc14931a06435afb5d2ed",
+      "specs": [
+        "pose-machine-use-settings"
+      ],
+      "subject": "docs(pose): record the round-19 lows of pose-machine-use-settings that wait"
+    },
+    {
+      "commit": "80135fbf14e5595b26efd89eaea6570c9da1c6f3",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-activity-events-journal follow-up J15"
+    },
+    {
+      "commit": "16b7ffc49eeb201ea47b2688c12c48a43d286a22",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-activity-sink-delivery follow-up S13"
+    },
+    {
+      "commit": "28d17d27376da624598f29d8328032d237bbe7a9",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-activity-sink-delivery follow-up S14"
+    },
+    {
+      "commit": "a95fb0cd6363c88ca6f55fde0f4b9089af67e05f",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-activity-sink-delivery follow-up S15"
+    },
+    {
+      "commit": "46615e1559bde1e85978f58d439aad0974fac4e2",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-activity-sink-delivery follow-up S16"
+    },
+    {
+      "commit": "c226e952e06ea7addbbb722d38952a0bc2096eb0",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-closeout-verdict-reused-by-input-digest follow-up N1002"
+    },
+    {
+      "commit": "22eeb0b7190394f87bc8e2b605e2967777889cd1",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-closeout-verdict-reused-by-input-digest follow-up N1003"
+    },
+    {
+      "commit": "1820cea430a87995800d2ac4375270b96160a6bd",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-closeout-verdict-reused-by-input-digest follow-up N1004"
+    },
+    {
+      "commit": "ddafeac9cec3f0f324764b473c83dedb61f07644",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-closeout-verdict-reused-by-input-digest follow-up N1005"
+    },
+    {
+      "commit": "8b36d52fa0abcb5791a5a05ee8f4166718a06f12",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-closeout-verdict-reused-by-input-digest follow-up N1006"
+    },
+    {
+      "commit": "b504a9a313f540c80255bccdce57251de59353a1",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-closeout-verdict-reused-by-input-digest follow-up N1007"
+    },
+    {
+      "commit": "aca351ee7769a59012cc8b7d356bd4789b3db5c6",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-closeout-verdict-reused-by-input-digest follow-up N1008"
+    },
+    {
+      "commit": "ddf99a1e7bac8ef499cc54e5670f2f6676dee471",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-closeout-verdict-reused-by-input-digest follow-up N1009"
+    },
+    {
+      "commit": "13c3ece93bcae647f752c9798eb19a4a2ed64df3",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-closeout-verdict-reused-by-input-digest follow-up N1010"
+    },
+    {
+      "commit": "470f3c11d7ad68cfd81706187b9aac2d043dec1f",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-closeout-verdict-reused-by-input-digest follow-up N1011"
+    },
+    {
+      "commit": "1999732af1e3be6b4bf727a42ef31e69308c1b64",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-closeout-verdict-reused-by-input-digest follow-up N1012"
+    },
+    {
+      "commit": "1e9dac09ed61fedb221855c534c0613499e2e49c",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-closeout-verdict-reused-by-input-digest follow-up N1013"
+    },
+    {
+      "commit": "c16141f1fbf5cab873e56f188085d2af11865f93",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-closeout-verdict-reused-by-input-digest follow-up N1014"
+    },
+    {
+      "commit": "1ea140d2bd505f703be0bd3193d28c757f4542ab",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-closeout-verdict-reused-by-input-digest follow-up N1015"
+    },
+    {
+      "commit": "bcb22ff9516ff0c985f7c691a41fbb88f7991f29",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-closeout-verdict-reused-by-input-digest follow-up N1016"
+    },
+    {
+      "commit": "60eebb2a6fc7ec9233004a41306095365c364b80",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-closeout-verdict-reused-by-input-digest follow-up N1017"
+    },
+    {
+      "commit": "6f8dd9f1ade6158c2758d87ee38d73c08fc3f47b",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-closeout-verdict-reused-by-input-digest follow-up N1018"
+    },
+    {
+      "commit": "70d8ae090be7027e808cd95835a0bc05be61b49f",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-closeout-verdict-reused-by-input-digest follow-up N1019"
+    },
+    {
+      "commit": "a31507edddeefbe24914ba31d1f8e7a373893fc7",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-machine-use-settings follow-up N1101"
+    },
+    {
+      "commit": "054dc14a5cf7bbfb6d4e61189d7e18986b9b80b1",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-machine-use-settings follow-up N1102"
+    },
+    {
+      "commit": "243a5fa3868869725aa077a110c4a7e3b43a6458",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-machine-use-settings follow-up N1103"
+    },
+    {
+      "commit": "2bc691d9559ecf43340c283e97cbbaa2a3078084",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-machine-use-settings follow-up N1104"
+    },
+    {
+      "commit": "184beab2ae289baac31b9fa660b6a7c24d7803a7",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-machine-use-settings follow-up N1105"
+    },
+    {
+      "commit": "5ca4b8e6d6ef3a885e9a6425c8c5e17a519860fd",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-machine-use-settings follow-up N1106"
+    },
+    {
+      "commit": "3cf60000ff197f348594970a907bbfd454cc4bd9",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-machine-use-settings follow-up N1107"
+    },
+    {
+      "commit": "b304c837e776f4e8cfad7705c6b06cf90a1f6423",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-machine-use-settings follow-up N1108"
+    },
+    {
+      "commit": "7400a0b8b3c6e5238e6c21174f3f60eca1f24a5e",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-machine-use-settings follow-up N1109"
+    },
+    {
+      "commit": "377fec17694bd1912eba1b61abbd6eb5358a7998",
+      "subject": "Merge branch 'dev/lint-gaps'"
+    },
+    {
+      "commit": "558d384eb7eaa0a34ec3518aadd3b497851110a7",
+      "specs": [
+        "pose-activity-events-journal"
+      ],
+      "subject": "fix(pose): the batch activity digest writes bytes, not prints"
+    },
+    {
+      "commit": "8759a0b7e8bbb4c312fc48a0fe8ad8bb4de11c1d",
+      "subject": "Merge branch 'dev/lint-gaps'"
+    },
+    {
+      "commit": "176bce2161d97e30ff022fdd99a18c1fb3eccda5",
+      "specs": [
+        "pose-activity-events-journal"
+      ],
+      "subject": "chore(pose): index pose-activity-events-journal"
+    },
+    {
+      "commit": "9694e4adf8fb32683fe971f80c9640644e878ddb",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): bring in review batch 20261209T024235-c7898a16"
+    },
+    {
+      "commit": "93993b04b8727828494f03804aaab91c4c8c4921",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): regenerate the indexes of review batch 20261209T024235-c7898a16"
+    },
+    {
+      "commit": "e0a80976707b5fcb49415d03048d09a50c1bb2e9",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch validation at the batch head"
+    },
+    {
+      "commit": "8ab85b5a8ee46bb64ba230b93f0029a3108da138",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): regenerate indexes after the batch validation"
+    },
+    {
+      "commit": "c95e104affb5b4b542c2959fcce3333132ee4ba2",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal the batch review bundles"
+    },
+    {
+      "commit": "242d9a2e4736e0fc7c265ff737ff9d1298e62120",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-activity-events-journal"
+    },
+    {
+      "commit": "5f1da4726c17da3896fb35d73b9c57dd3e19cb52",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-activity-sink-delivery"
+    },
+    {
+      "commit": "eb6259a1e1ca029e226551502bcf7494c94232ab",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-instance-io-is-bound-to-the-checked-object"
+    }
+  ],
+  "kind": "review",
+  "brief_digest": "sha256:c6eb6275354e7fefd029c5eb71a4ff71ee103c318ba1de0949b75164e6e78e70",
+  "adapter": "sol-medium",
+  "vendor": "openai",
+  "model": "gpt-6.2-sol",
+  "started_at": "2026-12-09T16:31:50.640224258Z",
+  "ended_at": "2026-12-09T16:37:59.568259768Z",
+  "exit_code": 0,
+  "status": "completed",
+  "transcript_digest": "sha256:3334062dd33c773bc13a7acb1d4f41d4d647313dee43fdbbd7c9d732d7896e49",
+  "transcript_path": ".pose/review-runs/rrn-b75ace557623cdc1.transcript",
+  "output": "decision: changes-requested\n\n## Review conclusion\n\nThe previous round's clock regression, **R10-N1001, is fixed**. Verification now records its ending clock and refuses to record a verdict when that clock precedes either the verification's starting clock or its latest tracked judgment clock.\n\nI also confirmed corrections to directory replay accounting and cache-file containment and publication.\n\nThe remaining defects are consolidated below as follow-ups under the confirmation-round policy. I found no new regression in the latest clock correction. However, the explicit approval requirements do not permit accepting the outstanding medium-severity findings as risks.\n\n### Checks\n\n| Check | Result |\n|---|---|\n| Artifact check | Passed |\n| Design assessment | Passed |\n| Integration assessment | Completed; three unrelated HTTP consumer gaps |\n| Surface check | Passed; zero findings |\n| Technical-debt assessment | Completed; incomplete scan of two unrelated specs |\n| Sealed validation | Passing evidence available |\n| Draft check | Accepted |\n\nNo repository edits or attestations were made.\n\n```pose-draft\n{\n  \"schema\":\"pose.review.draft/v1\",\n  \"decision\":\"changes-requested\",\n  \"findings\":[\n    {\"id\":\"Q11N1\",\"severity\":\"medium\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/cli/check.go\",\"line\":648,\"summary\":\"Confirmation precedes the ledger sweep, coordinator audit and later check phases. A scope-only input can change in that interval without reaching the verdict.\",\"action\":\"Move final confirmation to verdict boundary.\",\"owner\":\"pose-mcp maintainers\",\"review_by\":\"2027-01-09\"},\n    {\"id\":\"Q11N2\",\"severity\":\"medium\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/cli/closeout_verdict_cache.go\",\"line\":90,\"summary\":\"On cache-enabled non-Linux hosts, os.Executable can name a replacement binary, binding a verdict to a different engine than the one that judged it.\",\"action\":\"Disable reuse where running-image identity is unavailable.\",\"owner\":\"pose-mcp maintainers\",\"review_by\":\"2027-01-09\"},\n    {\"id\":\"Q11N3\",\"severity\":\"medium\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/cli/closeout_verdict_parity_test.go\",\"line\":25,\"summary\":\"The parity test injects noReuse and calls one phase. The public flag, complete findings and exit status can regress without failing the test.\",\"action\":\"Test public command dispatch and exit parity.\",\"owner\":\"pose-mcp maintainers\",\"review_by\":\"2027-01-09\"},\n    {\"id\":\"Q11N4\",\"severity\":\"medium\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/cli/closeout_verdict_parity_test.go\",\"line\":85,\"summary\":\"Windows declines keys by design, but privacy, warm-hit and cache round-trip fixtures require successful key admission or reuse.\",\"action\":\"Exercise Windows fallback and gate hit-only tests.\",\"owner\":\"pose-mcp maintainers\",\"review_by\":\"2027-01-09\"},\n    {\"id\":\"Q11N5\",\"severity\":\"medium\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/cli/closeout_verdict_cache.go\",\"line\":190,\"summary\":\"macOS mode and owner checks leave effective ACL access unverified. The creation path also returns the key without checking effective access.\",\"action\":\"Establish effective key privacy or disable unsupported platforms.\",\"owner\":\"pose-mcp maintainers\",\"review_by\":\"2027-01-09\"},\n    {\"id\":\"Q11N6\",\"severity\":\"medium\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/cli/closeout_verdict_cache.go\",\"line\":106,\"summary\":\"Cache-only generation preflight shares the verdict coordinator. A nonregular input can poison its audit and add a closeout finding during fallback.\",\"action\":\"Isolate cache-only preflight from verdict view.\",\"owner\":\"pose-mcp maintainers\",\"review_by\":\"2027-01-09\"},\n    {\"id\":\"Q11N7\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/pose/read_closure.go\",\"line\":377,\"summary\":\"Git replay admits whole subcommands with an option denylist, so the read-only guarantee depends on the MAC and the origin of the arguments.\",\"action\":\"Restrict replay to audited read forms.\",\"owner\":\"pose-mcp maintainers\",\"review_by\":\"2027-01-09\"},\n    {\"id\":\"Q11N8\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/pose/read_closure.go\",\"line\":503,\"summary\":\"Directory replay uses a blocking open after a separate stat. Concurrent type replacement can block before descriptor validation.\",\"action\":\"Use bounded directory-only descriptor open.\",\"owner\":\"pose-mcp maintainers\",\"review_by\":\"2027-01-09\"},\n    {\"id\":\"Q11N9\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/cli/closeout_verdict_cache.go\",\"line\":156,\"summary\":\"Key-directory checks and key access are separate pathname operations without a verified private ancestor chain.\",\"action\":\"Anchor key access to verified directory.\",\"owner\":\"pose-mcp maintainers\",\"review_by\":\"2027-01-09\"},\n    {\"id\":\"Q11N10\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/cli/check.go\",\"line\":605,\"summary\":\"An unusable context or unsupported host still pays for closure capture and compaction with publication unavailable.\",\"action\":\"Skip cache-only work when unavailable.\",\"owner\":\"pose-mcp maintainers\",\"review_by\":\"2027-01-09\"},\n    {\"id\":\"Q11N11\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/cli/closeout_verdict_cache_test.go\",\"line\":49,\"summary\":\"The malformed item-index fixture uses an obsolete schema without a MAC and never reaches index validation.\",\"action\":\"Use authenticated current-schema fixture.\",\"owner\":\"pose-mcp maintainers\",\"review_by\":\"2027-01-09\"},\n    {\"id\":\"Q11N12\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\".pose/reports/2026-12-05-check-reuse-timing.md\",\"line\":7,\"summary\":\"The timing recipe pins the binary for check runs but omits a version check using that binary.\",\"action\":\"Add explicit binary version check.\",\"owner\":\"pose-mcp maintainers\",\"review_by\":\"2027-01-09\"},\n    {\"id\":\"Q11N13\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/pose/read_closure_test.go\",\"line\":34,\"summary\":\"The mutation and clock fixtures leave replay root descriptors without deterministic cleanup.\",\"action\":\"Close fixture replayers deterministically.\",\"owner\":\"pose-mcp maintainers\",\"review_by\":\"2027-01-09\"},\n    {\"id\":\"Q11N14\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/pose/read_closure_test.go\",\"line\":34,\"summary\":\"The mutation fixture derives expected digests from replay so it cannot detect drift between production capture and replay.\",\"action\":\"Capture expectations via production governance view.\",\"owner\":\"pose-mcp maintainers\",\"review_by\":\"2027-01-09\"},\n    {\"id\":\"Q11N15\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/cli/closeout_verdict_cache.go\",\"line\":319,\"summary\":\"An authenticated cache missing all current scope records prints zero hits without a reason.\",\"action\":\"Count unrecorded scope misses.\",\"owner\":\"pose-mcp maintainers\",\"review_by\":\"2027-01-09\"}\n  ],\n  \"prior_findings\":[\n    {\"id\":\"R1-F2\",\"status\":\"not-fixed\",\"evidence\":\"check.go:640-674\"},\n    {\"id\":\"R1-F3\",\"status\":\"partial\",\"evidence\":\"closeout_verdict_cache.go:89-100\"},\n    {\"id\":\"R1-F4\",\"status\":\"not-fixed\",\"evidence\":\"closeout_verdict_parity_test.go:25-29\"},\n    {\"id\":\"R1-F5\",\"status\":\"not-fixed\",\"evidence\":\"closeout_verdict_parity_test.go:85-88; closeout_verdict_cache.go:149\"},\n    {\"id\":\"R1-F7\",\"status\":\"fixed\",\"evidence\":\"check.go:601-609; verdictRecordable; read_closure.go:94-97; review_trust_time.go:48; cache.go:322,333\"},\n    {\"id\":\"R1-F8\",\"status\":\"not-fixed\",\"evidence\":\"read_closure.go:367-405\"},\n    {\"id\":\"R1-F9\",\"status\":\"not-fixed\",\"evidence\":\"read_closure.go:493-510\"},\n    {\"id\":\"R1-F10\",\"status\":\"not-fixed\",\"evidence\":\"closeout_verdict_cache.go:156-171\"},\n    {\"id\":\"R2-N3\",\"status\":\"not-fixed\",\"evidence\":\"check.go:588,605-609\"},\n    {\"id\":\"R2-N4\",\"status\":\"not-fixed\",\"evidence\":\"closeout_verdict_cache_test.go:49\"},\n    {\"id\":\"R3-N20\",\"status\":\"not-fixed\",\"evidence\":\"check.go:640-674\"},\n    {\"id\":\"R3-N21\",\"status\":\"partial\",\"evidence\":\"closeout_verdict_cache.go:89-100\"},\n    {\"id\":\"R3-N22\",\"status\":\"not-fixed\",\"evidence\":\"closeout_verdict_parity_test.go:25-29\"},\n    {\"id\":\"R3-N23\",\"status\":\"not-fixed\",\"evidence\":\"closeout_verdict_parity_test.go:85-88; closeout_verdict_cache.go:149\"},\n    {\"id\":\"R3-N25\",\"status\":\"fixed\",\"evidence\":\"check.go:601-609; verdictRecordable; read_closure.go:94-97; review_trust_time.go:48; cache.go:322,333\"},\n    {\"id\":\"R3-N28\",\"status\":\"fixed\",\"evidence\":\"read_closure.go:519-526 charges listing bytes\"},\n    {\"id\":\"R4-N41\",\"status\":\"not-fixed\",\"evidence\":\"check.go:640-674\"},\n    {\"id\":\"R4-N44\",\"status\":\"partial\",\"evidence\":\"closeout_verdict_cache.go:89-100\"},\n    {\"id\":\"R4-N45\",\"status\":\"fixed\",\"evidence\":\"check.go:601-609; verdictRecordable; read_closure.go:94-97; review_trust_time.go:48; cache.go:322,333\"},\n    {\"id\":\"R4-N46\",\"status\":\"not-fixed\",\"evidence\":\"closeout_verdict_parity_test.go:85-88; closeout_verdict_cache.go:149\"},\n    {\"id\":\"R4-N47\",\"status\":\"not-fixed\",\"evidence\":\"closeout_verdict_cache.go:171-197\"},\n    {\"id\":\"R4-N50\",\"status\":\"not-fixed\",\"evidence\":\"read_closure_test.go:34-69; closeout_verdict_clock_test.go:30\"},\n    {\"id\":\"R5-N51\",\"status\":\"not-fixed\",\"evidence\":\"check.go:640-674\"},\n    {\"id\":\"R5-N52\",\"status\":\"partial\",\"evidence\":\"closeout_verdict_cache.go:89-100\"},\n    {\"id\":\"R5-N53\",\"status\":\"not-fixed\",\"evidence\":\"closeout_verdict_parity_test.go:25-29\"},\n    {\"id\":\"R5-N54\",\"status\":\"not-fixed\",\"evidence\":\"closeout_verdict_parity_test.go:85-88; closeout_verdict_cache.go:149\"},\n    {\"id\":\"R5-N56\",\"status\":\"fixed\",\"evidence\":\"check.go:601-609; verdictRecordable; read_closure.go:94-97; review_trust_time.go:48; cache.go:322,333\"},\n    {\"id\":\"R5-N57\",\"status\":\"not-fixed\",\"evidence\":\"closeout_verdict_cache.go:171-197\"},\n    {\"id\":\"R5-N58\",\"status\":\"not-fixed\",\"evidence\":\"read_closure.go:367-405\"},\n    {\"id\":\"R5-N59\",\"status\":\"not-fixed\",\"evidence\":\"read_closure.go:493-510\"},\n    {\"id\":\"R5-N60\",\"status\":\"not-fixed\",\"evidence\":\"closeout_verdict_cache.go:156-171\"},\n    {\"id\":\"R5-N63\",\"status\":\"not-fixed\",\"evidence\":\"check.go:588,605-609\"},\n    {\"id\":\"R5-N64\",\"status\":\"not-fixed\",\"evidence\":\"closeout_verdict_cache_test.go:49\"},\n    {\"id\":\"R5-N67\",\"status\":\"fixed\",\"evidence\":\"read_closure.go:519-526 charges listing bytes\"},\n    {\"id\":\"R5-N69\",\"status\":\"fixed\",\"evidence\":\".pose/reports/2026-12-05-check-reuse-timing.md:10-13 pins bin for checks\"},\n    {\"id\":\"R5-N70\",\"status\":\"not-fixed\",\"evidence\":\"read_closure_test.go:34-69; closeout_verdict_clock_test.go:30\"},\n    {\"id\":\"R6-N72\",\"status\":\"not-fixed\",\"evidence\":\"check.go:640-674\"},\n    {\"id\":\"R6-N73\",\"status\":\"partial\",\"evidence\":\"closeout_verdict_cache.go:89-100\"},\n    {\"id\":\"R6-N74\",\"status\":\"not-fixed\",\"evidence\":\"closeout_verdict_parity_test.go:25-29\"},\n    {\"id\":\"R6-N75\",\"status\":\"not-fixed\",\"evidence\":\"closeout_verdict_parity_test.go:85-88; closeout_verdict_cache.go:149\"},\n    {\"id\":\"R6-N77\",\"status\":\"fixed\",\"evidence\":\"check.go:601-609; verdictRecordable; read_closure.go:94-97; review_trust_time.go:48; cache.go:322,333\"},\n    {\"id\":\"R6-N78\",\"status\":\"not-fixed\",\"evidence\":\"closeout_verdict_cache.go:171-197\"},\n    {\"id\":\"R6-N79\",\"status\":\"not-fixed\",\"evidence\":\"read_closure.go:367-405\"},\n    {\"id\":\"R6-N80\",\"status\":\"not-fixed\",\"evidence\":\"read_closure.go:493-510\"},\n    {\"id\":\"R6-N81\",\"status\":\"not-fixed\",\"evidence\":\"closeout_verdict_cache.go:156-171\"},\n    {\"id\":\"R6-N84\",\"status\":\"not-fixed\",\"evidence\":\"check.go:588,605-609\"},\n    {\"id\":\"R6-N85\",\"status\":\"not-fixed\",\"evidence\":\"closeout_verdict_cache_test.go:49\"},\n    {\"id\":\"R6-N88\",\"status\":\"fixed\",\"evidence\":\"read_closure.go:519-526 charges listing bytes\"},\n    {\"id\":\"R6-N90\",\"status\":\"fixed\",\"evidence\":\".pose/reports/2026-12-05-check-reuse-timing.md:10-13 pins bin for checks\"},\n    {\"id\":\"R6-N91\",\"status\":\"not-fixed\",\"evidence\":\"read_closure_test.go:34-69; closeout_verdict_clock_test.go:30\"},\n    {\"id\":\"R6-N93\",\"status\":\"not-fixed\",\"evidence\":\"read_closure_test.go:25-36\"},\n    {\"id\":\"R6-N94\",\"status\":\"not-fixed\",\"evidence\":\"closeout_verdict_cache.go:105-108; check.go:589\"},\n    {\"id\":\"R7-N7-LateConfirmation\",\"status\":\"not-fixed\",\"evidence\":\"check.go:640-674\"},\n    {\"id\":\"R7-N7-EngineIdentity\",\"status\":\"partial\",\"evidence\":\"closeout_verdict_cache.go:89-100\"},\n    {\"id\":\"R7-N7-FlagParity\",\"status\":\"not-fixed\",\"evidence\":\"closeout_verdict_parity_test.go:25-29\"},\n    {\"id\":\"R7-N7-WindowsTests\",\"status\":\"not-fixed\",\"evidence\":\"closeout_verdict_parity_test.go:85-88; closeout_verdict_cache.go:149\"},\n    {\"id\":\"R7-N7-ClockRollback\",\"status\":\"fixed\",\"evidence\":\"check.go:601-609; verdictRecordable; read_closure.go:94-97; review_trust_time.go:48; cache.go:322,333\"},\n    {\"id\":\"R7-N7-KeyACL\",\"status\":\"not-fixed\",\"evidence\":\"closeout_verdict_cache.go:171-197\"},\n    {\"id\":\"R7-N7-FallbackView\",\"status\":\"not-fixed\",\"evidence\":\"closeout_verdict_cache.go:105-108; check.go:589\"},\n    {\"id\":\"R7-N7-GitForms\",\"status\":\"not-fixed\",\"evidence\":\"read_closure.go:367-405\"},\n    {\"id\":\"R7-N7-DirectoryOpen\",\"status\":\"not-fixed\",\"evidence\":\"read_closure.go:493-510\"},\n    {\"id\":\"R7-N7-KeyPath\",\"status\":\"not-fixed\",\"evidence\":\"closeout_verdict_cache.go:156-171\"},\n    {\"id\":\"R7-N7-IneligibleCapture\",\"status\":\"not-fixed\",\"evidence\":\"check.go:588,605-609\"},\n    {\"id\":\"R7-N7-IndexFixture\",\"status\":\"not-fixed\",\"evidence\":\"closeout_verdict_cache_test.go:49\"},\n    {\"id\":\"R7-N7-DirectoryBudget\",\"status\":\"fixed\",\"evidence\":\"read_closure.go:519-526 charges listing bytes\"},\n    {\"id\":\"R7-N7-BenchmarkBinary\",\"status\":\"fixed\",\"evidence\":\".pose/reports/2026-12-05-check-reuse-timing.md:10-13 pins bin for checks\"},\n    {\"id\":\"R7-N7-TestDescriptors\",\"status\":\"not-fixed\",\"evidence\":\"read_closure_test.go:34-69; closeout_verdict_clock_test.go:30\"},\n    {\"id\":\"R7-N7-SelfGeneratedTrace\",\"status\":\"not-fixed\",\"evidence\":\"read_closure_test.go:25-36\"},\n    {\"id\":\"R7-N7-CacheReadPath\",\"status\":\"fixed\",\"evidence\":\"closeout_verdict_cache.go:248-258 uses OpenInstanceDir and ReadRegularIn\"},\n    {\"id\":\"R8-N1\",\"status\":\"not-fixed\",\"evidence\":\"check.go:640-674\"},\n    {\"id\":\"R8-N2\",\"status\":\"partial\",\"evidence\":\"closeout_verdict_cache.go:89-100\"},\n    {\"id\":\"R8-N3\",\"status\":\"not-fixed\",\"evidence\":\"closeout_verdict_parity_test.go:25-29\"},\n    {\"id\":\"R8-N4\",\"status\":\"not-fixed\",\"evidence\":\"closeout_verdict_parity_test.go:85-88; closeout_verdict_cache.go:149\"},\n    {\"id\":\"R8-N6\",\"status\":\"fixed\",\"evidence\":\"check.go:601-609; verdictRecordable; read_closure.go:94-97; review_trust_time.go:48; cache.go:322,333\"},\n    {\"id\":\"R8-N7\",\"status\":\"not-fixed\",\"evidence\":\"closeout_verdict_cache.go:171-197\"},\n    {\"id\":\"R8-N8\",\"status\":\"not-fixed\",\"evidence\":\"closeout_verdict_cache.go:105-108; check.go:589\"},\n    {\"id\":\"R8-N9\",\"status\":\"not-fixed\",\"evidence\":\"read_closure.go:367-405\"},\n    {\"id\":\"R8-N10\",\"status\":\"not-fixed\",\"evidence\":\"read_closure.go:493-510\"},\n    {\"id\":\"R8-N11\",\"status\":\"not-fixed\",\"evidence\":\"closeout_verdict_cache.go:156-171\"},\n    {\"id\":\"R8-N14\",\"status\":\"not-fixed\",\"evidence\":\"check.go:588,605-609\"},\n    {\"id\":\"R8-N15\",\"status\":\"not-fixed\",\"evidence\":\"closeout_verdict_cache_test.go:49\"},\n    {\"id\":\"R8-N18\",\"status\":\"fixed\",\"evidence\":\"read_closure.go:519-526 charges listing bytes\"},\n    {\"id\":\"R8-N20\",\"status\":\"fixed\",\"evidence\":\".pose/reports/2026-12-05-check-reuse-timing.md:10-13 pins bin for checks\"},\n    {\"id\":\"R8-N21\",\"status\":\"not-fixed\",\"evidence\":\"read_closure_test.go:34-69; closeout_verdict_clock_test.go:30\"},\n    {\"id\":\"R8-N23\",\"status\":\"not-fixed\",\"evidence\":\"read_closure_test.go:25-36\"},\n    {\"id\":\"R8-N25\",\"status\":\"fixed\",\"evidence\":\"closeout_verdict_cache.go:248-258 uses OpenInstanceDir and ReadRegularIn\"},\n    {\"id\":\"R8-N26\",\"status\":\"fixed\",\"evidence\":\"closeout_verdict_cache.go:419-425 uses PublishIn\"},\n    {\"id\":\"R9-ReplayBoundary\",\"status\":\"not-fixed\",\"evidence\":\"check.go:640-674\"},\n    {\"id\":\"R9-ExecutingImage\",\"status\":\"partial\",\"evidence\":\"closeout_verdict_cache.go:89-100\"},\n    {\"id\":\"R9-PublicFlagParity\",\"status\":\"not-fixed\",\"evidence\":\"closeout_verdict_parity_test.go:25-29\"},\n    {\"id\":\"R9-WindowsFixtures\",\"status\":\"not-fixed\",\"evidence\":\"closeout_verdict_parity_test.go:85-88; closeout_verdict_cache.go:149\"},\n    {\"id\":\"R9-ClockInterval\",\"status\":\"fixed\",\"evidence\":\"check.go:601-609; verdictRecordable; read_closure.go:94-97; review_trust_time.go:48; cache.go:322,333\"},\n    {\"id\":\"R9-EffectiveKeyPrivacy\",\"status\":\"not-fixed\",\"evidence\":\"closeout_verdict_cache.go:171-197\"},\n    {\"id\":\"R9-FallbackCoordinator\",\"status\":\"not-fixed\",\"evidence\":\"closeout_verdict_cache.go:105-108; check.go:589\"},\n    {\"id\":\"R9-ReplayGitForms\",\"status\":\"not-fixed\",\"evidence\":\"read_closure.go:367-405\"},\n    {\"id\":\"R9-ReplayDirectoryOpen\",\"status\":\"not-fixed\",\"evidence\":\"read_closure.go:493-510\"},\n    {\"id\":\"R9-KeyDirectoryBinding\",\"status\":\"not-fixed\",\"evidence\":\"closeout_verdict_cache.go:156-171\"},\n    {\"id\":\"R9-UnavailableCacheWork\",\"status\":\"not-fixed\",\"evidence\":\"check.go:588,605-609\"},\n    {\"id\":\"R9-AuthenticatedIndexFixture\",\"status\":\"not-fixed\",\"evidence\":\"closeout_verdict_cache_test.go:49\"},\n    {\"id\":\"R9-ReplayDirectoryBudget\",\"status\":\"fixed\",\"evidence\":\"read_closure.go:519-526 charges listing bytes\"},\n    {\"id\":\"R9-BenchmarkVersionCommand\",\"status\":\"not-fixed\",\"evidence\":\".pose/reports/2026-12-05-check-reuse-timing.md:7-13\"},\n    {\"id\":\"R9-ReplayTestDescriptors\",\"status\":\"not-fixed\",\"evidence\":\"read_closure_test.go:34-69; closeout_verdict_clock_test.go:30\"},\n    {\"id\":\"R9-ProductionCaptureFixture\",\"status\":\"not-fixed\",\"evidence\":\"read_closure_test.go:25-36\"},\n    {\"id\":\"R9-CacheReadContainment\",\"status\":\"fixed\",\"evidence\":\"closeout_verdict_cache.go:248-258 uses OpenInstanceDir and ReadRegularIn\"},\n    {\"id\":\"R9-CachePublishDirectory\",\"status\":\"fixed\",\"evidence\":\"closeout_verdict_cache.go:419-425 uses PublishIn\"},\n    {\"id\":\"R9-UnrecordedScopeTiming\",\"status\":\"not-fixed\",\"evidence\":\"closeout_verdict_cache.go:319-320,350-351\"},\n    {\"id\":\"R10-N1001\",\"status\":\"fixed\",\"evidence\":\"check.go:601-609; verdictRecordable; read_closure.go:94-97; review_trust_time.go:48; cache.go:322,333\"},\n    {\"id\":\"R10-N1002\",\"status\":\"not-fixed\",\"evidence\":\"check.go:640-674\"},\n    {\"id\":\"R10-N1003\",\"status\":\"partial\",\"evidence\":\"closeout_verdict_cache.go:89-100\"},\n    {\"id\":\"R10-N1004\",\"status\":\"not-fixed\",\"evidence\":\"closeout_verdict_parity_test.go:25-29\"},\n    {\"id\":\"R10-N1005\",\"status\":\"not-fixed\",\"evidence\":\"closeout_verdict_parity_test.go:85-88; closeout_verdict_cache.go:149\"},\n    {\"id\":\"R10-N1006\",\"status\":\"not-fixed\",\"evidence\":\"closeout_verdict_cache.go:171-197\"},\n    {\"id\":\"R10-N1007\",\"status\":\"not-fixed\",\"evidence\":\"closeout_verdict_cache.go:105-108; check.go:589\"},\n    {\"id\":\"R10-N1008\",\"status\":\"not-fixed\",\"evidence\":\"read_closure.go:367-405\"},\n    {\"id\":\"R10-N1009\",\"status\":\"not-fixed\",\"evidence\":\"read_closure.go:493-510\"},\n    {\"id\":\"R10-N1010\",\"status\":\"not-fixed\",\"evidence\":\"closeout_verdict_cache.go:156-171\"},\n    {\"id\":\"R10-N1011\",\"status\":\"not-fixed\",\"evidence\":\"check.go:588,605-609\"},\n    {\"id\":\"R10-N1012\",\"status\":\"not-fixed\",\"evidence\":\"closeout_verdict_cache_test.go:49\"},\n    {\"id\":\"R10-N1013\",\"status\":\"fixed\",\"evidence\":\"read_closure.go:519-526 charges listing bytes\"},\n    {\"id\":\"R10-N1014\",\"status\":\"not-fixed\",\"evidence\":\".pose/reports/2026-12-05-check-reuse-timing.md:7-13\"},\n    {\"id\":\"R10-N1015\",\"status\":\"not-fixed\",\"evidence\":\"read_closure_test.go:34-69; closeout_verdict_clock_test.go:30\"},\n    {\"id\":\"R10-N1016\",\"status\":\"not-fixed\",\"evidence\":\"read_closure_test.go:25-36\"},\n    {\"id\":\"R10-N1017\",\"status\":\"fixed\",\"evidence\":\"closeout_verdict_cache.go:248-258 uses OpenInstanceDir and ReadRegularIn\"},\n    {\"id\":\"R10-N1018\",\"status\":\"fixed\",\"evidence\":\"closeout_verdict_cache.go:419-425 uses PublishIn\"},\n    {\"id\":\"R10-N1019\",\"status\":\"not-fixed\",\"evidence\":\"closeout_verdict_cache.go:319-320,350-351\"}\n  ],\n  \"sweep\":\"Read requirements and ADR, clock capture and admission, cache context/authentication, publication, replay bounds, scope scheduling, test fixtures, Windows fallback, timing report and CLI documentation; checked sealed evidence and scope tools.\",\n  \"criteria\":[\n    {\"id\":\"assumption-integrity\",\"disposition\":\"finding\",\"evidence\":\"Q11N2\"},\n    {\"id\":\"backend-concurrency\",\"disposition\":\"finding\",\"evidence\":\"Q11N1\"},\n    {\"id\":\"backend-contracts\",\"disposition\":\"finding\",\"evidence\":\"Q11N3\"},\n    {\"id\":\"backend-input-errors\",\"disposition\":\"finding\",\"evidence\":\"Q11N6\"},\n    {\"id\":\"backend-integration-impact\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/closeout-terminal-verification-integration\"},\n    {\"id\":\"backend-observability\",\"disposition\":\"finding\",\"evidence\":\"Q11N15\"},\n    {\"id\":\"compatibility\",\"disposition\":\"finding\",\"evidence\":\"Q11N4\"},\n    {\"id\":\"correctness\",\"disposition\":\"finding\",\"evidence\":\"Q11N1\"},\n    {\"id\":\"cross-component-integration\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/closeout-terminal-verification-integration\"},\n    {\"id\":\"design-causality\",\"disposition\":\"passed\",\"evidence\":\"structure:design-ad7c185f3e4919f5\",\"rationale\":\"The ADR and capture/replay implementation address repeated evaluation by deriving dependencies from observed reads instead of a hand-maintained input list.\",\"mappings\":[{\"delta\":\"SD-c0557d1d\",\"basis\":\"D1\",\"disposition\":\"mapped\",\"rationale\":\"ADR changes freshness from re-evaluation to replay of the actual read closure.\"}]},\n    {\"id\":\"documentation\",\"disposition\":\"finding\",\"evidence\":\"Q11N15\"},\n    {\"id\":\"operability\",\"disposition\":\"finding\",\"evidence\":\"Q11N15\"},\n    {\"id\":\"requirements\",\"disposition\":\"finding\",\"evidence\":\"Q11N3\"},\n    {\"id\":\"scope\",\"disposition\":\"passed\",\"evidence\":\"structure:design-ad7c185f3e4919f5\",\"rationale\":\"The cache, capture hooks, bypass flag and documentation implement the declared capability, without new externally authoritative records.\"},\n    {\"id\":\"security\",\"disposition\":\"finding\",\"evidence\":\"Q11N5\"},\n    {\"id\":\"solution-proportionality\",\"disposition\":\"passed\",\"evidence\":\"structure:design-ad7c185f3e4919f5\",\"rationale\":\"An explicit input list would be smaller but can silently omit dependencies. Reusing the existing read view avoids a second dependency model; if repeated capture outweighs warm-run benefit, prefer full verification.\"}\n  ],\n  \"tools\":[\n    {\"id\":\"artifact-check\",\"disposition\":\"passed\",\"evidence\":\"command:pose artifact-check --spec pose-closeout-verdict-reused-by-input-digest --strict\"},\n    {\"id\":\"assess-design\",\"disposition\":\"passed\",\"evidence\":\"structure:design-ad7c185f3e4919f5\"},\n    {\"id\":\"assess-discover\",\"component\":\"docs-site\",\"disposition\":\"not-used\",\"rationale\":\"Sealed design evidence and direct source review cover the scope; no inventory refresh needed.\"},\n    {\"id\":\"assess-discover\",\"component\":\"pose-mcp\",\"disposition\":\"not-used\",\"rationale\":\"Sealed design evidence and direct source review cover the scope; no inventory refresh needed.\"},\n    {\"id\":\"assess-integrate\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/closeout-terminal-verification-integration\"},\n    {\"id\":\"assess-tech-debt\",\"disposition\":\"passed\",\"evidence\":\"command:pose assess tech-debt --no-persist\",\"rationale\":\"Scan reported incomplete coverage of two unrelated specs.\"},\n    {\"id\":\"closeout-check\",\"disposition\":\"deferred\",\"rationale\":\"Requires recorded review completion.\"},\n    {\"id\":\"review-check\",\"disposition\":\"deferred\",\"rationale\":\"Requires recorded review completion.\"},\n    {\"id\":\"suggest-review\",\"component\":\"docs-site\",\"disposition\":\"passed\",\"evidence\":\"command:pose suggest review --path docs-site\"},\n    {\"id\":\"suggest-review\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"command:pose suggest review --path pose-mcp\"},\n    {\"id\":\"surface-check\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/closeout-terminal-verification-integration\"},\n    {\"id\":\"validate\",\"disposition\":\"passed\",\"evidence\":\"build:pose-mcp/go/build\"},\n    {\"id\":\"validate\",\"component\":\"docs-site\",\"disposition\":\"not-used\",\"rationale\":\"Matrix declares no producer.\"},\n    {\"id\":\"validate\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"build:pose-mcp/go/build\"}\n  ]\n}\n```",
+  "policy_digest": "sha256:50ff632113ea9056c7940826f1356a3ef5969af87166b69a716d7d6dffeece9a",
+  "purpose": "review",
+  "env_removed": [
+    "CLAUDECODE",
+    "CLAUDE_CODE_BRIDGE_SESSION_ID",
+    "CLAUDE_CODE_CHILD_SESSION",
+    "CLAUDE_CODE_ENTRYPOINT",
+    "CLAUDE_CODE_EXECPATH",
+    "CLAUDE_CODE_MESSAGING_SOCKET",
+    "CLAUDE_CODE_MESSAGING_TOKEN",
+    "CLAUDE_CODE_SESSION_ATTENDED",
+    "CLAUDE_CODE_SESSION_ID",
+    "CLAUDE_EFFORT",
+    "CLAUDE_PID"
+  ],
+  "events": "codex-jsonl",
+  "events_digest": "sha256:6742f63f126d40a19dd7036fdfddbe3d7aa187d8e900ee050ceb58f8fb147c7a",
+  "routing": {
+    "requested": "sol-medium",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5",
+      "execution_digest": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+      "source": "declared"
+    },
+    "implementation_from": "bundle",
+    "step": "explicit"
+  },
+  "independence_achieved": "different-vendor",
+  "round": 11,
+  "brief_round": {
+    "number": 11,
+    "prior_run_id": "rrn-9e4c01eae56c6e89",
+    "prior_bundle_id": "rvb-3eeab77cfb0a49e1",
+    "prior_head": "cfc142daf3496c88075c679fb36c49df20032547",
+    "prior_draft_digest": "sha256:9629dd5039021de4423da64917bdf64d733d9ec5f9080f8000cc659fb12695c4",
+    "open": [
+      {
+        "id": "R1-F2",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/check.go",
+        "line": 553,
+        "summary": "R2: confirmation happens inside the closeout phase, before the ledger sweep and later gate phases. A scope-only read that changes after its second replay need not be observed again before the command verdict.",
+        "carried": "not-fixed",
+        "source": "rrn-09ed80e3ab5e4486",
+        "origin": "F2"
+      },
+      {
+        "id": "R1-F3",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/closeout_verdict_cache.go",
+        "line": 76,
+        "summary": "R1/R3: the engine binding opens the pathname from os.Executable. An executable replaced during an update can cause a running old process to bind its cache to the replacement binary.",
+        "carried": "partial",
+        "source": "rrn-09ed80e3ab5e4486",
+        "origin": "F3"
+      },
+      {
+        "id": "R1-F4",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/closeout_verdict_parity_test.go",
+        "line": 25,
+        "summary": "R4 requires a test through pose check --no-reuse. The parity test sets the internal boolean directly and calls only checkReviewCloseout. A broken flag, dispatch, or final verdict can pass it.",
+        "carried": "not-fixed",
+        "source": "rrn-09ed80e3ab5e4486",
+        "origin": "F4"
+      },
+      {
+        "id": "R1-F5",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/closeout_verdict_parity_test.go",
+        "line": 82,
+        "summary": "The Windows production path always returns no key, while the private-key test expects a 32-byte key and the parity and cache round-trip tests require warm hits. These tests fail on Windows by construction.",
+        "carried": "not-fixed",
+        "source": "rrn-09ed80e3ab5e4486",
+        "origin": "F5"
+      },
+      {
+        "id": "R1-F7",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/check.go",
+        "line": 541,
+        "summary": "R2/R4: a reused verdict does not re-evaluate the verification clock. Full verification rejects authenticated attested_at values in the future of its operation clock, so a clock rollback can change the fresh outcome with identical file bytes.",
+        "carried": "partial",
+        "source": "rrn-09ed80e3ab5e4486",
+        "origin": "F7"
+      },
+      {
+        "id": "R1-F8",
+        "round": 1,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/read_closure.go",
+        "line": 325,
+        "summary": "Git replay admits whole subcommands and excludes selected option spellings. This does not establish that every admitted invocation preserves the project's read-only authority boundary.",
+        "carried": "not-fixed",
+        "source": "rrn-09ed80e3ab5e4486",
+        "origin": "F8"
+      },
+      {
+        "id": "R1-F9",
+        "round": 1,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/read_closure.go",
+        "line": 445,
+        "summary": "Directory replay checks the pathname type and then performs a blocking open. A concurrent replacement can cause a block before ReadDir can validate the opened object.",
+        "carried": "not-fixed",
+        "source": "rrn-09ed80e3ab5e4486",
+        "origin": "F9"
+      },
+      {
+        "id": "R1-F10",
+        "round": 1,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/closeout_verdict_cache.go",
+        "line": 137,
+        "summary": "Key admission checks the final file and resolves the directory separately, without checking that its ancestors prevent concurrent replacement by other users. The pathname trust check and the key open are not bound to the same directory object.",
+        "carried": "not-fixed",
+        "source": "rrn-09ed80e3ab5e4486",
+        "origin": "F10"
+      },
+      {
+        "id": "R2-N3",
+        "round": 2,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/check.go",
+        "line": 523,
+        "summary": "Ineligible runs still build the context and capture every successful scope closure. Windows has no trusted key and an empty context cannot be published, but both pay capture and compaction overhead with no possible hit.",
+        "carried": "not-fixed",
+        "source": "rrn-b1bef71904ee5e9d",
+        "origin": "N3"
+      },
+      {
+        "id": "R2-N4",
+        "round": 2,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/closeout_verdict_cache_test.go",
+        "line": 48,
+        "summary": "The out-of-range item test uses schema 1 without a MAC and is rejected before the item-index validation it claims to exercise.",
+        "carried": "not-fixed",
+        "source": "rrn-b1bef71904ee5e9d",
+        "origin": "N4"
+      },
+      {
+        "id": "R3-N20",
+        "round": 3,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/check.go",
+        "line": 596,
+        "summary": "R2 requires confirmation at the end of the gate. The surviving boundary problem in R1-F2 permits a changed scope-only input after confirmation to escape the subsequent verdict.",
+        "carried": "not-fixed",
+        "source": "rrn-c5d5b8dd5a1b2ea9",
+        "origin": "N20"
+      },
+      {
+        "id": "R3-N21",
+        "round": 3,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/closeout_verdict_cache.go",
+        "line": 86,
+        "summary": "R1 and R3 require binding to the engine that verified the verdict. Outside Linux, closing the R1-F3 gap still requires verifying the executing image or declining reuse. A replacement at os.Executable's pathname can otherwise be hashed for the old process.",
+        "carried": "partial",
+        "source": "rrn-c5d5b8dd5a1b2ea9",
+        "origin": "N21"
+      },
+      {
+        "id": "R3-N22",
+        "round": 3,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/closeout_verdict_parity_test.go",
+        "line": 28,
+        "summary": "R4 requires test evidence through pose check --no-reuse. The remaining R1-F4 coverage gap allows flag parsing, dispatch and final verdict regressions to pass the phase-only test.",
+        "carried": "not-fixed",
+        "source": "rrn-c5d5b8dd5a1b2ea9",
+        "origin": "N22"
+      },
+      {
+        "id": "R3-N23",
+        "round": 3,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/closeout_verdict_parity_test.go",
+        "line": 86,
+        "summary": "The Windows test contract still fails as identified in R1-F5. Cache-dependent tests demand a private key and warm hits that the Windows production path intentionally refuses.",
+        "carried": "not-fixed",
+        "source": "rrn-c5d5b8dd5a1b2ea9",
+        "origin": "N23"
+      },
+      {
+        "id": "R3-N25",
+        "round": 3,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/closeout_verdict_cache.go",
+        "line": 301,
+        "summary": "R2/R4 clock parity remains incomplete for R1-F7. A cached verdict has an upper deadline only. After clock rollback, full verification can reject signed attested_at as future while reuse still accepts the unchanged reads.",
+        "carried": "partial",
+        "source": "rrn-c5d5b8dd5a1b2ea9",
+        "origin": "N25"
+      },
+      {
+        "id": "R3-N28",
+        "round": 3,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/read_closure.go",
+        "line": 499,
+        "summary": "Replayed directory listings have a per-directory entry limit but retain names in the replay memo without charging the aggregate byte budget. Many distinct listings can retain substantially more replay data than the budget suggests.",
+        "carried": "not-fixed",
+        "source": "rrn-c5d5b8dd5a1b2ea9",
+        "origin": "N28"
+      },
+      {
+        "id": "R4-N41",
+        "round": 4,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/check.go",
+        "line": 596,
+        "summary": "R2 final confirmation is inside the closeout phase. A scope-local input can change during a later phase without another replay before the verdict. The coordinator audit covers its own observations and does not repeat the replayed scope closure.",
+        "carried": "not-fixed",
+        "source": "rrn-52b303a543d1e017",
+        "origin": "N41"
+      },
+      {
+        "id": "R4-N44",
+        "round": 4,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/closeout_verdict_cache.go",
+        "line": 86,
+        "summary": "R1/R3 still permit engine misbinding on cache-enabled non-Linux platforms. When an installed binary is replaced while the old process runs, opening the installer pathname can bind a record to bytes other than the executing image. Decline reuse where image identity cannot be proved.",
+        "carried": "partial",
+        "source": "rrn-52b303a543d1e017",
+        "origin": "N44"
+      },
+      {
+        "id": "R4-N45",
+        "round": 4,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/closeout_verdict_cache.go",
+        "line": 301,
+        "summary": "R2/R4 omit the lower clock boundary. After rollback to before signed attested_at, fresh verification rejects the timestamp while unchanged cached observations and an unexpired upper deadline can still match.",
+        "carried": "partial",
+        "source": "rrn-52b303a543d1e017",
+        "origin": "N45"
+      },
+      {
+        "id": "R4-N46",
+        "round": 4,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/closeout_verdict_parity_test.go",
+        "line": 86,
+        "summary": "The Windows Go test contract fails by construction. Production refuses keys, but the privacy, round-trip and warm-hit tests require a key or successful reuse. Test the supported Windows fallback and gate hit-only assertions by platform.",
+        "carried": "not-fixed",
+        "source": "rrn-52b303a543d1e017",
+        "origin": "N46"
+      },
+      {
+        "id": "R4-N47",
+        "round": 4,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/closeout_verdict_cache.go",
+        "line": 180,
+        "summary": "R3 relies on a genuinely private MAC key. On macOS, filesystem ACL grants can allow another user to read a key whose Unix permission bits are 0600. Admission checks Unix mode and owner only, and creation does not verify the effective ACL. Disable reuse where key privacy cannot be established.",
+        "carried": "not-fixed",
+        "source": "rrn-52b303a543d1e017",
+        "origin": "N47"
+      },
+      {
+        "id": "R4-N50",
+        "round": 4,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/read_closure_test.go",
+        "line": 34,
+        "summary": "The test repeatedly creates replayers and opens directory descriptors without closing them, including one instance per item in the capture helper.",
+        "carried": "not-fixed",
+        "source": "rrn-52b303a543d1e017",
+        "origin": "N50"
+      },
+      {
+        "id": "R5-N51",
+        "round": 5,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/check.go",
+        "line": 609,
+        "summary": "R2: confirmation precedes the ledger sweep and later check phases. A scope-local observation can change during those phases and escape the final verdict. Move confirmation to the final gate boundary and fully verify failed replays.",
+        "carried": "not-fixed",
+        "source": "rrn-c5ef0b680f09b78c",
+        "origin": "N51"
+      },
+      {
+        "id": "R5-N52",
+        "round": 5,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/closeout_verdict_cache.go",
+        "line": 86,
+        "summary": "R1/R3: on cache-enabled non-Linux systems, the executable pathname can identify a replacement binary while the previous image is still running. Bind to the executing image or decline reuse.",
+        "carried": "partial",
+        "source": "rrn-c5ef0b680f09b78c",
+        "origin": "N52"
+      },
+      {
+        "id": "R5-N53",
+        "round": 5,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/closeout_verdict_parity_test.go",
+        "line": 28,
+        "summary": "R4: the parity test injects noReuse and invokes a single phase. Exercise check dispatch, flag parsing, complete findings and exit status through the real command.",
+        "carried": "not-fixed",
+        "source": "rrn-c5ef0b680f09b78c",
+        "origin": "N53"
+      },
+      {
+        "id": "R5-N54",
+        "round": 5,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/closeout_verdict_parity_test.go",
+        "line": 86,
+        "summary": "Windows test contract: production refuses keys on Windows, while the privacy, round-trip and warm parity tests require successful key admission or reuse. Cover the fallback there and gate hit-specific assertions.",
+        "carried": "not-fixed",
+        "source": "rrn-c5ef0b680f09b78c",
+        "origin": "N54"
+      },
+      {
+        "id": "R5-N56",
+        "round": 5,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/closeout_verdict_cache.go",
+        "line": 301,
+        "summary": "R2/R4: replay checks only an upper time boundary. A clock rollback across an authenticated attested_at lets unchanged observations reuse a verdict that fresh verification can reject. Track a lower bound or decline reuse of time-sensitive verdicts.",
+        "carried": "partial",
+        "source": "rrn-c5ef0b680f09b78c",
+        "origin": "N56"
+      },
+      {
+        "id": "R5-N57",
+        "round": 5,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/closeout_verdict_cache.go",
+        "line": 180,
+        "summary": "R3: mode and owner alone cannot establish that a key is private on macOS with extended ACLs. Check effective access on admission and creation or disable reuse there.",
+        "carried": "not-fixed",
+        "source": "rrn-c5ef0b680f09b78c",
+        "origin": "N57"
+      },
+      {
+        "id": "R5-N58",
+        "round": 5,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/read_closure.go",
+        "line": 363,
+        "summary": "Git replay admits subcommand names with a denylist of options. This leaves the read-only contract dependent on the MAC and on forms produced by the engine. Constrain replay to audited forms.",
+        "carried": "not-fixed",
+        "source": "rrn-c5ef0b680f09b78c",
+        "origin": "N58"
+      },
+      {
+        "id": "R5-N59",
+        "round": 5,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/read_closure.go",
+        "line": 483,
+        "summary": "Directory replay performs a blocking open after a separate stat. A concurrent type replacement can block before ReadDir. Use a nonblocking directory-only open with descriptor validation.",
+        "carried": "not-fixed",
+        "source": "rrn-c5ef0b680f09b78c",
+        "origin": "N59"
+      },
+      {
+        "id": "R5-N60",
+        "round": 5,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/closeout_verdict_cache.go",
+        "line": 150,
+        "summary": "The key-directory resolution and subsequent open or creation are separate pathname operations, with no verified private ancestor chain. Anchor admission and creation to a verified directory.",
+        "carried": "not-fixed",
+        "source": "rrn-c5ef0b680f09b78c",
+        "origin": "N60"
+      },
+      {
+        "id": "R5-N63",
+        "round": 5,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/check.go",
+        "line": 554,
+        "summary": "With eligible scopes, an unsupported host or unusable context still pays context or capture and compaction costs. Skip cache-only work once reuse and publication are known to be unavailable.",
+        "carried": "not-fixed",
+        "source": "rrn-c5ef0b680f09b78c",
+        "origin": "N63"
+      },
+      {
+        "id": "R5-N64",
+        "round": 5,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/closeout_verdict_cache_test.go",
+        "line": 48,
+        "summary": "The malformed item-index fixture is unauthenticated and uses an obsolete schema. Use an authenticated current-schema fixture to reach the bounds check.",
+        "carried": "not-fixed",
+        "source": "rrn-c5ef0b680f09b78c",
+        "origin": "N64"
+      },
+      {
+        "id": "R5-N67",
+        "round": 5,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/read_closure.go",
+        "line": 499,
+        "summary": "Directory answers are retained in the replay memo without charging the aggregate budget. Charge or hash the retained names and types.",
+        "carried": "not-fixed",
+        "source": "rrn-c5ef0b680f09b78c",
+        "origin": "N67"
+      },
+      {
+        "id": "R5-N69",
+        "round": 5,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": ".pose/reports/2026-12-05-check-reuse-timing.md",
+        "line": 11,
+        "summary": "The benchmark invokes bare pose after building a binary. Set an explicit path outside the clone and use it for every run and the version check.",
+        "carried": "partial",
+        "source": "rrn-c5ef0b680f09b78c",
+        "origin": "N69"
+      },
+      {
+        "id": "R5-N70",
+        "round": 5,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/read_closure_test.go",
+        "line": 34,
+        "summary": "The capture helper and assertions leave replay root descriptors open. Close each replayer deterministically with scoped cleanup.",
+        "carried": "not-fixed",
+        "source": "rrn-c5ef0b680f09b78c",
+        "origin": "N70"
+      },
+      {
+        "id": "R6-N72",
+        "round": 6,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/check.go",
+        "line": 609,
+        "summary": "R2. Confirmation precedes the ledger sweep, coordinator audit and later check phases. A scope-local read can change before the published verdict without another observed read. Confirm at the final gate boundary and verify misses in full.",
+        "carried": "not-fixed",
+        "source": "rrn-0e4d615a284bf19a",
+        "origin": "N72"
+      },
+      {
+        "id": "R6-N73",
+        "round": 6,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/closeout_verdict_cache.go",
+        "line": 80,
+        "summary": "R1/R3. On cache-enabled non-Linux hosts the executable pathname can name an updated binary while the old image is still running. Bind to the executing image or disable reuse on those hosts.",
+        "carried": "partial",
+        "source": "rrn-0e4d615a284bf19a",
+        "origin": "N73"
+      },
+      {
+        "id": "R6-N74",
+        "round": 6,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/closeout_verdict_parity_test.go",
+        "line": 28,
+        "summary": "R4. The test sets noReuse on the checker and calls only the closeout phase. Exercise the actual check dispatch and flag with complete findings and exit-code parity.",
+        "carried": "not-fixed",
+        "source": "rrn-0e4d615a284bf19a",
+        "origin": "N74"
+      },
+      {
+        "id": "R6-N75",
+        "round": 6,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/closeout_verdict_parity_test.go",
+        "line": 86,
+        "summary": "Windows Go test contract. Key admission unconditionally fails on Windows, but the privacy, warm parity and round-trip tests require success. Test fallback on Windows and gate hit-only expectations.",
+        "carried": "not-fixed",
+        "source": "rrn-0e4d615a284bf19a",
+        "origin": "N75"
+      },
+      {
+        "id": "R6-N77",
+        "round": 6,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/closeout_verdict_cache.go",
+        "line": 296,
+        "summary": "R2/R4. The cached clock interval lacks a lower bound. A rollback across authenticated attested_at can leave replay green while fresh verification rejects the timestamp.",
+        "carried": "partial",
+        "source": "rrn-0e4d615a284bf19a",
+        "origin": "N77"
+      },
+      {
+        "id": "R6-N78",
+        "round": 6,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/closeout_verdict_cache.go",
+        "line": 180,
+        "summary": "R3. macOS ACLs can grant access despite mode 0600. Key admission and creation need effective privacy checks or a platform fallback.",
+        "carried": "not-fixed",
+        "source": "rrn-0e4d615a284bf19a",
+        "origin": "N78"
+      },
+      {
+        "id": "R6-N79",
+        "round": 6,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/read_closure.go",
+        "line": 363,
+        "summary": "The Git replay allowlist admits whole subcommands and excludes selected option spellings. Constrain replay to the read forms the engine produces.",
+        "carried": "not-fixed",
+        "source": "rrn-0e4d615a284bf19a",
+        "origin": "N79"
+      },
+      {
+        "id": "R6-N80",
+        "round": 6,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/read_closure.go",
+        "line": 483,
+        "summary": "Directory replay uses a blocking open after a separate pathname stat. Use a nonblocking directory-only open with descriptor validation.",
+        "carried": "not-fixed",
+        "source": "rrn-0e4d615a284bf19a",
+        "origin": "N80"
+      },
+      {
+        "id": "R6-N81",
+        "round": 6,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/closeout_verdict_cache.go",
+        "line": 150,
+        "summary": "Key directory resolution and key admission or creation are separate pathname operations. Anchor them to a verified directory chain.",
+        "carried": "not-fixed",
+        "source": "rrn-0e4d615a284bf19a",
+        "origin": "N81"
+      },
+      {
+        "id": "R6-N84",
+        "round": 6,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/check.go",
+        "line": 573,
+        "summary": "Eligible scopes still capture and compact closures when the platform or context makes publication unavailable. Skip cache-only work on those paths.",
+        "carried": "not-fixed",
+        "source": "rrn-0e4d615a284bf19a",
+        "origin": "N84"
+      },
+      {
+        "id": "R6-N85",
+        "round": 6,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/closeout_verdict_cache_test.go",
+        "line": 48,
+        "summary": "The invalid-index fixture is rejected on obsolete schema before bounds validation. Authenticate a current-schema record carrying the invalid index.",
+        "carried": "not-fixed",
+        "source": "rrn-0e4d615a284bf19a",
+        "origin": "N85"
+      },
+      {
+        "id": "R6-N88",
+        "round": 6,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/read_closure.go",
+        "line": 499,
+        "summary": "Directory replay retains names in its memo without charging them to the aggregate budget. Charge retained data or retain a bounded digest.",
+        "carried": "not-fixed",
+        "source": "rrn-0e4d615a284bf19a",
+        "origin": "N88"
+      },
+      {
+        "id": "R6-N90",
+        "round": 6,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": ".pose/reports/2026-12-05-check-reuse-timing.md",
+        "line": 11,
+        "summary": "The benchmark builds a binary but invokes bare pose. Use the same explicitly built binary for every run and the version check.",
+        "carried": "partial",
+        "source": "rrn-0e4d615a284bf19a",
+        "origin": "N90"
+      },
+      {
+        "id": "R6-N91",
+        "round": 6,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/read_closure_test.go",
+        "line": 34,
+        "summary": "The fixture replayers that open directory descriptors lack deterministic cleanup. Close each with scoped cleanup.",
+        "carried": "not-fixed",
+        "source": "rrn-0e4d615a284bf19a",
+        "origin": "N91"
+      },
+      {
+        "id": "R6-N93",
+        "round": 6,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/read_closure_test.go",
+        "line": 34,
+        "summary": "The R2 trace test generates expected digests with replay itself. It can pass when actual capture and replay disagree. Drive the reads through a governance view and obtain expected digests from Store.ReadClosure.",
+        "carried": "not-fixed",
+        "source": "rrn-0e4d615a284bf19a",
+        "origin": "N93"
+      },
+      {
+        "id": "R6-N94",
+        "round": 6,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/closeout_verdict_cache.go",
+        "line": 96,
+        "summary": "R3/R4. Cache preflight reads the generation descriptor in the verdict coordinator before it loads any cache record. A nonregular descriptor marks that coordinator unknown via governance_read_view.go:1501. Full fallback cannot clear the preflight finding. Isolate cache-only failures from the verdict-producing reads.",
+        "carried": "not-fixed",
+        "source": "rrn-0e4d615a284bf19a",
+        "origin": "N94"
+      },
+      {
+        "id": "R7-N7-LateConfirmation",
+        "round": 7,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/check.go",
+        "line": 609,
+        "summary": "R2. The second replay finishes before the ledger sweep, coordinator audit and later check phases. A scope-only input can change afterward without another check.",
+        "carried": "not-fixed",
+        "source": "rrn-a46ebd14ae962bbe",
+        "origin": "N7-LateConfirmation"
+      },
+      {
+        "id": "R7-N7-EngineIdentity",
+        "round": 7,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/closeout_verdict_cache.go",
+        "line": 80,
+        "summary": "R1/R3. On cache-enabled non-Linux hosts the executable pathname can name a newer file while an older process is still running, binding the old verdict to the wrong engine.",
+        "carried": "partial",
+        "source": "rrn-a46ebd14ae962bbe",
+        "origin": "N7-EngineIdentity"
+      },
+      {
+        "id": "R7-N7-FlagParity",
+        "round": 7,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/closeout_verdict_parity_test.go",
+        "line": 28,
+        "summary": "R4. The parity test sets an internal boolean and calls one phase, leaving the public flag, command findings and exit status untested.",
+        "carried": "not-fixed",
+        "source": "rrn-a46ebd14ae962bbe",
+        "origin": "N7-FlagParity"
+      },
+      {
+        "id": "R7-N7-WindowsTests",
+        "round": 7,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/closeout_verdict_parity_test.go",
+        "line": 86,
+        "summary": "The Windows Go test contract fails. The key function returns nil, but the privacy, cache round-trip and warm parity fixtures require a key or cache hit.",
+        "carried": "not-fixed",
+        "source": "rrn-a46ebd14ae962bbe",
+        "origin": "N7-WindowsTests"
+      },
+      {
+        "id": "R7-N7-ClockRollback",
+        "round": 7,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/closeout_verdict_cache.go",
+        "line": 296,
+        "summary": "R2/R4. The cached interval has only an upper bound. Rolling the clock back before signed attested_at can keep replay green while fresh verification blocks.",
+        "carried": "partial",
+        "source": "rrn-a46ebd14ae962bbe",
+        "origin": "N7-ClockRollback"
+      },
+      {
+        "id": "R7-N7-KeyACL",
+        "round": 7,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/closeout_verdict_cache.go",
+        "line": 180,
+        "summary": "R3. macOS ACLs can grant access to a key even when its Unix mode is 0600. Neither admission nor creation establishes effective access.",
+        "carried": "not-fixed",
+        "source": "rrn-a46ebd14ae962bbe",
+        "origin": "N7-KeyACL"
+      },
+      {
+        "id": "R7-N7-FallbackView",
+        "round": 7,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/closeout_verdict_cache.go",
+        "line": 96,
+        "summary": "R3/R4. Cache-only preflight reads the generation descriptor in the coordinator. A nonregular input marks the shared view unknown before fallback, which cannot clear that finding.",
+        "carried": "not-fixed",
+        "source": "rrn-a46ebd14ae962bbe",
+        "origin": "N7-FallbackView"
+      },
+      {
+        "id": "R7-N7-GitForms",
+        "round": 7,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/read_closure.go",
+        "line": 363,
+        "summary": "Replay admits whole Git subcommands and excludes selected options, leaving the read-only contract dependent on the MAC and engine-produced arguments.",
+        "carried": "not-fixed",
+        "source": "rrn-a46ebd14ae962bbe",
+        "origin": "N7-GitForms"
+      },
+      {
+        "id": "R7-N7-DirectoryOpen",
+        "round": 7,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/read_closure.go",
+        "line": 483,
+        "summary": "Directory replay opens a pathname in blocking mode after a separate stat. A concurrent type replacement can block before descriptor validation.",
+        "carried": "not-fixed",
+        "source": "rrn-a46ebd14ae962bbe",
+        "origin": "N7-DirectoryOpen"
+      },
+      {
+        "id": "R7-N7-KeyPath",
+        "round": 7,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/closeout_verdict_cache.go",
+        "line": 150,
+        "summary": "Key directory resolution and key admission or creation use separate pathname operations without a verified ancestor chain.",
+        "carried": "not-fixed",
+        "source": "rrn-a46ebd14ae962bbe",
+        "origin": "N7-KeyPath"
+      },
+      {
+        "id": "R7-N7-IneligibleCapture",
+        "round": 7,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/check.go",
+        "line": 573,
+        "summary": "Eligible scopes still capture and compact closures when an unsupported host or unusable context precludes publication.",
+        "carried": "not-fixed",
+        "source": "rrn-a46ebd14ae962bbe",
+        "origin": "N7-IneligibleCapture"
+      },
+      {
+        "id": "R7-N7-IndexFixture",
+        "round": 7,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/closeout_verdict_cache_test.go",
+        "line": 48,
+        "summary": "The invalid-index fixture uses an obsolete schema and has no MAC, so rejection precedes the intended bounds check.",
+        "carried": "not-fixed",
+        "source": "rrn-a46ebd14ae962bbe",
+        "origin": "N7-IndexFixture"
+      },
+      {
+        "id": "R7-N7-DirectoryBudget",
+        "round": 7,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/read_closure.go",
+        "line": 499,
+        "summary": "The replay memo retains joined directory results without charging their bytes to the aggregate budget.",
+        "carried": "not-fixed",
+        "source": "rrn-a46ebd14ae962bbe",
+        "origin": "N7-DirectoryBudget"
+      },
+      {
+        "id": "R7-N7-BenchmarkBinary",
+        "round": 7,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": ".pose/reports/2026-12-05-check-reuse-timing.md",
+        "line": 11,
+        "summary": "The benchmark builds an engine but invokes bare pose, allowing PATH to select a different binary.",
+        "carried": "partial",
+        "source": "rrn-a46ebd14ae962bbe",
+        "origin": "N7-BenchmarkBinary"
+      },
+      {
+        "id": "R7-N7-TestDescriptors",
+        "round": 7,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/read_closure_test.go",
+        "line": 34,
+        "summary": "The test creates replay root descriptors without deterministic cleanup, including in its per-item helper.",
+        "carried": "not-fixed",
+        "source": "rrn-a46ebd14ae962bbe",
+        "origin": "N7-TestDescriptors"
+      },
+      {
+        "id": "R7-N7-SelfGeneratedTrace",
+        "round": 7,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/read_closure_test.go",
+        "line": 34,
+        "summary": "The trace test derives expected digests by replay, so mismatches with production capture can escape the test.",
+        "carried": "not-fixed",
+        "source": "rrn-a46ebd14ae962bbe",
+        "origin": "N7-SelfGeneratedTrace"
+      },
+      {
+        "id": "R7-N7-CacheReadPath",
+        "round": 7,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/closeout_verdict_cache.go",
+        "line": 231,
+        "summary": "Cache reads check the final path component, while a symlink in the cache directory path can redirect the bounded read outside the project. Project-bound MAC still gates admission.",
+        "carried": "not-fixed",
+        "source": "rrn-a46ebd14ae962bbe",
+        "origin": "N7-CacheReadPath"
+      },
+      {
+        "id": "R8-N1",
+        "round": 8,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/check.go",
+        "line": 609,
+        "summary": "R2. The second pass precedes the ledger sweep, coordinator audit and later check phases. A scope-only input can change before the gate verdict without another replay.",
+        "carried": "not-fixed",
+        "source": "rrn-44de2226b748ae41",
+        "origin": "N1"
+      },
+      {
+        "id": "R8-N2",
+        "round": 8,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/closeout_verdict_cache.go",
+        "line": 80,
+        "summary": "R1/R3. Linux hashes the running image. Other cache-enabled hosts open the executable pathname, which can point to a replacement image.",
+        "carried": "partial",
+        "source": "rrn-44de2226b748ae41",
+        "origin": "N2"
+      },
+      {
+        "id": "R8-N3",
+        "round": 8,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/closeout_verdict_parity_test.go",
+        "line": 28,
+        "summary": "R4. The parity fixture sets noReuse directly and calls one phase. It leaves dispatch, flag parsing, complete findings and exit status untested.",
+        "carried": "not-fixed",
+        "source": "rrn-44de2226b748ae41",
+        "origin": "N3"
+      },
+      {
+        "id": "R8-N4",
+        "round": 8,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/closeout_verdict_parity_test.go",
+        "line": 86,
+        "summary": "Windows Go test contract. Key creation always declines on Windows, but privacy, round-trip and warm parity tests require a key or a hit.",
+        "carried": "not-fixed",
+        "source": "rrn-44de2226b748ae41",
+        "origin": "N4"
+      },
+      {
+        "id": "R8-N6",
+        "round": 8,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/closeout_verdict_cache.go",
+        "line": 296,
+        "summary": "R2/R4. Only an upper clock bound is checked. After clock rollback a cached terminal verdict can survive a signed attested_at becoming future-dated.",
+        "carried": "partial",
+        "source": "rrn-44de2226b748ae41",
+        "origin": "N6"
+      },
+      {
+        "id": "R8-N7",
+        "round": 8,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/closeout_verdict_cache.go",
+        "line": 180,
+        "summary": "R3. Owner and mode checks accept macOS keys without establishing effective ACL privacy at admission or creation.",
+        "carried": "not-fixed",
+        "source": "rrn-44de2226b748ae41",
+        "origin": "N7"
+      },
+      {
+        "id": "R8-N8",
+        "round": 8,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/closeout_verdict_cache.go",
+        "line": 96,
+        "summary": "R3/R4. Cache preflight reads the generation descriptor through the verdict coordinator. A nonregular descriptor marks it unknown before fallback, and full verification cannot clear that cache-only observation.",
+        "carried": "not-fixed",
+        "source": "rrn-44de2226b748ae41",
+        "origin": "N8"
+      },
+      {
+        "id": "R8-N9",
+        "round": 8,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/read_closure.go",
+        "line": 363,
+        "summary": "Git replay permits entire subcommands with a denylist. Restrict replay to the read forms the engine produces.",
+        "carried": "not-fixed",
+        "source": "rrn-44de2226b748ae41",
+        "origin": "N9"
+      },
+      {
+        "id": "R8-N10",
+        "round": 8,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/read_closure.go",
+        "line": 483,
+        "summary": "Directory replay uses a blocking open after a separate stat. A concurrent type replacement can block before ReadDir.",
+        "carried": "not-fixed",
+        "source": "rrn-44de2226b748ae41",
+        "origin": "N10"
+      },
+      {
+        "id": "R8-N11",
+        "round": 8,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/closeout_verdict_cache.go",
+        "line": 150,
+        "summary": "Key-directory validation and key access use separate pathname operations without a verified directory chain.",
+        "carried": "not-fixed",
+        "source": "rrn-44de2226b748ae41",
+        "origin": "N11"
+      },
+      {
+        "id": "R8-N14",
+        "round": 8,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/check.go",
+        "line": 573,
+        "summary": "Eligible scopes capture and compact closures even when an unsupported host or empty context precludes publication.",
+        "carried": "not-fixed",
+        "source": "rrn-44de2226b748ae41",
+        "origin": "N14"
+      },
+      {
+        "id": "R8-N15",
+        "round": 8,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/closeout_verdict_cache_test.go",
+        "line": 48,
+        "summary": "The invalid-index fixture uses obsolete schema and lacks a MAC. It is rejected before the bounds check.",
+        "carried": "not-fixed",
+        "source": "rrn-44de2226b748ae41",
+        "origin": "N15"
+      },
+      {
+        "id": "R8-N18",
+        "round": 8,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/read_closure.go",
+        "line": 499,
+        "summary": "Directory results are retained in the replay memo without charging their bytes to the aggregate budget.",
+        "carried": "not-fixed",
+        "source": "rrn-44de2226b748ae41",
+        "origin": "N18"
+      },
+      {
+        "id": "R8-N20",
+        "round": 8,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": ".pose/reports/2026-12-05-check-reuse-timing.md",
+        "line": 11,
+        "summary": "The benchmark builds an engine but calls bare pose. PATH may select a different engine.",
+        "carried": "partial",
+        "source": "rrn-44de2226b748ae41",
+        "origin": "N20"
+      },
+      {
+        "id": "R8-N21",
+        "round": 8,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/read_closure_test.go",
+        "line": 34,
+        "summary": "Fixture replayers open root descriptors without deterministic cleanup.",
+        "carried": "not-fixed",
+        "source": "rrn-44de2226b748ae41",
+        "origin": "N21"
+      },
+      {
+        "id": "R8-N23",
+        "round": 8,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/read_closure_test.go",
+        "line": 34,
+        "summary": "The trace fixture generates its expected digests with replay, permitting a production capture/replay mismatch to escape.",
+        "carried": "not-fixed",
+        "source": "rrn-44de2226b748ae41",
+        "origin": "N23"
+      },
+      {
+        "id": "R8-N25",
+        "round": 8,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/closeout_verdict_cache.go",
+        "line": 231,
+        "summary": "Cache reads follow intermediate symlinks and can read outside the project. The project-bound MAC still gates admission.",
+        "carried": "not-fixed",
+        "source": "rrn-44de2226b748ae41",
+        "origin": "N25"
+      },
+      {
+        "id": "R8-N26",
+        "round": 8,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/closeout_verdict_cache.go",
+        "line": 365,
+        "summary": "Cache publication validates the directory by path, then reopens it by path for staging and rename. A concurrent directory replacement can redirect the write or strand the staged file.",
+        "carried": "not-fixed",
+        "source": "rrn-44de2226b748ae41",
+        "origin": "N26"
+      },
+      {
+        "id": "R9-ReplayBoundary",
+        "round": 9,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/check.go",
+        "line": 644,
+        "summary": "R2 requires confirmation at the end of the gate. The second replay runs before the ledger sweep, coordinator audit and later check phases. A scope-only change during one of those phases can escape the final verdict.",
+        "carried": "not-fixed",
+        "source": "rrn-1fdcb8a040ef48a9",
+        "origin": "ReplayBoundary"
+      },
+      {
+        "id": "R9-ExecutingImage",
+        "round": 9,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/closeout_verdict_cache.go",
+        "line": 88,
+        "summary": "R1 and R3 require binding to the executing engine. On cache-enabled non-Linux hosts os.Executable supplies a pathname that can name a new binary while the old image is still running.",
+        "carried": "partial",
+        "source": "rrn-1fdcb8a040ef48a9",
+        "origin": "ExecutingImage"
+      },
+      {
+        "id": "R9-PublicFlagParity",
+        "round": 9,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/closeout_verdict_parity_test.go",
+        "line": 28,
+        "summary": "R4 requires tested parity through pose check --no-reuse. The test sets an internal boolean and calls only the closeout phase, so it misses flag dispatch, final findings and exit status.",
+        "carried": "not-fixed",
+        "source": "rrn-1fdcb8a040ef48a9",
+        "origin": "PublicFlagParity"
+      },
+      {
+        "id": "R9-WindowsFixtures",
+        "round": 9,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/closeout_verdict_parity_test.go",
+        "line": 86,
+        "summary": "The Windows Go test contract fails. Key admission returns nil on Windows, while the privacy, round-trip and warm-hit assertions expect a key or cache hit.",
+        "carried": "not-fixed",
+        "source": "rrn-1fdcb8a040ef48a9",
+        "origin": "WindowsFixtures"
+      },
+      {
+        "id": "R9-ClockInterval",
+        "round": 9,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/closeout_verdict_cache.go",
+        "line": 358,
+        "summary": "R2 and R4 still permit reuse during a clock rollback. JudgedAt samples the wall clock after verification rather than carrying the clock that made the judgment. A rollback between those samples can store a bound earlier than the judgment. The post-replay time check at line 321 also checks only expiry.",
+        "carried": "partial",
+        "source": "rrn-1fdcb8a040ef48a9",
+        "origin": "ClockInterval"
+      },
+      {
+        "id": "R9-EffectiveKeyPrivacy",
+        "round": 9,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/closeout_verdict_cache.go",
+        "line": 188,
+        "summary": "R3 depends on effective MAC-key privacy. On macOS owner and mode checks do not establish effective access in the presence of extended ACLs, and creation returns the key without checking effective access.",
+        "carried": "not-fixed",
+        "source": "rrn-1fdcb8a040ef48a9",
+        "origin": "EffectiveKeyPrivacy"
+      },
+      {
+        "id": "R9-FallbackCoordinator",
+        "round": 9,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/closeout_verdict_cache.go",
+        "line": 104,
+        "summary": "R3 and R4 require a clean full-verification fallback. Reading the index descriptor for cache preflight in the verdict coordinator can mark its audit unknown on a nonregular descriptor, adding a review-closeout finding that bypass mode does not get from this read.",
+        "carried": "not-fixed",
+        "source": "rrn-1fdcb8a040ef48a9",
+        "origin": "FallbackCoordinator"
+      },
+      {
+        "id": "R9-ReplayGitForms",
+        "round": 9,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/read_closure.go",
+        "line": 377,
+        "summary": "The Git guard admits whole subcommands and excludes selected option spellings. Constrain replay to the read forms the engine produces so the read-only guarantee does not depend solely on authentication and the origin of the arguments.",
+        "carried": "not-fixed",
+        "source": "rrn-1fdcb8a040ef48a9",
+        "origin": "ReplayGitForms"
+      },
+      {
+        "id": "R9-ReplayDirectoryOpen",
+        "round": 9,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/read_closure.go",
+        "line": 497,
+        "summary": "Directory replay performs a blocking open after a separate pathname stat. A concurrent replacement can block before ReadDir. Use a descriptor-validated nonblocking directory open.",
+        "carried": "not-fixed",
+        "source": "rrn-1fdcb8a040ef48a9",
+        "origin": "ReplayDirectoryOpen"
+      },
+      {
+        "id": "R9-KeyDirectoryBinding",
+        "round": 9,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/closeout_verdict_cache.go",
+        "line": 155,
+        "summary": "Project containment is checked by pathname separately from key admission and creation, without verifying a private ancestor chain. Bind access to a verified directory.",
+        "carried": "not-fixed",
+        "source": "rrn-1fdcb8a040ef48a9",
+        "origin": "KeyDirectoryBinding"
+      },
+      {
+        "id": "R9-UnavailableCacheWork",
+        "round": 9,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/check.go",
+        "line": 601,
+        "summary": "An empty context or a host without a trusted key still pays for capturing and compacting terminal closures it cannot publish.",
+        "carried": "not-fixed",
+        "source": "rrn-1fdcb8a040ef48a9",
+        "origin": "UnavailableCacheWork"
+      },
+      {
+        "id": "R9-AuthenticatedIndexFixture",
+        "round": 9,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/closeout_verdict_cache_test.go",
+        "line": 48,
+        "summary": "The malformed-index fixture fails the obsolete-schema check and has no MAC. Use an authenticated current-schema record to exercise item-index validation.",
+        "carried": "not-fixed",
+        "source": "rrn-1fdcb8a040ef48a9",
+        "origin": "AuthenticatedIndexFixture"
+      },
+      {
+        "id": "R9-ReplayDirectoryBudget",
+        "round": 9,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/read_closure.go",
+        "line": 513,
+        "summary": "Per-directory entry limits do not charge the joined names and types retained in the replay memo to the aggregate budget.",
+        "carried": "not-fixed",
+        "source": "rrn-1fdcb8a040ef48a9",
+        "origin": "ReplayDirectoryBudget"
+      },
+      {
+        "id": "R9-BenchmarkVersionCommand",
+        "round": 9,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": ".pose/reports/2026-12-05-check-reuse-timing.md",
+        "line": 7,
+        "summary": "The benchmark recipe pins the binary for each check but omits the command that verifies the claimed version using that same binary.",
+        "carried": "not-fixed",
+        "source": "rrn-1fdcb8a040ef48a9",
+        "origin": "BenchmarkVersionCommand"
+      },
+      {
+        "id": "R9-ReplayTestDescriptors",
+        "round": 9,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/read_closure_test.go",
+        "line": 34,
+        "summary": "The trace fixtures repeatedly open replay roots without deterministic cleanup. The clock regression fixture also omits cleanup at closeout_verdict_clock_test.go:30.",
+        "carried": "not-fixed",
+        "source": "rrn-1fdcb8a040ef48a9",
+        "origin": "ReplayTestDescriptors"
+      },
+      {
+        "id": "R9-ProductionCaptureFixture",
+        "round": 9,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/read_closure_test.go",
+        "line": 34,
+        "summary": "The mutation fixture derives expected digests from replay itself. Capture observations with a real governance view and Store.ReadClosure so the test can catch capture and replay divergences.",
+        "carried": "not-fixed",
+        "source": "rrn-1fdcb8a040ef48a9",
+        "origin": "ProductionCaptureFixture"
+      },
+      {
+        "id": "R9-CacheReadContainment",
+        "round": 9,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/closeout_verdict_cache.go",
+        "line": 251,
+        "summary": "The cache read rejects a final symlink but follows intermediate symlinks, allowing a bounded read outside the project before project-bound authentication.",
+        "carried": "not-fixed",
+        "source": "rrn-1fdcb8a040ef48a9",
+        "origin": "CacheReadContainment"
+      },
+      {
+        "id": "R9-CachePublishDirectory",
+        "round": 9,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/closeout_verdict_cache.go",
+        "line": 405,
+        "summary": "Publication validates an instance cache directory and then reopens it by pathname for staging and rename. Directory replacement can redirect the write or strand the temporary file.",
+        "carried": "not-fixed",
+        "source": "rrn-1fdcb8a040ef48a9",
+        "origin": "CachePublishDirectory"
+      },
+      {
+        "id": "R9-UnrecordedScopeTiming",
+        "round": 9,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/closeout_verdict_cache.go",
+        "line": 308,
+        "summary": "An authenticated cache without a record for any current candidate emits zero hits without a reason. Unrecorded scopes increment neither miss counter, despite the CLI reference promising a reason.",
+        "carried": "not-fixed",
+        "source": "rrn-1fdcb8a040ef48a9",
+        "origin": "UnrecordedScopeTiming"
+      },
+      {
+        "id": "R10-N1001",
+        "round": 10,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/check.go",
+        "line": 601,
+        "summary": "Regression introduced by 4d0731660. The cache stores a pre-scope sample, while getCloseoutState pins a later clock. After ordinary verification, rollback into the gap can pass both replay checks even when a signed timestamp accepted by the original operation is future-dated for full verification.",
+        "source": "rrn-9e4c01eae56c6e89",
+        "origin": "N1001"
+      },
+      {
+        "id": "R10-N1002",
+        "round": 10,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/check.go",
+        "line": 648,
+        "summary": "Confirmation precedes the ledger sweep, coordinator audit and later check phases. A scope-only input can change in that interval without reaching the verdict.",
+        "source": "rrn-9e4c01eae56c6e89",
+        "origin": "N1002"
+      },
+      {
+        "id": "R10-N1003",
+        "round": 10,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/closeout_verdict_cache.go",
+        "line": 88,
+        "summary": "On cache-enabled non-Linux hosts, os.Executable can name a replacement binary, binding a verdict to a different engine than the one that judged it.",
+        "source": "rrn-9e4c01eae56c6e89",
+        "origin": "N1003"
+      },
+      {
+        "id": "R10-N1004",
+        "round": 10,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/closeout_verdict_parity_test.go",
+        "line": 28,
+        "summary": "The parity test injects noReuse and calls one phase. The public flag, complete findings and exit status can regress without failing the test.",
+        "source": "rrn-9e4c01eae56c6e89",
+        "origin": "N1004"
+      },
+      {
+        "id": "R10-N1005",
+        "round": 10,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/closeout_verdict_parity_test.go",
+        "line": 86,
+        "summary": "Windows declines keys by design, but privacy, warm-hit and cache round-trip fixtures require successful key admission or reuse.",
+        "source": "rrn-9e4c01eae56c6e89",
+        "origin": "N1005"
+      },
+      {
+        "id": "R10-N1006",
+        "round": 10,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/closeout_verdict_cache.go",
+        "line": 188,
+        "summary": "macOS mode and owner checks leave effective ACL access unverified. The creation path also returns the key without checking effective access.",
+        "source": "rrn-9e4c01eae56c6e89",
+        "origin": "N1006"
+      },
+      {
+        "id": "R10-N1007",
+        "round": 10,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/closeout_verdict_cache.go",
+        "line": 104,
+        "summary": "Cache-only generation preflight shares the verdict coordinator. A nonregular input can poison its audit and add a closeout finding during fallback.",
+        "source": "rrn-9e4c01eae56c6e89",
+        "origin": "N1007"
+      },
+      {
+        "id": "R10-N1008",
+        "round": 10,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/read_closure.go",
+        "line": 377,
+        "summary": "Git replay admits whole subcommands with an option denylist, so the read-only guarantee depends on the MAC and the origin of the arguments.",
+        "source": "rrn-9e4c01eae56c6e89",
+        "origin": "N1008"
+      },
+      {
+        "id": "R10-N1009",
+        "round": 10,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/read_closure.go",
+        "line": 497,
+        "summary": "Directory replay uses a blocking open after a separate stat. Concurrent type replacement can block before descriptor validation.",
+        "source": "rrn-9e4c01eae56c6e89",
+        "origin": "N1009"
+      },
+      {
+        "id": "R10-N1010",
+        "round": 10,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/closeout_verdict_cache.go",
+        "line": 155,
+        "summary": "Key-directory checks and key access are separate pathname operations without a verified private ancestor chain.",
+        "source": "rrn-9e4c01eae56c6e89",
+        "origin": "N1010"
+      },
+      {
+        "id": "R10-N1011",
+        "round": 10,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/check.go",
+        "line": 605,
+        "summary": "An unusable context or unsupported host still pays for closure capture and compaction with publication unavailable.",
+        "source": "rrn-9e4c01eae56c6e89",
+        "origin": "N1011"
+      },
+      {
+        "id": "R10-N1012",
+        "round": 10,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/closeout_verdict_cache_test.go",
+        "line": 49,
+        "summary": "The malformed item-index fixture uses an obsolete schema without a MAC and never reaches index validation.",
+        "source": "rrn-9e4c01eae56c6e89",
+        "origin": "N1012"
+      },
+      {
+        "id": "R10-N1013",
+        "round": 10,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/read_closure.go",
+        "line": 513,
+        "summary": "Directory names and types retained in the replay memo are excluded from the aggregate byte budget.",
+        "source": "rrn-9e4c01eae56c6e89",
+        "origin": "N1013"
+      },
+      {
+        "id": "R10-N1014",
+        "round": 10,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": ".pose/reports/2026-12-05-check-reuse-timing.md",
+        "line": 7,
+        "summary": "The timing recipe pins the binary for check runs but omits a version check using that binary.",
+        "source": "rrn-9e4c01eae56c6e89",
+        "origin": "N1014"
+      },
+      {
+        "id": "R10-N1015",
+        "round": 10,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/read_closure_test.go",
+        "line": 34,
+        "summary": "The mutation and clock fixtures leave replay root descriptors without deterministic cleanup.",
+        "source": "rrn-9e4c01eae56c6e89",
+        "origin": "N1015"
+      },
+      {
+        "id": "R10-N1016",
+        "round": 10,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/read_closure_test.go",
+        "line": 34,
+        "summary": "The mutation fixture derives expected digests from replay so it cannot detect drift between production capture and replay.",
+        "source": "rrn-9e4c01eae56c6e89",
+        "origin": "N1016"
+      },
+      {
+        "id": "R10-N1017",
+        "round": 10,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/closeout_verdict_cache.go",
+        "line": 251,
+        "summary": "The sealed reader follows intermediate symlinks before checking the project-bound MAC.",
+        "source": "rrn-9e4c01eae56c6e89",
+        "origin": "N1017"
+      },
+      {
+        "id": "R10-N1018",
+        "round": 10,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/closeout_verdict_cache.go",
+        "line": 406,
+        "summary": "The sealed publisher checks the directory by pathname and reopens it by pathname for staging and rename.",
+        "source": "rrn-9e4c01eae56c6e89",
+        "origin": "N1018"
+      },
+      {
+        "id": "R10-N1019",
+        "round": 10,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/closeout_verdict_cache.go",
+        "line": 308,
+        "summary": "An authenticated cache missing all current scope records prints zero hits without a reason.",
+        "source": "rrn-9e4c01eae56c6e89",
+        "origin": "N1019"
+      }
+    ]
+  },
+  "thread": {
+    "round": 11,
+    "mode": "new",
+    "from": "rrn-9e4c01eae56c6e89",
+    "reason": "review group review-20261209-cd235825ba2665ea: a member run on its own opens its own session"
+  },
+  "group": "review-20261209-cd235825ba2665ea"
+}

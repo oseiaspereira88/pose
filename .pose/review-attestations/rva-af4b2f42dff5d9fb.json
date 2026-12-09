@@ -1,0 +1,256 @@
+{
+  "run": {
+    "run_id": "rrn-80f1a00d08b236a5",
+    "proof_id": "rrp-648aaab21a56088b9a01a2efc8570569b62da23dc7503f0519d20d3619a98e2c"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-af4b2f42dff5d9fb",
+  "bundle_id": "rvb-09cfb76a59a35b31",
+  "bundle_digest": "sha256:09cfb76a59a35b31bfbfc737b1bb20d16f361f5918b5a255f0a1f741ffca70ab",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "Reset4Zone"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-continuity-integration",
+      "rationale": "Classifier operates on captured inputs and adds no shared mutation or goroutines; separate wall-clock sampling remains a consistency follow-up."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "Reset4Source"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "Reset4Token"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "Reset4Stderr"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0",
+      "rationale": "Examined bounded error/event context and unchanged redaction path; absent reset is represented as empty, not a new exception."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "Reset4Multiline"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "Reset4Zone"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-372c1970227e6f68",
+      "rationale": "D1 places local-time conversion at the parser and forwards the result into existing interruption.reset_at and routing; no structural deltas observed. The design is sufficient in principle but source and grammar defects remain."
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "structure:design-372c1970227e6f68",
+      "rationale": "Current composed manual explains the local retry grammar and matched-limit fallback; the spec records D1 and trace tests."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "Reset4Source"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "Reset4Stderr"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-372c1970227e6f68",
+      "rationale": "The eight subject entries concern reset parsing, continuity and regression tests; no unrelated component or new API is introduced."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-output-redaction-diagnostics-integration",
+      "rationale": "Reviewed bounded captured text and event redaction; no new executable construction or authority grant, no new secret handling. Wrong reset extraction is separately reported."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-372c1970227e6f68",
+      "rationale": "Existing parser plus classifier fallback is smaller than a new vendor-specific routing path; no new scheduler or API is needed. The fallback is not sufficient when it cannot associate the reset with the same diagnostic, and should remain bounded to that source."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-codex-limit-reset-is-read --strict"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-372c1970227e6f68"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "not-used",
+      "rationale": "Bounded classifier scope evaluated directly and module evidence sealed."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-continuity-integration",
+      "rationale": "70 contracts evaluated, three unrelated HTTP consumer gaps."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Assessment completed with two unread scope-unknown specs and one uncovered marker; no new marker in the subject."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-continuity-integration"
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    }
+  ],
+  "evidence_refs": [
+    "Reset4Multiline",
+    "Reset4Source",
+    "Reset4Stderr",
+    "Reset4Token",
+    "Reset4Zone",
+    "delegated-run:rrn-80f1a00d08b236a5",
+    "integration:pose-mcp/go/delegated-output-redaction-diagnostics-integration",
+    "integration:pose-mcp/go/delegated-run-continuity-integration",
+    "structure:design-372c1970227e6f68",
+    "unit:pose-mcp/go/test-pose-0"
+  ],
+  "findings": [
+    {
+      "id": "Reset4Source",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_run_continuity.go:307",
+      "action": "R2/R3: exit-code-only or event-only limit with no reset scans all retained lines, including unrelated retry notices; a plain earlier agent message or unfiltered task stderr can supply a reset not given by the limit.",
+      "disposition": "open"
+    },
+    {
+      "id": "Reset4Multiline",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_run_continuity.go:253",
+      "action": "R3: a profile-only vendor notice spanning a marker line and a separate retry line loses its reset unless the profile regex is rewritten. Associate the retry with the diagnostic, not an arbitrary adjacent line.",
+      "disposition": "open"
+    },
+    {
+      "id": "Reset4Stderr",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_run_continuity.go:268",
+      "action": "R1/R3: structured task stderr is not decoded; a profile marker on stderr with JSON-escaped whitespace in the retry phrase produces no reset (delegation_task.go:787).",
+      "disposition": "open"
+    },
+    {
+      "id": "Reset4Zone",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/delegation_events.go:502",
+      "action": "R2: the suffix check rejects uppercase PST but accepts lowercase pst or an IANA zone such as America/New_York; the supplied zone is silently ignored and a different host-local instant can be published.",
+      "disposition": "open"
+    },
+    {
+      "id": "Reset4Token",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/delegation_events.go:500",
+      "action": "R2: the ASCII delimiter accepts a continuation such as PM_suffix or PM followed immediately by a Unicode letter, inventing a local instant from a non-time token.",
+      "disposition": "open"
+    },
+    {
+      "id": "Reset4Overlap",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_run_continuity.go:250",
+      "action": "R3: covered-line dedup skips a later nonoverlapping regex match starting within the already covered line even if that match extends into a new line containing the retry. Retain the newly reached span.",
+      "disposition": "open"
+    },
+    {
+      "id": "Reset4Clock",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/delegation_events.go:270",
+      "action": "Bind and assert the exact classification instant across the affected paths.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Live normalization, classifier and persisted normalization each call time.Now; crossing the named minute can make the final event and run describe different reset days.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Reset4Tests",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_run_continuity_test.go:168",
+      "action": "Bind and assert the exact classification instant across the affected paths.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Pattern-only and decoded-event classifier tests assert a nonempty reset rather than the correct instant; no fixed-clock production routing fixture checks that reset.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:09cfb76a59a35b31bfbfc737b1bb20d16f361f5918b5a255f0a1f741ffca70ab",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-80f1a00d08b236a5",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-09T17:29:19Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-09cfb76a59a35b31",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "XGP6NY6fpIxDRQGOoYXWiHim89ogqPHUxpoP9bZkL+i4WDsaWwHydAV4t/i+YraovRm+UdFlks+jbPmskPZ8CQ=="
+  },
+  "attested_at": "2026-12-09T17:29:19Z",
+  "path": ".pose/review-attestations/rva-af4b2f42dff5d9fb.json"
+}

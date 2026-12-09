@@ -1,0 +1,236 @@
+{
+  "run": {
+    "run_id": "rrn-4b397c894cb8f800",
+    "proof_id": "rrp-3f87361b62b8511ed9ecc2bc0dfa5a8c1ed63c7a36f2cc006978c86906bdc036"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-68e77b0f573f408f",
+  "bundle_id": "rvb-25432244c0000b90",
+  "bundle_digest": "sha256:25432244c0000b901db5d53c0b92223601005b4f0e5325cafb0dce9ed66424de",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "F1"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "F5"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/trace-test-refs-integration"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "F2"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "F3"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/trace-test-refs-integration",
+      "rationale": "The CLI adds intended diagnostics without changing command arguments; close retains LoadTestCatalogChecked at review_closeout.go:2054 and mode-specific keys separate lint from close."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "F1"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-26e161bb22aa38c5",
+      "rationale": "R1 reuses ParseArtifactClaims and D1 splits the tracked and worktree readers; D2 uses file metadata to invalidate the cache, though its inventory is incomplete (F1). Design assessment observed five subject files and no structural deltas."
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "structure:design-26e161bb22aa38c5",
+      "rationale": "Spec R1/R2 and D1/D2 describe the intended behavior; existing CLI reference documents section and lifecycle gates without prescribing the old tracked-only lint behavior. No flag or scaffold change is needed."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "F3"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "F1"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-26e161bb22aa38c5",
+      "rationale": "All five subject paths are declared in the spec. The extra catalog memo is a documented N13 follow-up in the preceding lint delivery-profile spec, but its lifetime is a follow-up finding."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/trace-test-refs-integration",
+      "rationale": "Git arguments are fixed; the existing regular-file and size checks remain, and the worktree mode is not routed to close. No evidence-authority expansion or dependency change is present."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "finding",
+      "evidence": "F5"
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:$POSE_REVIEW_CLI artifact-check --spec pose-lint-spec-reads-what-its-gates-read --strict"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-26e161bb22aa38c5"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:$POSE_REVIEW_CLI assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration"
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:$POSE_REVIEW_CLI assess tech-debt --no-persist"
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Completion requires recorded review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Completion requires recorded review."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:$POSE_REVIEW_CLI suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration"
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    }
+  ],
+  "evidence_refs": [
+    "F1",
+    "F2",
+    "F3",
+    "F5",
+    "delegated-run:rrn-4b397c894cb8f800",
+    "integration:pose-mcp/go/delivery-integration",
+    "integration:pose-mcp/go/trace-test-refs-integration",
+    "structure:design-26e161bb22aa38c5"
+  ],
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/test_catalog.go:90",
+      "action": "R2: the cache key inventories only the outer repository, while the builder also reads registered nested repositories (lines 233–243). New untracked tests inside an already registered nested module do not change the outer untracked listing, so a subsequent load in the same process reuses the old catalog. Include the nested inventories in the cache identity.",
+      "disposition": "open"
+    },
+    {
+      "id": "F2",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/lintspec.go:897",
+      "action": "R1: an artifact-policy load failure silently skips the entire new non-done Artifacts check, whereas index returns the policy error (artifact_integrity.go:783–788). Report the load error as a lint error instead of skipping parsing.",
+      "disposition": "open"
+    },
+    {
+      "id": "F3",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/test_catalog.go:178",
+      "action": "R2: a failed or timed-out untracked listing is treated as an empty list, so an incomplete catalog can produce a false unresolved-test diagnostic and be cached. Propagate the listing error through the checked loader and distinguish unavailable from empty.",
+      "disposition": "open"
+    },
+    {
+      "id": "F4",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/lintspec.go:897",
+      "action": "R1: the policy lookup uses lintProjectRoot, which recognizes only .pose/specs (line 427), not layout 2 .pose/project/specs. The fallback is not the project root, so custom artifact-policy reasons are not read as index reads them. Use the actual instance root and cover both layouts.",
+      "disposition": "open"
+    },
+    {
+      "id": "F5",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/lintspec.go:1353",
+      "action": "Pass an operation-local catalog memo to lint helpers and test overlapping lifetimes.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "The global lint catalog memo has a process-global lifetime, not an operation lifetime. Overlapping --all runs reset or clear each other's memo, and a simultaneous single-spec call can use another run's cached catalog. Mutexes prevent data races but do not isolate operations.",
+      "review_by": "2027-01-09"
+    },
+    {
+      "id": "F6",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/test_catalog_test.go:87",
+      "action": "Add a checked-loader regression covering initial load, subsequent write, ignore and tracked-mode isolation.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "The new catalog test calls the uncached builder, not the public checked loader, and the CLI fixture writes the new test before the first lint (lint_delivery_profiles_test.go:145). Neither proves R2's after-first-read cache invalidation or mode separation through the actual cache.",
+      "review_by": "2027-01-09"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:25432244c0000b901db5d53c0b92223601005b4f0e5325cafb0dce9ed66424de",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-4b397c894cb8f800",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-09T18:27:09Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-25432244c0000b90",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "8A/ruzXs3KngHhLSaHLR+VQpYdrwS5RJM1subXFk1ZYHYNM1VckrPPpl/YNpulqu9uQ1o13N0BgFJOQGZkAQCw=="
+  },
+  "attested_at": "2026-12-09T18:27:09Z",
+  "path": ".pose/review-attestations/rva-68e77b0f573f408f.json"
+}

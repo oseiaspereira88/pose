@@ -1,0 +1,40 @@
+{
+  "batch": "20261209T160256-36e6e651",
+  "follow_ups": [
+    {
+      "id": "N3RoundSnapshot",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_dispatch.go:2951 — The shared builder still resolves bundle/round twice; concurrency can render the policy note for an earlier round than the brief actually carries.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-09T20:35:40Z"
+    },
+    {
+      "id": "N3AcceptanceFixture",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_convergence_test.go:53 — The integration test sends unfenced JSON and discards the exit code; advice can be present on a refused draft, so it does not prove R3 advisory-only behavior.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-09T20:35:40Z"
+    },
+    {
+      "id": "N3ProvenanceHeading",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_brief.go:654 — R2 policy note is nested beneath a heading explicitly denying policy authorship and instruction status. The inner label and outer heading conflict.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-09T20:35:40Z"
+    },
+    {
+      "id": "N3AnySemantics",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_convergence.go:15 — The comment says any allows every declared blocker, but the renderer and advice still disallow low blockers under any.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-09T20:35:40Z"
+    }
+  ],
+  "run": "rrn-ef40a45bd5a9e792",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-convergence-is-policy"
+}

@@ -1,0 +1,128 @@
+{
+  "batch": "20261209T160256-36e6e651",
+  "follow_ups": [
+    {
+      "id": "Q11N1",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/check.go:648 — Confirmation precedes the ledger sweep, coordinator audit and later check phases. A scope-only input can change in that interval without reaching the verdict.",
+      "disposition": "wait",
+      "reason": "waits: the window is inside one check run and a later run recomputes; the reuse key still binds every scope input",
+      "decided_at": "2026-12-09T20:35:36Z"
+    },
+    {
+      "id": "Q11N2",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/closeout_verdict_cache.go:90 — On cache-enabled non-Linux hosts, os.Executable can name a replacement binary, binding a verdict to a different engine than the one that judged it.",
+      "disposition": "wait",
+      "reason": "waits: affects only non-Linux cache-enabled hosts replacing the binary mid-run; the verdict still binds the engine version",
+      "decided_at": "2026-12-09T20:35:36Z"
+    },
+    {
+      "id": "Q11N3",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/closeout_verdict_parity_test.go:25 — The parity test injects noReuse and calls one phase. The public flag, complete findings and exit status can regress without failing the test.",
+      "disposition": "wait",
+      "reason": "waits: test-depth gap; the flag and exit path are exercised by the check suites",
+      "decided_at": "2026-12-09T20:35:36Z"
+    },
+    {
+      "id": "Q11N4",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/closeout_verdict_parity_test.go:85 — Windows declines keys by design, but privacy, warm-hit and cache round-trip fixtures require successful key admission or reuse.",
+      "disposition": "wait",
+      "reason": "waits: Windows declines the key by design, so reuse is off there; fixtures cover the hosts where it is on",
+      "decided_at": "2026-12-09T20:35:36Z"
+    },
+    {
+      "id": "Q11N5",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/closeout_verdict_cache.go:190 — macOS mode and owner checks leave effective ACL access unverified. The creation path also returns the key without checking effective access.",
+      "disposition": "wait",
+      "reason": "waits: macOS ACL verification is hardening on a single-user cache; mode and owner are checked",
+      "decided_at": "2026-12-09T20:35:36Z"
+    },
+    {
+      "id": "Q11N6",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/closeout_verdict_cache.go:106 — Cache-only generation preflight shares the verdict coordinator. A nonregular input can poison its audit and add a closeout finding during fallback.",
+      "disposition": "wait",
+      "reason": "waits: a nonregular input fails the audit closed (miss, not a wrong hit); the extra closeout cost is bounded",
+      "decided_at": "2026-12-09T20:35:36Z"
+    },
+    {
+      "id": "Q11N7",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/read_closure.go:377 — Git replay admits whole subcommands with an option denylist, so the read-only guarantee depends on the MAC and the origin of the arguments.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-09T20:35:36Z"
+    },
+    {
+      "id": "Q11N8",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/read_closure.go:503 — Directory replay uses a blocking open after a separate stat. Concurrent type replacement can block before descriptor validation.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-09T20:35:36Z"
+    },
+    {
+      "id": "Q11N9",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/closeout_verdict_cache.go:156 — Key-directory checks and key access are separate pathname operations without a verified private ancestor chain.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-09T20:35:36Z"
+    },
+    {
+      "id": "Q11N10",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/check.go:605 — An unusable context or unsupported host still pays for closure capture and compaction with publication unavailable.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-09T20:35:36Z"
+    },
+    {
+      "id": "Q11N11",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/closeout_verdict_cache_test.go:49 — The malformed item-index fixture uses an obsolete schema without a MAC and never reaches index validation.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-09T20:35:36Z"
+    },
+    {
+      "id": "Q11N12",
+      "severity": "low",
+      "text": ".pose/reports/2026-12-05-check-reuse-timing.md:7 — The timing recipe pins the binary for check runs but omits a version check using that binary.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-09T20:35:36Z"
+    },
+    {
+      "id": "Q11N13",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/read_closure_test.go:34 — The mutation and clock fixtures leave replay root descriptors without deterministic cleanup.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-09T20:35:36Z"
+    },
+    {
+      "id": "Q11N14",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/read_closure_test.go:34 — The mutation fixture derives expected digests from replay so it cannot detect drift between production capture and replay.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-09T20:35:36Z"
+    },
+    {
+      "id": "Q11N15",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/closeout_verdict_cache.go:319 — An authenticated cache missing all current scope records prints zero hits without a reason.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-09T20:35:36Z"
+    }
+  ],
+  "run": "rrn-b75ace557623cdc1",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-closeout-verdict-reused-by-input-digest"
+}

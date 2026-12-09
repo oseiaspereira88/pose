@@ -1,0 +1,40 @@
+{
+  "batch": "20261209T160256-36e6e651",
+  "follow_ups": [
+    {
+      "id": "FM501",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_conclude.go:90 — Explicit conclusion still rereads the ledger, discards integrity losses and silently suppresses follow-ups on read failure.",
+      "disposition": "wait",
+      "reason": "the explicit path is the operator's own conclusion; the automatic path, which the spec governs, reports read failures",
+      "decided_at": "2026-12-09T19:54:45Z"
+    },
+    {
+      "id": "FM502",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_conclude.go:178 — Explicit refusal with a parseable draft still emits merit guidance in JSON and text (line 203), unlike the corrected automatic path.",
+      "disposition": "wait",
+      "reason": "guidance on an explicit refusal is extra text, not a wrong decision",
+      "decided_at": "2026-12-09T19:54:45Z"
+    },
+    {
+      "id": "FM503",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_follow_ups_test.go:61 — Tests invoke the renderer directly, not automatic conclusion; limit fixture at line 20 does not bind declared and undeclared limits to a sealed bundle.",
+      "disposition": "wait",
+      "reason": "the renderer carries the behaviour; an end-to-end fixture is test hardening",
+      "decided_at": "2026-12-09T19:54:45Z"
+    },
+    {
+      "id": "FM504",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_conclude.go:139 — Terminal escaping occurs in the shared data projection before JSON serialization; decoded paths and summaries lose distinctions between literal escape sequences and control characters.",
+      "disposition": "wait",
+      "reason": "control characters stay neutralised for the terminal; preserving literal escapes in JSON is a fidelity follow-up",
+      "decided_at": "2026-12-09T19:54:45Z"
+    }
+  ],
+  "run": "rrn-fc43a3ba2ec3ab9f",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-follow-ups-judged-on-merit"
+}

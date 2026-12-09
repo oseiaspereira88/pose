@@ -1,0 +1,72 @@
+{
+  "batch": "20261209T160256-36e6e651",
+  "follow_ups": [
+    {
+      "id": "LayoutMilestoneDependencies",
+      "severity": "medium",
+      "text": ".pose/roadmaps/pose-instance-layout.md:34 — The switch milestone now precedes migration and documentation, but its member depends on both the migrator and docs specs assigned to those later milestones. Align spec dependencies, implementation readiness and adoption milestone gates.",
+      "disposition": "wait",
+      "reason": "waits: layout 2 is not published; the roadmap order is reconciled before the switch milestone opens",
+      "decided_at": "2026-12-09T20:35:37Z"
+    },
+    {
+      "id": "LayoutHistoricalTiming",
+      "severity": "medium",
+      "text": ".pose/adr/2026-12-02-instance-layout-by-purpose.md:146 — The ADR still promises historical verification before publishing layout 2, but the listed prepublication checks are move and journal checks, and historical verification is a rehearsal/adoption gate. State precisely which check occurs when.",
+      "disposition": "wait",
+      "reason": "waits: the historical verification is a precondition of publishing layout 2, which is not scheduled",
+      "decided_at": "2026-12-09T20:35:37Z"
+    },
+    {
+      "id": "LayoutHandoffHistory",
+      "severity": "low",
+      "text": ".pose/knowledge/2026-12-02-handoff-pose-instance-layout-and-migration.md:83 — Generation history placement differs from ADR section 2 and handoff table.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-09T20:35:37Z"
+    },
+    {
+      "id": "LayoutHandoffSequence",
+      "severity": "low",
+      "text": ".pose/knowledge/2026-12-02-handoff-pose-instance-layout-and-migration.md:149 — The purported roadmap sequence omits private placement and disagrees with milestone order.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-09T20:35:37Z"
+    },
+    {
+      "id": "LayoutHandoffBarrier",
+      "severity": "low",
+      "text": ".pose/knowledge/2026-12-02-handoff-pose-instance-layout-and-migration.md:144 — Barrier design status is stale relative to ADR section 5.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-09T20:35:37Z"
+    },
+    {
+      "id": "LayoutArchitectureScope",
+      "severity": "low",
+      "text": ".pose/knowledge/2026-12-02-handoff-pose-dist-architecture-and-capability-map.md:72 — Unrelated code modularization and import policy are attributed to layout decision.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-09T20:35:37Z"
+    },
+    {
+      "id": "LayoutHandoffJournal",
+      "severity": "low",
+      "text": ".pose/knowledge/2026-12-02-handoff-pose-instance-layout-and-migration.md:105 — Handoff omits the distinction between directory marker and file content digest.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-09T20:35:37Z"
+    },
+    {
+      "id": "LayoutKnowledgeBacklog",
+      "severity": "low",
+      "text": ".pose/specs/2026-12-02-pose-instance-layout-decision.md:108 — Mandatory strict knowledge check exits 1 with 17 overdue entries, maximum zero; reviewed handoffs themselves expire on 2027-01-01.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-09T20:35:37Z"
+    }
+  ],
+  "run": "rrn-c869e658aa172f34",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-instance-layout-decision"
+}

@@ -1,0 +1,24 @@
+{
+  "batch": "20261209T160256-36e6e651",
+  "follow_ups": [
+    {
+      "id": "N402",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/lintspec.go:1353 — The new catalogue memo is process-global rather than operation-local. Overlapping --all invocations replace or clear each other's memo and an independent single-spec invocation can reuse another invocation's cached statuses. The mutex protects map access but not operation ownership.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-09T20:35:38Z"
+    },
+    {
+      "id": "N403",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/lint_delivery_profiles_test.go:108 — The leading-fence identity regression checks only the absence of 'not found' and conditionally checks the path. It has no invalid delivery target and need not observe a successful identity-bound validation. Both a skipped delivery check and a different generic failure can leave it green.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-09T20:35:38Z"
+    }
+  ],
+  "run": "rrn-57fdf3fb1e3ed58b",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-lint-spec-validates-delivery-profiles"
+}

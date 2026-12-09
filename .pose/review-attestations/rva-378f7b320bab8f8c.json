@@ -1,0 +1,264 @@
+{
+  "run": {
+    "run_id": "rrn-fc43a3ba2ec3ab9f",
+    "proof_id": "rrp-2d30328cf5b533e041cd41b2e893a3fe58fed4124cdc7358ee91bc087da0e1d3"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-378f7b320bab8f8c",
+  "bundle_id": "rvb-63f797872b91ab67",
+  "bundle_digest": "sha256:63f797872b91ab6742a086261540dc122d456a03071691e4490e1e7afb0e3f13",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "approved",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "FM501"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/writer-coordination-and-atomic-publication-integration",
+      "rationale": "Existing conclusion guards and publication unchanged; presentation adds no mutation."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegation-surface-integration",
+      "rationale": "Existing fields retained, new follow-up fields additive."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-conclusion-rules-integration",
+      "rationale": "Existing draft parser and conclusion checks govern admissibility; refusal presentation follow-up separately."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-review-capability-integration",
+      "rationale": "Review dispatch, resume and handoff propagate actual automatic conclusion state."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "FM501"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegation-surface-integration",
+      "rationale": "Inspected existing record embedding and delegate JSON document: signed conclusion schema unchanged, fields additive and stdout remains single JSON. Machine escaping residual FM504."
+    },
+    {
+      "id": "correctness",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "Inspected follow-up filtering, limit citation labels and recorded-state gates; sealed CLI suite covers renderer, with residual FM502–FM504."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-0e71460d1d5dd2a4",
+      "rationale": "D1 separates advice from signed conclusions; D2 delegates limit validity to conclusion checks. R2 aligns the three operational instructions with the runtime guidance.",
+      "mappings": [
+        {
+          "delta": "SD-2df86f63",
+          "basis": "R2",
+          "disposition": "mapped",
+          "rationale": "Delegate skill tells readers to merit-triage follow-ups."
+        },
+        {
+          "delta": "SD-5941f65d",
+          "basis": "R2",
+          "disposition": "mapped",
+          "rationale": "Review workflow distinguishes blocking review decisions from implementer triage."
+        },
+        {
+          "delta": "SD-5b27f960",
+          "basis": "R2",
+          "disposition": "mapped",
+          "rationale": "Closeout skill records only remaining justified follow-ups."
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/distributed-instructions-parity-integration",
+      "rationale": "Read source and scaffold copies in English and Portuguese, which distinguish blocking decisions from implementer merit triage."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "FM502"
+    },
+    {
+      "id": "requirements",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "R1 output paths and R2 docs inspected; R3 spec execution log names 49 corrections, corroborated by eleven round-six disposition entries in related specs. Remaining output/test gaps recorded as lows."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-0e71460d1d5dd2a4",
+      "rationale": "Inspected 16 subject entries; output-only and distributed instruction changes match R1/R2; R3 disposition report is present."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-output-redaction-diagnostics-integration",
+      "rationale": "Examined draft parsing, terminal escaping and automatic recorded-state filter. No new signing or execution authority. Explicit refusal and ledger presentation residuals are recorded."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-0e71460d1d5dd2a4",
+      "rationale": "Existing conclusion and delegate renderers plus one shared projection and guidance are sufficient; no new ledger schema or triage engine required under D1. Revisit if machine consumers require independently verifiable disposition records rather than advisory output."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-follow-ups-judged-on-merit --strict"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-0e71460d1d5dd2a4"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "not-used",
+      "rationale": "Targeted source inspection and sealed evidence used."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "not-used",
+      "rationale": "Existing interfaces retained; sealed delegation and review integration evidence used."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Reported incomplete coverage of two unrelated specs."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review attestation."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review attestation."
+    },
+    {
+      "id": "skills-check",
+      "disposition": "passed",
+      "evidence": "command:pose skills-check --strict"
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegation-surface-integration"
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0"
+    }
+  ],
+  "evidence_refs": [
+    "FM501",
+    "FM502",
+    "delegated-run:rrn-fc43a3ba2ec3ab9f",
+    "integration:pose-mcp/go/delegated-output-redaction-diagnostics-integration",
+    "integration:pose-mcp/go/delegated-review-capability-integration",
+    "integration:pose-mcp/go/delegation-surface-integration",
+    "integration:pose-mcp/go/distributed-instructions-parity-integration",
+    "integration:pose-mcp/go/review-brief-conclusion-rules-integration",
+    "integration:pose-mcp/go/writer-coordination-and-atomic-publication-integration",
+    "structure:design-0e71460d1d5dd2a4",
+    "unit:pose-mcp/go/test-cli-0"
+  ],
+  "findings": [
+    {
+      "id": "FM501",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_conclude.go:90",
+      "action": "Reuse verified run data and disclose inability to obtain findings.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Explicit conclusion still rereads the ledger, discards integrity losses and silently suppresses follow-ups on read failure.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "FM502",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_conclude.go:178",
+      "action": "Mark findings unverified and withhold merit guidance when conclusion is refused.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Explicit refusal with a parseable draft still emits merit guidance in JSON and text (line 203), unlike the corrected automatic path.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "FM503",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_follow_ups_test.go:61",
+      "action": "Exercise automatic CLI JSON and explicit conclusion with declared and undeclared limits.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Tests invoke the renderer directly, not automatic conclusion; limit fixture at line 20 does not bind declared and undeclared limits to a sealed bundle.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "FM504",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_conclude.go:139",
+      "action": "Preserve machine values and escape only terminal output.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Terminal escaping occurs in the shared data projection before JSON serialization; decoded paths and summaries lose distinctions between literal escape sequences and control characters.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:63f797872b91ab6742a086261540dc122d456a03071691e4490e1e7afb0e3f13",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-fc43a3ba2ec3ab9f",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-09T17:16:18Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-63f797872b91ab67",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "8K2bD2Lv5neyBHQypR4HiJrkqC61bsl6Lu5hGqqK6Uys/z8Dv67QwgOKghMRgqWJ93reeEqXgQ3MQ7q16iCjAQ=="
+  },
+  "attested_at": "2026-12-09T17:16:18Z",
+  "path": ".pose/review-attestations/rva-378f7b320bab8f8c.json"
+}

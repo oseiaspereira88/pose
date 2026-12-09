@@ -1,0 +1,270 @@
+{
+  "run": {
+    "run_id": "rrn-465971680b50ce69",
+    "proof_id": "rrp-5aab50ffa000620aae26f69c385ba002825524510dd20df523f2d94e72775978"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-1fe44f18851520ce",
+  "bundle_id": "rvb-bbb899def536073b",
+  "bundle_digest": "sha256:bbb899def536073b16c306c88db13d65f900002a5af099b20544721291039ff8",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "approved",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-2d0c4cea18152e07",
+      "rationale": "Read the timing report and spec: 654.3 s versus 192.2 s on the same historical workload, both with the same failed guard. This is a measured historical speedup, not independently reproduced timing on this head. Current sealed nine checks pass; separate processes isolate package globals. No accepted limit declared."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/validate-concurrent-steps-integration",
+      "rationale": "Separate process lanes retain per-test-process isolation and timeout; the sealed concurrency integration supports the scheduler."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/validation-matrix-run-patterns-integration",
+      "rationale": "Retained check:test and legacy runner modes; no production API changed."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Executed seven malformed modes, all returned 2; bounded shell grammar and inventory failure propagation inspected."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/validation-matrix-run-patterns-integration",
+      "rationale": "Nine required matrix rows invoke the runner; CI and local entrypoints still use all."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/launcher-parity",
+      "rationale": "Inspected existing all/other/pose-0/pose-1/inventory paths and CI and verify entrypoints; the check name test remains as D2 requires."
+    },
+    {
+      "id": "correctness",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "The rest unit check includes the version guard; sealed eight slice checks also pass. Current nine matrix invocations form a complete partition, and malformed modes fail."
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/validate-concurrent-steps-integration",
+      "rationale": "Matrix invokes the script using Bash from pose-mcp, and separate checks are scheduler inputs."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-2d0c4cea18152e07",
+      "rationale": "R3/D1/D2/D3 cause the matrix split: isolated processes avoid changing tests that mutate process-wide state and retain check:test for traces.",
+      "mappings": [
+        {
+          "delta": "SD-6ec40cf8",
+          "basis": "R3",
+          "disposition": "mapped",
+          "rationale": "The validation metadata declares rest plus four disjoint slices for each heavy package; the matrix schedules nine required checks separately."
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "structure:design-2d0c4cea18152e07",
+      "rationale": "Spec and script describe the modes and timing report; R2/R3 trace improved, but the prior R1 trace follow-up remains partial."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "requirements",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "R1: inspected exact selection check and exercised malformed modes; R2: collective mode guard and modulo partition; R3: current matrix and historical timing report. All nine unit checks sealed passing."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-2d0c4cea18152e07",
+      "rationale": "Design assessment saw the three declared subject entries; explicit CLI working-directory refactor and package t.Parallel are deferred by the spec."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/test-git-isolation-integration",
+      "rationale": "Bounded numeric modes, fixed package selectors and quoted shell arguments; inherited Go selection configuration disabled. No secret handling or new authority boundary."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-2d0c4cea18152e07",
+      "rationale": "Reusing existing test runner and matrix with process slices is smaller than removing global state and changing Main; no new scheduler, config abstraction or production interface. Reconsider if shared state is eliminated or process startup costs dominate."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-cli-main-takes-working-directory --strict"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-2d0c4cea18152e07"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-discover",
+      "component": "scripts",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component scripts"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/validation-matrix-run-patterns-integration",
+      "rationale": "Completed; unrelated HTTP consumers unobserved."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Completed; unrelated incomplete spec scans."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed attestation; review not recorded in this run."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed attestation; review not recorded in this run."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "suggest-review",
+      "component": "scripts",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path scripts"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/spec-surface-integration"
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test"
+    },
+    {
+      "id": "validate",
+      "component": "scripts",
+      "disposition": "not-used",
+      "rationale": "The plan explicitly declares no validation producer for scripts; its runner is exercised by the pose-mcp matrix."
+    }
+  ],
+  "evidence_refs": [
+    "N1",
+    "delegated-run:rrn-465971680b50ce69",
+    "integration:pose-mcp/go/launcher-parity",
+    "integration:pose-mcp/go/test-git-isolation-integration",
+    "integration:pose-mcp/go/validate-concurrent-steps-integration",
+    "integration:pose-mcp/go/validation-matrix-run-patterns-integration",
+    "structure:design-2d0c4cea18152e07",
+    "unit:pose-mcp/go/test"
+  ],
+  "findings": [
+    {
+      "id": "N1",
+      "severity": "low",
+      "evidence": "file:scripts/test-engine-go.sh:125",
+      "action": "Apply the failure-tail reporting to multi-package runs without imposing the single-package empty-selection rule.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The rest/other/all non-pose package path bypasses the failure-tail summary in run_selected, so a failure in mcpserver followed by other package output can still disappear from the visible validation tail, despite the execution log claiming this was addressed.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N2",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/version/engine_suite_cover_test.go:38",
+      "action": "Check the effective required pose-mcp Bash checks and their canonical four-slice configuration; add controls for missing or optional checks.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The cover guard counts any matching args array anywhere in the JSON, regardless of effective module, executable, or required severity. It also accepts a complete cover with N other than four. It does not establish that the required pose-mcp checks themselves satisfy R3, although the current nine rows do.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N3",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/version/engine_suite_cover_test.go:72",
+      "action": "Use the runner's bounded canonical decimal grammar, reject conversion failures and K \u003e= N before looping.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The cover checker ignores integer conversion errors and loops up to the parsed N, which is not bounded by the runner's 999 limit. A malformed matrix can cause excessive iteration rather than a prompt diagnostic.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N4",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/version/engine_suite_cover_test.go:124",
+      "action": "Check executable CI and local runner commands rather than mere text presence; add comment-only controls.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Entrypoint parity is only a substring check; a comment containing the runner path still counts after its invocation is removed. Both current entrypoints do invoke it.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:bbb899def536073b16c306c88db13d65f900002a5af099b20544721291039ff8",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-465971680b50ce69",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-09T17:40:49Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-bbb899def536073b",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "GPu47L5P5GYPmvOGr4Qt8mpx0w0mLOsehV1gwqErb+wFL5NRWE1sqe6/mpmB0npJ2bDJ5flKma8jNrRi6XdVDA=="
+  },
+  "attested_at": "2026-12-09T17:40:49Z",
+  "path": ".pose/review-attestations/rva-1fe44f18851520ce.json"
+}

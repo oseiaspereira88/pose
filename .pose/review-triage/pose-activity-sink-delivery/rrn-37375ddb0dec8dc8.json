@@ -1,0 +1,24 @@
+{
+  "batch": "20261209T160256-36e6e651",
+  "follow_ups": [
+    {
+      "id": "S2-N08",
+      "severity": "low",
+      "text": "POSE.md:290 — Manuals and scaffold still conflate status and delivery and omit a configuration example and the one-batch flush limit.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-09T20:35:35Z"
+    },
+    {
+      "id": "S2-N11",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/activity.go:122 — Automatic delivery silently suppresses every ActivityDeliveryBusy, including an unusable lock rather than actual contention.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-09T20:35:35Z"
+    }
+  ],
+  "run": "rrn-37375ddb0dec8dc8",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-activity-sink-delivery"
+}

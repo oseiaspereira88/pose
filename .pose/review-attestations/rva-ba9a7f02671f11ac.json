@@ -1,0 +1,210 @@
+{
+  "run": {
+    "run_id": "rrn-853711872e9a18c7",
+    "proof_id": "rrp-616ebe720bd54d430741020d4fb6c1c7add47a38fcc65db96a4c1b4587fc7cf1"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-ba9a7f02671f11ac",
+  "bundle_id": "rvb-8581cd36f1072c13",
+  "bundle_digest": "sha256:8581cd36f1072c13a545dee8acc95a6e9ca93c2c0e215e9d05957680c9e7f17f",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-5681b49a4a9a872c",
+      "rationale": "Examined R1/R2 and spec execution log; the HEAD-selection behavior is supported by source and sealed tests. The historical pose-dist counts are recorded (4637 vs 4609, difference 28); original pre-change refs are not independently reconstructible from this checkout. No accepted limit is declared."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "F1"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "F2"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "F1"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "F2"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "F1"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "F2"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "F1"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-5681b49a4a9a872c",
+      "rationale": "R1 and D2 directly remove unrelated-ref dependence by selecting HEAD in the shared arguments; design assessment observed all four subject files and no structural deltas. Error handling remains deficient in F1/F2."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "F3"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "F1"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "F1"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-5681b49a4a9a872c",
+      "rationale": "Inspected attributed commit and four subject entries; HEAD trailer selection and facts regression are scoped to R1, not explicit range selection."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "F1"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-5681b49a4a9a872c",
+      "rationale": "Changing shared log selection rather than adding branch configuration or a report is the smallest sufficient history-selection change. A shared confirmed-unborn result is needed instead of the CLI-only fallback. This choice would need revisiting if attribution were intended to span multiple refs; D2 explicitly excludes that."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-attribution-follows-head --strict"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-5681b49a4a9a872c"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/spec-facts-evidence-binding-integration",
+      "rationale": "Assessment completed; three unrelated unobserved HTTP consumers."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Assessment completed with unrelated incomplete spec scans."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed recorded review; cannot pass before attestation."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed recorded review; cannot pass before attestation."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/spec-surface-integration"
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    }
+  ],
+  "evidence_refs": [
+    "F1",
+    "F2",
+    "F3",
+    "delegated-run:rrn-853711872e9a18c7",
+    "structure:design-5681b49a4a9a872c"
+  ],
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:2254",
+      "action": "R1: the fallback treats any failed HEAD verification as unborn, including repository read failures, timeout and cancellation. This turns an unreadable history into successful empty attribution and discards the original diagnostic. Distinguish confirmed unborn HEAD from other failures and test failure propagation.",
+      "disposition": "open"
+    },
+    {
+      "id": "F2",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/spec_trailers.go:111",
+      "action": "R1 and the existing spec-facts attribution parity contract: SpecTrailerCommits still returns a git log error for an unborn HEAD while CLI attribution returns an empty successful log. Share the confirmed-unborn handling and cover both readers.",
+      "disposition": "open"
+    },
+    {
+      "id": "F3",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/spec_facts.go:311",
+      "action": "Correct the stale comment alongside the reader change.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "The consumer comment still says every ref; update it to HEAD history.",
+      "review_by": "2026-12-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:8581cd36f1072c13a545dee8acc95a6e9ca93c2c0e215e9d05957680c9e7f17f",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-853711872e9a18c7",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-09T17:40:24Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-8581cd36f1072c13",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "2h78ZyCQ6OqPKqBeEKwOMHpD8Oc1Khdn8/u7C6tGEmdzLrR43BKsBFLnHULlDRp7zgs8xAinwuYhLYLixwUmDg=="
+  },
+  "attested_at": "2026-12-09T17:40:24Z",
+  "path": ".pose/review-attestations/rva-ba9a7f02671f11ac.json"
+}

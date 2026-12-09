@@ -1,0 +1,32 @@
+{
+  "batch": "20261209T160256-36e6e651",
+  "follow_ups": [
+    {
+      "id": "BT207",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch_triage.go:173 — Recovery read is unbounded and lacks a regular-file check; read failures are not diagnostic.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-09T20:35:39Z"
+    },
+    {
+      "id": "BT208",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:372 — Recorded reason text is rendered directly in human output, unlike escaped finding summaries.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-09T20:35:39Z"
+    },
+    {
+      "id": "BT209",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch_test.go:552 — Legacy regression tests only check that undecided is nonempty; they do not demonstrate the advertised batch run migration.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-09T20:35:39Z"
+    }
+  ],
+  "run": "rrn-b0ba22d6cd5af3b1",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-batch-asks-a-disposition-per-follow-up"
+}

@@ -1,0 +1,250 @@
+{
+  "run": {
+    "run_id": "rrn-6f64d8061ee0127b",
+    "proof_id": "rrp-a329bddd95de1de01a51fa12c0cbbf821c95de38b24067e46de52c22a2789356"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-412c02ef61c4d7c7",
+  "bundle_id": "rvb-6ed0c7b074153a35",
+  "bundle_digest": "sha256:6ed0c7b074153a35b6db4f1e624ba92cb50fd9af3da7547853e590e223e6e22e",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "N701"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/governance-read-view-integration"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "N702"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N701"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/index-streams-each-commit-once-integration"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/governance-read-view-integration"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "N702"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N703"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-23591575f93cbbc4",
+      "rationale": "D1 framing and D2 bounded chunks reduce process launches, but shared allowance does not preserve fallback semantics; design assessment observed eight files and no structural deltas."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "N706"
+    },
+    {
+      "id": "operability",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/governance-read-view-integration",
+      "rationale": "Typed local and shared errors are distinguished; audit names Git verb; remaining accounting issue separately reported."
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N702"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-23591575f93cbbc4",
+      "rationale": "D3 leaves unrelated per-commit-independent Git reads out; inspected sealed subject entries and attribution."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/governance-read-view-integration",
+      "rationale": "Reviewed raw-history routing, fixed Git arguments and bounded failure diagnostics; no new external authority."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-23591575f93cbbc4",
+      "rationale": "Chunks and existing single-read fallback avoid a persistent cache or new protocol; simple individual reads are preferable if parity cannot be maintained."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-index-batches-trailer-commit-reads --strict"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-23591575f93cbbc4"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "not-used",
+      "rationale": "Sealed component evidence and direct source inspection suffice."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "not-used",
+      "rationale": "No inter-module contract change; sealed integration and direct inspection."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Scan incomplete on two unrelated specs; no new marker in subject."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed attestation."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed attestation."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/index-streams-each-commit-once-integration"
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    }
+  ],
+  "evidence_refs": [
+    "N701",
+    "N702",
+    "N703",
+    "N706",
+    "delegated-run:rrn-6f64d8061ee0127b",
+    "integration:pose-mcp/go/governance-read-view-integration",
+    "integration:pose-mcp/go/index-streams-each-commit-once-integration",
+    "structure:design-23591575f93cbbc4"
+  ],
+  "findings": [
+    {
+      "id": "N701",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/index_batched_reads.go:107",
+      "action": "R2/D2: sealed subject charges refused batch reads against individual fallback budgets; the later speculative-read change refunds cuts but not successful reads rejected by parsing.",
+      "disposition": "open"
+    },
+    {
+      "id": "N702",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:585",
+      "action": "R2/D2: successful patch prefetch charges bytes for commits that the individual path would skip after the first per-spec failure.",
+      "disposition": "open"
+    },
+    {
+      "id": "N703",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:875",
+      "action": "R2/D2: name-status prefetch charges successful captures before path validation, including lists never needed after a spec-local failure.",
+      "disposition": "open"
+    },
+    {
+      "id": "N704",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/governance_read_view_git.go:636",
+      "action": "Correct the documented discrepancy and add focused regression coverage.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Final audit continues after a shared capture cut without debiting the exhausted remainder.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N705",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/index_batched_reads_test.go:209",
+      "action": "Correct the documented discrepancy and add focused regression coverage.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Stray-NUL fixture lacks blank separator; splitter accepts nonmarker NUL in otherwise valid body, contrary to D1 comment.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N706",
+      "severity": "low",
+      "evidence": "file:.pose/specs/2026-12-02-pose-index-batches-trailer-commit-reads.md:77",
+      "action": "Correct the documented discrepancy and add focused regression coverage.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "R2 trace cites splitter rejection rather than the pinned publication comparison, which predates current fallback changes.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N707",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/index_batched_reads.go:182",
+      "action": "Correct the documented discrepancy and add focused regression coverage.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Name-status prefetch retains all reconstructed lists until resolution; native collection has no operation-wide cap.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:6ed0c7b074153a35b6db4f1e624ba92cb50fd9af3da7547853e590e223e6e22e",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-6f64d8061ee0127b",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-09T17:47:06Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-6ed0c7b074153a35",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "QbAU10UC86QF5bfI28vUVCrljzHit/DV6E0l2oEiAQHWfUlS/lYcNEkZpNkxu2MYg3+mM7LF8/dOFSlbyUWnDA=="
+  },
+  "attested_at": "2026-12-09T17:47:06Z",
+  "path": ".pose/review-attestations/rva-412c02ef61c4d7c7.json"
+}

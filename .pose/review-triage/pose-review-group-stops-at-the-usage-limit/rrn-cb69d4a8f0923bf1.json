@@ -1,0 +1,24 @@
+{
+  "batch": "20261209T160256-36e6e651",
+  "follow_ups": [
+    {
+      "id": "N3ResumeHint",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/delegate.go:568 — Skipped-member JSON unconditionally recommends resume after reset even for a non-resumable interruption or a group-held session; usage-limit classification permits Resumable=false (review_run_continuity.go:291).",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-09T20:35:40Z"
+    },
+    {
+      "id": "N3StopFixture",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/delegate_review_group_test.go:445 — The stop fixture ignores ledger errors and checks only a generic usage-limit reason, not the limiting member name or first row's interruption and exit status. It covers only the first member being limited.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-09T20:35:40Z"
+    }
+  ],
+  "run": "rrn-cb69d4a8f0923bf1",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-group-stops-at-the-usage-limit"
+}

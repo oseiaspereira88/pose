@@ -1,0 +1,72 @@
+{
+  "batch": "20261209T160256-36e6e651",
+  "follow_ups": [
+    {
+      "id": "ScaffoldWinningName",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/install.go:180 — Project ID is reconciled after waiting but project name remains the pre-lock value, so docs can disagree with the declared name.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-09T20:35:37Z"
+    },
+    {
+      "id": "ScaffoldReadyCoverage",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/install_layout_ready_test.go:85 — R3 fixture checks only seven paths and discards legacy setup and exit errors.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-09T20:35:37Z"
+    },
+    {
+      "id": "ScaffoldUpgradeCoverage",
+      "severity": "low",
+      "text": "tests/journeys/install-and-upgrade.sh:194 — Second update checks only layout-1 spec/action locations and legacy configuration-review output.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-09T20:35:37Z"
+    },
+    {
+      "id": "ScaffoldSummary",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/install.go:294 — Ready install omits identity publication line and logs layout-1 onboarding path.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-09T20:35:38Z"
+    },
+    {
+      "id": "ScaffoldDerivedLock",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/git_snapshot_integrity.go:587 — Candidate classification normalizes twice and admits either lock spelling; actual status filter is layout-aware.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-09T20:35:38Z"
+    },
+    {
+      "id": "ScaffoldDoctorPath",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/doctor.go:443 — Missing config message prints legacy spelling.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-09T20:35:38Z"
+    },
+    {
+      "id": "ScaffoldMilestoneOrder",
+      "severity": "medium",
+      "text": ".pose/roadmaps/pose-instance-layout.md:34 — The milestone reorder still conflicts with explicit switch dependencies on migrator and docs specs assigned to later milestones.",
+      "disposition": "wait",
+      "reason": "waits: same roadmap reconciliation as LayoutMilestoneDependencies, before layout 2 is published",
+      "decided_at": "2026-12-09T20:35:38Z"
+    },
+    {
+      "id": "ScaffoldRolloutLimit",
+      "severity": "medium",
+      "text": ".pose/specs/2026-12-02-pose-instance-layout-docs-and-scaffold.md:60 — (cites limit L1) L1 covers standard layout-1 installation and deferral of R1/R2/R4 documentation and README/gate to layout switch; layout-documented exit gate does not yet hold and must stay open.",
+      "disposition": "wait",
+      "reason": "waits: the limit concerns the layout-2 rollout, which is not enabled",
+      "decided_at": "2026-12-09T20:35:38Z"
+    }
+  ],
+  "run": "rrn-9881515e347ff378",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-instance-layout-docs-and-scaffold"
+}

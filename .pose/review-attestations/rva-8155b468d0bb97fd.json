@@ -1,0 +1,323 @@
+{
+  "run": {
+    "run_id": "rrn-d7033241fa845aee",
+    "proof_id": "rrp-88f2aa91419f65d8daca04efb42239f516cd4a190d18e32fdc93545b36e35cc1"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-8155b468d0bb97fd",
+  "bundle_id": "rvb-3e5994a70e3d9a75",
+  "bundle_digest": "sha256:3e5994a70e3d9a751affb5ebdd0379bace01f929451f14d69c3d5828c4a6c9ea",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "N1102",
+      "rationale": "Focused fixtures verify override precedence and containment. Equal visible and inherited v1 limits leave shared usage unproved. There are no accepted limits."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/validate-concurrent-steps-integration"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/validate-concurrent-steps-integration"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N1109"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/check-workers-integration"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/validate-concurrent-steps-integration"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/check-workers-integration",
+      "rationale": "Reviewed the existing settings schema and overrides, the default auto policy, and the additive JSON source fields. The change adds no MCP operation."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N1101"
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/validate-concurrent-steps-integration"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-c9b6399f80907cff",
+      "rationale": "A shared setting makes validation capacity configurable while preserving the default and existing overrides. The repository policy opts into all under D1.",
+      "mappings": [
+        {
+          "delta": "SD-8b4d5091",
+          "basis": "R1",
+          "disposition": "mapped",
+          "rationale": "The governed settings file selects machine.jobs=all, an R1 value and the repository choice in D1."
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "structure:design-c9b6399f80907cff",
+      "rationale": "The settings reference describes auto, all, fixed values, override precedence and the fallback ceiling. The review-group paragraph has a separate provenance defect."
+    },
+    {
+      "id": "operability",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/validate-concurrent-steps-integration",
+      "rationale": "Checked the human timing line and JSON job source. The focused command test distinguishes an unreadable settings file from an invalid value."
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N1101",
+      "rationale": "R2–R4 are covered by focused command and worker tests. R1 still overestimates headroom for some cgroup views."
+    },
+    {
+      "id": "scope",
+      "disposition": "finding",
+      "evidence": "N1104"
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "N1108"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-c9b6399f80907cff",
+      "rationale": "Adding one key to the existing settings registry and reusing the schedulers is more direct than maintaining separate settings for validation and check. A validate-only flag would leave project defaults and check workers unaddressed. D2 leaves index scheduling alone. The automatic mode needs a reliable unresolved fallback when it cannot attribute memory headroom."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-machine-use-settings --strict",
+      "rationale": "Exit 0 for cs-98bcf18e24c8. Repository-wide orphan warnings were emitted."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-c9b6399f80907cff",
+      "rationale": "Observed one governance-contract delta."
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component docs-site",
+      "rationale": "Inspected the component without persistence."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Inspected the component without persistence."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/validate-concurrent-steps-integration",
+      "rationale": "Evaluated 70 contracts. Three unobserved HTTP consumers were outside this subject."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Command exited zero and reported an incomplete scan in two unrelated specs."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires a recorded review conclusion."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires a recorded review conclusion."
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path docs-site",
+      "rationale": "Resolved the review workflow and applicable rules."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Resolved the review workflow and applicable rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/validate-jobs-reachability",
+      "rationale": "One delivery target and zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Passing sealed build for the affected Go component."
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "The plan declares no validation producer for docs-site."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "Passing sealed CLI unit evidence for pose-mcp."
+    }
+  ],
+  "evidence_refs": [
+    "N1101",
+    "N1102",
+    "N1104",
+    "N1108",
+    "N1109",
+    "delegated-run:rrn-d7033241fa845aee",
+    "integration:pose-mcp/go/check-workers-integration",
+    "integration:pose-mcp/go/validate-concurrent-steps-integration",
+    "structure:design-c9b6399f80907cff"
+  ],
+  "findings": [
+    {
+      "id": "N1101",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/validate.go:714",
+      "action": "Compare each inherited limit with the limits of visible ancestors of that group and mark unproven headroom unresolved.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "R1. A smaller leaf limit can mask a hidden ancestor of the visible root. With a 36 GiB local root limit, an 18 GiB inherited root limit, a 12 GiB leaf limit and 17 GiB charged to a hidden sibling, all can allow eight jobs with only 1 GiB of actual headroom.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N1102",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/validate.go:707",
+      "action": "Require evidence of ancestor visibility before treating the budget as resolved.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "R1. Equal local and inherited limits do not establish which group accounts for shared usage. A visible 12 GiB limit and a hidden 12 GiB parent can leave only 1 GiB free when local usage is zero, yet all can allow eight jobs.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N1103",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/validate.go:640",
+      "action": "Share one root sample between classification and sizing.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The v2 root probe and budget walk sample the same memory.max independently and can see different values.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N1104",
+      "severity": "low",
+      "evidence": "file:docs-site/docs/cli.md:597",
+      "action": "Make a forward provenance correction under the owning spec.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The review-group continuation and retry paragraph entered in 45c971535 under the machine-use trailer. Its behavior belongs to review groups.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N1105",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/validate.go:680",
+      "action": "Reuse a single limit and usage sample per group.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The v1 prepass and sizing pass repeat local limit reads. Finite local and inherited limits can also repeat the usage read.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N1106",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/validate_concurrent_test.go:224",
+      "action": "Assert unresolved and all's job count in fixtures that exercise the actual sampler.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The cgroup budget table verifies auto only. Its smaller limits can yield the same job count with either resolved state, and the all test supplies synthetic resources downstream of the sampler.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N1107",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/validate.go:1494",
+      "action": "Select the verbose serial path before reading inputs that cannot affect it.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Without --jobs, verbose validation reads settings and may sample resources before forcing one job.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N1108",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/settings.go:176",
+      "action": "Open and validate through a confined descriptor. Carry the later native I/O fix into the reviewed subject.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The sealed native settings reader type-checks a pathname and opens it separately in blocking mode. A concurrent replacement can defeat the regular-file check before the read cap applies.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N1109",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/validate.go:626",
+      "action": "Split records on newline without removing path bytes and cover a final cgroup name ending in a space.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The membership parser trims the whole proc record, stripping trailing whitespace from a final cgroup name. On v2 a lookup under the resulting different name can return missing files, which are ignored, leaving all to size from the host budget.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:3e5994a70e3d9a751affb5ebdd0379bace01f929451f14d69c3d5828c4a6c9ea",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-d7033241fa845aee",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-09T03:24:35Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-3e5994a70e3d9a75",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "T4lX5OTvlOjs+OXD0I2x+1HNbLQ2TIyxqzNyRdjo/T+W97QVJnQMWdrpQYbRZ1pxTvaSdSxRke8Hn74sr+KtDA=="
+  },
+  "attested_at": "2026-12-09T03:24:35Z",
+  "path": ".pose/review-attestations/rva-8155b468d0bb97fd.json"
+}

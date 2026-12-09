@@ -1,0 +1,24 @@
+{
+  "batch": "20261209T160256-36e6e651",
+  "follow_ups": [
+    {
+      "id": "F5",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/lintspec.go:1353 — The global lint catalog memo has a process-global lifetime, not an operation lifetime. Overlapping --all runs reset or clear each other's memo, and a simultaneous single-spec call can use another run's cached catalog. Mutexes prevent data races but do not isolate operations.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-09T20:35:38Z"
+    },
+    {
+      "id": "F6",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/test_catalog_test.go:87 — The new catalog test calls the uncached builder, not the public checked loader, and the CLI fixture writes the new test before the first lint (lint_delivery_profiles_test.go:145). Neither proves R2's after-first-read cache invalidation or mode separation through the actual cache.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-09T20:35:38Z"
+    }
+  ],
+  "run": "rrn-4b397c894cb8f800",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-lint-spec-reads-what-its-gates-read"
+}

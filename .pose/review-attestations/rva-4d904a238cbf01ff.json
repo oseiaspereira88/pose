@@ -1,0 +1,291 @@
+{
+  "run": {
+    "run_id": "rrn-f752ee3c6b43fe37",
+    "proof_id": "rrp-6c187a881a383b1463ce31027732e7d2d7f2e9f3e3669678c551a2ea7a03a5eb"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-4d904a238cbf01ff",
+  "bundle_id": "rvb-e876c3afd83a97f4",
+  "bundle_digest": "sha256:e876c3afd83a97f45270c9ee85459c72109e7ffc2e1a7fb8835131ff4545cb25",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "Claude5Generic"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "Claude5Supervisor"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "Claude5Output"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "Claude5Range"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "Claude5Stderr"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "Claude5Supervisor"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "Claude5Output"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "Claude5Generic"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-6dbd0691ad5b869e",
+      "rationale": "D1 reuses existing parser and classifier, so the adapter event can feed the existing lifecycle and routing; the structural assessment reports no deltas. The choice is sound but implementation does not distinguish structured rejection from generic text."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "Claude5Docs"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "Claude5Retry"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "Claude5Tests"
+    },
+    {
+      "id": "scope",
+      "disposition": "finding",
+      "evidence": "Claude5Generic"
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-output-redaction-diagnostics-integration",
+      "rationale": "Reviewed the change against the existing bounded capture and redaction path; no new command construction, authority grant, credential storage or raw output publication. Classification errors are separately reported."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-6dbd0691ad5b869e",
+      "rationale": "Reuse of existing classifier and event parser avoids a new continuation subsystem or vendor-specific routing. The smallest sufficient variant is a typed Claude rejection signal plus reset extraction at that boundary; generic text inference and changes to configured pattern channels are not needed and invalidate broader reuse when they alter existing contracts."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-claude-usage-limit-interrupts-the-run --strict"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-6dbd0691ad5b869e"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "not-used",
+      "rationale": "Sealed module evidence and direct inspection cover this bounded classifier change."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-continuity-integration",
+      "rationale": "70 contracts evaluated, 3 unrelated HTTP consumer gaps; no new HTTP/MCP boundary in subject."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Assessment ran; reports incomplete scan of two unrelated scope-unknown specs and one uncovered marker; no new markers in reviewed hunks."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded review."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-continuity-integration"
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    }
+  ],
+  "evidence_refs": [
+    "Claude5Docs",
+    "Claude5Generic",
+    "Claude5Output",
+    "Claude5Range",
+    "Claude5Retry",
+    "Claude5Stderr",
+    "Claude5Supervisor",
+    "Claude5Tests",
+    "delegated-run:rrn-f752ee3c6b43fe37",
+    "integration:pose-mcp/go/delegated-output-redaction-diagnostics-integration",
+    "structure:design-6dbd0691ad5b869e"
+  ],
+  "findings": [
+    {
+      "id": "Claude5Generic",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_run_continuity.go:268",
+      "action": "R1: generic normalized usage-limit events include text-only Claude result errors and Codex errors without a configured match. Ordinary failures are reclassified.",
+      "disposition": "open"
+    },
+    {
+      "id": "Claude5ResetPriority",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_run_continuity.go:293",
+      "action": "R1: a configured reset capture overrides a valid structured reset or fails on conflicting channels before the structured timestamp is used.",
+      "disposition": "open"
+    },
+    {
+      "id": "Claude5NoContinuity",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_run_continuity.go:288",
+      "action": "R1: a Claude event-format-only profile returns unknown, dropping the event reset.",
+      "disposition": "open"
+    },
+    {
+      "id": "Claude5Stderr",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_run_continuity.go:268",
+      "action": "R1: task stderr is not normalized for rejection detection; delegation_task.go:787 passes it only as an extra channel.",
+      "disposition": "open"
+    },
+    {
+      "id": "Claude5Supervisor",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_run_continuity.go:277",
+      "action": "R1 and public interruption.cause contract: a matched limit overwrites timeout, cancellation and process-lost, obscuring why the supervisor terminated the run.",
+      "disposition": "open"
+    },
+    {
+      "id": "Claude5Capture",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:1537",
+      "action": "R1: a complete bounded stream with no final message/file exceeding the 20000-byte preview is rejected before classification at line 1575.",
+      "disposition": "open"
+    },
+    {
+      "id": "Claude5Range",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_run_continuity.go:324",
+      "action": "Correct the described boundary and add a targeted regression test or documentation check.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Out-of-range numeric event reset can turn a typed interruption into a capture error.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Claude5Docs",
+      "severity": "low",
+      "evidence": "file:POSE.md:1035",
+      "action": "Correct the described boundary and add a targeted regression test or documentation check.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Manual and localized scaffold omit structured rejection/reset recognition and its precedence; vendor-only claim also overstates filtering.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Claude5Output",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_run_continuity.go:799",
+      "action": "Public limit.output_patterns contract: separately supplied adapter output file is excluded when structured events exist; documenting this incompatible behavior does not migrate existing custom profiles which rely on that channel.",
+      "disposition": "open"
+    },
+    {
+      "id": "Claude5Preview",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_run_continuity.go:791",
+      "action": "Public limit.output_patterns contract: normalized diagnostic text is limited to a 4096-byte preview, so patterns in the remainder of a bounded vendor error never match.",
+      "disposition": "open"
+    },
+    {
+      "id": "Claude5Filtering",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_run_continuity.go:785",
+      "action": "Correct the described boundary and add a targeted regression test or documentation check.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "No normalized events falls back to raw output; extra stderr bypasses vendor filtering. The quoted-text exclusion is incomplete.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Claude5Retry",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_run_continuity.go:307",
+      "action": "R1 and interruption.reset_at: missing structured reset can be replaced by unrelated retry text on non-JSON lines or unfiltered stderr, even when unrelated to the rejection.",
+      "disposition": "open"
+    },
+    {
+      "id": "Claude5Tests",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_run_continuity_test.go:134",
+      "action": "R1 test checks only nonempty reset and bare init as negative; it does not prove exact reset, text-only failures, cancellation or production capture and routing.",
+      "disposition": "open"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:e876c3afd83a97f45270c9ee85459c72109e7ffc2e1a7fb8835131ff4545cb25",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-f752ee3c6b43fe37",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-09T17:28:54Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-e876c3afd83a97f4",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "FwJj56wN6eA2Sn61iBWuO6cfsSgSIcC0hosWQ92OSeucp7pJc138HoCVdUBR3Ffdkiiq81dEL/hWp1DnJdkSBA=="
+  },
+  "attested_at": "2026-12-09T17:28:54Z",
+  "path": ".pose/review-attestations/rva-4d904a238cbf01ff.json"
+}

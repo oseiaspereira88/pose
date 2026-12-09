@@ -1,0 +1,80 @@
+{
+  "batch": "20261209T160256-36e6e651",
+  "follow_ups": [
+    {
+      "id": "M11A",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/validate.go:714 — R1: a visible descendant's smaller limit can mask an inherited root limit, so hidden ancestor headroom is not conservatively classified.",
+      "disposition": "wait",
+      "reason": "waits: headroom refinement for nested cgroup limits; the sampler only advises parallelism and the operator limit still applies",
+      "decided_at": "2026-12-09T20:35:38Z"
+    },
+    {
+      "id": "M11B",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/validate.go:707 — R1: equal local and inherited limits do not establish shared ancestor usage; headroom may be overestimated.",
+      "disposition": "wait",
+      "reason": "waits: same advisory headroom refinement as M11A",
+      "decided_at": "2026-12-09T20:35:38Z"
+    },
+    {
+      "id": "M11C",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/validate.go:640 — The v2 root probe and sizing walk sample memory.max separately.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-09T20:35:38Z"
+    },
+    {
+      "id": "M11D",
+      "severity": "low",
+      "text": "docs-site/docs/cli.md:597 — The review-group continuation paragraph was attributed only to machine-use settings in 45c971535, outside R1-R4 and D1-D2.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-09T20:35:38Z"
+    },
+    {
+      "id": "M11E",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/validate.go:680 — The v1 prepass and sizing pass repeat local limit and usage samples.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-09T20:35:39Z"
+    },
+    {
+      "id": "M11F",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/validate_concurrent_test.go:224 — The cgroup budget table tests auto only; some fixtures do not distinguish resolved and unresolved results, and the all-mode fixture bypasses the sampler.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-09T20:35:39Z"
+    },
+    {
+      "id": "M11G",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/validate.go:1494 — Verbose validation reads settings and may sample resources before forcing one job.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-09T20:35:39Z"
+    },
+    {
+      "id": "M11H",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/validate.go:626 — R1: trimming the complete membership record changes cgroup names with trailing whitespace, so the sampler may miss the applicable limits.",
+      "disposition": "wait",
+      "reason": "waits: cgroup names with trailing whitespace are not produced by systemd or the container runtimes in use",
+      "decided_at": "2026-12-09T20:35:39Z"
+    },
+    {
+      "id": "M11I",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/validate.go:1515 — The CLI reference promises that the source explains the unresolved memory fallback for both modes, but only all appends that explanation.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-09T20:35:39Z"
+    }
+  ],
+  "run": "rrn-52f9b44ed0436de4",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-machine-use-settings"
+}

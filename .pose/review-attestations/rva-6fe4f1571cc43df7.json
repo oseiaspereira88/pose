@@ -1,0 +1,241 @@
+{
+  "run": {
+    "run_id": "rrn-5428a9653141103f",
+    "proof_id": "rrp-5971dd01f7e5f99cc1f32f154c9d6124f88c00980c6d60e22004208768e9943e"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-6fe4f1571cc43df7",
+  "bundle_id": "rvb-7c0eb2405d6075ea",
+  "bundle_digest": "sha256:7c0eb2405d6075ea9ed480799f5b3d8ce2fff48909fde46fd4c9543ceb8877b4",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "IO-N2"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "IO-N1"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "IO-N2"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "IO-N4"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "IO-N3"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "IO-N2"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "IO-N2"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "IO-N5"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-2414afaef9f96e96",
+      "rationale": "R1/R2 target the check/use gap; D1 chooses descriptor-relative access and D2 identifies the external Git path limitation. The shared helper addresses the intended cause on its native Unix path."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "IO-N2"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "IO-N2"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "IO-N4"
+    },
+    {
+      "id": "scope",
+      "disposition": "finding",
+      "evidence": "IO-N7"
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "IO-N1"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-2414afaef9f96e96",
+      "rationale": "A shared confined I/O helper for the four named consumers is preferable to repeated path checks or a wholesale filesystem redesign. No formats or public commands need changing; the choice is insufficient wherever the caller cannot preserve the object binding, including the disclosed Git subprocess boundary."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "failed",
+      "evidence": "command:pose artifact-check --spec pose-instance-io-is-bound-to-the-checked-object --strict",
+      "rationale": "Exit 1: action-mismatch for pose-mcp/internal/pose/read_closure.go."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-2414afaef9f96e96"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "Three existing unobserved HTTP consumers; no new external API."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Scan completed with unrelated invalid specs, so coverage is incomplete."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded review completion."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded review completion."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "failed",
+      "evidence": "reachability:pose-mcp/go/delivery-reachability",
+      "rationale": "Exit 1: one target, 244 results, one action-mismatch for read_closure.go; sealed reachability remains passing."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    }
+  ],
+  "evidence_refs": [
+    "IO-N1",
+    "IO-N2",
+    "IO-N3",
+    "IO-N4",
+    "IO-N5",
+    "IO-N7",
+    "delegated-run:rrn-5428a9653141103f",
+    "structure:design-2414afaef9f96e96"
+  ],
+  "findings": [
+    {
+      "id": "IO-N1",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/closeout_verdict_cache.go:414",
+      "action": "R1/R3: cache save still calls the path-based cache initializer before acquiring the confined handle. The initializer performs directory creation and ignore-file publication by pathname (instance_layout.go:293-349); those effects do not have the new object's binding guarantee. Confine initialization as well as verdict publication.",
+      "disposition": "open"
+    },
+    {
+      "id": "IO-N2",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/instance_io.go:81",
+      "action": "R2 and D1: the Windows underlying open is plain root.Open (review_dispatch_windows.go:25); this removes the former path checks without adding equivalent no-follow admission or reporting reduced assurance. Preserve the previous verification on unsupported platforms and disclose the reduced guarantee.",
+      "disposition": "open"
+    },
+    {
+      "id": "IO-N3",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/settings.go:222",
+      "action": "R3: settings read uses the helper only for the exact nativeFiles type. The production governance read-view path uses Files.Open and does not verify the opened settings descriptor against the checked object here. Bind the projected read to the same confinement guarantees while preserving its audit observations.",
+      "disposition": "open"
+    },
+    {
+      "id": "IO-N4",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:2335",
+      "action": "R3: transcript verification still chooses the pathname-based branch for the production governance read view. Its underlying open is not the new handle-based open; descriptor comparison after opening does not supply the nonblocking admission R2 calls for. Integrate the helper with the governed read path.",
+      "disposition": "open"
+    },
+    {
+      "id": "IO-N5",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/specs_parallel.go:330",
+      "action": "R3/D2: on the first worktree creation the parent can be absent at preflight; a nil before value disables identity verification after Git returns. Establish and record a plain parent before adding the worktree, or explicitly refuse when identity cannot be established.",
+      "disposition": "open"
+    },
+    {
+      "id": "IO-N6",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/instance_io_unix_test.go:59",
+      "action": "Add consumer-level regression coverage including read-view and cache initialization.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "R4 coverage: tests exercise helper publication, statically linked transcript/settings and the worktree postcheck, rather than deterministic interleaving through each actual consumer's operation. Extend consumer-level tests to cover the production read and write paths.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "IO-N7",
+      "severity": "medium",
+      "evidence": "file:.pose/specs/2026-12-08-pose-instance-io-is-bound-to-the-checked-object.md:49",
+      "action": "The spec Artifacts contract is not met: both artifact-check and surface-check exit 1 with action-mismatch for read_closure.go; the declared modification is absent from attributed Git change sets. Correct attribution or the artifact action before closeout.",
+      "disposition": "open"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:7c0eb2405d6075ea9ed480799f5b3d8ce2fff48909fde46fd4c9543ceb8877b4",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-5428a9653141103f",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-09T16:31:11Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-7c0eb2405d6075ea",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "BeK3ypJUGR9LUepoa897x5ovOhgVB1HGQr+AVAcbdmdhPr+5+2p0NxvLtHUcxXdO4k4Bvd3tc1f40RfEnI2UDg=="
+  },
+  "attested_at": "2026-12-09T16:31:11Z",
+  "path": ".pose/review-attestations/rva-6fe4f1571cc43df7.json"
+}

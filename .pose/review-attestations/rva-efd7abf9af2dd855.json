@@ -1,0 +1,271 @@
+{
+  "run": {
+    "run_id": "rrn-ef40a45bd5a9e792",
+    "proof_id": "rrp-5cbf37a233359124a57c9bf5b8b6424204a052242f320dbc8553bee993e5b073"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-efd7abf9af2dd855",
+  "bundle_id": "rvb-9b14ad74dbdbd51a",
+  "bundle_digest": "sha256:9b14ad74dbdbd51a124036b01111d7f700fc2b10a2e4c3bd5bb758c1b09ea718",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-ab9ce616408625ef",
+      "rationale": "Verified optional fields, stable request path and bounded advisory; unresolved historical rule/round and citation assumptions identified. No accepted limits."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "N3RoundSnapshot"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-policy-adoption-integration",
+      "rationale": "Optional policy field and unchanged draft schema; request, preview and dispatch share builder for stable inputs."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N3CitationSemantics"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-conclusion-rules-integration",
+      "rationale": "CLI request/preview and dispatcher share rendering; sealed integration passes."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "Advice is separate from refusal and escaped; round-specific advice defects reported."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-conclusion-rules-integration",
+      "rationale": "D1 retains historical renderer and recorded notes; public request digest parity restored for unchanged inputs."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N3ResolvedRound"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-ab9ce616408625ef",
+      "rationale": "D1 records policy text in run notes instead of changing immutable templates; D2 separates advice from enforcement, and R4 updates agent guidance. Historical advice still needs correction.",
+      "mappings": [
+        {
+          "delta": "SD-ed2bc742",
+          "basis": "R4",
+          "disposition": "mapped",
+          "rationale": "pose-delegate skill points to convergence policy and batch command."
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "N3AnySemantics"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N3PinnedPolicy"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N3ResolvedRound"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-ab9ce616408625ef",
+      "rationale": "All attributed changes support R1-R4: policy config, note rendering, request parity, advisory helper and skill mirrors."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-templates-are-immutable-integration",
+      "rationale": "No new authority or write paths; advisory is bounded and escaped, and D2 leaves conclusion validation independent."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-ab9ce616408625ef",
+      "rationale": "Optional policy plus recorded notes and nonbinding advice is smaller than new template/protocol or automatic severity adjudication; use a single resolved context and explicit references. A requirement for enforceable convergence would invalidate D2."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-convergence-is-policy --strict"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "not-used",
+      "rationale": "Used sealed design evidence and direct requirement mapping."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "not-used",
+      "rationale": "No component topology change."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-conclusion-rules-integration",
+      "rationale": "Assessment completed; three unrelated HTTP gaps."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Assessment completed with unrelated invalid-spec scan warnings."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "skills-check",
+      "disposition": "passed",
+      "evidence": "command:pose skills-check --strict"
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-conclusion-rules-integration"
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-conclusion-rules-integration"
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0"
+    }
+  ],
+  "evidence_refs": [
+    "N3AnySemantics",
+    "N3CitationSemantics",
+    "N3PinnedPolicy",
+    "N3ResolvedRound",
+    "N3RoundSnapshot",
+    "delegated-run:rrn-ef40a45bd5a9e792",
+    "integration:pose-mcp/go/review-brief-conclusion-rules-integration",
+    "integration:pose-mcp/go/review-brief-templates-are-immutable-integration",
+    "integration:pose-mcp/go/review-policy-adoption-integration",
+    "structure:design-ab9ce616408625ef",
+    "unit:pose-mcp/go/test-cli-0"
+  ],
+  "findings": [
+    {
+      "id": "N3ResolvedRound",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_draft_check.go:78",
+      "action": "R3: named run or bundle checks use CheckReviewDraft's resolved context, but advice receives only ambient context or nil and defaults to round 1. Outside delegation a confirmation-round target gets ordinary advice; use the same resolved context for both.",
+      "disposition": "open"
+    },
+    {
+      "id": "N3PinnedPolicy",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_draft_check.go:114",
+      "action": "R3/D1: advisory reloads current checkout policy; the same historical run can give different advice or none after policy drift. Resolve the rule the run actually received from immutable recorded inputs.",
+      "disposition": "open"
+    },
+    {
+      "id": "N3CitationSemantics",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_convergence.go:99",
+      "action": "R3: substring checks do not distinguish an identifiable requirement/contract citation or affirmative regression declaration from unrelated prose; a nonexistent R-id also passes. Advice misses medium blockers that lack the specified basis. Validate declared references and distinguish affirmative regression claims.",
+      "disposition": "open"
+    },
+    {
+      "id": "N3RoundSnapshot",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:2951",
+      "action": "Render from a single resolved bundle and round.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The shared builder still resolves bundle/round twice; concurrency can render the policy note for an earlier round than the brief actually carries.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N3AcceptanceFixture",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_convergence_test.go:53",
+      "action": "Use a valid fenced draft and assert acceptance and advisory jointly.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The integration test sends unfenced JSON and discards the exit code; advice can be present on a refused draft, so it does not prove R3 advisory-only behavior.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N3ProvenanceHeading",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_brief.go:654",
+      "action": "Distinguish policy guidance from implementer notes in a versioned rendering without changing historical briefs.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "R2 policy note is nested beneath a heading explicitly denying policy authorship and instruction status. The inner label and outer heading conflict.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N3AnySemantics",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_convergence.go:15",
+      "action": "Align configuration documentation with the intended low-blocker rule.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The comment says any allows every declared blocker, but the renderer and advice still disallow low blockers under any.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:9b14ad74dbdbd51a124036b01111d7f700fc2b10a2e4c3bd5bb758c1b09ea718",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-ef40a45bd5a9e792",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-09T19:07:34Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-9b14ad74dbdbd51a",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "J3Q9vG+y8C4Gx7BKrQH1sHtmqIvC5mE0gblcfsvOH6S0WoQbAznkpUNCNPhx6daZu6/mzOSQBTHxHJEu6R3LDA=="
+  },
+  "attested_at": "2026-12-09T19:07:34Z",
+  "path": ".pose/review-attestations/rva-efd7abf9af2dd855.json"
+}

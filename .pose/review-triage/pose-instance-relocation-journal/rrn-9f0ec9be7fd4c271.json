@@ -1,0 +1,24 @@
+{
+  "batch": "20261209T160256-36e6e651",
+  "follow_ups": [
+    {
+      "id": "N5",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/relocation_journal.go:405 — Writer does not reserve capacity before append; reader checks count only after allocating directory listing (507).",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-09T20:35:38Z"
+    },
+    {
+      "id": "N7",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/relocation_journal_test.go:334 — Confinement regression test supplies an invalid commit, so validation refuses before exercising confinement.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-09T20:35:38Z"
+    }
+  ],
+  "run": "rrn-9f0ec9be7fd4c271",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-instance-relocation-journal"
+}

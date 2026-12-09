@@ -1,0 +1,24 @@
+{
+  "batch": "20261209T160256-36e6e651",
+  "follow_ups": [
+    {
+      "id": "Reset4Clock",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/delegation_events.go:270 — Live normalization, classifier and persisted normalization each call time.Now; crossing the named minute can make the final event and run describe different reset days.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-09T20:35:36Z"
+    },
+    {
+      "id": "Reset4Tests",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_run_continuity_test.go:168 — Pattern-only and decoded-event classifier tests assert a nonempty reset rather than the correct instant; no fixed-clock production routing fixture checks that reset.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-09T20:35:36Z"
+    }
+  ],
+  "run": "rrn-80f1a00d08b236a5",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-codex-limit-reset-is-read"
+}
