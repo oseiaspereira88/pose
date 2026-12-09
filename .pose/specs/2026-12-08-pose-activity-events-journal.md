@@ -86,7 +86,13 @@ Enviar o diário a consumidores (spec `pose-activity-sink-delivery`). Reconstrui
 ## 7. Final Report
 
 ### Execution log
+- 2026-12-09 (lows da rodada 19): J11 — `--spec` vazio ou só `spec:` é erro de uso (teste `TestAnEmptySpecFilterIsAUsageError`, entregue no commit do sink, que muda o mesmo arquivo). J12, J13 e J15 ficam follow-ups.
 - 2026-12-09 (rodada 19): J01/J08 — o despacho é evento depois da admissão, com o `attempt` no payload e na identidade (sem relógio), e o evento terminal leva o mesmo `attempt`; um retomado diz de que run (`from`). J02 — gravação, rotação e leitura tomam o lock do diário (`pose-activity.jsonl.lock`, compartilhado pelos worktrees), com espera limitada; a leitura é um retrato das duas gerações. J03 — o branch segue a regra de privacidade do payload. J04/J14 — a gravação e a leitura conferem que o arquivo aberto é o regular verificado, e a leitura limita cada geração. J05 — a ordem é pelo instante. J06 — uma consulta Git que falha dentro de um repositório é avisada (o fora-de-repositório é lido do sistema de arquivos, não da mensagem localizada do Git). J07 — o evento de lote tem a identidade do estado que o verbo deixou. J09 — sem `project.json`, o projeto vem do repositório, igual em todos os worktrees. J10 — a decisão registrada é o evento `review.decision.recorded`. Testes em `activity_journal_round19_test.go`; mutantes provados para J02, J03, J04, J05, J06, J09 e J10 (a conferência do arquivo aberto na gravação só é exercitada por corrida, com a recusa do link coberta pela conferência anterior).
 
 ### Delivered scope
 Rascunho: nada entregue ainda.
+
+### Follow-ups
+- [open] Say in the manuals where the journal lives, what rotation keeps and how to set activity.actor (batch round 19, J12): waits because `pose settings list` and the help describe the setting; the manuals carry the command. (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Extend the lifecycle fixture to interruption, resume, start, close, batch events, shared-worktree rotation and the CLI output contract (batch round 19, J13): waits because each emitter is covered by its own round-19 test; the end-to-end fixture is coverage, not behavior. (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Emit no seal event when sealing returns an existing bundle (batch round 19, J15): waits because the repeated row has the same event id, is listed once and delivered once; only retention pays for it. (owner:@pose-maintainers crit:low review:2027-01-31)
