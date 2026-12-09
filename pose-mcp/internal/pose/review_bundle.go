@@ -2925,6 +2925,14 @@ func (s Store) recordReviewAttestation(att ReviewAttestation, now time.Time, sig
 		}
 		return ReviewAttestation{}, err
 	}
+	// The recorded decision is the review's authoritative outcome, an
+	// activity event of its own (pose-activity-events-journal R2; batch
+	// round 19, J10).
+	payload := map[string]string{"decision": att.Decision, "bundle": att.BundleID, "scope": bundle.Payload.Scope.Ref}
+	if att.Run != nil {
+		payload["run"] = att.Run.RunID
+	}
+	s.emitActivity(ActivityReviewDecided, bundle.Payload.Scope.Slug, payload, att.AttestationID)
 	return att, nil
 }
 

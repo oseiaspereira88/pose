@@ -141,16 +141,18 @@ func TestASealedAndReviewedSpecLeavesItsActivity(t *testing.T) {
 		switch {
 		case e.Kind == ActivityBundleSealed && e.Payload["bundle"] == f.bundle.BundleID:
 			sealed++
-		case e.Kind == ActivityRunDispatched && e.Payload["bundle"] == f.bundle.BundleID:
+		// J01, J08: the dispatch is keyed by the admitted attempt, which the
+		// terminal event carries too.
+		case e.Kind == ActivityRunDispatched && e.Payload["bundle"] == f.bundle.BundleID && run.AttemptID != "" && e.Payload["attempt"] == run.AttemptID:
 			dispatched++
 		case e.Kind == ActivityRunConcluded && e.Payload["run"] == run.RunID:
 			concluded++
-			if e.Spec != "backend" || e.Payload["status"] != run.Status {
+			if e.Spec != "backend" || e.Payload["status"] != run.Status || e.Payload["attempt"] != run.AttemptID {
 				t.Fatalf("R2: conclusion %+v", e)
 			}
 		}
 	}
-	if sealed != 1 || dispatched == 0 || concluded != 1 {
+	if sealed != 1 || dispatched != 1 || concluded != 1 {
 		t.Fatalf("R2: sealed %d, dispatched %d, concluded %d", sealed, dispatched, concluded)
 	}
 }
