@@ -61,6 +61,9 @@ O que não está nos requisitos abaixo.
 - modified: tests/journeys/install-and-upgrade.sh
 - modified: pose-mcp/internal/pose/relocation_journal.go
 - created: pose-mcp/internal/pose/exclusive_staging_name_test.go
+- modified: pose-mcp/internal/pose/read_closure.go
+- modified: pose-mcp/internal/cli/maintenance.go
+- created: pose-mcp/internal/cli/install_round20_test.go
 
 ### Delivery targets
 - capability:fresh-install-declares-instance-layout module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/install.go
@@ -101,6 +104,7 @@ Instalação nova com um binário de prontidão (`-ldflags -X ...layoutV2Readine
 - 2026-12-08 — rodada 14 do lote, triada pelo mérito: N11 corrigido pela reordenação do roadmap feita em pose-instance-layout-decision (marco layout-switched antes de instances-migrated); N7 está dentro do limite L1 declarado; o resto espera, com o motivo abaixo.
 - 2026-12-08 — follow-ups N1 e N8 da rodada 14 adiantados: o install de um projeto é serializado por um lock fora de .pose/, relê sob o lock o layout e a identidade declarados (um --project-id diferente do declarado é recusado), e um arquivo de staging de uma declaração interrompida não torna a instância estabelecida.
 - 2026-12-08 (revisão em lote, rodada 15, run rrn-331de4e110caf422): N8 e N10 corrigidos (o staging usa sufixo decimal, reconhecido por `IsPublisherStaging`, e o install usa a mesma regra para descartá-lo); N1 reclassificado: duas instalações concorrentes no mesmo diretório não são suportadas (o install segura o lock do instance dir), e o vínculo de toda escrita à declaração vencedora fica para `pose-instance-layout-switch`; N9 reclassificado: publicar inteiro exige hard link desde a rodada 10 (um fallback publicaria parcialmente), e a mensagem nomeia o sistema de arquivos que recusou.
+- 2026-12-09 (rodada 20): corrigidos ScaffoldStagingCleanup, ScaffoldNonGitLock e ScaffoldWrappedInstallLock. O install remove só o staging da própria declaração (`.project.json.<n>.tmp`) e mantém qualquer outro arquivo com cara de staging (`TestTheInstallKeepsStagingFilesItDidNotWrite`). Fora do Git, o lock do install usa o diretório físico (`EvalSymlinks`), então duas grafias do mesmo diretório serializam (`TestTheNonGitInstallLockFollowsThePhysicalDirectory`). A visão de leitura do `pose update` declara que escreve nos arquivos nativos que embrulha, e o refresh do scaffold passa pelo lock e pela limpeza do install (`TestTheUpdateReadViewWritesNativeFiles`). As três mutações reprovam.
 
 ## 7. Final Report
 
@@ -126,3 +130,4 @@ Com o binário de prontidão, as jornadas 1 e 1b (instalação nova; spec de onb
 - [done] An interrupted install's staging file is told apart from established instance content, so the next ready install still declares layout 2 (batch round 14, N8): waits with N1, the same install transaction. Feito em 2026-12-08: um arquivo de staging que uma declaração interrompida deixou é removido sob o lock e não torna a instância estabelecida (caso staging do mesmo teste). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] Exclusive creation falls back to an exclusive open where the file system has no hard links, for every caller but the layout declaration (batch round 14, N9): waits because every supported file system (ext4, APFS, NTFS) has hard links; it matters only for exotic mounts. (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] The ready-install test checks the full legacy directory set, the journey uses active-layout paths with a ready build, install reports the early identity publication, the snapshot candidate and doctor destinations are tidied, and staging names follow the shared contract (batch round 14, N2 to N6 and N10: lows the reviewer accepted). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Publish whole files on file systems without hard links (a no-replace rename where the kernel has one) instead of refusing configuration review, onboarding and action-journal creation there (batch round 20, ScaffoldHardLinkContract): waits because round 10 chose refusal over a partly written file on purpose, and the hard-link-less file systems (FAT, some network mounts) are not where a POSE instance runs today (owner:@pose-maintainers crit:medium review:2027-01-31)

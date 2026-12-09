@@ -319,6 +319,9 @@ type updateReadView struct {
 	issues []string
 }
 
+// WritesNative: the view passes its writes to the files it wraps.
+func (v *updateReadView) WritesNative() bool { return posemodel.IsNativeFiles(v.Files) }
+
 func (v *updateReadView) observed(op, path string, err error) {
 	if err == nil || errors.Is(err, fs.ErrNotExist) {
 		return

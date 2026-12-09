@@ -302,6 +302,12 @@ func LockInstall(root string) (func(), error) {
 	if err != nil {
 		return nil, err
 	}
+	// The physical directory, not a spelling of it: two installs through a
+	// link or a relative path serialize on one lock (batch round 20,
+	// ScaffoldNonGitLock).
+	if physical, err := filepath.EvalSymlinks(abs); err == nil {
+		abs = physical
+	}
 	sum := sha256.Sum256([]byte(abs))
 	return lockFileAt(filepath.Join(os.TempDir(), "pose-install-"+hex.EncodeToString(sum[:8])+".lock"), "install.lock")
 }
