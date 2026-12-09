@@ -334,7 +334,11 @@ func (s Store) ungeneratedChanges(slug, head string) ([]string, error) {
 	ownAttestations := map[string]bool{}
 	if read := s.InspectCloseoutCheckpoint("spec:" + slug); read.State == CheckpointValid && read.Checkpoint != nil {
 		for _, path := range read.Checkpoint.Attestations {
-			ownAttestations[path] = true
+			// Named by the checkpoint is not enough: the record must still
+			// hold the bytes the close wrote (batch round 20, N301).
+			if want := read.Checkpoint.AttestationDigests[path]; want != "" && CloseoutAttestationDigest(s.Root, path) == want {
+				ownAttestations[path] = true
+			}
 		}
 	}
 	attestations := InstanceRel(s.Root, "review-attestations/")
@@ -453,6 +457,20 @@ type CloseoutCheckpoint struct {
 	// (its mechanical attestation): the only uncommitted attestations its
 	// clean-tree gate admits (batch round 15, close-orders N1).
 	Attestations []string `json:"attestations,omitempty"`
+	// AttestationDigests bind each of those records to the bytes the close
+	// wrote: a path the checkpoint names admits only that content (batch
+	// round 20, close-orders N301).
+	AttestationDigests map[string]string `json:"attestation_digests,omitempty"`
+}
+
+// CloseoutAttestationDigest is the digest a checkpoint binds an attestation
+// record by, or "" when the record cannot be read.
+func CloseoutAttestationDigest(root, rel string) string {
+	raw, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(rel)))
+	if err != nil {
+		return ""
+	}
+	return sha256Prefixed(raw)
 }
 
 func closeoutCheckpointPath(root, ref string) string {

@@ -60,6 +60,7 @@ O que não está nos requisitos abaixo.
 - modified: tests/quickstart/first-governed-loop.sh
 - modified: tests/journeys/install-and-upgrade.sh
 - modified: tests/hygiene/temp-cleanup.pins
+- created: pose-mcp/internal/cli/close_commit_round20_test.go
 
 ### Delivery targets
 - capability:close-orders-batch-records module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/closeout_plan.go
@@ -98,6 +99,7 @@ A recusa que nomeia os registros de revisão, `--commit-records` e `--commit`.
 - 2026-12-08 — mediums N6, N10, N12 e N15 da rodada 15 corrigidos: a ref é lida uma vez pelo parser (guarda e trailers usam o slug normalizado), um --commit-records vazio é recusado, o commit trata cada caminho como literal, e uma falha só desfaz o stage que ela fez. Testes em close_commit_round15_test.go, que reprovam sem cada correção.
 - 2026-12-08 — medium N11 da rodada 15 corrigido: o retrato dos caminhos sujos antes do close não segue links, limita a leitura e distingue um arquivo ilegível de um ausente (TestTheDirtyDigestDoesNotFollowOrHide, que reprova sem a correção).
 - 2026-12-08 — medium N13 da rodada 15 corrigido: a spec fechada é resolvida antes de qualquer commit de registros (TestNoRecordIsCommittedForAnUnknownSpec, que reprova sem a correção).
+- 2026-12-09 (rodada 20): corrigidos N301 e N303. O checkpoint do close liga cada atestação que escreveu ao digest dos bytes (`attestation_digests`); o gate só admite a atestação enquanto ela tem esses bytes, e um caminho nomeado sem digest não passa (`TestACheckpointAdmitsOnlyTheBytesTheCloseWrote`). A seleção e o commit do `--commit` rodam dentro do write guard do close (`closeCommitHook`), e só dos diretórios de saída do close (`closeoutOutputs`); outro caminho da instância fica de fora (`TestACloseCommitsUnderItsWriteGuard`, `TestACloseCommitsOnlyItsOutputDirectories`). Mutações reprovam os três testes.
 
 ### Follow-ups
 - [open] R1: The clean-worktree gate exempts fresh bundle and attestation files before consulting the worktree-backed verifier (batch review round 14, F01). It waits because the exemption and the worktree-backed verifier are one design question (which fresh outputs the close owns), not a local fix. (owner:@pose-maintainers crit:low review:2027-01-31)
