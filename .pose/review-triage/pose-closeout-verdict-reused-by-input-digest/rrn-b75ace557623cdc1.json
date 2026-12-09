@@ -44,7 +44,10 @@
     {
       "id": "Q11N6",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/closeout_verdict_cache.go:106 — Cache-only generation preflight shares the verdict coordinator. A nonregular input can poison its audit and add a closeout finding during fallback."
+      "text": "pose-mcp/internal/cli/closeout_verdict_cache.go:106 — Cache-only generation preflight shares the verdict coordinator. A nonregular input can poison its audit and add a closeout finding during fallback.",
+      "disposition": "wait",
+      "reason": "waits: a nonregular input fails the audit closed (miss, not a wrong hit); the extra closeout cost is bounded",
+      "decided_at": "2026-12-09T20:35:36Z"
     },
     {
       "id": "Q11N7",
