@@ -1,0 +1,275 @@
+{
+  "run": {
+    "run_id": "rrn-4a7d41d77ef70368",
+    "proof_id": "rrp-e44a1548d9a2d2db362d772cf32adfaf61a91c9a8e96f136534e912b5f9617a0"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-cbb8409b66572031",
+  "bundle_id": "rvb-d84adf56d61c7269",
+  "bundle_digest": "sha256:d84adf56d61c726997d1764b5855846a9a4a9caaf96fc1a414e37611721d98e2",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "N501"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "N506"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "N504"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N505"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/git-dispatch-snapshot-integrity-integration"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "N505"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "N501"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N502"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "finding",
+      "evidence": "N501"
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "N507"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N505"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N503"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-4789dce24e138c2d",
+      "rationale": "The two sealed entries change materialized file comparison and regression fixtures; no unrelated subject change is required."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "N504"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-4789dce24e138c2d",
+      "rationale": "Pinning Git conversion flags is a small appropriate initial change and avoids new storage or APIs. The ambient retry and status inconsistency invalidate the assumption that pinning one comparison is sufficient; a single consistent checkout and verification conversion policy is warranted."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-worktree-check-ignores-personal-autocrlf --strict"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-4789dce24e138c2d"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/git-dispatch-snapshot-integrity-integration"
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist"
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review and recorded attestation."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review and recorded attestation."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/spec-surface-integration"
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0"
+    }
+  ],
+  "evidence_refs": [
+    "N501",
+    "N502",
+    "N503",
+    "N504",
+    "N505",
+    "N506",
+    "N507",
+    "delegated-run:rrn-4a7d41d77ef70368",
+    "integration:pose-mcp/go/git-dispatch-snapshot-integrity-integration",
+    "structure:design-4789dce24e138c2d"
+  ],
+  "findings": [
+    {
+      "id": "N501",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/git_snapshot_integrity.go:437",
+      "action": "D1 and sealed-checkout verification contract: ambient conversion retry makes verification depend on personal configuration at verification time.",
+      "disposition": "open"
+    },
+    {
+      "id": "N502",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/git_snapshot_integrity.go:422",
+      "action": "R1 and project-attributes constraint: the hash comparison pins autocrlf but does not isolate personal attributes, which can produce false divergence for unchanged files.",
+      "disposition": "open"
+    },
+    {
+      "id": "N503",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/git_snapshot_integrity.go:632",
+      "action": "R1: ambient tracked status can contradict the pinned materialization comparison, and is appended without reconciliation.",
+      "disposition": "open"
+    },
+    {
+      "id": "N504",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/git_snapshot_integrity.go:439",
+      "action": "Sealed-checkout verification contract: normalized equality is weaker than equality with the expected materialized checkout bytes, so integrity is not established for line-ending changes.",
+      "disposition": "open"
+    },
+    {
+      "id": "N505",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/git_snapshot_integrity.go:439",
+      "action": "Preserve typed verification failure and path context.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Retry error is discarded, making verification failure indistinguishable from divergence.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N506",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/git_snapshot_integrity.go:437",
+      "action": "Propagate the verification context to subprocesses.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Retry subprocess has no caller-controlled deadline.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N507",
+      "severity": "low",
+      "evidence": "file:.pose/specs/2026-12-03-pose-worktree-check-ignores-personal-autocrlf.md:51",
+      "action": "Align the decision and report with the implemented conversion policy.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "D1 and final report describe personal configuration as excluded, but runtime uses an ambient retry.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N508",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/worktree_autocrlf_test.go:85",
+      "action": "Assert successful read and expected checkout bytes.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Fixture discards read error and skips on missing expected conversion.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N509",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/worktree_autocrlf_test.go:41",
+      "action": "Cover a fresh checkout and independent material comparison.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Positive fixture reuses commit workspace and edit check observes combined status and materialization rather than independently testing changed comparison.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N510",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/worktree_autocrlf_test.go:21",
+      "action": "Isolate attribute inputs and cover project-declared conversion.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Fixture does not isolate all personal and system attribute inputs or assert project attribute preservation.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:d84adf56d61c726997d1764b5855846a9a4a9caaf96fc1a414e37611721d98e2",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-4a7d41d77ef70368",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-09T18:42:47Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-d84adf56d61c7269",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "8C2o7rphxiwpVgE5x8uxGrFiHmvZ28raHiLLcDFY9iCANy/XQWTIo6QcTpJ1w77SbJ5hi8ejrQtXenJZzeFJCQ=="
+  },
+  "attested_at": "2026-12-09T18:42:47Z",
+  "path": ".pose/review-attestations/rva-cbb8409b66572031.json"
+}
