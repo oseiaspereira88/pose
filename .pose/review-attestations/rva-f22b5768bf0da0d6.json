@@ -1,0 +1,268 @@
+{
+  "run": {
+    "run_id": "rrn-8d24574ef674fda7",
+    "proof_id": "rrp-0f6e0497c3423ab5ac1ee4103929760e8e5df49386db51f266dafd7faf10fc27"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-f22b5768bf0da0d6",
+  "bundle_id": "rvb-8a2b9a91b16c3b97",
+  "bundle_digest": "sha256:8a2b9a91b16c3b972bd31b91ccbf2b1694262bd55274564415a9deae74c726d8",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "Cache6Journey"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "Cache6Resume"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "Cache6Migration"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "Cache6TrackingError"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "Cache6Family"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Tracked-cache refusal includes untracking remediation; lock errors return context."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "Cache6Migration"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "Cache6Resume"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-ffe63bf1d272e5fa",
+      "rationale": "D1 local wildcard separates disposable material, resolver separates editable governance and published index; design assessment observed 15 entries and no deltas."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "Cache6Goal"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "Cache6Help"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "Cache6Migration"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-ffe63bf1d272e5fa",
+      "rationale": "Reviewed 15 declared subject entries; resolver, locks, migration and cache tests are directly related to R1-R4."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "Cache6Family"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-ffe63bf1d272e5fa",
+      "rationale": "Local wildcard and shared resolver suffice without per-project ignore edits or new storage service; reconsider if cache must retain authoritative evidence."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-instance-cache-family --strict"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-ffe63bf1d272e5fa"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/install-and-upgrade-journeys-integration"
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Assessment ran without persistence; scan reported two unreadable specs outside the subject."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/governed-capabilities-integration"
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test"
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test"
+    }
+  ],
+  "evidence_refs": [
+    "Cache6Family",
+    "Cache6Goal",
+    "Cache6Help",
+    "Cache6Journey",
+    "Cache6Migration",
+    "Cache6Resume",
+    "Cache6TrackingError",
+    "delegated-run:rrn-8d24574ef674fda7",
+    "structure:design-ffe63bf1d272e5fa",
+    "unit:pose-mcp/go/test"
+  ],
+  "findings": [
+    {
+      "id": "Cache6Migration",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/layout_migration.go:223",
+      "action": "R4/results_path: migration inventories only .pose; repository-relative canonical results outside it are not migrated or refused before publication.",
+      "disposition": "open"
+    },
+    {
+      "id": "Cache6Family",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/delivery_surface.go:189",
+      "action": "R4: enforce canonical results family on the resolved destination in the operation Files view.",
+      "disposition": "open"
+    },
+    {
+      "id": "Cache6Resume",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/layout_migration.go:623",
+      "action": "The cache deletion constraint and pose migrate layout --apply --plan-digest resume contract fail if cache deletion follows a move but precedes its checkpoint; disposable destinations must not block resume.",
+      "disposition": "open"
+    },
+    {
+      "id": "Cache6Journey",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/instance_cache_journey_test.go:42",
+      "action": "Exercise a populated warm cache and check exit status and published read errors in a layout-2 fixture.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Exercise a populated warm cache and check exit status and published read errors in a layout-2 fixture.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Cache6Help",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/help_catalog.go:121",
+      "action": "Name both active layout matrix paths in English and Portuguese.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Name both active layout matrix paths in English and Portuguese.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Cache6Ignore",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/layout_migration.go:883",
+      "action": "Skip cache destinations when rewriting root ignore rules.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Skip cache destinations when rewriting root ignore rules.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Cache6Goal",
+      "severity": "low",
+      "evidence": "file:.pose/specs/2026-12-02-pose-instance-cache-family.md:22",
+      "action": "Align goal and decision D2 with ADR retention of generations and results.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Align goal and decision D2 with ADR retention of generations and results.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Cache6LockComment",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/relocation_journal.go:393",
+      "action": "Correct stale comment that says non-Git locks use cache.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Correct stale comment that says non-Git locks use cache.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Cache6TrackingError",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/instance_layout.go:332",
+      "action": "R1: Git ls-files failures are ignored, so an existing Git project with unreadable index is treated as untracked. Distinguish non-Git projects from failed index inspection and return actionable context.",
+      "disposition": "open"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:8a2b9a91b16c3b972bd31b91ccbf2b1694262bd55274564415a9deae74c726d8",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-8d24574ef674fda7",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-09T23:02:25Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-8a2b9a91b16c3b97",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "ivK3cksR4hXXYvleC7+joMsBdY6xvUih+ez9fzCAcqtOygo31C7AyzgJyO5DXFcSpx9fBTda4gu1sfXpwpTnCA=="
+  },
+  "attested_at": "2026-12-09T23:02:25Z",
+  "path": ".pose/review-attestations/rva-f22b5768bf0da0d6.json"
+}
