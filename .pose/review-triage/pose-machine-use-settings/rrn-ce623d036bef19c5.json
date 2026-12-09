@@ -1,0 +1,56 @@
+{
+  "batch": "20261209T213011-0f9ab80f",
+  "follow_ups": [
+    {
+      "id": "M12A",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/validate.go:714 — R1: the minimum over visible descendants can mask an inherited constraint at the root.",
+      "disposition": "wait",
+      "reason": "waits: re-raises a deferral already recorded under ### Follow-ups in round 20 with its reason (layout 2 unpublished; advisory headroom)",
+      "decided_at": "2026-12-09T23:44:55Z"
+    },
+    {
+      "id": "M12B",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/validate.go:707 — R1: equal local and inherited limits do not establish visibility of ancestor usage."
+    },
+    {
+      "id": "M12C",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/validate.go:640 — The v2 root probe and sizing walk sample memory.max separately."
+    },
+    {
+      "id": "M12D",
+      "severity": "low",
+      "text": "docs-site/docs/cli.md:597 — Review-group continuation and retry documentation was attributed solely to machine-use settings in 45c971535."
+    },
+    {
+      "id": "M12E",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/validate.go:680 — The v1 prepass and sizing pass repeat group limit and usage samples."
+    },
+    {
+      "id": "M12F",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/validate_concurrent_test.go:224 — The sampler table tests auto only; the 3 GiB case does not distinguish unresolved and resolved states."
+    },
+    {
+      "id": "M12G",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/validate.go:1494 — Verbose mode reads settings and can sample resources before selecting one job."
+    },
+    {
+      "id": "M12H",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/validate.go:626 — R1: trimming the full membership record changes cgroup names containing trailing whitespace and can miss applicable memory limits."
+    },
+    {
+      "id": "M12I",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/validate.go:1515 — The reference promises explanation of unresolved memory fallback for auto and all, but only all appends it."
+    }
+  ],
+  "run": "rrn-ce623d036bef19c5",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-machine-use-settings"
+}
