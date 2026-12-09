@@ -10,7 +10,7 @@ priority: 2
 components: pose-mcp
 task_type: bugfix
 surface: minimal
-delivers: 
+delivers: capability:inventory-reads-shared-allowance
 ---
 
 # Spec: As leituras de inventário dividem um único orçamento
@@ -59,6 +59,7 @@ O que não está nos requisitos abaixo.
 - modified: pose-mcp/internal/pose/spec.go
 
 ### Delivery targets
+- capability:inventory-reads-shared-allowance module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
 
 ## 4. Tasks
 
@@ -81,6 +82,7 @@ Teste com orçamento reduzido sobre um ledger sintético: soma das leituras ≤ 
 Ainda não implementada.
 
 ### Execution log
+- 2026-12-09 (rodada 19): o selo recusou as mudanças em `pose-mcp/` sem alvo de entrega; a spec declara a capacidade `inventory-reads-shared-allowance`, composta pelo binário `pose`.
 - 2026-12-08: spec aberta a partir dos follow-ups em espera da rodada 14 do lote.
 - 2026-12-08: orçamento único com memo para os leitores de JSON do inventário; R1 continua aberto para transcripts, relocação e memo de replay.
 - 2026-12-08: transcripts da varredura no orçamento de operação; listagens do replay cobradas; N704 verificado como já resolvido pela resolução sem vínculo de conteúdo.
