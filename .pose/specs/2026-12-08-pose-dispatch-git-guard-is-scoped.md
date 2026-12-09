@@ -10,7 +10,7 @@ priority: 2
 components: pose-mcp
 task_type: bugfix
 surface: minimal
-delivers: 
+delivers: capability:dispatch-git-guard-scoped
 ---
 
 # Spec: A guarda de Git antigo do despacho olha só o que o despacho lê
@@ -49,6 +49,7 @@ O que não está nos requisitos abaixo.
 - created: pose-mcp/internal/pose/dispatch_git_guard_scoped_test.go
 
 ### Delivery targets
+- capability:dispatch-git-guard-scoped module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
 
 ## 4. Tasks
 
@@ -72,5 +73,6 @@ Com D2, o teste `TestADispatchNeedsAGitThatNeverFetches` cobre o despacho recusa
 Ainda não implementada.
 
 ### Execution log
+- 2026-12-09 (rodada 19): o selo recusou as mudanças em `pose-mcp/` sem alvo de entrega; a spec declara a capacidade `dispatch-git-guard-scoped`, composta pelo binário `pose`.
 - 2026-12-08: spec aberta a partir dos follow-ups em espera da rodada 14 do lote.
 - 2026-12-08: `RequireGitNeverFetches` substitui os cinco probes do despacho (`planReviewDispatch`, execução, setup, `checkDispatchOrigin`, `ReviewRunStillGoverns`); o teste reprova com a exigência desligada (mutação).
