@@ -272,23 +272,44 @@ func cmdSpecFormatMigrate(root string, args []string, stdout, stderr io.Writer, 
 		// journal, and a move that fails is the item's error (batch review
 		// round 3 of pose-instance-relocation-journal,
 		// artifact-moves-unrecorded).
+		//
+		// A move is recorded right after it is made, a directory (a
+		// companion folder) as a directory; a move that cannot be recorded
+		// is undone, and an unreadable HEAD stops the item before anything
+		// moves (batch round 20, N1, N6, N8).
 		var moveErrs []string
+		recordable, recErr := pose.RelocationRecordable(root)
+		if recErr != nil {
+			item.Status = "error"
+			item.Error = recErr.Error()
+			results = append(results, item)
+			continue
+		}
 		move := func(from, to string) {
-			if err := os.Rename(from, to); err != nil {
-				moveErrs = append(moveErrs, err.Error())
-				return
-			}
 			relFrom, err1 := filepath.Rel(root, from)
 			relTo, err2 := filepath.Rel(root, to)
 			if err1 != nil || err2 != nil {
 				moveErrs = append(moveErrs, "the moved path is outside the project")
 				return
 			}
-			if !pose.RelocationRecordable(root) {
+			info, err := os.Lstat(from)
+			if err != nil {
+				moveErrs = append(moveErrs, err.Error())
 				return
 			}
-			if _, err := store.RecordRelocation(filepath.ToSlash(relFrom), filepath.ToSlash(relTo), "spec-format"); err != nil {
+			if err := os.Rename(from, to); err != nil {
 				moveErrs = append(moveErrs, err.Error())
+				return
+			}
+			if !recordable {
+				return
+			}
+			if _, _, err := store.RecordRelocationUndoable(filepath.ToSlash(relFrom), filepath.ToSlash(relTo), "spec-format", info.IsDir()); err != nil {
+				if back := os.Rename(to, from); back != nil {
+					moveErrs = append(moveErrs, err.Error()+"; the move could not be undone: "+back.Error())
+					return
+				}
+				moveErrs = append(moveErrs, err.Error()+"; the move was undone")
 			}
 		}
 		if targetFormat == "folder" {
@@ -332,11 +353,19 @@ func cmdSpecFormatMigrate(root string, args []string, stdout, stderr io.Writer, 
 		results = append(results, item)
 	}
 
+	// An item that failed fails the command, in either output mode (batch
+	// round 20, N1).
+	exit := 0
+	for _, item := range results {
+		if item.Status == "error" {
+			exit = 1
+		}
+	}
 	if jsonOutput {
 		enc := json.NewEncoder(stdout)
 		enc.SetIndent("", "  ")
 		_ = enc.Encode(results)
-		return 0
+		return exit
 	}
 
 	text := func(en, pt string) string { return cliText(locale, en, pt) }
@@ -356,7 +385,7 @@ func cmdSpecFormatMigrate(root string, args []string, stdout, stderr io.Writer, 
 		}
 	}
 	fmt.Fprintln(stdout)
-	return 0
+	return exit
 }
 
 func cmdSpecFormatStatus(root string, args []string, stdout, stderr io.Writer, locale cliLocale) int {

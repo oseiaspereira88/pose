@@ -14,6 +14,7 @@ import (
 	"regexp"
 	"slices"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -163,9 +164,45 @@ func validateRelocationEntry(entry RelocationEntry) error {
 // RelocationRecordable reports whether moves in root can be recorded: they
 // name the commit they are made on, and a repository without one has no
 // history a move could break.
-func RelocationRecordable(root string) bool {
-	_, err := relocationCommit(root)
-	return err == nil
+//
+// Only a directory outside Git or a repository whose HEAD is confirmed
+// unborn is "not recordable";
+// any other failure to read HEAD is an error, never a reason to move without
+// a record (batch round 20, N8).
+func RelocationRecordable(root string) (bool, error) {
+	if _, err := relocationCommit(root); err == nil {
+		return true, nil
+	} else if !hasGitMetadata(root) || HeadIsUnborn(func(args ...string) ([]byte, error) { return RawHistoryGit(root, args...).Output() }) {
+		return false, nil
+	} else {
+		return false, err
+	}
+}
+
+// relocationAt is the time a move is stamped with: the commit time of the
+// commit it is made on, so two equal moves made from one HEAD in different
+// branches write the same bytes and merge without an add/add conflict (batch
+// round 20, N4).
+func relocationAt(root, commit string) (string, error) {
+	out, err := RawHistoryGit(root, "show", "-s", "--format=%ct", commit).Output()
+	if err != nil {
+		return "", fmt.Errorf("pose: the time of the commit a relocation is made on cannot be read: %w", err)
+	}
+	secs, err := strconv.ParseInt(strings.TrimSpace(string(out)), 10, 64)
+	if err != nil {
+		return "", fmt.Errorf("pose: the time of the commit a relocation is made on cannot be read: %w", err)
+	}
+	return time.Unix(secs, 0).UTC().Format(time.RFC3339), nil
+}
+
+// relocationStamp is the commit and the time of a move made now.
+func relocationStamp(root string) (string, string, error) {
+	commit, err := relocationCommit(root)
+	if err != nil {
+		return "", "", err
+	}
+	at, err := relocationAt(root, commit)
+	return commit, at, err
 }
 
 // relocationCommit is the commit a move is made on: the repository's HEAD.
@@ -388,29 +425,37 @@ func lockInstanceDir(lock string, deadline time.Time) (func(), error) {
 // reads every entry, refuses a move of the same source elsewhere, keeps an
 // identical move, and creates the entry exclusively.
 func publishRelocationEntry(root, dir string, entry RelocationEntry) (RelocationEntry, error) {
+	published, _, err := publishRelocationEntryCreated(root, dir, entry)
+	return published, err
+}
+
+// publishRelocationEntryCreated is publishRelocationEntry that also says
+// whether this call created the entry, so a caller that undoes its move
+// retracts only what it wrote.
+func publishRelocationEntryCreated(root, dir string, entry RelocationEntry) (RelocationEntry, bool, error) {
 	if err := validateRelocationEntry(entry); err != nil {
-		return RelocationEntry{}, fmt.Errorf("pose: invalid relocation: %w", err)
+		return RelocationEntry{}, false, fmt.Errorf("pose: invalid relocation: %w", err)
 	}
 	// The journal's place is confined before anything is created there: a
 	// linked ancestor would otherwise create it outside the project (batch
 	// round 14, journal-directory-created-before-confinement).
 	if err := confineRelocationDir(NativeFiles(), root, dir); err != nil {
-		return RelocationEntry{}, err
+		return RelocationEntry{}, false, err
 	}
 	if err := os.MkdirAll(dir, 0o755); err != nil {
-		return RelocationEntry{}, err
+		return RelocationEntry{}, false, err
 	}
 	if err := confineRelocationDir(NativeFiles(), root, dir); err != nil {
-		return RelocationEntry{}, err
+		return RelocationEntry{}, false, err
 	}
 	unlock, err := lockRelocationJournal(root)
 	if err != nil {
-		return RelocationEntry{}, err
+		return RelocationEntry{}, false, err
 	}
 	defer unlock()
 	existing, err := readRelocationsIn(NativeFiles(), dir)
 	if err != nil {
-		return RelocationEntry{}, err
+		return RelocationEntry{}, false, err
 	}
 	var same *RelocationEntry
 	for i, prior := range existing {
@@ -418,35 +463,35 @@ func publishRelocationEntry(root, dir string, entry RelocationEntry) (Relocation
 			continue
 		}
 		if prior.To != entry.To || prior.Digest != entry.Digest || prior.Kind != entry.Kind {
-			return RelocationEntry{}, fmt.Errorf("%w: %s", ErrRelocationConflict, entry.From)
+			return RelocationEntry{}, false, fmt.Errorf("%w: %s", ErrRelocationConflict, entry.From)
 		}
 		same = &existing[i]
 	}
 	if same != nil {
-		return *same, nil
+		return *same, false, nil
 	}
 	body, _ := json.MarshalIndent(entry, "", "  ")
 	if int64(len(body))+1 > relocationEntryMaxBytes {
-		return RelocationEntry{}, fmt.Errorf("pose: the relocation entry of %s exceeds %d bytes", entry.From, relocationEntryMaxBytes)
+		return RelocationEntry{}, false, fmt.Errorf("pose: the relocation entry of %s exceeds %d bytes", entry.From, relocationEntryMaxBytes)
 	}
 	tmp, err := os.CreateTemp(dir, ".relocation.*.tmp")
 	if err != nil {
-		return RelocationEntry{}, err
+		return RelocationEntry{}, false, err
 	}
 	defer os.Remove(tmp.Name())
 	if _, err := tmp.Write(append(body, '\n')); err != nil {
 		tmp.Close()
-		return RelocationEntry{}, err
+		return RelocationEntry{}, false, err
 	}
 	if err := tmp.Close(); err != nil {
-		return RelocationEntry{}, err
+		return RelocationEntry{}, false, err
 	}
 	// Link, never rename: an entry is immutable, and a second writer of the
 	// same name never replaces it.
 	if err := os.Link(tmp.Name(), filepath.Join(dir, relocationEntryName(entry))); err != nil {
-		return RelocationEntry{}, err
+		return RelocationEntry{}, false, err
 	}
-	return entry, nil
+	return entry, true, nil
 }
 
 // RecordRelocation writes the journal entry of a move whose destination
@@ -466,12 +511,55 @@ func (s Store) RecordRelocation(from, to, operation string) (RelocationEntry, er
 	if err != nil {
 		return RelocationEntry{}, fmt.Errorf("pose: the relocated content cannot be read at %s: %w", to, err)
 	}
-	commit, err := relocationCommit(s.Root)
+	commit, at, err := relocationStamp(s.Root)
 	if err != nil {
 		return RelocationEntry{}, err
 	}
-	entry := RelocationEntry{SchemaVersion: relocationEntrySchema, From: from, To: to, Digest: digest, Operation: operation, At: time.Now().UTC().Format(time.RFC3339), Commit: commit}
+	entry := RelocationEntry{SchemaVersion: relocationEntrySchema, From: from, To: to, Digest: digest, Operation: operation, At: at, Commit: commit}
 	return publishRelocationEntry(s.Root, InstancePath(s.Root, "relocations"), entry)
+}
+
+// RecordRelocationUndoable records a move of a file or, with directory, of a
+// directory, and returns how to retract the entry when the caller undoes the
+// move: nil when the entry was already there, since it is not this call's
+// (batch round 20, N2, N6).
+func (s Store) RecordRelocationUndoable(from, to, operation string, directory bool) (RelocationEntry, func() error, error) {
+	var err error
+	if from, err = cleanRelocationPath(from); err != nil {
+		return RelocationEntry{}, nil, err
+	}
+	if to, err = cleanRelocationPath(to); err != nil {
+		return RelocationEntry{}, nil, err
+	}
+	if from == to {
+		return RelocationEntry{}, nil, fmt.Errorf("pose: a relocation from %s to itself", from)
+	}
+	entry := RelocationEntry{SchemaVersion: relocationEntrySchema, From: from, To: to, Operation: operation}
+	if directory {
+		entry.Digest, entry.Kind = RelocationDirectoryDigest, "directory"
+	} else if entry.Digest, err = digestConfined(NativeFiles(), s.Root, to); err != nil {
+		return RelocationEntry{}, nil, fmt.Errorf("pose: the relocated content cannot be read at %s: %w", to, err)
+	}
+	if entry.Commit, entry.At, err = relocationStamp(s.Root); err != nil {
+		return RelocationEntry{}, nil, err
+	}
+	dir := InstancePath(s.Root, "relocations")
+	published, created, err := publishRelocationEntryCreated(s.Root, dir, entry)
+	if err != nil || !created {
+		return published, nil, err
+	}
+	name := filepath.Join(dir, relocationEntryName(published))
+	return published, func() error {
+		unlock, err := lockRelocationJournal(s.Root)
+		if err != nil {
+			return err
+		}
+		defer unlock()
+		if err := os.Remove(name); err != nil && !errors.Is(err, fs.ErrNotExist) {
+			return err
+		}
+		return nil
+	}, nil
 }
 
 // ReadRelocations reads every journal entry, sorted by source path. A
@@ -673,6 +761,15 @@ func (s Store) resolveThroughJournal(p string, contentBound bool) (string, error
 		}
 		lastInherited = inherited
 		current = entry.To
+		// The journal is followed only while the path it reached is gone
+		// (D2): a move back to a live path ends the chain there instead of
+		// following that path's own earlier move into a cycle (batch round
+		// 20, N3).
+		if _, err := s.fsys().Lstat(filepath.Join(s.Root, filepath.FromSlash(current))); err == nil {
+			break
+		} else if !errors.Is(err, fs.ErrNotExist) {
+			return "", fmt.Errorf("pose: %s cannot be inspected: %w", current, err)
+		}
 	}
 	if current == p {
 		return p, fs.ErrNotExist
@@ -722,11 +819,11 @@ func (s Store) resolveThroughJournal(p string, contentBound bool) (string, error
 // writes into the journal's destination while the instance still declares
 // the old layout.
 func recordDirectoryRelocationIn(dir, root, from, to, operation string) error {
-	commit, err := relocationCommit(root)
+	commit, at, err := relocationStamp(root)
 	if err != nil {
 		return err
 	}
-	_, err = publishRelocationEntry(root, dir, RelocationEntry{SchemaVersion: relocationEntrySchema, From: from, To: to, Digest: RelocationDirectoryDigest, Operation: operation, At: time.Now().UTC().Format(time.RFC3339), Kind: "directory", Commit: commit})
+	_, err = publishRelocationEntry(root, dir, RelocationEntry{SchemaVersion: relocationEntrySchema, From: from, To: to, Digest: RelocationDirectoryDigest, Operation: operation, At: at, Kind: "directory", Commit: commit})
 	return err
 }
 
@@ -736,10 +833,10 @@ func recordFileRelocationIn(dir, root, from, to, operation string) error {
 	if err != nil {
 		return err
 	}
-	commit, err := relocationCommit(root)
+	commit, at, err := relocationStamp(root)
 	if err != nil {
 		return err
 	}
-	_, err = publishRelocationEntry(root, dir, RelocationEntry{SchemaVersion: relocationEntrySchema, From: from, To: to, Digest: digest, Operation: operation, At: time.Now().UTC().Format(time.RFC3339), Commit: commit})
+	_, err = publishRelocationEntry(root, dir, RelocationEntry{SchemaVersion: relocationEntrySchema, From: from, To: to, Digest: digest, Operation: operation, At: at, Commit: commit})
 	return err
 }

@@ -55,6 +55,8 @@ O que não está nos requisitos abaixo.
 - modified: pose-mcp/internal/pose/layout_migration.go
 - modified: pose-mcp/internal/pose/layout_migration_test.go
 - modified: pose-mcp/internal/pose/review_release_archive_test.go
+- created: pose-mcp/internal/pose/relocation_journal_round20_test.go
+- created: pose-mcp/internal/cli/spec_format_round20_test.go
 
 ### Delivery targets
 - capability:instance-relocation-journal module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/pose/relocation_journal.go
@@ -88,6 +90,16 @@ Testes de resolução (direta, em cadeia, conteúdo adulterado, caminho nunca mo
 - 2026-12-04 (revisão em lote, run rrn-f507f43e2eab7da5): os 9 bloqueios tratados em D5, com testes de conflito sem relação, cadeia com conteúdo mudado, entrada com nome forjado, commit gravado e leitura do assunto de bundle pelo journal; o arquivo temporário do escritor segue a convenção de staging do índice (follow-up `transient-index-input`).
 - 2026-12-02: implementada no modo de gates adiados; a classificação de `.pose/relocations/` foi exigida pelo teste de diretórios do motor. A revisão e o fechamento aguardam o lote.
 - 2026-12-08 — rodada 14 do lote, triada pelo mérito: corrigidos release-witness-skipped (high: um fragmento de changelog pendente só se resolve pelo ledger de arquivamento da release, nunca pelo journal; o teste reprova sem a correção), results-refresh-breaks-policy-load (o caminho de resultados segue o journal sem exigir o digest do conteúdo movido), journal-directory-created-before-confinement, lookup-errors-treated-as-absence e o risco residual desatualizado (baixo, aceito); o resto espera, com o motivo abaixo.
+- 2026-12-09 (rodada 20): corrigidos N1, N2, N3, N4, N6 e N8.
+
+- N1: no `spec-format`, um movimento cujo registro falha é desfeito, e qualquer item com erro faz o comando sair 1, nos dois modos de saída (`TestAMoveThatCannotBeRecordedIsUndone`).
+- N2: o rollback do `release prepare` retira as entradas que a própria execução publicou. `RecordRelocationUndoable` só oferece retirar o que a chamada criou (`TestARelocationThisCallWroteIsTheOneItRetracts`).
+- N3: a resolução para no primeiro destino vivo, e um movimento de volta não vira ciclo (`TestAMoveBackResolvesToTheLivePath`).
+- N4: a entrada é carimbada com a hora do commit em que o movimento é feito, então movimentos iguais a partir de um mesmo HEAD gravam os mesmos bytes (`TestEqualMovesFromOneHeadWriteTheSameBytes`).
+- N6: diretórios companheiros são registrados como diretório. O teste cobre a API; a ligação no `spec-format` (`info.IsDir()`) não tem teste de integração.
+- N8: só um diretório fora do Git ou um HEAD confirmado como não nascido contam como "nada a registrar"; um HEAD ilegível é erro e impede o movimento (`TestAnUnreadableHeadIsNotAnAbsentHistory`).
+
+As mutações de N1, N2, N3, N4 e N8 reprovam.
 
 ## 7. Final Report
 
