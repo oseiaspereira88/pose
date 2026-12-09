@@ -20,7 +20,10 @@
     {
       "id": "J13",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/activity_test.go:124 — The activity lifecycle fixture checks one seal and a successful dispatch and completion. It does not assert interruption, resume, start, close, batch events, shared-worktree rotation or the CLI output contract."
+      "text": "pose-mcp/internal/pose/activity_test.go:124 — The activity lifecycle fixture checks one seal and a successful dispatch and completion. It does not assert interruption, resume, start, close, batch events, shared-worktree rotation or the CLI output contract.",
+      "disposition": "wait",
+      "reason": "each emitter has its own round-19 test; end-to-end fixture is coverage; follow-up",
+      "decided_at": "2026-12-09T03:59:03Z"
     },
     {
       "id": "J15",
