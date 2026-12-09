@@ -836,7 +836,14 @@ func RepositoryIsPartialClone(root string) bool {
 // outside the sealed scope can refuse a dispatch (spec
 // pose-dispatch-git-guard-is-scoped R1–R4, D2).
 func RequireGitNeverFetches() error {
-	if gitHonorsNoLazyFetch() {
+	return RequireGitNeverFetchesContext(context.Background())
+}
+
+// RequireGitNeverFetchesContext is RequireGitNeverFetches on the caller's
+// clock: the dispatch passes its setup context (spec
+// pose-dispatch-git-guard-is-scoped R3).
+func RequireGitNeverFetchesContext(ctx context.Context) error {
+	if honorsNoLazyFetch(ctx) {
 		return nil
 	}
 	return fmt.Errorf("pose: review dispatch needs a Git that never fetches a missing object (GIT_NO_LAZY_FETCH is honored from 2.44.1, 2.45.1 and 2.46); update Git and dispatch again")
@@ -855,7 +862,7 @@ func RequireNoLazyFetch(root string) error {
 // bound or a configuration that cannot be read refuses, never passes (batch
 // review rounds 5–7). Every probe runs under ctx and a 30-second deadline.
 func RequireNoLazyFetchContext(ctx context.Context, root string) error {
-	if gitHonorsNoLazyFetch() {
+	if honorsNoLazyFetch(ctx) {
 		return nil
 	}
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
@@ -1027,13 +1034,22 @@ func (w *limitedBuffer) Write(p []byte) (int, error) {
 	return w.buf.Write(p)
 }
 
-// gitHonorsNoLazyFetch is GitHonorsNoLazyFetch; tests replace it to judge a
-// Git that ignores the variable.
-var gitHonorsNoLazyFetch = GitHonorsNoLazyFetch
+// gitHonorsNoLazyFetch, when set, replaces the probe: tests use it to judge
+// a Git that ignores the variable.
+var gitHonorsNoLazyFetch func() bool
+
+// honorsNoLazyFetch is the probe under ctx, or the test's replacement.
+func honorsNoLazyFetch(ctx context.Context) bool {
+	if gitHonorsNoLazyFetch != nil {
+		return gitHonorsNoLazyFetch()
+	}
+	return GitHonorsNoLazyFetchContext(ctx)
+}
 
 var gitNoLazyFetch struct {
-	once sync.Once
-	ok   bool
+	mu    sync.Mutex
+	known bool
+	ok    bool
 }
 
 // GitHonorsNoLazyFetch reports whether the Git on PATH honors
@@ -1041,17 +1057,29 @@ var gitNoLazyFetch struct {
 // (2.44.0 and 2.45.0 lack it on the promisor path) (batch review round 5,
 // no-fetch-version-floor).
 func GitHonorsNoLazyFetch() bool {
-	gitNoLazyFetch.once.Do(func() {
-		// Bounded in time like every other probe (batch review round 9,
-		// guard-probes-outside-setup-limits).
-		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-		defer cancel()
-		out, err := gitCommandContext(ctx, "version").Output()
-		if err != nil {
-			return
-		}
-		gitNoLazyFetch.ok = gitVersionHonorsNoLazyFetch(string(out))
-	})
+	return GitHonorsNoLazyFetchContext(context.Background())
+}
+
+// GitHonorsNoLazyFetchContext probes under ctx, within ten seconds, through
+// the setup executor (its own process group, killed on cancellation) with a
+// bounded capture. Only a probe that read the version is remembered: one
+// cut short by its context answers false this time and is tried again
+// (batch round 20, dispatch-git-guard N1).
+func GitHonorsNoLazyFetchContext(ctx context.Context) bool {
+	gitNoLazyFetch.mu.Lock()
+	defer gitNoLazyFetch.mu.Unlock()
+	if gitNoLazyFetch.known {
+		return gitNoLazyFetch.ok
+	}
+	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	cmd := reviewSetupCommand(ctx, gitCommand("version"))
+	var buf bytes.Buffer
+	cmd.Stdout = &limitedBuffer{buf: &buf, limit: 4 << 10}
+	if err := cmd.Run(); err != nil || ctx.Err() != nil {
+		return false
+	}
+	gitNoLazyFetch.known, gitNoLazyFetch.ok = true, gitVersionHonorsNoLazyFetch(buf.String())
 	return gitNoLazyFetch.ok
 }
 

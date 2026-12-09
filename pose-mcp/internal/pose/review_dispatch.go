@@ -1149,7 +1149,7 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 	defer stopSetup()
 	// Inside the setup's deadline and cancellation (batch review round 7,
 	// N3).
-	if err := RequireGitNeverFetches(); err != nil {
+	if err := RequireGitNeverFetchesContext(setupCtx); err != nil {
 		return finish(ReviewRunFailed, err.Error())
 	}
 	setup := reviewSetupCommand(setupCtx, gitCommand("-C", s.Root, "-c", "core.hooksPath="+hooks, "worktree", "add", "--detach", worktree, plan.SealedCommit))
