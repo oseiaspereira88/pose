@@ -20,7 +20,10 @@
     {
       "id": "BatchLockDiagnostics",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/review_batch.go:205 — The lock message at line 205 calls every lock error a competing writer, even when the lock directory is inaccessible or the filesystem is read-only."
+      "text": "pose-mcp/internal/cli/review_batch.go:205 — The lock message at line 205 calls every lock error a competing writer, even when the lock directory is inaccessible or the filesystem is read-only.",
+      "disposition": "wait",
+      "reason": "the refusal is correct, only its wording is imprecise; follow-up",
+      "decided_at": "2026-12-09T02:39:32Z"
     }
   ],
   "run": "rrn-380eaaab95fe9475",
