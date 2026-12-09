@@ -60,7 +60,10 @@
     {
       "id": "Q11N8",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/read_closure.go:503 — Directory replay uses a blocking open after a separate stat. Concurrent type replacement can block before descriptor validation."
+      "text": "pose-mcp/internal/pose/read_closure.go:503 — Directory replay uses a blocking open after a separate stat. Concurrent type replacement can block before descriptor validation.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-09T20:35:36Z"
     },
     {
       "id": "Q11N9",
