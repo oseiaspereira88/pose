@@ -12,7 +12,10 @@
     {
       "id": "N2",
       "severity": "low",
-      "text": "pose-mcp/internal/version/engine_suite_cover_test.go:38 — The cover guard counts any matching args array anywhere in the JSON, regardless of effective module, executable, or required severity. It also accepts a complete cover with N other than four. It does not establish that the required pose-mcp checks themselves satisfy R3, although the current nine rows do."
+      "text": "pose-mcp/internal/version/engine_suite_cover_test.go:38 — The cover guard counts any matching args array anywhere in the JSON, regardless of effective module, executable, or required severity. It also accepts a complete cover with N other than four. It does not establish that the required pose-mcp checks themselves satisfy R3, although the current nine rows do.",
+      "disposition": "wait",
+      "reason": "the nine current rows satisfy R3; tightening the guard to module and severity is a hardening of a test, not a missing requirement",
+      "decided_at": "2026-12-09T19:45:46Z"
     },
     {
       "id": "N3",
