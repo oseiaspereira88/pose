@@ -1,0 +1,26 @@
+{
+  "batch": "20261209T160256-36e6e651",
+  "follow_ups": [
+    {
+      "id": "SR201",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/delegate.go:1348 — Review dry-run announces a resume before any dispatch, unlike the task branch.",
+      "disposition": "wait",
+      "reason": "a dry run dispatches nothing; the wording difference changes no record",
+      "decided_at": "2026-12-09T19:51:34Z"
+    },
+    {
+      "id": "SR202",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/delegate_handoff.go:294 — Interactive menu omits the conditional stale-reset guidance; ordinary human result rendering also drops Why when an available action has a command (delegate.go:1100, delegate_task.go:270). JSON retains it."
+    },
+    {
+      "id": "SR203",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/delegate_stale_reset_test.go:34 — The fixture searches stringified JSON instead of binding fields to a specific attempt/action; resume assertions at lines 39 and 46 do not establish successful continuation. The new task notice has no dedicated stale-reset fixture."
+    }
+  ],
+  "run": "rrn-f2f8215fdaf2426c",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-delegate-resume-overrides-a-stale-reset"
+}
