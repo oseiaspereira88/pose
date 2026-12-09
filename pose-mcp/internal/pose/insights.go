@@ -45,6 +45,8 @@ type insightRecord struct {
 
 // Insights aggregates local report history without network or shell execution.
 func (s Store) Insights(groupBy string, sinceDays int) (*InsightsResult, error) {
+	// One allowance for the whole operation (batch round 20, ledger-read-budget N1/N2).
+	s = s.WithReviewInventory()
 	if groupBy == "" {
 		groupBy = "workflow"
 	}

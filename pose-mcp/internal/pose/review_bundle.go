@@ -3360,6 +3360,8 @@ func futureSchema(raw []byte) bool {
 }
 
 func (s Store) VerifyReviewBundle(scope string) (ReviewBundleVerification, error) {
+	// One allowance for the whole operation (batch round 20, ledger-read-budget N1/N2).
+	s = s.WithReviewInventory()
 	s = s.reviewOperation()
 	verification, err := s.verifyReviewBundle(scope)
 	if err == nil && verification.Bundle != nil {

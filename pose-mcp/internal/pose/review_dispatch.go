@@ -390,6 +390,8 @@ func (s Store) readReviewRunsMemo() (reviewRunsRead, error) {
 }
 
 func (s Store) readAllReviewRunsWitnessed(witnessed *[]ReviewRun) ([]ReviewRun, []string, error) {
+	// One allowance for the whole operation (batch round 20, ledger-read-budget N1/N2).
+	s = s.WithReviewInventory()
 	files := s.fsys()
 	dir := filepath.Join(InstancePath(s.Root, reviewRunsDir))
 	// The storage is read where the writer writes it: a link in its place is another place.

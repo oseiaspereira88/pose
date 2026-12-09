@@ -3,6 +3,7 @@ package pose
 import (
 	"io/fs"
 	"sync"
+	"sync/atomic"
 )
 
 // reviewInventoryBudget is the one byte budget of an operation's review
@@ -22,7 +23,12 @@ type reviewInventoryMemo struct {
 	raw  []byte
 }
 
+// reviewInventoryBudgetsMade counts the budgets made, so a test can tell an
+// operation that shares one from one that makes one per read.
+var reviewInventoryBudgetsMade atomic.Int64
+
 func newReviewInventoryBudget(limit int64) *reviewInventoryBudget {
+	reviewInventoryBudgetsMade.Add(1)
 	return &reviewInventoryBudget{remaining: limit, memo: map[string]reviewInventoryMemo{}}
 }
 
