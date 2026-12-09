@@ -1,0 +1,66 @@
+{
+  "batch": "20261209T160256-36e6e651",
+  "follow_ups": [
+    {
+      "id": "N803",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_dispatch.go:2275 — Memoized transcript verdict consumers register metadata rather than the shared byte observation.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-09T20:35:40Z"
+    },
+    {
+      "id": "N804",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_dispatch.go:354 — Relocation resolution does content work before admission and memo reuse, also in the sweep at review_attempt_ledger.go:468."
+    },
+    {
+      "id": "N805",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_attempt_ledger.go:568 — The unverified transcript diagnostic truncates identities at 50 with no continuation."
+    },
+    {
+      "id": "N806",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/check.go:671 — Some comments still credit the indexing spec, including review_rounds.go:463 and review_run_provenance.go:276. The scope spec also duplicates follow-ups."
+    },
+    {
+      "id": "N807",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_run_provenance.go:279 — Fatal inventory failures lack the incomplete-history classification used for partial loss."
+    },
+    {
+      "id": "N808",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_attempt_ledger.go:551 — Recovery appends witness failures already diagnosed by the first scan and returns them without deduplication."
+    },
+    {
+      "id": "N809",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/ledger_sweep_policy_test.go:105 — The corrupt-witness fixture does not assert its witness diagnostic or transcript multiplicity; directory listing failure lacks a fixture."
+    },
+    {
+      "id": "N810",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_attempt_ledger.go:648 — Native history verification repeats the full transcript selection after the Git checks."
+    },
+    {
+      "id": "N811",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_dispatch.go:404 — The normal absence path cannot reach the explicit missing-directory recovery branch because ledgerEntriesIn normalizes absence to nil error."
+    },
+    {
+      "id": "N812",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_run_provenance.go:295 — Native provenance lookup enumerates the run inventory twice instead of selecting from one observation."
+    },
+    {
+      "id": "N813",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_attempt_ledger.go:484 — Nonregular transcripts can be included in the budget-unverified count even after their type has been diagnosed."
+    }
+  ],
+  "run": "rrn-dc7ae89b9a5ee911",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-scope-reads-its-own-transcripts"
+}
