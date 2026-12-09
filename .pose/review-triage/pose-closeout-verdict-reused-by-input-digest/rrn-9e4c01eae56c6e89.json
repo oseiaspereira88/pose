@@ -1,0 +1,101 @@
+{
+  "batch": "20261209T024235-c7898a16",
+  "follow_ups": [
+    {
+      "id": "N1002",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/check.go:648 — Confirmation precedes the ledger sweep, coordinator audit and later check phases. A scope-only input can change in that interval without reaching the verdict.",
+      "disposition": "wait",
+      "reason": "judged on merit: hardening, coverage or diagnostics of a cache whose miss is safe; grouped follow-up in the spec",
+      "decided_at": "2026-12-09T03:59:04Z"
+    },
+    {
+      "id": "N1003",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/closeout_verdict_cache.go:88 — On cache-enabled non-Linux hosts, os.Executable can name a replacement binary, binding a verdict to a different engine than the one that judged it."
+    },
+    {
+      "id": "N1004",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/closeout_verdict_parity_test.go:28 — The parity test injects noReuse and calls one phase. The public flag, complete findings and exit status can regress without failing the test."
+    },
+    {
+      "id": "N1005",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/closeout_verdict_parity_test.go:86 — Windows declines keys by design, but privacy, warm-hit and cache round-trip fixtures require successful key admission or reuse."
+    },
+    {
+      "id": "N1006",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/closeout_verdict_cache.go:188 — macOS mode and owner checks leave effective ACL access unverified. The creation path also returns the key without checking effective access."
+    },
+    {
+      "id": "N1007",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/closeout_verdict_cache.go:104 — Cache-only generation preflight shares the verdict coordinator. A nonregular input can poison its audit and add a closeout finding during fallback."
+    },
+    {
+      "id": "N1008",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/read_closure.go:377 — Git replay admits whole subcommands with an option denylist, so the read-only guarantee depends on the MAC and the origin of the arguments."
+    },
+    {
+      "id": "N1009",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/read_closure.go:497 — Directory replay uses a blocking open after a separate stat. Concurrent type replacement can block before descriptor validation."
+    },
+    {
+      "id": "N1010",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/closeout_verdict_cache.go:155 — Key-directory checks and key access are separate pathname operations without a verified private ancestor chain."
+    },
+    {
+      "id": "N1011",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/check.go:605 — An unusable context or unsupported host still pays for closure capture and compaction with publication unavailable."
+    },
+    {
+      "id": "N1012",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/closeout_verdict_cache_test.go:49 — The malformed item-index fixture uses an obsolete schema without a MAC and never reaches index validation."
+    },
+    {
+      "id": "N1013",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/read_closure.go:513 — Directory names and types retained in the replay memo are excluded from the aggregate byte budget."
+    },
+    {
+      "id": "N1014",
+      "severity": "low",
+      "text": ".pose/reports/2026-12-05-check-reuse-timing.md:7 — The timing recipe pins the binary for check runs but omits a version check using that binary."
+    },
+    {
+      "id": "N1015",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/read_closure_test.go:34 — The mutation and clock fixtures leave replay root descriptors without deterministic cleanup."
+    },
+    {
+      "id": "N1016",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/read_closure_test.go:34 — The mutation fixture derives expected digests from replay so it cannot detect drift between production capture and replay."
+    },
+    {
+      "id": "N1017",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/closeout_verdict_cache.go:251 — The sealed reader follows intermediate symlinks before checking the project-bound MAC."
+    },
+    {
+      "id": "N1018",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/closeout_verdict_cache.go:406 — The sealed publisher checks the directory by pathname and reopens it by pathname for staging and rename."
+    },
+    {
+      "id": "N1019",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/closeout_verdict_cache.go:308 — An authenticated cache missing all current scope records prints zero hits without a reason."
+    }
+  ],
+  "run": "rrn-9e4c01eae56c6e89",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-closeout-verdict-reused-by-input-digest"
+}
