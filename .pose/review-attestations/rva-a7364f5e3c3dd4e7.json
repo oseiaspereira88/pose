@@ -1,0 +1,209 @@
+{
+  "run": {
+    "run_id": "rrn-126e170c46a2d8bb",
+    "proof_id": "rrp-88ce1fe1864a6eba86b67810f3be42ba5a9cf68df32aadc0a1922dc6a72b527e"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-a7364f5e3c3dd4e7",
+  "bundle_id": "rvb-7270ff9f2144f553",
+  "bundle_digest": "sha256:7270ff9f2144f553f1326704c096373e329351b6537a0c40164f3b54fa006d75",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "N21",
+      "rationale": "Verified normal finish and retry tests and clean-origin checks; the assumption that the marker is durable before merge completion is false. No accepted spec limits."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "N21"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "Reviewed additive optional batch JSON field and unchanged command syntax."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N21"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/index-generation-integrity-integration",
+      "rationale": "Existing index writer and Git commit helper are reused."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "N22"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/machine-channel-integration",
+      "rationale": "CLI invocation remains unchanged; the optional pending_index field is additive and missing decodes false for existing batches."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N21"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-910d066d25e4cb26",
+      "rationale": "D1 identifies only writer-owned paths through InstanceRel; D2 commits the integrated history before invoking the existing index command, so trailer history is visible. The durability defect is in the implementation ordering, not this design choice."
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "structure:design-910d066d25e4cb26",
+      "rationale": "Read the spec R1-R3 and D1-D2 and the existing CLI command usage; no new command or flag requires scaffold changes; the runtime recovery gap is N21."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N22"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N21"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-910d066d25e4cb26",
+      "rationale": "Compared the sealed subject diff and spec artifacts; path classifier, finish recovery and regression tests are the relevant changes; other batch changes belong to separately reviewed scopes."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/writer-coordination-and-atomic-publication-integration",
+      "rationale": "Reviewed generated-path allowlist, existing merge parent check, clean initial origin, rerere disabled and batch writer lock; validation matrix is excluded and no new credentials or network authority are introduced."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-910d066d25e4cb26",
+      "rationale": "Choosing an existing side then regenerating post-merge is smaller than a new merge driver or reimplementing index output. It avoids changing authoritative files or normal merge behavior. The choice requires durable recovery across the merge boundary; N21 identifies the incomplete ordering."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-batch-finish-regenerates-indexes --strict"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-910d066d25e4cb26"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/index-generation-integrity-integration"
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist"
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Precondition review-complete; run after attestation."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Precondition review-complete; run after attestation."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/spec-surface-integration"
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    }
+  ],
+  "evidence_refs": [
+    "N21",
+    "N22",
+    "delegated-run:rrn-126e170c46a2d8bb",
+    "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+    "integration:pose-mcp/go/index-generation-integrity-integration",
+    "integration:pose-mcp/go/machine-channel-integration",
+    "integration:pose-mcp/go/writer-coordination-and-atomic-publication-integration",
+    "structure:design-910d066d25e4cb26"
+  ],
+  "findings": [
+    {
+      "id": "N21",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:1440",
+      "action": "R1: The merge commit precedes persistence of PendingIndex (sealed subject lines 1110-1120). If saving the batch fails or the process stops between commit and save, the next finish sees an already-merged branch and PendingIndex=false, skips regeneration and removes the worktree. Establish a durable pending obligation before the merge commit and reconcile it on retry.",
+      "disposition": "open"
+    },
+    {
+      "id": "N22",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:1435",
+      "action": "Propagate rollback errors and test failed rollback during generated conflict resolution.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "The generated-conflict checkout/add/commit failure paths discard merge-abort errors (sealed subject lines 1099, 1106, 1111). Report both failures and the remaining Git state instead of only the triggering error.",
+      "review_by": "2027-01-09"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:7270ff9f2144f553f1326704c096373e329351b6537a0c40164f3b54fa006d75",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-126e170c46a2d8bb",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-09T18:53:16Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-7270ff9f2144f553",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "KvQW1C2FY8cw7ozGoj0ZwjnpPXa4GxrmKVYiF4NmPygsczhjA4F9yxiSukuwfH0NDNQLayyXBWFwoK+0rPe8Aw=="
+  },
+  "attested_at": "2026-12-09T18:53:16Z",
+  "path": ".pose/review-attestations/rva-a7364f5e3c3dd4e7.json"
+}
