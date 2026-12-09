@@ -2306,7 +2306,28 @@ func (s Store) checkReviewRunTranscript(run ReviewRun) string {
 		return "the transcript of the run was relocated, and the move cannot be followed: " + boundedDiagnostic(rerr.Error())
 	}
 	var file fs.File
-	if IsNativeFiles(files) {
+	// Through a governance read view over the disk, the view observes the
+	// transcript's metadata, which its audit checks, and the bytes are
+	// streamed into the digest from the disk without being retained: the
+	// ledger's transcripts outgrow any retained-bytes budget, and their
+	// content is bound by the digest the sealed run records (round 20: 405
+	// MB of transcripts exceeded the 512 MiB read view budget).
+	native := IsNativeFiles(files)
+	var observed fs.FileInfo
+	if u, ok := files.(interface{ UnderlyingFiles() Files }); !native && ok && IsNativeFiles(u.UnderlyingFiles()) {
+		info, err := files.Lstat(full)
+		if err != nil {
+			return "the transcript of the run cannot be inspected: " + err.Error()
+		}
+		if !info.Mode().IsRegular() {
+			return "the transcript of the run is not a regular file"
+		}
+		if info.Size() > reviewTranscriptMaxBytes {
+			return "the transcript exceeds the 256 MiB verification bound"
+		}
+		native, observed = true, info
+	}
+	if native {
 		// On the disk the transcript's directory is opened from the project
 		// root without following a link, and the transcript is opened in it
 		// without blocking, its type and size from the opened descriptor
@@ -2332,6 +2353,10 @@ func (s Store) checkReviewRunTranscript(run ReviewRun) string {
 			return "the transcript exceeds the 256 MiB verification bound"
 		case err != nil:
 			return "the transcript of the run cannot be read: " + err.Error()
+		}
+		if observed != nil && !sameObservedFile(observed, info) {
+			opened.Close()
+			return "the transcript changed while opening"
 		}
 		file = opened
 	} else {
