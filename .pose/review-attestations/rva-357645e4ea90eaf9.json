@@ -1,0 +1,310 @@
+{
+  "run": {
+    "run_id": "rrn-52f9b44ed0436de4",
+    "proof_id": "rrp-885b67d3be33e89eef9058488b12c3d330b26147639795bbecf90b046bdb93ca"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-357645e4ea90eaf9",
+  "bundle_id": "rvb-a6a74e2ddb2b38fe",
+  "bundle_digest": "sha256:a6a74e2ddb2b38fec39df8f62ae2c7c38811746ceed7f52a928acfcc6cb4df66",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "M11A"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/validate-concurrent-steps-integration"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/check-workers-integration"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "M11H"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/validate-concurrent-steps-integration"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "M11I"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/check-workers-integration",
+      "rationale": "Reviewed fixed jobs, flag and environment overrides, result fields and default behavior. Additive settings preserve override precedence."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "M11A"
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/validate-concurrent-steps-integration"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-a05f5668e4ea73df",
+      "rationale": "R1-R3 centralize machine policy while retaining flag precedence and the conservative unconfigured default; D2 deliberately leaves index concurrency unchanged.",
+      "mappings": [
+        {
+          "delta": "SD-8b4d5091",
+          "basis": "R1",
+          "disposition": "mapped",
+          "rationale": "The changed project settings register machine.jobs=all, the configured option required by R1."
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "M11I"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "M11I"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "M11A"
+    },
+    {
+      "id": "scope",
+      "disposition": "finding",
+      "evidence": "M11D"
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/configuration-review-integration",
+      "rationale": "Examined settings input bounds, descriptor-based native reader, and cgroup path containment; the prior native pathname concern is corrected."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-a05f5668e4ea73df",
+      "rationale": "Compared to adding a separate scheduler, one setting consumed by existing pools is sufficient; D2 avoids speculative index configuration. If resource discovery cannot prove effective headroom, the aggressive selection must fall back."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-machine-use-settings --strict"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-a05f5668e4ea73df"
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "Direct review and sealed evidence cover the scope without refreshing inventory."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "not-used",
+      "rationale": "Direct review and sealed evidence cover the scope without refreshing inventory."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/validate-concurrent-steps-integration"
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Two unrelated specs were unreadable; scan incomplete."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path docs-site"
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/validate-jobs-reachability"
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "Matrix declares no producer."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    }
+  ],
+  "evidence_refs": [
+    "M11A",
+    "M11D",
+    "M11H",
+    "M11I",
+    "delegated-run:rrn-52f9b44ed0436de4",
+    "integration:pose-mcp/go/check-workers-integration",
+    "integration:pose-mcp/go/configuration-review-integration",
+    "integration:pose-mcp/go/validate-concurrent-steps-integration",
+    "structure:design-a05f5668e4ea73df"
+  ],
+  "findings": [
+    {
+      "id": "M11A",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/validate.go:714",
+      "action": "Distinguish inherited limits using the actual ancestor chain.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "R1: a visible descendant's smaller limit can mask an inherited root limit, so hidden ancestor headroom is not conservatively classified.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "M11B",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/validate.go:707",
+      "action": "Treat unproven ancestor headroom as unresolved.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "R1: equal local and inherited limits do not establish shared ancestor usage; headroom may be overestimated.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "M11C",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/validate.go:640",
+      "action": "Reuse the root sample.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "The v2 root probe and sizing walk sample memory.max separately.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "M11D",
+      "severity": "low",
+      "evidence": "file:docs-site/docs/cli.md:597",
+      "action": "Correct provenance forward under the owning scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "The review-group continuation paragraph was attributed only to machine-use settings in 45c971535, outside R1-R4 and D1-D2.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "M11E",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/validate.go:680",
+      "action": "Reuse one sample per group.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "The v1 prepass and sizing pass repeat local limit and usage samples.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "M11F",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/validate_concurrent_test.go:224",
+      "action": "Assert the unresolved flag and all jobs from sampled inputs.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "The cgroup budget table tests auto only; some fixtures do not distinguish resolved and unresolved results, and the all-mode fixture bypasses the sampler.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "M11G",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/validate.go:1494",
+      "action": "Select the verbose scheduling path before unused reads.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "Verbose validation reads settings and may sample resources before forcing one job.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "M11H",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/validate.go:626",
+      "action": "Preserve membership path bytes and treat unresolved applicable groups conservatively.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "R1: trimming the complete membership record changes cgroup names with trailing whitespace, so the sampler may miss the applicable limits.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "M11I",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/validate.go:1515",
+      "action": "Report the unresolved-budget reason for auto as well.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "The CLI reference promises that the source explains the unresolved memory fallback for both modes, but only all appends that explanation.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:a6a74e2ddb2b38fec39df8f62ae2c7c38811746ceed7f52a928acfcc6cb4df66",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-52f9b44ed0436de4",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-09T16:48:18Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-a6a74e2ddb2b38fe",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "/02q7UA5fIEDTt6/ovnE1qANuskobtwLLJ+C8Hnklm7PBtKzdrneiiT3pIrhHE+ZwNja20rywKdYbV/uviPFDQ=="
+  },
+  "attested_at": "2026-12-09T16:48:18Z",
+  "path": ".pose/review-attestations/rva-357645e4ea90eaf9.json"
+}
