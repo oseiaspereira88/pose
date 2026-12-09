@@ -1,0 +1,26 @@
+{
+  "batch": "20261209T213011-0f9ab80f",
+  "follow_ups": [
+    {
+      "id": "N307",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch_triage.go:173 — Recovery lacks bounded regular-file reading and actionable read diagnostics.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-09T23:44:56Z"
+    },
+    {
+      "id": "N308",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:405 — Human rendering does not escape decision reasons consistently with finding text."
+    },
+    {
+      "id": "N309",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch_test.go:575 — Legacy fixture asserts a hold but does not exercise the advertised migration."
+    }
+  ],
+  "run": "rrn-fe0503f07ca7d0c7",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-batch-asks-a-disposition-per-follow-up"
+}
