@@ -20,7 +20,10 @@
     {
       "id": "SR203",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/delegate_stale_reset_test.go:34 — The fixture searches stringified JSON instead of binding fields to a specific attempt/action; resume assertions at lines 39 and 46 do not establish successful continuation. The new task notice has no dedicated stale-reset fixture."
+      "text": "pose-mcp/internal/cli/delegate_stale_reset_test.go:34 — The fixture searches stringified JSON instead of binding fields to a specific attempt/action; resume assertions at lines 39 and 46 do not establish successful continuation. The new task notice has no dedicated stale-reset fixture.",
+      "disposition": "wait",
+      "reason": "the behaviour is covered end to end; binding the fixture to fields is test hardening",
+      "decided_at": "2026-12-09T19:51:34Z"
     }
   ],
   "run": "rrn-f2f8215fdaf2426c",
