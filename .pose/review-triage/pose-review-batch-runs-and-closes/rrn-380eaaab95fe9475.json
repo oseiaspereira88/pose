@@ -1,0 +1,26 @@
+{
+  "batch": "20261208T112655-c1217ddd",
+  "follow_ups": [
+    {
+      "id": "CrossGroupFixture",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch_test.go:126 — The requirement trace credits this test with resume-first and cross-group stopping, but only beta is reviewable and the fixture always supplies a reset. A second group and a last-member limit with no reset are needed to observe the ordering.",
+      "disposition": "wait",
+      "reason": "ordering is implemented and exercised; only fixture coverage is thin; follow-up",
+      "decided_at": "2026-12-09T02:39:31Z"
+    },
+    {
+      "id": "IgnoredBatchFlags",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:236 — The shared flag parser accepts options on verbs that silently ignore them, including batch status --now and batch run --abandon."
+    },
+    {
+      "id": "BatchLockDiagnostics",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:205 — The lock message at line 205 calls every lock error a competing writer, even when the lock directory is inaccessible or the filesystem is read-only."
+    }
+  ],
+  "run": "rrn-380eaaab95fe9475",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-batch-runs-and-closes"
+}
