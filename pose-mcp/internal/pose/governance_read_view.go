@@ -99,6 +99,9 @@ type governanceReadViewOperation struct {
 	// pose-closeout-verdict-reused-by-input-digest, batch review round 6, F7).
 	clockMu      sync.Mutex
 	clockHorizon time.Time
+	// clockLatest is the latest clock a judgement of the operation was made
+	// at (batch round 19, N1001).
+	clockLatest time.Time
 	// ledgerMemo keeps values derived from the review ledger for the life of
 	// the operation (spec pose-review-ledger-is-read-once-per-operation).
 	ledgerMemo sync.Map

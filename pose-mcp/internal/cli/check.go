@@ -595,16 +595,19 @@ func (checker *nativeChecker) checkReviewCloseout() {
 		verify := func(i int) {
 			ref := refs[i]
 			var state pose.CloseoutState
-			// The verdict is judged at the clock its verification began, a
-			// bound no clock reading during it can move earlier (batch round
-			// 15, ClockInterval).
-			judged := time.Now().UTC()
+			// The verdict is judged at the clock its verification ended, which
+			// bounds every clock the verification pinned; a clock that went
+			// back during it (the end before the start or before a pinned
+			// clock) records nothing (batch round 15, ClockInterval; round 19,
+			// N1001).
+			began := time.Now().UTC()
 			err := store.WithReviewScopeOperationView(func(scoped pose.Store) error {
 				var err error
 				state, err = scoped.GetCloseoutState(ref)
 				if cache != nil {
-					if closure, ok := scoped.ReadClosure(); ok && err == nil && state.Terminal && !time.Now().Before(judged) {
-						cache.record(ref, closure, judged)
+					ended := time.Now().UTC()
+					if closure, ok := scoped.ReadClosure(); ok && err == nil && state.Terminal && verdictRecordable(began, ended, closure) {
+						cache.record(ref, closure, ended)
 					} else {
 						cache.forget(ref)
 					}
@@ -1858,4 +1861,11 @@ func nestedDestination(a, b string) bool {
 	x, y := clean(a), clean(b)
 	sep := string(filepath.Separator)
 	return strings.HasPrefix(y, x+sep) || strings.HasPrefix(x, y+sep)
+}
+
+// verdictRecordable reports whether a verification that began and ended at
+// these clocks can record its verdict at ended: the clock did not go back
+// during it, and no clock it pinned is later (batch round 19, N1001).
+func verdictRecordable(began, ended time.Time, closure pose.ReadClosure) bool {
+	return !ended.Before(began) && !ended.Before(closure.JudgedAt)
 }

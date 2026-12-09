@@ -42,6 +42,10 @@ type ReadClosure struct {
 	// operation made against the clock may change: what was read holds only
 	// before it.
 	ValidUntil time.Time `json:"valid_until,omitempty"`
+	// JudgedAt is the latest clock a judgement of the operation was made at:
+	// a verdict replayed at an earlier clock is verified again (batch round
+	// 19, N1001).
+	JudgedAt time.Time `json:"judged_at,omitempty"`
 }
 
 // noteClockHorizon records that a judgement made at now changes at t, when t
@@ -49,6 +53,7 @@ type ReadClosure struct {
 // that changes exactly at now was accepted at its boundary, so the verdict
 // holds only before now (batch round 14, N22).
 func (s Store) noteClockHorizon(now, t time.Time) {
+	s.noteOperationClock(now)
 	if t.Before(now) {
 		return
 	}
@@ -88,6 +93,7 @@ func (s Store) ReadClosure() (ReadClosure, bool) {
 	closure := ReadClosure{}
 	view.operation.clockMu.Lock()
 	closure.ValidUntil = view.operation.clockHorizon
+	closure.JudgedAt = view.operation.clockLatest
 	view.operation.clockMu.Unlock()
 	// Every view of the operation: the scope's root and any federated root
 	// it read through.
@@ -597,4 +603,19 @@ func ReadRegularFileBounded(path string, info os.FileInfo, limit int64) ([]byte,
 		return nil, fmt.Errorf("%s exceeds %d bytes", filepath.Base(path), limit)
 	}
 	return raw, nil
+}
+
+// noteOperationClock records a clock a judgement of the operation was made
+// at; the operation keeps the latest.
+func (s Store) noteOperationClock(now time.Time) {
+	view, _ := governanceReadViewFromFiles(s.fsys())
+	if view == nil || view.operation == nil {
+		return
+	}
+	op := view.operation
+	op.clockMu.Lock()
+	if now.After(op.clockLatest) {
+		op.clockLatest = now
+	}
+	op.clockMu.Unlock()
 }

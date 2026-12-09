@@ -45,6 +45,7 @@ func (s Store) reviewOperation() Store {
 		now := s.reviewClock()
 		s.reviewTime = &now
 	}
+	s.noteOperationClock(*s.reviewTime)
 	if s.reviewReuse == nil {
 		s.reviewReuse = newReviewReuseTraversal()
 	}

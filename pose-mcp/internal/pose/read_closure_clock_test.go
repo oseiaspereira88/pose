@@ -87,3 +87,27 @@ func TestTheStatDigestKeepsTheSpecialBits(t *testing.T) {
 		t.Fatal("a setgid change left the stat digest unchanged")
 	}
 }
+
+// Batch round 19, N1001: the closure carries the latest clock the operation
+// judged at, the pinned review clock included, so a verdict is not recorded
+// with an earlier one.
+func TestReadClosureCarriesTheLatestJudgedClock(t *testing.T) {
+	store, _, _ := retentionFixture(t)
+	bindCurrentReviewFixture(t, store)
+	ahead := time.Now().UTC().Add(time.Hour)
+	var closure ReadClosure
+	err := store.WithReviewCoordinator(func(shared Store) error {
+		return shared.WithReviewScopeOperationView(func(scope Store) error {
+			scope.atReviewTime(ahead).reviewOperation()
+			scope.noteClaimHorizon(&ReviewAuthorityClaim{ExpiresAt: "2099-01-01T00:00:00Z"}, ahead.Add(-time.Minute))
+			closure, _ = scope.ReadClosure()
+			return nil
+		})
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !closure.JudgedAt.Equal(ahead) {
+		t.Fatalf("judged_at = %v, want the pinned review clock %v", closure.JudgedAt, ahead)
+	}
+}

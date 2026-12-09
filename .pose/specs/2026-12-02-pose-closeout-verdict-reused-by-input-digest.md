@@ -94,6 +94,7 @@ Testes do fecho e do registro; no pose-dist, três execuções de `check --stric
 - R5 [satisfied] check:test
 
 ### Execution log
+- 2026-12-09 (rodada 19, N1001, regressão de 4d0731660): o veredito é registrado no relógio do fim da verificação, que limita todo relógio fixado nela. O fechamento de leitura carrega `judged_at`, o relógio mais tardio em que a operação julgou (relógio de revisão fixado e horizontes de claim); uma verificação que terminou antes dele, ou antes do próprio início, não registra (`verdictRecordable`). Testes `TestReadClosureCarriesTheLatestJudgedClock` e `TestAVerdictIsNotRecordedBeforeAClockItPinned`, dois mutantes provados.
 - 2026-12-08 (rodada 14 do lote, primeiro lote pelo motor, sob a regra de convergência da política): 26 achado(s) julgados pelo mérito ficam follow-ups (nenhum é alto do código desta spec nem regressão declarada das correções recentes).
 - 2026-12-07 (revisão em lote, rodada 12, de confirmação; os runs que o limite interrompeu foram retomados na própria sessão): nenhum achado é alto ou regressão das correções recentes (o N34 da autocrlf aponta o commit 075f43443, de 2026-12-04, anterior a elas); todos ficam follow-ups.
 - 2026-12-07 (revisão em lote, rodada 11, de confirmação; conclusões registradas depois da correção do orçamento do ledger, spec `pose-review-ledger-read-budget-scales`): N51–N57 consolidam F2–F7 e N47, adiados com motivo; nenhum é regressão das correções recentes. Ficam follow-ups com os baixos.
