@@ -399,7 +399,21 @@ func instanceLockDir(root string) (string, error) {
 		}
 		return dir, nil
 	}
-	return EnsureInstanceCache(root)
+	// Outside Git the locks live beside the instance, never in the cache,
+	// which may be deleted at any time: a lock deleted with it would let a
+	// second writer in (batch round 20, CacheFallbackLock).
+	instance := filepath.Dir(InstancePath(root, "project.json"))
+	if info, err := os.Lstat(instance); err == nil && (!info.IsDir() || info.Mode()&os.ModeSymlink != 0) {
+		return "", fmt.Errorf("pose: the instance directory is not a directory of the project")
+	}
+	dir := filepath.Join(instance, ".locks")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return "", err
+	}
+	if info, err := os.Lstat(dir); err != nil || !info.IsDir() || info.Mode()&os.ModeSymlink != 0 {
+		return "", fmt.Errorf("pose: the instance lock directory %s is not a plain directory", dir)
+	}
+	return dir, nil
 }
 
 // lockInstanceDir is the lock where files cannot be locked.

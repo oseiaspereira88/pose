@@ -326,6 +326,12 @@ func EnsureInstanceCache(root string) (string, error) {
 	if afterInstanceCacheChecked != nil {
 		afterInstanceCacheChecked(dir)
 	}
+	// An ignore rule does not untrack what Git already tracks: a cache with
+	// tracked entries is refused with the way out, never used as if it were
+	// outside Git (batch round 20, CacheTracked).
+	if out, err := RawHistoryGit(root, "ls-files", "-z", "--", rel).Output(); err == nil && len(out) > 0 {
+		return "", fmt.Errorf("pose: Git tracks files in the instance cache %s; untrack them with git rm -r --cached -- %s", rel, rel)
+	}
 	raw, existing, exists, err := ReadRegularIn(cache, ".gitignore", int64(len(cacheIgnoreRule)))
 	switch {
 	case exists && err == nil && string(raw) == cacheIgnoreRule:
