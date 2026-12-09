@@ -1,0 +1,31 @@
+{
+  "batch": "20261209T160256-36e6e651",
+  "follow_ups": [
+    {
+      "id": "BP209",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:628 — Group proposal command and JSON errors are silently ignored; bounded solo fallback names are an improvement but proposal failure is not explained.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-09T20:35:39Z"
+    },
+    {
+      "id": "BP210",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:774 — The original attributed change set contains run and close orchestration despite the prepare spec explicitly assigning these to the separate run scope."
+    },
+    {
+      "id": "BP211",
+      "severity": "low",
+      "text": ".pose/adr/2026-12-07-engine-runs-the-review-batch.md:33 — ADR names an instance-local record path; R3 and implementation use the common Git directory."
+    },
+    {
+      "id": "BP212",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:169 — Child output and Git output are still captured in unbounded buffers. Validation failure step extraction is improved, but capture remains unbounded."
+    }
+  ],
+  "run": "rrn-cb63619cc1890306",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-batch-prepares-in-a-worktree"
+}
