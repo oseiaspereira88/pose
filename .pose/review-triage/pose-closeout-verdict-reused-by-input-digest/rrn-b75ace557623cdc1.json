@@ -20,7 +20,10 @@
     {
       "id": "Q11N3",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/closeout_verdict_parity_test.go:25 — The parity test injects noReuse and calls one phase. The public flag, complete findings and exit status can regress without failing the test."
+      "text": "pose-mcp/internal/cli/closeout_verdict_parity_test.go:25 — The parity test injects noReuse and calls one phase. The public flag, complete findings and exit status can regress without failing the test.",
+      "disposition": "wait",
+      "reason": "waits: test-depth gap; the flag and exit path are exercised by the check suites",
+      "decided_at": "2026-12-09T20:35:36Z"
     },
     {
       "id": "Q11N4",
