@@ -60,7 +60,10 @@
     {
       "id": "N1108",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/settings.go:176 — The sealed native settings reader type-checks a pathname and opens it separately in blocking mode. A concurrent replacement can defeat the regular-file check before the read cap applies."
+      "text": "pose-mcp/internal/pose/settings.go:176 — The sealed native settings reader type-checks a pathname and opens it separately in blocking mode. A concurrent replacement can defeat the regular-file check before the read cap applies.",
+      "disposition": "wait",
+      "reason": "judged on merit: edge cgroup topology, coverage or attribution; grouped follow-up in the spec",
+      "decided_at": "2026-12-09T03:59:05Z"
     },
     {
       "id": "N1109",
