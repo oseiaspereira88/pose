@@ -46,7 +46,10 @@ O que não está nos requisitos abaixo.
 - created: .pose/specs/2026-12-08-pose-instance-io-is-bound-to-the-checked-object.md
 - modified: pose-mcp/internal/cli/closeout_verdict_cache.go
 - modified: pose-mcp/internal/pose/settings.go
-- modified: pose-mcp/internal/pose/read_closure.go
+- modified: pose-mcp/internal/pose/instance_layout.go
+- modified: pose-mcp/internal/pose/governance_read_view.go
+- modified: pose-mcp/internal/pose/review_dispatch_windows.go
+- created: pose-mcp/internal/pose/instance_io_round20_unix_test.go
 - created: pose-mcp/internal/pose/instance_io.go
 - created: pose-mcp/internal/pose/instance_io_unix_test.go
 - modified: pose-mcp/internal/pose/review_dispatch.go
@@ -82,3 +85,4 @@ Ainda não implementada.
 - 2026-12-08: spec aberta a partir dos follow-ups em espera da rodada 14 do lote.
 - 2026-12-08: helper `instance_io.go` e consumidores cache de veredito e settings; transcripts e worktree paralelo ficam para o próximo passo desta spec.
 - 2026-12-08: transcripts verificados pelo helper (`OpenRegularIn`, com o caminho mapeado pelo layout como no `nativeFiles.Open`); pai do worktree conferido depois do `add` (D2); os dois testes reprovam com a mudança desfeita (mutação).
+- 2026-12-09 (rodada 20): corrigidos IO-N1 a IO-N5 e IO-N7. A inicialização do cache cria o diretório e publica a regra de ignore pelo handle confinado (`TestTheCacheIgnoreRuleLandsInTheCheckedDirectory`). No Windows, a abertura confere por nome: recusa link antes de abrir e compara a identidade depois, como D1 pede (verificado por build cruzado). A visão de leitura de governança, por onde passam settings e transcripts em produção, abre o disco sem bloquear em FIFO e mantém as conferências de identidade e resolução depois do open (`TestTheReadViewOpensWithoutWaitingOnAFIFO`). O pai ausente do primeiro worktree é criado antes do `git worktree add`, e sem pai registrado a verificação falha em vez de ser pulada (`TestAParentMadeForTheFirstWorktreeIsStillChecked`; as duas guardas juntas mutadas para o comportamento antigo reprovam). A declaração de `read_closure.go`, que nenhum commit da spec tocou, saiu dos Artifacts (IO-N7). As outras mutações reprovam.

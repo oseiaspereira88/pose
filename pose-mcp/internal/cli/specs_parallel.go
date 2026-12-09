@@ -293,6 +293,22 @@ func cmdSpecsWorktree(root string, args []string, stdout, stderr io.Writer) int 
 		out.ContractLine("preview only; rerun with --apply to run: git " + strings.Join(quoted, " "))
 		return 0
 	}
+	// A parent that did not exist at the preflight is made now, as a plain
+	// directory, so its identity is recorded before Git runs and checked
+	// after: verification is never skipped for want of a "before" (batch
+	// round 20, IO-N5).
+	if parent == nil {
+		if err := os.MkdirAll(filepath.Dir(dir), 0o755); err != nil {
+			out.Failure("pose specs worktree: " + filepath.Dir(dir) + " cannot be created: " + err.Error())
+			return 1
+		}
+		made, err := os.Lstat(filepath.Dir(dir))
+		if err != nil || made.Mode()&os.ModeSymlink != 0 || !made.IsDir() {
+			out.Failure("pose specs worktree: " + filepath.Dir(dir) + " is not a plain directory")
+			return 1
+		}
+		parent = made
+	}
 	// Git's output is kept for the diagnostic only up to a bound (batch
 	// review round 7, N6).
 	add := posemodel.RawGit(command...)
@@ -320,14 +336,14 @@ func cmdSpecsWorktree(root string, args []string, stdout, stderr io.Writer) int 
 var betweenSpecWorktreeAddAndCheck func(dir string)
 
 // specWorktreeLandedWhereChecked reports, or "", whether dir is a plain
-// directory inside the parent that was checked before git worktree add
-// (before is nil when the parent did not exist then).
+// directory inside the parent that was checked before git worktree add.
+// Without a recorded parent nothing can be verified, and that is a failure.
 func specWorktreeLandedWhereChecked(dir string, before os.FileInfo) string {
 	if betweenSpecWorktreeAddAndCheck != nil {
 		betweenSpecWorktreeAddAndCheck(dir)
 	}
 	after, err := os.Lstat(filepath.Dir(dir))
-	if err != nil || after.Mode()&os.ModeSymlink != 0 || !after.IsDir() || before != nil && !os.SameFile(before, after) {
+	if before == nil || err != nil || after.Mode()&os.ModeSymlink != 0 || !after.IsDir() || !os.SameFile(before, after) {
 		return filepath.Dir(dir) + " changed while the worktree was added"
 	}
 	info, err := os.Lstat(dir)
