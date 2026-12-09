@@ -53,6 +53,7 @@ O que não está nos requisitos abaixo.
 - modified: pose-mcp/internal/pose/delegation_list.go
 - modified: pose-mcp/internal/pose/review_run_provenance.go
 - created: pose-mcp/internal/pose/review_ledger_budget_round20_test.go
+- created: pose-mcp/internal/pose/transcript_stream_round20_test.go
 
 ### Delivery targets
 - capability:review-ledger-read-budget module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/pose/review_conclusions.go
@@ -84,6 +85,7 @@ O limite único e a recusa por leitura refeita.
 - 2026-12-07: no clone da rodada 11, `pose review conclude rrn-3f3dd303e8348b95` antes repetia a recusa gravada; com o motor novo, a prévia registra a aprovação.
 - 2026-12-08 — follow-up F3 da rodada 14, rejulgado por mérito, corrigido: a republicação de uma recusa distingue o predecessor inalterado de uma substituição concorrente.
 - 2026-12-09 (rodada 20): corrigidos N1 e N2. Cada entrada que lê o ledger começa a operação com uma franquia só (`WithReviewInventory`): histórico, ledger de um bundle, insights, verificação de bundle, lista de delegações, run de proveniência e a leitura de todos os runs. A varredura de runs, a verificação de continuação, os recibos e a linhagem de proveniência dividem essa franquia (`TestALedgerEntrypointMakesOneAllowance` conta as franquias criadas; antes, o histórico criava 5 e os insights 3). As mutações reprovam.
+- 2026-12-09: depois da rodada 20, `pose check --strict` reprovou com 42 erros, também com o motor de `origin/main`. Os transcripts do ledger (405 MB) excederam o orçamento de 512 MiB de bytes retidos da visão de leitura. A verificação de transcript, por uma visão sobre o disco, passou a fazer a visão observar os metadados (que a auditoria confere) e a ler os bytes em streaming só para o digest, sem retê-los. O conteúdo continua ligado pelo digest que o run selado registra (`TestATranscriptIsVerifiedWithoutRetainingItsBytes`; a mutação reprova). Com isso, `check --strict` passou de 42 erros para SUCCESS no mesmo clone.
 
 ### Follow-ups
 - [spawned: pose-inventory-reads-share-one-allowance] R1 and D1 require one shared 256 MiB inventory allowance (batch review round 14, F1). (owner:@pose-maintainers crit:low review:2027-01-31)
