@@ -1,0 +1,40 @@
+{
+  "batch": "20261209T024235-c7898a16",
+  "follow_ups": [
+    {
+      "id": "S13",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/activity_delivery.go:223 — The promised local oldest-first order compares RFC3339Nano strings, which can misorder events at a whole second and a later fractional instant in that second.",
+      "disposition": "fix",
+      "reason": "fixed on 2026-12-09 with S04: oldest-first by instant",
+      "decided_at": "2026-12-09T03:59:04Z"
+    },
+    {
+      "id": "S14",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/activity_delivery.go:382 — A failed checkpoint rename leaves the temporary file behind. Repeated failures can accumulate files even though the checkpoint itself is intended to stay bounded.",
+      "disposition": "fix",
+      "reason": "fixed on 2026-12-09: a failed rename removes the staging file",
+      "decided_at": "2026-12-09T03:59:04Z"
+    },
+    {
+      "id": "S15",
+      "severity": "low",
+      "text": "POSE.md:290 — The manuals and scaffold describe flush and status together as delivery operations. They omit a settings example and the single-batch limit of a flush.",
+      "disposition": "wait",
+      "reason": "the help and setting description name every field; manual summary; follow-up",
+      "decided_at": "2026-12-09T03:59:04Z"
+    },
+    {
+      "id": "S16",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/activity_delivery.go:233 — Lock contention and lock acquisition errors both return an empty result. An explicit flush then reports no declared sinks or an empty array, even with valid configuration and pending work.",
+      "disposition": "fix",
+      "reason": "fixed on 2026-12-09: ActivityDeliveryBusy instead of an empty sink list (test, mutant)",
+      "decided_at": "2026-12-09T03:59:04Z"
+    }
+  ],
+  "run": "rrn-98bdb6b944f3b4b4",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-activity-sink-delivery"
+}

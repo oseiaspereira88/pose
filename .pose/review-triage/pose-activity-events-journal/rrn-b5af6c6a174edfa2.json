@@ -1,0 +1,40 @@
+{
+  "batch": "20261209T024235-c7898a16",
+  "follow_ups": [
+    {
+      "id": "J11",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/activity.go:51 — An empty --spec value or bare spec: becomes an unfiltered listing. Validate the slug so a bad filter gets an actionable usage error.",
+      "disposition": "fix",
+      "reason": "fixed on 2026-12-09: an empty --spec is a usage error (test, mutant)",
+      "decided_at": "2026-12-09T03:59:03Z"
+    },
+    {
+      "id": "J12",
+      "severity": "low",
+      "text": "POSE.md:289 — The operational manuals and their scaffold copies list the command but omit where to find the journal, what rotation retains and how to configure activity.actor.",
+      "disposition": "wait",
+      "reason": "help and settings list describe the setting; manual summary only; follow-up",
+      "decided_at": "2026-12-09T03:59:03Z"
+    },
+    {
+      "id": "J13",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/activity_test.go:124 — The activity lifecycle fixture checks one seal and a successful dispatch and completion. It does not assert interruption, resume, start, close, batch events, shared-worktree rotation or the CLI output contract.",
+      "disposition": "wait",
+      "reason": "each emitter has its own round-19 test; end-to-end fixture is coverage; follow-up",
+      "decided_at": "2026-12-09T03:59:03Z"
+    },
+    {
+      "id": "J15",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_bundle.go:1996 — Returning an existing seal appends another row even though no seal changed. Listing hides duplicates with the same ID, but those rows still consume retention and can evict unrelated events.",
+      "disposition": "wait",
+      "reason": "same event id, listed and delivered once; retention cost only; follow-up",
+      "decided_at": "2026-12-09T03:59:03Z"
+    }
+  ],
+  "run": "rrn-b5af6c6a174edfa2",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-activity-events-journal"
+}

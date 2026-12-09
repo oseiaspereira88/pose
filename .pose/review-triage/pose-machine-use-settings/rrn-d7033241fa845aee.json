@@ -1,0 +1,80 @@
+{
+  "batch": "20261209T024235-c7898a16",
+  "follow_ups": [
+    {
+      "id": "N1101",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/validate.go:714 — R1. A smaller leaf limit can mask a hidden ancestor of the visible root. With a 36 GiB local root limit, an 18 GiB inherited root limit, a 12 GiB leaf limit and 17 GiB charged to a hidden sibling, all can allow eight jobs with only 1 GiB of actual headroom.",
+      "disposition": "wait",
+      "reason": "judged on merit: edge cgroup topology, coverage or attribution; grouped follow-up in the spec",
+      "decided_at": "2026-12-09T03:59:05Z"
+    },
+    {
+      "id": "N1102",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/validate.go:707 — R1. Equal local and inherited limits do not establish which group accounts for shared usage. A visible 12 GiB limit and a hidden 12 GiB parent can leave only 1 GiB free when local usage is zero, yet all can allow eight jobs.",
+      "disposition": "wait",
+      "reason": "judged on merit: edge cgroup topology, coverage or attribution; grouped follow-up in the spec",
+      "decided_at": "2026-12-09T03:59:05Z"
+    },
+    {
+      "id": "N1103",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/validate.go:640 — The v2 root probe and budget walk sample the same memory.max independently and can see different values.",
+      "disposition": "wait",
+      "reason": "judged on merit: edge cgroup topology, coverage or attribution; grouped follow-up in the spec",
+      "decided_at": "2026-12-09T03:59:05Z"
+    },
+    {
+      "id": "N1104",
+      "severity": "low",
+      "text": "docs-site/docs/cli.md:597 — The review-group continuation and retry paragraph entered in 45c971535 under the machine-use trailer. Its behavior belongs to review groups.",
+      "disposition": "wait",
+      "reason": "judged on merit: edge cgroup topology, coverage or attribution; grouped follow-up in the spec",
+      "decided_at": "2026-12-09T03:59:05Z"
+    },
+    {
+      "id": "N1105",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/validate.go:680 — The v1 prepass and sizing pass repeat local limit reads. Finite local and inherited limits can also repeat the usage read.",
+      "disposition": "wait",
+      "reason": "judged on merit: edge cgroup topology, coverage or attribution; grouped follow-up in the spec",
+      "decided_at": "2026-12-09T03:59:05Z"
+    },
+    {
+      "id": "N1106",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/validate_concurrent_test.go:224 — The cgroup budget table verifies auto only. Its smaller limits can yield the same job count with either resolved state, and the all test supplies synthetic resources downstream of the sampler.",
+      "disposition": "wait",
+      "reason": "judged on merit: edge cgroup topology, coverage or attribution; grouped follow-up in the spec",
+      "decided_at": "2026-12-09T03:59:05Z"
+    },
+    {
+      "id": "N1107",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/validate.go:1494 — Without --jobs, verbose validation reads settings and may sample resources before forcing one job.",
+      "disposition": "wait",
+      "reason": "judged on merit: edge cgroup topology, coverage or attribution; grouped follow-up in the spec",
+      "decided_at": "2026-12-09T03:59:05Z"
+    },
+    {
+      "id": "N1108",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/settings.go:176 — The sealed native settings reader type-checks a pathname and opens it separately in blocking mode. A concurrent replacement can defeat the regular-file check before the read cap applies.",
+      "disposition": "wait",
+      "reason": "judged on merit: edge cgroup topology, coverage or attribution; grouped follow-up in the spec",
+      "decided_at": "2026-12-09T03:59:05Z"
+    },
+    {
+      "id": "N1109",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/validate.go:626 — The membership parser trims the whole proc record, stripping trailing whitespace from a final cgroup name. On v2 a lookup under the resulting different name can return missing files, which are ignored, leaving all to size from the host budget.",
+      "disposition": "wait",
+      "reason": "judged on merit: edge cgroup topology, coverage or attribution; grouped follow-up in the spec",
+      "decided_at": "2026-12-09T03:59:05Z"
+    }
+  ],
+  "run": "rrn-d7033241fa845aee",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-machine-use-settings"
+}
