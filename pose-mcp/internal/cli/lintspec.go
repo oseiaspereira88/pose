@@ -894,11 +894,14 @@ func lintOneSpecWith(r *cliout.Renderer, fields bool, specPath string, requiredO
 	// both, is a lint error before the spec is done (and the done gate below
 	// keeps its own requirement of a declaration).
 	if specStatus != "done" && strings.Contains(text, "### Artifacts") {
-		if policy, err := posepkg.LoadArtifactPolicy(lintProjectRoot(specPath)); err == nil {
-			if _, found, err := posepkg.ParseArtifactClaims(posepkg.Spec{Slug: slug, Body: text}, policy); found && err != nil {
-				lint.finding(cliout.StateError, "artifacts", strings.TrimPrefix(err.Error(), "pose: "))
-				lifecycle++
-			}
+		// A policy that cannot be loaded is reported, as index reports it,
+		// never a reason to skip the check (batch round 20, lint-reads F2).
+		if policy, err := posepkg.LoadArtifactPolicy(lintProjectRoot(specPath)); err != nil {
+			lint.finding(cliout.StateError, "artifacts", fmt.Sprintf("artifact policy: %v", err))
+			lifecycle++
+		} else if _, found, err := posepkg.ParseArtifactClaims(posepkg.Spec{Slug: slug, Body: text}, policy); found && err != nil {
+			lint.finding(cliout.StateError, "artifacts", strings.TrimPrefix(err.Error(), "pose: "))
+			lifecycle++
 		}
 	}
 

@@ -160,3 +160,18 @@ func TestLintCatchesWhatIndexRefusesBeforeDone(t *testing.T) {
 		t.Fatalf("an untracked test did not resolve: %s", out)
 	}
 }
+
+// Batch round 20, lint-reads F2: an artifact policy that cannot be read is a
+// lint error, as index reports it, not a reason to skip the Artifacts check.
+func TestAnUnreadableArtifactPolicyIsALintError(t *testing.T) {
+	root, _ := installFreshInstance(t)
+	if code, out := runPose(t, root, "new-spec", "policy"); code != 0 {
+		t.Fatalf("new-spec: %d %s", code, out)
+	}
+	if err := os.WriteFile(posemodel.InstancePath(root, "policy/artifacts.json"), []byte("{not json"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if code, out := runPose(t, root, "lint-spec", "policy"); code == 0 || !strings.Contains(out, "artifact policy") {
+		t.Fatalf("F2: lint skipped the Artifacts check over an unreadable policy: %d\n%s", code, out)
+	}
+}

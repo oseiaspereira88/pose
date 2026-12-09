@@ -91,3 +91,33 @@ func TestTheWorktreeCatalogReadsUntrackedTests(t *testing.T) {
 		t.Fatal("the tracked catalog read an untracked test")
 	}
 }
+
+// Batch round 20, lint-reads F1/F3: a test written untracked inside a
+// registered nested repository is read by the next worktree load in the same
+// process; a directory Git cannot list untracked files of is not an empty
+// listing.
+func TestTheWorktreeCatalogSeesNestedUntrackedTests(t *testing.T) {
+	root := t.TempDir()
+	writeReviewFixture(t, root, "web/src/a.test.ts", "it('first', () => {});\n")
+	for _, dir := range []string{root, root + "/web"} {
+		designDeltaGit(t, dir, "init", "-q")
+		designDeltaGit(t, dir, "config", "user.email", "pose@example.test")
+		designDeltaGit(t, dir, "config", "user.name", "POSE Test")
+	}
+	designDeltaGit(t, root+"/web", "add", "--", ".")
+	designDeltaGit(t, root+"/web", "commit", "-q", "-m", "web")
+	writeReviewFixture(t, root, ".gitignore", "web/\n")
+	writeReviewFixture(t, root, ".pose/indexes/validation-matrix.json", `{"moduleOverrides":{"web":{"checks":[]}}}`)
+	designDeltaGit(t, root, "add", "--", ".")
+	designDeltaGit(t, root, "commit", "-q", "-m", "outer")
+	if catalog, err := LoadWorktreeTestCatalogChecked(root); err != nil || catalog == nil || !catalog.Resolves("first") {
+		t.Fatalf("first load: %v", err)
+	}
+	writeReviewFixture(t, root, "web/src/b.test.ts", "it('written later', () => {});\n")
+	if catalog, err := LoadWorktreeTestCatalogChecked(root); err != nil || catalog == nil || !catalog.Resolves("written later") {
+		t.Fatalf("F1: the cached catalog hid a nested untracked test: %v", err)
+	}
+	if _, ok := gitUntrackedFiles(t.TempDir()); ok {
+		t.Fatal("F3: a failed untracked listing read as an empty one")
+	}
+}

@@ -76,3 +76,8 @@ O lint acusa ações de artefato duplicadas em qualquer spec não concluída e r
 
 ### Execution log
 - 2026-12-08: as duas lacunas apareceram na triagem da rodada 14. Cada parte do teste foi rodada sem a sua correção e reprovou.
+- 2026-12-09 (rodada 20): corrigidos F1, F2 e F3. Uma política de artefatos ilegível é erro de lint, como o index a reporta, e não motivo para pular a checagem de Artifacts (`TestAnUnreadableArtifactPolicyIsALintError`). A chave do catálogo do worktree inclui os arquivos não rastreados dos repositórios aninhados registrados, que o builder lê (F1). Uma listagem de não rastreados que falha deixa o catálogo indisponível, nunca vazio (F3) (`TestTheWorktreeCatalogSeesNestedUntrackedTests`). As três mutações reprovam.
+
+### Follow-ups
+
+- [open] Read the artifact policy from the instance root of either layout instead of lintProjectRoot (batch round 20, F4): waits because layout 2 is not published in any instance, so every spec today resolves under .pose/specs, where lintProjectRoot is the project root (owner:@pose-maintainers crit:medium review:2027-01-31)
