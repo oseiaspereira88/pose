@@ -1652,10 +1652,10 @@ func boundGroupNames(b *reviewBatch) {
 func batchActivityState(b *reviewBatch) string {
 	h := sha256.New()
 	for _, sc := range b.Scopes {
-		fmt.Fprintf(h, "%s\x00%s\x00%s\x00", sc.Slug, sc.State, sc.Run)
+		h.Write([]byte(sc.Slug + "\x00" + sc.State + "\x00" + sc.Run + "\x00"))
 	}
 	for _, g := range b.Groups {
-		fmt.Fprintf(h, "%s\x00%t\x00", g.Name, g.Done)
+		h.Write([]byte(g.Name + "\x00" + strconv.FormatBool(g.Done) + "\x00"))
 	}
 	return hex.EncodeToString(h.Sum(nil))
 }
