@@ -28,7 +28,10 @@
     {
       "id": "S16",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/activity_delivery.go:233 — Lock contention and lock acquisition errors both return an empty result. An explicit flush then reports no declared sinks or an empty array, even with valid configuration and pending work."
+      "text": "pose-mcp/internal/pose/activity_delivery.go:233 — Lock contention and lock acquisition errors both return an empty result. An explicit flush then reports no declared sinks or an empty array, even with valid configuration and pending work.",
+      "disposition": "fix",
+      "reason": "fixed on 2026-12-09: ActivityDeliveryBusy instead of an empty sink list (test, mutant)",
+      "decided_at": "2026-12-09T03:59:04Z"
     }
   ],
   "run": "rrn-98bdb6b944f3b4b4",
