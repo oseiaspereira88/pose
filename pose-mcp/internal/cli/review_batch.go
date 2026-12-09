@@ -186,7 +186,7 @@ func batchGit(dir string, args ...string) (string, error) {
 
 // requireCleanStep refuses to run step over changes no step owns.
 func requireCleanStep(dir, step string) error {
-	paths, err := worktreeChanges(dir)
+	paths, err := stepChanges(dir)
 	if err != nil {
 		return err
 	}
@@ -1347,7 +1347,8 @@ func closeApproved(wt string, s *reviewBatchScope) {
 			s.Reason = "approved; the spec is closed but HEAD moved since its close began: nothing was committed; inspect " + wt
 			return
 		}
-		if _, err := commitPaths(wt, mustWorktreeChanges(wt), "chore(pose): close spec:"+s.Slug, s.Slug); err != nil {
+		changed, _ := stepChanges(wt)
+		if _, err := commitPaths(wt, changed, "chore(pose): close spec:"+s.Slug, s.Slug); err != nil {
 			s.Reason = "approved; the spec is closed but its closeout was not committed: " + err.Error() + "; `pose review batch run` tries it again"
 			return
 		}
@@ -1765,9 +1766,22 @@ func closingMarkerPath(wt, slug string) (string, error) {
 	return filepath.Join(dir, "pose-batch-closing-"+slug), nil
 }
 
-func mustWorktreeChanges(dir string) []string {
-	paths, _ := worktreeChanges(dir)
-	return paths
+// stepChanges are the worktree's changes a batch step answers for: a
+// closeout checkpoint is the operational state of a close that stopped, not
+// a record, and is never committed or held against another step.
+func stepChanges(dir string) ([]string, error) {
+	paths, err := worktreeChanges(dir)
+	if err != nil {
+		return nil, err
+	}
+	checkpoints := strings.TrimSuffix(posemodel.InstanceRel(dir, "closeout-plans"), "/") + "/"
+	out := paths[:0]
+	for _, p := range paths {
+		if !strings.HasPrefix(p, checkpoints) {
+			out = append(out, p)
+		}
+	}
+	return out, nil
 }
 
 // generatedIndexCopies are the generated index directories a distributed

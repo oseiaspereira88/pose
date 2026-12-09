@@ -851,3 +851,13 @@ func TestAStoppedPrepareIsNotRun(t *testing.T) {
 		t.Fatalf("BP201: finish --abandon refused a preparing batch: %s", out)
 	}
 }
+
+// Batch round 20: a close that stopped leaves its checkpoint; the next step
+// starts over it and never commits it.
+func TestACloseCheckpointIsNoStepsChange(t *testing.T) {
+	root := batchInstance(t, "")
+	writeCloseoutCLIFile(t, root, ".pose/closeout-plans/spec-beta.json", "{}\n")
+	if err := requireCleanStep(root, "a step"); err != nil {
+		t.Fatalf("a stopped close's checkpoint held the next step: %v", err)
+	}
+}

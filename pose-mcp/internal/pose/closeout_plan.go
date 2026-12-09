@@ -352,6 +352,12 @@ func (s Store) ungeneratedChanges(slug, head string) ([]string, error) {
 		if IsPublisherStaging(path) {
 			continue
 		}
+		// A closeout checkpoint is the operational state of a close, this
+		// scope's or another's: never evidence, so another scope's stopped
+		// close does not keep this one from closing (batch round 20).
+		if strings.HasPrefix(path, InstanceRel(s.Root, closeoutCheckpointDir)+"/") {
+			continue
+		}
 		// The producers' outputs are named in the layout-1 vocabulary (spec
 		// pose-instance-layout-docs-and-scaffold).
 		// Only the active layout's own output path is a generated output;

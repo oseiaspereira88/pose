@@ -2,6 +2,7 @@ package cli
 
 import (
 	"errors"
+	"strings"
 	"testing"
 
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
@@ -35,5 +36,20 @@ func TestACloseCommitsUnderItsWriteGuard(t *testing.T) {
 	applyClosePlanWith(root, cliGovernedStore(root), "spec:bundle", "apply", "", "agent:closeout-reviewer", false, hook)
 	if !held {
 		t.Fatal("N303: the close's commit ran outside its write guard")
+	}
+}
+
+// Batch round 20: a close regenerates the index after its transition, so a
+// second close in the same tree does not stop on a stale generation; one it
+// could not regenerate is named, with the command (this fixture's delivery
+// profile is not one the index knows, so the regeneration is refused).
+func TestAClosedSpecRegeneratesTheIndex(t *testing.T) {
+	root := reviewBundleCLIFixture(t)
+	code, out := runPose(t, root, "close", "spec:bundle", "--apply", "--reviewer", "agent:closeout-reviewer")
+	if code != 0 || !strings.Contains(out, "result=closed") {
+		t.Fatalf("close: %d %s", code, out)
+	}
+	if !strings.Contains(out, "closeout_plan.unconfirmed.index=the spec is closed and the index was not regenerated") || !strings.Contains(out, "run `pose index`") {
+		t.Fatalf("the close did not regenerate the index after its transition: %s", out)
 	}
 }

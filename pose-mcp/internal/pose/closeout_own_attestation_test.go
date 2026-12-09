@@ -73,3 +73,17 @@ func TestACheckpointAdmitsOnlyTheBytesTheCloseWrote(t *testing.T) {
 		t.Fatalf("N301: a record rewritten after the close passed the gate: %v %v", dirty, err)
 	}
 }
+
+// Batch round 20: another scope's closeout checkpoint, left by a close that
+// stopped, does not keep this scope's clean-tree gate from passing.
+func TestAnotherScopesCheckpointDoesNotBlockTheGate(t *testing.T) {
+	root := snapshotRepo(t, map[string]string{".pose/README": "x"})
+	store := Store{Root: root}
+	head := snapshotTestGit(t, root, "rev-parse", "HEAD")
+	if err := store.WriteCloseoutCheckpoint(CloseoutCheckpoint{SchemaVersion: CloseoutCheckpointSchemaVersion, Scope: "spec:beta", StartedAt: "2026-12-09T00:00:00Z", PlanDigest: "sha256:00"}); err != nil {
+		t.Fatal(err)
+	}
+	if dirty, err := store.ungeneratedChanges("alpha", head); err != nil || len(dirty) != 0 {
+		t.Fatalf("another scope's checkpoint held the gate: %v %v", dirty, err)
+	}
+}
