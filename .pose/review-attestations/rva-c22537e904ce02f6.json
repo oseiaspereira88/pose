@@ -1,0 +1,242 @@
+{
+  "run": {
+    "run_id": "rrn-f2f8215fdaf2426c",
+    "proof_id": "rrp-06542a5e2aa9be4a37657fd67dfd13a15fd38d6ab82e93a4e233c517f2abb768"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-c22537e904ce02f6",
+  "bundle_id": "rvb-35a2c0b73def8cc5",
+  "bundle_digest": "sha256:35a2c0b73def8cc50b84acc3a91ceccc4b43e573cf9c9b471ad0da4fcbfa3b00",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "approved",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-continuity-integration",
+      "rationale": "Reset is a recorded historical time, not evidence of current quota. Checked time parsing and explicit wait branches; renewed availability remains the caller's assumption, not automatically detected."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-attempt-ledger-integration",
+      "rationale": "Existing continuation and pending claim checks remain before notice/dispatch; no new writer or worker."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegation-surface-integration",
+      "rationale": "Existing JSON schema retained; stderr notice and available/why values change as specified."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-continuity-integration",
+      "rationale": "Resume plan validates predecessor; wait validates reset and 24h bound."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-continuity-integration",
+      "rationale": "Same review/task planners and dispatchers are used; no new provider."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "SR201"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegation-surface-integration",
+      "rationale": "Examined both CLI resume branches, list next_actions, JSON rendering and wait flag; existing continuation interfaces retained and stderr does not corrupt JSON."
+    },
+    {
+      "id": "correctness",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "Review and task paths preserve explicit wait; no new delay in immediate path. See low fixture gap."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-eac1eacd8134d0c2",
+      "rationale": "ADR engine-runs-the-review-batch decision 4 and R1–R3: reset is historical, so preserve planning admission and expose immediate resume plus explicit wait; skill explains human choice.",
+      "mappings": [
+        {
+          "delta": "SD-43e31a9f",
+          "basis": "R3",
+          "disposition": "mapped",
+          "rationale": "The skill must distinguish immediate resume after renewed availability from deliberate waiting; this changes the agent operating instruction."
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/distributed-instructions-parity-integration",
+      "rationale": "English and Portuguese source and scaffold explain immediate resume versus wait, and current copies name the wait bound and group restriction."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "SR202"
+    },
+    {
+      "id": "requirements",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "R1 shared notice, R2 both action builders, R3 distributed instructions; sealed CLI unit evidence and low fixture gap."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-eac1eacd8134d0c2",
+      "rationale": "Inspected eight sealed entries; selected changes address R1–R3, with neighboring batch guidance belonging to other specifications."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-adapter-containment-integration",
+      "rationale": "Examined planner gates, session continuity and containment dispatch; the reset override does not waive predecessor integrity, resumability or authorization checks, and notice contains only reset timestamp."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-eac1eacd8134d0c2",
+      "rationale": "Reuse existing planners and wait option and add a shared notice; smallest sufficient alternative is the same localized presentation adjustment, not account detection or a new scheduler. Would need revisiting if provider-enforced reset became a mandatory admission boundary."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-delegate-resume-overrides-a-stale-reset --strict"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-eac1eacd8134d0c2"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "not-used",
+      "rationale": "Sealed component evidence and targeted code inspection used instead."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "not-used",
+      "rationale": "No new interface or provider; sealed continuity and delegation integration coverage used."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Command reported incomplete unrelated spec coverage; no blanket debt-free claim."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review attestation."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review attestation."
+    },
+    {
+      "id": "skills-check",
+      "disposition": "passed",
+      "evidence": "command:pose skills-check --strict"
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegation-surface-integration"
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0"
+    }
+  ],
+  "evidence_refs": [
+    "SR201",
+    "SR202",
+    "delegated-run:rrn-f2f8215fdaf2426c",
+    "integration:pose-mcp/go/delegated-adapter-containment-integration",
+    "integration:pose-mcp/go/delegated-attempt-ledger-integration",
+    "integration:pose-mcp/go/delegated-run-continuity-integration",
+    "integration:pose-mcp/go/delegation-surface-integration",
+    "integration:pose-mcp/go/distributed-instructions-parity-integration",
+    "structure:design-eac1eacd8134d0c2",
+    "unit:pose-mcp/go/test-cli-0"
+  ],
+  "findings": [
+    {
+      "id": "SR201",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/delegate.go:1348",
+      "action": "Suppress the actual-resume notice for dry runs or label it as a preview.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Review dry-run announces a resume before any dispatch, unlike the task branch.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "SR202",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/delegate_handoff.go:294",
+      "action": "Present the condition alongside available human-readable resume choices.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Interactive menu omits the conditional stale-reset guidance; ordinary human result rendering also drops Why when an available action has a command (delegate.go:1100, delegate_task.go:270). JSON retains it.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "SR203",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/delegate_stale_reset_test.go:34",
+      "action": "Use typed action assertions and establish the continuation outcome for review and task, including a repeated limit.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The fixture searches stringified JSON instead of binding fields to a specific attempt/action; resume assertions at lines 39 and 46 do not establish successful continuation. The new task notice has no dedicated stale-reset fixture.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:35a2c0b73def8cc50b84acc3a91ceccc4b43e573cf9c9b471ad0da4fcbfa3b00",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-f2f8215fdaf2426c",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-09T17:15:22Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-35a2c0b73def8cc5",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "uppJqeR9jdyydxFYpaxjOxCYqYUPRQBKtGoJda0Vpb23Sb1HV2auOYWe/HB4ww/XaKoR4fYdNXaHZ1RB4KeACA=="
+  },
+  "attested_at": "2026-12-09T17:15:22Z",
+  "path": ".pose/review-attestations/rva-c22537e904ce02f6.json"
+}
