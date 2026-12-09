@@ -82,3 +82,4 @@ Ainda não implementada.
 ### Execution log
 - 2026-12-08: spec aberta a partir dos follow-ups em espera da rodada 14 do lote.
 - 2026-12-08: `review-brief/18` publicado como template corrente; `/17` entra nos templates anteriores e renderiza os mesmos bytes; os manuais deixam de nomear a versão corrente e descrevem o que muda do `/18` em diante.
+- 2026-12-09 (rodada 20): corrigidos BR18-AdjudicationGolden e BR18-SmokeSurfaceGolden. Cada tipo renderiza no golden com a forma de argumento do seu despacho: adjudicação sem script de smoke, e smoke com uma superfície e com nenhuma. Os digests gravados de `adjudication-brief/2` e `smoke-brief/2` foram regravados uma vez, porque cobriam uma renderização sem essas seções; o texto dos templates não mudou. Um teste afirma as seções (`TestTheKindGoldensRenderTheirSections`), e editar a instrução de veredito ou a linha da superfície reprova o golden.
