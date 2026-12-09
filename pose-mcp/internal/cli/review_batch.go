@@ -1237,8 +1237,9 @@ func settleScopeRun(wt string, b *reviewBatch, s *reviewBatchScope, group, note,
 	}
 	code, out, errOut := batchStep(wt, "review", "conclude", run.RunID, "--apply", "--json")
 	var concluded struct {
-		FollowUps []reviewFollowUp `json:"follow_ups"`
-		Decision  string           `json:"decision"`
+		FollowUps       []reviewFollowUp `json:"follow_ups"`
+		FollowUpsUnread string           `json:"follow_ups_unread"`
+		Decision        string           `json:"decision"`
 	}
 	s.FollowUps, s.Triage, s.Blockers, s.Approved = nil, nil, nil, false
 	// Follow-ups take a decision only once the conclusion is recorded: a
@@ -1254,6 +1255,16 @@ func settleScopeRun(wt string, b *reviewBatch, s *reviewBatchScope, group, note,
 		}
 		s.Triage = triageFollowUps(concluded.FollowUps)
 		s.Blockers = draftBlockers(run.Output)
+	}
+	// A conclusion whose follow-ups could not be read is not settled: the
+	// member would otherwise pass with nothing to decide (batch round 20,
+	// BT204).
+	if code == 0 && concluded.FollowUpsUnread != "" {
+		if _, err := commitRecordsUnder(wt, "chore(pose): record the batch review of "+ref, b.Trailer); err != nil {
+			return err
+		}
+		s.State, s.Reason = batchFailed, "the conclusion's follow-ups could not be read: "+concluded.FollowUpsUnread
+		return nil
 	}
 	if code != 0 {
 		var c posemodel.ReviewConclusion

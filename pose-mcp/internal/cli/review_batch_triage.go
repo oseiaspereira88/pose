@@ -175,14 +175,25 @@ func adoptCommittedTriage(wt string, s *reviewBatchScope) {
 		return
 	}
 	var doc struct {
+		Scope     string          `json:"scope"`
+		Run       string          `json:"run"`
 		FollowUps []batchFollowUp `json:"follow_ups"`
 	}
 	if json.Unmarshal(raw, &doc) != nil {
 		return
 	}
+	// Only a record of this scope and run, with a decision of the triage's
+	// own vocabulary and its reason, settles anything (batch round 20,
+	// BT203).
+	if doc.Scope != "spec:"+s.Slug || doc.Run != s.Run {
+		return
+	}
 	for _, committed := range doc.FollowUps {
+		if committed.Disposition != triageFix && committed.Disposition != triageWait || strings.TrimSpace(committed.Reason) == "" {
+			continue
+		}
 		for i := range s.Triage {
-			if s.Triage[i].ID == committed.ID && s.Triage[i].Disposition == "" && committed.Disposition != "" {
+			if s.Triage[i].ID == committed.ID && s.Triage[i].Disposition == "" {
 				s.Triage[i].Disposition, s.Triage[i].Reason, s.Triage[i].DecidedAt = committed.Disposition, committed.Reason, committed.DecidedAt
 			}
 		}
