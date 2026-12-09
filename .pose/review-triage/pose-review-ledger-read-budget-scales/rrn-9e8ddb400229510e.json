@@ -1,0 +1,21 @@
+{
+  "batch": "20261209T160256-36e6e651",
+  "follow_ups": [
+    {
+      "id": "N3",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_ledger_budget_test.go:10 — The constant assertion still accepts values above 256 MiB, and the separate memo regression only checks readers with a preinitialized budget; it does not exercise naked public history/insights entrypoints. The failed-publication regression now exists.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-09T20:35:40Z"
+    },
+    {
+      "id": "N4",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_conclusions.go:716 — The replacement-error comparison uses a general ReadFile rather than the bounded regular-record reader used by readReviewConclusionRaw. Keep the error path subject to the same size and file-type checks."
+    }
+  ],
+  "run": "rrn-9e8ddb400229510e",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-ledger-read-budget-scales"
+}
