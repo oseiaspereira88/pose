@@ -12,7 +12,10 @@
     {
       "id": "S14",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/activity_delivery.go:382 — A failed checkpoint rename leaves the temporary file behind. Repeated failures can accumulate files even though the checkpoint itself is intended to stay bounded."
+      "text": "pose-mcp/internal/pose/activity_delivery.go:382 — A failed checkpoint rename leaves the temporary file behind. Repeated failures can accumulate files even though the checkpoint itself is intended to stay bounded.",
+      "disposition": "fix",
+      "reason": "fixed on 2026-12-09: a failed rename removes the staging file",
+      "decided_at": "2026-12-09T03:59:04Z"
     },
     {
       "id": "S15",
