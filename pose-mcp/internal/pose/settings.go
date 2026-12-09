@@ -114,7 +114,7 @@ var settingDefinitions = []SettingDefinition{
 	},
 	{
 		Key: SettingActivitySinks, Kind: SettingKindActivitySinks, Default: "[]",
-		DescriptionEN: "the consumers the activity journal is delivered to: a JSON array of {name, url, token_env, kinds}; url is https (http only to localhost), token_env names a variable " + ActivityTokenEnvPrefix + "<NAME>",
+		DescriptionEN: "the consumers the activity journal is delivered to: a JSON array of {name, url, token_env, kinds}; url is https (http only to localhost), token_env names a variable " + ActivityTokenEnvPrefix + "<NAME>, whose token is sent only to the origin the machine sets in <token_env>" + ActivityTokenOriginSuffix,
 	},
 	{
 		Key: SettingMaxParallelSpecs, Kind: SettingKindInt, Default: "1", Min: 1,

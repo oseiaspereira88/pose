@@ -112,7 +112,7 @@ func (s Store) RecordActivity(kind, spec string, payload map[string]string, iden
 	if err := appendActivityLine(filepath.Join(dir, activityJournalName), append(line, '\n')); err != nil {
 		return fmt.Errorf("pose: activity not recorded: %w", err)
 	}
-	activityRecorded.Store(true)
+	noteActivityRecorded(s.Root)
 	return nil
 }
 
@@ -175,16 +175,22 @@ const activityLockWait = 2 * time.Second
 // lockActivityJournal takes the journal's lock, shared by every worktree of
 // the repository, waiting a bounded time for another holder.
 func lockActivityJournal(path string) (func(), error) {
-	deadline := time.Now().Add(activityLockWait)
+	ctx, cancel := context.WithTimeout(context.Background(), activityLockWait)
+	defer cancel()
+	return lockActivityJournalContext(ctx, path)
+}
+
+func lockActivityJournalContext(ctx context.Context, path string) (func(), error) {
 	for {
 		release, err := LockExclusive(path + ".lock")
 		if err == nil {
 			return release, nil
 		}
-		if time.Now().After(deadline) {
+		select {
+		case <-ctx.Done():
 			return nil, fmt.Errorf("the activity journal lock is held: %w", err)
+		case <-time.After(10 * time.Millisecond):
 		}
-		time.Sleep(10 * time.Millisecond)
 	}
 }
 
@@ -277,6 +283,12 @@ func activityGit(root string, args ...string) string {
 func activityJournalDir(root string) (string, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
+	return activityJournalDirContext(ctx, root)
+}
+
+// activityJournalDirContext is activityJournalDir under the caller's
+// deadline (batch round 19, S04).
+func activityJournalDirContext(ctx context.Context, root string) (string, error) {
 	out, err := gitCommandContext(ctx, "-C", root, "rev-parse", "--path-format=absolute", "--git-common-dir").Output()
 	if err != nil {
 		// Git's message is localized; whether root is inside a repository is
@@ -327,8 +339,16 @@ func ReadActivity(root string, filter ActivityFilter) ([]ActivityEvent, error) {
 	if err != nil || dir == "" {
 		return nil, err
 	}
+	ctx, cancel := context.WithTimeout(context.Background(), activityLockWait)
+	defer cancel()
+	return readActivityContext(ctx, dir, filter)
+}
+
+// readActivityContext reads the journal in dir, waiting for its lock no
+// longer than ctx allows.
+func readActivityContext(ctx context.Context, dir string, filter ActivityFilter) ([]ActivityEvent, error) {
 	path := filepath.Join(dir, activityJournalName)
-	release, err := lockActivityJournal(path)
+	release, err := lockActivityJournalContext(ctx, path)
 	if err != nil {
 		return nil, err
 	}

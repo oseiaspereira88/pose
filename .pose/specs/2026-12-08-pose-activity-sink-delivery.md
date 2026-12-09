@@ -27,7 +27,7 @@ O Conductor do Harne8 (ou outro consumidor) recebe a atividade de todos os devs 
 
 ### Constraints
 
-A credencial do sink nunca fica no repositório: a configuração nomeia uma variável de ambiente `POSE_ACTIVITY_TOKEN_*`. A entrega só usa HTTPS, salvo `localhost`. O motor não espera o sink: a entrega roda depois da operação, limitada no tempo, e o que falha fica para a próxima.
+A credencial do sink nunca fica no repositório: a configuração nomeia uma variável de ambiente `POSE_ACTIVITY_TOKEN_*`, e só a máquina liga o token a uma origem, em `<token_env>_ORIGIN`: o token não é enviado a outra. A entrega só usa HTTPS, salvo `localhost`. O motor não espera o sink: a entrega roda depois da operação, limitada no tempo, e o que falha fica para a próxima.
 
 ### Non-goals
 
@@ -50,6 +50,8 @@ Receber eventos de outros (o motor só emite). Garantir ordem global entre máqu
 - created: pose-mcp/internal/pose/activity_delivery_test.go
 - modified: pose-mcp/internal/pose/activity.go
 - modified: pose-mcp/internal/pose/settings.go
+- created: pose-mcp/internal/pose/activity_sink_round19_test.go
+- created: pose-mcp/internal/cli/activity_flush_test.go
 - modified: pose-mcp/internal/cli/activity.go
 - modified: pose-mcp/internal/cli/help_catalog.go
 - modified: pose-mcp/internal/cli/usage.go
@@ -73,6 +75,7 @@ Receber eventos de outros (o motor só emite). Garantir ordem global entre máqu
 - D1: Segue a ADR `engine-emits-an-activity-feed`.
 - D2: Pelo menos uma vez, com deduplicação no consumidor pelo `event_id`: exatamente uma vez exigiria coordenação entre máquinas que o motor não tem.
 - D3: Sem `token_helper` nesta entrega: executar um helper de credencial pede um desenho próprio (confiança no executável, ambiente, prazo); o token vem só de uma variável `POSE_ACTIVITY_TOKEN_*`, enviada só no header `Authorization` e redigida dos erros.
+- D4: A entrega é pelo menos uma vez dentro da janela que o diário retém (as duas gerações, cerca de 8 MiB): um evento que roda para fora delas antes de ser confirmado, num sink fora do ar por muito tempo, não é mais entregue. É um limite aceito (rodada 19, S02): reter além do diário pediria um armazenamento próprio por sink, desproporcional para um feed de atividade de que o consumidor tolera lacunas.
 
 ## 6. Validation
 
@@ -92,6 +95,7 @@ Sink de teste em `httptest` recebe os eventos de uma operação; um sink fora do
 `activity.sinks` (nome, URL https ou http de loopback, `token_env` `POSE_ACTIVITY_TOKEN_*`, filtro por `kind`), entrega em lote depois do comando com prazo de 2 s, cursor e estado por sink sob lock, recuo de 10 s·2^n até 1 h, `pose activity flush|status`, `POSE_ACTIVITY_DELIVERY=off`.
 
 ### Execution log
+- 2026-12-09 (rodada 19): S01 (alto) — o token só vai à origem que a máquina liga em `<token_env>_ORIGIN`; sem ela, ou com outra origem, nada é enviado. S02 — limite aceito (D4). S03 — o estado de entrega é por nome e URL. S04 — o passe inteiro roda sob o prazo (consulta Git e lock do diário pelo contexto). S05 — a CLI entrega cada raiz em que a operação gravou. S06 — o lock de entrega é o lock exclusivo do processo, sem tomada por idade. S07 — o `flush` tem um só resultado em texto e JSON. S08 — cada sink tem sua parte do prazo restante. S09 — um cursor não salvo é relatado (`save_error`) e falha o `flush`. S10 — o estado é um arquivo regular limitado e validado; um inválido é `state_error`, sem envio. S11 — só um evento dentro do contrato é enviado. S12 — `null` e campo repetido são recusados na declaração. Testes em `activity_sink_round19_test.go` e `activity_flush_test.go`; mutantes provados para todos.
 - 2026-12-08: iniciada no modo de gates adiados com a dependência `pose-activity-events-journal` in-progress (R6 de `pose-settings-and-deferred-gates-mode`); implementação trazida do branch `wip/activity-sink-delivery`. O `token_helper` sai do R1 (D3) e vira follow-up.
 
 ### Follow-ups

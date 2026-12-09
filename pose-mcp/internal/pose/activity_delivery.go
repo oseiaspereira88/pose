@@ -3,6 +3,8 @@ package pose
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -16,7 +18,7 @@ import (
 	"regexp"
 	"sort"
 	"strings"
-	"sync/atomic"
+	"sync"
 	"time"
 )
 
@@ -67,13 +69,21 @@ type ActivitySink struct {
 
 var activityKinds = map[string]bool{
 	ActivitySpecStarted: true, ActivitySpecClosed: true, ActivityBundleSealed: true,
-	ActivityRunDispatched: true, ActivityRunInterrupted: true, ActivityRunResumed: true, ActivityRunConcluded: true,
+	ActivityRunDispatched: true, ActivityRunInterrupted: true, ActivityRunResumed: true, ActivityRunConcluded: true, ActivityReviewDecided: true,
 	ActivityBatchPrepared: true, ActivityBatchRan: true, ActivityBatchFinished: true,
 }
 
 // ParseActivitySinks reads and checks a sinks declaration (R1).
 func ParseActivitySinks(text string) ([]ActivitySink, error) {
 	var sinks []ActivitySink
+	// null is not an array, and a repeated field would leave an ambiguous
+	// URL or token reference (batch round 19, S12).
+	if strings.TrimSpace(text) == "null" {
+		return nil, fmt.Errorf("pose: %s must be one JSON array of {name, url, token_env, kinds}, not null", SettingActivitySinks)
+	}
+	if err := RejectDuplicateJSONKeys([]byte(text)); err != nil {
+		return nil, fmt.Errorf("pose: %s: %v", SettingActivitySinks, err)
+	}
 	if err := DecodeStrictJSON([]byte(text), &sinks); err != nil {
 		return nil, fmt.Errorf("pose: %s must be one JSON array of {name, url, token_env, kinds}: %v", SettingActivitySinks, err)
 	}
@@ -154,12 +164,25 @@ func ActivitySinks(root string) ([]ActivitySink, error) {
 	return ParseActivitySinks(value.Value)
 }
 
-// activityRecorded says this process recorded an event since delivery last
-// looked: the CLI delivers after such an operation only (R2).
-var activityRecorded atomic.Bool
+// activityRecordedRoots are the roots this process recorded an event in
+// since delivery last looked: the CLI delivers each one's journal after the
+// operation (R2; batch round 19, S05: a federated operation records in
+// another repository than the one it was invoked in).
+var activityRecordedRoots sync.Map
 
-// TakeActivityRecorded reports and clears whether an event was recorded.
-func TakeActivityRecorded() bool { return activityRecorded.Swap(false) }
+func noteActivityRecorded(root string) { activityRecordedRoots.Store(root, true) }
+
+// TakeActivityRecorded returns and clears the roots an event was recorded in.
+func TakeActivityRecorded() []string {
+	var roots []string
+	activityRecordedRoots.Range(func(key, _ any) bool {
+		roots = append(roots, key.(string))
+		activityRecordedRoots.Delete(key)
+		return true
+	})
+	sort.Strings(roots)
+	return roots
+}
 
 // activityDeliveryState is a sink's delivery cursor and its retry state, kept
 // beside the journal (R2, R3).
@@ -182,6 +205,18 @@ type ActivitySinkStatus struct {
 	LastSuccessAt string `json:"last_success_at,omitempty"`
 	LastError     string `json:"last_error,omitempty"`
 	Skipped       string `json:"skipped,omitempty"`
+	// SaveError says the cursor was not persisted, whatever the sink
+	// answered (batch round 19, S09).
+	SaveError string `json:"save_error,omitempty"`
+	// StateError says the saved delivery state could not be trusted; the
+	// sink was not delivered to (S10).
+	StateError string `json:"state_error,omitempty"`
+}
+
+// Failed reports whether the pass left the sink in a state an operator must
+// act on.
+func (s ActivitySinkStatus) Failed() bool {
+	return s.SaveError != "" || s.StateError != "" || (s.LastError != "" && s.Pending > 0)
 }
 
 // activityHTTPClient is the client delivery posts with; tests replace it.
@@ -211,34 +246,40 @@ func activityDeliveryPass(ctx context.Context, root string, force, deliver bool)
 	if err != nil || len(sinks) == 0 {
 		return nil, err
 	}
-	dir, err := activityJournalDir(root)
+	// Every step of the pass runs under the operation's deadline (S04).
+	dir, err := activityJournalDirContext(ctx, root)
 	if err != nil || dir == "" {
 		return nil, err
 	}
-	events, err := ReadActivity(root, ActivityFilter{})
-	if err != nil {
-		return nil, err
-	}
-	// Oldest first: a sink receives events in the order they happened here.
-	sort.SliceStable(events, func(i, j int) bool { return events[i].OccurredAt < events[j].OccurredAt })
 	stateDir := filepath.Join(dir, activityDeliveryDir)
-	var release func()
 	if deliver {
 		if err := os.MkdirAll(stateDir, 0o700); err != nil {
 			return nil, err
 		}
-		// One deliverer at a time; another process delivering is not waited
-		// for (R4).
-		release = lockActivityDelivery(stateDir)
-		if release == nil {
+		// One deliverer at a time, by a lock that goes with its process;
+		// another deliverer is not waited for (R4; S06).
+		release, err := LockExclusive(filepath.Join(stateDir, "lock"))
+		if err != nil {
 			return nil, nil
 		}
 		defer release()
 	}
+	events, err := readActivityContext(ctx, dir, ActivityFilter{})
+	if err != nil {
+		return nil, err
+	}
+	// Oldest first: a sink receives events in the order they happened here.
+	sort.SliceStable(events, func(i, j int) bool { return activityInstant(events[i]).Before(activityInstant(events[j])) })
 	now := activityNow().UTC()
 	var out []ActivitySinkStatus
-	for _, sink := range sinks {
-		state := readActivityDeliveryState(stateDir, sink.Name)
+	for n, sink := range sinks {
+		status := ActivitySinkStatus{Name: sink.Name, URL: sink.URL}
+		state, err := readActivityDeliveryState(stateDir, sink)
+		if err != nil {
+			status.StateError = redactActivityError("the delivery state is unusable: "+err.Error(), sink)
+			out = append(out, status)
+			continue
+		}
 		delivered := map[string]bool{}
 		for _, id := range state.Delivered {
 			delivered[id] = true
@@ -256,7 +297,7 @@ func activityDeliveryPass(ctx context.Context, root string, force, deliver bool)
 			}
 			pending = append(pending, e)
 		}
-		status := ActivitySinkStatus{Name: sink.Name, URL: sink.URL, Pending: len(pending)}
+		status.Pending = len(pending)
 		if deliver && len(pending) > 0 {
 			due := true
 			if at, err := time.Parse(time.RFC3339Nano, state.NextAttemptAt); err == nil && !force && now.Before(at) {
@@ -272,9 +313,14 @@ func activityDeliveryPass(ctx context.Context, root string, force, deliver bool)
 				if len(batch) > activityDeliveryBatchMax {
 					batch = batch[:activityDeliveryBatchMax]
 				}
-				if err := postActivity(ctx, sink, batch); err != nil {
+				// Each sink gets its share of what is left of the deadline,
+				// so a slow one does not starve the rest (S08).
+				sinkCtx, cancel := activitySinkShare(ctx, len(sinks)-n)
+				err := postActivity(sinkCtx, sink, batch)
+				cancel()
+				if err != nil {
 					state.Failures++
-					backoff := activityDeliveryBackoff << min(state.Failures-1, 10)
+					backoff := activityDeliveryBackoff << min(max(state.Failures-1, 0), 10)
 					if backoff > activityDeliveryBackoffMx || backoff <= 0 {
 						backoff = activityDeliveryBackoffMx
 					}
@@ -301,18 +347,70 @@ func activityDeliveryPass(ctx context.Context, root string, force, deliver bool)
 				}
 			}
 			sort.Strings(state.Delivered)
-			if err := writeActivityDeliveryState(stateDir, sink.Name, state); err != nil {
-				status.LastError = redactActivityError("the delivery state was not saved: "+err.Error(), sink)
+			if err := writeActivityDeliveryState(stateDir, sink, state); err != nil {
+				status.SaveError = redactActivityError("the delivery state was not saved: "+err.Error(), sink)
 			}
 		}
-		status.Failures, status.NextAttemptAt, status.LastSuccessAt = state.Failures, state.NextAttemptAt, state.LastSuccessAt
-		if status.LastError == "" {
-			status.LastError = state.LastError
-		}
+		status.Failures, status.NextAttemptAt, status.LastSuccessAt, status.LastError = state.Failures, state.NextAttemptAt, state.LastSuccessAt, state.LastError
 		out = append(out, status)
 	}
 	return out, nil
 }
+
+// activitySinkShare bounds one sink's attempt to an equal share of what is
+// left of ctx's deadline among the sinks still to go.
+func activitySinkShare(ctx context.Context, left int) (context.Context, context.CancelFunc) {
+	deadline, ok := ctx.Deadline()
+	if !ok || left <= 1 {
+		return context.WithCancel(ctx)
+	}
+	return context.WithTimeout(ctx, time.Until(deadline)/time.Duration(left))
+}
+
+func activityInstant(e ActivityEvent) time.Time {
+	at, _ := time.Parse(time.RFC3339Nano, e.OccurredAt)
+	return at
+}
+
+var activityEventID = regexp.MustCompile(`^act-[0-9a-f]{24}$`)
+
+// outboundActivityEvent reports whether e meets the event contract a sink
+// receives: the schema, a known kind, an instant, and only the identifiers
+// and states the journal keeps (R5; batch round 19, S11).
+func outboundActivityEvent(e ActivityEvent) bool {
+	if e.Schema != ActivitySchema || !activityEventID.MatchString(e.EventID) || !activityKinds[e.Kind] || activityInstant(e).IsZero() || !activityValueKept(e.Actor) {
+		return false
+	}
+	for _, v := range []string{e.ProjectID, e.Spec, e.Branch, e.Head} {
+		if v != "" && !activityValueKept(v) {
+			return false
+		}
+	}
+	for k, v := range e.Payload {
+		if !activityPayloadKeys[k] || !activityValueKept(v) {
+			return false
+		}
+	}
+	return true
+}
+
+// activitySinkOrigin is the scheme, host and port a sink URL posts to.
+func activitySinkOrigin(raw string) string {
+	u, err := url.Parse(raw)
+	if err != nil || u.Host == "" {
+		return ""
+	}
+	host := strings.ToLower(u.Hostname())
+	port := u.Port()
+	if port == "" {
+		port = map[string]string{"https": "443", "http": "80"}[strings.ToLower(u.Scheme)]
+	}
+	return strings.ToLower(u.Scheme) + "://" + net.JoinHostPort(host, port)
+}
+
+// ActivityTokenOriginSuffix names the machine-side variable that binds a
+// token to the one origin it may be sent to (S01).
+const ActivityTokenOriginSuffix = "_ORIGIN"
 
 // postActivity sends one batch: the journal's events as recorded, nothing
 // added (R5). The token goes in the Authorization header only.
@@ -320,6 +418,21 @@ func postActivity(ctx context.Context, sink ActivitySink, batch []ActivityEvent)
 	token := os.Getenv(sink.TokenEnv)
 	if token == "" {
 		return fmt.Errorf("%s is not set", sink.TokenEnv)
+	}
+	// The repository names the destination and the variable; only the
+	// machine binds the credential to an origin. A token is sent only to the
+	// origin its <token_env>_ORIGIN names (batch round 19, S01).
+	bound := os.Getenv(sink.TokenEnv + ActivityTokenOriginSuffix)
+	if bound == "" {
+		return fmt.Errorf("%s%s is not set: the machine binds the token to the origin it may be sent to", sink.TokenEnv, ActivityTokenOriginSuffix)
+	}
+	if want := activitySinkOrigin(sink.URL); want == "" || activitySinkOrigin(bound) != want {
+		return fmt.Errorf("%s%s does not authorize %s", sink.TokenEnv, ActivityTokenOriginSuffix, want)
+	}
+	for _, e := range batch {
+		if !outboundActivityEvent(e) {
+			return fmt.Errorf("the journal holds an event outside the activity contract (%s)", boundedSettingText(e.EventID))
+		}
 	}
 	body, err := json.Marshal(map[string]any{"schema": ActivitySchema, "events": batch})
 	if err != nil {
@@ -355,21 +468,65 @@ func redactActivityError(text string, sink ActivitySink) string {
 	return text
 }
 
-func readActivityDeliveryState(dir, name string) activityDeliveryState {
-	var state activityDeliveryState
-	raw, err := os.ReadFile(filepath.Join(dir, name+".json"))
-	if err == nil {
-		_ = json.Unmarshal(raw, &state)
-	}
-	return state
+// activityDeliveryStateMax bounds a sink's saved state.
+const activityDeliveryStateMax = 8 << 20
+
+// activityDeliveryStatePath keys a sink's state by its name and destination:
+// a sink renamed onto another URL does not inherit the acknowledgements of
+// the old one (batch round 19, S03).
+func activityDeliveryStatePath(dir string, sink ActivitySink) string {
+	sum := sha256.Sum256([]byte(sink.URL))
+	return filepath.Join(dir, sink.Name+"-"+hex.EncodeToString(sum[:])[:16]+".json")
 }
 
-func writeActivityDeliveryState(dir, name string, state activityDeliveryState) error {
+// readActivityDeliveryState reads a sink's state: a bounded regular file
+// whose every field is valid; a missing one is a fresh state (S10).
+func readActivityDeliveryState(dir string, sink ActivitySink) (activityDeliveryState, error) {
+	var state activityDeliveryState
+	path := activityDeliveryStatePath(dir, sink)
+	f, err := os.Open(path)
+	if errors.Is(err, fs.ErrNotExist) {
+		return state, nil
+	}
+	if err != nil {
+		return state, err
+	}
+	defer f.Close()
+	if err := activityFileIsChecked(f, path); err != nil {
+		return state, err
+	}
+	raw, err := io.ReadAll(io.LimitReader(f, activityDeliveryStateMax+1))
+	if err != nil {
+		return state, err
+	}
+	if len(raw) > activityDeliveryStateMax {
+		return state, errors.New("the state is larger than any the engine writes")
+	}
+	if err := DecodeStrictJSON(raw, &state); err != nil {
+		return activityDeliveryState{}, err
+	}
+	if state.Failures < 0 || state.Failures > 1<<20 {
+		return activityDeliveryState{}, fmt.Errorf("failures %d is out of range", state.Failures)
+	}
+	for _, at := range []string{state.NextAttemptAt, state.LastSuccessAt} {
+		if _, err := time.Parse(time.RFC3339Nano, at); at != "" && err != nil {
+			return activityDeliveryState{}, fmt.Errorf("instant %q is not RFC 3339", boundedSettingText(at))
+		}
+	}
+	for _, id := range state.Delivered {
+		if !activityEventID.MatchString(id) {
+			return activityDeliveryState{}, fmt.Errorf("delivered id %q is not an event id", boundedSettingText(id))
+		}
+	}
+	return state, nil
+}
+
+func writeActivityDeliveryState(dir string, sink ActivitySink, state activityDeliveryState) error {
 	raw, err := json.Marshal(state)
 	if err != nil {
 		return err
 	}
-	tmp, err := os.CreateTemp(dir, "."+name+".*.tmp")
+	tmp, err := os.CreateTemp(dir, "."+sink.Name+".*.tmp")
 	if err != nil {
 		return err
 	}
@@ -379,28 +536,5 @@ func writeActivityDeliveryState(dir, name string, state activityDeliveryState) e
 		os.Remove(tmp.Name())
 		return err
 	}
-	return os.Rename(tmp.Name(), filepath.Join(dir, name+".json"))
-}
-
-// lockActivityDelivery takes the delivery lock without waiting; nil when
-// another process holds it. A lock older than a minute is from a process
-// that did not finish and is taken over.
-func lockActivityDelivery(dir string) func() {
-	path := filepath.Join(dir, "lock")
-	for attempt := 0; attempt < 2; attempt++ {
-		f, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
-		if err == nil {
-			f.Close()
-			return func() { os.Remove(path) }
-		}
-		if !errors.Is(err, fs.ErrExist) {
-			return nil
-		}
-		info, statErr := os.Lstat(path)
-		if statErr != nil || time.Since(info.ModTime()) < time.Minute {
-			return nil
-		}
-		os.Remove(path)
-	}
-	return nil
+	return os.Rename(tmp.Name(), activityDeliveryStatePath(dir, sink))
 }

@@ -291,7 +291,7 @@ pose suggest-feedback | pose portfolio-projection | pose reconcile-evidence
 # Assessment e extensões
 pose assess <discover|integrate|tech-debt|stale|request|snapshot> [--json] [--update-state]
 pose activity ls [--spec <slug>] [--since <instante>] [--json]  # diário local de starts, selos, runs de revisão, passos de lote e closes; nunca commitado
-pose activity flush | pose activity status [--json]  # entrega aos sinks de activity.sinks (token em POSE_ACTIVITY_TOKEN_<NOME>; POSE_ACTIVITY_DELIVERY=off desliga)
+pose activity flush | pose activity status [--json]  # entrega aos sinks de activity.sinks (token em POSE_ACTIVITY_TOKEN_<NOME>, enviado só à origem em POSE_ACTIVITY_TOKEN_<NOME>_ORIGIN; POSE_ACTIVITY_DELIVERY=off desliga)
 pose extension <install|list|remove|verify> [...]
 
 # Geração de artefatos e manutenção
