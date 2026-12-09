@@ -1,0 +1,32 @@
+{
+  "batch": "20261208T112655-c1217ddd",
+  "follow_ups": [
+    {
+      "id": "N9",
+      "severity": "low",
+      "text": "docs-site/docs/cli.md:166 — The CLI reference reverses the readiness condition for automatic update, and bilingual help describes all migrate modes as preview-only. Align the reference and help with runtime.",
+      "disposition": "fix",
+      "reason": "fixed on 2026-12-08 (help and CLI reference aligned with runtime)",
+      "decided_at": "2026-12-09T02:39:31Z"
+    },
+    {
+      "id": "N10",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/migrate_dryrun.go:84 — The parser accepts a digest on preview, ignores JSON on apply and accepts repeated digests. Reject the unsupported or ambiguous combinations.",
+      "disposition": "fix",
+      "reason": "fixed on 2026-12-08 (migrate layout refuses the ambiguous flag combinations, test)",
+      "decided_at": "2026-12-09T02:39:31Z"
+    },
+    {
+      "id": "N16",
+      "severity": "low",
+      "text": ".pose/adr/2026-12-02-instance-layout-by-purpose.md:152 — The ADR describes schema-version changes as part of migration, but publication only changes layout_version. Identify the downgrade barrier as deferred and document the declaration actually written.",
+      "disposition": "fix",
+      "reason": "fixed on 2026-12-08 (the ADR names the declaration actually written and defers the barrier)",
+      "decided_at": "2026-12-09T02:39:31Z"
+    }
+  ],
+  "run": "rrn-1cb27716fdb72672",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-instance-layout-migrator"
+}

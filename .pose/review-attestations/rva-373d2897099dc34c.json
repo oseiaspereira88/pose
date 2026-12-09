@@ -1,0 +1,228 @@
+{
+  "run": {
+    "run_id": "rrn-7097284fe916b475",
+    "proof_id": "rrp-b4cb9c92f6fbbe2eddb81e6beb47c4d8f0110ebe6d47e1887cf667d9260de823"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-373d2897099dc34c",
+  "bundle_id": "rvb-7e2f681d2ef691d0",
+  "bundle_digest": "sha256:7e2f681d2ef691d019685d873e7014a8b89d1a0105b7c375579fca9e46e78b8f",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "LegacyContinuationCommandCoverage",
+      "rationale": "The named resume and the fallback helper pass independently. The tests do not establish that an unnamed recorded review's CLI and round context work end to end. No accepted limit is declared."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-continuity-integration",
+      "rationale": "The race-enabled continuity suite exercised exclusive claiming, a concurrent resume, cleanup and cancellation. The purpose change adds no shared state."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "NonReviewHandoffPurpose",
+      "rationale": "The pose.delegate.run/v1 JSON purpose is populated on legacy non-review handoff where the predecessor's empty value was previously preserved."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "DraftCheckerSetupLoss",
+      "rationale": "Failures preparing the draft context or finding the executable are ignored at adapter startup."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegation-surface-integration",
+      "rationale": "Resume and handoff still use the existing policy loading, continuation claim, adapter and result publication path. Focused handoff and task-continuation tests passed."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "DraftCheckerSetupLoss",
+      "rationale": "The operator gets no stage diagnostic from the engine when it runs the adapter without draft-check setup."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "NonReviewHandoffPurpose",
+      "rationale": "I traced planner, replan, record and CLI JSON publication. The inferred purpose changes legacy non-review handoff results despite the spec's compatibility boundary."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "DraftCheckerSetupLoss",
+      "rationale": "The ordinary named resume passed. A setup failure still executes the adapter without the checker required by the review brief."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-2775803fb55dacd5",
+      "rationale": "D1 ties continuation identity to the predecessor. Taking the label and lead from that record and normalizing legacy review purpose reaches the existing purpose-gated checker without adding a new record type. The design assessment observed no structural deltas."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "LegacyContinuationCommandCoverage",
+      "rationale": "The final report says an unnamed fixture requires a historical record. The generic dispatch planner already leaves purpose unset and publishes canonically, so the content-derived ID is no obstacle to an engine-generated fixture."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "DraftCheckerSetupLoss",
+      "rationale": "A bounded stage diagnostic would identify the setup failure before reviewer work is consumed."
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "DraftCheckerSetupLoss",
+      "rationale": "The fix covers the original publication overwrite. R1 still has a checker-setup failure path that launches an uncheckable continuation."
+    },
+    {
+      "id": "scope",
+      "disposition": "finding",
+      "evidence": "NonReviewHandoffPurpose",
+      "rationale": "Legacy non-review continuation output can change even though the scope explicitly preserves it."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-adapter-containment-integration",
+      "rationale": "I checked authorizing inputs, the predecessor integrity check, the private draft context and the executable source. The checker is advisory and the conclusion independently checks the sealed bundle and run."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-2775803fb55dacd5",
+      "rationale": "The smallest sufficient change is to derive the purpose once from the authoritative predecessor and reuse the existing checker gate. A separate continuation schema or migration of old records would add work without protecting this path. The approach depends on recognizing the legacy kind and preserving the normalized value through dispatch."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" artifact-check --spec pose-review-continuation-keeps-its-purpose --strict"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-2775803fb55dacd5",
+      "rationale": "The five entries were observed and no structural deltas were emitted."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegation-surface-integration",
+      "rationale": "Ran assess integrate --no-persist. The three unobserved HTTP consumers are outside this scope."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess tech-debt --no-persist",
+      "rationale": "The command exited zero and reported two unrelated spec reads omitted from its scan."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires a completed review and recorded attestation."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires a completed review and recorded attestation."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/spec-surface-integration",
+      "rationale": "Strict surface check passed for one target with zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed validation evidence."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed validation evidence for pose-mcp."
+    }
+  ],
+  "evidence_refs": [
+    "DraftCheckerSetupLoss",
+    "LegacyContinuationCommandCoverage",
+    "NonReviewHandoffPurpose",
+    "delegated-run:rrn-7097284fe916b475",
+    "integration:pose-mcp/go/delegated-adapter-containment-integration",
+    "integration:pose-mcp/go/delegated-run-continuity-integration",
+    "integration:pose-mcp/go/delegation-surface-integration",
+    "structure:design-2775803fb55dacd5"
+  ],
+  "findings": [
+    {
+      "id": "NonReviewHandoffPurpose",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:982",
+      "action": "The pose.delegate.run/v1 JSON purpose changes for a legacy non-review handoff, outside the R1 compatibility boundary. The handoff command copies the attempt's inferred smoke or adjudicate purpose into the plan. Replanning keeps that override, and publication now uses it when the predecessor's stored purpose was empty. The result previously preserved the empty field.",
+      "disposition": "open"
+    },
+    {
+      "id": "DraftCheckerSetupLoss",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:1353",
+      "action": "R1. Dispatch silently launches a continued review without the draft checker if building or writing its context fails, or if executable lookup fails. This can consume a continuation even though the adapter cannot perform the mandated draft check. Report the setup failure and preserve a retry path.",
+      "disposition": "open"
+    },
+    {
+      "id": "LegacyContinuationCommandCoverage",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/delegate_test.go:623",
+      "action": "Create a purpose-less review through the normal planner and canonical recorder. Exercise CLI resume and handoff, compare purpose, label and lead, and invoke the supplied engine with its draft context.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The CLI regression exercises a named resume, discards the ledger-read error and checks only an absolute-looking executable path. The new unit test covers the publication helper but does not exercise legacy resume or handoff, label and lead, or the dispatched draft checker.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:7e2f681d2ef691d019685d873e7014a8b89d1a0105b7c375579fca9e46e78b8f",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-7097284fe916b475",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-08T12:13:22Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-7e2f681d2ef691d0",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "gL1U3niuFlIhlBc75TWl9TmllYGIs3OoEUUdTGW+3QweYGHzK6WIVC6yvIfjnCejGaL52sOnj+wdtt4BfislDw=="
+  },
+  "attested_at": "2026-12-08T12:13:22Z",
+  "path": ".pose/review-attestations/rva-373d2897099dc34c.json"
+}

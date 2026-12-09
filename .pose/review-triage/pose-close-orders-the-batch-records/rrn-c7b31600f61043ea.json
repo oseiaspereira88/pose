@@ -1,0 +1,24 @@
+{
+  "batch": "20261208T112655-c1217ddd",
+  "follow_ups": [
+    {
+      "id": "N7",
+      "severity": "low",
+      "text": "docs-site/docs/cli.md:51 — The combined invocation can retain a batch commit when the close stops. The table says it commits nothing.",
+      "disposition": "fix",
+      "reason": "fixed in f10c76499: the reference says the batch records stay committed when the close does not transition",
+      "decided_at": "2026-12-08T14:49:14Z"
+    },
+    {
+      "id": "N14",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/closeout_plan.go:389 — The displayed recovery command silently drops --commit on a stopped close. Following it can transition the spec without completing the Git action originally requested.",
+      "disposition": "fix",
+      "reason": "fixed in f10c76499: a stopped close asked to commit shows a resume command with --commit",
+      "decided_at": "2026-12-08T14:49:14Z"
+    }
+  ],
+  "run": "rrn-c7b31600f61043ea",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-close-orders-the-batch-records"
+}

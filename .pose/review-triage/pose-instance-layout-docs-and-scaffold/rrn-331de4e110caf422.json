@@ -1,0 +1,72 @@
+{
+  "batch": "20261208T112655-c1217ddd",
+  "follow_ups": [
+    {
+      "id": "N2",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/install_layout_ready_test.go:55 — The ready-install test checks only seven legacy paths. Its legacy fixture setup and install exit are discarded at lines 65–70, so the test can miss a failed legacy install.",
+      "disposition": "wait",
+      "reason": "test reach; test-plan follow-up",
+      "decided_at": "2026-12-08T15:24:04Z"
+    },
+    {
+      "id": "N3",
+      "severity": "low",
+      "text": "tests/journeys/install-and-upgrade.sh:192 — Second-update checks watch only legacy spec and action paths. Lines 170 and 191 also match only the legacy configuration-review message. The sealed upgrade journey uses a standard build.",
+      "disposition": "wait",
+      "reason": "journey checks for layout 2 land with the switch, when the standard build installs layout 2",
+      "decided_at": "2026-12-08T15:24:04Z"
+    },
+    {
+      "id": "N4",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/install.go:257 — The early layout-2 publication skips the identity summary, and the onboarding message at line 269 prints the producer's legacy path.",
+      "disposition": "wait",
+      "reason": "install messages for layout 2 land with the switch",
+      "decided_at": "2026-12-08T15:24:04Z"
+    },
+    {
+      "id": "N5",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/git_snapshot_integrity.go:587 — The candidate classifier normalizes twice and matches either transfer-lock spelling. The active Git status filters compare the resolved lock path at line 210.",
+      "disposition": "wait",
+      "reason": "double normalization is harmless; cleanup when the classifier is next edited",
+      "decided_at": "2026-12-08T15:24:04Z"
+    },
+    {
+      "id": "N6",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/doctor.go:443 — Doctor tests the resolved config path and reports the legacy spelling for a missing file.",
+      "disposition": "wait",
+      "reason": "doctor reports legacy spelling; fixed with the switch",
+      "decided_at": "2026-12-08T15:24:05Z"
+    },
+    {
+      "id": "N7",
+      "severity": "medium",
+      "text": ".pose/specs/2026-12-02-pose-instance-layout-docs-and-scaffold.md:67 — (cites limit L1) L1 expressly defers the standard binary's layout-2 behavior and the distributed documentation, scaffold README and missing-path gate until the switch. The roadmap leaves layout-documented dependent on that work.",
+      "disposition": "wait",
+      "reason": "milestone ordering belongs to pose-instance-layout-switch",
+      "decided_at": "2026-12-08T15:24:05Z"
+    },
+    {
+      "id": "N10",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/operation_files.go:130 — The new hex staging suffix does not match IsPublisherStaging's decimal-only rule. An interrupted action or review publication can leave an unrecognized extra path that closeout treats as user changes.",
+      "disposition": "fix",
+      "reason": "an unrecognized staging suffix is reported as user changes",
+      "decided_at": "2026-12-08T15:24:05Z"
+    },
+    {
+      "id": "N11",
+      "severity": "medium",
+      "text": ".pose/roadmaps/pose-instance-layout.md:42 — Putting the switch under layout-documented leaves it after a milestone whose exit requires both instances already migrated with green historical verification. The switch's R1, R2 and R6 own readiness and those migrations.",
+      "disposition": "wait",
+      "reason": "milestone ordering belongs to pose-instance-layout-switch",
+      "decided_at": "2026-12-08T15:24:05Z"
+    }
+  ],
+  "run": "rrn-331de4e110caf422",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-instance-layout-docs-and-scaffold"
+}

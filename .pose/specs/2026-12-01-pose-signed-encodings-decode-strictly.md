@@ -1,8 +1,8 @@
 ---
 slug: pose-signed-encodings-decode-strictly
-status: in-progress
+status: done
 created_at: 2026-12-01
-completed_at:
+completed_at: 2026-12-08
 depends_on:
 components: pose-mcp
 task_type: bugfix

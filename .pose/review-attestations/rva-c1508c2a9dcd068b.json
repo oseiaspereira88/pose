@@ -1,0 +1,232 @@
+{
+  "run": {
+    "run_id": "rrn-59d8bbc7d5a7a4ef",
+    "proof_id": "rrp-aac17ec3be93f45f8281d55105de3dae568398de690558c0f36a451815f43848"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-c1508c2a9dcd068b",
+  "bundle_id": "rvb-117fd51451f7336c",
+  "bundle_digest": "sha256:117fd51451f7336c3216e617e544f45d74dab4a787d9257c8a220f4f0d243a8e",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "F01"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "F03"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "F01"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "F04"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "F03"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "F05"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "F02"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "F03"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-dc8fcfa9fbe79ac2",
+      "rationale": "D1 reuses the writer file set and project layout, protecting the adjacent validation matrix. D2 makes both parents visible to the history-driven index before regeneration. The structural assessment observed all three files and emitted no deltas."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "F06"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "F05"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "F04"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-dc8fcfa9fbe79ac2",
+      "rationale": "I checked the four attributed commits, three implementation paths and sealed subject. The scope changes batch finish conflict handling and the generated path predicate."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "F01"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-dc8fcfa9fbe79ac2",
+      "rationale": "Resolving the writer's exact paths and reusing pose index is narrower than resolving the whole directory or adding a merge driver. It leaves validation configuration and ordinary batch entrypoints alone. A post-merge publication failure invalidates a stateless retry, and requires a recoverable completion boundary."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-batch-finish-regenerates-indexes --strict"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-dc8fcfa9fbe79ac2"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/check-index-generation-integration"
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "The command returned an incomplete repository-wide scan for two unrelated specs. Neither implementation diff adds a debt marker."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires the completed review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires the recorded review."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/check-index-generation-integration"
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    }
+  ],
+  "evidence_refs": [
+    "F01",
+    "F02",
+    "F03",
+    "F04",
+    "F05",
+    "F06",
+    "delegated-run:rrn-59d8bbc7d5a7a4ef",
+    "structure:design-dc8fcfa9fbe79ac2"
+  ],
+  "findings": [
+    {
+      "id": "F01",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:990",
+      "action": "After git merge refuses an existing merge, finish can use its unresolved generated paths and commit the unrelated MERGE_HEAD under the batch trailer, then try to remove the batch worktree. Refuse an existing Git operation and verify the merge parent before resolving or aborting.",
+      "disposition": "open"
+    },
+    {
+      "id": "F02",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:1049",
+      "action": "Finish can overwrite uncommitted origin edits in generated files that did not conflict. Git can carry those unrelated working-tree edits through the merge, and the index writer replaces the whole set before finish checks for stray changes. Require a clean origin for this recovery or protect existing edits before publication.",
+      "disposition": "open"
+    },
+    {
+      "id": "F03",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:1049",
+      "action": "R1: If index publication or the regeneration commit fails after the merge commit, a retry can take the already-up-to-date branch and finish without a committed regenerated index. Persist or recover the pending regeneration before allowing cleanup.",
+      "disposition": "open"
+    },
+    {
+      "id": "F04",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:1012",
+      "action": "R2: With rerere.autoupdate enabled, Git can stage a remembered resolution for an authoritative conflict and leave an index conflict unresolved. The unmerged-only listing then hides the authoritative conflict and finish commits it. Disable automatic reuse for this merge or classify the complete conflict set.",
+      "disposition": "open"
+    },
+    {
+      "id": "F05",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:1024",
+      "action": "R2: The authoritative-conflict path ignores a failed git merge --abort and claims that nothing changed. Surface the abort error and the actual recovery state, including when Git cannot restore the index or worktree.",
+      "disposition": "open"
+    },
+    {
+      "id": "F06",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_finish_index_test.go:46",
+      "action": "Require a readable, verified generation that contains facts contributed on both sides, and align the spec validation description with the fixture.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "The R1 test discards a read error and accepts any graph without the side marker, including a missing graph. It does not verify the indexed inputs from both merged branches. The spec describes branches contributing distinct specs, while the fixture changes only one output path.",
+      "review_by": "2026-12-15"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:117fd51451f7336c3216e617e544f45d74dab4a787d9257c8a220f4f0d243a8e",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-59d8bbc7d5a7a4ef",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-08T14:10:38Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-117fd51451f7336c",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "bkf867txz4kIYLr3ZAkgXOrk2peL4dRp5I37brLrk2p/YdmW3J+CtRnD04tyGev6XyJGiBRWqMASBGCxZzI8Aw=="
+  },
+  "attested_at": "2026-12-08T14:10:38Z",
+  "path": ".pose/review-attestations/rva-c1508c2a9dcd068b.json"
+}

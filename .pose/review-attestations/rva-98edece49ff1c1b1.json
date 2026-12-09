@@ -1,0 +1,281 @@
+{
+  "run": {
+    "run_id": "rrn-7ed346388341a7db",
+    "proof_id": "rrp-38b74bcb6da8f9b706b1a22a2ca840ed5a2da082e2c483d14702966bae274979"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-98edece49ff1c1b1",
+  "bundle_id": "rvb-4986af579ee18167",
+  "bundle_digest": "sha256:4986af579ee1816721818bd9a0ac1d13753411c09d14d530fb152061c6b9b74c",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-232456cc2502b314",
+      "rationale": "Traced run status and conclusion outcome independently, verified that limit text is a citation, and checked R3's report against the per-spec triage records. The direct renderer test does not establish a full automatically concluded command journey. The spec declares no accepted limits."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/writer-coordination-and-atomic-publication-integration",
+      "rationale": "No new writer or background lifecycle. TestConcludeReviewRunConcurrently passed; the separate presentation read has the diagnostic gap in N2."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "N1",
+      "rationale": "The existing single-document shape survives. The new automatic-conclusion guidance appears without an automatic conclusion."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N3",
+      "rationale": "A refusal is distinguishable by state, but the added fields offer unqualified guidance even when the draft or proof did not pass."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-review-capability-integration",
+      "rationale": "Existing delegated signing and review consumers still use the domain conclusion. The three HTTP gaps from assess integrate do not involve this patch."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "N2",
+      "rationale": "An unavailable follow-up list looks the same as a genuinely empty list."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "Compared both CLI outputs and the domain record. The new CLI keys are additive, stdout remains one document, and the signed record and MCP definitions retain their format. N1 and N5 cover defects within the new fields."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N1",
+      "rationale": "The automatic and explicit refusal paths in N1 and N3 contradict the intended verified guidance. N5 covers machine-readable fidelity."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-232456cc2502b314",
+      "rationale": "The spec identifies a convergence rule being used as a deferral rule. D1 puts the corrective instruction at the point of consumption while preserving the signed conclusion. D2 leaves limit applicability with that conclusion. N1 gives the implementation defect at that boundary.",
+      "mappings": [
+        {
+          "delta": "SD-2df86f63",
+          "basis": "R2",
+          "disposition": "mapped",
+          "rationale": "The delegate skill connects convergence policy with implementer merit triage."
+        },
+        {
+          "delta": "SD-5941f65d",
+          "basis": "R2",
+          "disposition": "mapped",
+          "rationale": "The workflow explicitly assigns blocking to the review and immediate fixes to the implementer."
+        },
+        {
+          "delta": "SD-5b27f960",
+          "basis": "R2",
+          "disposition": "mapped",
+          "rationale": "The closeout skill records only findings that remain after merit triage and asks why they wait."
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/distributed-instructions-parity-integration",
+      "rationale": "Compared six English and pt-BR source files with their sealed scaffold copies. They agree on review authority and merit. TestLocaleCoverage passed."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N2",
+      "rationale": "Explicit conclude provides no recovery hint when it fails to recover findings, and N1 and N3 give advice even after refusal."
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N1",
+      "rationale": "R1 needs guidance tied to the conclusion outcome. R2 is consistent across the distributed files. The R3 report and per-spec dispositions record the round-six decisions."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-232456cc2502b314",
+      "rationale": "Scoped the CLI change to the R1 presentation hunks and the docs to their R2 hunks. The range and batch checkout also contain work from other specs."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "N1",
+      "rationale": "The signed record remains governed by the engine. The machine-readable presentation uses completed execution as a proxy for verified conclusion, crossing the evidence boundary for advice."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-232456cc2502b314",
+      "rationale": "Compared documentation alone with presentation in both command paths. Documentation misses readers of command output. An additive renderer consuming the existing verified outcome is sufficient, with no signed schema migration or new policy. This choice would need revisiting if downstream consumers need signed follow-up data."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" artifact-check --spec pose-follow-ups-judged-on-merit --strict",
+      "rationale": "Exited zero with repository-wide orphan warnings and reported the sealed change set."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-232456cc2502b314",
+      "rationale": "Matched the sealed design digest and observed all 15 subject entries."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess discover --no-persist --component pose-mcp",
+      "rationale": "Discovered pose-mcp without persistence."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-review-capability-integration",
+      "rationale": "The no-persist assessment exited zero and reported three unrelated HTTP endpoints without observed consumers. The cited sealed check exercises the delegated-review boundary."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess tech-debt --no-persist",
+      "rationale": "The command exited zero but disclosed two unreadable specs outside the subject. No debt markers were added by the scoped hunks."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Precondition is a completed review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Precondition is a completed review."
+    },
+    {
+      "id": "skills-check",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" skills-check --strict",
+      "rationale": "24 skills checked with zero errors or warnings."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" suggest review --path pose-mcp",
+      "rationale": "Selected security, documentation style, and backend Go rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/spec-surface-reachability",
+      "rationale": "A retry after the Git snapshot error checked one delivery target and reported zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Used the sealed build evidence for the sole component."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Used the sealed unit evidence for pose-mcp."
+    }
+  ],
+  "evidence_refs": [
+    "N1",
+    "N2",
+    "N3",
+    "delegated-run:rrn-7ed346388341a7db",
+    "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+    "integration:pose-mcp/go/delegated-review-capability-integration",
+    "integration:pose-mcp/go/distributed-instructions-parity-integration",
+    "integration:pose-mcp/go/writer-coordination-and-atomic-publication-integration",
+    "structure:design-232456cc2502b314"
+  ],
+  "findings": [
+    {
+      "id": "N1",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/delegate.go:1060",
+      "action": "R1 attaches merits guidance to the automatic conclusion. Completed run status is sufficient here even when automatic conclusion is disabled, returns an error, or refuses. JSON then tells consumers the draft findings do not block and to act on them, including when stderr labels them unverified. Pass the actual automatic conclusion outcome to the JSON renderer.",
+      "disposition": "open"
+    },
+    {
+      "id": "N2",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_conclude.go:90",
+      "action": "Reuse the verified run or report a bounded diagnostic when findings cannot be read reliably.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Explicit conclude rereads the ledger and ignores reported integrity losses. A failed read silently drops follow-ups, and a replay can present findings despite a reported loss.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N3",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_conclude.go:161",
+      "action": "Apply the automatic text refusal treatment to both explicit renderers.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "An explicit refusal can still carry a bundle and a parseable draft. The JSON and text renderers give it merits guidance without indicating that the findings are unverified.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N4",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_follow_ups_test.go:61",
+      "action": "Test the CLI journey with automatic conclusion, including refusal and declared and undeclared limit citations.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The new delegate JSON test calls the renderer directly and never exercises automatic conclusion. The limit fixture also never checks declared versus undeclared citations against a sealed bundle.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N5",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_conclude.go:122",
+      "action": "Keep original strings in the JSON payload and escape them only at the terminal rendering boundary.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Terminal escaping before JSON serialization changes machine-readable paths and summaries. A literal backslash sequence and an escaped control character can produce the same decoded value.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:4986af579ee1816721818bd9a0ac1d13753411c09d14d530fb152061c6b9b74c",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-7ed346388341a7db",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-08T12:52:16Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-4986af579ee18167",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "UlYAnFK+gtliQww/n0GEHIGbezEDKgRv9JfDc2pXSvpUYqWuMwZoRavfSqCMSAcRkoapF3p9QEmj4kZ+iuzNCw=="
+  },
+  "attested_at": "2026-12-08T12:52:16Z",
+  "path": ".pose/review-attestations/rva-98edece49ff1c1b1.json"
+}
