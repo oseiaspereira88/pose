@@ -1,0 +1,26 @@
+{
+  "batch": "20261209T160256-36e6e651",
+  "follow_ups": [
+    {
+      "id": "MigrationProjectRead",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/layout_migration.go:196 — Project document is read with unbounded native ReadFile despite the separate bounded declaration reader. Use the same bounded regular-file contract.",
+      "disposition": "wait",
+      "reason": "waits: the migrator is not enabled; bounded reading lands with the migration enablement",
+      "decided_at": "2026-12-09T20:35:38Z"
+    },
+    {
+      "id": "MigrationArgsEmpty",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/migrate_dryrun.go:87 — A repeated digest whose first value is empty is not recognized as repeated; preview with an empty digest is accepted."
+    },
+    {
+      "id": "MigrationResumeMessage",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/update_layout.go:75 — All apply failures instruct same-digest resume, including failures requiring a new preview."
+    }
+  ],
+  "run": "rrn-d863496fee9f2315",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-instance-layout-migrator"
+}
