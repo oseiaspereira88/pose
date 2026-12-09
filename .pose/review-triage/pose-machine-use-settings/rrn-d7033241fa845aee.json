@@ -68,7 +68,10 @@
     {
       "id": "N1109",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/validate.go:626 — The membership parser trims the whole proc record, stripping trailing whitespace from a final cgroup name. On v2 a lookup under the resulting different name can return missing files, which are ignored, leaving all to size from the host budget."
+      "text": "pose-mcp/internal/cli/validate.go:626 — The membership parser trims the whole proc record, stripping trailing whitespace from a final cgroup name. On v2 a lookup under the resulting different name can return missing files, which are ignored, leaving all to size from the host budget.",
+      "disposition": "wait",
+      "reason": "judged on merit: edge cgroup topology, coverage or attribution; grouped follow-up in the spec",
+      "decided_at": "2026-12-09T03:59:05Z"
     }
   ],
   "run": "rrn-d7033241fa845aee",
