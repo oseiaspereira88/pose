@@ -1,0 +1,271 @@
+{
+  "run": {
+    "run_id": "rrn-6511ba02436b837f",
+    "proof_id": "rrp-5e71b855b4a671cff2bac6f22f3dc3877f8a04769741853b2010e34abdbb42d1"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-db3d4f2fe10ec628",
+  "bundle_id": "rvb-1776956cfb28ed1a",
+  "bundle_digest": "sha256:1776956cfb28ed1a965771b227b5b190e2840b6309102f76e4fc6b8e70d54045",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-3a937b1ab3643055",
+      "rationale": "Verified bounded retained-journal design and machine-side origin binding. No current deployment is an implementation claim, not evidence that the known failures are acceptable. Cross-build is not runtime proof."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "AS302"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "AS307"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "AS306"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "AS302"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "AS304"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "AS303"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "AS310"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-3a937b1ab3643055",
+      "rationale": "D1 and D2 separate advisory delivery from governance identity and use event IDs for retries; D3 avoids executable credential helpers and D4 defines retention. The design assessment observed no structural deltas."
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/distributed-instructions-parity-integration",
+      "rationale": "Compared manuals, help and scaffold; syntax and origin binding agree, while the previously tracked low documentation gaps remain."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "AS308"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "AS305"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-3a937b1ab3643055",
+      "rationale": "Reviewed the declared sink delivery capability; no receiver, global ordering or credential helper was added."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "AS311"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-3a937b1ab3643055",
+      "rationale": "A bounded per-sink acknowledgement cursor over the existing journal is smaller than a separate durable queue or exactly-once coordination. No listener or token helper is needed. Guaranteed recovery beyond rotation would invalidate this design."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-activity-sink-delivery --strict"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-3a937b1ab3643055"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/strict-json-readers-require-the-end-integration",
+      "rationale": "70 contracts, three unrelated HTTP consumer gaps."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Unrelated unread scope metadata limits completeness; scoped source examined."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded attestation."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/delivery-reachability"
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    }
+  ],
+  "evidence_refs": [
+    "AS302",
+    "AS303",
+    "AS304",
+    "AS305",
+    "AS306",
+    "AS307",
+    "AS308",
+    "AS310",
+    "AS311",
+    "delegated-run:rrn-6511ba02436b837f",
+    "integration:pose-mcp/go/distributed-instructions-parity-integration",
+    "structure:design-3a937b1ab3643055"
+  ],
+  "findings": [
+    {
+      "id": "AS301",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/activity_delivery.go:269",
+      "action": "R4: delivery reads the journal without cancellation during scanning, sorting and result construction (activity.go:388-420). Bound local work as well as HTTP.",
+      "disposition": "open"
+    },
+    {
+      "id": "AS302",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/activity_delivery.go:178",
+      "action": "R2: the process-wide root set still has no operation ownership or atomic drain. Concurrent commands may consume each other's notifications; bind recording and draining to the originating operation.",
+      "disposition": "open"
+    },
+    {
+      "id": "AS303",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/activity_delivery.go:309",
+      "action": "R3: an expired deadline leaves a pending sink skipped but not failed (Failed at 219); text flush omits the skip at cli/activity.go:196-216. Report incomplete flush consistently.",
+      "disposition": "open"
+    },
+    {
+      "id": "AS304",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/activity_delivery.go:517",
+      "action": "R3: checkpoint validation still accepts incomplete or ambiguous state and projects stored diagnostics without revalidation at 356. Require canonical complete checkpoint fields and sanitize all diagnostics before display.",
+      "disposition": "open"
+    },
+    {
+      "id": "AS305",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/activity_delivery.go:342",
+      "action": "R4: per-sink checkpoint reads, cursor serialization and persistence continue without checking remaining time even after cancellation. Enforce the operation deadline across local work.",
+      "disposition": "open"
+    },
+    {
+      "id": "AS306",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/activity_delivery.go:126",
+      "action": "R1: endpoint admission still checks Host rather than Hostname and omits port validation. Reject structurally unusable destinations at settings validation.",
+      "disposition": "open"
+    },
+    {
+      "id": "AS307",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/activity_delivery.go:84",
+      "action": "R1: duplicate-key validation and case-insensitive struct decoding disagree. Require canonical fields or compatible duplicate detection.",
+      "disposition": "open"
+    },
+    {
+      "id": "AS308",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/activity_delivery.go:241",
+      "action": "R3: status uses an unbounded background context for journal lock acquisition. Give inspection a bounded wait and actionable error.",
+      "disposition": "open"
+    },
+    {
+      "id": "AS309",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/activity_delivery.go:261",
+      "action": "R4: delivery lock admission lacks regular-file verification and a bounded open; the same applies to the journal lock used at activity.go:196. Require safe bounded lock acquisition.",
+      "disposition": "open"
+    },
+    {
+      "id": "AS310",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/activity_delivery.go:444",
+      "action": "R2/R3: one invalid outbound event causes the entire batch to fail repeatedly, blocking valid retained events behind it until rotation. Isolate invalid records with a diagnostic while continuing to deliver valid records.",
+      "disposition": "open"
+    },
+    {
+      "id": "AS311",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/activity_delivery.go:254",
+      "action": "R3/R4: checkpoint directory creation and subsequent reads, lock acquisition and publication are path-based without verification of the directory object. Bind state operations to a verified common-directory child.",
+      "disposition": "open"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:1776956cfb28ed1a965771b227b5b190e2840b6309102f76e4fc6b8e70d54045",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-6511ba02436b837f",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-09T21:53:18Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-1776956cfb28ed1a",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "W87ee4reUp2FYAQQ5De43eydN1WYpPsWxn80UkmUodVTItXLiDBon+POqeo1AdWONtznsHwC8GQyzGNnK4AuBw=="
+  },
+  "attested_at": "2026-12-09T21:53:18Z",
+  "path": ".pose/review-attestations/rva-db3d4f2fe10ec628.json"
+}
