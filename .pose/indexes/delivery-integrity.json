@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
-  "input_digest": "sha256:b9811788c3b2eb8f51ce7db20b83fc0ad3a8e0ced800a99d82a28a7ec72b89fe",
-  "provenance_digest": "sha256:64b0abc3be04c400578471e81fa599f3c4b0f5a3d8a1b7044b337d32bb227f49",
+  "input_digest": "sha256:9bac386b5ee6d359b4b3462a0b55833f7f6046cf2a25cc3c75e8c643749c1cda",
+  "provenance_digest": "sha256:0989ff9469fa9520afcb72eec487b1494366a137f7875b85dde66f40d9c84713",
   "implied_edges": [
     "changes"
   ],
@@ -75684,6 +75684,14 @@
       }
     },
     {
+      "id": "change-set:cs-3426ea20752d",
+      "type": "change-set",
+      "attributes": {
+        "diff_digest": "sha256:425c33761c333942554ff8e9f8b159a39b76a74e515a814a5eaa92f0c17a9f90",
+        "selector": "trailers:pose-delegate-resume-overrides-a-stale-reset"
+      }
+    },
+    {
       "id": "change-set:cs-34358e943780",
       "type": "change-set",
       "attributes": {
@@ -77233,14 +77241,6 @@
       "attributes": {
         "diff_digest": "sha256:07bd6ef91e3acf22d09d0980e44c1b521ebca08caa458f8d273c7c0591f4b424",
         "selector": "trailers:pose-release-version-source"
-      }
-    },
-    {
-      "id": "change-set:cs-88c5011fe06a",
-      "type": "change-set",
-      "attributes": {
-        "diff_digest": "sha256:ffe6b89f2693c07d91f66f90503ecc899aed1a41c4ca4b0d2b0e3329bb1b7ffc",
-        "selector": "trailers:pose-delegate-resume-overrides-a-stale-reset"
       }
     },
     {
@@ -87176,7 +87176,7 @@
       "id": "spec:pose-follow-ups-judged-on-merit",
       "type": "spec",
       "attributes": {
-        "status": "in-progress"
+        "status": "done"
       }
     },
     {
@@ -151618,7 +151618,7 @@
     },
     {
       "from": "spec:pose-delegate-resume-overrides-a-stale-reset",
-      "to": "change-set:cs-88c5011fe06a",
+      "to": "change-set:cs-3426ea20752d",
       "type": "observed-by"
     },
     {
@@ -256847,6 +256847,98 @@
       }
     },
     {
+      "id": "cs-3426ea20752d",
+      "spec": "pose-delegate-resume-overrides-a-stale-reset",
+      "selector": "trailers:pose-delegate-resume-overrides-a-stale-reset",
+      "base": "b0870e943de26976b130b014e8dc1dc0d3cb333f^",
+      "head": "b2be0efdf366e53727f53e909d2d052975128370",
+      "resolved_base": "3d1197ba55347aef1faa95a68631a37711606896",
+      "resolved_head": "b2be0efdf366e53727f53e909d2d052975128370",
+      "commits": [
+        "b0870e943de26976b130b014e8dc1dc0d3cb333f",
+        "abb5c9f15ea15a010d40da522909d660ef32e8da",
+        "6f2ae5b2a09423a4a00671bdf96c55d06f2f3904",
+        "c2a12ec0f4a29e962de82e2e71f664c9664c4cc7",
+        "97003cdb080f243587a102617950d599eb3f32f8",
+        "b2be0efdf366e53727f53e909d2d052975128370"
+      ],
+      "paths": [
+        {
+          "action": "created",
+          "path": ".pose/specs/2026-12-07-pose-delegate-resume-overrides-a-stale-reset.md"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/cli/delegate_stale_reset_test.go"
+        },
+        {
+          "action": "modified",
+          "path": ".agents/skills/pose-delegate/SKILL.md"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/indexes/delivery-integrity.json"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/indexes/generation.json"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/indexes/spec-graph.json"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/specs/2026-12-07-pose-review-batch-runs-and-closes.md"
+        },
+        {
+          "action": "modified",
+          "path": "locales/pt-BR/.agents/skills/pose-delegate/SKILL.md"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/delegate.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/delegate_handoff.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/delegate_task.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/scaffold/dist/.agents/skills/pose-delegate/SKILL.md"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/scaffold/dist/locales/pt-BR/.agents/skills/pose-delegate/SKILL.md"
+        }
+      ],
+      "diff_digest": "sha256:425c33761c333942554ff8e9f8b159a39b76a74e515a814a5eaa92f0c17a9f90",
+      "diff_rendering": "show/3",
+      "material_digest": "sha256:a3b0eceabd2159e8786a7e57947093ba9b812ef8224daf33d2611c865da33dea",
+      "material_inputs": {
+        "names": [
+          ".agents/skills/pose-delegate/SKILL.md",
+          ".pose/indexes/delivery-integrity.json",
+          ".pose/indexes/generation.json",
+          ".pose/indexes/spec-graph.json",
+          ".pose/indexes/validation-matrix.json",
+          ".pose/specs/2026-12-07-pose-delegate-resume-overrides-a-stale-reset.md",
+          ".pose/specs/2026-12-07-pose-review-batch-runs-and-closes.md",
+          "locales/pt-BR/.agents/skills/pose-delegate/SKILL.md",
+          "pose-mcp/internal/cli/delegate.go",
+          "pose-mcp/internal/cli/delegate_handoff.go",
+          "pose-mcp/internal/cli/delegate_stale_reset_test.go",
+          "pose-mcp/internal/cli/delegate_task.go",
+          "pose-mcp/internal/scaffold/dist/.agents/skills/pose-delegate/SKILL.md",
+          "pose-mcp/internal/scaffold/dist/locales/pt-BR/.agents/skills/pose-delegate/SKILL.md"
+        ]
+      }
+    },
+    {
       "id": "cs-34358e943780",
       "spec": "pose-doctor-selected-profiles-only",
       "selector": "trailers:pose-doctor-selected-profiles-only",
@@ -319875,82 +319967,6 @@
           "pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md",
           "pose-mcp/internal/version/version.go",
           "pose-mcp/server.json"
-        ]
-      }
-    },
-    {
-      "id": "cs-88c5011fe06a",
-      "spec": "pose-delegate-resume-overrides-a-stale-reset",
-      "selector": "trailers:pose-delegate-resume-overrides-a-stale-reset",
-      "base": "b0870e943de26976b130b014e8dc1dc0d3cb333f^",
-      "head": "97003cdb080f243587a102617950d599eb3f32f8",
-      "resolved_base": "3d1197ba55347aef1faa95a68631a37711606896",
-      "resolved_head": "97003cdb080f243587a102617950d599eb3f32f8",
-      "commits": [
-        "b0870e943de26976b130b014e8dc1dc0d3cb333f",
-        "abb5c9f15ea15a010d40da522909d660ef32e8da",
-        "6f2ae5b2a09423a4a00671bdf96c55d06f2f3904",
-        "c2a12ec0f4a29e962de82e2e71f664c9664c4cc7",
-        "97003cdb080f243587a102617950d599eb3f32f8"
-      ],
-      "paths": [
-        {
-          "action": "created",
-          "path": ".pose/specs/2026-12-07-pose-delegate-resume-overrides-a-stale-reset.md"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/cli/delegate_stale_reset_test.go"
-        },
-        {
-          "action": "modified",
-          "path": ".agents/skills/pose-delegate/SKILL.md"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/specs/2026-12-07-pose-review-batch-runs-and-closes.md"
-        },
-        {
-          "action": "modified",
-          "path": "locales/pt-BR/.agents/skills/pose-delegate/SKILL.md"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/delegate.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/delegate_handoff.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/delegate_task.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/scaffold/dist/.agents/skills/pose-delegate/SKILL.md"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/scaffold/dist/locales/pt-BR/.agents/skills/pose-delegate/SKILL.md"
-        }
-      ],
-      "diff_digest": "sha256:ffe6b89f2693c07d91f66f90503ecc899aed1a41c4ca4b0d2b0e3329bb1b7ffc",
-      "diff_rendering": "show/3",
-      "material_digest": "sha256:84b7abd4cbe026914a86de7a69ab60d83389d8f472c9c623862deb7754d3862b",
-      "material_inputs": {
-        "names": [
-          ".agents/skills/pose-delegate/SKILL.md",
-          ".pose/indexes/validation-matrix.json",
-          ".pose/specs/2026-12-07-pose-delegate-resume-overrides-a-stale-reset.md",
-          ".pose/specs/2026-12-07-pose-review-batch-runs-and-closes.md",
-          "locales/pt-BR/.agents/skills/pose-delegate/SKILL.md",
-          "pose-mcp/internal/cli/delegate.go",
-          "pose-mcp/internal/cli/delegate_handoff.go",
-          "pose-mcp/internal/cli/delegate_stale_reset_test.go",
-          "pose-mcp/internal/cli/delegate_task.go",
-          "pose-mcp/internal/scaffold/dist/.agents/skills/pose-delegate/SKILL.md",
-          "pose-mcp/internal/scaffold/dist/locales/pt-BR/.agents/skills/pose-delegate/SKILL.md"
         ]
       }
     },

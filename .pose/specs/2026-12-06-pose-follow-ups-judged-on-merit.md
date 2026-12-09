@@ -1,8 +1,8 @@
 ---
 slug: pose-follow-ups-judged-on-merit
-status: in-progress
+status: done
 created_at: 2026-12-06
-completed_at:
+completed_at: 2026-12-09
 supersedes:
 depends_on:
 remediates:
