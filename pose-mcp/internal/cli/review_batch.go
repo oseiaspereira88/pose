@@ -128,7 +128,7 @@ func loadOpenBatch(root string) (*reviewBatch, error) {
 		if err := json.Unmarshal(raw, &b); err != nil || b.Schema != reviewBatchSchema {
 			return nil, fmt.Errorf("%s does not read as a review batch", e.Name())
 		}
-		if b.State == "open" {
+		if b.State == "open" || b.State == batchPreparing {
 			boundGroupNames(&b)
 			return &b, nil
 		}
@@ -179,24 +179,58 @@ func batchGit(dir string, args ...string) (string, error) {
 	return strings.TrimSpace(string(out)), nil
 }
 
-// commitAllUnder commits the batch step's changes under one trailer. A batch
-// step writes only instance records (results, indexes, bundles); a change
-// anywhere else is not the batch's to commit, and stops it (batch round 14,
-// F03).
-func commitAllUnder(dir, subject, slug string) (string, error) {
+// A batch step commits only what it produced (batch round 20, BP203, N303,
+// BR307): the step starts from a clean worktree (requireCleanStep), and
+// every path it changed is one of its declared outputs; anything else stops
+// it, with nothing committed.
+
+// requireCleanStep refuses to run step over changes no step owns.
+func requireCleanStep(dir, step string) error {
+	paths, err := worktreeChanges(dir)
+	if err != nil {
+		return err
+	}
+	if len(paths) > 0 {
+		return fmt.Errorf("the batch worktree has changes before %s that no batch step produced: %s; nothing was run: inspect them in %s", step, strings.Join(paths, ", "), dir)
+	}
+	return nil
+}
+
+// batchStepOutputs are the instance outputs of a step: a name ending in /
+// is a directory, any other an exact file.
+func batchStepOutputs(dir string, names ...string) []string {
+	out := make([]string, 0, len(names))
+	for _, n := range names {
+		if strings.HasSuffix(n, "/") {
+			out = append(out, strings.TrimSuffix(posemodel.InstanceRel(dir, strings.TrimSuffix(n, "/")), "/")+"/")
+		} else {
+			out = append(out, n)
+		}
+	}
+	return out
+}
+
+// commitStepUnder commits what a step produced under one trailer.
+func commitStepUnder(dir, subject, slug string, outputs []string) (string, error) {
 	paths, err := worktreeChanges(dir)
 	if err != nil || len(paths) == 0 {
 		return "", err
 	}
-	instance := strings.TrimSuffix(posemodel.InstanceRel(dir, "x"), "x")
-	foreign := []string{}
+	unexpected := []string{}
 	for _, p := range paths {
-		if !strings.HasPrefix(p, instance) {
-			foreign = append(foreign, p)
+		owned := false
+		for _, o := range outputs {
+			if (strings.HasSuffix(o, "/") && strings.HasPrefix(p, o)) || p == o {
+				owned = true
+				break
+			}
+		}
+		if !owned {
+			unexpected = append(unexpected, p)
 		}
 	}
-	if len(foreign) > 0 {
-		return "", fmt.Errorf("the batch step changed paths outside %s: %s; nothing was committed: inspect them in %s", instance, strings.Join(foreign, ", "), dir)
+	if len(unexpected) > 0 {
+		return "", fmt.Errorf("the batch step changed paths it does not produce: %s; nothing was committed: inspect them in %s", strings.Join(unexpected, ", "), dir)
 	}
 	return commitPaths(dir, paths, subject, slug)
 }
@@ -391,6 +425,9 @@ func renderBatch(out interface{ Field(string, string) }, b *reviewBatch) {
 
 // batchNextAction names the command that moves the batch on (R5).
 func batchNextAction(b *reviewBatch) string {
+	if b.State == batchPreparing {
+		return errPreparing(b).Error()
+	}
 	if b.State != "open" {
 		return "the batch is finished"
 	}
@@ -454,6 +491,9 @@ func prepareReviewBatch(root, trailer, lead string, supersede bool, stderr io.Wr
 	if open, err := loadOpenBatch(root); err != nil {
 		return nil, err
 	} else if open != nil {
+		if open.State == batchPreparing {
+			return open, errPreparing(open)
+		}
 		return open, errors.New("batch " + open.ID + " is still open: `pose review batch run` continues it, `pose review batch finish` ends it")
 	}
 	origin, err := batchGit(root, "symbolic-ref", "--short", "HEAD")
@@ -494,7 +534,10 @@ func prepareReviewBatch(root, trailer, lead string, supersede bool, stderr io.Wr
 	// The worktree sits beside the repository, not inside it: nothing of it
 	// shows in the origin's status, and no tool reads it as a dot directory.
 	worktree := filepath.Join(filepath.Dir(top), "."+filepath.Base(top)+".pose-batch-"+id)
-	b := &reviewBatch{Schema: reviewBatchSchema, ID: id, State: "open", Branch: "pose-batch/" + id, Worktree: worktree, Origin: origin, BaseCommit: base, Trailer: trailer, Lead: lead, CreatedAt: time.Now().UTC().Format(time.RFC3339)}
+	// The batch is preparing until its inventory is complete: a prepare
+	// that stopped leaves a record run and finish refuse (batch round 20,
+	// BP201).
+	b := &reviewBatch{Schema: reviewBatchSchema, ID: id, State: batchPreparing, Branch: "pose-batch/" + id, Worktree: worktree, Origin: origin, BaseCommit: base, Trailer: trailer, Lead: lead, CreatedAt: time.Now().UTC().Format(time.RFC3339)}
 	// A preparation that fails before sealing leaves nothing worth keeping:
 	// the worktree, the branch and the record go, and a new prepare can run.
 	// The cleanup is in place before the worktree is created, so a failure
@@ -546,6 +589,12 @@ func prepareReviewBatch(root, trailer, lead string, supersede bool, stderr io.Wr
 		results = posemodel.InstanceRel(wt, "results/delivery-validation.json")
 	}
 	progress.Hint("pose review batch: validating at " + base[:12])
+	if err := requireCleanStep(wt, "the batch validation"); err != nil {
+		return b, err
+	}
+	// The validation writes its results; the index writes the instance
+	// indexes and any generated index copy a distributed tree keeps.
+	validationOutputs := append(batchStepOutputs(wt, results, "indexes/"), generatedIndexCopies(wt)...)
 	if code, out, errOut := batchStep(wt, "validate", "--strict", "--json-out", results); code != 0 {
 		return b, fmt.Errorf("the batch validation failed (%d): %s%s", code, lastLine(strings.TrimSpace(out+"\n"+errOut)), failedSteps(out+"\n"+errOut))
 	}
@@ -553,12 +602,15 @@ func prepareReviewBatch(root, trailer, lead string, supersede bool, stderr io.Wr
 		if code, out, errOut := batchStep(wt, "index"); code != 0 {
 			return b, fmt.Errorf("pose index failed: %s", lastLine(strings.TrimSpace(out+"\n"+errOut)))
 		}
-		if _, err := commitAllUnder(wt, subject, trailer); err != nil {
+		if _, err := commitStepUnder(wt, subject, trailer, validationOutputs); err != nil {
 			return b, err
 		}
 		_ = i
 	}
 	// Seal every in-progress scope still to review (R2).
+	if err := requireCleanStep(wt, "the seals"); err != nil {
+		return b, err
+	}
 	sealing = true
 	store := cliGovernedStore(wt)
 	specs, err := store.ListSpecs("in-progress", "")
@@ -618,7 +670,7 @@ func prepareReviewBatch(root, trailer, lead string, supersede bool, stderr io.Wr
 	for _, slug := range closedFirst {
 		b.Scopes = append(b.Scopes, *approvedBefore[slug])
 	}
-	if _, err := commitAllUnder(wt, "chore(pose): seal the batch review bundles", trailer); err != nil {
+	if _, err := commitStepUnder(wt, "chore(pose): seal the batch review bundles", trailer, batchStepOutputs(wt, "review-bundles/")); err != nil {
 		return b, err
 	}
 	if b.Head, err = batchGit(wt, "rev-parse", "HEAD"); err != nil {
@@ -655,6 +707,7 @@ func prepareReviewBatch(root, trailer, lead string, supersede bool, stderr io.Wr
 			b.scope(m).Group = g.Name
 		}
 	}
+	b.State = "open"
 	return b, saveBatch(root, b)
 }
 
@@ -778,6 +831,9 @@ func runReviewBatch(root, agent, noteFile string, now bool, stderr io.Writer) (*
 	}
 	if b == nil {
 		return nil, errors.New("no review batch is open; `pose review batch prepare` opens one")
+	}
+	if b.State == batchPreparing {
+		return b, errPreparing(b)
 	}
 	wt := b.Worktree
 	progress := render(io.Discard, stderr)
@@ -1246,6 +1302,30 @@ func unapprovedState(decision string, v posemodel.ReviewBundleVerification) (str
 // is closed only when the close says it committed (batch round 14, runs F07);
 // otherwise it stays approved, and the next run tries again (F08).
 func closeApproved(wt string, s *reviewBatchScope) {
+	// The close owns what the worktree holds only from a marker it leaves,
+	// at a clean worktree, before it runs: a stopped close is recovered only
+	// while HEAD is still where the marker says (batch round 20, BR307).
+	head, err := batchGit(wt, "rev-parse", "HEAD")
+	if err != nil {
+		s.Reason = "approved; the close was not tried: " + err.Error()
+		return
+	}
+	marker, err := closingMarkerPath(wt, s.Slug)
+	if err != nil {
+		s.Reason = "approved; the close was not tried: " + err.Error()
+		return
+	}
+	recorded, _ := os.ReadFile(marker)
+	if strings.TrimSpace(string(recorded)) != head {
+		if err := requireCleanStep(wt, "the close of spec:"+s.Slug); err != nil {
+			s.Reason = "approved; " + err.Error()
+			return
+		}
+		if err := os.WriteFile(marker, []byte(head+"\n"), 0o600); err != nil {
+			s.Reason = "approved; the close was not tried: " + err.Error()
+			return
+		}
+	}
 	code, out, errOut := batchStep(wt, "close", "spec:"+s.Slug, "--apply", "--commit")
 	committed := false
 	for _, line := range strings.Split(out, "\n") {
@@ -1254,6 +1334,7 @@ func closeApproved(wt string, s *reviewBatchScope) {
 		}
 	}
 	if code == 0 && strings.Contains(out, "closeout_plan.result=closed") && committed {
+		_ = os.Remove(marker)
 		s.State, s.Reason = batchClosed, ""
 		return
 	}
@@ -1262,10 +1343,15 @@ func closeApproved(wt string, s *reviewBatchScope) {
 	// transition left in the worktree is committed here under the spec's own
 	// trailer (batch round 16, CloseCommitRecovery).
 	if code == 0 && strings.Contains(out, "closeout_plan.result=already-satisfied") {
-		if _, err := commitAllUnder(wt, "chore(pose): close spec:"+s.Slug, s.Slug); err != nil {
+		if now, err := batchGit(wt, "rev-parse", "HEAD"); err != nil || now != head {
+			s.Reason = "approved; the spec is closed but HEAD moved since its close began: nothing was committed; inspect " + wt
+			return
+		}
+		if _, err := commitPaths(wt, mustWorktreeChanges(wt), "chore(pose): close spec:"+s.Slug, s.Slug); err != nil {
 			s.Reason = "approved; the spec is closed but its closeout was not committed: " + err.Error() + "; `pose review batch run` tries it again"
 			return
 		}
+		_ = os.Remove(marker)
 		s.State, s.Reason = batchClosed, ""
 		return
 	}
@@ -1281,6 +1367,9 @@ func finishReviewBatch(root string, abandon bool) (*reviewBatch, error) {
 			err = errors.New("no review batch is open")
 		}
 		return nil, err
+	}
+	if b.State == batchPreparing && !abandon {
+		return b, errPreparing(b)
 	}
 	// A finish that merged and removed the worktree, then stopped, is
 	// completed here rather than refused for the worktree it removed (batch
@@ -1552,12 +1641,15 @@ func canResume(store posemodel.Store, run string) bool {
 // own, when its interrupted run can no longer resume.
 func resealScope(wt string, b *reviewBatch, s *reviewBatchScope, why string) error {
 	ref := "spec:" + s.Slug
+	if err := requireCleanStep(wt, "the seal of "+ref); err != nil {
+		return err
+	}
 	code, out, errOut := batchStep(wt, "review", "bundle", ref, "--seal", "--lead", b.Lead)
 	if code != 0 {
 		s.State, s.Reason = batchFailed, "the interrupted run cannot resume ("+why+") and the seal was refused: "+lastLine(strings.TrimSpace(out+"\n"+errOut))
 		return nil
 	}
-	if _, err := commitAllUnder(wt, "chore(pose): seal "+ref+" again at the batch head", b.Trailer); err != nil {
+	if _, err := commitStepUnder(wt, "chore(pose): seal "+ref+" again at the batch head", b.Trailer, batchStepOutputs(wt, "review-bundles/")); err != nil {
 		return err
 	}
 	s.State, s.Run, s.ResetAt, s.Reason = batchSealed, "", "", "sealed again: the interrupted run cannot resume ("+why+")"
@@ -1593,12 +1685,15 @@ func openGroup(b *reviewBatch, group, slug string) {
 // its group (batch round 16).
 func resealMember(wt string, b *reviewBatch, s *reviewBatchScope) error {
 	ref := "spec:" + s.Slug
+	if err := requireCleanStep(wt, "the seal of "+ref); err != nil {
+		return err
+	}
 	code, out, errOut := batchStep(wt, "review", "bundle", ref, "--seal", "--lead", b.Lead)
 	if code != 0 {
 		s.State, s.Reason = batchFailed, "its bundle is no longer current and the seal was refused: "+lastLine(strings.TrimSpace(out+"\n"+errOut))
 		return nil
 	}
-	if _, err := commitAllUnder(wt, "chore(pose): seal "+ref+" again at the batch head", b.Trailer); err != nil {
+	if _, err := commitStepUnder(wt, "chore(pose): seal "+ref+" again at the batch head", b.Trailer, batchStepOutputs(wt, "review-bundles/")); err != nil {
 		return err
 	}
 	for _, line := range strings.Split(out, "\n") {
@@ -1658,4 +1753,49 @@ func batchActivityState(b *reviewBatch) string {
 		h.Write([]byte(g.Name + "\x00" + strconv.FormatBool(g.Done) + "\x00"))
 	}
 	return hex.EncodeToString(h.Sum(nil))
+}
+
+// closingMarkerPath is where a close leaves its marker: in the batch
+// worktree's own Git directory, outside the tree.
+func closingMarkerPath(wt, slug string) (string, error) {
+	dir, err := batchGit(wt, "rev-parse", "--absolute-git-dir")
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(dir, "pose-batch-closing-"+slug), nil
+}
+
+func mustWorktreeChanges(dir string) []string {
+	paths, _ := worktreeChanges(dir)
+	return paths
+}
+
+// generatedIndexCopies are the generated index directories a distributed
+// tree keeps under the worktree (a scaffold copy of .pose/indexes).
+func generatedIndexCopies(wt string) []string {
+	out, err := batchGit(wt, "ls-files", "--", "*/.pose/indexes/*")
+	if err != nil || out == "" {
+		return nil
+	}
+	seen := map[string]bool{}
+	dirs := []string{}
+	for _, f := range strings.Split(out, "\n") {
+		i := strings.LastIndex(f, "/.pose/indexes/")
+		if i < 0 {
+			continue
+		}
+		d := f[:i] + "/.pose/indexes/"
+		if !seen[d] {
+			seen[d] = true
+			dirs = append(dirs, d)
+		}
+	}
+	return dirs
+}
+
+// batchPreparing is the state of a batch whose prepare has not finished.
+const batchPreparing = "preparing"
+
+func errPreparing(b *reviewBatch) error {
+	return fmt.Errorf("batch %s stopped while it was being prepared: its scopes and groups are incomplete; `pose review batch finish --abandon` removes it, and a new prepare starts again", b.ID)
 }

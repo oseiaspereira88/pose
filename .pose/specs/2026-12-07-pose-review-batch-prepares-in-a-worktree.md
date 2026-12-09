@@ -91,6 +91,7 @@ Repositório temporário com duas specs em andamento: o preparo valida, indexa e
 - 2026-12-08 — follow-ups F02 e F04 da rodada 14, rejulgados por mérito, corrigidos: a limpeza do prepare cobre a criação do worktree, e uma aprovação vigente é fechada antes da validação do lote, que a substituiria.
 - 2026-12-08 — achado ao preparar a rodada 15: uma validação reprovada dizia só a contagem de passos; a recusa agora nomeia os passos que falharam.
 - 2026-12-08 — o prepare da rodada 15 recusou o selo por um artefato não declarado; pose-mcp/internal/pose/exclusive_lock.go passa a constar em Artifacts.
+- 2026-12-09 (rodada 20): corrigidos BP201 e BP203. O prepare grava o lote como `preparing` até o inventário de escopos e grupos ficar completo; run, finish e um novo prepare recusam um lote nesse estado, e só `finish --abandon` o remove (`TestAStoppedPrepareIsNotRun`). Cada passo do lote parte de um worktree limpo (`requireCleanStep`) e commita só as saídas que declara (`commitStepUnder`: resultados e índices na validação, bundles nos selos), recusando qualquer outro caminho, mesmo dentro da instância (`TestABatchStepCommitsOnlyItsOutputs`). Mutações das duas guardas reprovam os testes.
 
 ### Follow-ups
 - [done] R4: Cleanup is installed after worktree creation and the first save, so either can fail after creating Git state with no cleanup (batch review round 14, F02). Feito em 2026-12-08: a limpeza é instalada antes de criar o worktree. (owner:@pose-maintainers crit:low review:2027-01-31)
