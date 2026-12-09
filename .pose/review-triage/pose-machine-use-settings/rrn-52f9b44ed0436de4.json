@@ -60,7 +60,10 @@
     {
       "id": "M11H",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/validate.go:626 — R1: trimming the complete membership record changes cgroup names with trailing whitespace, so the sampler may miss the applicable limits."
+      "text": "pose-mcp/internal/cli/validate.go:626 — R1: trimming the complete membership record changes cgroup names with trailing whitespace, so the sampler may miss the applicable limits.",
+      "disposition": "wait",
+      "reason": "waits: cgroup names with trailing whitespace are not produced by systemd or the container runtimes in use",
+      "decided_at": "2026-12-09T20:35:39Z"
     },
     {
       "id": "M11I",
