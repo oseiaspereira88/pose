@@ -58,7 +58,15 @@ func cmdReviewConclude(root string, args []string, stdout, stderr io.Writer) int
 		render(stdout, stderr).Failure("pose review conclude: " + strings.TrimPrefix(err.Error(), "pose: "))
 		return 1
 	}
-	return printReviewConclusion(stdout, stderr, jsonOut, conclusion, apply, reviewRunFollowUps(store, conclusion.BundleID, conclusion.RunID))
+	// Follow-ups that cannot be read are said, never shown as none: a batch
+	// would otherwise settle the member with nothing to decide (batch round
+	// 20, BT204).
+	followUps, readErr := reviewRunFollowUpsChecked(store, conclusion.BundleID, conclusion.RunID)
+	unread := ""
+	if readErr != nil {
+		unread = strings.TrimPrefix(readErr.Error(), "pose: ")
+	}
+	return printReviewConclusion(stdout, stderr, jsonOut, conclusion, apply, followUps, unread)
 }
 
 // reviewFollowUpGuidance is what the engine tells whoever reads a conclusion
@@ -84,19 +92,26 @@ type reviewFollowUp struct {
 // it cites (whether that limit applies is the conclusion's check). Nil when
 // the run or its draft cannot be read.
 func reviewRunFollowUps(store posemodel.Store, bundleID, runID string) []reviewFollowUp {
+	followUps, _ := reviewRunFollowUpsChecked(store, bundleID, runID)
+	return followUps
+}
+
+// reviewRunFollowUpsChecked is reviewRunFollowUps that says why the
+// follow-ups could not be read.
+func reviewRunFollowUpsChecked(store posemodel.Store, bundleID, runID string) ([]reviewFollowUp, error) {
 	if bundleID == "" || runID == "" {
-		return nil
+		return nil, nil
 	}
 	runs, _, err := store.ReadReviewRuns(bundleID)
 	if err != nil {
-		return nil
+		return nil, fmt.Errorf("the runs of %s could not be read: %w", bundleID, err)
 	}
 	for _, run := range runs {
 		if run.RunID == runID {
-			return draftFollowUps(run.Output)
+			return draftFollowUps(run.Output), nil
 		}
 	}
-	return nil
+	return nil, fmt.Errorf("run %s is not among the runs of %s", runID, bundleID)
 }
 
 // draftBlockers lists what a run's draft asks to change, one line per
@@ -162,8 +177,9 @@ func printFollowUps(out interface {
 	}
 }
 
-func printReviewConclusion(stdout, stderr io.Writer, jsonOut bool, c posemodel.ReviewConclusion, apply bool, followUps []reviewFollowUp) int {
+func printReviewConclusion(stdout, stderr io.Writer, jsonOut bool, c posemodel.ReviewConclusion, apply bool, followUps []reviewFollowUp, unread ...string) int {
 	code := 0
+	followUpsUnread := strings.Join(unread, "; ")
 	if c.State != posemodel.ReviewConclusionRecorded {
 		code = 1
 	}
@@ -174,7 +190,8 @@ func printReviewConclusion(stdout, stderr io.Writer, jsonOut bool, c posemodel.R
 			posemodel.ReviewConclusion
 			FollowUps        []reviewFollowUp `json:"follow_ups,omitempty"`
 			FollowUpGuidance string           `json:"follow_up_guidance,omitempty"`
-		}{ReviewConclusion: c, FollowUps: followUps}
+			FollowUpsUnread  string           `json:"follow_ups_unread,omitempty"`
+		}{ReviewConclusion: c, FollowUps: followUps, FollowUpsUnread: followUpsUnread}
 		if len(followUps) > 0 {
 			doc.FollowUpGuidance = reviewFollowUpGuidance()
 		}
@@ -200,6 +217,9 @@ func printReviewConclusion(stdout, stderr io.Writer, jsonOut bool, c posemodel.R
 		out.Field("review_conclusion.replayed", "true (recorded before; nothing new)")
 	}
 	out.Field("review_conclusion.apply", fmt.Sprint(apply))
+	if followUpsUnread != "" {
+		out.Field("review_conclusion.follow_ups_unread", followUpsUnread)
+	}
 	printFollowUps(out, "review_conclusion", followUps)
 	return code
 }

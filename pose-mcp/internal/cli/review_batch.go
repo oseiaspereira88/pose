@@ -1237,8 +1237,9 @@ func settleScopeRun(wt string, b *reviewBatch, s *reviewBatchScope, group, note,
 	}
 	code, out, errOut := batchStep(wt, "review", "conclude", run.RunID, "--apply", "--json")
 	var concluded struct {
-		FollowUps []reviewFollowUp `json:"follow_ups"`
-		Decision  string           `json:"decision"`
+		FollowUps       []reviewFollowUp `json:"follow_ups"`
+		FollowUpsUnread string           `json:"follow_ups_unread"`
+		Decision        string           `json:"decision"`
 	}
 	s.FollowUps, s.Triage, s.Blockers, s.Approved = nil, nil, nil, false
 	// Follow-ups take a decision only once the conclusion is recorded: a
@@ -1254,6 +1255,26 @@ func settleScopeRun(wt string, b *reviewBatch, s *reviewBatchScope, group, note,
 		}
 		s.Triage = triageFollowUps(concluded.FollowUps)
 		s.Blockers = draftBlockers(run.Output)
+	}
+	// A conclusion whose follow-ups could not be read is not settled: the
+	// member would otherwise pass with nothing to decide (batch round 20,
+	// BT204).
+	// A recorded conclusion whose document cannot be read is not settled
+	// either: its decision and follow-ups are unknown (batch round 20,
+	// BR309).
+	if code == 0 && json.Unmarshal([]byte(out), &concluded) != nil {
+		if _, err := commitRecordsUnder(wt, "chore(pose): record the batch review of "+ref, b.Trailer); err != nil {
+			return err
+		}
+		s.State, s.Reason = batchFailed, "the conclusion was recorded but its document could not be read"
+		return nil
+	}
+	if code == 0 && concluded.FollowUpsUnread != "" {
+		if _, err := commitRecordsUnder(wt, "chore(pose): record the batch review of "+ref, b.Trailer); err != nil {
+			return err
+		}
+		s.State, s.Reason = batchFailed, "the conclusion's follow-ups could not be read: "+concluded.FollowUpsUnread
+		return nil
 	}
 	if code != 0 {
 		var c posemodel.ReviewConclusion
@@ -1335,7 +1356,7 @@ func closeApproved(wt string, s *reviewBatchScope) {
 	}
 	if code == 0 && strings.Contains(out, "closeout_plan.result=closed") && committed {
 		_ = os.Remove(marker)
-		s.State, s.Reason = batchClosed, ""
+		s.State, s.Reason = batchClosed, reindexAfterClose(wt, s.Slug)
 		return
 	}
 	// A close that transitioned the spec and stopped before its commit is
@@ -1353,10 +1374,32 @@ func closeApproved(wt string, s *reviewBatchScope) {
 			return
 		}
 		_ = os.Remove(marker)
-		s.State, s.Reason = batchClosed, ""
+		s.State, s.Reason = batchClosed, reindexAfterClose(wt, s.Slug)
 		return
 	}
 	s.Reason = "approved; the close stopped: " + lastLine(strings.TrimSpace(out+"\n"+errOut)) + "; `pose review batch run` tries it again"
+}
+
+// reindexAfterClose regenerates and commits the index once a close is
+// committed: the transition changed a spec the index reads, and the next
+// close in the same worktree would otherwise stop on a stale generation
+// (batch round 20, "governance read view is unknown"). It returns "" or what
+// was left undone; the scope stays closed either way.
+func reindexAfterClose(wt, slug string) string {
+	if code, out, errOut := batchStep(wt, "index"); code != 0 {
+		return "closed; the index was not regenerated: " + lastLine(strings.TrimSpace(out+"\n"+errOut)) + "; run `pose index` in " + wt
+	}
+	changed, err := stepChanges(wt)
+	if err != nil {
+		return "closed; the regenerated index could not be listed: " + err.Error()
+	}
+	if len(changed) == 0 {
+		return ""
+	}
+	if _, err := commitPaths(wt, changed, "chore(pose): index after closing spec:"+slug, slug); err != nil {
+		return "closed; the regenerated index was not committed: " + err.Error()
+	}
+	return ""
 }
 
 // finishReviewBatch brings the batch branch into its origin without

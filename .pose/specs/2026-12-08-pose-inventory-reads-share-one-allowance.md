@@ -86,3 +86,15 @@ Ainda não implementada.
 - 2026-12-08: spec aberta a partir dos follow-ups em espera da rodada 14 do lote.
 - 2026-12-08: orçamento único com memo para os leitores de JSON do inventário; R1 continua aberto para transcripts, relocação e memo de replay.
 - 2026-12-08: transcripts da varredura no orçamento de operação; listagens do replay cobradas; N704 verificado como já resolvido pela resolução sem vínculo de conteúdo.
+
+### Follow-ups
+
+- [open] Enforce one aggregate limit over JSON inventory, transcript and replay reads (batch round 20, N1): waits because every reader is still bounded by its own allowance, so no read is unbounded; unifying the counters is accounting, batched into one allowance spec (owner:@pose-maintainers crit:medium review:2027-01-31)
+- [open] Bind one allowance in ReviewRunHistoryFindings before its readers (batch round 20, N2): waits because every reader is still bounded by its own allowance, so no read is unbounded; unifying the counters is accounting, batched into one allowance spec (owner:@pose-maintainers crit:medium review:2027-01-31)
+- [open] Register a content observation through the consuming read view on memo hits (batch round 20, N3): waits because a memo hit is keyed by stat identity within one operation, and the audit at the end of the operation re-reads every captured input (owner:@pose-maintainers crit:medium review:2027-01-31)
+- [open] Charge bytes beyond the stat estimate before the per-record read completes (batch round 20, N4): waits because every reader is still bounded by its own allowance, so no read is unbounded; unifying the counters is accounting, batched into one allowance spec (owner:@pose-maintainers crit:medium review:2027-01-31)
+- [open] Return the typed budget sentinel instead of flattening exhaustion into a string finding (batch round 20, N5): waits because the finding already makes the result incomplete for every caller (owner:@pose-maintainers crit:medium review:2027-01-31)
+- [open] Do not report exhaustion when an exactly consumed budget needs no more bytes (batch round 20, N6): waits because it only reports incompleteness too early, never too late (owner:@pose-maintainers crit:medium review:2027-01-31)
+- [open] Admit the transcript integrity helper to the transcript budget (batch round 20, N7): waits because every reader is still bounded by its own allowance, so no read is unbounded; unifying the counters is accounting, batched into one allowance spec (owner:@pose-maintainers crit:medium review:2027-01-31)
+- [open] Read the continuation claim and receipt through the operation's memo and allowance (batch round 20, N8): waits because every reader is still bounded by its own allowance, so no read is unbounded; unifying the counters is accounting, batched into one allowance spec (owner:@pose-maintainers crit:medium review:2027-01-31)
+- [open] Exercise a scope and a sweep together under a reduced shared allowance (batch round 20, N9): waits because it is test depth; the shared-allowance behaviour is covered by TestALedgerEntrypointMakesOneAllowance (owner:@pose-maintainers crit:medium review:2027-01-31)

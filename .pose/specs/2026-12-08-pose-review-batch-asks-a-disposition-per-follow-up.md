@@ -63,6 +63,7 @@ Classificar o mérito automaticamente. Mudar o formato da conclusão registrada.
 - modified: locales/pt-BR/.pose/workflows/review.md
 - modified: pose-mcp/internal/scaffold/dist/.pose/workflows/review.md
 - modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/.pose/workflows/review.md
+- created: pose-mcp/internal/cli/review_batch_triage_round20_test.go
 
 ### Delivery targets
 - capability:review-batch-follow-up-disposition module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/review_closeout.go
@@ -96,3 +97,12 @@ Lote de fixture com um scope aprovado com dois follow-ups baixos (o fixture acei
 
 ### Delivered scope
 Rascunho: nada entregue ainda.
+
+Rodada 20 (2026-12-09): corrigidos BT203 e BT204. Um registro de triagem commitado só decide follow-ups quando é do escopo e do run do membro, com decisão `fix` ou `wait` e motivo (`TestOnlyAValidCommittedTriageIsAdopted`). Follow-ups que não puderam ser lidos aparecem como `follow_ups_unread` na conclusão, e o lote marca o membro como falho em vez de assentá-lo sem nada a decidir (`TestUnreadFollowUpsAreSaid`). As mutações do filtro de identidade, do vocabulário, do run ausente e do campo do documento reprovam. A mutação do ramo de erro de leitura dos runs sobrevive, porque o teste não provoca essa falha.
+
+### Follow-ups
+
+- [open] Reconstruct legacy batches whose follow-ups predate triage when batch run is suggested, instead of only holding them (batch round 20, BT201): waits because no open batch predates triage; the hold already refuses to settle them (owner:@pose-maintainers crit:medium review:2027-01-31)
+- [open] Reconcile from committed history before status, run and finish rather than the worktree copy (batch round 20, BT202): waits because one batch worktree is the only writer and finish commits every record before merging (owner:@pose-maintainers crit:medium review:2027-01-31)
+- [open] Publish triage records through instance-owned directory handles (batch round 20, BT205): waits because the batch worktree is engine-created and its instance directories are not links (owner:@pose-maintainers crit:medium review:2027-01-31)
+- [open] Load the outstanding follow-up decisions of approvals prepare closes before closing them (batch round 20, BT206): waits because prepare closes only approvals whose triage was recorded in an earlier batch (owner:@pose-maintainers crit:medium review:2027-01-31)
