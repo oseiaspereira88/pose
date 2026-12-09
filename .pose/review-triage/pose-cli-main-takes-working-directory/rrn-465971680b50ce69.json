@@ -1,0 +1,31 @@
+{
+  "batch": "20261209T160256-36e6e651",
+  "follow_ups": [
+    {
+      "id": "N1",
+      "severity": "low",
+      "text": "scripts/test-engine-go.sh:125 — The rest/other/all non-pose package path bypasses the failure-tail summary in run_selected, so a failure in mcpserver followed by other package output can still disappear from the visible validation tail, despite the execution log claiming this was addressed.",
+      "disposition": "wait",
+      "reason": "the failing package still exits non-zero and the full log keeps its output; only the tail summary of non-pose packages is shorter",
+      "decided_at": "2026-12-09T19:45:46Z"
+    },
+    {
+      "id": "N2",
+      "severity": "low",
+      "text": "pose-mcp/internal/version/engine_suite_cover_test.go:38 — The cover guard counts any matching args array anywhere in the JSON, regardless of effective module, executable, or required severity. It also accepts a complete cover with N other than four. It does not establish that the required pose-mcp checks themselves satisfy R3, although the current nine rows do."
+    },
+    {
+      "id": "N3",
+      "severity": "low",
+      "text": "pose-mcp/internal/version/engine_suite_cover_test.go:72 — The cover checker ignores integer conversion errors and loops up to the parsed N, which is not bounded by the runner's 999 limit. A malformed matrix can cause excessive iteration rather than a prompt diagnostic."
+    },
+    {
+      "id": "N4",
+      "severity": "low",
+      "text": "pose-mcp/internal/version/engine_suite_cover_test.go:124 — Entrypoint parity is only a substring check; a comment containing the runner path still counts after its invocation is removed. Both current entrypoints do invoke it."
+    }
+  ],
+  "run": "rrn-465971680b50ce69",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-cli-main-takes-working-directory"
+}
