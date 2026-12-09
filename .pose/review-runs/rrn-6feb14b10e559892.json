@@ -1,0 +1,330 @@
+{
+  "safety": {
+    "schema_version": 1,
+    "profile": "legacy-trusted",
+    "platform": "linux/amd64",
+    "capabilities": {
+      "automatic-expiry": "unavailable",
+      "bounded-capture": "available",
+      "cpu-limit": "unavailable",
+      "credential-filesystem-isolation": "unavailable",
+      "environment-allowlist": "available",
+      "escaped-descendant-termination": "environment-marked",
+      "filesystem-isolation": "unavailable",
+      "memory-limit": "unavailable",
+      "network-isolation": "unavailable",
+      "origin-isolation": "unavailable",
+      "parent-termination": "available",
+      "process-group-termination": "available",
+      "shared-git-isolation": "unavailable"
+    },
+    "limitations": [
+      "trusted local executable required; worktree is not a sandbox",
+      "outside writes, transient writes, shared Git and credential files are not isolated",
+      "no memory/CPU quota; the review run shim ends every process left in the run's subtree, including one in its own session",
+      "cleanup filesystem calls remain subject to operating-system I/O latency",
+      "legacy compatibility: HOME retained; other ambient credentials excluded"
+    ],
+    "stream_bytes": 8388608,
+    "output_bytes": 65536,
+    "retained_bytes": 16777216,
+    "timeout_ms": 3600000,
+    "max_runs_per_bundle": 3,
+    "retention": "retain-evidence; ttl=0; no automatic deletion",
+    "capture_complete": true,
+    "runtime_id": "pose-review-run-e8771b711b",
+    "operation": {
+      "schema_version": 1,
+      "operation": "review.dispatch.cleanup",
+      "scope": "spec:pose-activity-events-journal",
+      "outcome": "completed",
+      "steps_run": [
+        {
+          "id": "cleanup",
+          "result": "done"
+        }
+      ],
+      "effects": [],
+      "resumable": false
+    }
+  },
+  "provenance": {
+    "execution_state": "started",
+    "planned_wire_digest": "sha256:3acd72b789840e9a81e4885ca0d09d4c60091e0be5029a4b364a5a4a62d42768",
+    "wire_bytes": 41966,
+    "wire_complete": true,
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "audience": "proj.pose-dist",
+    "worktree_digest": "sha256:0cfb55e701f5e06168bcecbe48424e7571c20534f6244b9a6132fce366df0e90",
+    "trust": "executor-attested",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5"
+    },
+    "reviewer": {
+      "principal": "agent:openai/gpt-6-luna",
+      "vendor": "openai",
+      "model": "gpt-6.2-sol"
+    },
+    "config_digest": "sha256:1048f1cff8c6f1a46316348a16f445740ebbde5ae2ca061aa799f6f5b9f8c670",
+    "command_template_digest": "sha256:a8b3a8b1d0a865c41c8b8f4b9df547d110380f68ed2805340cad99431fd4a541",
+    "argv_digest": "sha256:cf816994a51805dca595ca30edeb78d45def8f27340a5e63087018941fbc57a6",
+    "executable_digest": "sha256:2df5872e22d0da48d1a4bcc4791ce30ae7e00f9b9214b2dd261ba6d9baae590b",
+    "template_version": "review-brief/18",
+    "wire_digest": "sha256:3acd72b789840e9a81e4885ca0d09d4c60091e0be5029a4b364a5a4a62d42768",
+    "notes_digest": "sha256:cbee67922da264f1fae50c2d90db2252586f5b0e5cdf5fdeaf40e4a1ed455c7a",
+    "raw_transcript_digest": "sha256:261f1d87cc72ef36d9baa9fef615343244939d9cc575372a9fba8289d2a7d6bd",
+    "raw_output_digest": "sha256:72346ab273a0f91aa7b0ce6028a46f4c7653140e498a98a19588a5c7b85f4a81",
+    "output_source": "file",
+    "output_complete": true
+  },
+  "session_digest": "sha256:c5a25e537df68d7622fdf2852c10af303b3988e4b3f87a3a1a59470a0f15250c",
+  "tree_digest": "sha256:65cb7294e21a4e127a0dd34cb682e941f7cdeeff5eb9154ee75a1459e73321bd",
+  "brief_notes": "Convergence rule (from the project's review policy, not from the implementer):\n- A finding is disposed `blocker` only when it is high, or medium and breaks a stated requirement (cite its R-id) or a public contract (name it); every other finding, low ones always, is a `follow-up` with `action`, `owner` and `review_by`.\n- From round 10 on, a review only confirms (this is round 2).\n",
+  "ledger_version": 1,
+  "attempt_id": "rat-e8771b711b73b26e2a9dfca5ccb70044d4dce3028b0d45ca73b85e202a5e6267",
+  "reason": "batch review 20261209T160256-36e6e651",
+  "schema_version": 1,
+  "run_id": "rrn-6feb14b10e559892",
+  "scope": "spec:pose-activity-events-journal",
+  "bundle_id": "rvb-2d89a15e4eea20e7",
+  "bundle_digest": "sha256:2d89a15e4eea20e737c6738a16622334c823e51ea510ecc11aeb180e6c2a2292",
+  "sealed_commit": "c95e104affb5b4b542c2959fcce3333132ee4ba2",
+  "checkout_basis": "batch-head",
+  "batch_commits": [
+    {
+      "commit": "c95e104affb5b4b542c2959fcce3333132ee4ba2",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal the batch review bundles"
+    }
+  ],
+  "kind": "review",
+  "brief_digest": "sha256:6d396994ae0fc6d32cae67037462127e88c15a17f781edf8005b3a9604fdb44c",
+  "adapter": "sol-medium",
+  "vendor": "openai",
+  "model": "gpt-6.2-sol",
+  "started_at": "2026-12-09T16:18:27.970908444Z",
+  "ended_at": "2026-12-09T16:22:28.325159883Z",
+  "exit_code": 0,
+  "status": "completed",
+  "transcript_digest": "sha256:8d1899aafce98a24622f5bc0ce246bfb0805b3d67bbcce0dd814f81a4f98e6fe",
+  "transcript_path": ".pose/review-runs/rrn-6feb14b10e559892.transcript",
+  "output": "decision: changes-requested\n\nThe journal design is appropriate, but the file-admission and stable-identity defects below block R1, R3 and R4. The prior-round fixes are accounted for in the draft. Required surface check returned zero findings; validation is answered by the sealed build and test evidence, not rerun. Rules applied: backend Go, security, documentation style and the POSE review workflow. No repository edits or attestation were made.\n\n```pose-draft\n{\n  \"schema\": \"pose.review.draft/v1\",\n  \"decision\": \"changes-requested\",\n  \"findings\": [\n    {\n      \"id\": \"N1\",\n      \"severity\": \"medium\",\n      \"disposition\": \"blocker\",\n      \"file\": \"pose-mcp/internal/pose/activity.go\",\n      \"line\": 363,\n      \"summary\": \"R3/R4: Reader opens a nonregular journal before checking its type; a blocking open is not bounded by the journal lock deadline. Use confined nonblocking regular-file admission.\"\n    },\n    {\n      \"id\": \"N2\",\n      \"severity\": \"medium\",\n      \"disposition\": \"blocker\",\n      \"file\": \"pose-mcp/internal/pose/activity.go\",\n      \"line\": 141,\n      \"summary\": \"R3: Append checks the opened file only after opening it, so replacement with a nonregular object can block before verification. Use a confined regular-file open with bounded behavior.\"\n    },\n    {\n      \"id\": \"N3\",\n      \"severity\": \"medium\",\n      \"disposition\": \"blocker\",\n      \"file\": \"pose-mcp/internal/pose/activity.go\",\n      \"line\": 103,\n      \"summary\": \"R1: The event ID includes the current checkout HEAD even for a previously sealed bundle. Repeating the seal of an existing unchanged bundle after an unrelated HEAD advance gives a different event ID for the same operation. Bind identity and head metadata to the sealed operation's immutable subject instead.\"\n    },\n    {\n      \"id\": \"N4\",\n      \"severity\": \"low\",\n      \"disposition\": \"follow-up\",\n      \"file\": \"POSE.md\",\n      \"line\": 289,\n      \"summary\": \"Manuals and scaffold omit journal location, retention and actor configuration.\",\n      \"action\": \"Document common Git directory, retention and activity.actor in the manuals and scaffold.\",\n      \"owner\": \"@pose-maintainers\",\n      \"review_by\": \"2027-01-31\"\n    },\n    {\n      \"id\": \"N5\",\n      \"severity\": \"low\",\n      \"disposition\": \"follow-up\",\n      \"file\": \"pose-mcp/internal/pose/activity_journal_round19_test.go\",\n      \"line\": 18,\n      \"summary\": \"Coverage still lacks the promised lifecycle and shared-worktree concurrent rotation and CLI output checks; the 64-writer test never reaches rotation.\",\n      \"action\": \"Extend the lifecycle and shared-worktree rotation regression fixtures.\",\n      \"owner\": \"@pose-maintainers\",\n      \"review_by\": \"2027-01-31\"\n    },\n    {\n      \"id\": \"N6\",\n      \"severity\": \"low\",\n      \"disposition\": \"follow-up\",\n      \"file\": \"pose-mcp/internal/pose/review_bundle.go\",\n      \"line\": 2006,\n      \"summary\": \"Reusing an existing seal still appends a duplicate record, consuming retention.\",\n      \"action\": \"Do not append another event when an existing seal is returned.\",\n      \"owner\": \"@pose-maintainers\",\n      \"review_by\": \"2027-01-31\"\n    }\n  ],\n  \"prior_findings\": [\n    {\n      \"id\": \"R1-J01\",\n      \"status\": \"fixed\",\n      \"evidence\": \"pose-mcp/internal/pose/review_dispatch.go:1049-1079: emission follows admission and OnStart, selects Resumes, and binds attempt.\"\n    },\n    {\n      \"id\": \"R1-J02\",\n      \"status\": \"fixed\",\n      \"evidence\": \"pose-mcp/internal/pose/activity.go:124-151,350-355: common lock spans rotation, write, both generation reads.\"\n    },\n    {\n      \"id\": \"R1-J03\",\n      \"status\": \"fixed\",\n      \"evidence\": \"pose-mcp/internal/pose/activity.go:92-95 and activity_journal_round19_test.go:44-55.\"\n    },\n    {\n      \"id\": \"R1-J04\",\n      \"status\": \"partial\",\n      \"evidence\": \"pose-mcp/internal/pose/activity.go:363-401: byte bound added but open precedes type validation; N1.\"\n    },\n    {\n      \"id\": \"R1-J05\",\n      \"status\": \"fixed\",\n      \"evidence\": \"pose-mcp/internal/pose/activity.go:382-404: parses and sorts by time instant.\"\n    },\n    {\n      \"id\": \"R1-J06\",\n      \"status\": \"fixed\",\n      \"evidence\": \"pose-mcp/internal/pose/activity.go:291-301 and activity_journal_round19_test.go:103-113: reports failed lookup inside normal worktree.\"\n    },\n    {\n      \"id\": \"R1-J07\",\n      \"status\": \"fixed\",\n      \"evidence\": \"pose-mcp/internal/cli/review_batch.go:305,1652-1660: includes persisted scope run and group progress.\"\n    },\n    {\n      \"id\": \"R1-J08\",\n      \"status\": \"fixed\",\n      \"evidence\": \"pose-mcp/internal/pose/review_dispatch.go:1067-1079,2062-2070: attempt links dispatch and terminal events.\"\n    },\n    {\n      \"id\": \"R1-J09\",\n      \"status\": \"fixed\",\n      \"evidence\": \"pose-mcp/internal/pose/activity.go:254-265 and activity_journal_round19_test.go:117-128: common-directory fallback.\"\n    },\n    {\n      \"id\": \"R1-J10\",\n      \"status\": \"fixed\",\n      \"evidence\": \"pose-mcp/internal/pose/review_bundle.go:2924-2935: decision emitted after immutable publication.\"\n    },\n    {\n      \"id\": \"R1-J11\",\n      \"status\": \"fixed\",\n      \"evidence\": \"pose-mcp/internal/cli/activity.go:56-63: validates slug.\"\n    },\n    {\n      \"id\": \"R1-J12\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"POSE.md:289 and locales/pt-BR/POSE.md:293: still command only; N4.\"\n    },\n    {\n      \"id\": \"R1-J13\",\n      \"status\": \"partial\",\n      \"evidence\": \"pose-mcp/internal/pose/activity_journal_round19_test.go:18-179 expands coverage but not the listed lifecycle and rotation cases; N5.\"\n    },\n    {\n      \"id\": \"R1-J14\",\n      \"status\": \"partial\",\n      \"evidence\": \"pose-mcp/internal/pose/activity.go:129-168: post-open verification added but opening is not safely bounded; N2.\"\n    },\n    {\n      \"id\": \"R1-J15\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"pose-mcp/internal/pose/review_bundle.go:2004-2006: every successful result emits; N6.\"\n    }\n  ],\n  \"sweep\": \"Compared spec R1-R5 and D1/D2 with journal schema, writer, rotation, lock, reader, metadata and settings; start, seal, dispatch, terminal and decision publication, batch state digest, close hook; CLI routing/help/filter/output, manuals/scaffold and activity tests. Reviewed sealed build/unit/integration evidence and design delta; excluded adjacent sink and unrelated batch changes.\",\n  \"criteria\": [\n    {\n      \"id\": \"assumption-integrity\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"N1\"\n    },\n    {\n      \"id\": \"backend-concurrency\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"N2\"\n    },\n    {\n      \"id\": \"backend-contracts\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"N3\"\n    },\n    {\n      \"id\": \"backend-input-errors\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"N1\"\n    },\n    {\n      \"id\": \"backend-integration-impact\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/cli-mcp-operation-results-integration\"\n    },\n    {\n      \"id\": \"backend-observability\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"N2\"\n    },\n    {\n      \"id\": \"compatibility\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"N3\"\n    },\n    {\n      \"id\": \"correctness\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"N1\"\n    },\n    {\n      \"id\": \"design-causality\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"structure:design-a284c8996ae28b24\",\n      \"rationale\": \"D1 separates local activity from HEAD delivery identity; D2 selects the common Git directory and common lock.\",\n      \"mappings\": [\n        {\n          \"delta\": \"SD-cfe52a10\",\n          \"basis\": \"D1\",\n          \"disposition\": \"mapped\",\n          \"rationale\": \"ADR is explicitly adopted by D1 and explains why local activity is separate from delivery identity.\"\n        }\n      ]\n    },\n    {\n      \"id\": \"documentation\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"N4\"\n    },\n    {\n      \"id\": \"operability\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"N1\"\n    },\n    {\n      \"id\": \"requirements\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"N3\"\n    },\n    {\n      \"id\": \"scope\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"structure:design-a284c8996ae28b24\",\n      \"rationale\": \"Reviewed the listed subject, ADR and R1-R5; journal is local and sink transport belongs to another spec.\"\n    },\n    {\n      \"id\": \"security\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"N2\"\n    },\n    {\n      \"id\": \"solution-proportionality\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"structure:design-a284c8996ae28b24\",\n      \"rationale\": \"JSONL plus one retained generation and shared lock is smaller than a service or widened Git attribution; no database or sinks needed for local visibility. Reconsider if durable history rather than best-effort signal becomes required.\"\n    }\n  ],\n  \"tools\": [\n    {\n      \"id\": \"artifact-check\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:pose artifact-check --spec pose-activity-events-journal --strict\",\n      \"rationale\": \"Reported attributed change set cs-f070add207e7 and repository-wide orphan warnings.\"\n    },\n    {\n      \"id\": \"assess-design\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"structure:design-a284c8996ae28b24\"\n    },\n    {\n      \"id\": \"assess-discover\",\n      \"component\": \"pose-mcp\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:pose assess discover --no-persist --component pose-mcp\"\n    },\n    {\n      \"id\": \"assess-integrate\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/writer-coordination-and-atomic-publication-integration\",\n      \"rationale\": \"Observed three existing unobserved HTTP consumers; no new HTTP contract in this scope.\"\n    },\n    {\n      \"id\": \"assess-tech-debt\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:pose assess tech-debt --no-persist\",\n      \"rationale\": \"Ran without persistence; scan reported two unrelated invalid specs, so coverage is incomplete.\"\n    },\n    {\n      \"id\": \"closeout-check\",\n      \"disposition\": \"deferred\",\n      \"rationale\": \"Requires recorded review completion.\"\n    },\n    {\n      \"id\": \"review-check\",\n      \"disposition\": \"deferred\",\n      \"rationale\": \"Requires recorded review completion.\"\n    },\n    {\n      \"id\": \"suggest-review\",\n      \"component\": \"pose-mcp\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:pose suggest review --path pose-mcp\"\n    },\n    {\n      \"id\": \"surface-check\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"reachability:pose-mcp/go/delivery-reachability\",\n      \"rationale\": \"One target, 244 results, zero findings.\"\n    },\n    {\n      \"id\": \"validate\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"build:pose-mcp/go/build\"\n    },\n    {\n      \"id\": \"validate\",\n      \"component\": \"pose-mcp\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"build:pose-mcp/go/build\"\n    }\n  ]\n}\n```",
+  "policy_digest": "sha256:50ff632113ea9056c7940826f1356a3ef5969af87166b69a716d7d6dffeece9a",
+  "purpose": "review",
+  "env_removed": [
+    "CLAUDECODE",
+    "CLAUDE_CODE_BRIDGE_SESSION_ID",
+    "CLAUDE_CODE_CHILD_SESSION",
+    "CLAUDE_CODE_ENTRYPOINT",
+    "CLAUDE_CODE_EXECPATH",
+    "CLAUDE_CODE_MESSAGING_SOCKET",
+    "CLAUDE_CODE_MESSAGING_TOKEN",
+    "CLAUDE_CODE_SESSION_ATTENDED",
+    "CLAUDE_CODE_SESSION_ID",
+    "CLAUDE_EFFORT",
+    "CLAUDE_PID"
+  ],
+  "events": "codex-jsonl",
+  "events_digest": "sha256:123766259ed657bf8d3ee1abc2dc5853f78e315d6fee4abb70d3ed72ef87f94f",
+  "routing": {
+    "requested": "sol-medium",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5",
+      "execution_digest": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+      "source": "declared"
+    },
+    "implementation_from": "bundle",
+    "step": "explicit"
+  },
+  "independence_achieved": "different-vendor",
+  "round": 2,
+  "brief_round": {
+    "number": 2,
+    "prior_run_id": "rrn-b5af6c6a174edfa2",
+    "prior_bundle_id": "rvb-6e943cd3851b0f4e",
+    "prior_head": "7bc120f0d2066fd6477caa20161c80dee23516c4",
+    "prior_draft_digest": "sha256:894c46ef9bcb5cdf5537a3f9fe41aa449aff32999d734694a1acc39849eff2e1",
+    "open": [
+      {
+        "id": "R1-J01",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_dispatch.go",
+        "line": 828,
+        "summary": "R2: An already-pending continuation emits review.run.resumed then returns without launching. Successful same-session continuations set run.Resumes but emit review.run.dispatched. Routing failures and cached results can also create false dispatch events. Emit after launch admission, using the actual continuation mode.",
+        "source": "rrn-b5af6c6a174edfa2",
+        "origin": "J01"
+      },
+      {
+        "id": "R1-J02",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/activity.go",
+        "line": 111,
+        "summary": "R3: The size check, rename and append are unsynchronized across worktrees. Writers can cross the cap together or a delayed second rename can replace the full retained generation with the new active file. The reader can also miss the generation moved between its two opens. Use shared journal coordination for rotation, append and the read snapshot.",
+        "source": "rrn-b5af6c6a174edfa2",
+        "origin": "J02"
+      },
+      {
+        "id": "R1-J03",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/activity.go",
+        "line": 88,
+        "summary": "R5: Branch is recorded verbatim, so a valid Git branch containing an email puts that email in the event even with a pseudonymous actor. Apply the privacy rule to branch metadata and test it.",
+        "source": "rrn-b5af6c6a174edfa2",
+        "origin": "J03"
+      },
+      {
+        "id": "R1-J04",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/activity.go",
+        "line": 224,
+        "summary": "R3/R4: ReadActivity opens both paths without regular-file admission or a total byte bound. A nonregular journal can block listing and an overgrown regular file can grow the in-memory result without limit. Its scanner cap limits a line only. Confine and bound both generation reads.",
+        "source": "rrn-b5af6c6a174edfa2",
+        "origin": "J04"
+      },
+      {
+        "id": "R1-J05",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/activity.go",
+        "line": 256,
+        "summary": "R4: Descending lexicographic RFC3339Nano order places a whole-second timestamp before a later fractional timestamp in that same second. Parse timestamps and sort by instant.",
+        "source": "rrn-b5af6c6a174edfa2",
+        "origin": "J05"
+      },
+      {
+        "id": "R1-J06",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/activity.go",
+        "line": 82,
+        "summary": "R3: Git-directory resolution maps every Git error to an empty result, and recording returns success. A failed lookup in a real repository therefore discards the event without a warning. Distinguish no repository from lookup failure and report the latter.",
+        "source": "rrn-b5af6c6a174edfa2",
+        "origin": "J06"
+      },
+      {
+        "id": "R1-J07",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/review_batch.go",
+        "line": 302,
+        "summary": "R1/R2: Every successful batch run at the same HEAD and batch state receives the same ID. A run that stops at a limit and another that resumes and advances different members can both leave the batch open, so listing hides the later operation. Key the event to the persisted execution or state transition.",
+        "source": "rrn-b5af6c6a174edfa2",
+        "origin": "J07"
+      },
+      {
+        "id": "R1-J08",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_dispatch.go",
+        "line": 834,
+        "summary": "R1/R2: Dispatch identity includes wall-clock time and the payload has no run or attempt identifier, so repeating the same dispatch changes its ID and consumers cannot reliably pair starts and terminal events for concurrent runs on the same bundle. Bind both events to the existing execution identity.",
+        "source": "rrn-b5af6c6a174edfa2",
+        "origin": "J08"
+      },
+      {
+        "id": "R1-J09",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/activity.go",
+        "line": 184,
+        "summary": "R1/D2: Without an explicit project declaration, project identity falls back to the checkout directory basename. Linked worktrees with different basenames write different project IDs, and different event IDs for the same operation, into their shared journal. Resolve one project identity for the shared repository.",
+        "source": "rrn-b5af6c6a174edfa2",
+        "origin": "J09"
+      },
+      {
+        "id": "R1-J10",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_dispatch.go",
+        "line": 2055,
+        "summary": "R2 and the spec's stated approval visibility: the terminal event carries execution status only and runs before the attestation is recorded. An approved review and a changes-requested review both appear as completed, and recording an approval later emits nothing. Publish the authoritative decision when it is recorded.",
+        "source": "rrn-b5af6c6a174edfa2",
+        "origin": "J10"
+      },
+      {
+        "id": "R1-J11",
+        "round": 1,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/activity.go",
+        "line": 51,
+        "summary": "An empty --spec value or bare spec: becomes an unfiltered listing. Validate the slug so a bad filter gets an actionable usage error.",
+        "source": "rrn-b5af6c6a174edfa2",
+        "origin": "J11"
+      },
+      {
+        "id": "R1-J12",
+        "round": 1,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "POSE.md",
+        "line": 289,
+        "summary": "The operational manuals and their scaffold copies list the command but omit where to find the journal, what rotation retains and how to configure activity.actor.",
+        "source": "rrn-b5af6c6a174edfa2",
+        "origin": "J12"
+      },
+      {
+        "id": "R1-J13",
+        "round": 1,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/activity_test.go",
+        "line": 124,
+        "summary": "The activity lifecycle fixture checks one seal and a successful dispatch and completion. It does not assert interruption, resume, start, close, batch events, shared-worktree rotation or the CLI output contract.",
+        "source": "rrn-b5af6c6a174edfa2",
+        "origin": "J13"
+      },
+      {
+        "id": "R1-J14",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/activity.go",
+        "line": 123,
+        "summary": "R3: The writer verifies a pathname with Lstat and later opens it by name. The opened object can differ from the checked one, allowing a concurrent replacement to redirect or block an append. Bind the append to a confined, verified regular file.",
+        "source": "rrn-b5af6c6a174edfa2",
+        "origin": "J14"
+      },
+      {
+        "id": "R1-J15",
+        "round": 1,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_bundle.go",
+        "line": 1996,
+        "summary": "Returning an existing seal appends another row even though no seal changed. Listing hides duplicates with the same ID, but those rows still consume retention and can evict unrelated events.",
+        "source": "rrn-b5af6c6a174edfa2",
+        "origin": "J15"
+      }
+    ]
+  },
+  "thread": {
+    "round": 2,
+    "mode": "new",
+    "from": "rrn-b5af6c6a174edfa2",
+    "reason": "review group review-20261209-50075f53412bc795: a member run on its own opens its own session"
+  },
+  "group": "review-20261209-50075f53412bc795"
+}
