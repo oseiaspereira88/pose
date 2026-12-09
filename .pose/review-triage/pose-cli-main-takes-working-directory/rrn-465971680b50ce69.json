@@ -28,7 +28,10 @@
     {
       "id": "N4",
       "severity": "low",
-      "text": "pose-mcp/internal/version/engine_suite_cover_test.go:124 — Entrypoint parity is only a substring check; a comment containing the runner path still counts after its invocation is removed. Both current entrypoints do invoke it."
+      "text": "pose-mcp/internal/version/engine_suite_cover_test.go:124 — Entrypoint parity is only a substring check; a comment containing the runner path still counts after its invocation is removed. Both current entrypoints do invoke it.",
+      "disposition": "wait",
+      "reason": "both entrypoints invoke the runner today; a parse-level parity check is hardening",
+      "decided_at": "2026-12-09T19:45:46Z"
     }
   ],
   "run": "rrn-465971680b50ce69",
