@@ -1,0 +1,212 @@
+{
+  "run": {
+    "run_id": "rrn-82ace491cdce0c82",
+    "proof_id": "rrp-a7607acc3f729f17202556722fd0fdfff36f49eb3de23d395865c8295336bd55"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-edbca1d9f3e8f8ea",
+  "bundle_id": "rvb-860418a0c174b0ee",
+  "bundle_digest": "sha256:860418a0c174b0ee5e74c91da01c1032a61be2e0a4ab850067794ba61dfe95e5",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "approved",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-452f020f40531d28",
+      "rationale": "R1's fixed 256 MiB is verified in code, while historical clone timings are implementer claims and not independently reproduced; exact-bound regression remains a follow-up."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "No file schema or CLI/MCP signature change in the scoped implementation; only a previously unreadable refusal is retried."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-452f020f40531d28",
+      "rationale": "R1/D1: operation-local shared inventory and memo address repeated charging and preserve half of the 512 MiB view; R2 distinguishes unreadable records from judged refusals. Design assessment observed all 12 entries and no structural deltas."
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "structure:design-452f020f40531d28",
+      "rationale": "Spec records the exact limit, retry semantics and transcript streaming; no new public syntax or scaffold requirement."
+    },
+    {
+      "id": "operability",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/typed-diagnostics-integration",
+      "rationale": "Budget exhaustion is named; publication failure over unchanged predecessor is returned, not masked."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-452f020f40531d28",
+      "rationale": "Checked all twelve sealed subject entries, separating concurrent batch changes; reads and conclusion replacement serve R1/R2."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/verdict-readers-sealed-integration",
+      "rationale": "Reviewed bounded record reads, transcript digest and checked file opening, and preserved publication expectations; comparison reader follow-up remains."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-452f020f40531d28",
+      "rationale": "Raising the constant alone would leave split allowances and final refusals. Shared operation-local state and narrow refusal classification avoid a new index or persistence scheme; reconsider if the ledger exceeds the reserved half again."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/writer-coordination-and-atomic-publication-integration"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/strict-json-readers-require-the-end-integration"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-provenance-integration"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/typed-diagnostics-integration"
+    },
+    {
+      "id": "correctness",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0"
+    },
+    {
+      "id": "requirements",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0"
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-ledger-read-budget-scales --strict"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-452f020f40531d28"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-provenance-integration"
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist"
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded review completion."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded review completion."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-ledger-is-read-once-per-operation-integration"
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0"
+    }
+  ],
+  "evidence_refs": [
+    "delegated-run:rrn-82ace491cdce0c82",
+    "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+    "integration:pose-mcp/go/delegated-run-provenance-integration",
+    "integration:pose-mcp/go/strict-json-readers-require-the-end-integration",
+    "integration:pose-mcp/go/typed-diagnostics-integration",
+    "integration:pose-mcp/go/verdict-readers-sealed-integration",
+    "integration:pose-mcp/go/writer-coordination-and-atomic-publication-integration",
+    "structure:design-452f020f40531d28",
+    "unit:pose-mcp/go/test-pose-0"
+  ],
+  "findings": [
+    {
+      "id": "N1",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_ledger_budget_test.go:10",
+      "action": "Assert equality and retain the public entrypoint regression.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "R1 specifies exactly 256 MiB; regression asserts only a minimum. Runtime constant is currently correct.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N2",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_conclusions.go:716",
+      "action": "Use the same bounded record reader for the predecessor comparison.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The replacement-error comparison still uses general ReadFile instead of the regular-record bounded reader at line 76.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:860418a0c174b0ee5e74c91da01c1032a61be2e0a4ab850067794ba61dfe95e5",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-82ace491cdce0c82",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-09T23:43:01Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-860418a0c174b0ee",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "WSqiZTNVWgVg938I2ajXP9NutzixWwIKtRm3hcr87PrC++FICgzcr0WjZ84/RZUK94FIpN/a/f8FAjNOfwo6AQ=="
+  },
+  "attested_at": "2026-12-09T23:43:01Z",
+  "path": ".pose/review-attestations/rva-edbca1d9f3e8f8ea.json"
+}
