@@ -12,7 +12,10 @@
     {
       "id": "N1102",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/validate.go:707 — R1. Equal local and inherited limits do not establish which group accounts for shared usage. A visible 12 GiB limit and a hidden 12 GiB parent can leave only 1 GiB free when local usage is zero, yet all can allow eight jobs."
+      "text": "pose-mcp/internal/cli/validate.go:707 — R1. Equal local and inherited limits do not establish which group accounts for shared usage. A visible 12 GiB limit and a hidden 12 GiB parent can leave only 1 GiB free when local usage is zero, yet all can allow eight jobs.",
+      "disposition": "wait",
+      "reason": "judged on merit: edge cgroup topology, coverage or attribution; grouped follow-up in the spec",
+      "decided_at": "2026-12-09T03:59:05Z"
     },
     {
       "id": "N1103",
