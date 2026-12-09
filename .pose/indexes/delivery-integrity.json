@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
-  "input_digest": "sha256:9467a02779613678d4dc20bf010ee84402df9e27eeba5f6d1156dec8ed24cd65",
-  "provenance_digest": "sha256:5675728c9b2c16cbc690003ab78f32f39f39a141e4b73a23d5dcbfa4473371f7",
+  "input_digest": "sha256:5f84790a16a492867a63fb13f098fae78d159fec7ae21010b97ed4b61da650ea",
+  "provenance_digest": "sha256:a4156e48820116187363ef26f51c572287b5fa66721f22b160aaa839dda317bb",
   "implied_edges": [
     "changes"
   ],
@@ -80568,14 +80568,6 @@
       }
     },
     {
-      "id": "change-set:cs-9997aa4fdbaf",
-      "type": "change-set",
-      "attributes": {
-        "diff_digest": "sha256:31f9df08da0aca5508248daf8b5307030cc8f0df7ce9df88880292eba0697869",
-        "selector": "trailers:pose-review-ledger-read-budget-scales"
-      }
-    },
-    {
       "id": "change-set:cs-9a2d3f50692d",
       "type": "change-set",
       "attributes": {
@@ -82925,6 +82917,14 @@
       "attributes": {
         "diff_digest": "sha256:34f238764692bdf595dd0e327c7a049003576068b5d99104d7bc6b6cf733b1a8",
         "selector": "trailers:pose-review-evidence-packs-preserve-witnesses"
+      }
+    },
+    {
+      "id": "change-set:cs-fb1cd391d3dd",
+      "type": "change-set",
+      "attributes": {
+        "diff_digest": "sha256:686c5dedd28298f7227178afa21130c9d69b0f1dbf1d71ea980d9b11379be4ab",
+        "selector": "trailers:pose-review-ledger-read-budget-scales"
       }
     },
     {
@@ -178062,7 +178062,7 @@
     },
     {
       "from": "spec:pose-review-ledger-read-budget-scales",
-      "to": "change-set:cs-9997aa4fdbaf",
+      "to": "change-set:cs-fb1cd391d3dd",
       "type": "observed-by"
     },
     {
@@ -318734,115 +318734,6 @@
       }
     },
     {
-      "id": "cs-9997aa4fdbaf",
-      "spec": "pose-review-ledger-read-budget-scales",
-      "selector": "trailers:pose-review-ledger-read-budget-scales",
-      "base": "ba9658612702b08890576a7dcdbcd2ad2a3d99e3^",
-      "head": "df4da57301490dbb02e698fef9b302980233252c",
-      "resolved_base": "b68c3f6aad8e97a41eea5d83795dc1fecf187fda",
-      "resolved_head": "df4da57301490dbb02e698fef9b302980233252c",
-      "commits": [
-        "ba9658612702b08890576a7dcdbcd2ad2a3d99e3",
-        "2659c21812349cb45e8b88c7708d53496db41e3f",
-        "7ac1ed76dc7a663bb96153f004ee93951b678a79",
-        "0fbdd8bc2b84d6d0ff87651dca41d2de54a90fc8",
-        "9c0810035c84dd049e3fd9d59de33517effffe08",
-        "e1253b3267c4189cb8cb5e8290ddec4bde72e464",
-        "c9099166d157c0866eaed5f2c9d7139f23fe5d14",
-        "df4da57301490dbb02e698fef9b302980233252c"
-      ],
-      "paths": [
-        {
-          "action": "created",
-          "path": ".pose/specs/2026-12-07-pose-review-ledger-read-budget-scales.md"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/pose/review_conclusion_republish_test.go"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/pose/review_ledger_budget_round20_test.go"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/pose/review_ledger_budget_test.go"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/pose/transcript_stream_round20_test.go"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/indexes/delivery-integrity.json"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/indexes/generation.json"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/indexes/spec-graph.json"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/pose/delegation_list.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/pose/insights.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/pose/review_attempt_ledger.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/pose/review_bundle.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/pose/review_conclusions.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/pose/review_dispatch.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/pose/review_inventory_budget.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/pose/review_run_provenance.go"
-        }
-      ],
-      "diff_digest": "sha256:31f9df08da0aca5508248daf8b5307030cc8f0df7ce9df88880292eba0697869",
-      "diff_rendering": "show/3",
-      "material_digest": "sha256:5b0412619d965402c64d50caa2b4a2661658c1dc90501babb6b2af065575c602",
-      "material_inputs": {
-        "names": [
-          ".pose/indexes/delivery-integrity.json",
-          ".pose/indexes/generation.json",
-          ".pose/indexes/spec-graph.json",
-          ".pose/indexes/validation-matrix.json",
-          ".pose/specs/2026-12-07-pose-review-ledger-read-budget-scales.md",
-          "pose-mcp/internal/pose/delegation_list.go",
-          "pose-mcp/internal/pose/insights.go",
-          "pose-mcp/internal/pose/review_attempt_ledger.go",
-          "pose-mcp/internal/pose/review_bundle.go",
-          "pose-mcp/internal/pose/review_conclusion_republish_test.go",
-          "pose-mcp/internal/pose/review_conclusions.go",
-          "pose-mcp/internal/pose/review_dispatch.go",
-          "pose-mcp/internal/pose/review_inventory_budget.go",
-          "pose-mcp/internal/pose/review_ledger_budget_round20_test.go",
-          "pose-mcp/internal/pose/review_ledger_budget_test.go",
-          "pose-mcp/internal/pose/review_run_provenance.go",
-          "pose-mcp/internal/pose/transcript_stream_round20_test.go"
-        ]
-      }
-    },
-    {
       "id": "cs-9a2d3f50692d",
       "spec": "pose-manual-distribution-merge",
       "selector": "trailers:pose-manual-distribution-merge",
@@ -400312,6 +400203,116 @@
         "names": [
           ".pose/indexes/validation-matrix.json",
           ".pose/specs/2026-11-17-pose-review-evidence-packs-preserve-witnesses.md"
+        ]
+      }
+    },
+    {
+      "id": "cs-fb1cd391d3dd",
+      "spec": "pose-review-ledger-read-budget-scales",
+      "selector": "trailers:pose-review-ledger-read-budget-scales",
+      "base": "ba9658612702b08890576a7dcdbcd2ad2a3d99e3^",
+      "head": "80d1cb56a1c0fa076859a1ff1af0aa19bd64e689",
+      "resolved_base": "b68c3f6aad8e97a41eea5d83795dc1fecf187fda",
+      "resolved_head": "80d1cb56a1c0fa076859a1ff1af0aa19bd64e689",
+      "commits": [
+        "ba9658612702b08890576a7dcdbcd2ad2a3d99e3",
+        "2659c21812349cb45e8b88c7708d53496db41e3f",
+        "7ac1ed76dc7a663bb96153f004ee93951b678a79",
+        "0fbdd8bc2b84d6d0ff87651dca41d2de54a90fc8",
+        "9c0810035c84dd049e3fd9d59de33517effffe08",
+        "e1253b3267c4189cb8cb5e8290ddec4bde72e464",
+        "c9099166d157c0866eaed5f2c9d7139f23fe5d14",
+        "df4da57301490dbb02e698fef9b302980233252c",
+        "80d1cb56a1c0fa076859a1ff1af0aa19bd64e689"
+      ],
+      "paths": [
+        {
+          "action": "created",
+          "path": ".pose/specs/2026-12-07-pose-review-ledger-read-budget-scales.md"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/pose/review_conclusion_republish_test.go"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/pose/review_ledger_budget_round20_test.go"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/pose/review_ledger_budget_test.go"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/pose/transcript_stream_round20_test.go"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/indexes/delivery-integrity.json"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/indexes/generation.json"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/indexes/spec-graph.json"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/delegation_list.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/insights.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/review_attempt_ledger.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/review_bundle.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/review_conclusions.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/review_dispatch.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/review_inventory_budget.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/review_run_provenance.go"
+        }
+      ],
+      "diff_digest": "sha256:686c5dedd28298f7227178afa21130c9d69b0f1dbf1d71ea980d9b11379be4ab",
+      "diff_rendering": "show/3",
+      "material_digest": "sha256:5b0412619d965402c64d50caa2b4a2661658c1dc90501babb6b2af065575c602",
+      "material_inputs": {
+        "names": [
+          ".pose/indexes/delivery-integrity.json",
+          ".pose/indexes/generation.json",
+          ".pose/indexes/spec-graph.json",
+          ".pose/indexes/validation-matrix.json",
+          ".pose/specs/2026-12-07-pose-review-ledger-read-budget-scales.md",
+          "pose-mcp/internal/pose/delegation_list.go",
+          "pose-mcp/internal/pose/insights.go",
+          "pose-mcp/internal/pose/review_attempt_ledger.go",
+          "pose-mcp/internal/pose/review_bundle.go",
+          "pose-mcp/internal/pose/review_conclusion_republish_test.go",
+          "pose-mcp/internal/pose/review_conclusions.go",
+          "pose-mcp/internal/pose/review_dispatch.go",
+          "pose-mcp/internal/pose/review_inventory_budget.go",
+          "pose-mcp/internal/pose/review_ledger_budget_round20_test.go",
+          "pose-mcp/internal/pose/review_ledger_budget_test.go",
+          "pose-mcp/internal/pose/review_run_provenance.go",
+          "pose-mcp/internal/pose/transcript_stream_round20_test.go"
         ]
       }
     },
