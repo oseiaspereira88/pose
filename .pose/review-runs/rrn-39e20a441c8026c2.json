@@ -1,0 +1,1222 @@
+{
+  "safety": {
+    "schema_version": 1,
+    "profile": "legacy-trusted",
+    "platform": "linux/amd64",
+    "capabilities": {
+      "automatic-expiry": "unavailable",
+      "bounded-capture": "available",
+      "cpu-limit": "unavailable",
+      "credential-filesystem-isolation": "unavailable",
+      "environment-allowlist": "available",
+      "escaped-descendant-termination": "environment-marked",
+      "filesystem-isolation": "unavailable",
+      "memory-limit": "unavailable",
+      "network-isolation": "unavailable",
+      "origin-isolation": "unavailable",
+      "parent-termination": "available",
+      "process-group-termination": "available",
+      "shared-git-isolation": "unavailable"
+    },
+    "limitations": [
+      "trusted local executable required; worktree is not a sandbox",
+      "outside writes, transient writes, shared Git and credential files are not isolated",
+      "no memory/CPU quota; the review run shim ends every process left in the run's subtree, including one in its own session",
+      "cleanup filesystem calls remain subject to operating-system I/O latency",
+      "legacy compatibility: HOME retained; other ambient credentials excluded"
+    ],
+    "stream_bytes": 8388608,
+    "output_bytes": 65536,
+    "retained_bytes": 16777216,
+    "timeout_ms": 3600000,
+    "max_runs_per_bundle": 3,
+    "retention": "retain-evidence; ttl=0; no automatic deletion",
+    "capture_complete": true,
+    "runtime_id": "pose-review-run-87ac0b35d5",
+    "operation": {
+      "schema_version": 1,
+      "operation": "review.dispatch.cleanup",
+      "scope": "spec:pose-delivery-contracts-wait-localized",
+      "outcome": "completed",
+      "steps_run": [
+        {
+          "id": "cleanup",
+          "result": "done"
+        }
+      ],
+      "effects": [],
+      "resumable": false
+    }
+  },
+  "provenance": {
+    "execution_state": "started",
+    "planned_wire_digest": "sha256:d7282c517c03bc2c10125ea5a415465c35edd738b300322a4a307a6c4d07bf0b",
+    "wire_bytes": 67340,
+    "wire_complete": true,
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "audience": "proj.pose-dist",
+    "worktree_digest": "sha256:269f1b7f2d46c342105187e46f4c0a1b064a48f0380b23b88dcd621cf71859b4",
+    "trust": "executor-attested",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5"
+    },
+    "reviewer": {
+      "principal": "agent:openai/gpt-6-luna",
+      "vendor": "openai",
+      "model": "gpt-6.2-sol"
+    },
+    "config_digest": "sha256:1048f1cff8c6f1a46316348a16f445740ebbde5ae2ca061aa799f6f5b9f8c670",
+    "command_template_digest": "sha256:a8b3a8b1d0a865c41c8b8f4b9df547d110380f68ed2805340cad99431fd4a541",
+    "argv_digest": "sha256:b62a820c7780b27e57af87c69d64c4789bb0a8353d4e670c4dddd04c0ea0df66",
+    "executable_digest": "sha256:2df5872e22d0da48d1a4bcc4791ce30ae7e00f9b9214b2dd261ba6d9baae590b",
+    "template_version": "review-brief/17",
+    "wire_digest": "sha256:d7282c517c03bc2c10125ea5a415465c35edd738b300322a4a307a6c4d07bf0b",
+    "notes_digest": "sha256:2d42dc58685b36de460d937aa3c6e60df0317d746d3a0fa770df90da4e4eda0d",
+    "raw_transcript_digest": "sha256:21c96fb98cc1d88c7b6067ebbae704d0b70cf96516b3ba2f11fe0fc0ad969fd6",
+    "raw_output_digest": "sha256:214288b8a1677daf297085904ec6d8906b08e73a23b440fca4cf14d25fbb949c",
+    "output_source": "file",
+    "output_complete": true
+  },
+  "session_digest": "sha256:9768618b64a991efe98eabb4a209eb8c62b3bc6e17a78044732aa298f8da74ac",
+  "tree_digest": "sha256:05e27e08804056f803c6203c5cdcb73b2ada0aad83fe31defd37ad1db4a03e8e",
+  "brief_notes": "Convergence rule (from the project's review policy, not from the implementer):\n- A finding is disposed `blocker` only when it is high, or medium and breaks a stated requirement (cite its R-id) or a public contract (name it); every other finding, low ones always, is a `follow-up` with `action`, `owner` and `review_by`.\n- From round 10 on, a review only confirms (this is round 8).\n",
+  "ledger_version": 1,
+  "attempt_id": "rat-87ac0b35d50bf5a7861d23f2d229881d06abe9137781cbbfcc19e9a421031007",
+  "reason": "batch review 20261208T112655-c1217ddd",
+  "schema_version": 1,
+  "run_id": "rrn-39e20a441c8026c2",
+  "scope": "spec:pose-delivery-contracts-wait-localized",
+  "bundle_id": "rvb-5121d97d7642dc0d",
+  "bundle_digest": "sha256:5121d97d7642dc0d60fa90608674f065594452ed148e1cd44b0f6b954d162330",
+  "sealed_commit": "b3091b8f85b5a1b916683fb0893be3f88f81666c",
+  "checkout_basis": "batch-head",
+  "batch_commits": [
+    {
+      "commit": "b91fa33b54a1eaea77550b389c24ca36250b8a97",
+      "specs": [
+        "pose-machine-use-settings"
+      ],
+      "subject": "docs(pose): restore the full text of pose-machine-use-settings follow-ups"
+    },
+    {
+      "commit": "9813a951a4808ee6555a29f90f5b8d635322aed1",
+      "specs": [
+        "pose-review-scope-reads-its-own-transcripts"
+      ],
+      "subject": "docs(pose): restore the full text of pose-review-scope-reads-its-own-transcripts follow-ups"
+    },
+    {
+      "commit": "c81ab13add7fdd94b39b53f4f8d23ff86d866c99",
+      "specs": [
+        "pose-settings-and-deferred-gates-mode"
+      ],
+      "subject": "docs(pose): restore the full text of pose-settings-and-deferred-gates-mode follow-ups"
+    },
+    {
+      "commit": "087615c86cd85b9aba23c03060310fda10af1570",
+      "specs": [
+        "pose-index-streamed-budget-follows-history"
+      ],
+      "subject": "docs(pose): restore the full text of pose-index-streamed-budget-follows-history follow-ups"
+    },
+    {
+      "commit": "c2a12ec0f4a29e962de82e2e71f664c9664c4cc7",
+      "specs": [
+        "pose-delegate-resume-overrides-a-stale-reset"
+      ],
+      "subject": "docs(pose): restore the full text of pose-delegate-resume-overrides-a-stale-reset follow-ups"
+    },
+    {
+      "commit": "b2483f9ede83613183e0dcebde760151a4eb2a47",
+      "specs": [
+        "pose-review-batch-runs-and-closes"
+      ],
+      "subject": "fix(pose): a batch keeps what a failed resume or group said and tells an unverifiable approval apart"
+    },
+    {
+      "commit": "895b38bfd4be56dbc06bc6e77fc5e6c2c07dc453",
+      "specs": [
+        "pose-close-orders-the-batch-records"
+      ],
+      "subject": "fix(pose): a closeout that could not be committed fails the call, and JSON says what --commit did"
+    },
+    {
+      "commit": "3e53609d39eeb899aef0099b6f3e24dd0ac3650e",
+      "specs": [
+        "pose-review-batch-prepares-in-a-worktree"
+      ],
+      "subject": "fix(pose): a batch finish stopped after removing the worktree is completed by the next one"
+    },
+    {
+      "commit": "e3f192b9dfac340130f8977550eaa0706d161f54",
+      "specs": [
+        "pose-closeout-verdict-reused-by-input-digest"
+      ],
+      "subject": "fix(pose): the read closure keeps the special mode bits and a claim ending at the clock"
+    },
+    {
+      "commit": "969660a554a1c1ab47aa96bdd5a3458de950204d",
+      "specs": [
+        "pose-lint-spec-reads-what-its-gates-read"
+      ],
+      "subject": "chore(pose): index pose-lint-spec-reads-what-its-gates-read"
+    },
+    {
+      "commit": "8e4ff5e70f2645e551642658719d293660ff508a",
+      "specs": [
+        "pose-settings-and-deferred-gates-mode"
+      ],
+      "subject": "fix(pose): a settings update keeps the file's mode, and every writer takes the update path"
+    },
+    {
+      "commit": "03030123ce5287b99fb16461e78776eda8407f5c",
+      "specs": [
+        "pose-machine-use-settings"
+      ],
+      "subject": "docs(pose): declare the machine-use settings change"
+    },
+    {
+      "commit": "5043d542da954da834ea4e5f41dc5eafe346ef70",
+      "specs": [
+        "pose-parallel-spec-execution"
+      ],
+      "subject": "docs(pose): R2 says --max replaces work.max_parallel_specs for one plan"
+    },
+    {
+      "commit": "97003cdb080f243587a102617950d599eb3f32f8",
+      "specs": [
+        "pose-delegate-resume-overrides-a-stale-reset"
+      ],
+      "subject": "fix(pose): every resume before a recorded reset says so, on stderr"
+    },
+    {
+      "commit": "d0e4d334853875affb9327f7132b624b906580e8",
+      "specs": [
+        "pose-review-convergence-is-policy"
+      ],
+      "subject": "fix(pose): the convergence rule has its own allowance beside the caller's notes"
+    },
+    {
+      "commit": "502b3717cea5b7f9178b1899466d29f2d20485db",
+      "specs": [
+        "pose-review-group-stops-at-the-usage-limit"
+      ],
+      "subject": "docs(pose): the delegate skill says when waiting for the reset applies"
+    },
+    {
+      "commit": "7ac1ed76dc7a663bb96153f004ee93951b678a79",
+      "specs": [
+        "pose-review-ledger-read-budget-scales"
+      ],
+      "subject": "fix(pose): a failed republication over an unchanged conclusion is an error, not a replay"
+    },
+    {
+      "commit": "0e6c65d5496c9222b17e5ef02ff92e46b4ec61a3",
+      "subject": "Merge origin/main into dev/lint-gaps"
+    },
+    {
+      "commit": "220067ca789b821d7ae0cfb061c60d475ec08549",
+      "specs": [
+        "pose-closeout-verdict-reused-by-input-digest"
+      ],
+      "subject": "fix(pose): a reused verdict is bound to the clock it was judged at, and --timings says why nothing was reused or kept"
+    },
+    {
+      "commit": "a142e7d2cdac4a226b57b2a0e7d230509c99bde9",
+      "specs": [
+        "pose-closeout-verdict-reused-by-input-digest"
+      ],
+      "subject": "docs(pose): the CLI reference names the judged-at bound and the cache's timings reasons"
+    },
+    {
+      "commit": "916c7b5689fe59649b63072da0e86b0b188b49d2",
+      "specs": [
+        "pose-closeout-verdict-reused-by-input-digest"
+      ],
+      "subject": "docs(pose): the reuse ADR and the timing report describe what the engine does"
+    },
+    {
+      "commit": "1e9da26e64a8ddd5a639514579a96087763d084b",
+      "specs": [
+        "pose-machine-use-settings"
+      ],
+      "subject": "fix(pose): an unreadable settings file is not blamed on machine.jobs"
+    },
+    {
+      "commit": "41043e24c6872e6dda9c9780c2f4ac74c07a4751",
+      "specs": [
+        "pose-review-batch-runs-and-closes"
+      ],
+      "subject": "chore(pose): index pose-review-batch-runs-and-closes"
+    },
+    {
+      "commit": "dc62b0d35ee4ed280ed3a308692a18b484b44aa6",
+      "specs": [
+        "pose-close-orders-the-batch-records"
+      ],
+      "subject": "fix(pose): only new files under a ledger are review records, and a mixed refusal names both"
+    },
+    {
+      "commit": "33af9cd56c158521de7e0d77774f65fe68d2ee2f",
+      "specs": [
+        "pose-review-batch-prepares-in-a-worktree"
+      ],
+      "subject": "fix(pose): a batch closes a current approval before its validation, and cleans up a failed creation"
+    },
+    {
+      "commit": "e4c49b6f7456c1b552e07fb01903651f8e26fa20",
+      "specs": [
+        "pose-review-batch-runs-and-closes"
+      ],
+      "subject": "fix(pose): an approval whose close stops stays approved, not sealed"
+    },
+    {
+      "commit": "7f0c6c8e2bb099e1a3ae31e4059d1aeb28b574f3",
+      "specs": [
+        "pose-close-orders-the-batch-records"
+      ],
+      "subject": "fix(pose): a failed close commit unstages what it staged"
+    },
+    {
+      "commit": "257c1962c0658672272b96b7fc65729be95f90d1",
+      "subject": "Merge origin/main into dev/lint-gaps"
+    },
+    {
+      "commit": "8cb9a216f19ad60844179c4301105cd7ff7c7850",
+      "specs": [
+        "pose-instance-io-is-bound-to-the-checked-object"
+      ],
+      "subject": "docs(pose): open the pose-instance-io-is-bound-to-the-checked-object spec"
+    },
+    {
+      "commit": "f4c66b50befe2e20cc495e62c063d4b80a3e8fa0",
+      "specs": [
+        "pose-inventory-reads-share-one-allowance"
+      ],
+      "subject": "docs(pose): open the pose-inventory-reads-share-one-allowance spec"
+    },
+    {
+      "commit": "6128174d411ee44578cc06e8106b76d2ffa7c29b",
+      "specs": [
+        "pose-closeout-verdict-reused-by-input-digest"
+      ],
+      "subject": "docs(pose): point pose-closeout-verdict-reused-by-input-digest follow-ups at the specs that take them"
+    },
+    {
+      "commit": "b080501a09258f87f058e9bd67661a469ff64d03",
+      "specs": [
+        "pose-settings-and-deferred-gates-mode"
+      ],
+      "subject": "docs(pose): point pose-settings-and-deferred-gates-mode follow-ups at the specs that take them"
+    },
+    {
+      "commit": "749b22b25933da1a2a679f66b58c2600ca384408",
+      "specs": [
+        "pose-review-scope-reads-its-own-transcripts"
+      ],
+      "subject": "docs(pose): point pose-review-scope-reads-its-own-transcripts follow-ups at the specs that take them"
+    },
+    {
+      "commit": "4eb62ac2edb4ab866f8d92fc35123b1a82a9fa7d",
+      "specs": [
+        "pose-parallel-spec-execution"
+      ],
+      "subject": "docs(pose): point pose-parallel-spec-execution follow-ups at the specs that take them"
+    },
+    {
+      "commit": "0fbdd8bc2b84d6d0ff87651dca41d2de54a90fc8",
+      "specs": [
+        "pose-review-ledger-read-budget-scales"
+      ],
+      "subject": "docs(pose): point pose-review-ledger-read-budget-scales follow-ups at the specs that take them"
+    },
+    {
+      "commit": "0fef35b48bec31d1a8eb13343a87a79d9bd9e8c2",
+      "specs": [
+        "pose-settings-and-deferred-gates-mode"
+      ],
+      "subject": "fix(pose): a lock error that waiting cannot clear is reported at once"
+    },
+    {
+      "commit": "d9919d2364728b782af914fc5a6aa3a4fdfbe83f",
+      "specs": [
+        "pose-review-scope-reads-its-own-transcripts"
+      ],
+      "subject": "docs(pose): the transcript comments name the spec that split them out"
+    },
+    {
+      "commit": "6fcf44782c921dd03d68ac97f5d4d67faa37b0e4",
+      "specs": [
+        "pose-closeout-verdict-reused-by-input-digest"
+      ],
+      "subject": "fix(pose): the catalogue digest skips a directory as discovery does"
+    },
+    {
+      "commit": "94360667c883ac3ef5533954afe4595f427783c6",
+      "specs": [
+        "pose-closeout-verdict-reused-by-input-digest"
+      ],
+      "subject": "fix(pose): a link's target is encoded apart from a missing link"
+    },
+    {
+      "commit": "3e72317d5bf9d52a7cd91c77f651dcb4fbe0dc56",
+      "specs": [
+        "pose-close-orders-the-batch-records"
+      ],
+      "subject": "docs(pose): say why close-orders F01 and F02 wait"
+    },
+    {
+      "commit": "6147245a3f60074524547b5e997ad57609fbb122",
+      "specs": [
+        "pose-review-batch-finish-regenerates-indexes"
+      ],
+      "subject": "feat(pose): a batch finish regenerates indexes that conflict, and stops on any other conflict"
+    },
+    {
+      "commit": "de9cc9eef8e7002991f0fe51fff02da3f1d26f36",
+      "specs": [
+        "pose-closeout-verdict-reused-by-input-digest"
+      ],
+      "subject": "chore(pose): index pose-closeout-verdict-reused-by-input-digest"
+    },
+    {
+      "commit": "e09f376c295dc73a2bd39d332580ff943d450f1a",
+      "subject": "Merge remote-tracking branch 'origin/main' into dev/lint-gaps"
+    },
+    {
+      "commit": "d63ebe8ab71fcb3251bd3c34c0375c0612968b53",
+      "specs": [
+        "pose-review-batch-finish-regenerates-indexes"
+      ],
+      "subject": "fix(pose): the generated-index predicate spells its paths through the layout resolver"
+    },
+    {
+      "commit": "478f01894fcaa10cbda7a5b9f57f77c6e3522989",
+      "specs": [
+        "pose-review-batch-finish-regenerates-indexes"
+      ],
+      "subject": "chore(pose): index pose-review-batch-finish-regenerates-indexes"
+    },
+    {
+      "commit": "63b0f83dce24b89f3b175a51318ee2da82092740",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch validation at the batch head"
+    },
+    {
+      "commit": "d3685292fb97414865987c08ae83a4432db24195",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): regenerate indexes after the batch validation"
+    },
+    {
+      "commit": "4c8ebf39356bf786c1dfdcf4e3cbf842b879f6bd",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal the batch review bundles"
+    },
+    {
+      "commit": "f085a163c6d2bee76d826c2f2508807fe058970d",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-closeout-verdict-reused-by-input-digest"
+    },
+    {
+      "commit": "93c67f8035ac4cd828c421e877353802ca8b9317",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-machine-use-settings"
+    },
+    {
+      "commit": "eb0eaa7bbb4030128959e0a892e19f3e08ebac13",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-review-continuation-keeps-its-purpose"
+    },
+    {
+      "commit": "6bea457a78811014dd8849276fc91ee058720a05",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-review-groups-share-a-session"
+    },
+    {
+      "commit": "15e4e4ffc2f87012229c3b98b3624dbb03664f49",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-settings-and-deferred-gates-mode"
+    },
+    {
+      "commit": "de7cfb522d659cc32090f529a0a5d219dcf9f133",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-claude-usage-limit-interrupts-the-run"
+    },
+    {
+      "commit": "79d75b60882b02b8b11646dfe17f0ab30958731c",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-codex-limit-reset-is-read"
+    },
+    {
+      "commit": "1c0db896e082349aeeeac20915a8eaa57bf667db",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-close-orders-the-batch-records"
+    },
+    {
+      "commit": "236272ff68c379c1eb039bf9a72ff7f6ce9342fb",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the stopped batch review of spec:pose-follow-ups-judged-on-merit"
+    },
+    {
+      "commit": "a1873398d196ac4127b6190dca7bfade16cf4022",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-follow-ups-judged-on-merit"
+    },
+    {
+      "commit": "0c64e4cfc332acc349f7a2117f0e49c661d4081b",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal spec:pose-delegate-resume-overrides-a-stale-reset again at the batch head"
+    },
+    {
+      "commit": "93ec62b60a4a59d131a1a8d7b3255d811d6ee19d",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-review-batch-asks-a-disposition-per-follow-up"
+    },
+    {
+      "commit": "ec985f56d0556bfe41bdb8ba4c1a13b1f628c965",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal spec:pose-delegate-resume-overrides-a-stale-reset again at the batch head"
+    },
+    {
+      "commit": "49ade395366db2ca945899991dbd4a240b5abe80",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-review-batch-finish-regenerates-indexes"
+    },
+    {
+      "commit": "f12c1b12d39c01ac66cd54f1249eab305aa36aa1",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-review-convergence-is-policy"
+    },
+    {
+      "commit": "3059829506c7087c80a6420a03c03202a9329a9f",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-review-dispatch-materializes-sealed-gitlinks"
+    },
+    {
+      "commit": "3a87e4eb5938c30b7ae460e0e92985885b8612fb",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-review-group-stops-at-the-usage-limit"
+    },
+    {
+      "commit": "747639247a1eec70e4cf09de671357f517fc38ec",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-review-validate-answered-by-sealed-results"
+    },
+    {
+      "commit": "2c8f1e561a0b7094f4d3204913422d8903b11515",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-signed-encodings-decode-strictly"
+    },
+    {
+      "commit": "b3091b8f85b5a1b916683fb0893be3f88f81666c",
+      "specs": [
+        "pose-signed-encodings-decode-strictly"
+      ],
+      "subject": "chore(pose): close pose-signed-encodings-decode-strictly"
+    }
+  ],
+  "kind": "review",
+  "brief_digest": "sha256:bee47f2ebfd2fad95c6bd87f719b2bd1495e409db7f90d831debb6acb19e9c91",
+  "adapter": "sol-medium",
+  "vendor": "openai",
+  "model": "gpt-6.2-sol",
+  "started_at": "2026-12-08T14:18:44.498609064Z",
+  "ended_at": "2026-12-08T14:25:44.016687186Z",
+  "exit_code": 0,
+  "status": "completed",
+  "transcript_digest": "sha256:2b9876bf3b710c3e8e8f1632ea4aee822b929f08991306419d0fca02d3df47ef",
+  "transcript_path": ".pose/review-runs/rrn-39e20a441c8026c2.transcript",
+  "output": "decision: changes-requested\n\n- **Medium, N1.** With the commit and POSE’s arguments held fixed, `diff.default.binary=true` changed the fresh patch digest while leaving the reuse guard eligible. Both reuse paths can return a stale change-set ID. [artifact_integrity.go](/var/tmp/pose-work-go/pose-review-run-87ac0b35d5/worktree/pose-mcp/internal/cli/artifact_integrity.go:2046)\n- **Medium, N2.** In the sealed linked worktree, the guard checks the common Git directory’s `info/attributes` outside the governed file view. Replay can miss a file change that alters the fresh patch. [artifact_integrity.go](/var/tmp/pose-work-go/pose-review-run-87ac0b35d5/worktree/pose-mcp/internal/cli/artifact_integrity.go:2100)\n\nR1 identifies repeated patch rendering as the main cost. The pinned R2 report measures combined reuse at 12–13 seconds versus 83.5 seconds with `--no-reuse`. The focused cache and graph-parity tests passed with the race detector, and the raw-history policy test passed. The sealed results cover both validation entries. I reviewed against the POSE workflow and the Go backend, security, and documentation rules. [Timing report](/var/tmp/pose-work-go/pose-review-run-87ac0b35d5/worktree/.pose/reports/2026-12-05-check-reuse-timing.md:20)\n\n```pose-draft\n{\n  \"schema\": \"pose.review.draft/v1\",\n  \"decision\": \"changes-requested\",\n  \"prior_findings\": [\n    {\"id\":\"R1-N2\",\"status\":\"partial\",\"evidence\":\"artifact_integrity.go:1949 uses full index IDs for show/3; N1 proves another mutable input still changes bytes.\"},\n    {\"id\":\"R1-N3\",\"status\":\"not-fixed\",\"evidence\":\"check.go:276 and artifact_integrity.go:487 use the same process-wide opt-in.\"},\n    {\"id\":\"R1-N4\",\"status\":\"not-fixed\",\"evidence\":\"trailer_patch_digest_cache.go:107 checks only the immediate directory.\"},\n    {\"id\":\"R1-N6\",\"status\":\"not-fixed\",\"evidence\":\"trailer_patch_digest_cache_test.go:30 writes an extensionless shell script without a platform guard.\"},\n    {\"id\":\"R1-N7\",\"status\":\"not-fixed\",\"evidence\":\"artifact_integrity.go:609 prunes only on a successful miss.\"},\n    {\"id\":\"R1-N8\",\"status\":\"not-fixed\",\"evidence\":\"help_catalog.go:156 describes verdict verification only.\"},\n    {\"id\":\"R1-fifo-setup\",\"status\":\"not-fixed\",\"evidence\":\"fifo_unix_test.go:17–18 returns without testing on setup failure.\"},\n    {\"id\":\"R2-N1\",\"status\":\"partial\",\"evidence\":\"artifact_integrity.go:2046–2070 excludes promisor and shallow repos; :502–504 still bypasses blob reads in damaged full clones.\"},\n    {\"id\":\"R2-N3\",\"status\":\"not-fixed\",\"evidence\":\"artifact_integrity.go:501–513 and :830–849 retain hits selected before a holder enters.\"},\n    {\"id\":\"R2-N4\",\"status\":\"not-fixed\",\"evidence\":\"trailer_patch_digest_cache_test.go:59 and :93 drive both switches directly; the December 5 report line 29 measures combined reuse.\"},\n    {\"id\":\"R2-N5\",\"status\":\"not-fixed\",\"evidence\":\"The December 4 report line 13 invokes PATH pose; git cat-file -t ed1fda75 failed.\"},\n    {\"id\":\"R2-N6\",\"status\":\"not-fixed\",\"evidence\":\"trailer_patch_digest_cache.go:100–122 and :174 discard cache-specific reasons.\"},\n    {\"id\":\"R3-N1\",\"status\":\"partial\",\"evidence\":\"artifact_integrity.go:2072–2110 checks attribute sources, but external file state still bypasses governed capture.\"},\n    {\"id\":\"R3-N3\",\"status\":\"not-fixed\",\"evidence\":\"artifact_integrity.go:502–513 and :587–598 show hits skip the fresh read and its error.\"},\n    {\"id\":\"R3-N5\",\"status\":\"not-fixed\",\"evidence\":\"fifo_other_test.go:10 returns false for every PID.\"},\n    {\"id\":\"R3-N6\",\"status\":\"not-fixed\",\"evidence\":\"Spec line 65 and trailer_patch_digest_cache.go:49–50 still claim overlap always forces rereads.\"},\n    {\"id\":\"R4-N1\",\"status\":\"fixed\",\"evidence\":\"artifact_integrity.go:2072 inventories ignored attributes without exclude rules; :2080–2110 probes implicit user/system paths. The separate governed-audit gap remains N2.\"},\n    {\"id\":\"R4-N3\",\"status\":\"partial\",\"evidence\":\"artifact_integrity.go:2100–2104 uses Files.Stat for paths under the root only.\"},\n    {\"id\":\"R4-N5\",\"status\":\"not-fixed\",\"evidence\":\"trailer_patch_digest_cache_test.go:215–224 ignores writes and removals.\"},\n    {\"id\":\"R5-external-attribute-audit\",\"status\":\"not-fixed\",\"evidence\":\"git rev-parse --path-format=absolute --show-toplevel --git-common-dir --git-path info/attributes returned an external common-dir path; artifact_integrity.go:2100 selects host stat.\"},\n    {\"id\":\"R5-guard-fixture-coverage\",\"status\":\"partial\",\"evidence\":\"trailer_patch_digest_cache_test.go:250 tests malformed system setting; :191–193 still inherits attributes and the suite omits linked-worktree auditing.\"},\n    {\"id\":\"R5-overlap-limit-disputed\",\"status\":\"not-fixed\",\"evidence\":\"Spec line 65 and artifact_integrity.go:830–849 preserve the documented mismatch.\"},\n    {\"id\":\"R5-cache-failure-timings\",\"status\":\"not-fixed\",\"evidence\":\"trailer_patch_digest_cache.go:174 discards rename errors; :100–122 returns unannotated misses.\"},\n    {\"id\":\"R6-N4\",\"status\":\"not-fixed\",\"evidence\":\"The linked-worktree rev-parse probe and artifact_integrity.go:2100–2104 confirm the external host stat.\"},\n    {\"id\":\"R6-N5\",\"status\":\"not-fixed\",\"evidence\":\"artifact_integrity.go:501–513 retains selected hits; trailer_patch_digest_cache.go:55–57 releases each holder independently.\"},\n    {\"id\":\"R6-N6\",\"status\":\"not-fixed\",\"evidence\":\"artifact_integrity.go:502–513 still skips access to historical patch objects on a hit.\"},\n    {\"id\":\"R6-N7\",\"status\":\"not-fixed\",\"evidence\":\"trailer_patch_digest_cache.go:107 checks the immediate parent only; :149 uses the containment helper for writes.\"},\n    {\"id\":\"R6-N8\",\"status\":\"not-fixed\",\"evidence\":\"check.go:276 enables reuse for other native operations reaching artifact_integrity.go:487.\"},\n    {\"id\":\"R6-N9\",\"status\":\"not-fixed\",\"evidence\":\"artifact_integrity.go:609 gates every rewrite on a successful miss.\"},\n    {\"id\":\"R6-N10\",\"status\":\"not-fixed\",\"evidence\":\"help_catalog.go:156 omits the trailer patch effect in both locales.\"},\n    {\"id\":\"R6-N11\",\"status\":\"not-fixed\",\"evidence\":\"trailer_patch_digest_cache.go:100–122 and :174 omit cache failure reasons.\"},\n    {\"id\":\"R6-N12\",\"status\":\"not-fixed\",\"evidence\":\"trailer_patch_digest_cache_test.go:30 and :59 retain the POSIX shim and direct helper opt-in.\"},\n    {\"id\":\"R6-N13\",\"status\":\"partial\",\"evidence\":\"trailer_patch_digest_cache_test.go:210 and :250 add boolean coverage; :191–193 and :215–224 still use ambient attributes and unchecked setup, with no linked or alternate shallow fixture.\"},\n    {\"id\":\"R6-N14\",\"status\":\"not-fixed\",\"evidence\":\"fifo_unix_test.go:17–18 silently returns.\"},\n    {\"id\":\"R6-N15\",\"status\":\"not-fixed\",\"evidence\":\"fifo_other_test.go:10 still reports exit unconditionally.\"},\n    {\"id\":\"R6-N16\",\"status\":\"not-fixed\",\"evidence\":\"git cat-file -t ed1fda75 failed; the December 4 report line 13 uses PATH pose and the December 5 report line 29 measures combined reuse.\"},\n    {\"id\":\"R7-N1\",\"status\":\"not-fixed\",\"evidence\":\"The linked-worktree rev-parse probe resolves external info/attributes and artifact_integrity.go:2100–2104 still uses unaudited host stat.\"},\n    {\"id\":\"R7-N2\",\"status\":\"fixed\",\"evidence\":\"artifact_integrity.go:2028 rejects GIT_LITERAL_PATHSPECS before ls-files; TestReuseIsOffUnderAnyRenderingGitVariable passed.\"},\n    {\"id\":\"R7-N3\",\"status\":\"fixed\",\"evidence\":\"artifact_integrity.go:2028 rejects GIT_ATTR_NOSYSTEM before parsing it; the bogus-value subtest passed.\"},\n    {\"id\":\"R7-N4\",\"status\":\"not-fixed\",\"evidence\":\"Spec line 65 overstates the guarantee; artifact_integrity.go:501–513 keeps a selected hit.\"},\n    {\"id\":\"R7-N5\",\"status\":\"not-fixed\",\"evidence\":\"artifact_integrity.go:487 loads the global opt-in held at check.go:276.\"},\n    {\"id\":\"R7-N6\",\"status\":\"not-fixed\",\"evidence\":\"trailer_patch_digest_cache.go:107 and :116 validate the immediate directory and opened file only.\"},\n    {\"id\":\"R7-N7\",\"status\":\"not-fixed\",\"evidence\":\"artifact_integrity.go:609 leaves older entries when there is no successful miss.\"},\n    {\"id\":\"R7-N8\",\"status\":\"not-fixed\",\"evidence\":\"trailer_patch_digest_cache.go:100–122 and :174 give timings no cache failure reasons.\"},\n    {\"id\":\"R7-N9\",\"status\":\"not-fixed\",\"evidence\":\"help_catalog.go:156 still describes only verdict verification.\"},\n    {\"id\":\"R7-N10\",\"status\":\"not-fixed\",\"evidence\":\"trailer_patch_digest_cache_test.go:30, :59 and :93 retain the shell shim and direct switch control.\"},\n    {\"id\":\"R7-N11\",\"status\":\"not-fixed\",\"evidence\":\"trailer_patch_digest_cache_test.go:191–193 and :215–233 leave host attributes and unchecked fixture mutations in place.\"},\n    {\"id\":\"R7-N12\",\"status\":\"not-fixed\",\"evidence\":\"fifo_unix_test.go:17–18 silently returns on Mkfifo error.\"},\n    {\"id\":\"R7-N13\",\"status\":\"not-fixed\",\"evidence\":\"fifo_other_test.go:10 returns false and delegate_mcp_test.go:192 interprets it as exit.\"},\n    {\"id\":\"R7-N14\",\"status\":\"not-fixed\",\"evidence\":\"git cat-file -t ed1fda75 failed; the December 4 report still invokes PATH pose at line 13.\"},\n    {\"id\":\"R7-N15\",\"status\":\"not-fixed\",\"evidence\":\"artifact_integrity.go:502–513 and :594 show the skipped patch read in a damaged full clone.\"}\n  ],\n  \"sweep\": \"Reviewed all ten sealed subject paths, the spec and its timing traces. Traced native and governed digest selection, fresh and fallback Git reads, CLI switches, shared counters, cache validation and publication, graph identity, validation matrix, and changed portability and performance tests. Ran focused Go tests with the race detector, ran the raw-history policy test, and used read-only Git probes for rendering and linked-worktree path resolution.\",\n  \"findings\": [\n    {\"id\":\"N1\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/cli/artifact_integrity.go\",\"line\":2046,\"summary\":\"Git 2.56.0 with the exact show/3 arguments for 110321451 produced SHA-256 6f2262f515d115a5… by default and eafe34afd0449f8e… with diff.default.binary=true. The guard's config query misses that key, and the local context stays the same. Either reuse path can therefore carry an old digest into the reported change-set ID. This breaks D1, D3, the identical-output constraint and the public check --no-reuse comparison contract.\",\"action\":\"Pin or bind the effective default diff driver, and test warm versus fresh CLI results.\"},\n    {\"id\":\"N2\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/cli/artifact_integrity.go\",\"line\":2100,\"summary\":\"For the linked-worktree common Git directory and external user/system attribute sources, the guard decides reuse with host Stat outside the governed Files view. The observed info/attributes path is outside the worktree. A change from absent or empty to nonempty leaves the recorded Git path and inventory unchanged, so a governed published hit can escape replay while a fresh patch changes. This breaks the governed read contract on delivery gates.\",\"action\":\"Capture and replay those file-state decisions or decline governed reuse when they cannot be captured.\"},\n    {\"id\":\"N3\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\".pose/specs/2026-12-02-pose-delivery-contracts-wait-localized.md\",\"line\":65,\"summary\":\"L1 is disputed as written. A normal operation can keep a hit it selected before a bypass holder entered. The requesting operation reads fresh patches and reference counting keeps a surviving holder active.\",\"action\":\"State the lookup-time guarantee in L1 and the code comment.\",\"owner\":\"@pose-maintainers\",\"review_by\":\"2027-01-31\"},\n    {\"id\":\"N4\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/cli/artifact_integrity.go\",\"line\":487,\"summary\":\"A concurrent native collector can inherit an unrelated check's global opt-in, contrary to D3's check-only boundary.\",\"action\":\"Carry the opt-in with its originating operation.\",\"owner\":\"@pose-maintainers\",\"review_by\":\"2027-01-31\"},\n    {\"id\":\"N5\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/cli/trailer_patch_digest_cache.go\",\"line\":107,\"summary\":\"The cache reader rejects an immediate cache-directory link and validates the opened file, but an ancestor link can redirect the read outside the instance.\",\"action\":\"Apply the instance confinement policy to the read.\",\"owner\":\"@pose-maintainers\",\"review_by\":\"2027-01-31\"},\n    {\"id\":\"N6\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/cli/artifact_integrity.go\",\"line\":609,\"summary\":\"Retired entries remain when every surviving list hits or required misses fail, despite D3's current-list retention rule.\",\"action\":\"Prune when the desired key set changes.\",\"owner\":\"@pose-maintainers\",\"review_by\":\"2027-01-31\"},\n    {\"id\":\"N7\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/cli/trailer_patch_digest_cache.go\",\"line\":174,\"summary\":\"Cache read rejection and publication failure look like ordinary cold misses even with --timings.\",\"action\":\"Report bounded cache outcome reasons under --timings.\",\"owner\":\"@pose-maintainers\",\"review_by\":\"2027-01-31\"},\n    {\"id\":\"N8\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/cli/help_catalog.go\",\"line\":156,\"summary\":\"Both check help locales omit the flag's fresh trailer patch reads.\",\"action\":\"Describe both effects of --no-reuse in both locales.\",\"owner\":\"@pose-maintainers\",\"review_by\":\"2027-01-31\"},\n    {\"id\":\"N9\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/cli/trailer_patch_digest_cache_test.go\",\"line\":59,\"summary\":\"The cache test drives internal switches and can pass with broken CLI wiring. Its extensionless POSIX shell wrapper also prevents native Windows execution.\",\"action\":\"Exercise check flag dispatch without an eligible published index and use a portable fixture or explicit platform skip.\",\"owner\":\"@pose-maintainers\",\"review_by\":\"2027-01-31\"},\n    {\"id\":\"N10\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/cli/trailer_patch_digest_cache_test.go\",\"line\":215,\"summary\":\"Unchecked fixture mutations can mask later guard failures. Positive cases inherit host attribute settings, and governed linked-worktree and alternate shallow paths remain untested.\",\"action\":\"Check fixture operations, isolate ambient attributes and add independent guard cases.\",\"owner\":\"@pose-maintainers\",\"review_by\":\"2027-01-31\"},\n    {\"id\":\"N11\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/cli/fifo_unix_test.go\",\"line\":17,\"summary\":\"FIFO setup errors silently skip the nonblocking assertion.\",\"action\":\"Fail unexpected setup errors and explicitly skip unsupported environments.\",\"owner\":\"@pose-maintainers\",\"review_by\":\"2027-01-31\"},\n    {\"id\":\"N12\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/cli/fifo_other_test.go\",\"line\":10,\"summary\":\"The non-Unix liveness stub reports every process gone, which the caller accepts as proof of exit.\",\"action\":\"Explicitly skip the liveness assertion or provide a real platform probe.\",\"owner\":\"@pose-maintainers\",\"review_by\":\"2027-01-31\"},\n    {\"id\":\"N13\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\".pose/reports/2026-12-04-delivery-contracts-timing.md\",\"line\":13,\"summary\":\"The R2 recipe invokes an unpinned after binary and references an unavailable fixture revision. The later same-binary comparison measures combined reuse.\",\"action\":\"Pin both builds and the fixture revision in the R2 trace.\",\"owner\":\"@pose-maintainers\",\"review_by\":\"2027-01-31\"},\n    {\"id\":\"N14\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/cli/artifact_integrity.go\",\"line\":502,\"summary\":\"A damaged full clone can keep a warm hit after a historical blob becomes unavailable, hiding the error a fresh read reports. This is the damaged-clone residual tracked in the spec's execution log, separate from L1.\",\"action\":\"Establish current object availability or state the healthy-repository assumption explicitly in the guarantee.\",\"owner\":\"@pose-maintainers\",\"review_by\":\"2027-01-31\"}\n  ],\n  \"criteria\": [\n    {\"id\":\"assumption-integrity\",\"disposition\":\"finding\",\"evidence\":\"N1\",\"rationale\":\"Verified full-index rendering and the promisor/shallow guards. Object availability in damaged full clones remains an assumption tracked in N14. L1 overstates overlap as described in N3. The Git probe falsified configuration invariance.\"},\n    {\"id\":\"backend-concurrency\",\"disposition\":\"finding\",\"evidence\":\"N3\"},\n    {\"id\":\"backend-contracts\",\"disposition\":\"finding\",\"evidence\":\"N1\"},\n    {\"id\":\"backend-input-errors\",\"disposition\":\"finding\",\"evidence\":\"N14\"},\n    {\"id\":\"backend-integration-impact\",\"disposition\":\"finding\",\"evidence\":\"N2\"},\n    {\"id\":\"backend-observability\",\"disposition\":\"finding\",\"evidence\":\"N7\"},\n    {\"id\":\"compatibility\",\"disposition\":\"finding\",\"evidence\":\"N1\"},\n    {\"id\":\"correctness\",\"disposition\":\"finding\",\"evidence\":\"N1\"},\n    {\"id\":\"design-causality\",\"disposition\":\"finding\",\"evidence\":\"N1\",\"mappings\":[{\"delta\":\"SD-7d7dadfa\",\"basis\":\"R1\",\"disposition\":\"mapped\",\"rationale\":\"The Windows vet entry now includes internal/cli, which compiles the platform-specific helpers in the cache and performance test package supporting the R1 trace. Commit 963f552ec made this portability check for D3's bounded cache-read behavior.\"}],\"rationale\":\"The phase profiling traced 47 seconds to patch reads. D1's per-list memo removes repeat Git work and the pinned report confirms the combined speedup. The config probe invalidates the premise that fixed arguments fully determine the patch.\"},\n    {\"id\":\"documentation\",\"disposition\":\"finding\",\"evidence\":\"N8\"},\n    {\"id\":\"operability\",\"disposition\":\"finding\",\"evidence\":\"N7\"},\n    {\"id\":\"requirements\",\"disposition\":\"finding\",\"evidence\":\"N1\"},\n    {\"id\":\"scope\",\"disposition\":\"finding\",\"evidence\":\"N4\"},\n    {\"id\":\"security\",\"disposition\":\"finding\",\"evidence\":\"N2\"},\n    {\"id\":\"solution-proportionality\",\"disposition\":\"passed\",\"evidence\":\"structure:design-ba139343c444123a\",\"rationale\":\"Per-list memoization directly removes the measured rereads with bounded local state. Removing discarded rev-list calls is smaller and saves a separate launch cost, but leaves the 47-second cause. A shared cache or new service is unnecessary. The local design is proportionate only where rendering inputs can be fixed or bound and the guarded read can be replayed.\"}\n  ],\n  \"tools\": [\n    {\"id\":\"artifact-check\",\"disposition\":\"passed\",\"evidence\":\"command:\\\"$POSE_REVIEW_CLI\\\" artifact-check --spec pose-delivery-contracts-wait-localized --strict\",\"rationale\":\"Exited zero and resolved cs-bcbd006fd35f.\"},\n    {\"id\":\"assess-design\",\"disposition\":\"passed\",\"evidence\":\"structure:design-ba139343c444123a\",\"rationale\":\"Observed the ten subject entries and one delivery-metadata delta.\"},\n    {\"id\":\"assess-discover\",\"disposition\":\"passed\",\"evidence\":\"command:\\\"$POSE_REVIEW_CLI\\\" assess discover --no-persist --component pose-mcp\",\"rationale\":\"Discovered the scoped module.\",\"component\":\"pose-mcp\"},\n    {\"id\":\"assess-integrate\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/governance-operation-performance-integration\",\"rationale\":\"Ran without persistence. The three HTTP consumer inventory gaps are outside the reviewed change.\"},\n    {\"id\":\"assess-tech-debt\",\"disposition\":\"passed\",\"evidence\":\"command:\\\"$POSE_REVIEW_CLI\\\" assess tech-debt --no-persist\",\"rationale\":\"Ran successfully. Two unrelated legacy spec parse failures limit repository-wide completeness.\"},\n    {\"id\":\"closeout-check\",\"disposition\":\"deferred\",\"rationale\":\"Requires a completed review attestation.\"},\n    {\"id\":\"review-check\",\"disposition\":\"deferred\",\"rationale\":\"Requires a completed review attestation.\"},\n    {\"id\":\"suggest-review\",\"disposition\":\"passed\",\"evidence\":\"command:\\\"$POSE_REVIEW_CLI\\\" suggest review --path pose-mcp\",\"rationale\":\"Selected Go backend, security and documentation rules.\",\"component\":\"pose-mcp\"},\n    {\"id\":\"surface-check\",\"disposition\":\"passed\",\"evidence\":\"reachability:pose-mcp/go/delivery-reachability\",\"rationale\":\"Strict check exited zero with one target and zero findings.\"},\n    {\"id\":\"validate\",\"disposition\":\"passed\",\"evidence\":\"build:pose-mcp/go/build\",\"rationale\":\"Covered by the sealed pose-mcp results under rule (n).\"},\n    {\"id\":\"validate\",\"disposition\":\"passed\",\"evidence\":\"build:pose-mcp/go/build\",\"rationale\":\"Covered by the sealed pose-mcp results under rule (n).\",\"component\":\"pose-mcp\"}\n  ]\n}\n```",
+  "policy_digest": "sha256:50ff632113ea9056c7940826f1356a3ef5969af87166b69a716d7d6dffeece9a",
+  "purpose": "review",
+  "env_removed": [
+    "CLAUDECODE",
+    "CLAUDE_CODE_BRIDGE_SESSION_ID",
+    "CLAUDE_CODE_CHILD_SESSION",
+    "CLAUDE_CODE_ENTRYPOINT",
+    "CLAUDE_CODE_EXECPATH",
+    "CLAUDE_CODE_MESSAGING_SOCKET",
+    "CLAUDE_CODE_MESSAGING_TOKEN",
+    "CLAUDE_CODE_SESSION_ATTENDED",
+    "CLAUDE_CODE_SESSION_ID",
+    "CLAUDE_EFFORT",
+    "CLAUDE_PID"
+  ],
+  "events": "codex-jsonl",
+  "events_digest": "sha256:0eeea479ba486300ae3816492d91224fb12d42e012173149b0c963fee0d63b8b",
+  "routing": {
+    "requested": "sol-medium",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5",
+      "execution_digest": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+      "source": "declared"
+    },
+    "implementation_from": "bundle",
+    "step": "explicit"
+  },
+  "independence_achieved": "different-vendor",
+  "round": 8,
+  "brief_round": {
+    "number": 8,
+    "prior_run_id": "rrn-362e7efd9f36d504",
+    "prior_bundle_id": "rvb-ce809d6d9ec2c53b",
+    "prior_head": "3d83a11a3927f16de4eabe30e2953851e658b525",
+    "prior_draft_digest": "sha256:0184bfe938f9bf91dd2e0a3b53b61ecf0fc2b745f6d1de612560a5cb65500834",
+    "open": [
+      {
+        "id": "R1-N2",
+        "round": 1,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/trailer_patch_digest_cache.go",
+        "line": 88,
+        "summary": "The cache key omits mutable rendering inputs, including object-database state used by automatic abbreviation.",
+        "carried": "partial",
+        "source": "rrn-ec31917d339e270d",
+        "origin": "N2"
+      },
+      {
+        "id": "R1-N3",
+        "round": 1,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/artifact_integrity.go",
+        "line": 475,
+        "summary": "An overlapping native collector can inherit a check's process-wide cache opt-in.",
+        "carried": "not-fixed",
+        "source": "rrn-ec31917d339e270d",
+        "origin": "N3"
+      },
+      {
+        "id": "R1-N4",
+        "round": 1,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/trailer_patch_digest_cache.go",
+        "line": 107,
+        "summary": "The reader checks the immediate cache directory and opened file, leaving cache-directory ancestors unchecked.",
+        "carried": "not-fixed",
+        "source": "rrn-ec31917d339e270d",
+        "origin": "N4"
+      },
+      {
+        "id": "R1-N6",
+        "round": 1,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/trailer_patch_digest_cache_test.go",
+        "line": 30,
+        "summary": "An extensionless POSIX shell Git wrapper leaves the cache behavior test nonportable to native Windows.",
+        "carried": "not-fixed",
+        "source": "rrn-ec31917d339e270d",
+        "origin": "N6"
+      },
+      {
+        "id": "R1-N7",
+        "round": 1,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/artifact_integrity.go",
+        "line": 570,
+        "summary": "Retired cache entries survive when no successful miss triggers a rewrite.",
+        "carried": "not-fixed",
+        "source": "rrn-ec31917d339e270d",
+        "origin": "N7"
+      },
+      {
+        "id": "R1-N8",
+        "round": 1,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/help_catalog.go",
+        "line": 156,
+        "summary": "Check help omits that --no-reuse also forces fresh trailer patch reads.",
+        "carried": "not-fixed",
+        "source": "rrn-ec31917d339e270d",
+        "origin": "N8"
+      },
+      {
+        "id": "R1-fifo-setup",
+        "round": 1,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/fifo_unix_test.go",
+        "line": 16,
+        "summary": "A FIFO setup error silently passes the nonblocking regression probe.",
+        "carried": "not-fixed",
+        "source": "rrn-ec31917d339e270d",
+        "origin": "fifo-setup"
+      },
+      {
+        "id": "R2-N1",
+        "round": 2,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/artifact_integrity.go",
+        "line": 492,
+        "summary": "A local hit bypasses the fresh Git patch read and its failure path. An unavailable historical blob can leave the trailer log, name-status for a simple modification, and material-tree reads intact because those reads use commit and tree data. A warm check can therefore accept an attributed change set where a fresh check records a history gap or rejects an incomplete partial clone at lines 809 and 830. This breaks the identical-output constraint and the check --no-reuse comparison contract. Require current patch availability before accepting a hit or bypass local reuse where availability cannot be established.",
+        "carried": "partial",
+        "source": "rrn-c80338b1a53ac7b6",
+        "origin": "N1"
+      },
+      {
+        "id": "R2-N3",
+        "round": 2,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/artifact_integrity.go",
+        "line": 491,
+        "summary": "L1 overstates the process-wide overlap guarantee. The bypass counter is sampled at cache-load entry and for published digest lookup. An ordinary operation that obtained a hit before a bypass operation starts can retain that hit while both run. The bypass operation itself still reads fresh patches.",
+        "carried": "not-fixed",
+        "source": "rrn-c80338b1a53ac7b6",
+        "origin": "N3"
+      },
+      {
+        "id": "R2-N4",
+        "round": 2,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/trailer_patch_digest_cache_test.go",
+        "line": 59,
+        "summary": "The cache test opts the internal helper in directly, so it can stay green if check wiring stops opting in or passing through --no-reuse. The checked-in performance report measures both digest reuse paths together.",
+        "carried": "not-fixed",
+        "source": "rrn-c80338b1a53ac7b6",
+        "origin": "N4"
+      },
+      {
+        "id": "R2-N5",
+        "round": 2,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": ".pose/reports/2026-12-04-delivery-contracts-timing.md",
+        "line": 13,
+        "summary": "The R2 trace points to a procedure that builds pose-before but invokes whichever pose resolves from PATH for the after run. The baseline report's named batch revision ed1fda75 is also unavailable in this checkout. The later report pins the same binary for its combined-reuse comparison.",
+        "carried": "not-fixed",
+        "source": "rrn-c80338b1a53ac7b6",
+        "origin": "N5"
+      },
+      {
+        "id": "R2-N6",
+        "round": 2,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/trailer_patch_digest_cache.go",
+        "line": 173,
+        "summary": "Local cache read and publication failures are silent even with --timings. Operators can see the phase slow down but cannot distinguish invalid context, rejected input, and publication failure from those timings.",
+        "carried": "not-fixed",
+        "source": "rrn-c80338b1a53ac7b6",
+        "origin": "N6"
+      },
+      {
+        "id": "R3-N1",
+        "round": 3,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/trailer_patch_digest_cache.go",
+        "line": 88,
+        "summary": "Mutable diff attributes change the bytes for an unchanged commit and Git binary. With the exact patchShowArgs for 110321451, the patch SHA-256 started 0b3e8ab1 using an empty attributes file and 4e083d5c with *.go -diff. A hit carries the old digest into the change-set ID at artifact_integrity.go:415. This breaks the identical-output constraint and D1 fresh-comparison contract. Bind the effective rendering inputs or bypass reuse when they cannot be bound.",
+        "carried": "partial",
+        "source": "rrn-c0a67d517518acc7",
+        "origin": "N1"
+      },
+      {
+        "id": "R3-N3",
+        "round": 3,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/artifact_integrity.go",
+        "line": 495,
+        "summary": "A full clone with a missing or unreadable historical blob can still take a local hit. The non-promisor check establishes configuration only. On a hit the collector skips both the patch read and the error propagation at lines 564–567 and 817–819. The fresh comparison reports a history gap while the warm path can return the cached change set. This breaks the identical-output constraint and D1 comparison contract. Establish current patch availability before reusing a hit.",
+        "carried": "not-fixed",
+        "source": "rrn-c0a67d517518acc7",
+        "origin": "N3"
+      },
+      {
+        "id": "R3-N5",
+        "round": 3,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/fifo_other_test.go",
+        "line": 10,
+        "summary": "The non-Unix liveness helper always reports the process gone. The caller at delegate_mcp_test.go:192 accepts that result as proof of exit. Explicitly skip the liveness assertion on unsupported platforms or provide a real probe. The explicit skip is a small test-only change.",
+        "carried": "not-fixed",
+        "source": "rrn-c0a67d517518acc7",
+        "origin": "N5"
+      },
+      {
+        "id": "R3-N6",
+        "round": 3,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": ".pose/specs/2026-12-02-pose-delivery-contracts-wait-localized.md",
+        "line": 65,
+        "summary": "L1 claims an ordinary overlapping operation always rereads patches. A hit already selected at artifact_integrity.go:494–507 persists after a bypass holder starts and the comment repeats the broader guarantee at trailer_patch_digest_cache.go:47–50. This disputes L1 as written. Its narrower lookup-time guarantee still protects the operation that requests the bypass.",
+        "carried": "not-fixed",
+        "source": "rrn-c0a67d517518acc7",
+        "origin": "N6"
+      },
+      {
+        "id": "R4-N1",
+        "round": 4,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/artifact_integrity.go",
+        "line": 1882,
+        "summary": "The rendering guard misses ignored .gitattributes and Git's implicit user and system attributes. ls-files --others --exclude-standard excludes ignored files, but that exclusion does not apply to Git's attribute reader. git var reports default user and system paths even when core.attributesFile is unset. The sealed show/2 command for 110321451 hashed to 0b3e8ab1 without an attribute override and 4e083d5c with a Go diff attribute. The same commit list can therefore return a stale digest and change-set ID through either reuse path. This breaks the identical-output constraint and D1's fresh comparison. Bind or disable every effective attribute source before accepting a hit.",
+        "carried": "partial",
+        "source": "rrn-cbad80872c9709c3",
+        "origin": "N1"
+      },
+      {
+        "id": "R4-N3",
+        "round": 4,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/artifact_integrity.go",
+        "line": 1890,
+        "summary": "The shared published-digest guard checks info/attributes with host os.Stat outside the operation's Files view. Governed close calls the graph through store.FS. If the attributes file becomes nonempty after the stat, the audit can replay the same rev-parse path and ls-files listing and miss the changed condition while the published hit skips the patch read. This breaks the governed-read contract on a delivery gate. Capture and audit the file-state decision through the operation or skip the hit when it cannot be captured.",
+        "carried": "partial",
+        "source": "rrn-cbad80872c9709c3",
+        "origin": "N3"
+      },
+      {
+        "id": "R4-N5",
+        "round": 4,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/trailer_patch_digest_cache_test.go",
+        "line": 199,
+        "summary": "The guard test ignores fixture removal errors. A leftover worktree .gitattributes makes the subsequent info/attributes and promisor assertions pass even if their guards are broken. Checking fixture operations is a small test-only correction.",
+        "carried": "not-fixed",
+        "source": "rrn-cbad80872c9709c3",
+        "origin": "N5"
+      },
+      {
+        "id": "R5-external-attribute-audit",
+        "round": 5,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/artifact_integrity.go",
+        "line": 2045,
+        "summary": "The in-project test for stat routing uses a lexical root comparison. In this sealed linked worktree, git rev-parse --show-toplevel --path-format=absolute --git-common-dir --git-path info/attributes confirmed that info/attributes is outside the worktree, so the new guard still uses unaudited os.Stat for that repository input. User and system attribute file state also goes unaudited when their paths are outside the root. A transition from absent to nonempty leaves the captured Git path and list outputs unchanged while altering fresh patch bytes. The published hit can therefore pass a governed read without accounting for changed rendering inputs. Bind and audit the effective sources or skip reuse where the operation cannot bind them.",
+        "carried": "not-fixed",
+        "source": "rrn-5e1c9d8299d575b0",
+        "origin": "external-attribute-audit"
+      },
+      {
+        "id": "R5-guard-fixture-coverage",
+        "round": 5,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/trailer_patch_digest_cache_test.go",
+        "line": 210,
+        "summary": "The new guard test exercises ignored attributes but leaves system boolean handling, alternate shallow state and governed linked-worktree routing uncovered. The positive case also inherits the host's default attributes. Isolate the fixture environment and add independent cases for those guard branches.",
+        "carried": "partial",
+        "source": "rrn-5e1c9d8299d575b0",
+        "origin": "guard-fixture-coverage"
+      },
+      {
+        "id": "R5-overlap-limit-disputed",
+        "round": 5,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": ".pose/specs/2026-12-02-pose-delivery-contracts-wait-localized.md",
+        "line": 65,
+        "summary": "L1 is disputed as written. The counter is reference-counted, but the collector retains a hit selected before a bypass holder arrives, so an overlapping ordinary operation does not always reread the patches. The bypass holder still gets fresh reads.",
+        "carried": "not-fixed",
+        "source": "rrn-5e1c9d8299d575b0",
+        "origin": "overlap-limit-disputed"
+      },
+      {
+        "id": "R5-cache-failure-timings",
+        "round": 5,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/trailer_patch_digest_cache.go",
+        "line": 174,
+        "summary": "Cache publication errors are discarded and bounded cache reads return an empty cache for several distinct reasons. Phase timings cannot explain repeated misses due to a publication failure. Default findings parity is preserved by rereading on misses.",
+        "carried": "not-fixed",
+        "source": "rrn-5e1c9d8299d575b0",
+        "origin": "cache-failure-timings"
+      },
+      {
+        "id": "R6-N4",
+        "round": 6,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/artifact_integrity.go",
+        "line": 2054,
+        "summary": "A published digest can skip patch reads in a governed linked worktree after an unaudited host stat of common-directory info/attributes. The rev-parse probe places that file outside the root. If it becomes nonempty after the check, replay of the captured Git path and listing cannot detect it. This breaks the governed Files read contract. Audit effective external attribute inputs or bypass the published hit.",
+        "carried": "not-fixed",
+        "source": "rrn-4de9e07add2c97b4",
+        "origin": "N4"
+      },
+      {
+        "id": "R6-N5",
+        "round": 6,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": ".pose/specs/2026-12-02-pose-delivery-contracts-wait-localized.md",
+        "line": 65,
+        "summary": "L1 is disputed as written. A normal operation retains a hit sampled before an overlapping bypass holder starts. A holder's own reads bypass hits and releasing one holder never re-enables hits for a surviving holder.",
+        "carried": "not-fixed",
+        "source": "rrn-4de9e07add2c97b4",
+        "origin": "N5"
+      },
+      {
+        "id": "R6-N6",
+        "round": 6,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/artifact_integrity.go",
+        "line": 500,
+        "summary": "A corrupt full clone can retain a warm hit after a historical blob becomes unavailable, masking the fresh-read history gap. The spec already tracks the residual for damaged full clones.",
+        "carried": "not-fixed",
+        "source": "rrn-4de9e07add2c97b4",
+        "origin": "N6"
+      },
+      {
+        "id": "R6-N7",
+        "round": 6,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/trailer_patch_digest_cache.go",
+        "line": 107,
+        "summary": "The reader validates only the immediate directory, although the writer validates containment. A symlink ancestor can redirect a native check's cache read.",
+        "carried": "not-fixed",
+        "source": "rrn-4de9e07add2c97b4",
+        "origin": "N7"
+      },
+      {
+        "id": "R6-N8",
+        "round": 6,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/artifact_integrity.go",
+        "line": 485,
+        "summary": "An overlapping native collector can inherit the process-wide opt-in from check, contrary to D3's check-only boundary.",
+        "carried": "not-fixed",
+        "source": "rrn-4de9e07add2c97b4",
+        "origin": "N8"
+      },
+      {
+        "id": "R6-N9",
+        "round": 6,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/artifact_integrity.go",
+        "line": 607,
+        "summary": "Retired entries survive when collection has no successful miss. D3 says only current lists are retained.",
+        "carried": "not-fixed",
+        "source": "rrn-4de9e07add2c97b4",
+        "origin": "N9"
+      },
+      {
+        "id": "R6-N10",
+        "round": 6,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/help_catalog.go",
+        "line": 156,
+        "summary": "Check help describes only verdict verification for --no-reuse. The flag also forces fresh trailer patch reads.",
+        "carried": "not-fixed",
+        "source": "rrn-4de9e07add2c97b4",
+        "origin": "N10"
+      },
+      {
+        "id": "R6-N11",
+        "round": 6,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/trailer_patch_digest_cache.go",
+        "line": 174,
+        "summary": "Cache failures are silent even with --timings. Invalid context, rejected cache input and failed publication are indistinguishable from normal cold misses.",
+        "carried": "not-fixed",
+        "source": "rrn-4de9e07add2c97b4",
+        "origin": "N11"
+      },
+      {
+        "id": "R6-N12",
+        "round": 6,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/trailer_patch_digest_cache_test.go",
+        "line": 59,
+        "summary": "The cache test bypasses check flag dispatch and calls the opt-in directly. It can pass if real check wiring regresses. Its extensionless POSIX shim at line 30 also prevents native Windows execution.",
+        "carried": "not-fixed",
+        "source": "rrn-4de9e07add2c97b4",
+        "origin": "N12"
+      },
+      {
+        "id": "R6-N13",
+        "round": 6,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/trailer_patch_digest_cache_test.go",
+        "line": 207,
+        "summary": "Unchecked fixture operations can contaminate later guard cases. The test also inherits host attribute settings and does not exercise Git's effective numeric boolean behavior, alternate shallow files or governed linked-worktree routing.",
+        "carried": "partial",
+        "source": "rrn-4de9e07add2c97b4",
+        "origin": "N13"
+      },
+      {
+        "id": "R6-N14",
+        "round": 6,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/fifo_unix_test.go",
+        "line": 16,
+        "summary": "The FIFO regression test silently passes when it cannot create the FIFO.",
+        "carried": "not-fixed",
+        "source": "rrn-4de9e07add2c97b4",
+        "origin": "N14"
+      },
+      {
+        "id": "R6-N15",
+        "round": 6,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/fifo_other_test.go",
+        "line": 10,
+        "summary": "The non-Unix helper reports every process gone, letting the caller pass without a liveness check.",
+        "carried": "not-fixed",
+        "source": "rrn-4de9e07add2c97b4",
+        "origin": "N15"
+      },
+      {
+        "id": "R6-N16",
+        "round": 6,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": ".pose/reports/2026-12-04-delivery-contracts-timing.md",
+        "line": 13,
+        "summary": "The report named by the R2 trace invokes an unpinned after binary, and its named baseline revision ed1fda75 is unavailable in this checkout. The later pinned comparison measures both reuse paths together.",
+        "carried": "not-fixed",
+        "source": "rrn-4de9e07add2c97b4",
+        "origin": "N16"
+      },
+      {
+        "id": "R7-N1",
+        "round": 7,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/artifact_integrity.go",
+        "line": 2059,
+        "summary": "R6-N4 persists. In the sealed linked worktree, Git resolves info/attributes into the common Git directory outside the operation root. The guard uses host Stat there and for external user/system sources. Changing an empty or absent file changes fresh Git output while replay still sees the same path and listing. A governed published hit can bypass the governing Files read contract. Audit those inputs or bypass the hit.",
+        "source": "rrn-362e7efd9f36d504",
+        "origin": "N1"
+      },
+      {
+        "id": "R7-N2",
+        "round": 7,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/artifact_integrity.go",
+        "line": 2031,
+        "summary": "GIT_LITERAL_PATHSPECS=1 turns the guard's glob into literal text. Git 2.56 returned an empty listing for an analogous tracked-file glob with the variable set, and show still used attributes. A worktree .gitattributes can therefore change the fresh digest while both reuse paths retain the previous change-set identity. This breaks the public check --no-reuse comparison contract, D1 and the identical-output constraint. Make the inventory independent of pathspec environment or bypass reuse.",
+        "source": "rrn-362e7efd9f36d504",
+        "origin": "N2"
+      },
+      {
+        "id": "R7-N3",
+        "round": 7,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/artifact_integrity.go",
+        "line": 2162,
+        "summary": "Invalid Git booleans are treated as true, so system source resolution is skipped. On 110321451 the sealed show/3 arguments fail with GIT_ATTR_NOSYSTEM=bogus, while a warm hit can skip the failure and preserve a change set. This breaks the check --no-reuse comparison contract and D1. Bypass reuse on invalid values or let Git resolve the source and fail closed.",
+        "source": "rrn-362e7efd9f36d504",
+        "origin": "N3"
+      },
+      {
+        "id": "R7-N4",
+        "round": 7,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": ".pose/specs/2026-12-02-pose-delivery-contracts-wait-localized.md",
+        "line": 65,
+        "summary": "L1 is disputed. A hit selected before an overlapping bypass holder starts can survive until the ordinary operation finishes. The requesting operation still reads fresh patches and release is reference-counted.",
+        "source": "rrn-362e7efd9f36d504",
+        "origin": "N4"
+      },
+      {
+        "id": "R7-N5",
+        "round": 7,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/artifact_integrity.go",
+        "line": 485,
+        "summary": "D3's check-only boundary is process-wide: an unrelated native collector can inherit a concurrent check's opt-in.",
+        "source": "rrn-362e7efd9f36d504",
+        "origin": "N5"
+      },
+      {
+        "id": "R7-N6",
+        "round": 7,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/trailer_patch_digest_cache.go",
+        "line": 107,
+        "summary": "The reader checks its immediate directory and opened file. A symlinked ancestor can still redirect the read outside the instance.",
+        "source": "rrn-362e7efd9f36d504",
+        "origin": "N6"
+      },
+      {
+        "id": "R7-N7",
+        "round": 7,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/artifact_integrity.go",
+        "line": 607,
+        "summary": "Retired entries persist when no successful miss triggers a rewrite, despite D3's current-list retention rule.",
+        "source": "rrn-362e7efd9f36d504",
+        "origin": "N7"
+      },
+      {
+        "id": "R7-N8",
+        "round": 7,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/trailer_patch_digest_cache.go",
+        "line": 174,
+        "summary": "Cache load rejections and publication failures are indistinguishable from cold misses in --timings.",
+        "source": "rrn-362e7efd9f36d504",
+        "origin": "N8"
+      },
+      {
+        "id": "R7-N9",
+        "round": 7,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/help_catalog.go",
+        "line": 156,
+        "summary": "Check help omits that --no-reuse rereads trailer patches.",
+        "source": "rrn-362e7efd9f36d504",
+        "origin": "N9"
+      },
+      {
+        "id": "R7-N10",
+        "round": 7,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/trailer_patch_digest_cache_test.go",
+        "line": 59,
+        "summary": "The cache test holds the opt-in directly, so check flag dispatch can regress while it passes. Its extensionless shell wrapper also prevents native Windows execution.",
+        "source": "rrn-362e7efd9f36d504",
+        "origin": "N10"
+      },
+      {
+        "id": "R7-N11",
+        "round": 7,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/trailer_patch_digest_cache_test.go",
+        "line": 215,
+        "summary": "Ignored fixture operation errors can mask failed guard branches. The positive case inherits host attributes, and linked-worktree and alternate shallow-file routing remain uncovered.",
+        "source": "rrn-362e7efd9f36d504",
+        "origin": "N11"
+      },
+      {
+        "id": "R7-N12",
+        "round": 7,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/fifo_unix_test.go",
+        "line": 16,
+        "summary": "FIFO setup failure silently bypasses the regression assertion.",
+        "source": "rrn-362e7efd9f36d504",
+        "origin": "N12"
+      },
+      {
+        "id": "R7-N13",
+        "round": 7,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/fifo_other_test.go",
+        "line": 10,
+        "summary": "The non-Unix liveness stub reports every PID gone, which the caller accepts as proof of exit.",
+        "source": "rrn-362e7efd9f36d504",
+        "origin": "N13"
+      },
+      {
+        "id": "R7-N14",
+        "round": 7,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": ".pose/reports/2026-12-04-delivery-contracts-timing.md",
+        "line": 13,
+        "summary": "The R2 recipe invokes an unpinned after binary and names ed1fda75, which git cat-file cannot resolve here. The later pinned report measures both reuse paths together.",
+        "source": "rrn-362e7efd9f36d504",
+        "origin": "N14"
+      },
+      {
+        "id": "R7-N15",
+        "round": 7,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/artifact_integrity.go",
+        "line": 500,
+        "summary": "A damaged full clone can retain a hit after a historical blob goes missing and mask the fresh history gap. The execution log already tracks the damaged-clone residual.",
+        "source": "rrn-362e7efd9f36d504",
+        "origin": "N15"
+      }
+    ]
+  },
+  "thread": {
+    "round": 8,
+    "mode": "new",
+    "from": "rrn-362e7efd9f36d504",
+    "reason": "review group review-20261208-124430c6a9d7cd7b: a member run on its own opens its own session"
+  },
+  "group": "review-20261208-124430c6a9d7cd7b"
+}

@@ -1,0 +1,64 @@
+{
+  "batch": "20261208T112655-c1217ddd",
+  "follow_ups": [
+    {
+      "id": "N604",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/settings.go:176 — The initial settings read bounds the byte count after opening, but opening the pathname after Lstat can block on a replacement or read a different object. The publication comparison at writer_publication.go:189 also reopens the destination without a byte or file-type bound.",
+      "disposition": "wait",
+      "reason": "low: belongs to pose-instance-io-is-bound-to-the-checked-object",
+      "decided_at": "2026-12-08T14:49:17Z"
+    },
+    {
+      "id": "N605",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/settings_cmd.go:118 — Text apply output uses the preview-time value even when the locked update replaces a different value. JSON refreshes the before value only when the locked value is valid.",
+      "disposition": "wait",
+      "reason": "low text rendering follow-up",
+      "decided_at": "2026-12-08T14:49:17Z"
+    },
+    {
+      "id": "N606",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/check.go:1722 — Check and settings list print full unknown keys. The decoder can echo a full duplicate key, and validation can disclose the first 64 bytes of rejected text.",
+      "disposition": "wait",
+      "reason": "low: echoing the operator's own keys; bounding it is a follow-up",
+      "decided_at": "2026-12-08T14:49:17Z"
+    },
+    {
+      "id": "N607",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/doctor.go:1252 — Doctor can report healthy settings keys from a file that exceeds the runtime reader's limit. Its shared policy scan silently skips unreadable inputs, including symlinked policies the prior scanner read.",
+      "disposition": "wait",
+      "reason": "low doctor/runtime parity follow-up",
+      "decided_at": "2026-12-08T14:49:17Z"
+    },
+    {
+      "id": "N608",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/relocation_journal.go:357 — The advisory-lock path now preserves permanent errors, but the directory fallback still calls a failed mkdir contention even for permission and other permanent errors.",
+      "disposition": "fix",
+      "reason": "fixed in d5d4e1e0d: a directory lock that cannot be created returns its error, not contention",
+      "decided_at": "2026-12-08T14:49:17Z"
+    },
+    {
+      "id": "N609",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/relocation_journal.go:309 — The post-open lock check inspects the pathname's type without comparing it to the open file. If the name is replaced, two cooperating writers can acquire locks on different inodes.",
+      "disposition": "wait",
+      "reason": "low: belongs to pose-instance-io-is-bound-to-the-checked-object",
+      "decided_at": "2026-12-08T14:49:17Z"
+    },
+    {
+      "id": "N610",
+      "severity": "low",
+      "text": "docs-site/docs/cli.md:69 — The settings reference gives only the layout 1 location. Layout 2 resolves the file to .pose/governance/policy/settings.json, as the current CLI preview and get output show.",
+      "disposition": "fix",
+      "reason": "fixed in d04fc58a5: the reference names the layout 2 file",
+      "decided_at": "2026-12-08T14:49:17Z"
+    }
+  ],
+  "run": "rrn-9b9c3d16361cbdde",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-settings-and-deferred-gates-mode"
+}

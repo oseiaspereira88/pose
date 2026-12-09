@@ -1,0 +1,40 @@
+{
+  "batch": "20261208T112655-c1217ddd",
+  "follow_ups": [
+    {
+      "id": "N5",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/governance_read_view_git.go:600 — The captured final audit marks affected producers unknown on a shared-budget cut, then leaves the spent remainder available to later commands. Actual replay can exceed the advertised shared cap.",
+      "disposition": "wait",
+      "reason": "owned by pose-index-batched-reads-keep-the-individual-allowance (shared budget accounting)",
+      "decided_at": "2026-12-08T15:24:03Z"
+    },
+    {
+      "id": "N6",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/index_batched_reads_test.go:209 — Git emitted a raw NUL at byte 12077 of a text patch. The test omits the required blank separator and rejects for that reason. The splitter preserves a nonmarker NUL in a correctly framed body, contrary to D1 and the comment. The probe showed no patch-byte divergence.",
+      "disposition": "wait",
+      "reason": "splitter NUL handling; owned by the batched-reads allowance spec",
+      "decided_at": "2026-12-08T15:24:03Z"
+    },
+    {
+      "id": "N7",
+      "severity": "low",
+      "text": ".pose/specs/2026-12-02-pose-index-batches-trailer-commit-reads.md:77 — The R2 trace names a splitter rejection test that never publishes an index. The pinned report directly compares published generations, but at 790105e4 before the current fallback changes.",
+      "disposition": "wait",
+      "reason": "trace wording in the spec; corrected at closeout",
+      "decided_at": "2026-12-08T15:24:04Z"
+    },
+    {
+      "id": "N8",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/index_batched_reads.go:177 — Successful name-status batches accumulate every raw per-commit list in one map until resolution completes. The 64 MiB limit applies per subprocess. A native collector has no operation-wide cap here, and a governed collector retains these reconstructed lists in addition to the captured evidence.",
+      "disposition": "wait",
+      "reason": "operation-wide memory cap is the subject of pose-index-batched-reads-keep-the-individual-allowance",
+      "decided_at": "2026-12-08T15:24:04Z"
+    }
+  ],
+  "run": "rrn-cdb4ab6272de4d7d",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-index-batches-trailer-commit-reads"
+}

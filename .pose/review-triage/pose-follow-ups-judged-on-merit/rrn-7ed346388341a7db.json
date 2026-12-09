@@ -1,0 +1,40 @@
+{
+  "batch": "20261208T112655-c1217ddd",
+  "follow_ups": [
+    {
+      "id": "N2",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_conclude.go:90 — Explicit conclude rereads the ledger and ignores reported integrity losses. A failed read silently drops follow-ups, and a replay can present findings despite a reported loss.",
+      "disposition": "wait",
+      "reason": "low: integrity loss on explicit conclude is reported by the ledger reader; surfacing it in conclude is a follow-up",
+      "decided_at": "2026-12-08T14:49:15Z"
+    },
+    {
+      "id": "N3",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_conclude.go:161 — An explicit refusal can still carry a bundle and a parseable draft. The JSON and text renderers give it merits guidance without indicating that the findings are unverified.",
+      "disposition": "wait",
+      "reason": "low rendering follow-up",
+      "decided_at": "2026-12-08T14:49:15Z"
+    },
+    {
+      "id": "N4",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_follow_ups_test.go:61 — The new delegate JSON test calls the renderer directly and never exercises automatic conclusion. The limit fixture also never checks declared versus undeclared citations against a sealed bundle.",
+      "disposition": "wait",
+      "reason": "low test-coverage follow-up",
+      "decided_at": "2026-12-08T14:49:15Z"
+    },
+    {
+      "id": "N5",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_conclude.go:122 — Terminal escaping before JSON serialization changes machine-readable paths and summaries. A literal backslash sequence and an escaped control character can produce the same decoded value.",
+      "disposition": "wait",
+      "reason": "low: escaping ambiguity in display JSON; follow-up",
+      "decided_at": "2026-12-08T14:49:15Z"
+    }
+  ],
+  "run": "rrn-7ed346388341a7db",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-follow-ups-judged-on-merit"
+}

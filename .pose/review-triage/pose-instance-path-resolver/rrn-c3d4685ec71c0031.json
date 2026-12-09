@@ -1,0 +1,40 @@
+{
+  "batch": "20261208T112655-c1217ddd",
+  "follow_ups": [
+    {
+      "id": "P2-N6",
+      "severity": "low",
+      "text": "examples/demo/capture.py:30 — The demo accepts duplicate declaration keys, reads the file without the regular-file size bound, and can echo an entire invalid value. Match the engine's file and parsing contract.",
+      "disposition": "wait",
+      "reason": "the demo is an example no engine path runs; recorded as a follow-up",
+      "decided_at": "2026-12-09T02:39:31Z"
+    },
+    {
+      "id": "P2-N8",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/skills_check.go:123 — The link hint can name the same missing path that was checked, because it recomputes the spelling after the helper found a different candidate. Return and print the existing candidate.",
+      "disposition": "fix",
+      "reason": "fixed on 2026-12-08 (the hint names the file found, test and mutant)",
+      "decided_at": "2026-12-09T02:39:31Z"
+    },
+    {
+      "id": "P2-N9",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/instance_layout.go:204 — The layout error identifies a malformed field when the declaration is unreadable, oversized or non-regular. Retain the read cause and give the operator the appropriate remedy.",
+      "disposition": "wait",
+      "reason": "the refusal is correct, only the remedy wording is imprecise; follow-up",
+      "decided_at": "2026-12-09T02:39:31Z"
+    },
+    {
+      "id": "P2-N10",
+      "severity": "low",
+      "text": ".pose/specs/2026-12-02-pose-instance-path-resolver.md:206 — D3 describes a declaration read once per root and process, but the resolver explicitly refreshes in 250 ms windows. Document the implemented lifetime once operation binding is settled.",
+      "disposition": "fix",
+      "reason": "fixed on 2026-12-08 (D3 describes the pinned admission and the 250 ms memo)",
+      "decided_at": "2026-12-09T02:39:31Z"
+    }
+  ],
+  "run": "rrn-c3d4685ec71c0031",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-instance-path-resolver"
+}

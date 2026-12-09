@@ -1,0 +1,220 @@
+{
+  "run": {
+    "run_id": "rrn-2165743e8308420d",
+    "proof_id": "rrp-f6feb615992c66c7180adffa2636a2af2b253c869af52bcbe0337b11daf089ae"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-dc10ece86114b678",
+  "bundle_id": "rvb-b6fc5b3c21f81695",
+  "bundle_digest": "sha256:b6fc5b3c21f816955f8164337086770d7e9456fe3b6194a4ae70960dac50f5c9",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N2"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "N2"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "I compared the existing group schema and callers. The new not-started rows reuse the existing result shape. The planner retains its established cross-scope ownership rule."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-055feeb7e3ebc7c1",
+      "rationale": "The group loop latches a typed usage-limit interruption and emits skipped rows before invoking the next member. D1 keeps approval bound to sealed evidence, and R2 supplies closure and recovery guidance.",
+      "mappings": [
+        {
+          "delta": "SD-9fe413d0",
+          "basis": "R2",
+          "disposition": "mapped",
+          "rationale": "The initial skill edit adds close-before-revalidation and same-session recovery guidance. D1 explains why closing while the sealed evidence holds matters."
+        },
+        {
+          "delta": "SD-03244f26",
+          "basis": "R2",
+          "disposition": "mapped",
+          "rationale": "The follow-up skill edit qualifies when to use the reset wait and gives plain resume once the agent is available."
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-055feeb7e3ebc7c1",
+      "rationale": "I checked both attributed patches and all six sealed paths. The changes address group dispatch, its regression test, and the localized delegate guidance."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "N2"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "finding",
+      "evidence": "N1"
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-group-stops-at-the-usage-limit --strict"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-055feeb7e3ebc7c1"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-continuity-integration"
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "The scan reported two unreadable unrelated specs."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires the completed review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires a recorded conclusion."
+    },
+    {
+      "id": "skills-check",
+      "disposition": "passed",
+      "evidence": "command:pose skills-check --strict"
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegation-surface-integration"
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    }
+  ],
+  "evidence_refs": [
+    "N1",
+    "N2",
+    "delegated-run:rrn-2165743e8308420d",
+    "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+    "structure:design-055feeb7e3ebc7c1"
+  ],
+  "findings": [
+    {
+      "id": "N1",
+      "severity": "medium",
+      "evidence": "file:.agents/skills/pose-delegate/SKILL.md:58",
+      "action": "R2: Both locales and their scaffold copies prescribe same-session resume after the group stops. If the limiting member inherited another scope's group session, PlanReviewResume expressly refuses an out-of-process resume (pose-mcp/internal/pose/review_run_continuity.go:471–476). TestReviewGroupProcessContract reproduces the refusal after a usage-limit interruption. Align the documented recovery and R2 with the supported session boundary, or supply an authorized same-session continuation path.",
+      "disposition": "open"
+    },
+    {
+      "id": "N2",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/delegate.go:570",
+      "action": "Quote or escape skipped member operands in the text renderer and cover a multiline operand in the group stop test.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "The new text hint prints skipped member operands verbatim before any resolution or validation. A skipped operand containing a newline or control character can insert or obscure lines in the terminal result; JSON safely escapes it.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:b6fc5b3c21f816955f8164337086770d7e9456fe3b6194a4ae70960dac50f5c9",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-2165743e8308420d",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-08T14:11:54Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-b6fc5b3c21f81695",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "ZH1WKx53T+50s0p74yBxb0BnXo/zeMxdUShhPD8bdk15x3dnR2WF8yfHmRelgKcHpR8im2XWtUO26e34g5U+AQ=="
+  },
+  "attested_at": "2026-12-08T14:11:54Z",
+  "path": ".pose/review-attestations/rva-dc10ece86114b678.json"
+}

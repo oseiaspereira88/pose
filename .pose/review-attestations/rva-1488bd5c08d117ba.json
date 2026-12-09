@@ -1,0 +1,247 @@
+{
+  "run": {
+    "run_id": "rrn-04e513b1ff134788",
+    "proof_id": "rrp-1e408906746ec8e4cf82a5b51be9d9de0ab914b128fd92cd70b2d474f3f2fe2c"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-1488bd5c08d117ba",
+  "bundle_id": "rvb-e76c9dde339c6e9b",
+  "bundle_digest": "sha256:e76c9dde339c6e9b86ac1b2f5a19cd918e4a3adc66124ed1291de054053c2658",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "N3"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "N2"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N2"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "N2"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "N3"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "N2"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N3"
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/git-and-dispatch-snapshot-integrity-integration"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-b75b864685fa71cd",
+      "rationale": "The ADR uses the sealed pin and local transfer to fill the gitlink left empty by worktree checkout. Private administration avoids registering child worktrees in the source, and relative markers stabilize the snapshot.",
+      "mappings": [
+        {
+          "delta": "SD-6fae28db",
+          "basis": "R1",
+          "disposition": "mapped",
+          "rationale": "The ADR selects local pinned transfer from only the scoped and recursively required origins to satisfy R1. Its private administration and setup details also support R2 and R3."
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "N4"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N3"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N2"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-b75b864685fa71cd",
+      "rationale": "I reviewed the attributed source, CLI docs and ADR and traced affected callers. They concern sealed Git materialization, local-object checks, and the lifecycle of the resulting checkout."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "finding",
+      "evidence": "N1"
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-dispatch-materializes-sealed-gitlinks --strict"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-b75b864685fa71cd"
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component docs-site"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/git-dispatch-snapshot-integrity-integration"
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "The repository-wide scan reported two unreadable unrelated specs."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires a completed review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires a recorded conclusion."
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path docs-site"
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/git-dispatch-snapshot-integrity-integration"
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "The sealed plan declares no validation producer for docs-site."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    }
+  ],
+  "evidence_refs": [
+    "N1",
+    "N2",
+    "N3",
+    "N4",
+    "delegated-run:rrn-04e513b1ff134788",
+    "integration:pose-mcp/go/git-and-dispatch-snapshot-integrity-integration",
+    "structure:design-b75b864685fa71cd"
+  ],
+  "findings": [
+    {
+      "id": "N1",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:1626",
+      "action": "Post-run verification trusts mutable private gitlink administration. The disk snapshot includes the child .git marker but excludes the adjacent private store. An adapter with same-user access can change the child Git configuration without changing the marker or worktree. The engine then runs recursive Git verification, including filter-capable hashing, outside adapter containment (git_snapshot_integrity.go:345–356,422). Protect the private metadata from adapter writes or authenticate it before using an isolated verifier that disables external helpers.",
+      "disposition": "open"
+    },
+    {
+      "id": "N2",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:2172",
+      "action": "R1 and R2: ReviewRunStillGoverns revalidates a completed run during review conclusion and calls recursive origin materialization without the no-fetch prerequisite. On old Git, if required origin objects are now missing in a partial repository, this independent path can fetch them into the origin. Apply the same no-fetch guarantee to this authority check before its first object read.",
+      "disposition": "open"
+    },
+    {
+      "id": "N3",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:1255",
+      "action": "R3: The populated checkout's baseline disk snapshot starts after stopSetup. It opens a fresh committed-tree listing and can hash the entire checkout after the shared deadline. A run that clears the earlier check can therefore start the adapter after the setup budget. Include baseline snapshot construction in the same cancellable setup deadline.",
+      "disposition": "open"
+    },
+    {
+      "id": "N4",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch_setup_clock_test.go:23",
+      "action": "Assert a marker written only by the adapter remains absent, and exercise cancellation with a verification command still in progress.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "The new regression uses OnStart as a launch signal, but that callback hands back the attempt before checkout setup (review_dispatch.go:1074), and the test only rejects launched together with completed. It does not prove the adapter never started or that cancellation stops recursive verification.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:e76c9dde339c6e9b86ac1b2f5a19cd918e4a3adc66124ed1291de054053c2658",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-04e513b1ff134788",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-08T14:11:28Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-e76c9dde339c6e9b",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "d6uKBdau1otiiNN6YZEJACpUBRY5wTTZKy4t5TrL4z5wE73qnn2SO1eTv+wHLKaxVCUC/esF/etbL7W99shCDA=="
+  },
+  "attested_at": "2026-12-08T14:11:28Z",
+  "path": ".pose/review-attestations/rva-1488bd5c08d117ba.json"
+}

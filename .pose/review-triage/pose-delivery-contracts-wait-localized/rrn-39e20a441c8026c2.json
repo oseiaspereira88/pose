@@ -1,0 +1,104 @@
+{
+  "batch": "20261208T112655-c1217ddd",
+  "follow_ups": [
+    {
+      "id": "N3",
+      "severity": "low",
+      "text": ".pose/specs/2026-12-02-pose-delivery-contracts-wait-localized.md:65 — L1 is disputed as written. A normal operation can keep a hit it selected before a bypass holder entered. The requesting operation reads fresh patches and reference counting keeps a surviving holder active.",
+      "disposition": "wait",
+      "reason": "L1 wording; the holder count already keeps bypass correct; reword when the cache limits are next edited",
+      "decided_at": "2026-12-08T15:24:03Z"
+    },
+    {
+      "id": "N4",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:487 — A concurrent native collector can inherit an unrelated check's global opt-in, contrary to D3's check-only boundary.",
+      "disposition": "wait",
+      "reason": "process-wide opt-in is an accepted boundary while check is the only caller; owned by the dispatch-git-guard-is-scoped follow-on",
+      "decided_at": "2026-12-08T15:24:03Z"
+    },
+    {
+      "id": "N5",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/trailer_patch_digest_cache.go:107 — The cache reader rejects an immediate cache-directory link and validates the opened file, but an ancestor link can redirect the read outside the instance.",
+      "disposition": "wait",
+      "reason": "ancestor-link redirection belongs to pose-instance-io-is-bound-to-the-checked-object, which binds every instance read to the checked directory",
+      "decided_at": "2026-12-08T15:24:03Z"
+    },
+    {
+      "id": "N6",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:609 — Retired entries remain when every surviving list hits or required misses fail, despite D3's current-list retention rule.",
+      "disposition": "wait",
+      "reason": "retained retired entries only cost space; the retention rule is revisited with the cache budget spec",
+      "decided_at": "2026-12-08T15:24:03Z"
+    },
+    {
+      "id": "N7",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/trailer_patch_digest_cache.go:174 — Cache read rejection and publication failure look like ordinary cold misses even with --timings.",
+      "disposition": "wait",
+      "reason": "diagnostic only; --timings detail for cache rejections is a small observability follow-up",
+      "decided_at": "2026-12-08T15:24:03Z"
+    },
+    {
+      "id": "N8",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/help_catalog.go:156 — Both check help locales omit the flag's fresh trailer patch reads.",
+      "disposition": "wait",
+      "reason": "help wording; batched with the next help catalog edit",
+      "decided_at": "2026-12-08T15:24:03Z"
+    },
+    {
+      "id": "N9",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/trailer_patch_digest_cache_test.go:59 — The cache test drives internal switches and can pass with broken CLI wiring. Its extensionless POSIX shell wrapper also prevents native Windows execution.",
+      "disposition": "wait",
+      "reason": "test reach; CLI-level coverage and Windows runner are a test-plan follow-up",
+      "decided_at": "2026-12-08T15:24:03Z"
+    },
+    {
+      "id": "N10",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/trailer_patch_digest_cache_test.go:215 — Unchecked fixture mutations can mask later guard failures. Positive cases inherit host attribute settings, and governed linked-worktree and alternate shallow paths remain untested.",
+      "disposition": "wait",
+      "reason": "test hardening; tracked with N9 as one test-plan follow-up",
+      "decided_at": "2026-12-08T15:24:03Z"
+    },
+    {
+      "id": "N11",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/fifo_unix_test.go:17 — FIFO setup errors silently skip the nonblocking assertion.",
+      "disposition": "wait",
+      "reason": "test skip on FIFO setup error; hardened with the test-plan follow-up",
+      "decided_at": "2026-12-08T15:24:03Z"
+    },
+    {
+      "id": "N12",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/fifo_other_test.go:10 — The non-Unix liveness stub reports every process gone, which the caller accepts as proof of exit.",
+      "disposition": "wait",
+      "reason": "non-Unix stub; no supported non-Unix runner yet; revisit when Windows CI exists",
+      "decided_at": "2026-12-08T15:24:03Z"
+    },
+    {
+      "id": "N13",
+      "severity": "low",
+      "text": ".pose/reports/2026-12-04-delivery-contracts-timing.md:13 — The R2 recipe invokes an unpinned after binary and references an unavailable fixture revision. The later same-binary comparison measures combined reuse.",
+      "disposition": "wait",
+      "reason": "report recipe pinning; corrected when the timing report is re-measured",
+      "decided_at": "2026-12-08T15:24:03Z"
+    },
+    {
+      "id": "N14",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:502 — A damaged full clone can keep a warm hit after a historical blob becomes unavailable, hiding the error a fresh read reports. This is the damaged-clone residual tracked in the spec's execution log, separate from L1.",
+      "disposition": "wait",
+      "reason": "damaged-clone residual already tracked in the spec execution log",
+      "decided_at": "2026-12-08T15:24:03Z"
+    }
+  ],
+  "run": "rrn-39e20a441c8026c2",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-delivery-contracts-wait-localized"
+}
