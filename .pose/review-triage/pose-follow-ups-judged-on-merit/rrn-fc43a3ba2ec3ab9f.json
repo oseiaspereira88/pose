@@ -28,7 +28,10 @@
     {
       "id": "FM504",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/review_conclude.go:139 — Terminal escaping occurs in the shared data projection before JSON serialization; decoded paths and summaries lose distinctions between literal escape sequences and control characters."
+      "text": "pose-mcp/internal/cli/review_conclude.go:139 — Terminal escaping occurs in the shared data projection before JSON serialization; decoded paths and summaries lose distinctions between literal escape sequences and control characters.",
+      "disposition": "wait",
+      "reason": "control characters stay neutralised for the terminal; preserving literal escapes in JSON is a fidelity follow-up",
+      "decided_at": "2026-12-09T19:54:45Z"
     }
   ],
   "run": "rrn-fc43a3ba2ec3ab9f",
