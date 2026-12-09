@@ -1,0 +1,21 @@
+{
+  "batch": "20261209T213011-0f9ab80f",
+  "follow_ups": [
+    {
+      "id": "N1",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_ledger_budget_test.go:10 — R1 specifies exactly 256 MiB; regression asserts only a minimum. Runtime constant is currently correct.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-09T23:44:56Z"
+    },
+    {
+      "id": "N2",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_conclusions.go:716 — The replacement-error comparison still uses general ReadFile instead of the regular-record bounded reader at line 76."
+    }
+  ],
+  "run": "rrn-82ace491cdce0c82",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-ledger-read-budget-scales"
+}
