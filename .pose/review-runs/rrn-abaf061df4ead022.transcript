@@ -1,0 +1,8 @@
+WARNING: This thread is configured to ask a human for approval. `codex exec` runs non-interactively and immediately rejects approval requests it receives.
+- To review requests yourself, run this turn from the TUI.
+- To change the thread's saved reviewer, pass `--config 'approvals_reviewer="auto_review"'` to `codex exec resume`.
+- To disable approval prompts for this and future turns, pass `--config 'approval_policy="never"'` to `codex exec resume`.
+{"type":"thread.started","thread_id":"[private-session]"}
+{"type":"turn.started"}
+{"type":"item.completed","item":{"id":"item_0","type":"agent_message","text":"I’m unable to complete this independent review with verified evidence in the current turn. The 61 prior finding dispositions, scoped source inspection, required POSE checks, and draft-check remain outstanding.\n\nI will not fabricate a decision or submit an unverified `pose-draft`. No repository changes or attestation were made."}}
+{"type":"turn.completed","usage":{"input_tokens":3628062,"cached_input_tokens":3457536,"cache_write_input_tokens":0,"output_tokens":13214,"reasoning_output_tokens":1256}}
