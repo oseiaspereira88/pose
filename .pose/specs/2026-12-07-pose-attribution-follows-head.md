@@ -46,6 +46,7 @@ Mudar a atribuição de um intervalo explícito.
 - modified: pose-mcp/internal/cli/artifact_integrity.go
 - created: pose-mcp/internal/cli/attribution_follows_head_test.go
 - modified: pose-mcp/internal/pose/spec_facts_review_regression_test.go
+- created: pose-mcp/internal/cli/spec_trailer_log_round20_test.go
 
 ### Delivery targets
 - capability:attribution-follows-head module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/artifact_integrity.go
