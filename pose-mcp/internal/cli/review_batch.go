@@ -1454,16 +1454,28 @@ func finishReviewBatch(root string, abandon bool) (*reviewBatch, error) {
 		}
 		return b, fmt.Errorf("%s has uncommitted changes (%s); finish merges into a clean tree: commit or set them aside, then finish again", root, strings.Join(shown, ", "))
 	}
+	// The regeneration is owed before the merge commit exists: a finish
+	// that stops between the merge and its record regenerates on its retry
+	// (batch round 20, finish-regenerates-indexes N21).
+	if !b.PendingIndex {
+		b.PendingIndex = true
+		if err := saveBatch(root, b); err != nil {
+			return b, err
+		}
+	}
 	// A remembered resolution must not settle a conflict for the batch: every
 	// conflict is classified as Git reports it (finish F04).
 	if _, err := batchGit(root, "-c", "rerere.enabled=false", "merge", "--no-edit", "-m", "chore(pose): bring in review batch "+b.ID, b.Branch); err != nil {
 		if rerr := settleIndexConflicts(root, b, err); rerr != nil {
+			// Nothing merged: nothing is owed.
+			if _, merged := batchGit(root, "merge-base", "--is-ancestor", b.Branch, "HEAD"); merged != nil {
+				b.PendingIndex = false
+				_ = saveBatch(root, b)
+			}
 			return b, rerr
 		}
-	} else if b.PendingIndex {
-		if err := regenerateBatchIndex(root, b); err != nil {
-			return b, err
-		}
+	} else if err := regenerateBatchIndex(root, b); err != nil {
+		return b, err
 	}
 	if _, err := batchGit(root, "worktree", "remove", b.Worktree); err != nil {
 		return b, err
@@ -1525,12 +1537,7 @@ func settleIndexConflicts(root string, b *reviewBatch, mergeErr error) error {
 		_, _ = batchGit(root, "merge", "--abort")
 		return err
 	}
-	// The regeneration is owed from here: a finish that stops before it is
-	// committed regenerates on its retry (batch round 15, finish F03).
-	b.PendingIndex = true
-	if err := saveBatch(root, b); err != nil {
-		return err
-	}
+	// The regeneration was recorded as owed before the merge (N21).
 	return regenerateBatchIndex(root, b)
 }
 

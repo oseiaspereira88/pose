@@ -151,3 +151,33 @@ func TestAFinishRetryRegeneratesAnOwedIndex(t *testing.T) {
 		t.Fatalf("the index was not regenerated: %s", raw)
 	}
 }
+
+// Batch round 20, N21: the regeneration is recorded as owed before the
+// merge commit exists, so a finish that stops right after the merge still
+// regenerates on its retry. A post-merge hook copies the batch record as the
+// merge leaves it.
+func TestTheOwedIndexIsRecordedBeforeTheMerge(t *testing.T) {
+	root := batchInstance(t, "")
+	if code, _, out := runBatch(t, root, "prepare", "--trailer", "batchspec", "--lead", "openai/implementation-model"); code != 0 {
+		t.Fatalf("prepare: %s", out)
+	}
+	seen := filepath.Join(t.TempDir(), "record.json")
+	hook := filepath.Join(root, ".git", "hooks", "post-merge")
+	if err := os.MkdirAll(filepath.Dir(hook), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	script := "#!/bin/sh\ncat \"$(git rev-parse --git-common-dir)\"/pose-batches/*.json > '" + seen + "'\n"
+	if err := os.WriteFile(hook, []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if code, _, out := runBatch(t, root, "finish", "--abandon"); code != 0 {
+		t.Fatalf("finish: %s", out)
+	}
+	raw, err := os.ReadFile(seen)
+	if err != nil {
+		t.Fatalf("the merge did not run the hook: %v", err)
+	}
+	if !strings.Contains(string(raw), `"pending_index": true`) {
+		t.Fatalf("N21: the merge commit existed before the owed regeneration was recorded: %s", raw)
+	}
+}

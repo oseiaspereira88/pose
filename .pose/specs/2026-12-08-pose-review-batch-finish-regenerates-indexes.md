@@ -78,3 +78,4 @@ Um conflito do finish restrito ao que o índice gera é resolvido: o merge é co
 ### Execution log
 - 2026-12-08: spec aberta a partir dos follow-ups em espera da rodada 14 do lote.
 - 2026-12-08: implementada (`settleIndexConflicts`, `IndexGeneratedPath`); a fixture com conflito na matriz de validação prova que ela não é tratada como gerada.
+- 2026-12-09 (rodada 20): corrigido N21. O finish grava `pending_index` antes do commit de merge existir; um finish que para entre o merge e o registro regenera no retry. Se nada foi mergeado (conflito fora dos índices, merge abortado), a obrigação é retirada (`TestTheOwedIndexIsRecordedBeforeTheMerge`, com um hook post-merge que copia o registro no momento do merge). A mutação reprova.
