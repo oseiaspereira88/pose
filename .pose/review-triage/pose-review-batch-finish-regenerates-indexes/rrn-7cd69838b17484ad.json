@@ -1,0 +1,16 @@
+{
+  "batch": "20261209T213011-0f9ab80f",
+  "follow_ups": [
+    {
+      "id": "N33",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:1473 — A failed save when clearing PendingIndex is discarded, so returned state can disagree with the durable record and subsequent retry silently sees a different obligation.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-09T23:44:56Z"
+    }
+  ],
+  "run": "rrn-7cd69838b17484ad",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-batch-finish-regenerates-indexes"
+}
