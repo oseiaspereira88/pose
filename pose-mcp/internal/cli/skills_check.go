@@ -119,8 +119,8 @@ func checkSkillLinks(root, slug, skillDir, body string) []skillIssue {
 		// pose-instance-path-resolver, skills-link-false-pass).
 		if _, err := os.Stat(abs); err != nil {
 			message := fmt.Sprintf("linked resource not found: %s", target)
-			if layoutLinkResolves(root, rel) {
-				message += fmt.Sprintf(" (the file is at %s in this instance's layout; update the link)", posemodel.ResolveInstanceRef(root, filepath.ToSlash(rel)))
+			if found := layoutLinkResolves(root, rel); found != "" {
+				message += fmt.Sprintf(" (the file is at %s in this instance's layout; update the link)", found)
 			}
 			issues = append(issues, skillIssue{slug, "error", message})
 		}
@@ -293,15 +293,17 @@ func cmdSkillsCheck(root string, args []string, stdout, stderr io.Writer) int {
 // layoutLinkResolves reports whether a link to a .pose/ path written in the
 // vocabulary of another instance layout names an artifact the instance's
 // layout keeps elsewhere (spec pose-instance-layout-docs-and-scaffold).
-func layoutLinkResolves(root, rel string) bool {
+// layoutLinkResolves returns the spelling of rel that exists in root, or ""
+// (P2-N8: the hint names the candidate found, not a recomputed one).
+func layoutLinkResolves(root, rel string) string {
 	slash := filepath.ToSlash(rel)
 	for _, candidate := range []string{posemodel.ResolveInstanceRef(root, slash), posemodel.OtherLayoutSpelling(slash)} {
 		if candidate == slash {
 			continue
 		}
 		if _, err := os.Stat(filepath.Join(root, filepath.FromSlash(candidate))); err == nil {
-			return true
+			return candidate
 		}
 	}
-	return false
+	return ""
 }
