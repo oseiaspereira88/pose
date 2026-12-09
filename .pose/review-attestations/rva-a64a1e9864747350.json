@@ -1,0 +1,310 @@
+{
+  "run": {
+    "run_id": "rrn-2ea2e7184ee05ab9",
+    "proof_id": "rrp-e645f46fe863d89f40c3f9792fb6a6940046d38e0ff898db6a88ad74cc35dd30"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-a64a1e9864747350",
+  "bundle_id": "rvb-6c7569abe1de1bf7",
+  "bundle_digest": "sha256:6c7569abe1de1bf7536f1508d9af2398d631ceba8ea8ea03eca085bee818b9db",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "Layout4InventoryForms"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/writer-coordination-and-atomic-publication-integration",
+      "rationale": "Governance-only change; ADR requires coordination, resumable steps; runtime implementation reviewed separately."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "Layout4Barrier"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/migrate-dryrun-integration",
+      "rationale": "ADR requires refusal with concrete conflict instructions; no implementation in subject."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "Layout4InventoryInstances"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/typed-diagnostics-integration",
+      "rationale": "ADR requires update instructions and conflict explanations; no runtime diagnostic code changed."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "Layout4Barrier"
+    },
+    {
+      "id": "correctness",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "No executable code in subject; sealed module tests pass; R2 deficiency separately recorded."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-6e594aa615b5abf6",
+      "rationale": "ADR compares three alternatives; D1 chooses shared explicit and update-triggered migration for adoption coverage, D2 separates authoritative published index from disposable cache, D3 preserves sealed bytes via shared journal.",
+      "mappings": [
+        {
+          "delta": "SD-00e01534",
+          "basis": "R1",
+          "disposition": "mapped",
+          "rationale": "ADR establishes taxonomy and compares migration strategies."
+        },
+        {
+          "delta": "SD-30f2a5f9",
+          "basis": "R3",
+          "disposition": "mapped",
+          "rationale": "ADR specifies historical resolution and journal semantics, including directory markers."
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "Layout4Sequence"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "Layout4Timing"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "Layout4InventoryInstances"
+    },
+    {
+      "id": "scope",
+      "disposition": "finding",
+      "evidence": "Layout4Architecture"
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "structure:design-6e594aa615b5abf6",
+      "rationale": "ADR separates private evidence from tracked families, preserves sealed bytes and requires conflict and digest checks; unresolved legacy barrier is tracked under compatibility."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-6e594aa615b5abf6",
+      "rationale": "Explicit-only migration is smaller but leaves indefinitely dual readers; one shared migrator avoids duplicate mechanisms. Reconsider automatic adoption if historical verification or conflict detection cannot be established; code modularization is not prerequisite."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-instance-layout-decision --strict"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-6e594aa615b5abf6"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/migrate-dryrun-integration"
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist"
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded review."
+    },
+    {
+      "id": "knowledge-check",
+      "disposition": "failed",
+      "evidence": "command:pose knowledge-check --strict",
+      "rationale": "Repository-wide overdue backlog."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded review."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test"
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test"
+    }
+  ],
+  "evidence_refs": [
+    "Layout4Architecture",
+    "Layout4Barrier",
+    "Layout4InventoryForms",
+    "Layout4InventoryInstances",
+    "Layout4Sequence",
+    "Layout4Timing",
+    "delegated-run:rrn-2ea2e7184ee05ab9",
+    "integration:pose-mcp/go/migrate-dryrun-integration",
+    "integration:pose-mcp/go/typed-diagnostics-integration",
+    "integration:pose-mcp/go/writer-coordination-and-atomic-publication-integration",
+    "structure:design-6e594aa615b5abf6",
+    "unit:pose-mcp/go/test"
+  ],
+  "findings": [
+    {
+      "id": "Layout4InventoryForms",
+      "severity": "medium",
+      "evidence": "file:.pose/adr/2026-12-02-instance-layout-by-purpose.md:79",
+      "action": "R2 consumer inventory omits CI YAML paths for spec-graph.json and roadmaps.json and revision-qualified validation matrix read by benchmark; regenerate with these forms.",
+      "disposition": "open"
+    },
+    {
+      "id": "Layout4InventoryInstances",
+      "severity": "medium",
+      "evidence": "file:.pose/adr/2026-12-02-instance-layout-by-purpose.md:79",
+      "action": "R2 inventory scans consumers only in engine, not each surveyed instance; include Harne8's consumers.",
+      "disposition": "open"
+    },
+    {
+      "id": "Layout4Barrier",
+      "severity": "medium",
+      "evidence": "file:.pose/adr/2026-12-02-instance-layout-by-purpose.md:170",
+      "action": "R1 migration strategy leaves downgrade protection incomplete for legacy writer destinations absent before migration; specify comprehensive barrier coverage before activation.",
+      "disposition": "open"
+    },
+    {
+      "id": "Layout4History",
+      "severity": "low",
+      "evidence": "file:.pose/knowledge/2026-12-02-handoff-pose-instance-layout-and-migration.md:83",
+      "action": "Align generation retention paragraph with ADR and handoff table.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Align generation retention paragraph with ADR and handoff table.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Layout4Sequence",
+      "severity": "low",
+      "evidence": "file:.pose/knowledge/2026-12-02-handoff-pose-instance-layout-and-migration.md:149",
+      "action": "Align handoff order with roadmap, including private placement.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Align handoff order with roadmap, including private placement.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Layout4HandoffBarrier",
+      "severity": "low",
+      "evidence": "file:.pose/knowledge/2026-12-02-handoff-pose-instance-layout-and-migration.md:144",
+      "action": "Point handoff at selected marker design and distinguish remaining implementation.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Point handoff at selected marker design and distinguish remaining implementation.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Layout4Architecture",
+      "severity": "low",
+      "evidence": "file:.pose/knowledge/2026-12-02-handoff-pose-dist-architecture-and-capability-map.md:72",
+      "action": "Attribute unrelated modularization and import policy to separate scope; retain inventory linkage.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Attribute unrelated modularization and import policy to separate scope; retain inventory linkage.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Layout4Knowledge",
+      "severity": "low",
+      "evidence": "file:.pose/specs/2026-12-02-pose-instance-layout-decision.md:108",
+      "action": "Renew or retire overdue knowledge entries and rerun the strict gate.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Renew or retire overdue knowledge entries and rerun the strict gate. Current check: exit 1, 17 overdue, maximum 0, zero schema/reference failures; reviewed handoffs expire 2027-01-01.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Layout4Dependency",
+      "severity": "medium",
+      "evidence": "file:.pose/roadmaps/pose-instance-layout.md:34",
+      "action": "Align milestone dependencies: switch depends on migrator and docs specs assigned to later milestones.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Align milestone dependencies: switch depends on migrator and docs specs assigned to later milestones.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Layout4Timing",
+      "severity": "medium",
+      "evidence": "file:.pose/adr/2026-12-02-instance-layout-by-purpose.md:146",
+      "action": "Distinguish prepublication move verification from historical verification rehearsal and adoption gates; opening sentence promises historical verification before publication.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Distinguish prepublication move verification from historical verification rehearsal and adoption gates; opening sentence promises historical verification before publication.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Layout4Journal",
+      "severity": "low",
+      "evidence": "file:.pose/knowledge/2026-12-02-handoff-pose-instance-layout-and-migration.md:105",
+      "action": "Distinguish directory marker from file digest and seal verification.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Distinguish directory marker from file digest and seal verification.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:6c7569abe1de1bf7536f1508d9af2398d631ceba8ea8ea03eca085bee818b9db",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-2ea2e7184ee05ab9",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-09T23:02:54Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-6c7569abe1de1bf7",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "EXm0EYaqU3CCBLSDYnPlIpBFqtVpjlEx0n7rh6+ihjbT9XGPgyU/OhWiNEWzbNwlAuGK1gHNPb4+mcNay4uHCQ=="
+  },
+  "attested_at": "2026-12-09T23:02:54Z",
+  "path": ".pose/review-attestations/rva-a64a1e9864747350.json"
+}
