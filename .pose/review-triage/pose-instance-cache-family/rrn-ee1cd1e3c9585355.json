@@ -1,0 +1,31 @@
+{
+  "batch": "20261209T160256-36e6e651",
+  "follow_ups": [
+    {
+      "id": "CacheJourney",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/instance_cache_journey_test.go:42 — R3 fixture never populates cache, ignores index read errors and check exit status.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-09T20:35:37Z"
+    },
+    {
+      "id": "CacheHelp",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/help_catalog.go:121 — Both validate descriptions name only the layout-1 matrix."
+    },
+    {
+      "id": "CacheIgnoreRewrite",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/layout_migration.go:883 — Root ignore rewrites still include cache destinations, unnecessarily duplicating the local rule."
+    },
+    {
+      "id": "CacheGoal",
+      "severity": "low",
+      "text": ".pose/specs/2026-12-02-pose-instance-cache-family.md:22 — Goal and ADR retention decisions disagree on generations and noncanonical results."
+    }
+  ],
+  "run": "rrn-ee1cd1e3c9585355",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-instance-cache-family"
+}
