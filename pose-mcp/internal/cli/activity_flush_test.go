@@ -38,3 +38,15 @@ func TestAFailedFlushFailsInBothFormats(t *testing.T) {
 		}
 	}
 }
+
+// Batch round 19 of pose-activity-events-journal, J11: an empty or bare
+// spec filter is a usage error, not an unfiltered listing.
+func TestAnEmptySpecFilterIsAUsageError(t *testing.T) {
+	root := t.TempDir()
+	for _, value := range []string{"", "spec:"} {
+		var out, errOut bytes.Buffer
+		if code := cmdActivity(root, []string{"ls", "--spec", value}, &out, &errOut); code != 2 {
+			t.Fatalf("J11: --spec %q exited %d", value, code)
+		}
+	}
+}

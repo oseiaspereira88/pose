@@ -2,6 +2,7 @@ package pose
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -87,7 +88,8 @@ func TestOneDelivererAtATime(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer release()
-	if statuses, err := DeliverActivity(context.Background(), root, true); err != nil || statuses != nil || len(sink.auth) != 0 {
+	var busy *ActivityDeliveryBusy
+	if statuses, err := DeliverActivity(context.Background(), root, true); !errors.As(err, &busy) || statuses != nil || len(sink.auth) != 0 {
 		t.Fatalf("S06: a second deliverer ran: %+v %v", statuses, err)
 	}
 }

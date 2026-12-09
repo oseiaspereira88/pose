@@ -3,6 +3,7 @@ package cli
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -54,6 +55,12 @@ func cmdActivity(root string, args []string, stdout, stderr io.Writer) int {
 			i++
 			if args[i-1] == "--spec" {
 				filter.Spec = strings.TrimPrefix(value, "spec:")
+				// A bad slug is a usage error, never an unfiltered
+				// listing (batch round 19, J11).
+				if err := posemodel.ValidateSlug(filter.Spec); err != nil {
+					render(io.Discard, stderr).Failure("pose activity ls: --spec: " + err.Error())
+					return 2
+				}
 				continue
 			}
 			at, err := time.Parse(time.RFC3339Nano, value)
@@ -111,6 +118,11 @@ func deliverActivityAfter(roots []string, stderr io.Writer) {
 	defer cancel()
 	for _, root := range roots {
 		statuses, err := posemodel.DeliverActivity(ctx, root, false)
+		var busy *posemodel.ActivityDeliveryBusy
+		if errors.As(err, &busy) {
+			// Another process is delivering; it takes these events too.
+			continue
+		}
 		if err != nil {
 			warnActivity(stderr, err)
 			continue

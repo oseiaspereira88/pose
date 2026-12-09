@@ -260,7 +260,9 @@ func activityDeliveryPass(ctx context.Context, root string, force, deliver bool)
 		// another deliverer is not waited for (R4; S06).
 		release, err := LockExclusive(filepath.Join(stateDir, "lock"))
 		if err != nil {
-			return nil, nil
+			// Another deliverer, or a lock that cannot be taken, is said,
+			// not reported as no sinks (batch round 19, S16).
+			return nil, &ActivityDeliveryBusy{Cause: err}
 		}
 		defer release()
 	}
@@ -356,6 +358,16 @@ func activityDeliveryPass(ctx context.Context, root string, force, deliver bool)
 	}
 	return out, nil
 }
+
+// ActivityDeliveryBusy says the delivery lock could not be taken: another
+// process delivers, or the lock is unusable.
+type ActivityDeliveryBusy struct{ Cause error }
+
+func (e *ActivityDeliveryBusy) Error() string {
+	return "another delivery holds the activity delivery lock, or it cannot be taken: " + e.Cause.Error()
+}
+
+func (e *ActivityDeliveryBusy) Unwrap() error { return e.Cause }
 
 // activitySinkShare bounds one sink's attempt to an equal share of what is
 // left of ctx's deadline among the sinks still to go.
@@ -536,5 +548,10 @@ func writeActivityDeliveryState(dir string, sink ActivitySink, state activityDel
 		os.Remove(tmp.Name())
 		return err
 	}
-	return os.Rename(tmp.Name(), activityDeliveryStatePath(dir, sink))
+	// A failed rename leaves no staging file behind (batch round 19, S14).
+	if err := os.Rename(tmp.Name(), activityDeliveryStatePath(dir, sink)); err != nil {
+		os.Remove(tmp.Name())
+		return err
+	}
+	return nil
 }
