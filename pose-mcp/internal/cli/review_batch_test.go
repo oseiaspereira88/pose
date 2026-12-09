@@ -95,8 +95,10 @@ func TestTheEngineRunsAReviewBatch(t *testing.T) {
 	if code != 0 || doc.Batch.scope("beta").State != batchClosed {
 		t.Fatalf("run: %d %s", code, out)
 	}
-	log := batchLog(t, b.Worktree, 2)
-	if log[0] != "chore(pose): close beta|beta" || log[1] != "chore(pose): record the batch review of spec:beta|batchspec" {
+	// The index regenerated after the close is committed under the
+	// closed spec's trailer (batch round 20).
+	log := batchLog(t, b.Worktree, 3)
+	if log[0] != "chore(pose): index after closing spec:beta|beta" || log[1] != "chore(pose): close beta|beta" || log[2] != "chore(pose): record the batch review of spec:beta|batchspec" {
 		t.Fatalf("R3/R4: the records and the close were committed as %q", log)
 	}
 	if code, out, _ := runPoseSplit(t, root, "review", "batch", "status"); code != 0 || !strings.Contains(out, "review_batch.scope.beta=closed") || !strings.Contains(out, "review_batch.next_action=") {

@@ -671,16 +671,6 @@ func applyClosePlanGuarded(root string, store posemodel.Store, ref, mode, digest
 			if unsynced != nil {
 				result.Unconfirmed = append(result.Unconfirmed, posemodel.OperationUncertain{Step: "transition-durability", Reason: "the close took effect, and " + unsynced.Error()})
 			}
-			// The transition changes the spec the index reads: the close
-			// leaves the index current, or the next close in the same tree
-			// stops on a stale generation (batch round 20, a second close
-			// in one batch blocked on "governance read view is unknown").
-			if stepErr == nil && transitioned {
-				buffer.Reset()
-				if code := cmdIndexIn(store.FS, root, []string{"--no-reuse"}, &buffer, &buffer); code != 0 {
-					result.Unconfirmed = append(result.Unconfirmed, posemodel.OperationUncertain{Step: "index", Reason: "the spec is closed and the index was not regenerated: " + lastLine(buffer.String()) + "; run `pose index`"})
-				}
-			}
 		}
 		if stepErr != nil {
 			return fail(next.ID, cause, stepErr, wrote)

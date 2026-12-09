@@ -1356,7 +1356,7 @@ func closeApproved(wt string, s *reviewBatchScope) {
 	}
 	if code == 0 && strings.Contains(out, "closeout_plan.result=closed") && committed {
 		_ = os.Remove(marker)
-		s.State, s.Reason = batchClosed, ""
+		s.State, s.Reason = batchClosed, reindexAfterClose(wt, s.Slug)
 		return
 	}
 	// A close that transitioned the spec and stopped before its commit is
@@ -1374,10 +1374,32 @@ func closeApproved(wt string, s *reviewBatchScope) {
 			return
 		}
 		_ = os.Remove(marker)
-		s.State, s.Reason = batchClosed, ""
+		s.State, s.Reason = batchClosed, reindexAfterClose(wt, s.Slug)
 		return
 	}
 	s.Reason = "approved; the close stopped: " + lastLine(strings.TrimSpace(out+"\n"+errOut)) + "; `pose review batch run` tries it again"
+}
+
+// reindexAfterClose regenerates and commits the index once a close is
+// committed: the transition changed a spec the index reads, and the next
+// close in the same worktree would otherwise stop on a stale generation
+// (batch round 20, "governance read view is unknown"). It returns "" or what
+// was left undone; the scope stays closed either way.
+func reindexAfterClose(wt, slug string) string {
+	if code, out, errOut := batchStep(wt, "index"); code != 0 {
+		return "closed; the index was not regenerated: " + lastLine(strings.TrimSpace(out+"\n"+errOut)) + "; run `pose index` in " + wt
+	}
+	changed, err := stepChanges(wt)
+	if err != nil {
+		return "closed; the regenerated index could not be listed: " + err.Error()
+	}
+	if len(changed) == 0 {
+		return ""
+	}
+	if _, err := commitPaths(wt, changed, "chore(pose): index after closing spec:"+slug, slug); err != nil {
+		return "closed; the regenerated index was not committed: " + err.Error()
+	}
+	return ""
 }
 
 // finishReviewBatch brings the batch branch into its origin without

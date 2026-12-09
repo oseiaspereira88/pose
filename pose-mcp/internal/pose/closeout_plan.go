@@ -352,10 +352,11 @@ func (s Store) ungeneratedChanges(slug, head string) ([]string, error) {
 		if IsPublisherStaging(path) {
 			continue
 		}
-		// A closeout checkpoint is the operational state of a close, this
-		// scope's or another's: never evidence, so another scope's stopped
-		// close does not keep this one from closing (batch round 20).
-		if strings.HasPrefix(path, InstanceRel(s.Root, closeoutCheckpointDir)+"/") {
+		// Another scope's closeout checkpoint is the operational state of
+		// that close, never evidence of this one: it does not keep this
+		// scope from closing (batch round 20). This scope's own checkpoint
+		// stays guarded.
+		if name, ok := strings.CutPrefix(path, InstanceRel(s.Root, closeoutCheckpointDir)+"/"); ok && !strings.Contains(name, "/") && strings.HasPrefix(name, "spec-") && strings.HasSuffix(name, ".json") && name != "spec-"+slug+".json" {
 			continue
 		}
 		// The producers' outputs are named in the layout-1 vocabulary (spec
