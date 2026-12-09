@@ -495,6 +495,44 @@ func TestLayoutMigrationVerifiesContentAndTheJournal(t *testing.T) {
 		}
 		refused(t, root, plan, "conflicts")
 	})
+	// Batch round 20, MigrationJournalAllRecords: a second record of the
+	// same pair that disagrees with the move is not hidden by the first.
+	t.Run("a second record of a move's pair with another kind", func(t *testing.T) {
+		root, plan, journal := moved(t)
+		var move LayoutMove
+		for _, m := range plan.Moves {
+			if m.Dir {
+				move = m
+			}
+		}
+		if move.From == "" {
+			t.Fatal("the fixture plans no directory move")
+		}
+		commit, err := relocationCommit(root)
+		if err != nil {
+			t.Fatal(err)
+		}
+		entry := RelocationEntry{SchemaVersion: relocationEntrySchema, From: move.From, To: move.To, Digest: "sha256:" + strings.Repeat("0", 64), Operation: "layout-migration", At: "2026-12-01T00:00:00Z", Commit: commit}
+		raw, _ := json.Marshal(entry)
+		if err := os.WriteFile(filepath.Join(journal, relocationEntryName(entry)), raw, 0o644); err != nil {
+			t.Fatal(err)
+		}
+		refused(t, root, plan, "wrong kind")
+	})
+	t.Run("a record that sends another source to a move's destination", func(t *testing.T) {
+		root, plan, journal := moved(t)
+		move := plan.Moves[0]
+		commit, err := relocationCommit(root)
+		if err != nil {
+			t.Fatal(err)
+		}
+		entry := RelocationEntry{SchemaVersion: relocationEntrySchema, From: ".pose/other", To: move.To, Digest: RelocationDirectoryDigest, Operation: "m", At: "2026-12-01T00:00:00Z", Kind: "directory", Commit: commit}
+		raw, _ := json.Marshal(entry)
+		if err := os.WriteFile(filepath.Join(journal, relocationEntryName(entry)), raw, 0o644); err != nil {
+			t.Fatal(err)
+		}
+		refused(t, root, plan, "the destination of the migration's move")
+	})
 }
 
 // Batch round 16 of pose-instance-layout-migrator, N3: the checkpoint is read

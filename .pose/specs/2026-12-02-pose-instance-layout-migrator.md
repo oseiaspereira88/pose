@@ -133,6 +133,7 @@ Testes do migrador e a prévia no pose-dist. Revisão e fechamento aguardam o lo
 
 ### Residual risks
 O `--apply` está guardado até a trava de literais zerar.
+- 2026-12-09 (rodada 20): corrigido MigrationJournalAllRecords. A verificação final confere todos os registros do journal de cada par movido: o tipo e, para arquivo, o digest do destino. Também recusa um registro que manda outra origem ao destino de um movimento. Novos subtestes em `TestLayoutMigrationVerifiesContentAndTheJournal`; as mutações reprovam.
 
 ### Follow-ups
 - [open] pose update stops on worktrees at another engine version and on a resident MCP server, and a --resume mode exists, as the ADR says (batch review round 3, F6). (owner:@pose-maintainers crit:low review:2026-12-31)

@@ -672,6 +672,9 @@ func (s Store) applyLayoutMigration(planDigest string) (LayoutPlan, error) {
 			if entry.From == move.From && entry.To != move.To {
 				return plan, fmt.Errorf("pose: the relocation journal also sends %s to %s, which conflicts with the migration's move to %s", entry.From, entry.To, move.To)
 			}
+			if entry.To == move.To && entry.From != move.From {
+				return plan, fmt.Errorf("pose: the relocation journal also sends %s to %s, the destination of the migration's move of %s", entry.From, entry.To, move.From)
+			}
 		}
 	}
 	cachePrefix := ".pose/" + mapLayoutV2("cache") + "/"
@@ -699,16 +702,26 @@ func (s Store) applyLayoutMigration(planDigest string) (LayoutPlan, error) {
 		if moved, err := layoutFingerprintSkipping(to, skip); err != nil || moved != move.Input {
 			return plan, fmt.Errorf("pose: %s no longer holds what %s held when the plan was made; restore it and apply again", move.To, move.From)
 		}
-		entry, ok := journaled[move.From+"\x00"+move.To]
-		if !ok {
+		if _, ok := journaled[move.From+"\x00"+move.To]; !ok {
 			return plan, fmt.Errorf("pose: the relocation journal does not record the move of %s to %s", move.From, move.To)
 		}
-		if (entry.Kind == "directory") != move.Dir {
-			return plan, fmt.Errorf("pose: the relocation journal records the move of %s as the wrong kind", move.From)
-		}
+		// Every record of the pair, not one chosen among them, agrees with
+		// the move: its kind, and for a file the destination's digest
+		// (batch round 20, MigrationJournalAllRecords).
+		digest := ""
 		if !move.Dir {
-			digest, err := digestConfined(NativeFiles(), s.Root, move.To)
-			if err != nil || digest != entry.Digest {
+			if digest, err = digestConfined(NativeFiles(), s.Root, move.To); err != nil {
+				return plan, fmt.Errorf("pose: the digest of %s cannot be read: %w", move.To, err)
+			}
+		}
+		for _, entry := range recorded {
+			if entry.From != move.From || entry.To != move.To {
+				continue
+			}
+			if (entry.Kind == "directory") != move.Dir {
+				return plan, fmt.Errorf("pose: the relocation journal records the move of %s as the wrong kind", move.From)
+			}
+			if !move.Dir && digest != entry.Digest {
 				return plan, fmt.Errorf("pose: the relocation journal's digest for %s is not the digest of %s", move.From, move.To)
 			}
 		}
