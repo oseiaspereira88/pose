@@ -496,7 +496,7 @@ func activityDeliveryStatePath(dir string, sink ActivitySink) string {
 func readActivityDeliveryState(dir string, sink ActivitySink) (activityDeliveryState, error) {
 	var state activityDeliveryState
 	path := activityDeliveryStatePath(dir, sink)
-	f, err := os.Open(path)
+	f, err := openActivityFile(path, os.O_RDONLY, 0)
 	if errors.Is(err, fs.ErrNotExist) {
 		return state, nil
 	}
