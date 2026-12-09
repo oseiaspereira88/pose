@@ -1,0 +1,302 @@
+{
+  "run": {
+    "run_id": "rrn-905d6c99be5defb0",
+    "proof_id": "rrp-c4cded86ec3a410e083cb0cc0c04df794db14a699bece628f8afc95c234cb49d"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-6ae06646fec4dfb1",
+  "bundle_id": "rvb-5e2c00b14e3dff88",
+  "bundle_digest": "sha256:5e2c00b14e3dff88e8389658b8dbc025f8d11c7013f07a2523e043644b0370d5",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "ResolverSharedPin"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "ResolverSharedPin"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "ResolverValidationDestination"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "ResolverHistoricalDeclarationBound"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "ResolverReferencedPin"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "ResolverReadDiagnostic"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "ResolverLayoutOneIdentity"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "ResolverNestedBoundary"
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "finding",
+      "evidence": "ResolverDemoDeclaration"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-f458cb689f5de936",
+      "rationale": "D1 single decreasing ratchet, D2 longest-prefix mapping, D3 admission binding address duplicated path literals and layout transition; deficiencies in implementation are separately recorded."
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "structure:design-f458cb689f5de936",
+      "rationale": "D3 now describes fresh admission and 250 ms fallback; the repaired skill diagnostic identifies the existing spelling."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "ResolverReferenceDiagnostic"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "ResolverLiteralCoverage"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-f458cb689f5de936",
+      "rationale": "Reviewed declared resolver, CLI, MCP, historical and demo integration and source ratchet; scope is consistent with central path resolution."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "ResolverValidationDestination"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-f458cb689f5de936",
+      "rationale": "Central prefix map plus operation-bound declaration is smaller than duplicate readers or a new storage layer; no speculative layout extension needed. Choice ceases to be valid if distinct artifact identities are collapsed or one operation can use multiple layout declarations."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-instance-path-resolver --strict",
+      "rationale": "Exit 0 with repository-wide orphan warnings."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-f458cb689f5de936",
+      "rationale": "155 of 155 entries observed; no structural deltas."
+    },
+    {
+      "id": "assess-discover",
+      "component": "examples",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component examples"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "Exit 0; 67 active of 70 contracts, three unrelated HTTP consumers."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Ran; incomplete scan of two unrelated specs."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded review."
+    },
+    {
+      "id": "suggest-review",
+      "component": "examples",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path examples"
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/fresh-install-health-integration",
+      "rationale": "Exit 0; one target, 244 results, zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    },
+    {
+      "id": "validate",
+      "component": "examples",
+      "disposition": "not-used",
+      "rationale": "Plan and validation matrix lines 3164-3166 declare no producer for examples."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    }
+  ],
+  "evidence_refs": [
+    "ResolverDemoDeclaration",
+    "ResolverHistoricalDeclarationBound",
+    "ResolverLayoutOneIdentity",
+    "ResolverLiteralCoverage",
+    "ResolverNestedBoundary",
+    "ResolverReadDiagnostic",
+    "ResolverReferenceDiagnostic",
+    "ResolverReferencedPin",
+    "ResolverSharedPin",
+    "ResolverValidationDestination",
+    "delegated-run:rrn-905d6c99be5defb0",
+    "structure:design-f458cb689f5de936"
+  ],
+  "findings": [
+    {
+      "id": "ResolverSharedPin",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/instance_layout.go:209",
+      "action": "R3/D3: admission pin is shared by process and root, not scoped to an operation. A later concurrent admission replaces the layout used by an already admitted request; the sequential test does not cover this. Bind layout to operation lifetime and propagate through Files.",
+      "disposition": "open"
+    },
+    {
+      "id": "ResolverReferencedPin",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/instance_layout.go:225",
+      "action": "R3: a referenced root can reuse a pin left by an earlier selected operation instead of admitting its current declaration. The reference guard must use the active operation's root binding, not process-wide prior pins.",
+      "disposition": "open"
+    },
+    {
+      "id": "ResolverNestedBoundary",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/instance_layout.go:418",
+      "action": "R1: native path inference treats an ordinary nested .pose segment within an artifact as a separate instance. Relative and absolute/preview paths can resolve differently. Bind path translation to the caller's instance root.",
+      "disposition": "open"
+    },
+    {
+      "id": "ResolverLiteralCoverage",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/instance_layout_test.go:75",
+      "action": "R1 requires per-file shrinking literal coverage; the migration and classification production files and Python demo remain outside the ratchet. Maintain explicit per-file exceptions/counts rather than unrestricted file exclusions.",
+      "disposition": "open"
+    },
+    {
+      "id": "ResolverValidationDestination",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/validate.go:1172",
+      "action": "Public pose validate output contract: cleaned strings do not establish distinct confined destinations. Filesystem aliases can cause requested reports to overwrite each other. Check destination identity before validation and preserve confinement at publication.",
+      "disposition": "open"
+    },
+    {
+      "id": "ResolverDemoDeclaration",
+      "severity": "medium",
+      "evidence": "file:examples/demo/capture.py:34",
+      "action": "R2/R3: demo declaration parsing differs from engine on duplicate keys and bounded regular-file reading. Use equivalent strict bounded declaration semantics.",
+      "disposition": "open"
+    },
+    {
+      "id": "ResolverLayoutOneIdentity",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/delivery_integrity.go:358",
+      "action": "R4: the graph normalizes every tracked path, claim and observed path unconditionally, including layout-1 instances where alternate-family paths can be distinct ordinary files. Preserve exact layout-1 artifact identity and normalize only when justified by the source layout.",
+      "disposition": "open"
+    },
+    {
+      "id": "ResolverTreeExactIdentity",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/release_manifest_integrity.go:495",
+      "action": "R4: layout-1 tagged trees now translate an explicitly recorded layout-2-shaped path to its legacy counterpart even when that recorded path actually exists independently. The test at instance_layout_test.go:343-345 enshrines this loss of exact identity. Preserve exact layout-1 recorded paths.",
+      "disposition": "open"
+    },
+    {
+      "id": "ResolverHistoricalDeclarationBound",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/release_manifest_integrity.go:511",
+      "action": "R3: the historical declaration reader accepts any blob and reads it without the live declaration's regular-file and size checks. Apply equivalent declaration validation to tagged trees.",
+      "disposition": "open"
+    },
+    {
+      "id": "ResolverReadDiagnostic",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/instance_layout.go:234",
+      "action": "Retain bounded read cause and recommend repair.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Unreadable/nonregular/oversized declaration is reported as an invalid integer rather than its actual read cause.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "ResolverReferenceDiagnostic",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/artifact_ref.go:175",
+      "action": "Preserve a bounded actionable diagnostic in reference result.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Referenced layout guard discards its diagnostic including upgrade instruction.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:5e2c00b14e3dff88e8389658b8dbc025f8d11c7013f07a2523e043644b0370d5",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-905d6c99be5defb0",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-09T18:18:28Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-5e2c00b14e3dff88",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "DsNr9jVm/eW6U6Nm26wl3Soxrm9Em37lvrymABItphZZFALoNnRW9DDPGq06D5LODeBjHn9Cl5YD4fCe9QIjAA=="
+  },
+  "attested_at": "2026-12-09T18:18:28Z",
+  "path": ".pose/review-attestations/rva-6ae06646fec4dfb1.json"
+}
