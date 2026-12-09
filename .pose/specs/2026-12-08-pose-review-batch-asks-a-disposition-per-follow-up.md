@@ -98,6 +98,8 @@ Lote de fixture com um scope aprovado com dois follow-ups baixos (o fixture acei
 ### Delivered scope
 Rascunho: nada entregue ainda.
 
+Rodada 20 (2026-12-09): corrigidos BT203 e BT204. Um registro de triagem commitado só decide follow-ups quando é do escopo e do run do membro, com decisão `fix` ou `wait` e motivo (`TestOnlyAValidCommittedTriageIsAdopted`). Follow-ups que não puderam ser lidos aparecem como `follow_ups_unread` na conclusão, e o lote marca o membro como falho em vez de assentá-lo sem nada a decidir (`TestUnreadFollowUpsAreSaid`). As mutações do filtro de identidade, do vocabulário, do run ausente e do campo do documento reprovam. A mutação do ramo de erro de leitura dos runs sobrevive, porque o teste não provoca essa falha.
+
 ### Follow-ups
 
 - [open] Reconstruct legacy batches whose follow-ups predate triage when batch run is suggested, instead of only holding them (batch round 20, BT201): waits because no open batch predates triage; the hold already refuses to settle them (owner:@pose-maintainers crit:medium review:2027-01-31)
