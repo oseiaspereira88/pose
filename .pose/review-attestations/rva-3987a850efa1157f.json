@@ -1,0 +1,251 @@
+{
+  "run": {
+    "run_id": "rrn-9f0ec9be7fd4c271",
+    "proof_id": "rrp-727f96c40265ae256e6f1c6d3f6b57c1591fe0578311cf4b6717dde5ad7a8252"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-3987a850efa1157f",
+  "bundle_id": "rvb-5ce1079af28f9738",
+  "bundle_digest": "sha256:5ce1079af28f97381b306018c46f5c09f391580c759fa8cf810ba652024a5a11",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "N8"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "N2"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N8"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "N6"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "N3"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-109e0092d6c6f642",
+      "rationale": "D1/D2/D5: immutable per-move records and shared publisher preserve sealed references without rewriting history; publication and cycle handling remain defective."
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "structure:design-109e0092d6c6f642",
+      "rationale": "Spec residual-risk section 104 now identifies actual readers and separates release witnesses and mutable delivery results."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-109e0092d6c6f642",
+      "rationale": "Design assessment observed all 12 attributed files; producers, historical consumers and index binding correspond to R1–R4."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/release-review-archive-integration",
+      "rationale": "Examined release witness separation, digest and path checks; pending fragments use committed archive ledger, and journal creation checks confinement before mkdir."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-109e0092d6c6f642",
+      "rationale": "Per-move files avoid a shared mutable ledger and historical rewrites; a single mapping table would be smaller but lose branch composition and conflict detection. No general migration framework is needed; choice must be revisited if repeated moves cannot retain identity."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" artifact-check --spec pose-instance-relocation-journal --strict"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-109e0092d6c6f642"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "not-used",
+      "rationale": "Direct source inspection and design assessment covered scope."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "not-used",
+      "rationale": "Direct producer/consumer inspection and sealed integration evidence."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess tech-debt --no-persist",
+      "rationale": "Scan reports two unrelated unreadable specs; not a clean bill."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Review completion precondition not met."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Review completion precondition not met."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/release-review-archive-integration"
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    }
+  ],
+  "evidence_refs": [
+    "N1",
+    "N2",
+    "N3",
+    "N6",
+    "N8",
+    "delegated-run:rrn-9f0ec9be7fd4c271",
+    "integration:pose-mcp/go/release-review-archive-integration",
+    "structure:design-109e0092d6c6f642"
+  ],
+  "findings": [
+    {
+      "id": "N1",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/spec_format.go:277",
+      "action": "R1: rename precedes journal recording; failure leaves a completed move unrecorded and retry skips it. Both output modes return zero (339,359).",
+      "disposition": "open"
+    },
+    {
+      "id": "N2",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/release_lifecycle.go:349",
+      "action": "R1/R3: rollback restores fragments but not already published entries; later release attempts can conflict with undone moves.",
+      "disposition": "open"
+    },
+    {
+      "id": "N3",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/relocation_journal.go:652",
+      "action": "R2: a legitimate reverse spec-format move leaves the intermediate sealed path resolving into a cycle instead of checking the live destination.",
+      "disposition": "open"
+    },
+    {
+      "id": "N4",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/relocation_journal.go:115",
+      "action": "R3: equivalent moves from the same HEAD have identical filenames but different timestamp bytes, producing an add/add conflict.",
+      "disposition": "open"
+    },
+    {
+      "id": "N5",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/relocation_journal.go:405",
+      "action": "Add regression coverage and correct the stated behavior.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Writer does not reserve capacity before append; reader checks count only after allocating directory listing (507).",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N6",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/spec_format.go:309",
+      "action": "R1: companion directories are renamed through the file-only RecordRelocation API, which refuses directories (relocation_journal.go:224); nested artifacts therefore move without records.",
+      "disposition": "open"
+    },
+    {
+      "id": "N7",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/relocation_journal_test.go:334",
+      "action": "Add regression coverage and correct the stated behavior.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Confinement regression test supplies an invalid commit, so validation refuses before exercising confinement.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N8",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/relocation_journal.go:166",
+      "action": "R1: RelocationRecordable treats every HEAD lookup failure as no history, allowing callers to skip recording even on an operational Git failure.",
+      "disposition": "open"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:5ce1079af28f97381b306018c46f5c09f391580c759fa8cf810ba652024a5a11",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-9f0ec9be7fd4c271",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-09T18:18:58Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-5ce1079af28f9738",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "ZhDMxWyCLXD1EamSS0t1sqNjIfqT9h9UVrXAyVtKaBbyCF2b+ZHYpyKECFQm51TfAowzlPiRBHH3dUI6OqVFCw=="
+  },
+  "attested_at": "2026-12-09T18:18:58Z",
+  "path": ".pose/review-attestations/rva-3987a850efa1157f.json"
+}
