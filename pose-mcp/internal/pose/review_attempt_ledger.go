@@ -421,6 +421,8 @@ func (s Store) finishDelegatedReviewAttempt(a DelegatedReviewAttempt, run Review
 // ReviewRunLedgerFindings detects loss using immutable witnesses. No witness
 // exists for legacy records; their content identity remains independently checked.
 func (s Store) ReviewRunLedgerFindings(bundle string) ([]string, error) {
+	// One allowance for the whole operation (batch round 20, ledger-read-budget N1/N2).
+	s = s.WithReviewInventory()
 	return s.reviewRunLedgerFindings(bundle, s.reviewInventory())
 }
 func (s Store) reviewRunLedgerFindings(bundle string, budget *reviewInventoryBudget) ([]string, error) {
@@ -607,6 +609,8 @@ func reviewHistoryGit(root string, args ...string) ([]byte, error) {
 // ReviewRunHistoryFindings adds the Git anchor: edits and deletions of tracked
 // immutable evidence are violations even when staged or committed.
 func (s Store) ReviewRunHistoryFindings() ([]string, error) {
+	// One allowance for the whole operation (batch round 20, ledger-read-budget N1/N2).
+	s = s.WithReviewInventory()
 	runs, losses, err := s.ReadReviewRuns("")
 	findings := append(losses, s.reviewContinuationFindings(runs)...)
 	if err != nil {

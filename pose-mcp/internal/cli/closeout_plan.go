@@ -158,10 +158,18 @@ func cmdClosePlan(root string, args []string, stdout, stderr io.Writer) int {
 	// The close commits only what it changes itself: whatever was already
 	// dirty is not the closeout's (batch round 14, F03).
 	var dirtyBefore map[string]string
+	var hook *closeCommitHook
+	commitNote, commitFailed := "", false
 	if commitClose {
-		dirtyBefore = dirtyContents(root)
+		hook = &closeCommitHook{
+			before: func(r string) { dirtyBefore = dirtyContents(r) },
+			after: func(r string, result *posemodel.OperationResult) {
+				result.NextAction = resumeKeepsCommit(result.NextAction, ref)
+				commitNote = commitCloseout(r, ref, dirtyBefore, result)
+			},
+		}
 	}
-	result := applyClosePlan(root, store, ref, mode, digest, reviewer, skipEvidence)
+	result := applyClosePlanWith(root, store, ref, mode, digest, reviewer, skipEvidence, hook)
 	if recordsCommit != "" {
 		result.Effects = append(result.Effects, posemodel.OperationEffect{Step: "records", Effect: "records-committed", Ref: recordsCommit})
 	}
@@ -170,10 +178,10 @@ func cmdClosePlan(root string, args []string, stdout, stderr io.Writer) int {
 			result.NextAction = hint
 		}
 	}
-	commitNote, commitFailed := "", false
 	if commitClose {
-		result.NextAction = resumeKeepsCommit(result.NextAction, ref)
-		commitNote = commitCloseout(root, ref, dirtyBefore, &result)
+		if commitNote == "" {
+			commitNote = "not committed: the close did not run"
+		}
 		// A close that took effect and could not be committed is not a
 		// success of --commit (batch round 14, close-orders F04).
 		commitFailed = strings.HasPrefix(commitNote, "not committed")
@@ -355,17 +363,44 @@ func closeStepEffect(stepID string) string {
 }
 
 func applyClosePlan(root string, store posemodel.Store, ref, mode, digest, reviewer string, skipEvidence bool) posemodel.OperationResult {
+	return applyClosePlanWith(root, store, ref, mode, digest, reviewer, skipEvidence, nil)
+}
+
+// closeCommitHook runs inside the close's write guard: before is read
+// before the close runs, after once it returns, so what the commit selects
+// is what the close changed while no other governed writer could (batch
+// round 20, close-orders N303).
+type closeCommitHook struct {
+	before func(root string)
+	after  func(root string, result *posemodel.OperationResult)
+}
+
+func applyClosePlanWith(root string, store posemodel.Store, ref, mode, digest, reviewer string, skipEvidence bool, hook *closeCommitHook) posemodel.OperationResult {
+	if hook == nil {
+		hook = &closeCommitHook{before: func(string) {}, after: func(string, *posemodel.OperationResult) {}}
+	}
 	// Completed scopes are verification-only. A valid terminal read can return
 	// before taking a writer lease because this path executes no operation step
 	// and publishes no checkpoint or lifecycle transition.
 	if plan, err := store.PlanCloseout(ref); err == nil && plan.LifecycleDone {
-		return applyClosePlanGuarded(root, store, ref, mode, digest, reviewer, skipEvidence)
+		hook.before(root)
+		result := applyClosePlanGuarded(root, store, ref, mode, digest, reviewer, skipEvidence)
+		hook.after(root, &result)
+		return result
 	}
 	var result posemodel.OperationResult
+	ran := false
 	err := store.WithCloseoutWriteGuard("closeout.apply", ref, func(guarded posemodel.Store) error {
+		ran = true
+		hook.before(guarded.Root)
 		result = applyClosePlanGuarded(guarded.Root, guarded, ref, mode, digest, reviewer, skipEvidence)
+		hook.after(guarded.Root, &result)
 		return nil
 	})
+	if err != nil && ran {
+		result.Unconfirmed = append(result.Unconfirmed, posemodel.OperationUncertain{Step: "guard", Reason: err.Error()})
+		return result
+	}
 	if err != nil {
 		result = posemodel.NewOperationResult("close."+mode, ref)
 		result.Fail(posemodel.OutcomeConflict, "guard", "governance-write-guard", err.Error())
@@ -595,7 +630,12 @@ func applyClosePlanGuarded(root string, store posemodel.Store, ref, mode, digest
 			if attestation.AttestationID != "" {
 				// Recorded before the next plan reads its gate, which admits
 				// only this close's own attestation (close-orders N1).
-				checkpoint.Attestations = append(checkpoint.Attestations, posemodel.InstanceRel(root, "review-attestations/"+attestation.AttestationID+".json"))
+				rel := posemodel.InstanceRel(root, "review-attestations/"+attestation.AttestationID+".json")
+				checkpoint.Attestations = append(checkpoint.Attestations, rel)
+				if checkpoint.AttestationDigests == nil {
+					checkpoint.AttestationDigests = map[string]string{}
+				}
+				checkpoint.AttestationDigests[rel] = posemodel.CloseoutAttestationDigest(root, rel)
 				if err := store.WriteCloseoutCheckpoint(checkpoint); err != nil {
 					result.Unconfirmed = append(result.Unconfirmed, posemodel.OperationUncertain{Step: "checkpoint", Reason: "the mechanical attestation was not recorded as this close's: " + err.Error()})
 				}
@@ -630,6 +670,16 @@ func applyClosePlanGuarded(root string, store posemodel.Store, ref, mode, digest
 			}
 			if unsynced != nil {
 				result.Unconfirmed = append(result.Unconfirmed, posemodel.OperationUncertain{Step: "transition-durability", Reason: "the close took effect, and " + unsynced.Error()})
+			}
+			// The transition changes the spec the index reads: the close
+			// leaves the index current, or the next close in the same tree
+			// stops on a stale generation (batch round 20, a second close
+			// in one batch blocked on "governance read view is unknown").
+			if stepErr == nil && transitioned {
+				buffer.Reset()
+				if code := cmdIndexIn(store.FS, root, []string{"--no-reuse"}, &buffer, &buffer); code != 0 {
+					result.Unconfirmed = append(result.Unconfirmed, posemodel.OperationUncertain{Step: "index", Reason: "the spec is closed and the index was not regenerated: " + lastLine(buffer.String()) + "; run `pose index`"})
+				}
 			}
 		}
 		if stepErr != nil {
@@ -915,9 +965,9 @@ func commitCloseout(root, ref string, dirtyBefore map[string]string, result *pos
 // read; the validation matrix and every other file beside the indexes are not
 // (batch round 15, close-orders N3).
 func closeoutCommitSelection(root string, changed []string, dirtyBefore map[string]string) (paths, left []string) {
-	instance := strings.TrimSuffix(posemodel.InstanceRel(root, "x"), "x")
+	outputs := closeoutOutputs(root)
 	for _, p := range changed {
-		if !strings.HasPrefix(p, instance) {
+		if !closeoutOutput(outputs, p) {
 			left = append(left, p)
 			continue
 		}
@@ -973,4 +1023,25 @@ func closeoutFileDigest(root, rel string) string {
 		return "unreadable:" + err.Error()
 	}
 	return hex.EncodeToString(h.Sum(nil))
+}
+
+// closeoutOutputs are the instance directories a close writes (the spec,
+// its state, evidence, reviews, reports, indexes and the plan checkpoint),
+// with the generated index copies a distributed tree keeps: a change
+// anywhere else is never the close's (batch round 20, close-orders N303).
+func closeoutOutputs(root string) []string {
+	out := []string{}
+	for _, d := range []string{"specs", "state", "indexes", "results", "reports", "assessments", "reviews", "review-attestations", "review-bundles", "roadmaps", "changelogs", "closeout-plans"} {
+		out = append(out, strings.TrimSuffix(posemodel.InstanceRel(root, d), "/")+"/")
+	}
+	return append(out, generatedIndexCopies(root)...)
+}
+
+func closeoutOutput(outputs []string, p string) bool {
+	for _, o := range outputs {
+		if strings.HasPrefix(p, o) {
+			return true
+		}
+	}
+	return false
 }

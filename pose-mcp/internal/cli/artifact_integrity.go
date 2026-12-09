@@ -2250,10 +2250,10 @@ func gitEnvTrue(v string) bool {
 // did.
 func specTrailerLog(read func(limit int, args ...string) ([]byte, error)) ([]byte, error) {
 	out, err := read(32*1024*1024, posemodel.SpecTrailerLogArgs...)
-	if err != nil {
-		if _, verr := read(4096, "rev-parse", "--verify", "-q", "HEAD^{commit}"); verr != nil {
-			return nil, nil
-		}
+	// Only a confirmed unborn HEAD is an empty history; any other failure
+	// keeps its diagnostic (batch round 20, attribution-follows-head F1).
+	if err != nil && posemodel.HeadIsUnborn(func(args ...string) ([]byte, error) { return read(4096, args...) }) {
+		return nil, nil
 	}
 	return out, err
 }

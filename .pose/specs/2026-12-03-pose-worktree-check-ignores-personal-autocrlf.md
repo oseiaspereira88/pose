@@ -103,3 +103,7 @@ Teste de unidade; a revisão delegada que falhava volta a rodar.
 - [open] D1 describes only the pinned comparison (batch review round 10, N4). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] The autocrlf=true fixture discards the read error and skips when the read buffer has no CRLF (batch review round 10, N5). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [spawned: pose-worktree-conversion-policy-is-fixed] Checkout and verification use one fixed conversion policy that excludes ambient attributes and keeps the project's declared conversion, compare against the bytes that policy materializes, and keep staged and untracked evidence (batch round 14, N41 to N44): waits because it replaces how the snapshot reads the worktree, which needs its own spec with the conversion matrix as fixture. (owner:@pose-maintainers crit:low review:2027-01-31)
+- [covered: pose-worktree-conversion-policy-is-fixed] Verification that does not depend on the personal configuration present when it runs (batch round 20, N501).
+- [covered: pose-worktree-conversion-policy-is-fixed] Isolate personal attributes from the hash comparison, as personal autocrlf is (batch round 20, N502).
+- [covered: pose-worktree-conversion-policy-is-fixed] Reconcile ambient tracked status with the pinned materialization comparison instead of appending it (batch round 20, N503).
+- [covered: pose-worktree-conversion-policy-is-fixed] Compare with the bytes the expected checkout materializes, not normalized equality, so a line-ending-only change is seen (batch round 20, N504).

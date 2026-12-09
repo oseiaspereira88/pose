@@ -290,12 +290,14 @@ func EnsureInstanceCache(root string) (string, error) {
 	if info, err := os.Lstat(instanceDir); err == nil && (!info.IsDir() || info.Mode()&os.ModeSymlink != 0) {
 		return "", fmt.Errorf("pose: the instance directory is not a directory of the project")
 	}
-	if err := os.MkdirAll(filepath.Dir(dir), 0o755); err != nil {
-		return "", err
+	// Created and then used through the handle each component was checked
+	// with, never by pathname (spec pose-instance-io-is-bound-to-the-checked-
+	// object R1; batch round 20, IO-N1).
+	cache, err := OpenInstanceDir(root, rel, true)
+	if err != nil {
+		return "", fmt.Errorf("pose: the instance cache is not a directory of the project: %w", err)
 	}
-	if err := os.Mkdir(dir, 0o755); err != nil && !os.IsExist(err) {
-		return "", err
-	}
+	defer cache.Close()
 	if err := ValidateArtifactPathIn(NativeFiles(), root, rel, true); err != nil {
 		return "", fmt.Errorf("pose: the instance cache is not inside the project: %w", err)
 	}
@@ -321,36 +323,33 @@ func EnsureInstanceCache(root string) (string, error) {
 	// other content, a negation or a literal pattern included, is replaced
 	// whole; it is read only as a bounded regular file (batch review F1;
 	// round 3, cache-ignore-incomplete, cache-ignore-unbounded-read).
-	ignore := filepath.Join(dir, ".gitignore")
-	if existing, err := os.Lstat(ignore); err == nil {
-		if !existing.Mode().IsRegular() {
-			return "", fmt.Errorf("pose: the instance cache's ignore rule is not a regular file")
-		}
-		if existing.Size() == int64(len(cacheIgnoreRule)) {
-			if raw, err := ReadRegularFileBounded(ignore, existing, int64(len(cacheIgnoreRule))); err == nil && string(raw) == cacheIgnoreRule {
-				return dir, nil
-			}
-		}
-	} else if !errors.Is(err, fs.ErrNotExist) {
+	if afterInstanceCacheChecked != nil {
+		afterInstanceCacheChecked(dir)
+	}
+	// An ignore rule does not untrack what Git already tracks: a cache with
+	// tracked entries is refused with the way out, never used as if it were
+	// outside Git (batch round 20, CacheTracked).
+	if out, err := RawHistoryGit(root, "ls-files", "-z", "--", rel).Output(); err == nil && len(out) > 0 {
+		return "", fmt.Errorf("pose: Git tracks files in the instance cache %s; untrack them with git rm -r --cached -- %s", rel, rel)
+	}
+	raw, existing, exists, err := ReadRegularIn(cache, ".gitignore", int64(len(cacheIgnoreRule)))
+	switch {
+	case exists && err == nil && string(raw) == cacheIgnoreRule:
+		return dir, nil
+	case exists && existing != nil && !existing.Mode().IsRegular():
+		return "", fmt.Errorf("pose: the instance cache's ignore rule is not a regular file")
+	case exists && existing == nil && err != nil:
 		return "", fmt.Errorf("pose: the instance cache's ignore rule cannot be inspected: %w", err)
 	}
-	tmp, err := os.CreateTemp(dir, ".gitignore-*")
-	if err != nil {
-		return "", err
-	}
-	defer os.Remove(tmp.Name())
-	if _, err := tmp.Write([]byte(cacheIgnoreRule)); err != nil {
-		tmp.Close()
-		return "", err
-	}
-	if err := tmp.Close(); err != nil {
-		return "", err
-	}
-	if err := os.Rename(tmp.Name(), ignore); err != nil {
+	if err := PublishIn(cache, ".gitignore", []byte(cacheIgnoreRule), 0o644); err != nil {
 		return "", err
 	}
 	return dir, nil
 }
+
+// afterInstanceCacheChecked lets a test replace the cache directory after
+// its checks and before its ignore rule is written.
+var afterInstanceCacheChecked func(dir string)
 
 // cacheIgnoreRule is the whole content of the cache's ignore file.
 const cacheIgnoreRule = "*\n"

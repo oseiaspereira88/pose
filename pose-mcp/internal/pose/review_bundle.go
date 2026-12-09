@@ -2003,7 +2003,7 @@ func (s Store) sealReviewBundleLead(ref, lead string, now time.Time) (ReviewBund
 func (s Store) sealReviewBundle(ref string, identity *ReviewBundleImplementation, declared bool, warning string, now time.Time) (ReviewBundle, error) {
 	bundle, err := s.sealReviewBundleOnce(ref, identity, declared, warning, now)
 	if err == nil {
-		s.emitActivity(ActivityBundleSealed, bundle.Payload.Scope.Slug, map[string]string{"bundle": bundle.BundleID, "scope": bundle.Payload.Scope.Ref}, bundle.BundleID)
+		s.emitActivityAt(ActivityBundleSealed, bundle.Payload.Scope.Slug, bundle.Payload.Subject.Head, map[string]string{"bundle": bundle.BundleID, "scope": bundle.Payload.Scope.Ref}, bundle.BundleID)
 	}
 	return bundle, err
 }
@@ -3360,6 +3360,8 @@ func futureSchema(raw []byte) bool {
 }
 
 func (s Store) VerifyReviewBundle(scope string) (ReviewBundleVerification, error) {
+	// One allowance for the whole operation (batch round 20, ledger-read-budget N1/N2).
+	s = s.WithReviewInventory()
 	s = s.reviewOperation()
 	verification, err := s.verifyReviewBundle(scope)
 	if err == nil && verification.Bundle != nil {

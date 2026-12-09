@@ -80,6 +80,14 @@ var activityNow = time.Now
 // about; it never fails the operation (R3). Outside a Git repository there
 // is no journal and nothing is recorded.
 func (s Store) RecordActivity(kind, spec string, payload map[string]string, identity ...string) error {
+	return s.recordActivityAt(kind, spec, "", payload, identity...)
+}
+
+// recordActivityAt records an event whose head is the operation's own when
+// it has one (a sealed bundle's subject), not the checkout's: repeating it
+// after an unrelated commit gives the same event (batch round 20,
+// activity-events-journal N3).
+func (s Store) recordActivityAt(kind, spec, at string, payload map[string]string, identity ...string) error {
 	dir, err := activityJournalDir(s.Root)
 	if err != nil {
 		return fmt.Errorf("pose: activity not recorded: %w", err)
@@ -87,7 +95,10 @@ func (s Store) RecordActivity(kind, spec string, payload map[string]string, iden
 	if dir == "" {
 		return nil
 	}
-	head := activityGit(s.Root, "rev-parse", "--verify", "-q", "HEAD")
+	head := at
+	if head == "" {
+		head = activityGit(s.Root, "rev-parse", "--verify", "-q", "HEAD")
+	}
 	// A branch name follows the same privacy rule as the payload (J03).
 	branch := activityGit(s.Root, "symbolic-ref", "--short", "-q", "HEAD")
 	if !activityValueKept(branch) {
@@ -138,7 +149,7 @@ func appendActivityLine(path string, line []byte) error {
 	} else if !errors.Is(err, fs.ErrNotExist) {
 		return err
 	}
-	f, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o600)
+	f, err := openActivityFile(path, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o600)
 	if err != nil {
 		return err
 	}
@@ -360,7 +371,7 @@ func readActivityContext(ctx context.Context, dir string, filter ActivityFilter)
 	events := []dated{}
 	seen := map[string]bool{}
 	for _, name := range []string{path + ".1", path} {
-		f, err := os.Open(name)
+		f, err := openActivityFile(name, os.O_RDONLY, 0)
 		if errors.Is(err, fs.ErrNotExist) {
 			continue
 		}
@@ -422,7 +433,12 @@ func SetActivityWarn(warn func(error)) {
 
 // emitActivity records an event and hands a failure to the installed warning.
 func (s Store) emitActivity(kind, spec string, payload map[string]string, identity ...string) {
-	if err := s.RecordActivity(kind, spec, payload, identity...); err != nil {
+	s.emitActivityAt(kind, spec, "", payload, identity...)
+}
+
+// emitActivityAt is emitActivity at the operation's own head.
+func (s Store) emitActivityAt(kind, spec, at string, payload map[string]string, identity ...string) {
+	if err := s.recordActivityAt(kind, spec, at, payload, identity...); err != nil {
 		if warn := activityWarn.Load(); warn != nil && *warn != nil {
 			(*warn)(err)
 		}

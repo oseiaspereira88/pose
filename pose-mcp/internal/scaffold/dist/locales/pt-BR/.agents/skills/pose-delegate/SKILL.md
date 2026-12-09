@@ -62,10 +62,12 @@ policy, contenção e configuração de assinaturas.
    limitada); `--wait-until-reset` só quando o run gravou um reset em até 24
    horas (ele recusa um reset ausente ou mais distante; nesse caso, rode o
    mesmo `pose delegate resume <attempt>` quando o agente voltar).
-   Um membro que continuou a sessão de um scope anterior no grupo só é
-   retomado dentro do processo que roda o grupo: rode o grupo de novo
-   (`pose delegate review --group <nome> ...`, ou `pose review batch run`), ou
-   revise esse scope numa sessão própria, como a recusa indica.
+   Um membro que continuou a sessão de um scope anterior no grupo não é
+   retomado sozinho: a sessão é do grupo, e a retomada o recusa. O trabalho
+   interrompido não é aproveitado: `pose review batch run` sela o scope de
+   novo no HEAD do lote e o revisa num grupo só dele; fora de um lote, revise
+   esse scope de novo numa sessão própria, como a recusa indica. Rodar o grupo
+   de novo abre sessões novas; não retoma o membro.
 6. Responda à rejeição com mudança e validação atual; sele outro bundle para a
    próxima rodada. Não procure aprovação repetindo o sujeito rejeitado sem
    mudanças com outro revisor. Preserve a rejeição.

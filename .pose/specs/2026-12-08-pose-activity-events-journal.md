@@ -64,6 +64,9 @@ Enviar o diário a consumidores (spec `pose-activity-sink-delivery`). Reconstrui
 - modified: locales/pt-BR/POSE.md
 - modified: pose-mcp/internal/scaffold/dist/POSE.md
 - modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md
+- created: pose-mcp/internal/pose/activity_open_unix.go
+- created: pose-mcp/internal/pose/activity_open_windows.go
+- created: pose-mcp/internal/pose/activity_fifo_round20_test.go
 
 ### Delivery targets
 - capability:activity-journal module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
@@ -88,6 +91,7 @@ Enviar o diário a consumidores (spec `pose-activity-sink-delivery`). Reconstrui
 ### Execution log
 - 2026-12-09 (lows da rodada 19): J11 — `--spec` vazio ou só `spec:` é erro de uso (teste `TestAnEmptySpecFilterIsAUsageError`, entregue no commit do sink, que muda o mesmo arquivo). J12, J13 e J15 ficam follow-ups.
 - 2026-12-09 (rodada 19): J01/J08 — o despacho é evento depois da admissão, com o `attempt` no payload e na identidade (sem relógio), e o evento terminal leva o mesmo `attempt`; um retomado diz de que run (`from`). J02 — gravação, rotação e leitura tomam o lock do diário (`pose-activity.jsonl.lock`, compartilhado pelos worktrees), com espera limitada; a leitura é um retrato das duas gerações. J03 — o branch segue a regra de privacidade do payload. J04/J14 — a gravação e a leitura conferem que o arquivo aberto é o regular verificado, e a leitura limita cada geração. J05 — a ordem é pelo instante. J06 — uma consulta Git que falha dentro de um repositório é avisada (o fora-de-repositório é lido do sistema de arquivos, não da mensagem localizada do Git). J07 — o evento de lote tem a identidade do estado que o verbo deixou. J09 — sem `project.json`, o projeto vem do repositório, igual em todos os worktrees. J10 — a decisão registrada é o evento `review.decision.recorded`. Testes em `activity_journal_round19_test.go`; mutantes provados para J02, J03, J04, J05, J06, J09 e J10 (a conferência do arquivo aberto na gravação só é exercitada por corrida, com a recusa do link coberta pela conferência anterior).
+- 2026-12-09 (rodada 20): corrigidos N1, N2 e N3. O journal é aberto sem bloquear e sem seguir link (`O_NONBLOCK|O_NOFOLLOW`, `openActivityFile`): um FIFO ou device no lugar dele é recusado na hora pela leitura e pelo append, e não esperado (`TestAJournalFIFOIsRefusedWithoutBlocking`). O evento de selo usa o HEAD do sujeito do bundle e não o do checkout (`emitActivityAt`), então selar de novo o mesmo bundle depois de um commit sem relação dá o mesmo evento (`TestAnEventAtItsOwnHeadKeepsItsIDAcrossCommits`). As mutações reprovam.
 
 ### Delivered scope
 Rascunho: nada entregue ainda.

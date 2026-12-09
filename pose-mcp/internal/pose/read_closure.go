@@ -578,8 +578,17 @@ const readClosureUnreplayable = "unreplayable"
 // IsNativeFiles reports files that read the disk directly: a preview or
 // projected view never reuses or records a verdict.
 func IsNativeFiles(files Files) bool {
-	_, ok := FilesOrNative(files).(nativeFiles)
-	return ok
+	if _, ok := FilesOrNative(files).(nativeFiles); ok {
+		return true
+	}
+	// A view that only observes what it passes through (pose update's
+	// read view) writes the native files it wraps: it is native for the
+	// install lock and the cleanup, unlike a preview that writes nothing
+	// (batch round 20, ScaffoldWrappedInstallLock).
+	if wrapper, ok := files.(interface{ WritesNative() bool }); ok {
+		return wrapper.WritesNative()
+	}
+	return false
 }
 
 // ReadRegularFileBounded reads the regular file at path that info describes,

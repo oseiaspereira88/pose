@@ -255,19 +255,33 @@ func TestABatchWriterHoldsTheBatchLock(t *testing.T) {
 	}
 }
 
-// Batch round 14, F03: a batch step commits instance records only.
-func TestABatchStepCommitsOnlyInstanceRecords(t *testing.T) {
+// Batch round 14, F03; round 20, BP203: a batch step commits only the
+// outputs it declares: a change elsewhere, inside the instance or not, is
+// refused with nothing committed, and a step does not start over changes
+// no step produced.
+func TestABatchStepCommitsOnlyItsOutputs(t *testing.T) {
 	root := batchInstance(t, "")
+	outputs := batchStepOutputs(root, ".pose/results/x.json", "indexes/")
 	writeCloseoutCLIFile(t, root, ".pose/results/x.json", "{}")
 	writeCloseoutCLIFile(t, root, "pose-mcp/stray.go", "package posemcp\n")
-	if commit, err := commitAllUnder(root, "step", "batchspec"); err == nil || commit != "" || !strings.Contains(err.Error(), "pose-mcp/stray.go") {
-		t.Fatalf("a change outside the instance was committed: %q %v", commit, err)
+	writeCloseoutCLIFile(t, root, ".pose/specs/stray.md", "x\n")
+	if err := requireCleanStep(root, "a step"); err == nil {
+		t.Fatal("BP203: a step started over changes no step produced")
 	}
-	if err := os.Remove(filepath.Join(root, "pose-mcp/stray.go")); err != nil {
+	commit, err := commitStepUnder(root, "step", "batchspec", outputs)
+	if err == nil || commit != "" || !strings.Contains(err.Error(), "pose-mcp/stray.go") || !strings.Contains(err.Error(), ".pose/specs/stray.md") {
+		t.Fatalf("BP203: a change the step does not produce was committed: %q %v", commit, err)
+	}
+	for _, p := range []string{"pose-mcp/stray.go", ".pose/specs/stray.md"} {
+		if err := os.Remove(filepath.Join(root, p)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if commit, err := commitStepUnder(root, "step", "batchspec", outputs); err != nil || commit == "" {
+		t.Fatalf("the step's output was not committed: %q %v", commit, err)
+	}
+	if err := requireCleanStep(root, "a step"); err != nil {
 		t.Fatal(err)
-	}
-	if commit, err := commitAllUnder(root, "step", "batchspec"); err != nil || commit == "" {
-		t.Fatalf("the instance record was not committed: %q %v", commit, err)
 	}
 }
 
@@ -776,5 +790,74 @@ func TestBatchActivityStateFollowsTheMembers(t *testing.T) {
 	b := &reviewBatch{ID: "b", State: "open", Scopes: []reviewBatchScope{{Slug: "x", State: batchChangesRequested, Run: "rrn-1"}, {Slug: "y", State: batchSealed}}}
 	if batchActivityState(a) == batchActivityState(b) {
 		t.Fatal("J07: two batch states share one activity identity")
+	}
+}
+
+// Batch round 20, BR307: what a stopped close left is committed only while
+// its marker says HEAD has not moved; without the marker the changes are no
+// step's, and the run refuses to close over them.
+func TestAStoppedCloseWithoutItsMarkerIsNotCommitted(t *testing.T) {
+	root := batchInstance(t, "")
+	hook := filepath.Join(root, ".git", "hooks", "commit-msg")
+	if err := os.MkdirAll(filepath.Dir(hook), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(hook, []byte("#!/bin/sh\ngrep -q 'chore(pose): close' \"$1\" && exit 1\nexit 0\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if code, _, out := runBatch(t, root, "prepare", "--trailer", "batchspec", "--lead", "openai/implementation-model"); code != 0 {
+		t.Fatalf("prepare: %s", out)
+	}
+	_, doc, out := runBatch(t, root, "run", "--agent", "approver")
+	if doc.Batch.scope("beta").State != batchApproved {
+		t.Fatalf("the fixture's close commit was not refused: %s", out)
+	}
+	os.Remove(hook)
+	marker, err := closingMarkerPath(doc.Batch.Worktree, "beta")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Remove(marker); err != nil {
+		t.Fatalf("the close left no marker: %v", err)
+	}
+	_, doc, out = runBatch(t, root, "run", "--agent", "approver")
+	if beta := doc.Batch.scope("beta"); beta.State == batchClosed || !strings.Contains(beta.Reason, "no batch step produced") {
+		t.Fatalf("BR307: changes without a close marker were committed: %+v %s", beta, out)
+	}
+}
+
+// Batch round 20, BP201: a prepare that stopped before its inventory was
+// complete leaves a preparing batch; run and a plain finish refuse it, and
+// finish --abandon removes it.
+func TestAStoppedPrepareIsNotRun(t *testing.T) {
+	root := batchInstance(t, "")
+	if code, _, out := runBatch(t, root, "prepare", "--trailer", "batchspec", "--lead", "openai/implementation-model"); code != 0 {
+		t.Fatalf("prepare: %s", out)
+	}
+	b, err := loadOpenBatch(root)
+	if err != nil || b == nil {
+		t.Fatal(err)
+	}
+	b.State = batchPreparing
+	if err := saveBatch(root, b); err != nil {
+		t.Fatal(err)
+	}
+	for _, args := range [][]string{{"run", "--agent", "approver"}, {"finish"}, {"prepare", "--trailer", "batchspec", "--lead", "openai/implementation-model"}} {
+		if code, _, out := runBatch(t, root, args...); code == 0 || !strings.Contains(out, "stopped while it was being prepared") {
+			t.Fatalf("BP201: %v ran over a preparing batch: %d %s", args, code, out)
+		}
+	}
+	if code, _, out := runBatch(t, root, "finish", "--abandon"); code != 0 {
+		t.Fatalf("BP201: finish --abandon refused a preparing batch: %s", out)
+	}
+}
+
+// Batch round 20: a close that stopped leaves its checkpoint; the next step
+// starts over it and never commits it.
+func TestACloseCheckpointIsNoStepsChange(t *testing.T) {
+	root := batchInstance(t, "")
+	writeCloseoutCLIFile(t, root, ".pose/closeout-plans/spec-beta.json", "{}\n")
+	if err := requireCleanStep(root, "a step"); err != nil {
+		t.Fatalf("a stopped close's checkpoint held the next step: %v", err)
 	}
 }

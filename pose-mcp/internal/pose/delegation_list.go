@@ -71,6 +71,8 @@ const (
 // ListDelegationAttempts groups every recorded run by attempt, adds the runs
 // in progress, and returns the losses the run history reports.
 func (s Store) ListDelegationAttempts() ([]DelegationAttempt, []string, error) {
+	// One allowance for the whole operation (batch round 20, ledger-read-budget N1/N2).
+	s = s.WithReviewInventory()
 	// The markers are read before the runs: a run publishes its record before
 	// it removes its marker, so a reader that finds no marker for an attempt
 	// it saw running finds its record (spec

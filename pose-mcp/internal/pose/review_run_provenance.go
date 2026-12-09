@@ -259,6 +259,8 @@ func reviewRunCanonicalDigest(run ReviewRun) string {
 	return digestBytes(raw)
 }
 func (s Store) LoadProvenanceReviewRun(id string) (ReviewRun, error) {
+	// One allowance for the whole operation (batch round 20, ledger-read-budget N1/N2).
+	s = s.WithReviewInventory()
 	if strings.HasPrefix(id, "trn-") {
 		if _, carrier := governanceReadViewFromFiles(s.fsys()); carrier != nil {
 			markGovernanceReadUnknownForProject(s.fsys(), s.Root, carrier.project, carrier.producer, "task-run identity is checked against external task state")

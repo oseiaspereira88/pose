@@ -65,12 +65,18 @@ func renderFixedBriefs(template string) string {
 	// The adjudication and smoke templates render from a fixed script, so an
 	// edit of their text takes a new version too (spec
 	// pose-review-brief-18-names-the-refusal-cause R3).
-	for _, kind := range []string{ReviewBriefKindAdjudication, ReviewBriefKindSmoke} {
-		if strings.HasPrefix(template, kind+"-brief/") {
-			script := &smokeScript{Requirements: []string{"R1: the fixed surface answers"}}
-			questions := []AdjudicationQuestion{{ID: "Q1", Text: "Is the defect real?"}}
-			return renderReviewBriefBody(fixedBriefBundle(), kind, template, "", script, nil, false, questions) + "\n=====\n" + renderReviewBriefBody(richBriefBundle(), kind, template, "Implementer note.", script, &ReviewRound{Number: 1}, false, questions)
-		}
+	// Each kind renders with the argument shape its dispatch passes: an
+	// adjudication without a smoke script, a smoke with a script that has a
+	// surface and one that has none (batch round 20, BR18-AdjudicationGolden,
+	// BR18-SmokeSurfaceGolden).
+	if strings.HasPrefix(template, ReviewBriefKindAdjudication+"-brief/") {
+		questions := []AdjudicationQuestion{{ID: "Q1", Text: "Is the defect real?"}}
+		return renderReviewBriefBody(fixedBriefBundle(), ReviewBriefKindAdjudication, template, "", nil, nil, false, questions) + "\n=====\n" + renderReviewBriefBody(richBriefBundle(), ReviewBriefKindAdjudication, template, "Implementer note.", nil, &ReviewRound{Number: 1}, false, questions)
+	}
+	if strings.HasPrefix(template, ReviewBriefKindSmoke+"-brief/") {
+		surface := &smokeScript{Surfaces: []DeliveryTarget{{Ref: "surface:fixed", Module: "core", Profile: "web-ui", Entrypoint: "core/main.go"}}, Requirements: []string{"R1: the fixed surface answers"}}
+		empty := &smokeScript{Requirements: []string{"R1: the fixed surface answers"}}
+		return renderReviewBriefBody(fixedBriefBundle(), ReviewBriefKindSmoke, template, "", surface, nil, false, nil) + "\n=====\n" + renderReviewBriefBody(richBriefBundle(), ReviewBriefKindSmoke, template, "Implementer note.", surface, &ReviewRound{Number: 1}, false, nil) + "\n=====\n" + renderReviewBriefBody(fixedBriefBundle(), ReviewBriefKindSmoke, template, "", empty, nil, false, nil)
 	}
 	conclusion := reviewBriefAsksConclusion(template)
 	var out []string
@@ -188,5 +194,19 @@ func TestTheDigestSeesEverySectionOfEveryVariant(t *testing.T) {
 	sum := sha256.Sum256([]byte(strings.Replace(text, "Map each fact", "Map every fact", 1)))
 	if "sha256:"+hex.EncodeToString(sum[:]) == briefTemplateDigest(reviewBriefTemplateConclusions) {
 		t.Fatal("an edited sentence of the structural section did not change the digest")
+	}
+}
+
+// Batch round 20, BR18: the goldens of the adjudication and smoke kinds
+// cover the sections their dispatch renders: the adjudication verdict, the
+// surface row, and the no-target sentence.
+func TestTheKindGoldensRenderTheirSections(t *testing.T) {
+	adjudication := renderFixedBriefs(adjudicationBriefTemplateTyped)
+	if !strings.Contains(adjudication, "one entry per question above") {
+		t.Fatalf("BR18-AdjudicationGolden: the adjudication golden misses its verdict section:\n%s", adjudication)
+	}
+	smoke := renderFixedBriefs(smokeBriefTemplateTyped)
+	if !strings.Contains(smoke, "start from `core/main.go`") || !strings.Contains(smoke, "declares no delivery targets") {
+		t.Fatalf("BR18-SmokeSurfaceGolden: the smoke golden misses its surface row or its empty variant:\n%s", smoke)
 	}
 }

@@ -57,6 +57,7 @@ O que não está nos requisitos abaixo.
 - modified: pose-mcp/internal/cli/help_catalog.go
 - created: pose-mcp/internal/cli/instance_cache_journey_test.go
 - modified: pose-mcp/internal/pose/layout_migration_test.go
+- created: pose-mcp/internal/pose/cache_family_round20_test.go
 
 ### Delivery targets
 - capability:instance-cache-family module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/pose/instance_layout.go
@@ -89,6 +90,7 @@ Teste da pasta fora do `git status`; a medição de `pose-closeout-verdict-reuse
 - 2026-12-04 (revisão em lote, run rrn-a847b2a881c0d592): F1 — a regra de ignore do cache é conferida, e uma vazia ou parcial é substituída por inteiro, publicada por renomeação antes de qualquer escrita; F2 — o cache é um diretório real da instância, e um link para fora dela é recusado; F3 — o lock de extensões é lido e gravado onde o layout da instância o guarda; F4 — a política de entrega recusa `results_path` no cache, nos dois layouts; F5 — teste de jornada apaga o cache e compara o índice e o veredito do check antes e depois. F6 e F7: F7 tratado (ajuda), F6 fica como follow-up.
 - 2026-12-02: as leituras de `validation-matrix.json` e `module-metadata.json` que restavam como literais (validate carry, wizard, entradas do índice) passaram pelo resolvedor; a trava caiu para 351 literais. A revisão e o fechamento aguardam o lote.
 - 2026-12-08 — rodada 14 do lote, triada pelo mérito: corrigidos N3 (os locks de escrita do journal e das configurações saem do cache e vão para o diretório Git comum, então apagar o cache não desfaz um lock em uso; o cache só fica como fallback fora de um repositório Git) e N8 (uma retomada da migração termina mesmo que o cache, e um destino concluído nele, tenha sido apagado). Com os locks fora do cache, a jornada de R3 deixou de ter algo no cache: ela só passava por causa do lock das configurações, então agora prova apenas que apagar o cache não muda nada, e a prova de reuso vira follow-up (N4). O resto espera, com o motivo abaixo.
+- 2026-12-09 (rodada 20): corrigidos CacheTracked e CacheFallbackLock. Um cache com entradas rastreadas pelo Git é recusado com o comando para desrastreá-las (`TestACacheGitTracksIsRefused`). Fora do Git, as travas da instância ficam em `.locks` ao lado da instância, nunca no cache descartável (`TestNonGitLocksAreNotInTheCache`). As duas mutações reprovam. CacheMigrationPolicy e CacheDeliveryFamily repetem follow-ups já abertos (results_path fora de `.pose/results`; família checada no destino resolvido) e continuam como estão. CacheResumeWindow espera, porque a migração para o layout 2 não está habilitada.
 
 ## 7. Final Report
 
@@ -118,3 +120,4 @@ Nenhum conhecido.
 - [open] Tracked cache entries are detected and the untracking remediation is given without editing the project ignore file (batch round 14, N9): waits because a cache created by this engine is never tracked; only a pre-existing hand-made cache can be. (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] A cache journey proves a warm hit on a layout-2 fixture and compares exit codes and published bytes after deletion (batch round 14, N4): waits because no index or check run of a fresh install writes to the cache; the journey needs a fixture whose check reads a patch the index has not recorded. (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] The help names the layout-2 matrix path in both languages, the verdict cache emits a bounded diagnostic, root ignore rewrites skip cache destinations, and the spec goal names R2, R4 and the retention boundary (batch round 14, N5, N6, N7, N10: lows the reviewer accepted). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Handle a disposable cache move deleted between the move and its checkpoint, so a retry of pose migrate layout --apply --plan-digest finds neither source nor destination and still completes (batch round 20, CacheResumeWindow): waits because the layout-2 migration is not enabled (owner:@pose-maintainers crit:medium review:2027-01-31)

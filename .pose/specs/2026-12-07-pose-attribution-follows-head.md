@@ -46,6 +46,8 @@ Mudar a atribuição de um intervalo explícito.
 - modified: pose-mcp/internal/cli/artifact_integrity.go
 - created: pose-mcp/internal/cli/attribution_follows_head_test.go
 - modified: pose-mcp/internal/pose/spec_facts_review_regression_test.go
+- created: pose-mcp/internal/cli/spec_trailer_log_round20_test.go
+- created: pose-mcp/internal/pose/spec_trailers_round20_test.go
 
 ### Delivery targets
 - capability:attribution-follows-head module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/artifact_integrity.go
@@ -76,4 +78,4 @@ O log de trailers segue o HEAD (`SpecTrailerLogArgs`), e um HEAD sem commits dá
 ### Execution log
 - 2026-12-08: medição no pose-dist antes da troca: 4637 commits de trailer por `--all` e 4609 pelo HEAD. Os 28 de diferença são todos do branch do lote aberto (`pose-batch/…`), sob o trailer do próprio lote. Nenhum change set de outra spec muda; o do trailer do lote deixa de contar commits do lote antes do merge, o que antes levava ao índice do `main` registros de um lote ainda aberto.
 - 2026-12-08 — o prepare da rodada 15 recusou o selo por um artefato não declarado; pose-mcp/internal/pose/spec_facts_review_regression_test.go passa a constar em Artifacts.
-
+- 2026-12-09 (rodada 20): corrigidos F1 e F2. Só um HEAD confirmado unborn (HEAD aponta um branch que o Git diz não existir, `HeadIsUnborn`) lê como histórico vazio; qualquer outra falha (leitura, timeout, cancelamento, commit ausente) mantém o erro. O leitor de spec facts (`SpecTrailerCommits`) e o da CLI (`specTrailerLog`) usam a mesma confirmação (`TestOnlyAnUnbornHeadReadsAsNoHistory`, `TestAFailedTrailerLogIsNotAnEmptyHistory`). As três mutações reprovam.

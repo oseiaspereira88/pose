@@ -24,7 +24,7 @@ func TestOnlyTheClosesOwnAttestationPassesItsGate(t *testing.T) {
 	if err != nil || !slices.Contains(dirty, rel) {
 		t.Fatalf("an attestation outside history passed the gate: %v %v", dirty, err)
 	}
-	if err := store.WriteCloseoutCheckpoint(CloseoutCheckpoint{SchemaVersion: CloseoutCheckpointSchemaVersion, Scope: "spec:alpha", StartedAt: "2026-12-08T00:00:00Z", PlanDigest: "sha256:00", Attestations: []string{rel}}); err != nil {
+	if err := store.WriteCloseoutCheckpoint(CloseoutCheckpoint{SchemaVersion: CloseoutCheckpointSchemaVersion, Scope: "spec:alpha", StartedAt: "2026-12-08T00:00:00Z", PlanDigest: "sha256:00", Attestations: []string{rel}, AttestationDigests: map[string]string{rel: CloseoutAttestationDigest(root, rel)}}); err != nil {
 		t.Fatal(err)
 	}
 	if read := store.InspectCloseoutCheckpoint("spec:alpha"); read.State != CheckpointValid {
@@ -38,5 +38,52 @@ func TestOnlyTheClosesOwnAttestationPassesItsGate(t *testing.T) {
 	dirty, err = store.ungeneratedChanges("beta", head)
 	if err != nil || !slices.Contains(dirty, rel) {
 		t.Fatalf("another scope's attestation passed the gate: %v %v", dirty, err)
+	}
+}
+
+// Batch round 20, close-orders N301: a checkpoint names an attestation by
+// its path and its bytes; a record rewritten after the close wrote it, or
+// one named without a digest, is not the close's own.
+func TestACheckpointAdmitsOnlyTheBytesTheCloseWrote(t *testing.T) {
+	root := snapshotRepo(t, map[string]string{".pose/README": "x"})
+	rel := ".pose/review-attestations/rva-0123456789abcdef.json"
+	if err := os.MkdirAll(filepath.Join(root, filepath.Dir(rel)), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, rel), []byte("{}\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	store := Store{Root: root}
+	head := snapshotTestGit(t, root, "rev-parse", "HEAD")
+	write := func(digests map[string]string) {
+		t.Helper()
+		if err := store.WriteCloseoutCheckpoint(CloseoutCheckpoint{SchemaVersion: CloseoutCheckpointSchemaVersion, Scope: "spec:alpha", StartedAt: "2026-12-08T00:00:00Z", PlanDigest: "sha256:00", Attestations: []string{rel}, AttestationDigests: digests}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write(nil)
+	if dirty, err := store.ungeneratedChanges("alpha", head); err != nil || !slices.Contains(dirty, rel) {
+		t.Fatalf("N301: a path named without its bytes passed the gate: %v %v", dirty, err)
+	}
+	write(map[string]string{rel: CloseoutAttestationDigest(root, rel)})
+	if err := os.WriteFile(filepath.Join(root, rel), []byte("{\"decision\":\"approved\"}\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if dirty, err := store.ungeneratedChanges("alpha", head); err != nil || !slices.Contains(dirty, rel) {
+		t.Fatalf("N301: a record rewritten after the close passed the gate: %v %v", dirty, err)
+	}
+}
+
+// Batch round 20: another scope's closeout checkpoint, left by a close that
+// stopped, does not keep this scope's clean-tree gate from passing.
+func TestAnotherScopesCheckpointDoesNotBlockTheGate(t *testing.T) {
+	root := snapshotRepo(t, map[string]string{".pose/README": "x"})
+	store := Store{Root: root}
+	head := snapshotTestGit(t, root, "rev-parse", "HEAD")
+	if err := store.WriteCloseoutCheckpoint(CloseoutCheckpoint{SchemaVersion: CloseoutCheckpointSchemaVersion, Scope: "spec:beta", StartedAt: "2026-12-09T00:00:00Z", PlanDigest: "sha256:00"}); err != nil {
+		t.Fatal(err)
+	}
+	if dirty, err := store.ungeneratedChanges("alpha", head); err != nil || len(dirty) != 0 {
+		t.Fatalf("another scope's checkpoint held the gate: %v %v", dirty, err)
 	}
 }

@@ -63,9 +63,12 @@ policy, containment and signing configuration.
    reset within 24 hours (it refuses a missing or more distant reset; then
    run the same `pose delegate resume <attempt>` once the agent is back).
    A member that continued the session of a scope before it in the group
-   resumes only inside the process running the group: run the group again
-   (`pose delegate review --group <name> ...`, or `pose review batch run`), or
-   review that scope in a session of its own as the refusal names.
+   cannot be resumed on its own: its session is the group's, and the resume
+   refuses it. Its interrupted work is not carried: `pose review batch run`
+   seals it again at the batch head and reviews it in a group of its own;
+   outside a batch, review that scope again in a session of its own, as the
+   refusal names. Running the group again starts new sessions; it does not
+   resume the member.
 6. Answer a rejection with a change and current validation, then seal a new
    bundle for the next round. Do not seek an approval by rerunning an unchanged
    rejected subject with another reviewer. Keep the rejecting record.

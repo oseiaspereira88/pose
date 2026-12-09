@@ -209,7 +209,10 @@ func cmdInstallIn(files posemodel.Files, args []string, stdout, stderr io.Writer
 		// is still fresh (batch round 14, N8).
 		established := 0
 		for _, entry := range entries {
-			if posemodel.IsPublisherStaging(entry.Name()) && entry.Type().IsRegular() && posemodel.IsNativeFiles(files) {
+			// Only the residue of the project declaration is the install's;
+			// any other staging-shaped file is kept (batch round 20,
+			// ScaffoldStagingCleanup).
+			if posemodel.IsPublisherStaging(entry.Name()) && strings.HasPrefix(entry.Name(), ".project.json.") && entry.Type().IsRegular() && posemodel.IsNativeFiles(files) {
 				if err := files.Remove(filepath.Join(instanceDir, entry.Name())); err == nil {
 					continue
 				}

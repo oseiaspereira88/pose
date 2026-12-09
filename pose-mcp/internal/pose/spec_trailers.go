@@ -3,6 +3,7 @@ package pose
 import (
 	"bytes"
 	"context"
+	"errors"
 	"os/exec"
 	"path/filepath"
 	"strings"
@@ -110,7 +111,31 @@ func RawGit(args ...string) *exec.Cmd {
 func SpecTrailerCommits(root, slug string) ([]string, error) {
 	out, err := RawHistoryGit(root, SpecTrailerLogArgs...).Output()
 	if err != nil {
+		// A confirmed unborn HEAD has no history and attributes nothing,
+		// as the CLI's attribution reads it (batch round 20,
+		// attribution-follows-head F2).
+		if HeadIsUnborn(func(args ...string) ([]byte, error) { return RawHistoryGit(root, args...).Output() }) {
+			return nil, nil
+		}
 		return nil, err
 	}
 	return ParseSpecTrailerLog(out)[slug], nil
+}
+
+// HeadIsUnborn reports a HEAD confirmed unborn: it names a branch, and Git
+// says that branch does not exist. A failure to read either is not
+// confirmation: an unreadable history is an error, never an empty one
+// (batch round 20, attribution-follows-head F1).
+func HeadIsUnborn(run func(args ...string) ([]byte, error)) bool {
+	name, err := run("symbolic-ref", "-q", "HEAD")
+	if err != nil {
+		return false
+	}
+	ref := strings.TrimSpace(string(name))
+	if !strings.HasPrefix(ref, "refs/heads/") {
+		return false
+	}
+	_, err = run("show-ref", "--verify", "-q", ref)
+	var exit *exec.ExitError
+	return errors.As(err, &exit) && exit.ExitCode() == 1
 }

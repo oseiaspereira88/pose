@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -86,10 +87,25 @@ func loadTestCatalogChecked(root string, worktree bool) (*TestCatalog, error) {
 	// names, sizes and times are part of the key, so a test written after a
 	// first lint is read by the next.
 	if worktree {
+		// The nested module repositories' untracked files are in the key
+		// too: the builder reads them (batch round 20, lint-reads F1). A
+		// listing that failed is no catalog, never an empty listing (F3).
 		h := sha256.New()
-		for _, rel := range gitUntrackedFiles(abs) {
-			if info, err := os.Lstat(filepath.Join(abs, filepath.FromSlash(rel))); err == nil {
-				fmt.Fprintf(h, "%s\x00%d\x00%d\x00", rel, info.Size(), info.ModTime().UnixNano())
+		dirs := []string{""}
+		for _, repo := range nestedModuleRepositories(abs) {
+			dirs = append(dirs, repo+"/")
+		}
+		for _, prefix := range dirs {
+			untracked, ok := gitUntrackedFiles(filepath.Join(abs, filepath.FromSlash(prefix)))
+			if !ok {
+				return nil, nil
+			}
+			for _, rel := range untracked {
+				if info, err := os.Lstat(filepath.Join(abs, filepath.FromSlash(prefix+rel))); err == nil {
+					h.Write([]byte(prefix + rel))
+					h.Write([]byte{0})
+					h.Write([]byte(strconv.FormatInt(info.Size(), 10) + "\x00" + strconv.FormatInt(info.ModTime().UnixNano(), 10) + "\x00"))
+				}
 			}
 		}
 		key += fmt.Sprintf("|%x", h.Sum(nil)[:8])
@@ -168,15 +184,16 @@ func gitTrackedFiles(dir string) ([]string, bool) {
 
 // gitUntrackedFiles lists the files of dir Git does not track and does not
 // ignore. Git refuses --others with --recurse-submodules, so a submodule's
-// untracked files are not listed; a failure lists none.
-func gitUntrackedFiles(dir string) []string {
+// untracked files are not listed. A failure is reported, never an empty
+// list (batch round 20, lint-reads F3).
+func gitUntrackedFiles(dir string) ([]string, bool) {
 	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 	defer cancel()
 	cmd := RawHistoryGitContext(ctx, dir, "ls-files", "-z", "--others", "--exclude-standard")
 	var out bytes.Buffer
 	cmd.Stdout = &out
 	if err := cmd.Run(); err != nil {
-		return nil
+		return nil, false
 	}
 	files := []string{}
 	for _, rel := range strings.Split(out.String(), "\x00") {
@@ -184,7 +201,7 @@ func gitUntrackedFiles(dir string) []string {
 			files = append(files, rel)
 		}
 	}
-	return files
+	return files, true
 }
 
 // nestedModuleRepositories returns, relative to root, the top level of every
@@ -228,7 +245,11 @@ func buildTestCatalog(root string, worktree bool) *TestCatalog {
 		return nil
 	}
 	if worktree {
-		files = append(files, gitUntrackedFiles(root)...)
+		untracked, ok := gitUntrackedFiles(root)
+		if !ok {
+			return nil
+		}
+		files = append(files, untracked...)
 	}
 	for _, repo := range nestedModuleRepositories(root) {
 		inner, ok := gitTrackedFiles(filepath.Join(root, filepath.FromSlash(repo)))
@@ -236,7 +257,11 @@ func buildTestCatalog(root string, worktree bool) *TestCatalog {
 			continue
 		}
 		if worktree {
-			inner = append(inner, gitUntrackedFiles(filepath.Join(root, filepath.FromSlash(repo)))...)
+			untracked, ok := gitUntrackedFiles(filepath.Join(root, filepath.FromSlash(repo)))
+			if !ok {
+				return nil
+			}
+			inner = append(inner, untracked...)
 		}
 		for _, rel := range inner {
 			files = append(files, repo+"/"+rel)

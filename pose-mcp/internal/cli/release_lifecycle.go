@@ -310,7 +310,14 @@ func cmdReleasePrepare(root string, args []string, stdout, stderr io.Writer) int
 	// Rewriting the claim, as prepare once did, failed the action check on
 	// every released spec and changed the sealed review subject of any spec
 	// closed before the cut.
+	// Entries this run published are retracted with the moves they record,
+	// so a later attempt does not meet records of undone moves (batch round
+	// 20, N2).
+	var retracts []func() error
 	rollback := func() {
+		for i := len(retracts) - 1; i >= 0; i-- {
+			_ = retracts[i]()
+		}
 		for _, f := range fragments {
 			from := filepath.Join(archiveDir, f.Path)
 			to := filepath.Join(posemodel.InstancePath(root, "changelogs/unreleased"), f.Path)
@@ -335,8 +342,14 @@ func cmdReleasePrepare(root string, args []string, stdout, stderr io.Writer) int
 	// the release manifest; a move that cannot be recorded undoes the
 	// archival (batch review round 3 of pose-instance-relocation-journal,
 	// artifact-moves-unrecorded).
+	recordable, recErr := posemodel.RelocationRecordable(root)
+	if recErr != nil {
+		rollback()
+		render(io.Discard, stderr).Failure(recErr.Error())
+		return 1
+	}
 	for _, f := range fragments {
-		if !posemodel.RelocationRecordable(root) {
+		if !recordable {
 			break
 		}
 		from, err1 := filepath.Rel(root, filepath.Join(posemodel.InstancePath(root, "changelogs/unreleased"), f.Path))
@@ -346,10 +359,14 @@ func cmdReleasePrepare(root string, args []string, stdout, stderr io.Writer) int
 			render(io.Discard, stderr).Failure("pose release: an archived fragment is outside the project")
 			return 1
 		}
-		if _, err := (posemodel.Store{Root: root}).RecordRelocation(filepath.ToSlash(from), filepath.ToSlash(to), "release-archive"); err != nil {
+		_, retract, err := (posemodel.Store{Root: root}).RecordRelocationUndoable(filepath.ToSlash(from), filepath.ToSlash(to), "release-archive", false)
+		if err != nil {
 			rollback()
 			render(io.Discard, stderr).Failure(err.Error())
 			return 1
+		}
+		if retract != nil {
+			retracts = append(retracts, retract)
 		}
 	}
 	notes := posemodel.RenderReleaseNotes(target, fragments, posemodel.LoadChangelogPolicy(root))

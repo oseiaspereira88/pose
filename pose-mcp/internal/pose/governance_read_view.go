@@ -1653,7 +1653,7 @@ func (v *governanceReadView) open(name, producer string) (fs.File, error) {
 	if v.operation != nil && reserved > 0 {
 		defer func() { v.operation.finishInput(reserved, captured) }()
 	}
-	f, err := v.base.Open(path)
+	f, err := openGovernanceInput(v.base, path)
 	if err != nil {
 		if !errors.Is(err, os.ErrNotExist) {
 			v.markUnknownLocked(producer, "input bytes could not be read")
@@ -1818,7 +1818,7 @@ func readGovernanceFileLimited(files Files, name string, limit int64, rootReal, 
 	if preflight.Size() < 0 || preflight.Size() > limit {
 		return nil, nil, nil, errGovernanceReadViewBudget
 	}
-	file, err := files.Open(name)
+	file, err := openGovernanceInput(files, name)
 	if err != nil {
 		return nil, nil, nil, err
 	}
@@ -3044,4 +3044,20 @@ func (v *governanceReadView) pathKeyForFile(item *governanceReadFileObservation)
 		}
 	}
 	return ""
+}
+
+// openGovernanceInput opens a file input of the read view. On the disk it
+// opens without waiting on a FIFO or a device; the identity and resolution
+// checks after the open then compare the object actually opened with the one
+// the view checked (spec pose-instance-io-is-bound-to-the-checked-object
+// R2/R3; batch round 20, IO-N3, IO-N4).
+func openGovernanceInput(base Files, name string) (fs.File, error) {
+	if IsNativeFiles(base) {
+		f, err := os.OpenFile(name, os.O_RDONLY|openNonBlockFlag, 0)
+		if err != nil {
+			return nil, err
+		}
+		return f, nil
+	}
+	return base.Open(name)
 }

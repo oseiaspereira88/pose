@@ -1,0 +1,68 @@
+package cli
+
+import (
+	"bytes"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"testing"
+
+	posemodel "github.com/harne8/pose-mcp/internal/pose"
+)
+
+// Batch round 20, ScaffoldStagingCleanup: the install removes only the
+// residue of its own project declaration; another staging-shaped file in the
+// instance directory is kept.
+func TestTheInstallKeepsStagingFilesItDidNotWrite(t *testing.T) {
+	repo := t.TempDir()
+	if out, err := exec.Command("git", "-C", repo, "init", "-q").CombinedOutput(); err != nil {
+		t.Fatalf("git init: %v %s", err, out)
+	}
+	other := filepath.Join(repo, ".pose", ".notes.md.42.tmp")
+	if err := os.MkdirAll(filepath.Dir(other), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(other, []byte("mine\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	var out, errB bytes.Buffer
+	cmdInstall([]string{repo, "--skip-mcp"}, &out, &errB)
+	if _, err := os.Stat(other); err != nil {
+		t.Fatalf("ScaffoldStagingCleanup: the install removed a file it did not write: %v\n%s%s", err, out.String(), errB.String())
+	}
+}
+
+// Batch round 20, ScaffoldNonGitLock: two spellings of one directory outside
+// Git serialize on one install lock.
+func TestTheNonGitInstallLockFollowsThePhysicalDirectory(t *testing.T) {
+	dir := t.TempDir()
+	link := filepath.Join(t.TempDir(), "link")
+	if err := os.Symlink(dir, link); err != nil {
+		t.Skip(err)
+	}
+	release, err := posemodel.LockInstall(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer release()
+	done := make(chan error, 1)
+	go func() {
+		second, err := posemodel.LockInstall(link)
+		if err == nil {
+			second()
+		}
+		done <- err
+	}()
+	if err := <-done; err == nil {
+		t.Fatal("ScaffoldNonGitLock: a second spelling of the directory took the install lock")
+	}
+}
+
+// Batch round 20, ScaffoldWrappedInstallLock: pose update's read view over
+// the native files is native for the install's lock and cleanup.
+func TestTheUpdateReadViewWritesNativeFiles(t *testing.T) {
+	view := &updateReadView{Files: posemodel.NativeFiles(), seen: map[string]bool{}}
+	if !posemodel.IsNativeFiles(view) {
+		t.Fatal("ScaffoldWrappedInstallLock: the update's read view skips the install lock")
+	}
+}

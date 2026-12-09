@@ -47,6 +47,7 @@ O que não está nos requisitos abaixo.
 - modified: pose-mcp/internal/pose/git_snapshot_integrity.go
 - modified: pose-mcp/internal/pose/review_dispatch.go
 - created: pose-mcp/internal/pose/dispatch_git_guard_scoped_test.go
+- created: pose-mcp/internal/pose/dispatch_git_probe_round20_test.go
 
 ### Delivery targets
 - capability:dispatch-git-guard-scoped module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
@@ -76,3 +77,4 @@ Ainda não implementada.
 - 2026-12-09 (rodada 19): o selo recusou as mudanças em `pose-mcp/` sem alvo de entrega; a spec declara a capacidade `dispatch-git-guard-scoped`, composta pelo binário `pose`.
 - 2026-12-08: spec aberta a partir dos follow-ups em espera da rodada 14 do lote.
 - 2026-12-08: `RequireGitNeverFetches` substitui os cinco probes do despacho (`planReviewDispatch`, execução, setup, `checkDispatchOrigin`, `ReviewRunStillGoverns`); o teste reprova com a exigência desligada (mutação).
+- 2026-12-09 (rodada 20): corrigido N1. O probe de versão roda no relógio de quem chama: o despacho passa o contexto de setup (`RequireGitNeverFetchesContext`), pelo executor de setup (grupo de processos, morto no cancelamento) e com captura limitada a 4 KiB. Só um probe que leu a versão fica guardado; um cortado pelo contexto responde false e é tentado de novo (`TestTheGitProbeRunsOnTheCallersClock`). A mutação reprova.

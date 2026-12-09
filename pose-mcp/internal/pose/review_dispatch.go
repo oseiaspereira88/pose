@@ -390,6 +390,8 @@ func (s Store) readReviewRunsMemo() (reviewRunsRead, error) {
 }
 
 func (s Store) readAllReviewRunsWitnessed(witnessed *[]ReviewRun) ([]ReviewRun, []string, error) {
+	// One allowance for the whole operation (batch round 20, ledger-read-budget N1/N2).
+	s = s.WithReviewInventory()
 	files := s.fsys()
 	dir := filepath.Join(InstancePath(s.Root, reviewRunsDir))
 	// The storage is read where the writer writes it: a link in its place is another place.
@@ -1149,7 +1151,7 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 	defer stopSetup()
 	// Inside the setup's deadline and cancellation (batch review round 7,
 	// N3).
-	if err := RequireGitNeverFetches(); err != nil {
+	if err := RequireGitNeverFetchesContext(setupCtx); err != nil {
 		return finish(ReviewRunFailed, err.Error())
 	}
 	setup := reviewSetupCommand(setupCtx, gitCommand("-C", s.Root, "-c", "core.hooksPath="+hooks, "worktree", "add", "--detach", worktree, plan.SealedCommit))
