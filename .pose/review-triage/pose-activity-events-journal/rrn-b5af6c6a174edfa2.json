@@ -28,7 +28,10 @@
     {
       "id": "J15",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/review_bundle.go:1996 — Returning an existing seal appends another row even though no seal changed. Listing hides duplicates with the same ID, but those rows still consume retention and can evict unrelated events."
+      "text": "pose-mcp/internal/pose/review_bundle.go:1996 — Returning an existing seal appends another row even though no seal changed. Listing hides duplicates with the same ID, but those rows still consume retention and can evict unrelated events.",
+      "disposition": "wait",
+      "reason": "same event id, listed and delivered once; retention cost only; follow-up",
+      "decided_at": "2026-12-09T03:59:03Z"
     }
   ],
   "run": "rrn-b5af6c6a174edfa2",
