@@ -10,7 +10,7 @@ priority: 2
 components: pose-mcp
 task_type: bugfix
 surface: minimal
-delivers: 
+delivers: capability:instance-io-bound-to-checked-object
 ---
 
 # Spec: O que o motor verifica é o que ele lê e escreve
@@ -54,6 +54,7 @@ O que não está nos requisitos abaixo.
 - created: pose-mcp/internal/cli/specs_worktree_parent_test.go
 
 ### Delivery targets
+- capability:instance-io-bound-to-checked-object module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
 
 ## 4. Tasks
 
@@ -77,6 +78,7 @@ Testes de corrida determinísticos (troca injetada entre verificação e uso) pa
 Ainda não implementada.
 
 ### Execution log
+- 2026-12-09 (rodada 19): o selo recusou as mudanças em `pose-mcp/` sem alvo de entrega; a spec declara a capacidade `instance-io-bound-to-checked-object`, composta pelo binário `pose`.
 - 2026-12-08: spec aberta a partir dos follow-ups em espera da rodada 14 do lote.
 - 2026-12-08: helper `instance_io.go` e consumidores cache de veredito e settings; transcripts e worktree paralelo ficam para o próximo passo desta spec.
 - 2026-12-08: transcripts verificados pelo helper (`OpenRegularIn`, com o caminho mapeado pelo layout como no `nativeFiles.Open`); pai do worktree conferido depois do `add` (D2); os dois testes reprovam com a mudança desfeita (mutação).
