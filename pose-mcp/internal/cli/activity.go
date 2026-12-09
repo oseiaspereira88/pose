@@ -3,6 +3,7 @@ package cli
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -54,6 +55,12 @@ func cmdActivity(root string, args []string, stdout, stderr io.Writer) int {
 			i++
 			if args[i-1] == "--spec" {
 				filter.Spec = strings.TrimPrefix(value, "spec:")
+				// A bad slug is a usage error, never an unfiltered
+				// listing (batch round 19, J11).
+				if err := posemodel.ValidateSlug(filter.Spec); err != nil {
+					render(io.Discard, stderr).Failure("pose activity ls: --spec: " + err.Error())
+					return 2
+				}
 				continue
 			}
 			at, err := time.Parse(time.RFC3339Nano, value)
@@ -105,17 +112,32 @@ func shortHead(head string) string {
 
 // deliverActivityAfter delivers the journal after an operation; a sink that
 // failed is a hint, never a failure (spec pose-activity-sink-delivery R3, R4).
-func deliverActivityAfter(root string, stderr io.Writer) {
+func deliverActivityAfter(roots []string, stderr io.Writer) {
+	// One deadline covers every root (R4).
 	ctx, cancel := context.WithTimeout(context.Background(), posemodel.ActivityDeliveryDeadline)
 	defer cancel()
-	statuses, err := posemodel.DeliverActivity(ctx, root, false)
-	if err != nil {
-		warnActivity(stderr, err)
-		return
-	}
-	for _, s := range statuses {
-		if s.Delivered == 0 && s.Pending > 0 && s.LastError != "" && s.Skipped == "" {
-			render(io.Discard, stderr).Hint("activity sink " + s.Name + " did not take " + fmt.Sprint(s.Pending) + " event(s): " + s.LastError + "; `pose activity status` shows it, `pose activity flush` retries")
+	for _, root := range roots {
+		statuses, err := posemodel.DeliverActivity(ctx, root, false)
+		var busy *posemodel.ActivityDeliveryBusy
+		if errors.As(err, &busy) {
+			// Another process is delivering; it takes these events too.
+			continue
+		}
+		if err != nil {
+			warnActivity(stderr, err)
+			continue
+		}
+		for _, s := range statuses {
+			switch {
+			case s.SaveError != "":
+				// A cursor that was not saved is reported even after a
+				// successful post (S09).
+				render(io.Discard, stderr).Hint("activity sink " + s.Name + ": " + s.SaveError + "; the events may be delivered again")
+			case s.StateError != "":
+				render(io.Discard, stderr).Hint("activity sink " + s.Name + ": " + s.StateError)
+			case s.Delivered == 0 && s.Pending > 0 && s.LastError != "" && s.Skipped == "":
+				render(io.Discard, stderr).Hint("activity sink " + s.Name + " did not take " + fmt.Sprint(s.Pending) + " event(s): " + s.LastError + "; `pose activity status` shows it, `pose activity flush` retries")
+			}
 		}
 	}
 }
@@ -150,15 +172,27 @@ func cmdActivityDelivery(root string, args []string, stdout, stderr io.Writer) i
 	if statuses == nil {
 		statuses = []posemodel.ActivitySinkStatus{}
 	}
+	// One outcome for both formats (batch round 19, S07): a flush that left
+	// a sink failed, or its cursor unsaved, fails.
+	failed := false
+	for _, s := range statuses {
+		failed = failed || s.Failed()
+	}
+	code := 0
+	if args[0] == "flush" && failed {
+		code = 1
+	}
 	if asJSON {
-		return writeJSON(stdout, map[string]any{"schema": posemodel.ActivitySchema + "/delivery", "sinks": statuses})
+		if rc := writeJSON(stdout, map[string]any{"schema": posemodel.ActivitySchema + "/delivery", "sinks": statuses}); rc != 0 {
+			return rc
+		}
+		return code
 	}
 	out := render(stdout, stderr)
 	if len(statuses) == 0 {
 		out.Hint("no activity sink is declared (setting " + posemodel.SettingActivitySinks + ")")
 		return 0
 	}
-	failed := false
 	for _, s := range statuses {
 		line := fmt.Sprintf("pending=%d", s.Pending)
 		if s.Delivered > 0 {
@@ -169,15 +203,17 @@ func cmdActivityDelivery(root string, args []string, stdout, stderr io.Writer) i
 		}
 		if s.LastError != "" {
 			line += " last_error=" + s.LastError
-			failed = failed || s.Pending > 0
+		}
+		if s.SaveError != "" {
+			line += " save_error=" + s.SaveError
+		}
+		if s.StateError != "" {
+			line += " state_error=" + s.StateError
 		}
 		if s.NextAttemptAt != "" {
 			line += " next_attempt=" + s.NextAttemptAt
 		}
 		out.Field("activity.sink."+s.Name, line)
 	}
-	if args[0] == "flush" && failed {
-		return 1
-	}
-	return 0
+	return code
 }

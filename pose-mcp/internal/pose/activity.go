@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -37,6 +38,7 @@ const (
 	ActivityRunInterrupted     = "review.run.interrupted"
 	ActivityRunResumed         = "review.run.resumed"
 	ActivityRunConcluded       = "review.run.concluded"
+	ActivityReviewDecided      = "review.decision.recorded"
 	ActivityBatchPrepared      = "review.batch.prepared"
 	ActivityBatchRan           = "review.batch.ran"
 	ActivityBatchFinished      = "review.batch.finished"
@@ -50,7 +52,7 @@ const (
 var activityPayloadKeys = map[string]bool{
 	"run": true, "bundle": true, "decision": true, "status": true, "cause": true,
 	"release_at": true, "batch": true, "group": true, "from": true, "to": true,
-	"adapter": true, "scope": true, "outcome": true,
+	"adapter": true, "scope": true, "outcome": true, "attempt": true,
 }
 
 // ActivityEvent is one line of the journal.
@@ -79,13 +81,21 @@ var activityNow = time.Now
 // is no journal and nothing is recorded.
 func (s Store) RecordActivity(kind, spec string, payload map[string]string, identity ...string) error {
 	dir, err := activityJournalDir(s.Root)
-	if err != nil || dir == "" {
+	if err != nil {
+		return fmt.Errorf("pose: activity not recorded: %w", err)
+	}
+	if dir == "" {
 		return nil
 	}
 	head := activityGit(s.Root, "rev-parse", "--verify", "-q", "HEAD")
+	// A branch name follows the same privacy rule as the payload (J03).
+	branch := activityGit(s.Root, "symbolic-ref", "--short", "-q", "HEAD")
+	if !activityValueKept(branch) {
+		branch = ""
+	}
 	event := ActivityEvent{
-		Schema: ActivitySchema, Kind: kind, ProjectID: activityProjectID(s), Spec: spec,
-		Branch: activityGit(s.Root, "symbolic-ref", "--short", "-q", "HEAD"), Head: head,
+		Schema: ActivitySchema, Kind: kind, ProjectID: activityProjectID(s, dir), Spec: spec,
+		Branch: branch, Head: head,
 		Actor: activityActor(s.Root), OccurredAt: activityNow().UTC().Format(time.RFC3339Nano),
 		Payload: activityPayload(payload),
 	}
@@ -102,13 +112,20 @@ func (s Store) RecordActivity(kind, spec string, payload map[string]string, iden
 	if err := appendActivityLine(filepath.Join(dir, activityJournalName), append(line, '\n')); err != nil {
 		return fmt.Errorf("pose: activity not recorded: %w", err)
 	}
-	activityRecorded.Store(true)
+	noteActivityRecorded(s.Root)
 	return nil
 }
 
-// appendActivityLine appends one line, rotating the journal to one older
-// generation when the line would pass the bound (R3).
+// appendActivityLine appends one line under the journal lock, rotating the
+// journal to one older generation when the line would pass the bound (R3).
+// The append is bound to the regular file it checked (batch round 19, J02,
+// J14).
 func appendActivityLine(path string, line []byte) error {
+	release, err := lockActivityJournal(path)
+	if err != nil {
+		return err
+	}
+	defer release()
 	if info, err := os.Lstat(path); err == nil {
 		if !info.Mode().IsRegular() {
 			return fmt.Errorf("%s is not a regular file", filepath.Base(path))
@@ -125,9 +142,56 @@ func appendActivityLine(path string, line []byte) error {
 	if err != nil {
 		return err
 	}
+	if err := activityFileIsChecked(f, path); err != nil {
+		_ = f.Close()
+		return err
+	}
 	_, werr := f.Write(line)
 	cerr := f.Close()
 	return errors.Join(werr, cerr)
+}
+
+// activityFileIsChecked confirms that the opened file is the regular file at
+// path, not one a link or a concurrent replacement put there.
+func activityFileIsChecked(f *os.File, path string) error {
+	opened, err := f.Stat()
+	if err != nil {
+		return err
+	}
+	named, err := os.Lstat(path)
+	if err != nil {
+		return err
+	}
+	if !opened.Mode().IsRegular() || !named.Mode().IsRegular() || !os.SameFile(opened, named) {
+		return fmt.Errorf("%s is not the regular file that was checked", filepath.Base(path))
+	}
+	return nil
+}
+
+// activityLockWait bounds how long an append or a read waits for another
+// writer of the journal.
+const activityLockWait = 2 * time.Second
+
+// lockActivityJournal takes the journal's lock, shared by every worktree of
+// the repository, waiting a bounded time for another holder.
+func lockActivityJournal(path string) (func(), error) {
+	ctx, cancel := context.WithTimeout(context.Background(), activityLockWait)
+	defer cancel()
+	return lockActivityJournalContext(ctx, path)
+}
+
+func lockActivityJournalContext(ctx context.Context, path string) (func(), error) {
+	for {
+		release, err := LockExclusive(path + ".lock")
+		if err == nil {
+			return release, nil
+		}
+		select {
+		case <-ctx.Done():
+			return nil, fmt.Errorf("the activity journal lock is held: %w", err)
+		case <-time.After(10 * time.Millisecond):
+		}
+	}
 }
 
 // activityPayload keeps the allowed keys, bounded, and drops a value that
@@ -135,7 +199,7 @@ func appendActivityLine(path string, line []byte) error {
 func activityPayload(in map[string]string) map[string]string {
 	out := map[string]string{}
 	for key, value := range in {
-		if !activityPayloadKeys[key] || value == "" || strings.Contains(value, "@") || len(value) > activityPayloadValueMaxLen || strings.ContainsAny(value, "\n\r") {
+		if !activityPayloadKeys[key] || !activityValueKept(value) {
 			continue
 		}
 		out[key] = value
@@ -144,6 +208,12 @@ func activityPayload(in map[string]string) map[string]string {
 		return nil
 	}
 	return out
+}
+
+// activityValueKept is the privacy and size rule of every recorded value:
+// bounded, one line, never something that looks like an email (R5).
+func activityValueKept(value string) bool {
+	return value != "" && !strings.Contains(value, "@") && len(value) <= activityPayloadValueMaxLen && !strings.ContainsAny(value, "\n\r")
 }
 
 // activityActor names who acted, as activity.actor says (R5): the executing
@@ -178,11 +248,21 @@ func activityCodexSession() bool {
 	return false
 }
 
-func activityProjectID(s Store) string {
+// activityProjectID is the project an event belongs to: the federated or
+// declared identity, or else one derived from the repository the journal
+// belongs to, the same for every linked worktree (J09).
+func activityProjectID(s Store, commonDir string) string {
 	if s.FederatedProjectID != "" {
 		return s.FederatedProjectID
 	}
-	return DefaultProjectID(s.Root)
+	if id, ok, err := ReadProjectFileIn(NativeFiles(), s.Root); ok && err == nil {
+		return id
+	}
+	repo := filepath.Clean(commonDir)
+	if filepath.Base(repo) == ".git" {
+		repo = filepath.Dir(repo)
+	}
+	return ProjectIDFor(filepath.Base(repo))
 }
 
 // activityGit runs a short Git query; "" when it fails.
@@ -198,12 +278,46 @@ func activityGit(root string, args ...string) string {
 
 // activityJournalDir is the Git common directory of root, or "" outside a
 // repository.
+// A lookup that fails inside a repository is an error, not the absence of
+// a journal (J06).
 func activityJournalDir(root string) (string, error) {
-	dir := activityGit(root, "rev-parse", "--path-format=absolute", "--git-common-dir")
-	if dir == "" {
-		return "", nil
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	return activityJournalDirContext(ctx, root)
+}
+
+// activityJournalDirContext is activityJournalDir under the caller's
+// deadline (batch round 19, S04).
+func activityJournalDirContext(ctx context.Context, root string) (string, error) {
+	out, err := gitCommandContext(ctx, "-C", root, "rev-parse", "--path-format=absolute", "--git-common-dir").Output()
+	if err != nil {
+		// Git's message is localized; whether root is inside a repository is
+		// read from the file system instead.
+		if !activityInsideRepository(root) {
+			return "", nil
+		}
+		return "", fmt.Errorf("the Git directory of %s could not be read: %w", filepath.Base(root), err)
 	}
-	return dir, nil
+	return strings.TrimSpace(string(out)), nil
+}
+
+// activityInsideRepository reports whether root or a parent holds a .git
+// entry.
+func activityInsideRepository(root string) bool {
+	dir, err := filepath.Abs(root)
+	if err != nil {
+		return false
+	}
+	for {
+		if _, err := os.Lstat(filepath.Join(dir, ".git")); err == nil {
+			return true
+		}
+		parent := filepath.Dir(dir)
+		if parent == dir {
+			return false
+		}
+		dir = parent
+	}
 }
 
 // ActivityFilter selects events for ReadActivity.
@@ -212,50 +326,87 @@ type ActivityFilter struct {
 	Since time.Time
 }
 
+// activityReadMaxBytes bounds what one generation may hold when read: the
+// writer rotates before the bound, so more is not a journal it wrote (J04).
+const activityReadMaxBytes = activityJournalMaxBytes + (1 << 20)
+
 // ReadActivity lists the journal's events, the most recent first, each event
-// id once (R4). A line that is not an event of this schema is skipped.
+// id once (R4). A line that is not an event of this schema is skipped. Both
+// generations are read under the journal lock, as one snapshot (J02), each
+// one a bounded regular file (J04); the order is by instant (J05).
 func ReadActivity(root string, filter ActivityFilter) ([]ActivityEvent, error) {
 	dir, err := activityJournalDir(root)
 	if err != nil || dir == "" {
 		return nil, err
 	}
-	events := []ActivityEvent{}
+	ctx, cancel := context.WithTimeout(context.Background(), activityLockWait)
+	defer cancel()
+	return readActivityContext(ctx, dir, filter)
+}
+
+// readActivityContext reads the journal in dir, waiting for its lock no
+// longer than ctx allows.
+func readActivityContext(ctx context.Context, dir string, filter ActivityFilter) ([]ActivityEvent, error) {
+	path := filepath.Join(dir, activityJournalName)
+	release, err := lockActivityJournalContext(ctx, path)
+	if err != nil {
+		return nil, err
+	}
+	defer release()
+	type dated struct {
+		event ActivityEvent
+		at    time.Time
+	}
+	events := []dated{}
 	seen := map[string]bool{}
-	for _, name := range []string{activityJournalName + ".1", activityJournalName} {
-		f, err := os.Open(filepath.Join(dir, name))
+	for _, name := range []string{path + ".1", path} {
+		f, err := os.Open(name)
 		if errors.Is(err, fs.ErrNotExist) {
 			continue
 		}
 		if err != nil {
 			return nil, err
 		}
-		scanner := bufio.NewScanner(f)
+		if err := activityFileIsChecked(f, name); err != nil {
+			f.Close()
+			return nil, err
+		}
+		limited := &io.LimitedReader{R: f, N: activityReadMaxBytes + 1}
+		scanner := bufio.NewScanner(limited)
 		scanner.Buffer(make([]byte, 64<<10), 1<<20)
 		for scanner.Scan() {
 			var event ActivityEvent
 			if json.Unmarshal(scanner.Bytes(), &event) != nil || event.Schema != ActivitySchema || event.EventID == "" || seen[event.EventID] {
 				continue
 			}
+			at, err := time.Parse(time.RFC3339Nano, event.OccurredAt)
+			if err != nil {
+				continue
+			}
 			if filter.Spec != "" && event.Spec != filter.Spec {
 				continue
 			}
-			if !filter.Since.IsZero() {
-				at, err := time.Parse(time.RFC3339Nano, event.OccurredAt)
-				if err != nil || at.Before(filter.Since) {
-					continue
-				}
+			if !filter.Since.IsZero() && at.Before(filter.Since) {
+				continue
 			}
 			seen[event.EventID] = true
-			events = append(events, event)
+			events = append(events, dated{event, at})
 		}
 		err = scanner.Err()
 		f.Close()
 		if err != nil {
 			return nil, err
 		}
+		if limited.N <= 0 {
+			return nil, fmt.Errorf("%s holds more than a journal generation", filepath.Base(name))
+		}
 	}
-	sort.SliceStable(events, func(i, j int) bool { return events[i].OccurredAt > events[j].OccurredAt })
-	return events, nil
+	sort.SliceStable(events, func(i, j int) bool { return events[i].at.After(events[j].at) })
+	out := make([]ActivityEvent, len(events))
+	for i := range events {
+		out[i] = events[i].event
+	}
+	return out, nil
 }
 
 // activityWarn receives the error of an event that could not be recorded;

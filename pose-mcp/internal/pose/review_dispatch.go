@@ -822,17 +822,6 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 	// budget; a record unchanged since it was read is not charged again (spec
 	// pose-inventory-reads-share-one-allowance R1, R2).
 	s = s.WithReviewInventory()
-	{
-		kind := ActivityRunDispatched
-		identity := plan.Bundle.BundleID + "\x00" + plan.Adapter + "\x00" + plan.Reason
-		if plan.PendingContinuation != nil {
-			kind = ActivityRunResumed
-		}
-		if plan.predecessor != nil {
-			identity += "\x00" + plan.predecessor.RunID
-		}
-		s.emitActivity(kind, plan.Bundle.Payload.Scope.Slug, map[string]string{"bundle": plan.Bundle.BundleID, "adapter": plan.Adapter, "scope": plan.Bundle.Payload.Scope.Ref}, identity, activityNow().UTC().Format(time.RFC3339Nano))
-	}
 	if why := routingAgainstAnotherBundle(plan); why != "" {
 		return ReviewRun{}, errors.New("pose: " + why)
 	}
@@ -1070,6 +1059,24 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 		if err := plan.OnStart(run.AttemptID); err != nil {
 			return finish(ReviewRunFailed, "the run was not started: its attempt could not be handed back: "+err.Error())
 		}
+	}
+	// The dispatch is an activity event once the run is admitted, keyed by
+	// its attempt: a resume says what it resumes, and the terminal event
+	// carries the same attempt (spec pose-activity-events-journal R2; batch
+	// round 19, J01 and J08).
+	{
+		kind := ActivityRunDispatched
+		payload := map[string]string{"attempt": run.AttemptID, "bundle": plan.Bundle.BundleID, "adapter": plan.Adapter, "scope": plan.Bundle.Payload.Scope.Ref}
+		continued := run.Resumes
+		if continued != "" {
+			kind = ActivityRunResumed
+		} else if run.HandsOffFrom != "" {
+			continued = run.HandsOffFrom
+		}
+		if continued != "" {
+			payload["from"] = continued
+		}
+		s.emitActivity(kind, plan.Bundle.Payload.Scope.Slug, payload, run.AttemptID, continued)
 	}
 	tmp, err := preparedRuntimeDir, error(nil)
 	if tmp == "" {
@@ -2052,7 +2059,7 @@ func (s Store) recordReviewRun(run ReviewRun, transcript []byte) (ReviewRun, err
 	// pose-activity-events-journal R2).
 	{
 		kind := ActivityRunConcluded
-		payload := map[string]string{"run": run.RunID, "bundle": run.BundleID, "status": run.Status, "adapter": run.Adapter, "scope": run.Scope}
+		payload := map[string]string{"run": run.RunID, "attempt": run.AttemptID, "bundle": run.BundleID, "status": run.Status, "adapter": run.Adapter, "scope": run.Scope}
 		if run.Status == ReviewRunInterrupted {
 			kind = ActivityRunInterrupted
 			if run.Interruption != nil {

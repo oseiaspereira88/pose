@@ -91,6 +91,7 @@ func TestActivityIsDeliveredOnceAndRetriedAfterAFailure(t *testing.T) {
 	sink := &activitySinkServer{status: http.StatusServiceUnavailable}
 	server := httptest.NewServer(sink)
 	defer server.Close()
+	t.Setenv("POSE_ACTIVITY_TOKEN_TEST_ORIGIN", server.URL)
 	declareSinks(t, root, `[{"name":"test","url":"`+server.URL+`/activity","token_env":"POSE_ACTIVITY_TOKEN_TEST"}]`)
 	s := Store{Root: root}
 	for _, id := range []string{"one", "two"} {
@@ -169,6 +170,7 @@ func TestActivityDeliveryKeepsItsDeadlineAndCanBeOff(t *testing.T) {
 	}))
 	defer server.Close()
 	defer close(release)
+	t.Setenv("POSE_ACTIVITY_TOKEN_SLOW_ORIGIN", server.URL)
 	declareSinks(t, root, `[{"name":"slow","url":"`+server.URL+`","token_env":"POSE_ACTIVITY_TOKEN_SLOW"}]`)
 	if err := (Store{Root: root}).RecordActivity(ActivitySpecStarted, "one", nil, "one"); err != nil {
 		t.Fatal(err)

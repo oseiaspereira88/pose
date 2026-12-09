@@ -768,3 +768,13 @@ func TestAStoppedCloseCommitIsRecovered(t *testing.T) {
 		t.Fatalf("no close commit in the batch worktree:\n%s", log)
 	}
 }
+
+// Batch round 19, J07: two runs that leave the batch open with different
+// members advanced are told apart.
+func TestBatchActivityStateFollowsTheMembers(t *testing.T) {
+	a := &reviewBatch{ID: "b", State: "open", Scopes: []reviewBatchScope{{Slug: "x", State: batchSealed}, {Slug: "y", State: batchSealed}}}
+	b := &reviewBatch{ID: "b", State: "open", Scopes: []reviewBatchScope{{Slug: "x", State: batchChangesRequested, Run: "rrn-1"}, {Slug: "y", State: batchSealed}}}
+	if batchActivityState(a) == batchActivityState(b) {
+		t.Fatal("J07: two batch states share one activity identity")
+	}
+}

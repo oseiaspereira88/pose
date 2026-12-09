@@ -10,7 +10,7 @@ priority: 2
 components: pose-mcp
 task_type: bugfix
 surface: minimal
-delivers: 
+delivers: capability:index-batched-reads-allowance
 ---
 
 # Spec: As leituras em lote do índice preservam a reserva das leituras individuais
@@ -54,6 +54,7 @@ O que não está nos requisitos abaixo.
 - modified: pose-mcp/internal/pose/governance_read_view_stream_test.go
 
 ### Delivery targets
+- capability:index-batched-reads-allowance module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
 
 ## 4. Tasks
 
@@ -77,5 +78,6 @@ Os dois testes de R4 rodam o leitor do coletor dentro de uma read view com teto 
 Ainda não implementada.
 
 ### Execution log
+- 2026-12-09 (rodada 19): o selo recusou as mudanças em `pose-mcp/` sem alvo de entrega; a spec declara a capacidade `index-batched-reads-allowance`, composta pelo binário `pose`.
 - 2026-12-08: spec aberta a partir dos follow-ups em espera da rodada 14 do lote.
 - 2026-12-08: uma primeira tentativa limitava o lote à metade do orçamento restante; descartada porque um lote cortado ainda consumia o que as individuais precisavam reler. Substituída pela devolução (D2).

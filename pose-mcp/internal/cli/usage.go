@@ -85,8 +85,10 @@ func mainWithUsage(args []string, stdout, stderr io.Writer) int {
 	// An operation that recorded activity delivers it to the declared sinks,
 	// under a short deadline; the outcome of the command does not change
 	// (spec pose-activity-sink-delivery R2, R4).
-	if rootErr == nil && posemodel.TakeActivityRecorded() {
-		deliverActivityAfter(root, stderr)
+	// Each repository the operation recorded in is delivered, the caller's
+	// or a federated authority's (batch round 19, S05).
+	if roots := posemodel.TakeActivityRecorded(); rootErr == nil && len(roots) > 0 {
+		deliverActivityAfter(roots, stderr)
 	}
 	if wrapped.noRecord || rootErr != nil || !shouldRecordCLIUsage(tool, code) {
 		return code

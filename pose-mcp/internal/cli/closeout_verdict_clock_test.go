@@ -69,3 +69,17 @@ func TestAVerdictKeepsTheClockItsVerificationBeganAt(t *testing.T) {
 		t.Fatalf("judged at %v, want the start of the verification %v", got, began)
 	}
 }
+
+// Batch round 19, N1001: a verification whose pinned clock is later than the
+// clock it ended at records no verdict.
+func TestAVerdictIsNotRecordedBeforeAClockItPinned(t *testing.T) {
+	if !verdictRecordable(time.Unix(100, 0), time.Unix(200, 0), pose.ReadClosure{JudgedAt: time.Unix(150, 0)}) {
+		t.Fatal("an ordinary verification was not recordable")
+	}
+	if verdictRecordable(time.Unix(100, 0), time.Unix(140, 0), pose.ReadClosure{JudgedAt: time.Unix(150, 0)}) {
+		t.Fatal("a verdict was recorded at a clock earlier than one its verification pinned")
+	}
+	if verdictRecordable(time.Unix(100, 0), time.Unix(90, 0), pose.ReadClosure{}) {
+		t.Fatal("a verdict was recorded after the clock went back during its verification")
+	}
+}

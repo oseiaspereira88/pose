@@ -299,7 +299,10 @@ func cmdReviewBatch(root string, args []string, stdout, stderr io.Writer) int {
 	// prepare, run and finish are activity events of the batch (spec
 	// pose-activity-events-journal R2); status changes nothing.
 	if kind := map[string]string{"prepare": posemodel.ActivityBatchPrepared, "run": posemodel.ActivityBatchRan, "finish": posemodel.ActivityBatchFinished}[args[0]]; kind != "" && err == nil && b != nil {
-		warnActivity(stderr, posemodel.Store{Root: root}.RecordActivity(kind, "", map[string]string{"batch": b.ID, "status": b.State}, b.ID, b.State))
+		// The event is keyed by the state the verb left, so two runs that
+		// leave the batch open with different members advanced are two
+		// events (batch round 19, J07).
+		warnActivity(stderr, posemodel.Store{Root: root}.RecordActivity(kind, "", map[string]string{"batch": b.ID, "status": b.State}, b.ID, b.State, batchActivityState(b)))
 	}
 	return reportBatch(stdout, stderr, args[0], b, err, flags["--json"])
 }
@@ -1642,4 +1645,17 @@ func boundGroupNames(b *reviewBatch) {
 		}
 		g.Name = renamed
 	}
+}
+
+// batchActivityState digests what a batch verb left: each scope's state and
+// run, and each group's progress.
+func batchActivityState(b *reviewBatch) string {
+	h := sha256.New()
+	for _, sc := range b.Scopes {
+		fmt.Fprintf(h, "%s\x00%s\x00%s\x00", sc.Slug, sc.State, sc.Run)
+	}
+	for _, g := range b.Groups {
+		fmt.Fprintf(h, "%s\x00%t\x00", g.Name, g.Done)
+	}
+	return hex.EncodeToString(h.Sum(nil))
 }

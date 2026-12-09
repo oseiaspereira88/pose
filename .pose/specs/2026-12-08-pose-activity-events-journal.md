@@ -36,7 +36,7 @@ Enviar o diário a consumidores (spec `pose-activity-sink-delivery`). Reconstrui
 ## 2. Requirements
 
 - R1: O esquema `pose.activity/v1` define `event_id` (estável para a mesma operação), `kind`, `project_id`, `spec` (quando há), `branch`, `head`, `actor`, `occurred_at` e um `payload` restrito a identificadores e estados (run, bundle, decisão, causa de interrupção, horário de liberação, lote).
-- R2: Emitem eventos: transição de status de spec (`pose start`, `pose close`), selo de bundle, run de revisão despachado, interrompido, retomado e concluído, e `pose review batch prepare`, `run` e `finish`.
+- R2: Emitem eventos: transição de status de spec (`pose start`, `pose close`), selo de bundle, run de revisão despachado, interrompido, retomado e concluído, decisão de revisão registrada, e `pose review batch prepare`, `run` e `finish`.
 - R3: O diário é um arquivo append-only no diretório Git comum (compartilhado pelos worktrees, fora do índice), com tamanho limitado e rotação; uma falha ao gravar o evento é avisada e nunca falha a operação.
 - R4: `pose activity ls [--spec <slug>] [--since <instante>] [--json]` lista os eventos, os mais recentes primeiro.
 - R5: O ator vem da configuração `activity.actor` (`agent-or-git-name`, padrão; ou `pseudonym:<id>`); um e-mail nunca entra num evento.
@@ -58,6 +58,8 @@ Enviar o diário a consumidores (spec `pose-activity-sink-delivery`). Reconstrui
 - modified: pose-mcp/internal/pose/review_bundle.go
 - modified: pose-mcp/internal/pose/review_dispatch.go
 - modified: pose-mcp/internal/cli/usage.go
+- created: pose-mcp/internal/pose/activity_journal_round19_test.go
+- modified: pose-mcp/internal/cli/review_batch_test.go
 - modified: POSE.md
 - modified: locales/pt-BR/POSE.md
 - modified: pose-mcp/internal/scaffold/dist/POSE.md
@@ -69,7 +71,7 @@ Enviar o diário a consumidores (spec `pose-activity-sink-delivery`). Reconstrui
 ## 4. Tasks
 
 - [x] Esquema e diário (R1, R3): `activity.go` define `pose.activity/v1`; o `event_id` é o hash de tipo, projeto, spec, head e da identidade da operação, então a mesma operação repetida tem o mesmo id; o payload só guarda chaves de uma lista fechada, sem `@` e sem quebra de linha, até 128 caracteres. O diário `pose-activity.jsonl` fica no diretório Git comum, é limitado a 4 MiB e roda para uma geração `.1`; uma falha de escrita volta como erro que o CLI imprime como aviso (`ActivityWarn`).
-- [x] Emissores (R2): `ApplyStart` (spec.started), `sealReviewBundle` (review.bundle.sealed), início de `RunReviewDispatchContext` (review.run.dispatched ou review.run.resumed), `recordReviewRun` (review.run.concluded ou review.run.interrupted, com causa e horário de liberação), `pose close` de spec (spec.closed) e `pose review batch prepare`, `run` e `finish`.
+- [x] Emissores (R2): `ApplyStart` (spec.started), `sealReviewBundle` (review.bundle.sealed), `RunReviewDispatchContext` depois da admissão, pela tentativa (review.run.dispatched ou review.run.resumed), `recordReviewRun` (review.run.concluded ou review.run.interrupted, com causa e horário de liberação), `pose close` de spec (spec.closed) e `pose review batch prepare`, `run` e `finish`.
 - [x] `pose activity ls` (R4): filtros `--spec` e `--since`, saída `--json`, mais recentes primeiro, cada `event_id` uma vez.
 - [x] Ator (R5): setting `activity.actor` (`agent-or-git-name` ou `pseudonym:<id>`); o padrão nomeia `claude-code` ou `codex` pela sessão, senão o `user.name` do Git, e um nome com `@` vira `unknown`.
 
@@ -83,5 +85,14 @@ Enviar o diário a consumidores (spec `pose-activity-sink-delivery`). Reconstrui
 
 ## 7. Final Report
 
+### Execution log
+- 2026-12-09 (lows da rodada 19): J11 — `--spec` vazio ou só `spec:` é erro de uso (teste `TestAnEmptySpecFilterIsAUsageError`, entregue no commit do sink, que muda o mesmo arquivo). J12, J13 e J15 ficam follow-ups.
+- 2026-12-09 (rodada 19): J01/J08 — o despacho é evento depois da admissão, com o `attempt` no payload e na identidade (sem relógio), e o evento terminal leva o mesmo `attempt`; um retomado diz de que run (`from`). J02 — gravação, rotação e leitura tomam o lock do diário (`pose-activity.jsonl.lock`, compartilhado pelos worktrees), com espera limitada; a leitura é um retrato das duas gerações. J03 — o branch segue a regra de privacidade do payload. J04/J14 — a gravação e a leitura conferem que o arquivo aberto é o regular verificado, e a leitura limita cada geração. J05 — a ordem é pelo instante. J06 — uma consulta Git que falha dentro de um repositório é avisada (o fora-de-repositório é lido do sistema de arquivos, não da mensagem localizada do Git). J07 — o evento de lote tem a identidade do estado que o verbo deixou. J09 — sem `project.json`, o projeto vem do repositório, igual em todos os worktrees. J10 — a decisão registrada é o evento `review.decision.recorded`. Testes em `activity_journal_round19_test.go`; mutantes provados para J02, J03, J04, J05, J06, J09 e J10 (a conferência do arquivo aberto na gravação só é exercitada por corrida, com a recusa do link coberta pela conferência anterior).
+
 ### Delivered scope
 Rascunho: nada entregue ainda.
+
+### Follow-ups
+- [open] Say in the manuals where the journal lives, what rotation keeps and how to set activity.actor (batch round 19, J12): waits because `pose settings list` and the help describe the setting; the manuals carry the command. (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Extend the lifecycle fixture to interruption, resume, start, close, batch events, shared-worktree rotation and the CLI output contract (batch round 19, J13): waits because each emitter is covered by its own round-19 test; the end-to-end fixture is coverage, not behavior. (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] Emit no seal event when sealing returns an existing bundle (batch round 19, J15): waits because the repeated row has the same event id, is listed once and delivered once; only retention pays for it. (owner:@pose-maintainers crit:low review:2027-01-31)
