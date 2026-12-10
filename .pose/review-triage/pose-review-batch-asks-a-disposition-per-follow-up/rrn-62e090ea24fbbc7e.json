@@ -1,0 +1,26 @@
+{
+  "batch": "20261210T002756-0a052ecf",
+  "follow_ups": [
+    {
+      "id": "L406",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch_triage.go:173 — Recovery read lacks regular-file and size bounds and silently drops read errors.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-10T03:07:25Z"
+    },
+    {
+      "id": "L407",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:405 — Reason text is not escaped consistently with finding text in human output."
+    },
+    {
+      "id": "L408",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch_test.go:575 — Legacy fixture checks hold but not the advertised migration."
+    }
+  ],
+  "run": "rrn-62e090ea24fbbc7e",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-batch-asks-a-disposition-per-follow-up"
+}
