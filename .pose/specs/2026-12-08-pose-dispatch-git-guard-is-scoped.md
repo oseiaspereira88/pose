@@ -79,3 +79,7 @@ Ainda não implementada.
 - 2026-12-08: `RequireGitNeverFetches` substitui os cinco probes do despacho (`planReviewDispatch`, execução, setup, `checkDispatchOrigin`, `ReviewRunStillGoverns`); o teste reprova com a exigência desligada (mutação).
 - 2026-12-09 (rodada 20): corrigido N1. O probe de versão roda no relógio de quem chama: o despacho passa o contexto de setup (`RequireGitNeverFetchesContext`), pelo executor de setup (grupo de processos, morto no cancelamento) e com captura limitada a 4 KiB. Só um probe que leu a versão fica guardado; um cortado pelo contexto responde false e é tentado de novo (`TestTheGitProbeRunsOnTheCallersClock`). A mutação reprova.
 - 2026-12-09 (rodada 21): DispatchPreflightContext — o preflight de `RunReviewDispatchContext` passou a usar o contexto do chamador, não o de fundo. ProbeLockContext — a trava do probe virou um canal de uma vaga, e quem espera desiste quando o próprio contexto termina; os dez segundos contam desde a chamada (`TestAWaitForTheGitProbeEndsWithTheCallersContext`; a mutação trava até o timeout).
+
+### Follow-ups
+
+- [open] Start the shared two-minute setup clock before the cold execution version probe (batch round 22, N3SetupClock): waits because the probe is itself bounded by ten seconds and the parent context, so the setup can exceed its allowance by at most that, never hang (owner:@pose-maintainers crit:low review:2027-01-31)

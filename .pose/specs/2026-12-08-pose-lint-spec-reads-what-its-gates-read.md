@@ -82,3 +82,4 @@ O lint acusa ações de artefato duplicadas em qualquer spec não concluída e r
 ### Follow-ups
 
 - [open] Read the artifact policy from the instance root of either layout instead of lintProjectRoot (batch round 20, F4): waits because layout 2 is not published in any instance, so every spec today resolves under .pose/specs, where lintProjectRoot is the project root (owner:@pose-maintainers crit:medium review:2027-01-31)
+- [open] List untracked files inside initialized Git submodules that are not registered module overrides (batch round 22, LR3-Submodules): waits because a test in an unregistered submodule is not run by any registered check either, so lint and the gate it mirrors agree (owner:@pose-maintainers crit:low review:2027-01-31)
