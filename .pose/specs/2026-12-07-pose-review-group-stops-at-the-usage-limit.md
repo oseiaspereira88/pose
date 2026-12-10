@@ -50,6 +50,7 @@ Fazer uma aprovação sobreviver a evidência nova sem fechamento: muda a garant
 - modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/.agents/skills/pose-delegate/SKILL.md
 - modified: pose-mcp/internal/pose/review_run_continuity.go
 - modified: pose-mcp/internal/cli/review_batch.go
+- created: pose-mcp/internal/cli/review_batch_reset_test.go
 
 ### Delivery targets
 - capability:review-group-usage-limit-stop module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/delegate.go
@@ -82,6 +83,7 @@ A parada no limite e a orientação na skill.
 - 2026-12-08 — follow-up F1 da rodada 14, rejulgado por mérito, corrigido: a orientação de retomada da skill pose-delegate qualifica --wait-until-reset.
 - 2026-12-09 (rodada 20): resolvido N3GroupRecovery reconciliando o R2 com o motor. A skill dizia que rodar o grupo de novo retomava o membro interrompido; não retoma, porque a sessão do membro é do grupo e a retomada a recusa. A skill (en e pt-BR, raiz e scaffold) agora diz o que o motor suporta: `pose review batch run` sela o scope de novo no HEAD do lote e o revisa num grupo só dele; fora de um lote, revisar o scope numa sessão própria. O trabalho interrompido não é aproveitado. O R2 nomeia esse limite.
 - 2026-12-10 (rodada 23): R6BatchRecovery — a recusa do resume de um membro que continuou a sessão de um scope anterior do grupo passou a ser classificada (`ErrCrossScopeContinuation`), mas só quando a continuação é provada. Um histórico ilegível não é classificado. O lote sela esse membro de novo no HEAD do lote e o revisa num grupo só dele, como a skill `pose-delegate` promete, também com o bundle corrente. `TestReviewGroupProcessContract` passou a exigir a classificação, e a mutação reprova. O ramo do lote que consome a classificação reutiliza `resealScope`, já coberto pelos testes de bundle substituído.
+- 2026-12-10 (rodada 24, R7Reset): a espera por um reset futuro vem antes da classificação do resume. Um membro interrompido cujo run não pode mais retomar (bundle superado ou continuação de outro escopo) não é selado de novo nem despachado antes do reset sem `--now`. Antes, o reseal apagava o ResetAt e despachava sob o limite. O teste supera o bundle no worktree do batch e roda sem `--now`; o mutante que tira a espera reprova.
 
 ### Follow-ups
 - [done] R2 requires actionable same-session resume guidance (batch review round 14, F1). Feito em 2026-12-08: a skill, nas duas línguas e no scaffold, diz quando --wait-until-reset se aplica e dá o comando da mesma sessão para os outros casos. (owner:@pose-maintainers crit:low review:2027-01-31)

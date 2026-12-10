@@ -988,6 +988,12 @@ func runReviewBatch(root, agent, noteFile string, now bool, stderr io.Writer) (*
 		if s.State != batchInterrupted || s.Run == "" {
 			continue
 		}
+		// A reset still ahead holds the member whatever follows: resealing
+		// it clears the reset and would dispatch a new run under the limit
+		// (batch round 24, R7Reset). --now lifts the hold as before.
+		if limited(s) {
+			return b, saveBatch(root, b)
+		}
 		// A run whose bundle a newer seal superseded cannot resume: its scope
 		// is sealed again at the batch head and reviewed in its own group
 		// (batch round 14). Any other reason the resume cannot be planned is
@@ -1009,9 +1015,6 @@ func runReviewBatch(root, agent, noteFile string, now bool, stderr io.Writer) (*
 				return b, err
 			}
 			return b, fmt.Errorf("the interrupted run %s of %s cannot resume: %s", s.Run, s.Slug, why)
-		}
-		if limited(s) {
-			return b, saveBatch(root, b)
 		}
 		progress.Hint("pose review batch: resuming " + s.Run + " (" + s.Slug + ")")
 		code, out, errOut := batchStep(wt, "delegate", "resume", s.Run, "--json")
