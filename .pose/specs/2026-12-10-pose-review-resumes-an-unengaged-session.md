@@ -91,5 +91,6 @@ resume's input opens with the nudge.
 - 2026-12-10: tested by hand on three refused sessions of round 22 (codex exec resume with the
   nudge): all three made a tool call at once. Mutations of the classification, the nudge, the
   once-per-session rule and the tool-call test each fail the test.
+- 2026-12-10 (rodada 23): o run de pose-index-streamed-budget-follows-history falhou como 'adapter capture incomplete', mas não houve estouro. O revisor imprimiu o draft no stdout de um comando e encerrou o turno sem mensagem final (`last_agent_message: null`), e o motor caiu no ramo da cauda do transcript, que passa de 20000 bytes. Agora, um stream estruturado capturado inteiro, sem mensagem final e sem arquivo de saída, fica com a saída vazia e a captura completa. O classificador o interrompe com a causa `no-final`, retomável. O resume abre com `ReviewNoFinalNudge` (pede só a mensagem final), e o lote o trata como o run sem engajamento: um nudge, depois sessões novas limitadas. `TestANoFinalSessionIsAskedForItsFinalMessage` cobre o caso, e as mutações da classificação e do texto reprovam.
 
 ### Follow-ups

@@ -1322,7 +1322,9 @@ func settleScopeRun(wt string, b *reviewBatch, s *reviewBatchScope, group, note,
 		// An unengaged run is resumed once in its session with a nudge; a
 		// resume that did not engage either goes to a new session, a bounded
 		// number of times (spec pose-review-resumes-an-unengaged-session R2).
-		if run.Interruption != nil && run.Interruption.Cause == posemodel.ReviewInterruptionUnengaged {
+		// A run that ended without a final message is resumed the same way:
+		// the nudge asks for the final message (batch round 23).
+		if run.Interruption != nil && (run.Interruption.Cause == posemodel.ReviewInterruptionUnengaged || run.Interruption.Cause == posemodel.ReviewInterruptionNoFinal) {
 			if run.Interruption.Resumable && run.Resumes == "" {
 				s.State, s.ResetAt, s.Nudge = batchInterrupted, "", true
 				s.Reason = "run " + run.RunID + " answered without a tool call; resumed in its session with a nudge"

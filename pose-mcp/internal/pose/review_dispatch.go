@@ -551,9 +551,9 @@ type DispatchPlan struct {
 	batchCommits  []ReviewBatchCommit
 	batchTouched  []string
 	batchSection  string
-	// nudge says the brief opens with ReviewUnengagedNudge: the resume of
-	// an unengaged run (spec pose-review-resumes-an-unengaged-session R1).
-	nudge bool
+	// nudge is the text the brief opens with on the resume of an unengaged
+	// or no-final run (spec pose-review-resumes-an-unengaged-session R1).
+	nudge string
 	// extraChannels are outputs the interruption classifier reads beside the
 	// transcript and the output, each on its own: a task's stderr.
 	extraChannels  []string
@@ -1537,6 +1537,17 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 			run.Provenance.OutputComplete = true
 			run.Provenance.OutputSource = "stream-final"
 		}
+	} else if strings.TrimSpace(final) == "" && !overflow && plan.Config.Events != "" && plan.Config.Events != DelegationEventsPlain && plan.Config.Resume != nil && len(plan.Config.Resume.Command) > 0 && errors.Is(outputErr, os.ErrNotExist) {
+		// A structured stream captured whole that names no final message:
+		// the reviewer ended its turn without answering. Nothing of the
+		// stream is kept as its output, and the capture is complete; the
+		// classifier resumes the session asking for the final message
+		// (batch round 23, no-final).
+		run.Output = ""
+		if run.Provenance != nil {
+			run.Provenance.OutputComplete = false
+			run.Provenance.OutputSource = "none"
+		}
 	} else {
 		run.Output = tail(string(transcript), 20000)
 		if len(transcript) > 20000 || int64(len(transcript)) > safety.OutputBytes {
@@ -1776,8 +1787,8 @@ func (s Store) checkDispatchOrigin(plan DispatchPlan) error {
 		}
 		text = generated
 	}
-	if plan.nudge {
-		generated, ok := strings.CutPrefix(text, ReviewUnengagedNudge)
+	if plan.nudge != "" {
+		generated, ok := strings.CutPrefix(text, plan.nudge)
 		if !ok {
 			return fmt.Errorf("dispatch input conflict: the nudge changed")
 		}

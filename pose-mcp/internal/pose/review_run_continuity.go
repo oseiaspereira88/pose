@@ -37,6 +37,27 @@ type ReviewerResume struct {
 // ReviewUnengagedNudge (spec pose-review-resumes-an-unengaged-session R1).
 const ReviewInterruptionUnengaged = "unengaged"
 
+// ReviewInterruptionNoFinal is a run whose reviewer worked and ended its turn
+// without a final message: the draft, if any, was left in a command's output
+// the conclusion does not read (batch round 23). Its session is resumed with
+// ReviewNoFinalNudge.
+const ReviewInterruptionNoFinal = "no-final"
+
+// ReviewNoFinalNudge opens the brief a resumed no-final session receives.
+const ReviewNoFinalNudge = "# Send the final message\n\nYour previous turn ended without a final message: whatever you printed inside a command's output is not read as your answer. Do not repeat the review. Send the review's final message now, as your answer: the decision line and the pose-draft block the brief below asks for.\n\n"
+
+// reviewResumeNudge is the text that opens the brief of a resumed run
+// stopped for cause, or "".
+func reviewResumeNudge(cause string) string {
+	switch cause {
+	case ReviewInterruptionUnengaged:
+		return ReviewUnengagedNudge
+	case ReviewInterruptionNoFinal:
+		return ReviewNoFinalNudge
+	}
+	return ""
+}
+
 // ReviewUnengagedNudge opens the brief a resumed unengaged session receives.
 const ReviewUnengagedNudge = "# Continue the review\n\nYour previous answer ended the turn without inspecting anything. Nothing blocks the review: the sandbox permits reading the repository and running the read-only checks, and the brief below asks you to read the code and run the tests you need, judging each criterion with your own evidence. Not having verified something yet is a reason to verify it, not to stop. Start the review now, following the brief, and end with the pose-draft block it asks for.\n\n"
 
@@ -291,6 +312,8 @@ func (s Store) classifyReviewInterruption(run *ReviewRun, plan DispatchPlan, tra
 	// pose-review-resumes-an-unengaged-session R1).
 	if cause == "" && runErr == nil && unengagedReviewRun(plan, transcript, run.Output) {
 		cause = ReviewInterruptionUnengaged
+	} else if cause == "" && runErr == nil && noFinalReviewRun(plan, transcript, run.Output) {
+		cause = ReviewInterruptionNoFinal
 	}
 	supervisorCause := cause
 	if cause == "" {
@@ -351,7 +374,7 @@ func validateContinuityRun(r ReviewRun) error {
 			return fmt.Errorf("interrupted run has no cause")
 		}
 		switch r.Interruption.Cause {
-		case "usage-limit", "timeout", "process-lost", "cancelled", "unknown", ReviewInterruptionUnengaged:
+		case "usage-limit", "timeout", "process-lost", "cancelled", "unknown", ReviewInterruptionUnengaged, ReviewInterruptionNoFinal:
 		default:
 			return fmt.Errorf("invalid interruption cause")
 		}
@@ -482,10 +505,8 @@ func (s Store) PlanReviewResumeContext(ctx context.Context, id string) (Dispatch
 	}
 	batchSection := reviewBatchSection(prior.CheckoutBasis, prior.SealedCommit, prior.BatchCommits, prior.BatchTouched)
 	brief.Text += batchSection
-	nudge := prior.Interruption.Cause == ReviewInterruptionUnengaged
-	if nudge {
-		brief.Text = ReviewUnengagedNudge + brief.Text
-	}
+	nudge := reviewResumeNudge(prior.Interruption.Cause)
+	brief.Text = nudge + brief.Text
 	origin, e := dispatchWorktreeIdentity(s.Root)
 	if e != nil {
 		return DispatchPlan{}, e
@@ -848,6 +869,24 @@ func enclosingLines(text string, start, end int) string {
 // unengagedReviewRun reports whether the run's normalized events show an
 // answer with no tool call, and its output holds no draft. A run whose
 // events cannot be normalized, or that has none, is never unengaged.
+// noFinalReviewRun reports whether the run's events show a reviewer that ran
+// tools and ended without a final message, and its output holds no draft.
+func noFinalReviewRun(plan DispatchPlan, transcript []byte, output string) bool {
+	if plan.Config.Events == "" || plan.Config.Events == DelegationEventsPlain || plan.Config.Resume == nil || len(plan.Config.Resume.Command) == 0 {
+		return false
+	}
+	if strings.Contains(output, "pose-draft") || strings.TrimSpace(DelegationStreamFinal(plan.Config.Events, transcript)) != "" {
+		return false
+	}
+	for _, e := range NormalizeDelegationEvents(plan.Config.Events, transcript, "") {
+		switch e.Kind {
+		case DelegationEventError, DelegationEventUsageLimit:
+			return false
+		}
+	}
+	return len(transcript) > 0
+}
+
 func unengagedReviewRun(plan DispatchPlan, transcript []byte, output string) bool {
 	if plan.Config.Events == "" || plan.Config.Resume == nil || len(plan.Config.Resume.Command) == 0 {
 		return false
