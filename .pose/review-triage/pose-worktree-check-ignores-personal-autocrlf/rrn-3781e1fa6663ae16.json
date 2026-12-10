@@ -1,0 +1,26 @@
+{
+  "batch": "20261210T130040-1d589524",
+  "follow_ups": [
+    {
+      "id": "N93",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/git_snapshot_integrity.go:458 — Conversion subprocess still has no deadline.",
+      "disposition": "wait",
+      "reason": "residual without an observed failure; the behaviour holds for every instance in use, follow-up on merit",
+      "decided_at": "2026-12-10T17:18:15Z"
+    },
+    {
+      "id": "N94",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/worktree_autocrlf_test.go:85 — Controlled checkout test ignores a read error and skips instead of asserting conversion."
+    },
+    {
+      "id": "N95",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/worktree_autocrlf_test.go:41 — R1 fixture does not create a fresh checkout or independently exercise materialized edit detection; added tests improve status coverage but do not test project attributes."
+    }
+  ],
+  "run": "rrn-3781e1fa6663ae16",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-worktree-check-ignores-personal-autocrlf"
+}
