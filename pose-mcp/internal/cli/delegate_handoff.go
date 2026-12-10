@@ -353,6 +353,16 @@ func reviewerLevelsDoc(store posemodel.Store) (map[string]any, error) {
 	}, nil
 }
 
+// reviewerLevelsLine states a plan's floor, the project's default and the
+// levels in one line (R6).
+func reviewerLevelsLine(root string, plan posemodel.ReviewBundlePlan) string {
+	def, err := posemodel.ReviewerIndependenceDefault(root)
+	if err != nil {
+		def = "unreadable (" + err.Error() + ")"
+	}
+	return "floor:" + posemodel.PlanReviewerFloor(plan) + " default:" + def + " levels:" + strings.Join(posemodel.ReviewerLevels, ",") + " note:routing tries the default first and descends one level at a time to the floor; another vendor is preferred, not required"
+}
+
 // reviewRoutingBounds is the level routing starts at and the floor it stops
 // at: the start is review.independence_default, or the --independence
 // opt-in, which may not be weaker than the default and also raises the

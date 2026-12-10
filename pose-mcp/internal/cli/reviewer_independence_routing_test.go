@@ -106,4 +106,12 @@ func TestAgentsShowTheLevels(t *testing.T) {
 	if byName["other"] != posemodel.ReviewerLevelVendor || byName["sibling"] != posemodel.ReviewerLevelModel {
 		t.Fatalf("R6: the level each agent reaches: %v", byName)
 	}
+	// The bundle's explanation states the floor, the default and the levels.
+	code, out = runPose(t, root, "review", "bundle", "spec:alpha", "--explain")
+	if code != 0 && !strings.Contains(out, "review_bundle.id=") {
+		t.Fatalf("bundle --explain: %d %s", code, out)
+	}
+	if !strings.Contains(out, "review_bundle.reviewer_levels=floor:") || !strings.Contains(out, "default:vendor levels:vendor,model,session") || !strings.Contains(out, "another vendor is preferred, not required") {
+		t.Fatalf("R6: bundle --explain does not state the levels:\n%s", out)
+	}
 }

@@ -94,6 +94,7 @@ Comparing against every implementing session (ADR alternative, rejected).
 - modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/AGENTS.md
 - modified: pose-mcp/internal/scaffold/dist/.agents/skills/pose-delegate/SKILL.md
 - modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/.agents/skills/pose-delegate/SKILL.md
+- modified: pose-mcp/internal/cli/review_closeout.go
 
 ### Delivery targets
 - capability:reviewer-independence-levels module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/pose/reviewer_levels.go
@@ -105,7 +106,7 @@ Comparing against every implementing session (ADR alternative, rejected).
 - [x] Routing bounded by the floor (R3)
 - [x] Session digest on the run and the seal comparison (R4)
 - [ ] Disclosure (R5): assurance done; the brief remains
-- [ ] Levels in agents, explain and next_actions (R6): agents and the handoff action done; explain remains
+- [x] Levels in agents, explain and next_actions (R6)
 - [x] Docs, skill, POSE.md, AGENTS.md template and the docs test (R7)
 
 ## 5. Decisions
@@ -121,9 +122,10 @@ Unit tests per requirement, and a dispatch fixture per level with a mutation pro
 - R2 [satisfied] test:TestIndependenceDefaultAndOptIn
 - R3 [satisfied] test:TestRoutingStopsAtTheFloor
 - R4 [satisfied] test:TestSessionLevelIsProvedAgainstTheSeal
+- R6 [satisfied] test:TestAgentsShowTheLevels
 - R7 [satisfied] test:TestDocsDoNotMandateAnotherVendor
 
-R5 and R6 are traced once they are whole: TestAchievedLevelIsDisclosed (R5) and TestAgentsShowTheLevels (R6) cover the parts done.
+R5 is traced once it is whole: TestAchievedLevelIsDisclosed covers the assurance; the brief remains.
 
 ## 7. Final Report
 
@@ -157,5 +159,6 @@ R5 and R6 are traced once they are whole: TestAchievedLevelIsDisclosed (R5) and 
 - O `POSE.md` (en e pt-BR, raiz e scaffold) ganhou o parágrafo dos níveis com `--independence` e `review.independence_default`, e a sinopse.
 - O modelo do `AGENTS.md` ganhou uma linha de contrato (en e pt-BR).
 - `TestDocsDoNotMandateAnotherVendor` falha quando um doc distribuído chama outro vendor de obrigatório e quando a tabela difere de `ReviewerLevels`. O teste reprovou as duas sondas, uma frase proibida na skill e uma linha da tabela trocada.
+- 2026-12-10: R6, parte 2. O `pose review bundle --explain` imprime `review_bundle.reviewer_levels`, com o piso do plano, o padrão, os níveis e a nota de que outro vendor é preferido, não obrigatório. Com isso a R6 está inteira e rastreada em `TestAgentsShowTheLevels`, que também cobre a explicação do bundle.
 
 ### Follow-ups
