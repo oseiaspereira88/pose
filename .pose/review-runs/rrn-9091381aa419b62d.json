@@ -1,0 +1,513 @@
+{
+  "safety": {
+    "schema_version": 1,
+    "profile": "legacy-trusted",
+    "platform": "linux/amd64",
+    "capabilities": {
+      "automatic-expiry": "unavailable",
+      "bounded-capture": "available",
+      "cpu-limit": "unavailable",
+      "credential-filesystem-isolation": "unavailable",
+      "environment-allowlist": "available",
+      "escaped-descendant-termination": "environment-marked",
+      "filesystem-isolation": "unavailable",
+      "memory-limit": "unavailable",
+      "network-isolation": "unavailable",
+      "origin-isolation": "unavailable",
+      "parent-termination": "available",
+      "process-group-termination": "available",
+      "shared-git-isolation": "unavailable"
+    },
+    "limitations": [
+      "trusted local executable required; worktree is not a sandbox",
+      "outside writes, transient writes, shared Git and credential files are not isolated",
+      "no memory/CPU quota; the review run shim ends every process left in the run's subtree, including one in its own session",
+      "cleanup filesystem calls remain subject to operating-system I/O latency",
+      "legacy compatibility: HOME retained; other ambient credentials excluded"
+    ],
+    "stream_bytes": 8388608,
+    "output_bytes": 65536,
+    "retained_bytes": 16777216,
+    "timeout_ms": 3600000,
+    "max_runs_per_bundle": 3,
+    "retention": "retain-evidence; ttl=0; no automatic deletion",
+    "capture_complete": true,
+    "runtime_id": "pose-review-run-f470f3074f",
+    "operation": {
+      "schema_version": 1,
+      "operation": "review.dispatch.cleanup",
+      "scope": "spec:pose-instance-layout-migrator",
+      "outcome": "completed",
+      "steps_run": [
+        {
+          "id": "cleanup",
+          "result": "done"
+        }
+      ],
+      "effects": [],
+      "resumable": false
+    }
+  },
+  "provenance": {
+    "execution_state": "started",
+    "planned_wire_digest": "sha256:17e2f2920202e8e415961fe52a40e1cc215b6cf55ed83b48d4076b7a731774bc",
+    "wire_bytes": 51913,
+    "wire_complete": true,
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "audience": "proj.pose-dist",
+    "worktree_digest": "sha256:737b399e1c60b6424114a7326fcb3a89673f3fedcb5303614ea7b649269d0b15",
+    "trust": "executor-attested",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5"
+    },
+    "reviewer": {
+      "principal": "agent:openai/gpt-6-luna",
+      "vendor": "openai",
+      "model": "gpt-6.2-sol"
+    },
+    "config_digest": "sha256:90adc3e4bfb18eed7ead2303c6c03017474557e3ac45e5de9df7f0a75af91021",
+    "command_template_digest": "sha256:ce057c35456cc9725c22011cb9961ee4e9451fb036484ff223cc7e2daacdc922",
+    "argv_digest": "sha256:da23403d404b1cfedc124995e59012f34946c23abc4b3520da7407fc390a450f",
+    "executable_digest": "sha256:2df5872e22d0da48d1a4bcc4791ce30ae7e00f9b9214b2dd261ba6d9baae590b",
+    "template_version": "review-brief/20",
+    "wire_digest": "sha256:17e2f2920202e8e415961fe52a40e1cc215b6cf55ed83b48d4076b7a731774bc",
+    "notes_digest": "sha256:77f6013208967fcd7f7578d2e8638a7dcd8a7c7ae93856856a1e58b188a8c7b8",
+    "raw_transcript_digest": "sha256:35e39c6ae57e2050819678d71da3308006d026199ae8692b79fae6c3f20659c3",
+    "raw_output_digest": "sha256:3af495b70e5f0f07f6980b1cf9de8956ff3fda9747e699ab843aa90eea7cd2f2",
+    "output_source": "file",
+    "output_complete": true
+  },
+  "session_digest": "sha256:e22671643f221323afc12b418d91998b3d4aeb3a0ab7d9262d1880644cb55b0a",
+  "tree_digest": "sha256:e16774a918fe8842654e7f17d7c371c10de7c052f01d809757580757d7902dee",
+  "brief_notes": "Convergence rule (from the project's review policy, not from the implementer):\n- A finding is disposed `blocker` only when it is high, or medium and breaks a stated requirement (cite its R-id) or a public contract (name it); every other finding, low ones always, is a `follow-up` with `action`, `owner` and `review_by`.\n- From round 10 on, a review only confirms (this is round 7).\n",
+  "ledger_version": 1,
+  "attempt_id": "rat-f470f3074fef0a14d3b9f2cd7e0d72ce228f26f30b64952cc00adfbfdbed8ff1",
+  "reason": "batch review 20261210T130040-1d589524",
+  "schema_version": 1,
+  "run_id": "rrn-9091381aa419b62d",
+  "scope": "spec:pose-instance-layout-migrator",
+  "bundle_id": "rvb-c800388d7459b6ab",
+  "bundle_digest": "sha256:c800388d7459b6ab749f756570d6d1cac082d65ee62d041d763f5802a48d9d7a",
+  "sealed_commit": "3a6a1269fc9d17f3bc8478626a9f4e855b83ea83",
+  "checkout_basis": "batch-head",
+  "batch_commits": [
+    {
+      "commit": "a73c6beb58cb635b5b022258a81e89020fdfe494",
+      "specs": [
+        "pose-patch-rendering-full-index"
+      ],
+      "subject": "chore(pose): index pose-patch-rendering-full-index"
+    },
+    {
+      "commit": "bb8ed8467832aca6cfa1eee28133f8cc2e626a18",
+      "specs": [
+        "pose-claude-usage-limit-interrupts-the-run"
+      ],
+      "subject": "fix(pose): a worded rate limit does not overrule the profile's limit patterns"
+    },
+    {
+      "commit": "8ebfe286e8138060efcdb0636514ac8e95d2e39c",
+      "specs": [
+        "pose-instance-layout-docs-and-scaffold"
+      ],
+      "subject": "fix(pose): the install keeps a staging residue it cannot prove is its own"
+    },
+    {
+      "commit": "6eba3a662a2f1c5bd2ede3984cc3322a7a54a22d",
+      "subject": "Merge branch 'main' into dev/lint-gaps"
+    },
+    {
+      "commit": "d77ae5f62d05c0f42fe8643cc1624722c5347562",
+      "specs": [
+        "pose-reviewer-independence-levels"
+      ],
+      "subject": "feat(pose): the reviewer independence default and the --independence opt-in"
+    },
+    {
+      "commit": "a0aa5908854d7c9061dbce885147753000a0044a",
+      "specs": [
+        "pose-instance-path-resolver"
+      ],
+      "subject": "chore(pose): index pose-instance-path-resolver"
+    },
+    {
+      "commit": "b851b358f17b87912084995613a165119baec9cb",
+      "specs": [
+        "pose-reviewer-independence-levels"
+      ],
+      "subject": "feat(pose): the review assurance states the reviewer level"
+    },
+    {
+      "commit": "92f20fda10ac0ddd02cfed4507ada5af69fbf3bf",
+      "specs": [
+        "pose-reviewer-independence-levels"
+      ],
+      "subject": "feat(pose): delegate agents and the handoff action state the reviewer levels"
+    },
+    {
+      "commit": "4426766d216972efbe43252c22cb9416e8285ce9",
+      "specs": [
+        "pose-reviewer-independence-levels"
+      ],
+      "subject": "docs(pose): one statement of the reviewer independence levels, guarded by a test"
+    },
+    {
+      "commit": "01123d4a89b2a39c0d41cd541560c6fdd273e7e3",
+      "subject": "Merge branch 'main' into dev/lint-gaps"
+    },
+    {
+      "commit": "fb79c72a7ef43113ba31328c1aa209b82ee960ce",
+      "specs": [
+        "pose-reviewer-independence-levels"
+      ],
+      "subject": "feat(pose): review bundle --explain states the reviewer levels"
+    },
+    {
+      "commit": "10d94034112bc71dd70f617a44050ca0991a9409",
+      "specs": [
+        "pose-reviewer-independence-levels"
+      ],
+      "subject": "chore(pose): index pose-reviewer-independence-levels"
+    },
+    {
+      "commit": "e81cbd5a28c72ffc72738fa1e7ac3e49eac484a7",
+      "subject": "Merge branch 'main' into dev/lint-gaps"
+    },
+    {
+      "commit": "5674054ba89cad4644f188bbf61a29c331d9ecb4",
+      "specs": [
+        "pose-reviewer-independence-levels"
+      ],
+      "subject": "fix(pose): bundle --explain prints the levels through the renderer"
+    },
+    {
+      "commit": "c2299f003390db2fa7c405d49bf9f18ab8dd83eb",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch validation at the batch head"
+    },
+    {
+      "commit": "465e60fa227842a25c6718ac9e878c7ac4a201d2",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): regenerate indexes after the batch validation"
+    },
+    {
+      "commit": "276319aa908053743b1e9fede3a333801f081adc",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal the batch review bundles"
+    },
+    {
+      "commit": "7b14e19556c424c77894fd4bb7d13990c9eba1eb",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-activity-events-journal"
+    },
+    {
+      "commit": "a157d349c58a3885c04a86114bf684aec6969ebc",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-activity-sink-delivery"
+    },
+    {
+      "commit": "0685633325700e5321b868e6a754446ba3531c0f",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-closeout-read-view-covers-the-ledger-growth"
+    },
+    {
+      "commit": "820a226c4f4803a2a9e725f6ad9ac5aeae711640",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-closeout-verdict-reused-by-input-digest"
+    },
+    {
+      "commit": "a0608285b9881e8ed7af65d7745735f3aeb5810d",
+      "specs": [
+        "pose-closeout-verdict-reused-by-input-digest"
+      ],
+      "subject": "chore(pose): close pose-closeout-verdict-reused-by-input-digest"
+    },
+    {
+      "commit": "8631c709ad078c53b566f966ea303d52e9362d98",
+      "specs": [
+        "pose-closeout-verdict-reused-by-input-digest"
+      ],
+      "subject": "chore(pose): index after closing spec:pose-closeout-verdict-reused-by-input-digest"
+    },
+    {
+      "commit": "6ba7d4037f720ece457254f1cffd867ff534261e",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-instance-io-is-bound-to-the-checked-object"
+    },
+    {
+      "commit": "34ab1d3eea722cf15818a0ec23f66106e4fec2d2",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-reviewer-independence-levels"
+    },
+    {
+      "commit": "1f4308874265dd05212ce860047a93c36d5eb1f2",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-inventory-reads-share-one-allowance"
+    },
+    {
+      "commit": "4e460cc349076aad9e13cb813e59e9891fd9e17d",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the refused conclusion of spec:pose-review-groups-share-a-session"
+    },
+    {
+      "commit": "4301fa945c16a1e619c8252d640b1ce1315331e1",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-close-orders-the-batch-records"
+    },
+    {
+      "commit": "6b94da9ecb4d94e3dcf2d4f991a8dbc19b76cc20",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-review-batch-asks-a-disposition-per-follow-up"
+    },
+    {
+      "commit": "663c622e3586bcf19aef4de7c331ca25be7847fd",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-review-batch-finish-regenerates-indexes"
+    },
+    {
+      "commit": "a468de64487fe44cd65ef4f63274060223484f70",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-review-batch-prepares-in-a-worktree"
+    },
+    {
+      "commit": "b1962afa6fc0829230049b7e171f4290e04bea2c",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-review-group-stops-at-the-usage-limit"
+    },
+    {
+      "commit": "aee1f9c730cb175b02d887b3bcb08849dc7c3d86",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-claude-usage-limit-interrupts-the-run"
+    },
+    {
+      "commit": "3a6a1269fc9d17f3bc8478626a9f4e855b83ea83",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-codex-limit-reset-is-read"
+    }
+  ],
+  "kind": "review",
+  "brief_digest": "sha256:64727a020c798fe7ffe0389e71fed15cf1e94f59feba700f6d6b3f8497914cba",
+  "adapter": "sol-medium",
+  "vendor": "openai",
+  "model": "gpt-6.2-sol",
+  "started_at": "2026-12-10T15:03:02.383180621Z",
+  "ended_at": "2026-12-10T15:07:25.048288012Z",
+  "exit_code": 0,
+  "status": "completed",
+  "transcript_digest": "sha256:c2a61d4cb156ea841265a8897190cba0a28f550ee5ba5896dc7c325d75df7851",
+  "transcript_path": ".pose/review-runs/rrn-9091381aa419b62d.transcript",
+  "output": "decision: changes-requested\n\n## Review conclusion\n\nThe latest changes improve preview validation and restrict fingerprint exclusions. Both previous blockers are **partially fixed**, but three remaining cases violate R1, including in the currently enabled preview.\n\n### Findings\n\n| Severity | Location | Defect |\n|---|---|---|\n| Medium — blocker | `layout_migration.go:322` | Empty migration plans omit publication preflight conflicts. |\n| Medium — blocker | `layout_migration.go:1072` | Preview does not detect conflicting incoming relocation records that final verification rejects. |\n| Medium — blocker | `layout_migration.go:129` | Fingerprint exclusions still depend on directory basenames rather than canonical instance locations. |\n\nAll required pre-attestation POSE commands completed successfully. The surface check reported **zero findings**. Validation was assessed using the sealed evidence rather than rerunning the validation matrix.\n\nThe three previously reported follow-up defects remain unresolved. Already-judged activation follow-ups were not duplicated.\n\n**Draft verification:** `pose review draft-check --draft -` confirmed that the conclusion step would accept this draft.\n\n```pose-draft\n{\n  \"schema\": \"pose.review.draft/v1\",\n  \"decision\": \"changes-requested\",\n  \"findings\": [\n    {\n      \"id\": \"N7-PreviewEmpty\",\n      \"severity\": \"medium\",\n      \"disposition\": \"blocker\",\n      \"file\": \"pose-mcp/internal/pose/layout_migration.go\",\n      \"line\": 322,\n      \"summary\": \"R1: an otherwise empty layout-1 instance with a nonregular .gitignore yields a conflict-free preview, although apply unconditionally runs planIgnoreRewrite when Done is empty (574-580). Run the publication preflights even for zero moves.\"\n    },\n    {\n      \"id\": \"N7-PreviewIncoming\",\n      \"severity\": \"medium\",\n      \"disposition\": \"blocker\",\n      \"file\": \"pose-mcp/internal/pose/layout_migration.go\",\n      \"line\": 1072,\n      \"summary\": \"disputes J2: The public R1 preview is enabled now and does not list a known journal conflict. R1: preview journal preflight tests only prior.From == entry.From. The final verification rejects a prior record with a different source but the same destination (701-703), a predictable conflict not listed by preview. Check the incoming destination mapping before moves.\"\n    },\n    {\n      \"id\": \"N7-FingerprintFamily\",\n      \"severity\": \"medium\",\n      \"disposition\": \"blocker\",\n      \"file\": \"pose-mcp/internal/pose/layout_migration.go\",\n      \"line\": 129,\n      \"summary\": \"R1: the new exclusion still keys on filepath.Base(full), not the actual instance path. PlanLayoutMigration moves each transfers child (276-288); a directory child named transfers or relocations is therefore fingerprinted as though it were the coordination/journal directory. Ordinary content in that child can be omitted. Pass explicit move context and scope exclusions to the canonical coordination/journal locations.\"\n    }\n  ],\n  \"prior_findings\": [\n    {\n      \"id\": \"R3-MigrationProjectRead\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"pose-mcp/internal/pose/layout_migration.go:204 still uses os.ReadFile\"\n    },\n    {\n      \"id\": \"R3-MigrationArgsEmpty\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"pose-mcp/internal/cli/migrate_dryrun.go:87-99 still detects presence using nonempty value\"\n    },\n    {\n      \"id\": \"R3-MigrationResumeMessage\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"pose-mcp/internal/cli/update_layout.go:75 still advises same digest for all errors\"\n    },\n    {\n      \"id\": \"R5-N513\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"pose-mcp/internal/cli/migrate_dryrun.go:87-99\"\n    },\n    {\n      \"id\": \"R5-N514\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"pose-mcp/internal/cli/update_layout.go:75\"\n    },\n    {\n      \"id\": \"R5-N515\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"pose-mcp/internal/pose/layout_migration.go:204\"\n    },\n    {\n      \"id\": \"R6-N6Preview\",\n      \"status\": \"partial\",\n      \"evidence\": \"pose-mcp/internal/pose/layout_migration.go:322-334 now runs preflights, but only for nonempty moves and omits conflicting incoming journal mappings\"\n    },\n    {\n      \"id\": \"R6-N6Fingerprint\",\n      \"status\": \"partial\",\n      \"evidence\": \"pose-mcp/internal/pose/layout_migration.go:129-140 limits exclusions to direct children of a basename, not the actual instance location; transfers children can themselves be named relocations or transfers\"\n    },\n    {\n      \"id\": \"R6-N6Project\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"pose-mcp/internal/pose/layout_migration.go:204\"\n    },\n    {\n      \"id\": \"R6-N6Args\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"pose-mcp/internal/cli/migrate_dryrun.go:87-99\"\n    },\n    {\n      \"id\": \"R6-N6Resume\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"pose-mcp/internal/cli/update_layout.go:75\"\n    }\n  ],\n  \"sweep\": \"Reviewed scoped migration inventory, fingerprint, preview and CLI arguments; checkpoint and resume, guard transition, relocation record preflight/final verification, ignore and declaration publication, update path; layout map, historical delivery and review consumers, migration tests, manuals and rehearsal report. Reconciled prior findings and judged follow-ups without repeating deferred activation issues.\",\n  \"criteria\": [\n    {\n      \"id\": \"assumption-integrity\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"N7-FingerprintFamily\"\n    },\n    {\n      \"id\": \"backend-concurrency\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/writer-coordination-and-atomic-publication-integration\"\n    },\n    {\n      \"id\": \"backend-contracts\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"N7-PreviewIncoming\"\n    },\n    {\n      \"id\": \"backend-input-errors\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"N7-PreviewEmpty\"\n    },\n    {\n      \"id\": \"backend-integration-impact\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/install-and-upgrade-journeys-integration\"\n    },\n    {\n      \"id\": \"backend-observability\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/migrate-dryrun-integration\"\n    },\n    {\n      \"id\": \"compatibility\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"N7-PreviewIncoming\"\n    },\n    {\n      \"id\": \"correctness\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"N7-FingerprintFamily\"\n    },\n    {\n      \"id\": \"cross-component-integration\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/delivery-integration\"\n    },\n    {\n      \"id\": \"design-causality\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"structure:design-365b6dccd9cd139d\",\n      \"rationale\": \"D1 keeps sealed bytes intact with renames and journal resolution; D2 gates application while D4 reserves activation. ADR results retention and declaration boundary implement those choices.\",\n      \"mappings\": [\n        {\n          \"delta\": \"SD-20709cda\",\n          \"basis\": \"D1\",\n          \"disposition\": \"mapped\",\n          \"rationale\": \"ADR maps results and generation paths for rename and historical resolution without rewriting sealed evidence.\"\n        },\n        {\n          \"delta\": \"SD-d7bd0d2e\",\n          \"basis\": \"D2\",\n          \"disposition\": \"mapped\",\n          \"rationale\": \"ADR separates layout declaration publication from the engine compatibility barrier in the later switch.\"\n        }\n      ]\n    },\n    {\n      \"id\": \"documentation\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/migrate-dryrun-integration\",\n      \"rationale\": \"CLI help, bilingual manuals, scaffold copies and CLI reference document preview/apply, digest resume and the readiness gate.\"\n    },\n    {\n      \"id\": \"operability\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"N7-PreviewEmpty\"\n    },\n    {\n      \"id\": \"requirements\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"N7-PreviewIncoming\"\n    },\n    {\n      \"id\": \"scope\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"structure:design-365b6dccd9cd139d\",\n      \"rationale\": \"Inspected spec R1-R4, D1-D4 and scoped paths; changes are the migration, layout compatibility plumbing and manuals; activation remains deferred.\"\n    },\n    {\n      \"id\": \"security\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"N7-FingerprintFamily\"\n    },\n    {\n      \"id\": \"solution-proportionality\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"structure:design-365b6dccd9cd139d\",\n      \"rationale\": \"Renames and journal resolution reuse existing contracts rather than rewriting historical records; alternative of copying data or regenerating historical evidence is larger. Choice depends on complete resolver coverage and verified move fingerprints; no new format beyond directory records/checkpoint is needed.\"\n    }\n  ],\n  \"tools\": [\n    {\n      \"id\": \"artifact-check\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:pose artifact-check --spec pose-instance-layout-migrator --strict\"\n    },\n    {\n      \"id\": \"assess-design\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"structure:design-365b6dccd9cd139d\"\n    },\n    {\n      \"id\": \"assess-discover\",\n      \"component\": \"docs-site\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:pose assess discover --no-persist --component docs-site\"\n    },\n    {\n      \"id\": \"assess-discover\",\n      \"component\": \"pose-mcp\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:pose assess discover --no-persist --component pose-mcp\"\n    },\n    {\n      \"id\": \"assess-integrate\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/migrate-dryrun-integration\"\n    },\n    {\n      \"id\": \"assess-tech-debt\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:pose assess tech-debt --no-persist\"\n    },\n    {\n      \"id\": \"closeout-check\",\n      \"disposition\": \"deferred\",\n      \"rationale\": \"Requires completed attestation; cannot pass during independent review.\"\n    },\n    {\n      \"id\": \"review-check\",\n      \"disposition\": \"deferred\",\n      \"rationale\": \"Requires completed attestation; cannot pass during independent review.\"\n    },\n    {\n      \"id\": \"suggest-review\",\n      \"component\": \"docs-site\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:pose suggest review --path docs-site\"\n    },\n    {\n      \"id\": \"suggest-review\",\n      \"component\": \"pose-mcp\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:pose suggest review --path pose-mcp\"\n    },\n    {\n      \"id\": \"surface-check\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"reachability:pose-mcp/go/migrate-dryrun-reachability\"\n    },\n    {\n      \"id\": \"validate\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"build:pose-mcp/go/build\"\n    },\n    {\n      \"id\": \"validate\",\n      \"component\": \"docs-site\",\n      \"disposition\": \"not-used\",\n      \"rationale\": \"The validation matrix declares no check for docs-site.\"\n    },\n    {\n      \"id\": \"validate\",\n      \"component\": \"pose-mcp\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"unit:pose-mcp/go/test\"\n    }\n  ]\n}\n```",
+  "policy_digest": "sha256:6ad5a4bb33a190106b677dd06f914fcff97c7b3dd3bee04db66884d8b69e48ec",
+  "purpose": "review",
+  "env_removed": [
+    "CLAUDE_CODE_BRIDGE_SESSION_ID",
+    "CLAUDE_CODE_CHILD_SESSION",
+    "CLAUDE_CODE_ENTRYPOINT",
+    "CLAUDE_CODE_EXECPATH",
+    "CLAUDE_CODE_MESSAGING_SOCKET",
+    "CLAUDE_CODE_MESSAGING_TOKEN",
+    "CLAUDE_CODE_SESSION_ATTENDED",
+    "CLAUDE_EFFORT",
+    "CLAUDE_PID"
+  ],
+  "events": "codex-jsonl",
+  "events_digest": "sha256:79adc55d95dde787f63c0e3bbac425c1fead08230d223cbaf077a11a099dfe72",
+  "routing": {
+    "requested": "sol-medium",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5",
+      "execution_digest": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+      "source": "declared"
+    },
+    "implementation_from": "bundle",
+    "step": "explicit"
+  },
+  "independence_achieved": "different-vendor",
+  "round": 7,
+  "brief_round": {
+    "number": 7,
+    "prior_run_id": "rrn-185f9a5464d69ee9",
+    "prior_bundle_id": "rvb-90ff06e2e666a697",
+    "prior_head": "9b1690ea91d5c94bfc1c3e9d24f1390eae946e00",
+    "prior_draft_digest": "sha256:b138910156c42d25efd0b77c54ba6f13bac6cb8367310419da793f7a58ba34c5",
+    "broken": "the draft of round 4 (rrn-edd36d3a173a416b) cannot be read: it carries no pose-draft block",
+    "open": [
+      {
+        "id": "R3-MigrationProjectRead",
+        "round": 3,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/layout_migration.go",
+        "line": 196,
+        "summary": "Project document is read with unbounded native ReadFile despite the separate bounded declaration reader. Use the same bounded regular-file contract.",
+        "carried": "not-fixed",
+        "source": "rrn-d863496fee9f2315",
+        "origin": "MigrationProjectRead"
+      },
+      {
+        "id": "R3-MigrationArgsEmpty",
+        "round": 3,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/migrate_dryrun.go",
+        "line": 87,
+        "summary": "A repeated digest whose first value is empty is not recognized as repeated; preview with an empty digest is accepted.",
+        "carried": "not-fixed",
+        "source": "rrn-d863496fee9f2315",
+        "origin": "MigrationArgsEmpty"
+      },
+      {
+        "id": "R3-MigrationResumeMessage",
+        "round": 3,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/update_layout.go",
+        "line": 75,
+        "summary": "All apply failures instruct same-digest resume, including failures requiring a new preview.",
+        "carried": "not-fixed",
+        "source": "rrn-d863496fee9f2315",
+        "origin": "MigrationResumeMessage"
+      },
+      {
+        "id": "R5-N513",
+        "round": 5,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/migrate_dryrun.go",
+        "line": 87,
+        "summary": "Empty digest is treated as absent when detecting repeated flags.",
+        "carried": "not-fixed",
+        "source": "rrn-37fbffd8be89723e",
+        "origin": "N513"
+      },
+      {
+        "id": "R5-N514",
+        "round": 5,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/update_layout.go",
+        "line": 75,
+        "summary": "Retry instruction does not distinguish a stale preview from a resumable checkpoint.",
+        "carried": "not-fixed",
+        "source": "rrn-37fbffd8be89723e",
+        "origin": "N514"
+      },
+      {
+        "id": "R5-N515",
+        "round": 5,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/layout_migration.go",
+        "line": 196,
+        "summary": "Project declaration reader is not bounded by the declaration reader contract.",
+        "carried": "not-fixed",
+        "source": "rrn-37fbffd8be89723e",
+        "origin": "N515"
+      },
+      {
+        "id": "R6-N6Preview",
+        "round": 6,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/layout_migration.go",
+        "line": 313,
+        "summary": "disputes J14: R1 preview is already enabled independently of apply (migrate_dryrun.go:117 and layout_migration.go:457). The digest and conflict list are emitted before journal and ignore compatibility are checked (541-552). Deferring this until layout 2 activation does not address the current public preview contract. Include predictable conflicts in preview.",
+        "source": "rrn-185f9a5464d69ee9",
+        "origin": "N6Preview"
+      },
+      {
+        "id": "R6-N6Fingerprint",
+        "round": 6,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/layout_migration.go",
+        "line": 121,
+        "summary": "disputes J18: R1 preview already runs in the distributed engine. Its approved inventory excludes ordinary moved contents solely by basename, regardless of location; the digest cannot represent every moved input. The apply readiness condition does not defer R1 preview. Restrict exclusions to actual engine coordination locations.",
+        "source": "rrn-185f9a5464d69ee9",
+        "origin": "N6Fingerprint"
+      },
+      {
+        "id": "R6-N6Project",
+        "round": 6,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/layout_migration.go",
+        "line": 196,
+        "summary": "The project declaration read still bypasses the bounded regular-file reader contract.",
+        "source": "rrn-185f9a5464d69ee9",
+        "origin": "N6Project"
+      },
+      {
+        "id": "R6-N6Args",
+        "round": 6,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/migrate_dryrun.go",
+        "line": 87,
+        "summary": "Repeated or preview-only empty digest flags are still accepted.",
+        "source": "rrn-185f9a5464d69ee9",
+        "origin": "N6Args"
+      },
+      {
+        "id": "R6-N6Resume",
+        "round": 6,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/update_layout.go",
+        "line": 75,
+        "summary": "A stale preview failure receives same-digest resume advice.",
+        "source": "rrn-185f9a5464d69ee9",
+        "origin": "N6Resume"
+      }
+    ]
+  },
+  "thread": {
+    "round": 7,
+    "mode": "new",
+    "from": "rrn-ed169425eae0b10f",
+    "reason": "review group review-20261210-64cb8243e62245c2: routing.rounds is cold-session"
+  },
+  "group": "review-20261210-64cb8243e62245c2"
+}
