@@ -239,6 +239,7 @@ Testes do mapeamento por versão e da recusa; a trava de literais; a suíte comp
 - 2026-12-08 (rodada 16, P2-N7): a busca histórica de release lê a declaração de layout da própria árvore marcada (`treeLayoutVersion`) e procura só a grafia dessa árvore (`treeLayoutSpelling`). Um caminho explícito de layout 1 continua verificando numa árvore de layout 1, seja lá o que ocupe a outra grafia, e uma declaração inválida é erro. Os testes de ambiguidade passam a provar essa escolha.
 - 2026-12-08 (rodada 16, triagem): P2-N2 e P2-N4 viram follow-ups no mérito (não quebram R1 na prática; P2-N4 é contrato do `validate`). P2-N3 já está coberto pelo follow-up da trava sobre Python e arquivos isentos.
 - 2026-12-08 (suíte depois da rodada 16): a grafia por versão de uma árvore histórica passa a ser `SpellInLayout` no resolver, para a trava de literais não crescer. `TestReviewGroupsReportsFailuresAsJSON` aceita a recusa da admissão, que agora vê o `project.json` malformado primeiro (P2-N1).
+- 2026-12-10 (rodada 23, Resolver6Ratchet): o teste de fonte só isenta o próprio resolvedor (`instance_layout.go`). O migrador (`layout_migration.go`, 30 literais) e as classes de sujeito (`review_subject_classes.go`, 72) entraram na linha de base e agora também só podem diminuir. Um literal novo em qualquer um deles reprova o teste, como mostrou uma sonda que acrescentou um.
 
 ## 7. Final Report
 

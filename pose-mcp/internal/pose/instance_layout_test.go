@@ -72,7 +72,10 @@ func TestPosePathLiteralsOnlyShrink(t *testing.T) {
 				}
 				return nil
 			}
-			if !strings.HasSuffix(rel, ".go") || strings.HasSuffix(rel, "_test.go") || rel == "internal/pose/instance_layout.go" || rel == "internal/pose/layout_migration.go" || rel == "internal/pose/review_subject_classes.go" {
+			// Only the resolver itself spells the paths; every other file,
+			// the migrator and the subject classes included, is counted and
+			// may only shrink (batch round 23, Resolver6Ratchet).
+			if !strings.HasSuffix(rel, ".go") || strings.HasSuffix(rel, "_test.go") || rel == "internal/pose/instance_layout.go" {
 				return nil
 			}
 			raw, err := os.ReadFile(p)
