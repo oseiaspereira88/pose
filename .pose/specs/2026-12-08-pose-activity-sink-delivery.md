@@ -86,6 +86,13 @@ Receber eventos de outros (o motor só emite). Garantir ordem global entre máqu
 ### Strategy
 Sink de teste em `httptest` recebe os eventos de uma operação; um sink fora do ar não muda o código de saída nem passa do prazo, e recebe os eventos no `flush` seguinte sem duplicar o que já confirmou; o token nunca aparece em saída, erro ou `status`.
 
+### Requirement trace
+- R1 [satisfied] test:TestAnActivitySinkDeclarationIsChecked
+- R2 [satisfied] test:TestActivityIsDeliveredOnceAndRetriedAfterAFailure
+- R3 [satisfied] test:TestActivityIsDeliveredOnceAndRetriedAfterAFailure
+- R4 [satisfied] test:TestActivityDeliveryKeepsItsDeadlineAndCanBeOff
+- R5 [satisfied] test:TestAnEventOutsideTheContractIsNotSent
+
 ## 7. Final Report
 
 ### Requirement trace
@@ -106,6 +113,7 @@ Sink de teste em `httptest` recebe os eventos de uma operação; um sink fora do
 - 2026-12-09 (rodada 21, AS309): a trava de entrega usa `lockActivityFile` (sem seguir link, sem bloquear, só arquivo regular), a mesma do journal. AS301–AS308 repetem S2-N02 a S2-N10 da rodada 20 e continuam como follow-ups.
 - 2026-12-09 (rodada 21, AS310): um evento fora do contrato de atividade sai do lote pendente, é contado em `rejected` (no status e no JSON) e nunca é enviado; os válidos seguem (`TestAnInvalidEventDoesNotHoldBackTheValidOnes`; a mutação reprova). AS311 espera, com o motivo em Follow-ups.
 - 2026-12-10 (rodada 23): MCPDelivery5 — o servidor MCP passou a entregar aos sinks declarados, ao fim de cada tools/call, a atividade que a chamada registrou, com o mesmo prazo curto da CLI e sem mudar o resultado da chamada (R2). `TestAToolCallDeliversTheActivityItRecorded` cobre a entrega, e a mutação reprova; o `defer` em `callToolCtx` não tem teste próprio. ProjectIdentity5 foi julgado como não bloqueante: o R5 diz que o sink recebe o `project_id` pelo token, nunca por um campo que o emissor escolhe. Logo, um evento sem `project_id` no corpo é o contrato, não uma falha.
+- 2026-12-10 (rodada 25, aprovada; close parado por falta de rastreio): declarado o `### Requirement trace` com os testes que já cobrem cada requisito, para o fechamento.
 
 ### Follow-ups
 - [open] Credential helper for activity sinks (`token_helper`), with an executable trust model, a bounded environment and a deadline (D3). (owner:@pose-maintainers crit:low review:2027-01-31)
