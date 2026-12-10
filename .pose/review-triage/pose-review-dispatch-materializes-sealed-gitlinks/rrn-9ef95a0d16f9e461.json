@@ -100,7 +100,10 @@
     {
       "id": "N14",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/review_dispatch.go:859 — Initial version-only guard uses caller context and separate deadline rather than the shared setup clock."
+      "text": "pose-mcp/internal/pose/review_dispatch.go:859 — Initial version-only guard uses caller context and separate deadline rather than the shared setup clock.",
+      "disposition": "wait",
+      "reason": "the version guard is bounded by its own deadline; folding it into the shared clock is hardening",
+      "decided_at": "2026-12-10T23:36:24Z"
     }
   ],
   "run": "rrn-9ef95a0d16f9e461",
