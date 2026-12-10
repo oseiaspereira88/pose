@@ -43,6 +43,10 @@ const ReviewInterruptionUnengaged = "unengaged"
 // ReviewNoFinalNudge.
 const ReviewInterruptionNoFinal = "no-final"
 
+// ErrNudgedSessionExhausted refuses to resume a session that was nudged and
+// still did not engage or answer.
+var ErrNudgedSessionExhausted = errors.New("the nudged session did not engage")
+
 // ReviewNoFinalNudge opens the brief a resumed no-final session receives.
 const ReviewNoFinalNudge = "# Send the final message\n\nYour previous turn ended without a final message: whatever you printed inside a command's output is not read as your answer. Do not repeat the review. Send the review's final message now, as your answer: the decision line and the pose-draft block the brief below asks for.\n\n"
 
@@ -540,6 +544,11 @@ func (s Store) PlanReviewResumeContext(ctx context.Context, id string) (Dispatch
 	nudge := ""
 	if !ReviewSessionNudged(runs, *prior) {
 		nudge = reviewResumeNudge(prior.Interruption.Cause)
+	} else if cause := prior.Interruption.Cause; cause == ReviewInterruptionUnengaged || cause == ReviewInterruptionNoFinal {
+		// A session the nudge did not engage is not resumed again: the same
+		// session would answer the same way (spec
+		// pose-review-resumes-an-unengaged-session D2; batch round 25, N2).
+		return DispatchPlan{}, fmt.Errorf("%w: run %s ended %s after its session was nudged; dispatch a new session for its scope", ErrNudgedSessionExhausted, prior.RunID, cause)
 	}
 	brief.Text = nudge + brief.Text
 	origin, e := dispatchWorktreeIdentity(s.Root)

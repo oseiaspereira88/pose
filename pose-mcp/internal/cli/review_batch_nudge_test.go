@@ -64,6 +64,15 @@ func TestAnUnengagedSessionIsResumedWithANudge(t *testing.T) {
 			if !strings.HasPrefix(string(nudged), "# Continue the review") {
 				t.Fatalf("R1: the resume did not open with the nudge: %.80q", nudged)
 			}
+			// Batch round 25, N2: the session the nudge did not engage is
+			// not resumed by hand either.
+			if !tc.engage {
+				code, rout, rerr := runPoseSplit(t, doc.Batch.Worktree, "delegate", "resume", s.Run, "--json")
+				after, _ := os.ReadFile(counter)
+				if code == 0 || !strings.Contains(rout+rerr, "nudged") || strings.TrimSpace(string(after)) != strconv.Itoa(tc.calls) {
+					t.Fatalf("D2: a nudged session that did not engage was resumed: %d %s %s", code, rout, rerr)
+				}
+			}
 		})
 	}
 }

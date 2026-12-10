@@ -471,8 +471,14 @@ func DelegationStreamFinal(format string, transcript []byte) string {
 	case DelegationEventsCodexJSONL:
 		jsonLines(transcript, func(e map[string]any) {
 			item, _ := e["item"].(map[string]any)
-			if str(e["type"]) == "item.completed" && str(item["type"]) == "agent_message" {
+			kind := str(item["type"])
+			switch {
+			case str(e["type"]) == "item.completed" && kind == "agent_message":
 				final = str(item["text"])
+			case kind != "" && kind != "agent_message" && kind != "reasoning" && (str(e["type"]) == "item.started" || str(e["type"]) == "item.completed"):
+				// A message the session went on working after is progress,
+				// not its final answer (batch round 25, resumes N3).
+				final = ""
 			}
 		})
 	}

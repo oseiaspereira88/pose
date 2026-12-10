@@ -224,3 +224,22 @@ func TestDelegationEventsReadWhatTheWriterPublishes(t *testing.T) {
 		t.Fatalf("published events are unreadable: %v (%d)", err, len(read))
 	}
 }
+
+// Batch round 25, resumes N3: a message the session went on working after is
+// progress, not the final answer.
+func TestAProgressMessageIsNotTheFinal(t *testing.T) {
+	stream := `{"type":"item.completed","item":{"id":"i1","type":"agent_message","text":"Let me look at the tests."}}
+{"type":"item.started","item":{"id":"i2","type":"command_execution","command":"go test","status":"in_progress"}}
+{"type":"item.completed","item":{"id":"i2","type":"command_execution","command":"go test","exit_code":0,"status":"completed"}}
+{"type":"turn.completed","usage":{"input_tokens":1,"cached_input_tokens":0,"output_tokens":1,"reasoning_output_tokens":0}}
+`
+	if got := DelegationStreamFinal(DelegationEventsCodexJSONL, []byte(stream)); got != "" {
+		t.Fatalf("a progress message was taken as the final: %q", got)
+	}
+	final := stream + `{"type":"item.completed","item":{"id":"i3","type":"reasoning","text":"done"}}
+{"type":"item.completed","item":{"id":"i4","type":"agent_message","text":"decision: approved"}}
+`
+	if got := DelegationStreamFinal(DelegationEventsCodexJSONL, []byte(final)); got != "decision: approved" {
+		t.Fatalf("the final after the tools was lost: %q", got)
+	}
+}
