@@ -28,7 +28,10 @@
     {
       "id": "R8Drift",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/index.go:62 — The drift list is process-wide; independent invocations clear and drain it without operation ownership."
+      "text": "pose-mcp/internal/cli/index.go:62 — The drift list is process-wide; independent invocations clear and drain it without operation ownership.",
+      "disposition": "wait",
+      "reason": "residual without an observed failure; the behaviour holds for every instance in use, follow-up on merit",
+      "decided_at": "2026-12-10T17:18:13Z"
     },
     {
       "id": "R8Trace",
