@@ -43,6 +43,7 @@ O que não está nos requisitos abaixo.
 - modified: pose-mcp/internal/pose/git_snapshot_integrity.go
 - created: pose-mcp/internal/pose/worktree_autocrlf_test.go
 - created: .pose/specs/2026-12-03-pose-worktree-check-ignores-personal-autocrlf.md
+- created: pose-mcp/internal/pose/git_stream_equals_test.go
 
 ### Delivery targets
 - capability:worktree-check-ignores-personal-autocrlf module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/pose/review_dispatch.go
@@ -80,6 +81,7 @@ Teste com repositório temporário e configuração global isolada (`GIT_CONFIG_
 - N87: a D1 foi reescrita para o comportamento atual.
 
 Testes novos: `TestPersonalAttributesDoNotDecideTheComparison`, `TestStatusDoesNotOverruleTheMaterializedComparison` e `TestNormalizedBytesAreNotACheckout`. As mutações (atributos pessoais, status sem reconciliação, só uma conversão) reprovam.
+- 2026-12-10 (rodada 24): N91 (atributos) e N92. O checkout dos bytes esperados roda com `GIT_ATTR_NOSYSTEM=1`, fixando o arquivo de atributos do sistema como o pessoal já era. A saída é comparada enquanto chega e não é lida além do tamanho do arquivo mais um byte: a primeira diferença encerra o processo. Teste: uma saída de 2 GB contra 4 bytes termina em milissegundos. A parte dos filtros do N91 virou o follow-up N91-Filters, porque fixá-los marcaria todo arquivo LFS como alterado.
 
 ## 7. Final Report
 
@@ -120,3 +122,4 @@ Teste de unidade; a revisão delegada que falhava volta a rodar.
 - [covered: pose-worktree-conversion-policy-is-fixed] Isolate personal attributes from the hash comparison, as personal autocrlf is (batch round 20, N502).
 - [covered: pose-worktree-conversion-policy-is-fixed] Reconcile ambient tracked status with the pinned materialization comparison instead of appending it (batch round 20, N503).
 - [covered: pose-worktree-conversion-policy-is-fixed] Compare with the bytes the expected checkout materializes, not normalized equality, so a line-ending-only change is seen (batch round 20, N504).
+- [open] N91-Filters: the expected-byte checkout still runs the filter drivers personal and system configuration define; pinning them would read every Git LFS file as changed, so the choice between isolation and LFS support needs a decision (batch review round 24, N91). (owner:@pose-maintainers crit:low review:2027-01-31)

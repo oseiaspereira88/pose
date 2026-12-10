@@ -453,19 +453,66 @@ var materializedConversions = []string{"false", "true"}
 // of materializedConversions. Personal settings that change what a checkout
 // writes are pinned: core.autocrlf, core.eol, core.safecrlf and the
 // personal attributes file.
+//
+// The system attributes file is pinned as the personal one is (batch round
+// 24, N91), and the checkout's output is compared as it streams: it is read
+// no further than raw's length plus one byte, so a blob far larger than the
+// file on disk is never held (N92).
 func materializedBytesMatch(root, path, blob string, raw []byte) (bool, error) {
 	for _, conversion := range materializedConversions {
 		cmd := gitCommand("-c", "core.autocrlf="+conversion, "-c", "core.eol=native", "-c", "core.safecrlf=false",
 			"-c", "core.attributesFile="+os.DevNull, "-C", root, "cat-file", "--filters", "--path="+path, blob)
-		expected, err := cmd.Output()
+		cmd.Env = append(cmd.Env, "GIT_ATTR_NOSYSTEM=1")
+		same, err := streamEquals(cmd, raw)
 		if err != nil {
 			return false, err
 		}
-		if bytes.Equal(expected, raw) {
+		if same {
 			return true, nil
 		}
 	}
 	return false, nil
+}
+
+// streamEquals runs cmd and reports whether its standard output is exactly
+// want, reading at most len(want)+1 bytes; a mismatch stops the command.
+func streamEquals(cmd *exec.Cmd, want []byte) (bool, error) {
+	out, err := cmd.StdoutPipe()
+	if err != nil {
+		return false, err
+	}
+	if err := cmd.Start(); err != nil {
+		return false, err
+	}
+	buf := make([]byte, 32<<10)
+	off, same := 0, true
+	for {
+		n, rerr := out.Read(buf)
+		if n > 0 {
+			if off+n > len(want) || !bytes.Equal(buf[:n], want[off:off+n]) {
+				same = false
+				break
+			}
+			off += n
+		}
+		if rerr == io.EOF {
+			break
+		}
+		if rerr != nil {
+			_ = cmd.Process.Kill()
+			_ = cmd.Wait()
+			return false, rerr
+		}
+	}
+	if !same {
+		_ = cmd.Process.Kill()
+		_ = cmd.Wait()
+		return false, nil
+	}
+	if err := cmd.Wait(); err != nil {
+		return false, err
+	}
+	return off == len(want), nil
 }
 
 // These readers are shared by the bundle, obligation and execution snapshots.
