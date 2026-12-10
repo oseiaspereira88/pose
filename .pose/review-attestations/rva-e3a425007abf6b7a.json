@@ -1,0 +1,353 @@
+{
+  "run": {
+    "run_id": "rrn-df9afda0f8e94816",
+    "proof_id": "rrp-40a8bc6d21ef6303fb90fbb8a9a10d0b55d29ed59e67f45cf2ba399b5b372f9b"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-e3a425007abf6b7a",
+  "bundle_id": "rvb-40948203aa5e3902",
+  "bundle_digest": "sha256:40948203aa5e3902f6318500ad18fa3774f12bf99d259c5bb3295e4e575d278b",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "GL12Controls"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "GL12Inventory"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "Public command and records remain intact; setup changes are internal."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "GL12Deadline"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/git-and-dispatch-snapshot-integrity-integration",
+      "rationale": "Existing dispatch and snapshot paths remain connected."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "GL12Remedy"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "No public schema migration; old Git dispatch now explicitly refuses."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "GL12Inventory"
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/git-and-dispatch-snapshot-integrity-integration",
+      "rationale": "CLI delegates through same engine snapshot path."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-0d692dd2cb4c3b79",
+      "rationale": "ADR replaces remote-dependent update with local shallow transfer and private administration; the added ADR records R1-R3.",
+      "mappings": [
+        {
+          "delta": "SD-6fae28db",
+          "basis": "R1",
+          "disposition": "mapped",
+          "rationale": "Local sealed pin transfer addresses empty gitlink checkout without remote resolution."
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "GL12Docs"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "GL12Remedy"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "GL12Deadline"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-0d692dd2cb4c3b79",
+      "rationale": "Only sealed subject entries assessed; local transfer addresses scoped nested pins, not unrelated initialization."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "GL12Controls"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-0d692dd2cb4c3b79",
+      "rationale": "Private shallow transfer is sufficient compared with remote submodule update or shared worktrees; full history is unnecessary. Choice ceases to suffice if local sealed objects or independently safe verification are unavailable."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-dispatch-materializes-sealed-gitlinks --strict",
+      "rationale": "Exit 0; repository-wide orphan warnings."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-0d692dd2cb4c3b79",
+      "rationale": "Observed 18 subject files and the ADR."
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component docs-site",
+      "rationale": "Exit 0."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Exit 0."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/git-dispatch-snapshot-integrity-integration",
+      "rationale": "Exit 0; 70 contracts, three unrelated HTTP gaps."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Exit 0, incomplete scan of two unrelated specs."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path docs-site",
+      "rationale": "Exit 0."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Exit 0."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/spec-surface-integration",
+      "rationale": "Exit 0; one target, 244 results, zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed result, matrix not rerun."
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "No matrix check for docs-site."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed pose-mcp build result."
+    }
+  ],
+  "evidence_refs": [
+    "GL12Controls",
+    "GL12Deadline",
+    "GL12Docs",
+    "GL12Inventory",
+    "GL12Remedy",
+    "delegated-run:rrn-df9afda0f8e94816",
+    "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+    "integration:pose-mcp/go/git-and-dispatch-snapshot-integrity-integration",
+    "structure:design-0d692dd2cb4c3b79"
+  ],
+  "findings": [
+    {
+      "id": "GL12Inventory",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch_gitlinks.go:345",
+      "action": "Carry caller context through inventory and enforce deadline at completion and during bounded reads.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Actual read charging is fixed in 9ce870605; cancellation remains cooperative only at entry boundaries and does not bound a final read or the initial directory listing.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "GL12Deadline",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:1233",
+      "action": "Propagate setup context through readers.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Verification and baseline still run without setup context; final expiry check prevents launch but not excess setup work.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "GL12IndexGuard",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:789",
+      "action": "Scope inspection to root history.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Index retains unrelated repository inspection on old Git.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "GL12Controls",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch_gitlinks.go:270",
+      "action": "Authenticate private administration and use a confined verifier.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The private administration comparison remains selective; integrity of the verifier inputs is not fully established.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "GL12TreeBytes",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch_gitlinks.go:170",
+      "action": "Charge serialized object inventory.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Leaf-only tree listing omits serialized leafless trees.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "GL12StoreEntries",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch_gitlinks.go:151",
+      "action": "Charge private directory entries before transfer.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "No separate private metadata entry admission.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "GL12Docs",
+      "severity": "low",
+      "evidence": "file:docs-site/docs/cli.md:624",
+      "action": "Document prerequisites.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Dispatch prerequisites omit clean local nested pins and Git version floor.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "GL12Duplicate",
+      "severity": "low",
+      "evidence": "file:.pose/specs/2026-11-20-pose-review-dispatch-materializes-sealed-gitlinks.md:103",
+      "action": "Consolidate while preserving identifiers.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Repeated byte and entry follow-ups remain.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "GL12IndexFixture",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/index_partial_clone_test.go:45",
+      "action": "Assert command refusal and preservation of generation.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Fixture does not exercise index publication or remedy.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "GL12Remedy",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch_gitlinks.go:265",
+      "action": "Add safe stage-specific remedy.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Generic Git error lacks local-object remediation.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "GL12LaunchFixture",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch_setup_clock_test.go:23",
+      "action": "Use actual adapter launch witness.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "OnStart observes reservation, not adapter execution.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "GL12InventoryFixture",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/gitlink_control_inventory_test.go:16",
+      "action": "Test differing observed size and actual read using a bounded reader seam.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Static regular-file size equals read size, so this assertion does not distinguish pre-stat charging from actual-byte charging.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:40948203aa5e3902f6318500ad18fa3774f12bf99d259c5bb3295e4e575d278b",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-df9afda0f8e94816",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-10T16:34:48Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-40948203aa5e3902",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "Iv7TErecp2rTP/bG9kHj5Dhi56nTIrhYZ7p3FNq47n7uaZoxivBbGCGDoGJISsYCQHZVWbH4KjQRtVDNI+iPBg=="
+  },
+  "attested_at": "2026-12-10T16:34:48Z",
+  "path": ".pose/review-attestations/rva-e3a425007abf6b7a.json"
+}
