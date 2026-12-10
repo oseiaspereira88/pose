@@ -1,0 +1,31 @@
+{
+  "batch": "20261210T002756-0a052ecf",
+  "follow_ups": [
+    {
+      "id": "BP4Groups",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:680 — Report group proposal execution or decoding failures instead of silently falling back to solo groups.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-10T03:07:25Z"
+    },
+    {
+      "id": "BP4Scope",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:827 — Separate run/close implementation attribution from preparation, whose spec assigns dispatch and close to another scope."
+    },
+    {
+      "id": "BP4ADR",
+      "severity": "low",
+      "text": ".pose/adr/2026-12-07-engine-runs-the-review-batch.md:33 — Correct the ADR record location to the common Git directory, matching R3."
+    },
+    {
+      "id": "BP4Capture",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:169 — Bound captured command output and preserve structured diagnostic context."
+    }
+  ],
+  "run": "rrn-b7019b90975b880d",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-batch-prepares-in-a-worktree"
+}
