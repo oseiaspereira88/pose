@@ -83,6 +83,7 @@ Ainda não implementada.
 - 2026-12-08: spec aberta a partir dos follow-ups em espera da rodada 14 do lote.
 - 2026-12-08: uma primeira tentativa limitava o lote à metade do orçamento restante; descartada porque um lote cortado ainda consumia o que as individuais precisavam reler. Substituída pela devolução (D2).
 - 2026-12-10 (rodada 23, AllowanceR4Cap): os patches que um lote leu e nenhuma spec consumiu agora contam no teto de desperdício de um dezesseis avos (512 MiB), como um lote recusado. Isso cobre tanto os de uma spec que falhou depois da pré-busca quanto o patch acima do limite por commit, que é lido de novo sozinho. A troca de bloco esvazia o mapa por `discardBatchedPatches`, e o patch consumido sai do mapa. `TestDiscardedBatchedPatchesSpendTheWasteAllowance` cobre a contagem. A chamada no coletor não tem teste próprio: a publicação é a mesma com ou sem a cobrança (R4), e só o número de leituras em lote muda.
+- 2026-12-10 (rodada 24, WasteAdmissionR5): a leitura em lote passa a ser admitida com limite igual a `min(64 MiB, allowance − desperdício − bytes retidos e ainda não consumidos)`, em vez de checar o desperdício só depois. O invariante desperdício + retido ≤ 512 MiB vale a todo momento. Uma leitura recusada perto do limiar não passa da allowance, e corpos bem-sucedidos mas descartados também não. O teste perto do limiar exige a admissão de 2000 bytes, e o mutante que admite 64 MiB reprova.
 
 ### Follow-ups
 

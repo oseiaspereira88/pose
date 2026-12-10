@@ -246,3 +246,24 @@ func TestDiscardedBatchedPatchesSpendTheWasteAllowance(t *testing.T) {
 		t.Fatalf("wasted %d, %d patch(es) left; want 18 and none", wasted, len(patches))
 	}
 }
+
+// Batch round 24, WasteAdmissionR5: a read is admitted only for what the
+// allowance still covers, held bytes included, so near the threshold a
+// refused read cannot carry the waste past the allowance.
+func TestABatchedReadIsAdmittedOnlyForTheRemainingAllowance(t *testing.T) {
+	limits := []int{}
+	stream := func(limit int, sink io.Writer, args ...string) error {
+		limits = append(limits, limit)
+		sink.Write(make([]byte, limit))
+		return posemodel.ErrStreamReadLimit
+	}
+	patches := map[string][]byte{"held": make([]byte, 1000)}
+	wasted := int64(batchedReadWasteAllowance - 3000)
+	readBatchedPatches(stream, []string{fmt.Sprintf("%040x", 1), fmt.Sprintf("%040x", 2)}, patches, &wasted)
+	if len(limits) == 0 || limits[0] != 2000 {
+		t.Fatalf("the first read was admitted for %v bytes, want 2000", limits)
+	}
+	if held := int64(len(patches["held"])); wasted+held > batchedReadWasteAllowance {
+		t.Fatalf("waste %d plus held %d passed the allowance %d", wasted, held, int64(batchedReadWasteAllowance))
+	}
+}

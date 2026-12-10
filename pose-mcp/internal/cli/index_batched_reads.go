@@ -99,12 +99,25 @@ const batchedReadWasteAllowance = 512 << 20
 // missing commit alone (spec pose-index-streamed-budget-follows-history;
 // batch review F4, F5).
 func readBatchedPatches(stream batchedGitStream, chunk []string, patches map[string][]byte, wasted *int64) {
-	if *wasted >= batchedReadWasteAllowance {
+	// Admission, not hindsight: a read may stream at most what the
+	// allowance still covers, counting the bytes already held and not yet
+	// consumed, so the bytes refused or discarded never pass the allowance
+	// (batch round 24 of pose-index-batched-reads-keep-the-individual-allowance,
+	// WasteAdmissionR5).
+	held := int64(0)
+	for _, patch := range patches {
+		held += int64(len(patch))
+	}
+	limit := batchedReadWasteAllowance - *wasted - held
+	if limit <= 0 {
 		return
+	}
+	if limit > batchedReadMaxBytes {
+		limit = batchedReadMaxBytes
 	}
 	args := append(patchShowArgs("--format=%x00POSE-COMMIT %H%x00"), chunk...)
 	var buf bytes.Buffer
-	err := stream(batchedReadMaxBytes, &buf, append(args, "--")...)
+	err := stream(int(limit), &buf, append(args, "--")...)
 	var split map[string][]byte
 	if err == nil {
 		split, err = splitBatchedPatches(buf.Bytes(), chunk)
