@@ -1,0 +1,8 @@
+WARNING: This thread is configured to ask a human for approval. `codex exec` runs non-interactively and immediately rejects approval requests it receives.
+- To review requests yourself, run this turn from the TUI.
+- To change the thread's saved reviewer, pass `--config 'approvals_reviewer="auto_review"'` to `codex exec resume`.
+- To disable approval prompts for this and future turns, pass `--config 'approval_policy="never"'` to `codex exec resume`.
+{"type":"thread.started","thread_id":"[private-session]"}
+{"type":"turn.started"}
+{"type":"item.completed","item":{"id":"item_0","type":"agent_message","text":"I cannot provide a verified review conclusion for this run because I have not obtained the required independent inspection and command results.\n\nNeither `approved` nor `changes-requested` would be an evidence-supported decision. I will not fabricate criterion results, prior-finding dispositions, or a validated POSE draft.\n\nNo repository changes or attestations have been made."}}
+{"type":"turn.completed","usage":{"input_tokens":38321,"cached_input_tokens":11136,"cache_write_input_tokens":0,"output_tokens":73,"reasoning_output_tokens":0}}
