@@ -1,0 +1,231 @@
+{
+  "run": {
+    "run_id": "rrn-ddb838b5c44c2a63",
+    "proof_id": "rrp-e9ffef4f456b6a1be53642c76edadcb72661e6550826105591f9c6895eadacb4"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-65b8e7a1b1c17fdc",
+  "bundle_id": "rvb-0b9fa213247a8fa4",
+  "bundle_digest": "sha256:0b9fa213247a8fa43ce399889dd29269965e48a19cfe9903ea0d6698979b1768",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0",
+      "rationale": "Inspected journal and tests: shared Git common directory and best effort signal are verified design; loss during interrupted operation is possible, but successful recovery is separately defective."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0",
+      "rationale": "Shared lock bounds waits; reader and writer share lock, tests cover concurrent writers and regular file refusal."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "Additive schema and CLI, existing lifecycle outputs unchanged."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0",
+      "rationale": "Checked invalid slug and instant, regular-file restrictions and bounded reader."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "Start/close/review boundaries remain composed; recovered activity omission is recorded under requirements."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0",
+      "rationale": "Append failures are returned and CLI warns without changing operation result."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "Inspected additive settings, new CLI command and local file outside the tracked tree."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "AJ6StartRecovery"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-61b309f7773bf924",
+      "rationale": "ADR separates deterministic delivery identity from lossy local signal, rather than broadening trailer attribution.",
+      "mappings": [
+        {
+          "delta": "SD-cfe52a10",
+          "basis": "D1",
+          "disposition": "mapped",
+          "rationale": "The new ADR is the explicit design basis for local activity independent of delivery identity."
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "Manually checked command in manuals and scaffold; location/actor/retention omission remains judged J1."
+    },
+    {
+      "id": "operability",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0",
+      "rationale": "Inspected bounded lock errors, usage errors and warning handling; prior documentation follow-up remains."
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "AJ6StartRecovery"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-61b309f7773bf924",
+      "rationale": "Journal, emitter hooks, setting and CLI correspond to R1-R5; sink machinery belongs to separate scope."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0",
+      "rationale": "Inspected narrow payload allowlist, actor and branch email filtering, regular-file checks and local non-authoritative storage."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-61b309f7773bf924",
+      "rationale": "A bounded two-generation JSONL journal is smaller than a database or ref-wide attribution; no historical reconstruction or mandatory transport; reconsider if durable delivery guarantees are required."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-activity-events-journal --strict",
+      "rationale": "Reported attributed change set cs-43dff7ce73cc; repository-wide orphan warnings are outside subject."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-61b309f7773bf924"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "67 active contracts; three unobserved HTTP endpoint consumers are unrelated to journal."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Completed without persistence; reported incomplete scan of two unrelated specs and one uncovered marker outside the reviewed event code."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires the completed review attestation."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires the completed review attestation."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/spec-surface-reachability"
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    }
+  ],
+  "evidence_refs": [
+    "AJ6StartRecovery",
+    "delegated-run:rrn-ddb838b5c44c2a63",
+    "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+    "structure:design-61b309f7773bf924",
+    "unit:pose-mcp/go/test-pose-0"
+  ],
+  "findings": [
+    {
+      "id": "AJ6StartRecovery",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/start.go:320",
+      "action": "R2: a successful recovered start emits no spec.started event. ApplyStart emits only on nil error, whereas ResumeStart finishes the published transition and returns without emitting; the CLI returns success from that branch (start.go:145-154). The user gets a completed start with no journal signal. Emit at the completed recovery boundary and add a regression assertion.",
+      "disposition": "open"
+    },
+    {
+      "id": "AJ6Actor",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/activity.go:276",
+      "action": "Use established session detection and add a non-session environment test.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Prior actor attribution defect persists: an unrelated CODEX_ variable selects codex rather than the Git name.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "AJ6Coverage",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/activity_journal_round19_test.go:150",
+      "action": "Add boundary-level assertions to existing lifecycle fixtures.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "disputes J2: individual tests do not exercise actual start, close, interrupted/resumed review or batch emission boundaries; batch hash test is not an emitter test.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:0b9fa213247a8fa43ce399889dd29269965e48a19cfe9903ea0d6698979b1768",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-ddb838b5c44c2a63",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-10T13:44:18Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-0b9fa213247a8fa4",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "hwyNi/ty2k/3AebMR7Gz0BWZXFbQB27Xy+N6G7BEc9Qz1ZtNpbyyEw9CW7u347ye5Jn8YjofMA/OhY44ploODA=="
+  },
+  "attested_at": "2026-12-10T13:44:18Z",
+  "path": ".pose/review-attestations/rva-65b8e7a1b1c17fdc.json"
+}

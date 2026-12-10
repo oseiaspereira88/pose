@@ -1,0 +1,417 @@
+{
+  "safety": {
+    "schema_version": 1,
+    "profile": "legacy-trusted",
+    "platform": "linux/amd64",
+    "capabilities": {
+      "automatic-expiry": "unavailable",
+      "bounded-capture": "available",
+      "cpu-limit": "unavailable",
+      "credential-filesystem-isolation": "unavailable",
+      "environment-allowlist": "available",
+      "escaped-descendant-termination": "environment-marked",
+      "filesystem-isolation": "unavailable",
+      "memory-limit": "unavailable",
+      "network-isolation": "unavailable",
+      "origin-isolation": "unavailable",
+      "parent-termination": "available",
+      "process-group-termination": "available",
+      "shared-git-isolation": "unavailable"
+    },
+    "limitations": [
+      "trusted local executable required; worktree is not a sandbox",
+      "outside writes, transient writes, shared Git and credential files are not isolated",
+      "no memory/CPU quota; the review run shim ends every process left in the run's subtree, including one in its own session",
+      "cleanup filesystem calls remain subject to operating-system I/O latency",
+      "legacy compatibility: HOME retained; other ambient credentials excluded"
+    ],
+    "stream_bytes": 8388608,
+    "output_bytes": 65536,
+    "retained_bytes": 16777216,
+    "timeout_ms": 3600000,
+    "max_runs_per_bundle": 3,
+    "retention": "retain-evidence; ttl=0; no automatic deletion",
+    "capture_complete": true,
+    "runtime_id": "pose-review-run-0be8651d38",
+    "operation": {
+      "schema_version": 1,
+      "operation": "review.dispatch.cleanup",
+      "scope": "spec:pose-instance-io-is-bound-to-the-checked-object",
+      "outcome": "completed",
+      "steps_run": [
+        {
+          "id": "cleanup",
+          "result": "done"
+        }
+      ],
+      "effects": [],
+      "resumable": false
+    }
+  },
+  "provenance": {
+    "execution_state": "started",
+    "planned_wire_digest": "sha256:b768ee4b5c25959c04b058a5f2baf12554c28a1e80ab26613590533253d0e24f",
+    "wire_bytes": 44216,
+    "wire_complete": true,
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "audience": "proj.pose-dist",
+    "worktree_digest": "sha256:737b399e1c60b6424114a7326fcb3a89673f3fedcb5303614ea7b649269d0b15",
+    "trust": "executor-attested",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5"
+    },
+    "reviewer": {
+      "principal": "agent:openai/gpt-6-luna",
+      "vendor": "openai",
+      "model": "gpt-6.2-sol"
+    },
+    "config_digest": "sha256:90adc3e4bfb18eed7ead2303c6c03017474557e3ac45e5de9df7f0a75af91021",
+    "command_template_digest": "sha256:ce057c35456cc9725c22011cb9961ee4e9451fb036484ff223cc7e2daacdc922",
+    "argv_digest": "sha256:f820b92bf48b4c0a9834d85caea18aa4629eb55364c4c4d2b3a54b0960ea6bcf",
+    "executable_digest": "sha256:2df5872e22d0da48d1a4bcc4791ce30ae7e00f9b9214b2dd261ba6d9baae590b",
+    "template_version": "review-brief/20",
+    "wire_digest": "sha256:b768ee4b5c25959c04b058a5f2baf12554c28a1e80ab26613590533253d0e24f",
+    "notes_digest": "sha256:9b7b5b232b50d925862f1ed9ead62bcb980f875499d893b181b4fda02ab551af",
+    "raw_transcript_digest": "sha256:0c418843e7871e0fc4ab2c39964e027640376bdaeb93603d82dad5c511d424d8",
+    "raw_output_digest": "sha256:b5ccb9984b17b39def4d21df08f90291eba6218b5784f6f1be0ae1b76259f108",
+    "output_source": "file",
+    "output_complete": true
+  },
+  "session_digest": "sha256:b235e6e1545416a69fe892d77b07527a1e17824e253c7b4a0c1dd2664b65c79b",
+  "tree_digest": "sha256:59a47c9e51e8986d898255f2967e72098c850493184a0e61cd5f0c21ad325a5a",
+  "brief_notes": "Convergence rule (from the project's review policy, not from the implementer):\n- A finding is disposed `blocker` only when it is high, or medium and breaks a stated requirement (cite its R-id) or a public contract (name it); every other finding, low ones always, is a `follow-up` with `action`, `owner` and `review_by`.\n- From round 10 on, a review only confirms (this is round 5).\n",
+  "ledger_version": 1,
+  "attempt_id": "rat-0be8651d38ce6adfe0f119480ce42fdbf947db6f22ffbaf8d0dbd6320dc09bc4",
+  "reason": "batch review 20261210T130040-1d589524",
+  "schema_version": 1,
+  "run_id": "rrn-4a6e18a201112557",
+  "scope": "spec:pose-instance-io-is-bound-to-the-checked-object",
+  "bundle_id": "rvb-6cc0c4ae71a89d05",
+  "bundle_digest": "sha256:6cc0c4ae71a89d05fc4b28379cd83899e943a1784d7778a55a3988f1ebef1e59",
+  "sealed_commit": "276319aa908053743b1e9fede3a333801f081adc",
+  "checkout_basis": "batch-head",
+  "batch_commits": [
+    {
+      "commit": "fb0ec0c4be1daef4a1723e87b4a2a432b7803d7e",
+      "specs": [
+        "test-git-ignores-an-inherited-repository"
+      ],
+      "subject": "chore(pose): index test-git-ignores-an-inherited-repository"
+    },
+    {
+      "commit": "f0b4a0b44faa0a6864a660f94481d4417083588f",
+      "specs": [
+        "pose-worktree-check-ignores-personal-autocrlf"
+      ],
+      "subject": "fix(pose): a tracked file is unchanged when its bytes are its checkout"
+    },
+    {
+      "commit": "138c5ff496960460b06d2f3a76e09d9d4a08dbdf",
+      "specs": [
+        "pose-patch-rendering-full-index"
+      ],
+      "subject": "fix(pose): artifact-check takes the published identity as the index does"
+    },
+    {
+      "commit": "713afb9c3058bd4f44e5199fdef7d4a7f02cec5b",
+      "subject": "Merge branch 'main' into dev/lint-gaps"
+    },
+    {
+      "commit": "5cd73d19ab39d1a19b3a3ca0dd6edd92877844f7",
+      "specs": [
+        "pose-instance-path-resolver"
+      ],
+      "subject": "test(pose): the path literal ratchet counts the migrator and the subject classes"
+    },
+    {
+      "commit": "a73c6beb58cb635b5b022258a81e89020fdfe494",
+      "specs": [
+        "pose-patch-rendering-full-index"
+      ],
+      "subject": "chore(pose): index pose-patch-rendering-full-index"
+    },
+    {
+      "commit": "0999894ceee811f7a8136a57cf38f3079d469e0e",
+      "specs": [
+        "pose-instance-path-resolver"
+      ],
+      "subject": "fix(pose): a layout-1 instance keeps recorded layout-2-shaped paths as they are"
+    },
+    {
+      "commit": "1504c76552b6d0592731690558363af6ad275409",
+      "specs": [
+        "pose-instance-layout-migrator"
+      ],
+      "subject": "fix(pose): the layout preview lists the apply's refusals and fingerprints by place"
+    },
+    {
+      "commit": "bb8ed8467832aca6cfa1eee28133f8cc2e626a18",
+      "specs": [
+        "pose-claude-usage-limit-interrupts-the-run"
+      ],
+      "subject": "fix(pose): a worded rate limit does not overrule the profile's limit patterns"
+    },
+    {
+      "commit": "8ebfe286e8138060efcdb0636514ac8e95d2e39c",
+      "specs": [
+        "pose-instance-layout-docs-and-scaffold"
+      ],
+      "subject": "fix(pose): the install keeps a staging residue it cannot prove is its own"
+    },
+    {
+      "commit": "6eba3a662a2f1c5bd2ede3984cc3322a7a54a22d",
+      "subject": "Merge branch 'main' into dev/lint-gaps"
+    },
+    {
+      "commit": "d77ae5f62d05c0f42fe8643cc1624722c5347562",
+      "specs": [
+        "pose-reviewer-independence-levels"
+      ],
+      "subject": "feat(pose): the reviewer independence default and the --independence opt-in"
+    },
+    {
+      "commit": "a0aa5908854d7c9061dbce885147753000a0044a",
+      "specs": [
+        "pose-instance-path-resolver"
+      ],
+      "subject": "chore(pose): index pose-instance-path-resolver"
+    },
+    {
+      "commit": "b851b358f17b87912084995613a165119baec9cb",
+      "specs": [
+        "pose-reviewer-independence-levels"
+      ],
+      "subject": "feat(pose): the review assurance states the reviewer level"
+    },
+    {
+      "commit": "92f20fda10ac0ddd02cfed4507ada5af69fbf3bf",
+      "specs": [
+        "pose-reviewer-independence-levels"
+      ],
+      "subject": "feat(pose): delegate agents and the handoff action state the reviewer levels"
+    },
+    {
+      "commit": "4426766d216972efbe43252c22cb9416e8285ce9",
+      "specs": [
+        "pose-reviewer-independence-levels"
+      ],
+      "subject": "docs(pose): one statement of the reviewer independence levels, guarded by a test"
+    },
+    {
+      "commit": "01123d4a89b2a39c0d41cd541560c6fdd273e7e3",
+      "subject": "Merge branch 'main' into dev/lint-gaps"
+    },
+    {
+      "commit": "fb79c72a7ef43113ba31328c1aa209b82ee960ce",
+      "specs": [
+        "pose-reviewer-independence-levels"
+      ],
+      "subject": "feat(pose): review bundle --explain states the reviewer levels"
+    },
+    {
+      "commit": "10d94034112bc71dd70f617a44050ca0991a9409",
+      "specs": [
+        "pose-reviewer-independence-levels"
+      ],
+      "subject": "chore(pose): index pose-reviewer-independence-levels"
+    },
+    {
+      "commit": "e81cbd5a28c72ffc72738fa1e7ac3e49eac484a7",
+      "subject": "Merge branch 'main' into dev/lint-gaps"
+    },
+    {
+      "commit": "5674054ba89cad4644f188bbf61a29c331d9ecb4",
+      "specs": [
+        "pose-reviewer-independence-levels"
+      ],
+      "subject": "fix(pose): bundle --explain prints the levels through the renderer"
+    },
+    {
+      "commit": "c2299f003390db2fa7c405d49bf9f18ab8dd83eb",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch validation at the batch head"
+    },
+    {
+      "commit": "465e60fa227842a25c6718ac9e878c7ac4a201d2",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): regenerate indexes after the batch validation"
+    },
+    {
+      "commit": "276319aa908053743b1e9fede3a333801f081adc",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal the batch review bundles"
+    }
+  ],
+  "kind": "review",
+  "brief_digest": "sha256:793c663010996e3b2edf2a596b6d69ac8776547447cdca64150886d13f18c937",
+  "adapter": "sol-medium",
+  "vendor": "openai",
+  "model": "gpt-6.2-sol",
+  "started_at": "2026-12-10T13:35:06.662146463Z",
+  "ended_at": "2026-12-10T13:39:12.124031064Z",
+  "exit_code": 0,
+  "status": "completed",
+  "transcript_digest": "sha256:0ec46b77d85ddb133d2ae281408dc854e4da7204be4f5c7ab85830d4e5fa41cf",
+  "transcript_path": ".pose/review-runs/rrn-4a6e18a201112557.transcript",
+  "output": "decision: changes-requested\n\n## Independent review — Round 5\n\n**Spec:** `pose-instance-io-is-bound-to-the-checked-object`  \n**Bundle:** `rvb-6cc0c4ae71a89d05`  \n**Decision:** Changes requested — one medium-severity blocker remains.\n\nThe latest implementation resolves the cache handle continuity and Windows assurance disclosure findings. Transcript verification also uses the confined descriptor.\n\nThe governed settings read still does not fully satisfy R1 and R3.\n\n## 1. Previous findings\n\n| Finding | Status | Evidence |\n|---|---|---|\n| R1-IO-N1 | Fixed | `instance_layout.go:309–371` — cache initialization uses the confined handle. |\n| R1-IO-N2 | Fixed | `review_dispatch_windows.go:31–50` — pathname verification and assurance disclosure. |\n| R1-IO-N3 | Partial | `settings.go:229–253` — independent confined read added, but capture remains pathname-based. |\n| R1-IO-N4 | Fixed | `review_dispatch.go:2338–2382` — confined transcript opening. |\n| R1-IO-N6 | Partial | Additional tests exist, but consumer-level interleaving coverage remains incomplete. |\n| R4-IO4Cache | Fixed | `closeout_verdict_cache.go:417–422` — publication retains the initialized handle. |\n| R4-IO4Projection | Partial | Transcript verification is confined; settings capture remains a separate operation. |\n| R4-IO4Windows | Fixed | `instance_io.go:154–163` and `review_dispatch_windows.go:33` — reduced assurance is disclosed. |\n| R4-IO4Coverage | Partial | `instance_io_round20_unix_test.go:63–136` — static consumer checks and helper-level publication tests added. |\n\n## 2. Findings\n\n### N1 — Governed settings capture remains separate from the confined read\n\n- **Severity:** Medium\n- **Disposition:** Blocker\n- **Location:** `pose-mcp/internal/pose/settings.go:229`\n- **Requirements:** R1, R3\n\nThe governed settings operation performs a pathname-based capture and subsequently compares its bytes against an independent confined read. Byte equality does not establish object identity.\n\n**Expected correction:** Integrate the confined descriptor into the governance capture itself, retaining the audit observations.\n\n### N2 — Incomplete consumer-level regression coverage\n\n- **Severity:** Low\n- **Disposition:** Follow-up\n- **Location:** `pose-mcp/internal/pose/instance_io_round20_unix_test.go:63`\n- **Requirement:** R4\n\nThe additional settings test checks a static linked directory. The cache publication test exercises the helper instead of the verdict save consumer. The tests improve coverage but do not fully demonstrate the specified consumer-level interleavings.\n\n**Action:** Extend deterministic regression coverage through the actual governed settings, transcript and verdict save operations.\n\n**Owner:** POSE-MCP maintainers  \n**Review by:** 2027-01-10\n\n## 3. Criteria\n\n| Criterion | Result | Evidence and conclusion |\n|---|---|---|\n| Assumption integrity | Failed | N1 — byte equality does not establish object identity. |\n| Backend concurrency | Failed | N1 — governed capture remains separate from the confined read. |\n| Backend contracts | Passed | Sealed governance-read-view integration. |\n| Backend input errors | Passed | Sealed unit evidence; descriptor-based type and size checks inspected. |\n| Backend integration impact | Passed | Sealed governance-read-view integration. |\n| Backend observability | Passed | Sealed unit evidence; Windows assurance notice and error handling inspected. |\n| Compatibility | Passed | Serialization and worktree command contracts retained. |\n| Correctness | Failed | N1. |\n| Design causality | Failed | The shared helper addresses the stated cause, but N1 leaves its adoption incomplete. |\n| Documentation | Passed | Spec constraints and D1/D2 remain consistent with the intended operating contract. |\n| Operability | Passed | Bounded reads and actionable worktree diagnostics. |\n| Requirements | Failed | R1/R3 incomplete; N1. |\n| Scope | Passed | Design assessment covers all 12 sealed subject entries. |\n| Security | Failed | N1 — object-binding guarantee remains incomplete. |\n| Solution proportionality | Failed | Shared confinement is an appropriate design, but maintaining separate settings reads adds complexity without fully establishing the required binding. |\n\n## 4. Rules and verification\n\n**Change classification:** Bugfix.\n\nRules applied:\n\n- `.pose/workflows/review.md`\n- `.pose/rules/backend-go.md`\n- `.pose/rules/security.md`\n- `.pose/rules/documentation-style.md`\n\nThe design assessment covered all 12 subject entries. Surface verification reported one delivery target, 244 results and zero findings. The recommended discovery, integration and technical-debt assessments were also executed.\n\nThe validation matrix was assessed using sealed evidence as instructed, without rerunning `pose validate`. Completion checks are deferred until review conclusion.\n\nThe draft checker accepted the machine-readable conclusion. All started commands finished. No repository modifications or attestations were made.\n\n## 5. Review draft\n\n```pose-draft\n{\n  \"schema\": \"pose.review.draft/v1\",\n  \"decision\": \"changes-requested\",\n  \"findings\": [\n    {\n      \"id\": \"N1\",\n      \"severity\": \"medium\",\n      \"disposition\": \"blocker\",\n      \"file\": \"pose-mcp/internal/pose/settings.go\",\n      \"line\": 229,\n      \"summary\": \"R1/R3: governed settings still capture using the pathname open before independently reading through a confined handle. Byte equality is not object identity. Integrate the confined descriptor into the capture itself.\"\n    },\n    {\n      \"id\": \"N2\",\n      \"severity\": \"low\",\n      \"disposition\": \"follow-up\",\n      \"file\": \"pose-mcp/internal/pose/instance_io_round20_unix_test.go\",\n      \"line\": 63,\n      \"summary\": \"Consumer-level interleaving coverage remains incomplete: the governed settings test uses a static link and the cache test calls the helper rather than the verdict save consumer.\",\n      \"action\": \"Add deterministic consumer-level regression coverage for governed settings, transcript and verdict save.\",\n      \"owner\": \"pose-mcp maintainers\",\n      \"review_by\": \"2027-01-10\"\n    }\n  ],\n  \"prior_findings\": [\n    {\n      \"id\": \"R1-IO-N1\",\n      \"status\": \"fixed\",\n      \"evidence\": \"instance_layout.go:309,362,371; closeout_verdict_cache.go:417-422\"\n    },\n    {\n      \"id\": \"R1-IO-N2\",\n      \"status\": \"fixed\",\n      \"evidence\": \"review_dispatch_windows.go:31-50; instance_io.go:154-163\"\n    },\n    {\n      \"id\": \"R1-IO-N3\",\n      \"status\": \"partial\",\n      \"evidence\": \"settings.go:229-253; capture still uses separate pathname open\"\n    },\n    {\n      \"id\": \"R1-IO-N4\",\n      \"status\": \"fixed\",\n      \"evidence\": \"review_dispatch.go:2338-2382 opens confined descriptor and compares observed stat\"\n    },\n    {\n      \"id\": \"R1-IO-N6\",\n      \"status\": \"partial\",\n      \"evidence\": \"instance_io_round20_unix_test.go:63-136 adds static consumer and helper coverage\"\n    },\n    {\n      \"id\": \"R4-IO4Cache\",\n      \"status\": \"fixed\",\n      \"evidence\": \"instance_layout.go:295-375 returns retained handle; closeout_verdict_cache.go:417-422 uses it\"\n    },\n    {\n      \"id\": \"R4-IO4Projection\",\n      \"status\": \"partial\",\n      \"evidence\": \"review_dispatch.go:2362-2382 fixed; settings.go:229-253 still separate reads\"\n    },\n    {\n      \"id\": \"R4-IO4Windows\",\n      \"status\": \"fixed\",\n      \"evidence\": \"review_dispatch_windows.go:33; instance_io.go:154-163; instance_io_unix_test.go:106-120\"\n    },\n    {\n      \"id\": \"R4-IO4Coverage\",\n      \"status\": \"partial\",\n      \"evidence\": \"instance_io_round20_unix_test.go:63-136 adds static settings check and helper publication\"\n    }\n  ],\n  \"sweep\": \"Reviewed the shared directory and regular-file helpers, cache initialization/load/save, settings native and governed reads, governance capture, transcript verification, Windows fallback, worktree pre/post checks and all new tests; compared R1-R4 and D1-D2, sealed validation and assessments.\",\n  \"criteria\": [\n    {\n      \"id\": \"assumption-integrity\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"N1\"\n    },\n    {\n      \"id\": \"backend-concurrency\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"N1\"\n    },\n    {\n      \"id\": \"backend-contracts\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/governance-read-view-integration\"\n    },\n    {\n      \"id\": \"backend-input-errors\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"unit:pose-mcp/go/test-pose-0\"\n    },\n    {\n      \"id\": \"backend-integration-impact\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/governance-read-view-integration\"\n    },\n    {\n      \"id\": \"backend-observability\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"unit:pose-mcp/go/test-pose-0\"\n    },\n    {\n      \"id\": \"compatibility\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/governance-read-view-integration\",\n      \"rationale\": \"Reviewed settings and cache serialization and the worktree CLI; no format migration, Windows hint implements D1.\"\n    },\n    {\n      \"id\": \"correctness\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"N1\"\n    },\n    {\n      \"id\": \"design-causality\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"N1\"\n    },\n    {\n      \"id\": \"documentation\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"structure:design-4245d336d5028c8a\",\n      \"rationale\": \"Reviewed the spec constraints and D1/D2; the operating contract stays the same and the execution log identifies the weaker platform guarantee.\"\n    },\n    {\n      \"id\": \"operability\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"unit:pose-mcp/go/test-pose-0\",\n      \"rationale\": \"Reviewed bounded read errors and the worktree failure instruction to inspect git worktree list.\"\n    },\n    {\n      \"id\": \"requirements\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"N1\"\n    },\n    {\n      \"id\": \"scope\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"structure:design-4245d336d5028c8a\",\n      \"rationale\": \"Design assessment observes all 12 sealed entries; changes are the four consumers and shared helper plus tests.\"\n    },\n    {\n      \"id\": \"security\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"N1\"\n    },\n    {\n      \"id\": \"solution-proportionality\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"N1\"\n    }\n  ],\n  \"tools\": [\n    {\n      \"id\": \"artifact-check\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:pose artifact-check --spec pose-instance-io-is-bound-to-the-checked-object --strict\"\n    },\n    {\n      \"id\": \"assess-design\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"structure:design-4245d336d5028c8a\"\n    },\n    {\n      \"id\": \"assess-discover\",\n      \"component\": \"pose-mcp\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:pose assess discover --no-persist --component pose-mcp\"\n    },\n    {\n      \"id\": \"assess-integrate\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/governance-read-view-integration\"\n    },\n    {\n      \"id\": \"assess-tech-debt\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:pose assess tech-debt --no-persist\"\n    },\n    {\n      \"id\": \"closeout-check\",\n      \"disposition\": \"deferred\",\n      \"rationale\": \"Requires recorded review completion.\"\n    },\n    {\n      \"id\": \"review-check\",\n      \"disposition\": \"deferred\",\n      \"rationale\": \"Requires recorded review completion.\"\n    },\n    {\n      \"id\": \"suggest-review\",\n      \"component\": \"pose-mcp\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:pose suggest review --path pose-mcp\"\n    },\n    {\n      \"id\": \"surface-check\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/governance-read-view-integration\"\n    },\n    {\n      \"id\": \"validate\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"build:pose-mcp/go/build\"\n    },\n    {\n      \"id\": \"validate\",\n      \"component\": \"pose-mcp\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"build:pose-mcp/go/build\"\n    }\n  ]\n}\n```",
+  "policy_digest": "sha256:6ad5a4bb33a190106b677dd06f914fcff97c7b3dd3bee04db66884d8b69e48ec",
+  "purpose": "review",
+  "env_removed": [
+    "CLAUDE_CODE_BRIDGE_SESSION_ID",
+    "CLAUDE_CODE_CHILD_SESSION",
+    "CLAUDE_CODE_ENTRYPOINT",
+    "CLAUDE_CODE_EXECPATH",
+    "CLAUDE_CODE_MESSAGING_SOCKET",
+    "CLAUDE_CODE_MESSAGING_TOKEN",
+    "CLAUDE_CODE_SESSION_ATTENDED",
+    "CLAUDE_EFFORT",
+    "CLAUDE_PID"
+  ],
+  "events": "codex-jsonl",
+  "events_digest": "sha256:16a0ebe361c9ce76f10c330fefdb7b644e241878c2121f96e2d29644f431326c",
+  "routing": {
+    "requested": "sol-medium",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5",
+      "execution_digest": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+      "source": "declared"
+    },
+    "implementation_from": "bundle",
+    "step": "explicit"
+  },
+  "independence_achieved": "different-vendor",
+  "round": 5,
+  "brief_round": {
+    "number": 5,
+    "prior_run_id": "rrn-45066024bc08982e",
+    "prior_bundle_id": "rvb-f1cf78a0c2a64926",
+    "prior_head": "8bfcc8074f702e6940688bac933a6d3cbb53249f",
+    "prior_draft_digest": "sha256:eb20362ba9e5919fa21ba7942585b3dcf24a64ca5496b24ea3e9d50f4c2a87a3",
+    "broken": "the draft of round 2 (rrn-22cc59d7c3b363e6) cannot be read: it carries no pose-draft block; the draft of round 3 (rrn-db62a461c3ce3502) cannot be read: it carries no pose-draft block",
+    "open": [
+      {
+        "id": "R1-IO-N1",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/closeout_verdict_cache.go",
+        "line": 414,
+        "summary": "R1/R3: cache save still calls the path-based cache initializer before acquiring the confined handle. The initializer performs directory creation and ignore-file publication by pathname (instance_layout.go:293-349); those effects do not have the new object's binding guarantee. Confine initialization as well as verdict publication.",
+        "carried": "partial",
+        "source": "rrn-5428a9653141103f",
+        "origin": "IO-N1"
+      },
+      {
+        "id": "R1-IO-N2",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/instance_io.go",
+        "line": 81,
+        "summary": "R2 and D1: the Windows underlying open is plain root.Open (review_dispatch_windows.go:25); this removes the former path checks without adding equivalent no-follow admission or reporting reduced assurance. Preserve the previous verification on unsupported platforms and disclose the reduced guarantee.",
+        "carried": "partial",
+        "source": "rrn-5428a9653141103f",
+        "origin": "IO-N2"
+      },
+      {
+        "id": "R1-IO-N3",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/settings.go",
+        "line": 222,
+        "summary": "R3: settings read uses the helper only for the exact nativeFiles type. The production governance read-view path uses Files.Open and does not verify the opened settings descriptor against the checked object here. Bind the projected read to the same confinement guarantees while preserving its audit observations.",
+        "carried": "partial",
+        "source": "rrn-5428a9653141103f",
+        "origin": "IO-N3"
+      },
+      {
+        "id": "R1-IO-N4",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_dispatch.go",
+        "line": 2335,
+        "summary": "R3: transcript verification still chooses the pathname-based branch for the production governance read view. Its underlying open is not the new handle-based open; descriptor comparison after opening does not supply the nonblocking admission R2 calls for. Integrate the helper with the governed read path.",
+        "carried": "partial",
+        "source": "rrn-5428a9653141103f",
+        "origin": "IO-N4"
+      },
+      {
+        "id": "R1-IO-N6",
+        "round": 1,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/instance_io_unix_test.go",
+        "line": 59,
+        "summary": "R4 coverage: tests exercise helper publication, statically linked transcript/settings and the worktree postcheck, rather than deterministic interleaving through each actual consumer's operation. Extend consumer-level tests to cover the production read and write paths.",
+        "carried": "partial",
+        "source": "rrn-5428a9653141103f",
+        "origin": "IO-N6"
+      },
+      {
+        "id": "R4-IO4Cache",
+        "round": 4,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/closeout_verdict_cache.go",
+        "line": 419,
+        "summary": "R1/R3: cache initialization and verdict publication acquire separate directory handles; the publication does not retain the initialized directory identity. Preserve one checked handle across the operation.",
+        "source": "rrn-45066024bc08982e",
+        "origin": "IO4Cache"
+      },
+      {
+        "id": "R4-IO4Projection",
+        "round": 4,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/governance_read_view.go",
+        "line": 3054,
+        "summary": "R1/R3: governed settings and transcript reads still open by pathname rather than the shared directory handle. Nonblocking opening and descriptor verification improve R2 but do not implement the required confined directory binding.",
+        "source": "rrn-45066024bc08982e",
+        "origin": "IO4Projection"
+      },
+      {
+        "id": "R4-IO4Windows",
+        "round": 4,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_dispatch_windows.go",
+        "line": 48,
+        "summary": "R2/D1: the Windows fallback restores identity comparison but successful operations do not disclose reduced assurance as required.",
+        "source": "rrn-45066024bc08982e",
+        "origin": "IO4Windows"
+      },
+      {
+        "id": "R4-IO4Coverage",
+        "round": 4,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/instance_io_round20_unix_test.go",
+        "line": 36,
+        "summary": "The added test exercises the opening primitive rather than the governed settings/transcript consumers; add consumer-level regression coverage.",
+        "source": "rrn-45066024bc08982e",
+        "origin": "IO4Coverage"
+      }
+    ]
+  },
+  "thread": {
+    "round": 5,
+    "mode": "new",
+    "from": "rrn-55f9c892e611ad0c",
+    "reason": "review group review-20261210-abb4cac8e69e90c3: routing.rounds is cold-session"
+  },
+  "group": "review-20261210-abb4cac8e69e90c3"
+}

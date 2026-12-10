@@ -1,0 +1,157 @@
+{
+  "safety": {
+    "schema_version": 1,
+    "profile": "legacy-trusted",
+    "platform": "linux/amd64",
+    "capabilities": {
+      "automatic-expiry": "unavailable",
+      "bounded-capture": "available",
+      "cpu-limit": "unavailable",
+      "credential-filesystem-isolation": "unavailable",
+      "environment-allowlist": "available",
+      "escaped-descendant-termination": "environment-marked",
+      "filesystem-isolation": "unavailable",
+      "memory-limit": "unavailable",
+      "network-isolation": "unavailable",
+      "origin-isolation": "unavailable",
+      "parent-termination": "available",
+      "process-group-termination": "available",
+      "shared-git-isolation": "unavailable"
+    },
+    "limitations": [
+      "trusted local executable required; worktree is not a sandbox",
+      "outside writes, transient writes, shared Git and credential files are not isolated",
+      "no memory/CPU quota; the review run shim ends every process left in the run's subtree, including one in its own session",
+      "cleanup filesystem calls remain subject to operating-system I/O latency",
+      "legacy compatibility: HOME retained; other ambient credentials excluded"
+    ],
+    "stream_bytes": 8388608,
+    "output_bytes": 65536,
+    "retained_bytes": 16777216,
+    "timeout_ms": 3600000,
+    "max_runs_per_bundle": 3,
+    "retention": "retain-evidence; ttl=0; no automatic deletion",
+    "capture_complete": true,
+    "runtime_id": "pose-review-run-e74db0168d",
+    "operation": {
+      "schema_version": 1,
+      "operation": "review.dispatch.cleanup",
+      "scope": "spec:pose-reviewer-independence-levels",
+      "outcome": "completed",
+      "steps_run": [
+        {
+          "id": "cleanup",
+          "result": "done"
+        }
+      ],
+      "effects": [],
+      "resumable": false
+    }
+  },
+  "provenance": {
+    "execution_state": "started",
+    "planned_wire_digest": "sha256:5286e78974758ed1ddb52ef72cfa67d93a2af3568a61b178c913a3e523c0ebee",
+    "wire_bytes": 37785,
+    "wire_complete": true,
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "audience": "proj.pose-dist",
+    "worktree_digest": "sha256:737b399e1c60b6424114a7326fcb3a89673f3fedcb5303614ea7b649269d0b15",
+    "trust": "executor-attested",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5"
+    },
+    "reviewer": {
+      "principal": "agent:openai/gpt-6-luna",
+      "vendor": "openai",
+      "model": "gpt-6.2-sol"
+    },
+    "config_digest": "sha256:90adc3e4bfb18eed7ead2303c6c03017474557e3ac45e5de9df7f0a75af91021",
+    "command_template_digest": "sha256:ce057c35456cc9725c22011cb9961ee4e9451fb036484ff223cc7e2daacdc922",
+    "argv_digest": "sha256:85ca27fcc119264d2950ee2e727eeb89a16eb468ac7c944fd5dd3b6b023f3a5e",
+    "executable_digest": "sha256:2df5872e22d0da48d1a4bcc4791ce30ae7e00f9b9214b2dd261ba6d9baae590b",
+    "template_version": "review-brief/20",
+    "wire_digest": "sha256:5286e78974758ed1ddb52ef72cfa67d93a2af3568a61b178c913a3e523c0ebee",
+    "notes_digest": "sha256:11d96ed8a380f81ae5a7dce45ef4673a35fea469f1ac2d3693045c073cac9e06",
+    "raw_transcript_digest": "sha256:195570c5c831e874da1f516d5f052d07ccf3bc837a9c3a4b352e50f98e46d0ed",
+    "raw_output_digest": "sha256:bb17a28c5d2d7ea17428c84e09f2dfe39553da4f7f28297d4d39800541314616",
+    "output_source": "file",
+    "output_complete": true
+  },
+  "session_digest": "sha256:604e51420d6146ab2d0e40124e7e4479c292c2ad19a83a2c17b0d78afbd4ed6c",
+  "tree_digest": "sha256:59a47c9e51e8986d898255f2967e72098c850493184a0e61cd5f0c21ad325a5a",
+  "brief_notes": "Convergence rule (from the project's review policy, not from the implementer):\n- A finding is disposed `blocker` only when it is high, or medium and breaks a stated requirement (cite its R-id) or a public contract (name it); every other finding, low ones always, is a `follow-up` with `action`, `owner` and `review_by`.\n- From round 10 on, a review only confirms (this is round 1).\n",
+  "ledger_version": 1,
+  "attempt_id": "rat-e74db0168d316771ab657b7b45fa6b8668f216734f7518c8614a6946577e3465",
+  "reason": "batch review 20261210T130040-1d589524",
+  "schema_version": 1,
+  "run_id": "rrn-12c4b73bd7973d92",
+  "scope": "spec:pose-reviewer-independence-levels",
+  "bundle_id": "rvb-adc754493b53a777",
+  "bundle_digest": "sha256:adc754493b53a7777b31bab89b689cbb8c564ba8dae8e4cc2e642a99a5c5746c",
+  "sealed_commit": "276319aa908053743b1e9fede3a333801f081adc",
+  "checkout_basis": "batch-head",
+  "batch_commits": [
+    {
+      "commit": "276319aa908053743b1e9fede3a333801f081adc",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal the batch review bundles"
+    }
+  ],
+  "kind": "review",
+  "brief_digest": "sha256:307db07f5fe71c8138ddda6aa1016bd4a4e6769c90507896bd4bdccd8c6a0099",
+  "adapter": "sol-medium",
+  "vendor": "openai",
+  "model": "gpt-6.2-sol",
+  "started_at": "2026-12-10T13:39:26.642526078Z",
+  "ended_at": "2026-12-10T13:44:11.139938396Z",
+  "exit_code": 0,
+  "status": "completed",
+  "transcript_digest": "sha256:1078ef44a891beb75987c1dd0903933d0909b6775f5e257b69aeecb6f163dd89",
+  "transcript_path": ".pose/review-runs/rrn-12c4b73bd7973d92.transcript",
+  "output": "decision: changes-requested\n\nThe sealed checkout matches the batch head. The required active POSE tools completed successfully; the sealed validation evidence is used without rerunning the matrix. The design assessment reproduces both structural facts. The implementation is within scope, but R1–R7 are not fully delivered; in particular, the protected baseline and dispatch constraints are not consistently enforced. The spec itself leaves R5 incomplete.\n\nRules applied: POSE review workflow, security, backend-go, documentation-style and knowledge-governance where applicable. No repository changes or attestation were made. The tech-debt scan reported incomplete repository-wide coverage unrelated to this subject. Integration assessment reported three unobserved HTTP consumers outside this change. Neither is taken as proof of a scope defect.\n\nThe findings below are blockers because they are high or medium and break explicitly cited requirements. Existing sealed tests establish the baseline, but the new tests principally exercise helpers rather than all composed paths. The missing baseline and dispatch-path coverage is material. The structural mappings and individual criterion results are included in the checked draft.\n\n```pose-draft\n{\n  \"schema\": \"pose.review.draft/v1\",\n  \"decision\": \"changes-requested\",\n  \"findings\": [\n    {\n      \"id\": \"F1\",\n      \"severity\": \"high\",\n      \"disposition\": \"blocker\",\n      \"file\": \"pose-mcp/internal/pose/review_policy_baseline.go\",\n      \"line\": 253,\n      \"summary\": \"R1: the protected baseline still computes only the legacy independence and unconditionally raises delegated review to different-actor. It neither preserves an established vendor floor nor honors an established session floor. Integrate the named floor into baseline comparison and restoration.\"\n    },\n    {\n      \"id\": \"F2\",\n      \"severity\": \"medium\",\n      \"disposition\": \"blocker\",\n      \"file\": \"pose-mcp/internal/pose/review_plan.go\",\n      \"line\": 293,\n      \"summary\": \"R1/R4: legacy same-actor-separate-execution is not mapped to a sealed session floor; absent reviewer_floor the plan still forces different-actor and reviewerLevelShortfall skips proof. Resolve explicit legacy values and new floors consistently.\"\n    },\n    {\n      \"id\": \"F3\",\n      \"severity\": \"medium\",\n      \"disposition\": \"blocker\",\n      \"file\": \"pose-mcp/internal/cli/delegate.go\",\n      \"line\": 402,\n      \"summary\": \"R2/R3: named-agent dispatch returns before reviewRoutingBounds, so the selected agent and opt-in are not checked against the requested or policy floor. Validate all dispatch choices before returning.\"\n    },\n    {\n      \"id\": \"F4\",\n      \"severity\": \"medium\",\n      \"disposition\": \"blocker\",\n      \"file\": \"pose-mcp/internal/cli/delegate_handoff.go\",\n      \"line\": 407,\n      \"summary\": \"R3/R6: a successful routing result can represent a wait (RouteDelegation lines 298-301). Returning it immediately prevents descent to an available weaker permitted tier. Prefer available candidates across permitted tiers before accepting a wait.\"\n    },\n    {\n      \"id\": \"F5\",\n      \"severity\": \"medium\",\n      \"disposition\": \"blocker\",\n      \"file\": \"pose-mcp/internal/pose/review_brief.go\",\n      \"line\": 476,\n      \"summary\": \"R5: the brief still prints only legacy independence; vendor and model floors look identical. Add the named level to the immutable-template versioning path and test it.\"\n    },\n    {\n      \"id\": \"F6\",\n      \"severity\": \"medium\",\n      \"disposition\": \"blocker\",\n      \"file\": \"pose-mcp/internal/pose/reviewer_levels.go\",\n      \"line\": 61,\n      \"summary\": \"R5: RunReviewerLevel labels every assurance with neither identity-difference flag as session, even without evidence of distinct sessions. Disclose only a verified achieved level, otherwise unknown/unproved.\"\n    },\n    {\n      \"id\": \"F7\",\n      \"severity\": \"medium\",\n      \"disposition\": \"blocker\",\n      \"file\": \"pose-mcp/internal/cli/delegate_handoff.go\",\n      \"line\": 344,\n      \"summary\": \"R6: agents reports only explicitly declared floor keys, not effective legacy floors; bundle explain at review_closeout.go:622 lists level names but no per-agent reachability. Report the resolved floor and candidate levels.\"\n    },\n    {\n      \"id\": \"F8\",\n      \"severity\": \"medium\",\n      \"disposition\": \"blocker\",\n      \"file\": \"docs-site/docs/review-and-trust.md\",\n      \"line\": 61,\n      \"summary\": \"R7: the existing categorical statement that delegation requires a different actor and escalates without another vendor/model contradicts the documented session floor. Reconcile the earlier section and test semantic consistency.\"\n    },\n    {\n      \"id\": \"F9\",\n      \"severity\": \"medium\",\n      \"disposition\": \"blocker\",\n      \"file\": \"pose-mcp/internal/pose/review_closeout.go\",\n      \"line\": 862,\n      \"summary\": \"R1: reviewer_floor checks values but omits the scope-kind validation applied to legacy policy maps at lines 783-787. Reject unknown scope kinds rather than silently leaving their intended floor unapplied.\"\n    },\n    {\n      \"id\": \"F10\",\n      \"severity\": \"medium\",\n      \"disposition\": \"blocker\",\n      \"file\": \"pose-mcp/internal/cli/delegate_handoff.go\",\n      \"line\": 164,\n      \"summary\": \"R2: handoff recomputes bounds with an empty opt-in rather than preserving the prior dispatch's stronger requested level. Carry the effective dispatch constraint through continuation and handoff.\"\n    }\n  ],\n  \"criteria\": [\n    {\n      \"id\": \"assumption-integrity\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"F1\"\n    },\n    {\n      \"id\": \"backend-concurrency\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/writer-coordination-and-atomic-publication-integration\",\n      \"rationale\": \"No new parallel execution mechanism; routing allocates a per-tier map and batch retains its repository lock.\"\n    },\n    {\n      \"id\": \"backend-contracts\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"F2\"\n    },\n    {\n      \"id\": \"backend-input-errors\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"F9\"\n    },\n    {\n      \"id\": \"backend-integration-impact\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/cli-mcp-operation-results-integration\"\n    },\n    {\n      \"id\": \"backend-observability\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"F6\"\n    },\n    {\n      \"id\": \"compatibility\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"F2\"\n    },\n    {\n      \"id\": \"correctness\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"F4\"\n    },\n    {\n      \"id\": \"cross-component-integration\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/common-domain-and-cli-mcp-handoff-integration\"\n    },\n    {\n      \"id\": \"design-causality\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"structure:design-7327c2b393cbfa6d\",\n      \"rationale\": \"ADR separates floor, preference and session proof, reuses sealed identity and existing run provenance; baseline composition remains incomplete (F1).\",\n      \"mappings\": [\n        {\n          \"delta\": \"SD-6e77cb41\",\n          \"basis\": \"R7\",\n          \"disposition\": \"mapped\",\n          \"rationale\": \"Skill teaches choosing a level rather than mandating another vendor.\"\n        },\n        {\n          \"delta\": \"SD-b37ed6be\",\n          \"basis\": \"D1\",\n          \"disposition\": \"mapped\",\n          \"rationale\": \"ADR decision 5 records the rejected all-implementer-session alternative and chooses the sealing session comparison.\"\n        }\n      ]\n    },\n    {\n      \"id\": \"documentation\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"F8\"\n    },\n    {\n      \"id\": \"operability\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"F7\"\n    },\n    {\n      \"id\": \"requirements\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"F5\"\n    },\n    {\n      \"id\": \"scope\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"structure:design-7327c2b393cbfa6d\",\n      \"rationale\": \"Changes concern reviewer policy, routing, proof, disclosure and shipped guidance; missing requirements are called out separately.\"\n    },\n    {\n      \"id\": \"security\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"F1\"\n    },\n    {\n      \"id\": \"solution-proportionality\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"structure:design-7327c2b393cbfa6d\",\n      \"rationale\": \"Three ranked levels plus one existing digest comparison are smaller than introducing commit attribution for every implementing session; D1 rejects that overhead. Revisit if policy needs independence from every implementing session rather than the seal.\"\n    }\n  ],\n  \"tools\": [\n    {\n      \"id\": \"artifact-check\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:pose artifact-check --spec pose-reviewer-independence-levels --strict\"\n    },\n    {\n      \"id\": \"assess-design\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"structure:design-7327c2b393cbfa6d\"\n    },\n    {\n      \"id\": \"assess-discover\",\n      \"component\": \"docs-site\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:pose assess discover --no-persist --component docs-site\"\n    },\n    {\n      \"id\": \"assess-discover\",\n      \"component\": \"pose-mcp\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:pose assess discover --no-persist --component pose-mcp\"\n    },\n    {\n      \"id\": \"assess-integrate\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/common-domain-and-cli-mcp-handoff-integration\"\n    },\n    {\n      \"id\": \"assess-tech-debt\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:pose assess tech-debt --no-persist\"\n    },\n    {\n      \"id\": \"closeout-check\",\n      \"disposition\": \"deferred\",\n      \"rationale\": \"Requires completed review attestation.\"\n    },\n    {\n      \"id\": \"review-check\",\n      \"disposition\": \"deferred\",\n      \"rationale\": \"Requires completed review attestation.\"\n    },\n    {\n      \"id\": \"skills-check\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:pose skills-check --strict\"\n    },\n    {\n      \"id\": \"suggest-review\",\n      \"component\": \"docs-site\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:pose suggest review --path docs-site\"\n    },\n    {\n      \"id\": \"suggest-review\",\n      \"component\": \"pose-mcp\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:pose suggest review --path pose-mcp\"\n    },\n    {\n      \"id\": \"surface-check\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/governed-capabilities-integration\"\n    },\n    {\n      \"id\": \"validate\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"build:pose-mcp/go/build\"\n    },\n    {\n      \"id\": \"validate\",\n      \"component\": \"docs-site\",\n      \"disposition\": \"not-used\",\n      \"rationale\": \"Validation matrix declares no check for docs-site.\"\n    },\n    {\n      \"id\": \"validate\",\n      \"component\": \"pose-mcp\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"build:pose-mcp/go/build\"\n    }\n  ]\n}\n```",
+  "policy_digest": "sha256:6ad5a4bb33a190106b677dd06f914fcff97c7b3dd3bee04db66884d8b69e48ec",
+  "purpose": "review",
+  "env_removed": [
+    "CLAUDE_CODE_BRIDGE_SESSION_ID",
+    "CLAUDE_CODE_CHILD_SESSION",
+    "CLAUDE_CODE_ENTRYPOINT",
+    "CLAUDE_CODE_EXECPATH",
+    "CLAUDE_CODE_MESSAGING_SOCKET",
+    "CLAUDE_CODE_MESSAGING_TOKEN",
+    "CLAUDE_CODE_SESSION_ATTENDED",
+    "CLAUDE_EFFORT",
+    "CLAUDE_PID"
+  ],
+  "events": "codex-jsonl",
+  "events_digest": "sha256:cb76a50e8c62c188794b0261f086d20c5400800bbe1472ccec20b4eb7c7e2c68",
+  "routing": {
+    "requested": "sol-medium",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5",
+      "execution_digest": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+      "source": "declared"
+    },
+    "implementation_from": "bundle",
+    "step": "explicit"
+  },
+  "independence_achieved": "different-vendor",
+  "round": 1,
+  "brief_round": {
+    "number": 1
+  },
+  "thread": {
+    "round": 1,
+    "mode": "new",
+    "from": "rrn-4a6e18a201112557",
+    "reason": "review group review-20261210-abb4cac8e69e90c3: routing.rounds is cold-session"
+  },
+  "group": "review-20261210-abb4cac8e69e90c3"
+}
