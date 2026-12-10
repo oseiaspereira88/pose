@@ -52,6 +52,7 @@ O que não está nos requisitos abaixo.
 - modified: pose-mcp/internal/pose/governance_read_view_stream.go
 - modified: pose-mcp/internal/pose/governance_read_view_probe_test.go
 - modified: pose-mcp/internal/pose/governance_read_view_stream_test.go
+- modified: pose-mcp/internal/cli/index_batched_reads_test.go
 
 ### Delivery targets
 - capability:index-batched-reads-allowance module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
@@ -81,6 +82,7 @@ Ainda não implementada.
 - 2026-12-09 (rodada 19): o selo recusou as mudanças em `pose-mcp/` sem alvo de entrega; a spec declara a capacidade `index-batched-reads-allowance`, composta pelo binário `pose`.
 - 2026-12-08: spec aberta a partir dos follow-ups em espera da rodada 14 do lote.
 - 2026-12-08: uma primeira tentativa limitava o lote à metade do orçamento restante; descartada porque um lote cortado ainda consumia o que as individuais precisavam reler. Substituída pela devolução (D2).
+- 2026-12-10 (rodada 23, AllowanceR4Cap): os patches que um lote leu e nenhuma spec consumiu agora contam no teto de desperdício de um dezesseis avos (512 MiB), como um lote recusado. Isso cobre tanto os de uma spec que falhou depois da pré-busca quanto o patch acima do limite por commit, que é lido de novo sozinho. A troca de bloco esvazia o mapa por `discardBatchedPatches`, e o patch consumido sai do mapa. `TestDiscardedBatchedPatchesSpendTheWasteAllowance` cobre a contagem. A chamada no coletor não tem teste próprio: a publicação é a mesma com ou sem a cobrança (R4), e só o número de leituras em lote muda.
 
 ### Follow-ups
 

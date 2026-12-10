@@ -571,7 +571,10 @@ func trailerPatchDigests(files posemodel.Files, root string, order []posemodel.S
 	}
 	for _, entry := range order {
 		if i, ok := chunkOf[entry.SHA]; ok && i != loaded {
-			patches = map[string][]byte{}
+			// What the previous chunk read and no spec consumed was streamed
+			// for nothing: it spends the same allowance as a refused batch
+			// (batch round 23, AllowanceR4Cap).
+			discardBatchedPatches(patches, &wasted)
 			// Past the waste allowance, the rest is read commit by commit
 			// (batch review round 7, N1).
 			if wasted < batchedReadWasteAllowance {
@@ -602,9 +605,15 @@ func trailerPatchDigests(files posemodel.Files, root string, order []posemodel.S
 		if len(writers) == 0 {
 			continue
 		}
-		if patch, ok := patches[entry.SHA]; ok && len(patch) <= 16*1024*1024 {
-			_, _ = io.MultiWriter(writers...).Write(patch)
-			continue
+		if patch, ok := patches[entry.SHA]; ok {
+			delete(patches, entry.SHA)
+			if len(patch) <= 16*1024*1024 {
+				_, _ = io.MultiWriter(writers...).Write(patch)
+				continue
+			}
+			// A patch past the per-commit bound is read again on its own;
+			// the batched copy was streamed for nothing.
+			wasted += int64(len(patch))
 		}
 		if err := stream(16*1024*1024, io.MultiWriter(writers...), patchShowArgs("--format=", entry.SHA, "--")...); err != nil {
 			for _, spec := range specs {

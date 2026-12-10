@@ -234,3 +234,15 @@ func TestOversizedBatchesSpendABoundedAllowance(t *testing.T) {
 		t.Fatalf("%d batched reads, want %d: the waste allowance was not kept", calls, want)
 	}
 }
+
+// Batch round 23, AllowanceR4Cap: the patches a batch read and no spec
+// consumed spend the waste allowance like a refused batch, and the map is
+// empty for the next chunk.
+func TestDiscardedBatchedPatchesSpendTheWasteAllowance(t *testing.T) {
+	patches := map[string][]byte{"a": make([]byte, 10), "b": make([]byte, 5)}
+	wasted := int64(3)
+	discardBatchedPatches(patches, &wasted)
+	if wasted != 18 || len(patches) != 0 {
+		t.Fatalf("wasted %d, %d patch(es) left; want 18 and none", wasted, len(patches))
+	}
+}

@@ -128,6 +128,15 @@ func readBatchedPatches(stream batchedGitStream, chunk []string, patches map[str
 	}
 }
 
+// discardBatchedPatches charges the patches a batch read and no spec consumed
+// to the waste allowance, and empties the map for the next chunk.
+func discardBatchedPatches(patches map[string][]byte, wasted *int64) {
+	for sha, patch := range patches {
+		*wasted += int64(len(patch))
+		delete(patches, sha)
+	}
+}
+
 // errBatchedSplit is a batched read whose output did not split.
 var errBatchedSplit = errors.New("batched show did not split")
 
