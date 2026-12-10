@@ -1,0 +1,234 @@
+{
+  "run": {
+    "run_id": "rrn-0cfffde061b2feb5",
+    "proof_id": "rrp-df2e4b80f3d8de8a609362a31cafc5812bcfddcb568b9e4e02013d971f96ff73"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-da612724ba8f455b",
+  "bundle_id": "rvb-6c1687c5ee268930",
+  "bundle_digest": "sha256:6c1687c5ee2689309dc2947afaaca05ce4d32a2d9928e4f4c12a6492441fddf2",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "approved",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-5b63680d6e6fcd4e",
+      "rationale": "The supplied bundle has passing module evidence; I rely on the sealed matrix, not a rerun, and distinguish the remaining documentation caveats."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "The new rule scans immutable in-memory evidence without introducing workers or mutable shared state."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-conclusion-rules-integration",
+      "rationale": "The new contract is prospectively gated; older template renderings retained."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Classless tests cover absent, sibling, failing and own evidence."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-conclusion-rules-integration",
+      "rationale": "Reviewed registry, approval gate and brief path; no new service boundary."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-conclusion-rules-integration",
+      "rationale": "The absence message identifies the tool and component."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-conclusion-rules-integration",
+      "rationale": "Versioned golden fixtures and prospective adoption protect earlier conclusions."
+    },
+    {
+      "id": "correctness",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "The required validate rows cite current sealed results. Focused test covers the new classless constraint."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-5b63680d6e6fcd4e",
+      "rationale": "R1 requires sealed validation answers; the prospective contract supports its classless answer without retroactively applying the new rule.",
+      "mappings": [
+        {
+          "delta": "SD-87264e5d",
+          "basis": "R1",
+          "disposition": "mapped",
+          "rationale": "Prospective validate-sealed-result adoption enables the new classless evidence corroboration while keeping old approvals."
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-conclusion-rules-integration",
+      "rationale": "Both manuals explain sealed validation and /18; residual spec and deferral wording are follow-ups."
+    },
+    {
+      "id": "operability",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-conclusion-rules-integration",
+      "rationale": "Rule (n) now separates citation/disposition errors from missing evidence; remaining recommended warning caveat is recorded."
+    },
+    {
+      "id": "requirements",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "R1 focused brief checks, R2 golden rendering and R3 manual/scaffold wording inspected."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-5b63680d6e6fcd4e",
+      "rationale": "The corrective prospective gate is narrower than failure sealing; spec wording requires reconciliation."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-conclusion-rules-integration",
+      "rationale": "Evidence is matched against the sealed bundle and module; no new process or filesystem authority."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-5b63680d6e6fcd4e",
+      "rationale": "Versioned text and the narrow prospective check are smaller than changing all bundle evidence producers; revisit if failure sealing is required."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-validate-answered-by-sealed-results --strict"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "not-used",
+      "rationale": "Sealed design and direct code review used."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "not-used",
+      "rationale": "Sealed matrix and code inspection used."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-conclusion-rules-integration",
+      "rationale": "Ran read-only assessment; three unrelated HTTP consumer warnings."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Assessment reported incomplete unrelated spec inventory; no new marker in scope."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Review completion precondition."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Review completion precondition."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "not-used",
+      "rationale": "Used supplied scope and review criteria."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-conclusion-rules-integration"
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test"
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test"
+    }
+  ],
+  "evidence_refs": [
+    "delegated-run:rrn-0cfffde061b2feb5",
+    "integration:pose-mcp/go/review-brief-conclusion-rules-integration",
+    "structure:design-5b63680d6e6fcd4e",
+    "unit:pose-mcp/go/test"
+  ],
+  "findings": [
+    {
+      "id": "Round11RecommendedCoverage",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_bundle.go:3958",
+      "action": "Clarify that recommended coverage is a warning and expose it in draft diagnostics.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Recommended validate coverage warnings are dropped by approval preflight; rule (n) overstates what acceptance confirms.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Round11DeliveryDeferral",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_brief.go:233",
+      "action": "Document this condition in the next immutable brief.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Rule (n) refers to permitted deferrals without explaining delivery-target-declared with no delivery target.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Round11SpecContract",
+      "severity": "low",
+      "evidence": "file:.pose/specs/2026-12-01-pose-review-validate-answered-by-sealed-results.md:83",
+      "action": "Amend the spec to describe the narrow prospective contract and distinguish it from deferred failure sealing.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The spec still says no conclusion rule changes and D2 says brief-only, although the new adopted classless validate contract modifies approval admission (review_bundle.go:3960).",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:6c1687c5ee2689309dc2947afaaca05ce4d32a2d9928e4f4c12a6492441fddf2",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-0cfffde061b2feb5",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-10T07:43:23Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-6c1687c5ee268930",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "P/vNym9jFhDrDVrXMDytmBvM6I2qATXHHC5iQMbVTiKQZu8/CLePR3f7cPVmYP8AkZzvKrDvC7HZjSMgNgnZAw=="
+  },
+  "attested_at": "2026-12-10T07:43:23Z",
+  "path": ".pose/review-attestations/rva-da612724ba8f455b.json"
+}
