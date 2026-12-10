@@ -469,9 +469,12 @@ func renderBatch(out interface{ Field(string, string) }, b *reviewBatch) {
 		}
 		out.Field("review_batch.scope."+s.Slug, line)
 		for _, f := range s.Triage {
-			line := f.ID + " " + f.Severity + " " + f.Text
+			// The decision reason is a person's text: escaped as finding
+			// text is, so it cannot add lines or drive the terminal (batch
+			// round 24, asks-disposition N604).
+			line := f.ID + " " + f.Severity + " " + escapeFindingText(f.Text)
 			if f.Disposition != "" {
-				line += " [" + f.Disposition + ": " + f.Reason + "]"
+				line += " [" + escapeFindingText(f.Disposition) + ": " + escapeFindingText(f.Reason) + "]"
 			} else {
 				line += " [no decision]"
 			}

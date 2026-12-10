@@ -357,6 +357,14 @@ func TestABatchAsksADecisionPerFollowUp(t *testing.T) {
 			if groupGit(t, wt, "log", "-1", "--format=%H", "--", ".pose/specs") != spec {
 				t.Fatal("R2: the triage edited a spec")
 			}
+			// Batch round 24, asks-disposition N604: a decision reason is
+			// escaped where the status prints it.
+			if code, _, _ := runPoseSplit(t, root, "review", "batch", "triage", "beta", "F1", "wait", "--reason", "its own change\x1b[31m\nforged: line"); code != 0 {
+				t.Fatal("the amended reason was refused")
+			}
+			if _, sout, _ := runPoseSplit(t, root, "review", "batch", "status"); strings.Contains(sout, "\x1b") || strings.Contains(sout, "\nforged") || !strings.Contains(sout, `\x1b[31m\nforged`) {
+				t.Fatalf("N604: the decision reason was printed raw: %q", sout)
+			}
 			code, doc, out = runBatch(t, root, "triage", "beta", "F2", tc.second, "--reason", "small and in scope")
 			if code != 0 || doc.Batch.scope("beta").State != tc.state {
 				t.Fatalf("R3: after both decisions beta is not %s: %d %s", tc.state, code, out)
