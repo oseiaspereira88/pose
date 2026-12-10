@@ -1,0 +1,61 @@
+{
+  "batch": "20261210T034142-619bc682",
+  "follow_ups": [
+    {
+      "id": "GL11Deadline",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_dispatch.go:1224 — Verification and baseline still lack setup context; final deadline check prevents late launch but does not cancel the work.",
+      "disposition": "wait",
+      "reason": "waits: the final deadline check already prevents a late launch; cancellation is hardening",
+      "decided_at": "2026-12-10T08:28:35Z"
+    },
+    {
+      "id": "GL11IndexGuard",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:780 — Index still inspects unrelated repositories on older Git, unlike dispatch's version-only guard."
+    },
+    {
+      "id": "GL11Controls",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_dispatch_gitlinks.go:269 — Selective controls do not establish complete private administration integrity."
+    },
+    {
+      "id": "GL11TreeBytes",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_dispatch_gitlinks.go:165 — Leaf-only listing omits leafless serialized trees from store admission."
+    },
+    {
+      "id": "GL11StoreEntries",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_dispatch_gitlinks.go:148 — Private Git metadata entries have no separate admission ceiling."
+    },
+    {
+      "id": "GL11Docs",
+      "severity": "low",
+      "text": "docs-site/docs/cli.md:624 — Dispatch reference omits clean pinned nested origin prerequisites and current Git version requirement."
+    },
+    {
+      "id": "GL11Duplicate",
+      "severity": "low",
+      "text": ".pose/specs/2026-11-20-pose-review-dispatch-materializes-sealed-gitlinks.md:103 — Budget follow-ups remain duplicated."
+    },
+    {
+      "id": "GL11IndexFixture",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/index_partial_clone_test.go:16 — Fixture does not exercise index entrypoint or preservation of generation."
+    },
+    {
+      "id": "GL11Remedy",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_dispatch_gitlinks.go:261 — Ordinary errors lack stage-specific local object remediation."
+    },
+    {
+      "id": "GL11LaunchFixture",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_dispatch_setup_clock_test.go:23 — OnStart is not actual adapter launch."
+    }
+  ],
+  "run": "rrn-e0a965c480edda7e",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-dispatch-materializes-sealed-gitlinks"
+}
