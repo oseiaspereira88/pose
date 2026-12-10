@@ -547,6 +547,11 @@ func (s *Server) callToolCtx(ctx context.Context, principal, projectIDFromHeader
 	if err := json.Unmarshal(req.Params, &p); err != nil || p.Name == "" {
 		return errorResp(req.ID, -32602, "invalid tools/call params")
 	}
+	// A tool call that recorded activity delivers it to the declared sinks
+	// as a CLI command does, under the same short deadline; the call's
+	// result does not change (spec pose-activity-sink-delivery R2, R4;
+	// batch round 23, MCPDelivery5).
+	defer deliverRecordedActivity()
 
 	// Opt-in OpenTelemetry signals (spec pose-otel-observability, R1/R2):
 	// one span + one duration/outcome measurement per tool call, tagged
@@ -3832,4 +3837,19 @@ func shellQuote(value string) string {
 		return value
 	}
 	return "'" + strings.ReplaceAll(value, "'", `'\''`) + "'"
+}
+
+// deliverRecordedActivity delivers the journal of every repository a call
+// recorded activity in; a sink that fails is left to `pose activity status`
+// and the next delivery (R3).
+func deliverRecordedActivity() {
+	roots := pose.TakeActivityRecorded()
+	if len(roots) == 0 {
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), pose.ActivityDeliveryDeadline)
+	defer cancel()
+	for _, root := range roots {
+		_, _ = pose.DeliverActivity(ctx, root, false)
+	}
 }

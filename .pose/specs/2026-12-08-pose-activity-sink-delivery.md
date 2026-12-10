@@ -61,6 +61,8 @@ Receber eventos de outros (o motor só emite). Garantir ordem global entre máqu
 - modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md
 - created: pose-mcp/internal/pose/activity_sink_round20_unix_test.go
 - created: pose-mcp/internal/pose/activity_delivery_round21_test.go
+- modified: pose-mcp/internal/mcpserver/server.go
+- created: pose-mcp/internal/mcpserver/activity_delivery_round23_test.go
 
 ### Delivery targets
 - capability:activity-sink-delivery module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
@@ -103,6 +105,7 @@ Sink de teste em `httptest` recebe os eventos de uma operação; um sink fora do
 - 2026-12-09 (rodada 20): corrigido S2-N01. O estado de um sink é aberto sem seguir link e sem bloquear em FIFO, antes da conferência de tipo (`TestASinkStateFIFOIsRefusedWithoutWaiting`; a mutação reprova). A abertura do journal pela entrega já era não bloqueante desde a correção N1–N3 do journal (S2-N02, parte da abertura). Os demais médios esperam, porque a entrega por sink ainda não roda em nenhuma instância: as specs de atividade do Harne8 são só confirmação de desenho.
 - 2026-12-09 (rodada 21, AS309): a trava de entrega usa `lockActivityFile` (sem seguir link, sem bloquear, só arquivo regular), a mesma do journal. AS301–AS308 repetem S2-N02 a S2-N10 da rodada 20 e continuam como follow-ups.
 - 2026-12-09 (rodada 21, AS310): um evento fora do contrato de atividade sai do lote pendente, é contado em `rejected` (no status e no JSON) e nunca é enviado; os válidos seguem (`TestAnInvalidEventDoesNotHoldBackTheValidOnes`; a mutação reprova). AS311 espera, com o motivo em Follow-ups.
+- 2026-12-10 (rodada 23): MCPDelivery5 — o servidor MCP passou a entregar aos sinks declarados, ao fim de cada tools/call, a atividade que a chamada registrou, com o mesmo prazo curto da CLI e sem mudar o resultado da chamada (R2). `TestAToolCallDeliversTheActivityItRecorded` cobre a entrega, e a mutação reprova; o `defer` em `callToolCtx` não tem teste próprio. ProjectIdentity5 foi julgado como não bloqueante: o R5 diz que o sink recebe o `project_id` pelo token, nunca por um campo que o emissor escolhe. Logo, um evento sem `project_id` no corpo é o contrato, não uma falha.
 
 ### Follow-ups
 - [open] Credential helper for activity sinks (`token_helper`), with an executable trust model, a bounded environment and a deadline (D3). (owner:@pose-maintainers crit:low review:2027-01-31)
