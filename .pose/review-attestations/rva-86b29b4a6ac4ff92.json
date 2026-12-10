@@ -1,0 +1,225 @@
+{
+  "run": {
+    "run_id": "rrn-b4ee59626e407736",
+    "proof_id": "rrp-3f22420383af98ea56e7771b779e2f6575320b2f4b76cefef2e33744291b7232"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-86b29b4a6ac4ff92",
+  "bundle_id": "rvb-a1b845ef4e5ca042",
+  "bundle_digest": "sha256:a1b845ef4e5ca042fdc83e29d8ee3d7b6ed01c6ab97d6e6159c37f104090c4aa",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "approved",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Examined R1-R3 and D1 against fixed-zone and DST tests; local machine time and English vendor grammar are explicit premises. Vendor format stability remains an assumption; the six adjudicated parsing follow-ups remain deferred, and clock/test/documentation risks are explicitly owned."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-continuity-integration",
+      "rationale": "Parser uses local state and immutable compiled regexes; no new concurrency or lifecycle ownership."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-continuity-integration",
+      "rationale": "Existing optional RFC3339 reset_at and interruption shape unchanged."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Malformed time is rejected, non-existent local time checked, typed interruption preserved."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-continuity-integration",
+      "rationale": "Reviewed classifier and task/review callers; existing reset consumers unchanged."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-output-redaction-diagnostics-integration",
+      "rationale": "Full text stays in classification; publication still runs sanitization and display bounds."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-continuity-integration",
+      "rationale": "Reviewed event/continuity structures and callers; no public signature or file schema migration."
+    },
+    {
+      "id": "correctness",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Fixed clock parser tests and decoded error attribution cover expected cases, with low residual clock precision and fixture gaps."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-8bfd28e9c597ea85",
+      "rationale": "D1 and R1-R3 explain resolving a local wall clock into next occurrence and reading pattern-matched diagnostics; decode/finish split addresses loss at the display bound without changing publication."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "Reset8Docs"
+    },
+    {
+      "id": "operability",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-continuity-integration",
+      "rationale": "Existing typed usage-limit interruption and UTC reset support resume scheduling; absent reset remains absent; malformed configured reset errors name RFC3339."
+    },
+    {
+      "id": "requirements",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "R1/R2 parser and event tests; R3 pattern-only and decoded-event tests plus long marker fixture."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-8bfd28e9c597ea85",
+      "rationale": "Inspected attributed commits and exact scope entries; ignored unrelated batch commits."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-output-redaction-diagnostics-integration",
+      "rationale": "Examined decode and publication paths: raw decoded diagnostic remains internal; public fields are cleaned before bounding; no new execution or path authority."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-8bfd28e9c597ea85",
+      "rationale": "A local parser and reuse of decoded events is smaller than a new vendor adapter or scheduler; simply raising display limits would retain truncation and expand output. No new API or generalized parser framework. A vendor change to an authoritative structured reset or different time grammar would invalidate the text inference choice."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-codex-limit-reset-is-read --strict"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-8bfd28e9c597ea85"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-continuity-integration"
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist"
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded review completion."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded review completion."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-continuity-integration"
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    }
+  ],
+  "evidence_refs": [
+    "Reset8Docs",
+    "delegated-run:rrn-b4ee59626e407736",
+    "integration:pose-mcp/go/delegated-output-redaction-diagnostics-integration",
+    "integration:pose-mcp/go/delegated-run-continuity-integration",
+    "structure:design-8bfd28e9c597ea85",
+    "unit:pose-mcp/go/test"
+  ],
+  "findings": [
+    {
+      "id": "Reset8Clock",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/delegation_events.go:286",
+      "action": "Use one authoritative classification instant for final run and event reset and add a boundary fixture.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Live, classifier and persisted normalization independently sample time.Now; crossing the named minute can shift the inferred reset by a day.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Reset8Tests",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_run_continuity_test.go:168",
+      "action": "Assert exact reset instants on classifier paths including long decoded diagnostic, and cover a past dated instant.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Pattern-only and decoded-event tests check nonempty rather than the exact reset; the new long diagnostic test checks classification but has no retry clock. Past dated negative and fixed-clock production routing remain untested.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Reset8Docs",
+      "severity": "low",
+      "evidence": "file:POSE.md:1037",
+      "action": "Align the operational manual and scaffold with the adjudicated fallback behavior.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The manual describes fallback only on a matched limit line, while the exit-code or event-only path scans retained vendor lines in reverse.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:a1b845ef4e5ca042fdc83e29d8ee3d7b6ed01c6ab97d6e6159c37f104090c4aa",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-b4ee59626e407736",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-10T14:46:22Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-a1b845ef4e5ca042",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "Cfv+qJ9CCisuMEvAN32AyX/S5BCcWvL8JrT5jNNZ5I9cCaPFibtZ6LOxoA/EVHH9XevXh+0gmE9ZHzTSsni6Cw=="
+  },
+  "attested_at": "2026-12-10T14:46:22Z",
+  "path": ".pose/review-attestations/rva-86b29b4a6ac4ff92.json"
+}
