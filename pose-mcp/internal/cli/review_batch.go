@@ -826,7 +826,7 @@ func batchApproval(store posemodel.Store, ref string) (bool, error) {
 func resumableRun(runs []posemodel.ReviewRun, ref string) *posemodel.ReviewRun {
 	var latest *posemodel.ReviewRun
 	for i := range runs {
-		if runs[i].Scope == ref && (latest == nil || runs[i].StartedAt > latest.StartedAt) {
+		if runs[i].Scope == ref && (latest == nil || instantAfter(runs[i].StartedAt, latest.StartedAt)) {
 			latest = &runs[i]
 		}
 	}
@@ -911,7 +911,7 @@ func abandonedRun(run *posemodel.ReviewRun) bool {
 func latestRunOf(runs []posemodel.ReviewRun, ref, group string) *posemodel.ReviewRun {
 	var latest *posemodel.ReviewRun
 	for i := range runs {
-		if runs[i].Scope == ref && (group == "" || runs[i].Group == group) && (latest == nil || runs[i].StartedAt > latest.StartedAt) {
+		if runs[i].Scope == ref && (group == "" || runs[i].Group == group) && (latest == nil || instantAfter(runs[i].StartedAt, latest.StartedAt)) {
 			latest = &runs[i]
 		}
 	}
@@ -1035,13 +1035,16 @@ func runReviewBatch(root, agent, noteFile string, now bool, stderr io.Writer) (*
 	// A pass that sent members back for an unengaged run is followed by
 	// another, which dispatches them again (spec
 	// pose-review-batch-retries-an-unengaged-run R1).
-	var groupFailures []string
-	for pass := 0; pass <= batchUnengagedRetries; pass++ {
+	// groupFailures holds, per group, a dispatch that failed before any
+	// member ran; a later pass in which the group runs clears it, and a
+	// group never revisited keeps it (batch round 23, F2; round 24, N3).
+	groupFailures := map[string]string{}
+	// The passes are bounded per member, not globally: each further pass
+	// follows one that sent a member back, and a member is sent back at most
+	// batchUnengagedRetries times, so the loop ends (batch round 24, N2).
+	for {
 		retriesBefore := unengagedCount(b)
 		stopped := false
-		// A group that failed in an earlier pass and ran in this one is no
-		// failure of the command (batch round 23, F2).
-		groupFailures = nil
 		for gi := range b.Groups {
 			g := &b.Groups[gi]
 			if g.Done {
@@ -1067,7 +1070,7 @@ func runReviewBatch(root, agent, noteFile string, now bool, stderr io.Writer) (*
 				}
 				// A run this batch already started for the member (a run whose
 				// record was not saved) is settled, never dispatched again.
-				if run := latestRunOf(runs, "spec:"+m, g.Name); run != nil && run.StartedAt >= b.CreatedAt && !abandonedRun(run) && !s.unengaged(run.RunID) {
+				if run := latestRunOf(runs, "spec:"+m, g.Name); run != nil && !instantAfter(b.CreatedAt, run.StartedAt) && !abandonedRun(run) && !s.unengaged(run.RunID) {
 					if err := settleScope(wt, b, s, g.Name, ""); err != nil {
 						return b, err
 					}
@@ -1188,7 +1191,9 @@ func runReviewBatch(root, agent, noteFile string, now bool, stderr io.Writer) (*
 				return b, err
 			}
 			if code != 0 && !ran {
-				groupFailures = append(groupFailures, g.Name+" exited "+strconv.Itoa(code)+": "+note)
+				groupFailures[g.Name] = g.Name + " exited " + strconv.Itoa(code) + ": " + note
+			} else {
+				delete(groupFailures, g.Name)
 			}
 			if stop {
 				stopped = true
@@ -1205,7 +1210,16 @@ func runReviewBatch(root, agent, noteFile string, now bool, stderr io.Writer) (*
 	// A group that failed before any member ran fails the command; the
 	// members keep their own diagnostics (GroupDiagnostics).
 	if len(groupFailures) > 0 {
-		return b, fmt.Errorf("the group dispatch failed before any member ran: %s", strings.Join(groupFailures, "; "))
+		names := make([]string, 0, len(groupFailures))
+		for name := range groupFailures {
+			names = append(names, name)
+		}
+		sort.Strings(names)
+		failures := make([]string, 0, len(names))
+		for _, name := range names {
+			failures = append(failures, groupFailures[name])
+		}
+		return b, fmt.Errorf("the group dispatch failed before any member ran: %s", strings.Join(failures, "; "))
 	}
 	// Members waiting for a nudge are resumed in their sessions by another
 	// pass; each is nudged once per session, so the passes end (spec
@@ -2152,4 +2166,18 @@ func undecidedFollowUps(b *reviewBatch) []string {
 		}
 	}
 	return out
+}
+
+// instantAfter reports whether timestamp a is later than b. Run records
+// write RFC3339Nano, which drops trailing zeros, and batches RFC3339: a
+// string comparison puts 05:00:00.1Z before 05:00:00Z (batch round 24 of
+// pose-review-batch-retries-an-unengaged-run, N1). An unreadable value
+// falls back to the string order it had.
+func instantAfter(a, b string) bool {
+	at, aerr := time.Parse(time.RFC3339Nano, a)
+	bt, berr := time.Parse(time.RFC3339Nano, b)
+	if aerr != nil || berr != nil {
+		return a > b
+	}
+	return at.After(bt)
 }
