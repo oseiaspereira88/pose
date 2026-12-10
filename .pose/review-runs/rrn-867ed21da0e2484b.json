@@ -1,0 +1,639 @@
+{
+  "safety": {
+    "schema_version": 1,
+    "profile": "legacy-trusted",
+    "platform": "linux/amd64",
+    "capabilities": {
+      "automatic-expiry": "unavailable",
+      "bounded-capture": "available",
+      "cpu-limit": "unavailable",
+      "credential-filesystem-isolation": "unavailable",
+      "environment-allowlist": "available",
+      "escaped-descendant-termination": "environment-marked",
+      "filesystem-isolation": "unavailable",
+      "memory-limit": "unavailable",
+      "network-isolation": "unavailable",
+      "origin-isolation": "unavailable",
+      "parent-termination": "available",
+      "process-group-termination": "available",
+      "shared-git-isolation": "unavailable"
+    },
+    "limitations": [
+      "trusted local executable required; worktree is not a sandbox",
+      "outside writes, transient writes, shared Git and credential files are not isolated",
+      "no memory/CPU quota; the review run shim ends every process left in the run's subtree, including one in its own session",
+      "cleanup filesystem calls remain subject to operating-system I/O latency",
+      "legacy compatibility: HOME retained; other ambient credentials excluded"
+    ],
+    "stream_bytes": 8388608,
+    "output_bytes": 65536,
+    "retained_bytes": 16777216,
+    "timeout_ms": 3600000,
+    "max_runs_per_bundle": 3,
+    "retention": "retain-evidence; ttl=0; no automatic deletion",
+    "capture_complete": true,
+    "runtime_id": "pose-review-run-2e9a2e74c3",
+    "operation": {
+      "schema_version": 1,
+      "operation": "review.dispatch.cleanup",
+      "scope": "spec:pose-review-batch-asks-a-disposition-per-follow-up",
+      "outcome": "completed",
+      "steps_run": [
+        {
+          "id": "cleanup",
+          "result": "done"
+        }
+      ],
+      "effects": [],
+      "resumable": false
+    }
+  },
+  "provenance": {
+    "execution_state": "started",
+    "planned_wire_digest": "sha256:4f4422a24a88a161cfe30e57b0e15777d90ec182d43f1c7196091a72eaaff03b",
+    "wire_bytes": 51332,
+    "wire_complete": true,
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "audience": "proj.pose-dist",
+    "worktree_digest": "sha256:85d33cf7c868abab33106a57a18563343cad6c4cc2082f7227d6c0bf2b72bbea",
+    "trust": "executor-attested",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5"
+    },
+    "reviewer": {
+      "principal": "agent:openai/gpt-6-luna",
+      "vendor": "openai",
+      "model": "gpt-6.2-sol"
+    },
+    "config_digest": "sha256:90adc3e4bfb18eed7ead2303c6c03017474557e3ac45e5de9df7f0a75af91021",
+    "command_template_digest": "sha256:ce057c35456cc9725c22011cb9961ee4e9451fb036484ff223cc7e2daacdc922",
+    "argv_digest": "sha256:77c7aa98f9aede826411bb99614c27f19460a520412431701ba526f66c04eb21",
+    "executable_digest": "sha256:2df5872e22d0da48d1a4bcc4791ce30ae7e00f9b9214b2dd261ba6d9baae590b",
+    "template_version": "review-brief/21",
+    "wire_digest": "sha256:4f4422a24a88a161cfe30e57b0e15777d90ec182d43f1c7196091a72eaaff03b",
+    "notes_digest": "sha256:77f6013208967fcd7f7578d2e8638a7dcd8a7c7ae93856856a1e58b188a8c7b8",
+    "raw_transcript_digest": "sha256:152e4817fe9df87e26e7f57accc47b0e9f4f03f6069186b656fc760e1d0c1a96",
+    "raw_output_digest": "sha256:afd67099ba2e55844df66eb865d4fc0cbfd816cf8af221f4d62cbbb2f94f37c9",
+    "output_source": "file",
+    "output_complete": true
+  },
+  "session_digest": "sha256:158228016e4b34a9034c9ff72cc7aa8a08af7656b4742fde30c590bec0829bd8",
+  "tree_digest": "sha256:d2711e3c43a20381f2f72fdf41e31a6a68d2dc674e976534b2e2825dbff68e75",
+  "brief_notes": "Convergence rule (from the project's review policy, not from the implementer):\n- A finding is disposed `blocker` only when it is high, or medium and breaks a stated requirement (cite its R-id) or a public contract (name it); every other finding, low ones always, is a `follow-up` with `action`, `owner` and `review_by`.\n- From round 10 on, a review only confirms (this is round 7).\n",
+  "ledger_version": 1,
+  "attempt_id": "rat-2e9a2e74c36ad2ae2746349947c53f3c0b975cb5a592003b0a258feebda830fb",
+  "reason": "batch review 20261210T191918-8661b72d",
+  "schema_version": 1,
+  "run_id": "rrn-867ed21da0e2484b",
+  "scope": "spec:pose-review-batch-asks-a-disposition-per-follow-up",
+  "bundle_id": "rvb-7378a93b1158198c",
+  "bundle_digest": "sha256:7378a93b1158198c7cc2600cb3ff603e52b437588a1433eed67175bfec53ae44",
+  "sealed_commit": "a866006ba8c291432090883017e08be1dbf2c6f3",
+  "checkout_basis": "batch-head",
+  "batch_commits": [
+    {
+      "commit": "0e8ce845ac57c636c55067253c06406bff5d3cca",
+      "specs": [
+        "pose-review-batch-prepares-in-a-worktree"
+      ],
+      "subject": "fix(pose): a batch keeps a bounded share of each step's and Git command's output"
+    },
+    {
+      "commit": "5cc35cbc8a0e8f5d930a6aba6a24127c6ddca602",
+      "specs": [
+        "pose-claude-usage-limit-interrupts-the-run"
+      ],
+      "subject": "chore(pose): index pose-claude-usage-limit-interrupts-the-run"
+    },
+    {
+      "commit": "a04cdb7235f9b38fa73b2787102f58fef012b479",
+      "subject": "Merge remote-tracking branch 'origin/main' into dev/lint-gaps"
+    },
+    {
+      "commit": "9ea57a296afaf0af3683a0bb0ce0fc801b9cbdcc",
+      "specs": [
+        "pose-review-batch-prepares-in-a-worktree"
+      ],
+      "subject": "chore(pose): index pose-review-batch-prepares-in-a-worktree"
+    },
+    {
+      "commit": "fe986457a6ed40881455fa313d0d92f7f8dd6ee0",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch validation at the batch head"
+    },
+    {
+      "commit": "2251a2f71b7ccbb894b25c802e69f9b7a7d333e2",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): regenerate indexes after the batch validation"
+    },
+    {
+      "commit": "d7109d6c9eabc89cd8451f08367d15cb58877b8d",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal the batch review bundles"
+    },
+    {
+      "commit": "c18bdf32bdcf2482e4a4e2c8d1c861f7df675dbc",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-activity-events-journal"
+    },
+    {
+      "commit": "9acace7211a4700fb542496fb6b9a85b2e536908",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-activity-sink-delivery"
+    },
+    {
+      "commit": "daa4545df517b929f9cc102b1455991668850bb5",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-instance-io-is-bound-to-the-checked-object"
+    },
+    {
+      "commit": "588389bfcacf6befb9f62831eb038a8874ac24d4",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-reviewer-independence-levels"
+    },
+    {
+      "commit": "5e88ebcd9e1f3ab575a3105be89c18f23e5938ad",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-inventory-reads-share-one-allowance"
+    },
+    {
+      "commit": "7447f06522d5bf4542a275c7023c67c050c31856",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the refused conclusion of spec:pose-review-groups-share-a-session"
+    },
+    {
+      "commit": "8bb9d708d874966f96c45d0543bb1a0bb03bd4bf",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-claude-usage-limit-interrupts-the-run"
+    },
+    {
+      "commit": "46213fcb8e2ee9639a6e14d69cb746c35e2de9b8",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-closeout-read-view-covers-the-ledger-growth"
+    },
+    {
+      "commit": "4076d16a08caeeb338526b6f6e34e12658a0480c",
+      "specs": [
+        "pose-closeout-read-view-covers-the-ledger-growth"
+      ],
+      "subject": "chore(pose): close pose-closeout-read-view-covers-the-ledger-growth"
+    },
+    {
+      "commit": "a866006ba8c291432090883017e08be1dbf2c6f3",
+      "specs": [
+        "pose-closeout-read-view-covers-the-ledger-growth"
+      ],
+      "subject": "chore(pose): index after closing spec:pose-closeout-read-view-covers-the-ledger-growth"
+    }
+  ],
+  "kind": "review",
+  "brief_digest": "sha256:0585da29e7b163f61544762b9981aa410de15bf6055bf61dc689e870934c7abe",
+  "adapter": "sol-medium",
+  "vendor": "openai",
+  "model": "gpt-6.2-sol",
+  "started_at": "2026-12-10T20:40:15.574230241Z",
+  "ended_at": "2026-12-10T20:44:46.296513318Z",
+  "exit_code": 0,
+  "status": "completed",
+  "transcript_digest": "sha256:f7607a1a1f9d3e00491bdfd639007a02dfac2e29183e0993369a715ef7f558a1",
+  "transcript_path": ".pose/review-runs/rrn-867ed21da0e2484b.transcript",
+  "output": "# Independent review — round 7\n\ndecision: changes-requested\n\n**One medium-severity blocker and two low-severity follow-ups remain.**\n\nThe corrections for R6-N601, R6-N602 and R6-N604 are present and have corresponding regression coverage. However, the preparation of a subsequent batch does not reliably preserve the distinction between a follow-up explicitly chosen for correction and an undecided follow-up.\n\n## Findings\n\n| ID | Severity | Disposition | Location | Finding |\n|---|---|---|---|---|\n| N701 | Medium | Blocker | `pose-mcp/internal/cli/review_batch.go:755` | R3: A subsequent batch can recommend closing an approval whose earlier triage explicitly selected `fix`, instead of preserving the correction obligation. |\n| N702 | Low | Follow-up | `pose-mcp/internal/cli/review_batch_triage.go:173` | Recovery reads lack size and regular-file bounds and silently discard read and parsing failures. |\n| N703 | Low | Follow-up | `pose-mcp/internal/cli/review_batch_test.go:666` | Legacy-batch regression coverage checks only `undecided()`, rather than the public CLI hold behavior. |\n\n### N701 — Correction obligations across batches\n\n`recordedWaits` recognizes reasoned `wait` decisions. However, `approvalFollowUps` counts recorded `fix` decisions in the same way as missing decisions. The subsequent `prepare` guidance recommends recording follow-ups and closing the spec.\n\nThese are materially different states. Under R3, an explicit `fix` returns the scope for correction and subsequent review. Preserve that distinction across batch boundaries.\n\n## Criteria\n\n| Criterion | Result | Evidence and judgment |\n|---|---|---|\n| assumption-integrity | Passed | Design assessment; previously judged assumptions distinguished from independently verified behavior. |\n| backend-concurrency | Passed | Sealed CLI unit evidence; inspected batch locking. |\n| backend-contracts | Passed | Review-bundle convergence integration evidence; additive record fields. |\n| backend-input-errors | Passed | CLI unit evidence; disposition and nonblank-reason validation. |\n| backend-integration-impact | Passed | Closeout-plan integration evidence and integration assessment. |\n| backend-observability | Failed | N702 |\n| compatibility | Passed | Existing batch schema retained; conclusion fields are additive. |\n| correctness | Failed | N701 |\n| design-causality | Passed | D1/D2 and sealed structural assessment. |\n| documentation | Passed | English and pt-BR documentation and distributed copies match. |\n| operability | Failed | N701 |\n| requirements | Failed | R3, N701 |\n| scope | Passed | Subject changes correspond to R1–R6. |\n| security | Passed | Root-contained publication, writer coordination and existing adjudicated limitations examined. |\n| solution-proportionality | Passed | Persistent triage records are proportionate and avoid invalidating approvals through unnecessary spec edits. |\n\n## Structural mapping\n\n| Structural fact | Requirement | Judgment |\n|---|---|---|\n| SD-c1955519 | R6 | The delegate skill describes the mandatory triage step and resulting transitions. |\n| SD-dceb6ef3 | R6 | The review workflow requires decisions per follow-up during batch reviews. |\n\nBoth structural changes are explained by the approved requirements.\n\n## Rules and verification\n\nApplied the `pose-review` skill, review workflow, Go backend rules, security rules and documentation-style rules.\n\n| Tool | Result |\n|---|---|\n| Artifact check | Passed |\n| Design assessment | Passed |\n| Component discovery | Passed |\n| Integration assessment | Passed |\n| Technical debt assessment | Completed; reported incomplete coverage of two unrelated spec files |\n| Skills check | Passed — 24 skills, zero errors or warnings |\n| Review suggestion | Passed |\n| Surface check | Passed — one target, 244 results, zero findings |\n| Validation, global and pose-mcp | Passing sealed evidence |\n| Review check | Deferred until attestation |\n| Closeout check | Deferred until attestation |\n| Draft check | **Passed** |\n\nThe previously adjudicated J1–J6 follow-ups are not reopened. No repository edits or attestations were made. The POSE draft checker confirmed that the conclusion step would accept the following draft.\n\n## POSE draft\n\n```pose-draft\n{\n  \"schema\": \"pose.review.draft/v1\",\n  \"decision\": \"changes-requested\",\n  \"findings\": [\n    {\n      \"id\": \"N701\",\n      \"severity\": \"medium\",\n      \"disposition\": \"blocker\",\n      \"file\": \"pose-mcp/internal/cli/review_batch.go\",\n      \"line\": 755,\n      \"summary\": \"R3: a prior batch's explicit fix is not preserved as a correction obligation when prepare encounters a still-current approval. recordedWaits (850-865) drops fix; approvalFollowUps (869-889) counts it as undecided; prepare (752-755) then directs the implementer to record follow-ups and close rather than retain the requested change. A batch may finish with a fix disposition and no material correction committed yet (1810-1828). Preserve the distinction between missing decisions and recorded fixes across batches and do not recommend close for the latter; cover finish/prepare before correction.\"\n    },\n    {\n      \"id\": \"N702\",\n      \"severity\": \"low\",\n      \"disposition\": \"follow-up\",\n      \"file\": \"pose-mcp/internal/cli/review_batch_triage.go\",\n      \"line\": 173,\n      \"summary\": \"Recovery read still lacks a size and regular-file bound and silently discards read/parse errors.\",\n      \"action\": \"Use a bounded regular-file reader and return diagnostic context for unreadable records.\",\n      \"owner\": \"@pose-maintainers\",\n      \"review_by\": \"2027-01-31\"\n    },\n    {\n      \"id\": \"N703\",\n      \"severity\": \"low\",\n      \"disposition\": \"follow-up\",\n      \"file\": \"pose-mcp/internal/cli/review_batch_test.go\",\n      \"line\": 666,\n      \"summary\": \"Legacy regression only exercises undecided(), not the supported public status/run/finish hold; test the hold independently of the deferred migration.\",\n      \"action\": \"Add a fixture for legacy status/run/finish refusal.\",\n      \"owner\": \"@pose-maintainers\",\n      \"review_by\": \"2027-01-31\"\n    }\n  ],\n  \"prior_findings\": [\n    {\n      \"id\": \"R1-F02\",\n      \"status\": \"partial\",\n      \"evidence\": \"pose-mcp/internal/cli/review_batch_triage.go:45-46; finish gate review_batch.go:1822-1825; migration deferred as J1.\"\n    },\n    {\n      \"id\": \"R2-BT201\",\n      \"status\": \"partial\",\n      \"evidence\": \"pose-mcp/internal/cli/review_batch_triage.go:45-46; finish gate review_batch.go:1822-1825; migration deferred as J1.\"\n    },\n    {\n      \"id\": \"R3-N301\",\n      \"status\": \"partial\",\n      \"evidence\": \"pose-mcp/internal/cli/review_batch_triage.go:45-46; finish gate review_batch.go:1822-1825; migration deferred as J1.\"\n    },\n    {\n      \"id\": \"R4-L401\",\n      \"status\": \"partial\",\n      \"evidence\": \"pose-mcp/internal/cli/review_batch_triage.go:45-46; finish gate review_batch.go:1822-1825; migration deferred as J1.\"\n    },\n    {\n      \"id\": \"R1-F03\",\n      \"status\": \"partial\",\n      \"evidence\": \"pose-mcp/internal/cli/review_batch_triage.go:173-221,269; missing-slot adoption; full reconciliation deferred as J2.\"\n    },\n    {\n      \"id\": \"R2-BT202\",\n      \"status\": \"partial\",\n      \"evidence\": \"pose-mcp/internal/cli/review_batch_triage.go:173-221,269; missing-slot adoption; full reconciliation deferred as J2.\"\n    },\n    {\n      \"id\": \"R3-N302\",\n      \"status\": \"partial\",\n      \"evidence\": \"pose-mcp/internal/cli/review_batch_triage.go:173-221,269; missing-slot adoption; full reconciliation deferred as J2.\"\n    },\n    {\n      \"id\": \"R4-L402\",\n      \"status\": \"partial\",\n      \"evidence\": \"pose-mcp/internal/cli/review_batch_triage.go:173-221,269; missing-slot adoption; full reconciliation deferred as J2.\"\n    },\n    {\n      \"id\": \"R1-F06\",\n      \"status\": \"partial\",\n      \"evidence\": \"pose-mcp/internal/cli/review_batch_triage.go:139-166; root-contained replacement; instance-directory binding deferred J3/J5.\"\n    },\n    {\n      \"id\": \"R2-BT205\",\n      \"status\": \"partial\",\n      \"evidence\": \"pose-mcp/internal/cli/review_batch_triage.go:139-166; root-contained replacement; instance-directory binding deferred J3/J5.\"\n    },\n    {\n      \"id\": \"R3-N306\",\n      \"status\": \"partial\",\n      \"evidence\": \"pose-mcp/internal/cli/review_batch_triage.go:139-166; root-contained replacement; instance-directory binding deferred J3/J5.\"\n    },\n    {\n      \"id\": \"R4-L403\",\n      \"status\": \"partial\",\n      \"evidence\": \"pose-mcp/internal/cli/review_batch_triage.go:139-166; root-contained replacement; instance-directory binding deferred J3/J5.\"\n    },\n    {\n      \"id\": \"R4-L404\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"pose-mcp/internal/cli/review_batch_triage.go:195-218 checks cached inventory, as J6 records.\"\n    },\n    {\n      \"id\": \"R2-BT207\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"pose-mcp/internal/cli/review_batch_triage.go:173-185 still unbounded and silent.\"\n    },\n    {\n      \"id\": \"R3-N307\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"pose-mcp/internal/cli/review_batch_triage.go:173-185 still unbounded and silent.\"\n    },\n    {\n      \"id\": \"R4-L406\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"pose-mcp/internal/cli/review_batch_triage.go:173-185 still unbounded and silent.\"\n    },\n    {\n      \"id\": \"R5-N503\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"pose-mcp/internal/cli/review_batch_triage.go:173-185 still unbounded and silent.\"\n    },\n    {\n      \"id\": \"R6-N603\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"pose-mcp/internal/cli/review_batch_triage.go:173-185 still unbounded and silent.\"\n    },\n    {\n      \"id\": \"R2-BT208\",\n      \"status\": \"fixed\",\n      \"evidence\": \"pose-mcp/internal/cli/review_batch.go:510-512 escapes disposition and reason; review_batch_test.go:360-367 asserts rendering.\"\n    },\n    {\n      \"id\": \"R3-N308\",\n      \"status\": \"fixed\",\n      \"evidence\": \"pose-mcp/internal/cli/review_batch.go:510-512 escapes disposition and reason; review_batch_test.go:360-367 asserts rendering.\"\n    },\n    {\n      \"id\": \"R4-L407\",\n      \"status\": \"fixed\",\n      \"evidence\": \"pose-mcp/internal/cli/review_batch.go:510-512 escapes disposition and reason; review_batch_test.go:360-367 asserts rendering.\"\n    },\n    {\n      \"id\": \"R5-N504\",\n      \"status\": \"fixed\",\n      \"evidence\": \"pose-mcp/internal/cli/review_batch.go:510-512 escapes disposition and reason; review_batch_test.go:360-367 asserts rendering.\"\n    },\n    {\n      \"id\": \"R6-N604\",\n      \"status\": \"fixed\",\n      \"evidence\": \"pose-mcp/internal/cli/review_batch.go:510-512 escapes disposition and reason; review_batch_test.go:360-367 asserts rendering.\"\n    },\n    {\n      \"id\": \"R2-BT209\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"pose-mcp/internal/cli/review_batch_test.go:666-669 only checks undecided().\"\n    },\n    {\n      \"id\": \"R3-N309\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"pose-mcp/internal/cli/review_batch_test.go:666-669 only checks undecided().\"\n    },\n    {\n      \"id\": \"R4-L408\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"pose-mcp/internal/cli/review_batch_test.go:666-669 only checks undecided().\"\n    },\n    {\n      \"id\": \"R5-N505\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"pose-mcp/internal/cli/review_batch_test.go:666-669 only checks undecided().\"\n    },\n    {\n      \"id\": \"R6-N605\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"pose-mcp/internal/cli/review_batch_test.go:666-669 only checks undecided().\"\n    },\n    {\n      \"id\": \"R5-N502\",\n      \"status\": \"fixed\",\n      \"evidence\": \"pose-mcp/internal/cli/review_batch_triage.go:339-352 and review_batch_finish_round22_test.go:52-59.\"\n    },\n    {\n      \"id\": \"R6-N601\",\n      \"status\": \"fixed\",\n      \"evidence\": \"pose-mcp/internal/cli/review_batch.go:858-864 and review_batch_waits_test.go:10-21.\"\n    },\n    {\n      \"id\": \"R6-N602\",\n      \"status\": \"fixed\",\n      \"evidence\": \"pose-mcp/internal/cli/review_batch.go:563-572 and review_batch_waits_test.go:24-33.\"\n    }\n  ],\n  \"sweep\": \"Reviewed spec R1-R6, CLI dispatch/locking, status and run guidance, triage record publication and adoption, conclusion inventory, prior approval/close and finish paths, tests, review-record classification and localized scaffold parity; assessed design, integration, debt, discover, artifact and delivery gates against sealed batch evidence.\",\n  \"criteria\": [\n    {\n      \"id\": \"assumption-integrity\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"structure:design-9797579852ff8d0b\",\n      \"rationale\": \"Verified scope and root-contained publication; prior J1-J6 assumptions remain explicit, not independently proved. Recovery and legacy test residuals are reported.\"\n    },\n    {\n      \"id\": \"backend-concurrency\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"unit:pose-mcp/go/test-cli-0\"\n    },\n    {\n      \"id\": \"backend-contracts\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/review-bundle-convergence\"\n    },\n    {\n      \"id\": \"backend-input-errors\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"unit:pose-mcp/go/test-cli-0\"\n    },\n    {\n      \"id\": \"backend-integration-impact\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/closeout-plan-integration\"\n    },\n    {\n      \"id\": \"backend-observability\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"N702\"\n    },\n    {\n      \"id\": \"compatibility\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/review-bundle-convergence\",\n      \"rationale\": \"Batch v1 extensions are optional, legacy data holds; conclusion JSON fields are additive and help lists triage.\"\n    },\n    {\n      \"id\": \"correctness\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"N701\"\n    },\n    {\n      \"id\": \"design-causality\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"structure:design-9797579852ff8d0b\",\n      \"rationale\": \"D1/D2 separate convergence from implementer judgment; committed triage is review evidence rather than spec mutation, so approval may remain current.\",\n      \"mappings\": [\n        {\n          \"delta\": \"SD-c1955519\",\n          \"basis\": \"R6\",\n          \"disposition\": \"mapped\",\n          \"rationale\": \"Delegate skill describes the triage step and transition before finish.\"\n        },\n        {\n          \"delta\": \"SD-dceb6ef3\",\n          \"basis\": \"R6\",\n          \"disposition\": \"mapped\",\n          \"rationale\": \"Review workflow requires per-finding triage in batches.\"\n        }\n      ]\n    },\n    {\n      \"id\": \"documentation\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/distributed-instructions-parity-integration\",\n      \"rationale\": \"Compared English and pt-BR skill and workflow with shipped copies, all byte-identical; commands and wait/fix semantics match intended flow.\"\n    },\n    {\n      \"id\": \"operability\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"N701\"\n    },\n    {\n      \"id\": \"requirements\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"N701\"\n    },\n    {\n      \"id\": \"scope\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"structure:design-9797579852ff8d0b\",\n      \"rationale\": \"R1-R6 account for batch, review record and documentation changes; other batch-head commits excluded.\"\n    },\n    {\n      \"id\": \"security\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/writer-coordination-and-atomic-publication-integration\",\n      \"rationale\": \"Inspected lock, root-contained rename, input validation and reviewed limitations J3/J5/J6; no new security blocker established.\"\n    },\n    {\n      \"id\": \"solution-proportionality\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"structure:design-9797579852ff8d0b\",\n      \"rationale\": \"A separate triage record plus additive batch fields is the smallest sufficient persistent design; editing specs would invalidate approvals, and automatic merit classification is explicitly excluded. Reconsider if cross-worktree concurrent ownership becomes required.\"\n    }\n  ],\n  \"tools\": [\n    {\n      \"id\": \"artifact-check\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:pose artifact-check --spec pose-review-batch-asks-a-disposition-per-follow-up --strict\"\n    },\n    {\n      \"id\": \"assess-design\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"structure:design-9797579852ff8d0b\"\n    },\n    {\n      \"id\": \"assess-discover\",\n      \"component\": \"pose-mcp\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:pose assess discover --no-persist --component pose-mcp\"\n    },\n    {\n      \"id\": \"assess-integrate\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/cli-mcp-operation-results-integration\"\n    },\n    {\n      \"id\": \"assess-tech-debt\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:pose assess tech-debt --no-persist\",\n      \"rationale\": \"Scan incomplete for two unrelated invalid spec files; exit zero.\"\n    },\n    {\n      \"id\": \"closeout-check\",\n      \"disposition\": \"deferred\",\n      \"rationale\": \"Requires completed review attestation.\"\n    },\n    {\n      \"id\": \"review-check\",\n      \"disposition\": \"deferred\",\n      \"rationale\": \"Requires completed review attestation.\"\n    },\n    {\n      \"id\": \"skills-check\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:pose skills-check --strict\"\n    },\n    {\n      \"id\": \"suggest-review\",\n      \"component\": \"pose-mcp\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:pose suggest review --path pose-mcp\"\n    },\n    {\n      \"id\": \"surface-check\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/spec-surface-integration\"\n    },\n    {\n      \"id\": \"validate\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"build:pose-mcp/go/build\"\n    },\n    {\n      \"id\": \"validate\",\n      \"component\": \"pose-mcp\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"build:pose-mcp/go/build\"\n    }\n  ]\n}\n```",
+  "policy_digest": "sha256:6ad5a4bb33a190106b677dd06f914fcff97c7b3dd3bee04db66884d8b69e48ec",
+  "purpose": "review",
+  "env_removed": [
+    "CLAUDE_CODE_BRIDGE_SESSION_ID",
+    "CLAUDE_CODE_CHILD_SESSION",
+    "CLAUDE_CODE_ENTRYPOINT",
+    "CLAUDE_CODE_EXECPATH",
+    "CLAUDE_CODE_MESSAGING_SOCKET",
+    "CLAUDE_CODE_MESSAGING_TOKEN",
+    "CLAUDE_CODE_SESSION_ATTENDED",
+    "CLAUDE_EFFORT",
+    "CLAUDE_PID"
+  ],
+  "events": "codex-jsonl",
+  "events_digest": "sha256:ab08fb715948f9a7a5284b251a52fd3b998a7ae0f828211471f4d701912d9d57",
+  "routing": {
+    "requested": "sol-medium",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5",
+      "execution_digest": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+      "source": "declared"
+    },
+    "implementation_from": "bundle",
+    "step": "explicit"
+  },
+  "independence_achieved": "different-vendor",
+  "round": 7,
+  "brief_round": {
+    "number": 7,
+    "prior_run_id": "rrn-52b04bd667962ee2",
+    "prior_bundle_id": "rvb-04baa2a1b7860f7a",
+    "prior_head": "8ad7add3208a1f21c0a7fa2109bde5f06d9be637",
+    "prior_draft_digest": "sha256:c5927108e0bef64e208d89a5ca822a0a7dbe4214cdacf07837d69e6f9f07a433",
+    "open": [
+      {
+        "id": "R1-F02",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/review_batch_triage.go",
+        "line": 42,
+        "summary": "R1, R3 and R5: open v1 batches can contain follow_ups with no triage field. These findings are displayed but cannot be decided, and run or finish treats them as settled. Recover the findings from the associated conclusion or explicitly refuse and explain the migration.",
+        "carried": "partial",
+        "source": "rrn-4b89692043e99ebe",
+        "origin": "F02"
+      },
+      {
+        "id": "R1-F03",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/review_batch_triage.go",
+        "line": 178,
+        "summary": "R2 and R3: a stop or save failure after the triage commit leaves the batch JSON stale. A later triage can overwrite committed decisions from that stale copy, and status can ask again after a close committed. Reconcile from the committed record and make close retryable.",
+        "carried": "partial",
+        "source": "rrn-4b89692043e99ebe",
+        "origin": "F03"
+      },
+      {
+        "id": "R1-F06",
+        "round": 1,
+        "severity": "high",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/review_batch_triage.go",
+        "line": 128,
+        "summary": "The triage writer follows symbolic links at the record and in its parent directories. It can truncate a file outside the instance before Git checks the path. Use a no-follow, instance-bound write.",
+        "carried": "partial",
+        "source": "rrn-4b89692043e99ebe",
+        "origin": "F06"
+      },
+      {
+        "id": "R2-BT201",
+        "round": 2,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/review_batch_triage.go",
+        "line": 45,
+        "summary": "R1/R3/R5: legacy batches with follow_ups but no triage are now held, but the suggested batch run does not reconstruct them; completed groups and approved/changes-requested members are not re-settled. Provide a verified migration or an explicit actionable refusal.",
+        "carried": "partial",
+        "source": "rrn-b0ba22d6cd5af3b1",
+        "origin": "BT201"
+      },
+      {
+        "id": "R2-BT202",
+        "round": 2,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/review_batch_triage.go",
+        "line": 173,
+        "summary": "R2/R3: recovery described as committed-record reconciliation reads worktree data instead of committed history, ignores read/parse failures and only fills empty decisions. A stale batch can lose an amended committed decision; status, run and finish never perform reconciliation. Reconcile authoritative committed state and transition recovery before every relevant operation.",
+        "carried": "partial",
+        "source": "rrn-b0ba22d6cd5af3b1",
+        "origin": "BT202"
+      },
+      {
+        "id": "R2-BT205",
+        "round": 2,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/review_batch_triage.go",
+        "line": 146,
+        "summary": "R2: rooted publication contains external links but still resolves internal linked parent directories, so it is not confined to the intended instance record directory. Use validated instance-owned directory handles for publication and reject ambiguous paths.",
+        "carried": "partial",
+        "source": "rrn-b0ba22d6cd5af3b1",
+        "origin": "BT205"
+      },
+      {
+        "id": "R2-BT207",
+        "round": 2,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/review_batch_triage.go",
+        "line": 173,
+        "summary": "Recovery read is unbounded and lacks a regular-file check; read failures are not diagnostic.",
+        "carried": "not-fixed",
+        "source": "rrn-b0ba22d6cd5af3b1",
+        "origin": "BT207"
+      },
+      {
+        "id": "R2-BT208",
+        "round": 2,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/review_batch.go",
+        "line": 372,
+        "summary": "Recorded reason text is rendered directly in human output, unlike escaped finding summaries.",
+        "carried": "not-fixed",
+        "source": "rrn-b0ba22d6cd5af3b1",
+        "origin": "BT208"
+      },
+      {
+        "id": "R2-BT209",
+        "round": 2,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/review_batch_test.go",
+        "line": 552,
+        "summary": "Legacy regression tests only check that undecided is nonempty; they do not demonstrate the advertised batch run migration.",
+        "carried": "not-fixed",
+        "source": "rrn-b0ba22d6cd5af3b1",
+        "origin": "BT209"
+      },
+      {
+        "id": "R3-N301",
+        "round": 3,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/review_batch_triage.go",
+        "line": 46,
+        "summary": "R1/R3/R5: legacy batches are held but the recommended run cannot reconstruct the triage; provide an explicit migration or actionable refusal.",
+        "carried": "partial",
+        "source": "rrn-fe0503f07ca7d0c7",
+        "origin": "N301"
+      },
+      {
+        "id": "R3-N302",
+        "round": 3,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/review_batch_triage.go",
+        "line": 173,
+        "summary": "R2/R3: recovery uses working-copy data and only fills empty decisions, and is only called by triage. Reconcile authoritative committed decisions and pending close transitions before status, run and finish.",
+        "carried": "partial",
+        "source": "rrn-fe0503f07ca7d0c7",
+        "origin": "N302"
+      },
+      {
+        "id": "R3-N306",
+        "round": 3,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/review_batch_triage.go",
+        "line": 146,
+        "summary": "R2: publication is root-confined but not bound to the intended instance-owned directory; use validated directory handles.",
+        "carried": "partial",
+        "source": "rrn-fe0503f07ca7d0c7",
+        "origin": "N306"
+      },
+      {
+        "id": "R3-N307",
+        "round": 3,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/review_batch_triage.go",
+        "line": 173,
+        "summary": "Recovery lacks bounded regular-file reading and actionable read diagnostics.",
+        "carried": "not-fixed",
+        "source": "rrn-fe0503f07ca7d0c7",
+        "origin": "N307"
+      },
+      {
+        "id": "R3-N308",
+        "round": 3,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/review_batch.go",
+        "line": 405,
+        "summary": "Human rendering does not escape decision reasons consistently with finding text.",
+        "carried": "not-fixed",
+        "source": "rrn-fe0503f07ca7d0c7",
+        "origin": "N308"
+      },
+      {
+        "id": "R3-N309",
+        "round": 3,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/review_batch_test.go",
+        "line": 575,
+        "summary": "Legacy fixture asserts a hold but does not exercise the advertised migration.",
+        "carried": "not-fixed",
+        "source": "rrn-fe0503f07ca7d0c7",
+        "origin": "N309"
+      },
+      {
+        "id": "R4-L401",
+        "round": 4,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/review_batch_triage.go",
+        "line": 46,
+        "summary": "R1/R3/R5: legacy hold recommends run but run cannot reconstruct completed members. Provide verified migration or explicit actionable refusal.",
+        "carried": "partial",
+        "source": "rrn-62e090ea24fbbc7e",
+        "origin": "L401"
+      },
+      {
+        "id": "R4-L402",
+        "round": 4,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/review_batch_triage.go",
+        "line": 173,
+        "summary": "R2/R3: recovery reads working-copy rather than committed decisions; only fills empty slots and runs only on triage. Reconcile authoritative records and close transitions before status, run and finish.",
+        "carried": "partial",
+        "source": "rrn-62e090ea24fbbc7e",
+        "origin": "L402"
+      },
+      {
+        "id": "R4-L403",
+        "round": 4,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/review_batch_triage.go",
+        "line": 146,
+        "summary": "R2: publication is confined to the worktree but not to the intended instance directory; validate directory ownership and reject ambiguous linked parents.",
+        "carried": "partial",
+        "source": "rrn-62e090ea24fbbc7e",
+        "origin": "L403"
+      },
+      {
+        "id": "R4-L404",
+        "round": 4,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/review_batch_triage.go",
+        "line": 198,
+        "summary": "R2/R3: recovery compares ID/text against cached inventory, not verified findings, and omits severity; validate against the verified conclusion.",
+        "carried": "not-fixed",
+        "source": "rrn-62e090ea24fbbc7e",
+        "origin": "L404"
+      },
+      {
+        "id": "R4-L406",
+        "round": 4,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/review_batch_triage.go",
+        "line": 173,
+        "summary": "Recovery read lacks regular-file and size bounds and silently drops read errors.",
+        "carried": "not-fixed",
+        "source": "rrn-62e090ea24fbbc7e",
+        "origin": "L406"
+      },
+      {
+        "id": "R4-L407",
+        "round": 4,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/review_batch.go",
+        "line": 405,
+        "summary": "Reason text is not escaped consistently with finding text in human output.",
+        "carried": "not-fixed",
+        "source": "rrn-62e090ea24fbbc7e",
+        "origin": "L407"
+      },
+      {
+        "id": "R4-L408",
+        "round": 4,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/review_batch_test.go",
+        "line": 575,
+        "summary": "Legacy fixture checks hold but not the advertised migration.",
+        "carried": "not-fixed",
+        "source": "rrn-62e090ea24fbbc7e",
+        "origin": "L408"
+      },
+      {
+        "id": "R5-N502",
+        "round": 5,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/review_batch.go",
+        "line": 514,
+        "summary": "R1/R5: the new FollowUpsUnknown flag is counted by finish but not triageNextAction or batchNextAction. A completed group with an unread conclusion is told every follow-up has a decision and to finish, which then refuses. Report the unknown inventory and a recovery or explicit abandon option rather than asserting settlement.",
+        "carried": "partial",
+        "source": "rrn-292bce6af8fca0f0",
+        "origin": "N502"
+      },
+      {
+        "id": "R5-N503",
+        "round": 5,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/review_batch_triage.go",
+        "line": 173,
+        "summary": "Recovery reads the entire record without a regular-file or size bound and silently ignores read errors.",
+        "carried": "not-fixed",
+        "source": "rrn-292bce6af8fca0f0",
+        "origin": "N503"
+      },
+      {
+        "id": "R5-N504",
+        "round": 5,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/review_batch.go",
+        "line": 444,
+        "summary": "Human output renders decision reasons without the escaping applied to finding summaries.",
+        "carried": "not-fixed",
+        "source": "rrn-292bce6af8fca0f0",
+        "origin": "N504"
+      },
+      {
+        "id": "R5-N505",
+        "round": 5,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/review_batch_test.go",
+        "line": 581,
+        "summary": "The legacy fixture verifies only undecided(), not the actual status/run/finish behavior. Even if migration is deferred, exercise the supported hold at the public CLI.",
+        "carried": "not-fixed",
+        "source": "rrn-292bce6af8fca0f0",
+        "origin": "N505"
+      },
+      {
+        "id": "R6-N601",
+        "round": 6,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/review_batch.go",
+        "line": 796,
+        "summary": "R2/R3: the new prior-approval decision reader counts a wait without checking its required nonblank reason. It should apply the same decision validity rules as adoption before permitting close.",
+        "source": "rrn-52b04bd667962ee2",
+        "origin": "N601"
+      },
+      {
+        "id": "R6-N602",
+        "round": 6,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/review_batch.go",
+        "line": 502,
+        "summary": "R1: when a completed batch has a pending close and another scope with undecided or unread follow-ups, the closing branch of next_action drops triage guidance entirely. Include the outstanding triage action alongside the close retry.",
+        "source": "rrn-52b04bd667962ee2",
+        "origin": "N602"
+      },
+      {
+        "id": "R6-N603",
+        "round": 6,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/review_batch_triage.go",
+        "line": 173,
+        "summary": "Recovery record reads remain unbounded and silently discard failures.",
+        "source": "rrn-52b04bd667962ee2",
+        "origin": "N603"
+      },
+      {
+        "id": "R6-N604",
+        "round": 6,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/review_batch.go",
+        "line": 449,
+        "summary": "Human decision reasons are rendered without the escaping applied to finding text.",
+        "source": "rrn-52b04bd667962ee2",
+        "origin": "N604"
+      },
+      {
+        "id": "R6-N605",
+        "round": 6,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/review_batch_test.go",
+        "line": 658,
+        "summary": "Legacy regression exercises only undecided(), not the supported public CLI hold.",
+        "source": "rrn-52b04bd667962ee2",
+        "origin": "N605"
+      }
+    ]
+  },
+  "thread": {
+    "round": 7,
+    "mode": "new",
+    "from": "rrn-e99e92449e3524dc",
+    "reason": "review group review-20261210-159f470480f71615: routing.rounds is cold-session"
+  },
+  "group": "review-20261210-159f470480f71615"
+}
