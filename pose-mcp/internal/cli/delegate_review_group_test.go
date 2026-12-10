@@ -325,6 +325,11 @@ func TestReviewGroupProcessContract(t *testing.T) {
 	if code, out, errOut := runPoseSplit(t, root, "delegate", "resume", stopped.RunID, "--json"); code == 0 || !strings.Contains(out+errOut, "only the process running the group continues") {
 		t.Fatalf("a continued member was resumed from another process: %d %s %s", code, out, errOut)
 	}
+	// The refusal is classified, so a batch seals the member again in a
+	// group of its own (batch round 23, R6BatchRecovery).
+	if _, perr := (posemodel.Store{Root: root}).PlanReviewResume(stopped.RunID); !errors.Is(perr, posemodel.ErrCrossScopeContinuation) {
+		t.Fatalf("R6BatchRecovery: the refusal is not classified: %v", perr)
+	}
 	// The interrupted beta had already added its review to alpha's session:
 	// alpha's next round opens a new one (review round 16).
 	groupGit(t, root, "commit", "-q", "--allow-empty", "-m", "later")

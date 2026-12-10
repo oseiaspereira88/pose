@@ -428,6 +428,10 @@ func (s Store) existingReviewContinuation(r ReviewRun, runs []ReviewRun) (*Revie
 }
 
 // PlanReviewResume validates original evidence, policy and all accumulated budgets.
+// ErrCrossScopeContinuation classifies a resume refused because the run
+// continued the session of an earlier member of its review group.
+var ErrCrossScopeContinuation = errors.New("cross-scope continuation")
+
 func (s Store) PlanReviewResume(id string) (DispatchPlan, error) {
 	return s.PlanReviewResumeContext(context.Background(), id)
 }
@@ -501,7 +505,14 @@ func (s Store) PlanReviewResumeContext(ctx context.Context, id string) (Dispatch
 	// another process; it is reviewed again in a session of its own (review
 	// round 13, resume-enters-group-session).
 	if cross, cerr := s.crossScopeContinuation(*prior); cerr != nil || cross {
-		return DispatchPlan{}, fmt.Errorf("pose: run %s continued the session of review group %s, which only the process running the group continues; review the scope again in a session of its own: pose delegate review %s --group %s --reason \"the group run was interrupted\"", prior.RunID, prior.Group, prior.Scope, prior.Group)
+		err := fmt.Errorf("pose: run %s continued the session of review group %s, which only the process running the group continues; review the scope again in a session of its own: pose delegate review %s --group %s --reason \"the group run was interrupted\"", prior.RunID, prior.Group, prior.Scope, prior.Group)
+		// A proved cross-scope continuation is classified, so a batch seals
+		// the scope again and reviews it in a group of its own (batch round
+		// 23, R6BatchRecovery); a history that could not be read is not.
+		if cerr == nil {
+			err = fmt.Errorf("%w: %w", ErrCrossScopeContinuation, err)
+		}
+		return DispatchPlan{}, err
 	}
 	if e = s.checkDispatchOrigin(plan); e != nil {
 		return DispatchPlan{}, e

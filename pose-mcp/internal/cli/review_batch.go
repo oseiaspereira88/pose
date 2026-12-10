@@ -948,7 +948,10 @@ func runReviewBatch(root, agent, noteFile string, now bool, stderr io.Writer) (*
 		// ResumePreflightClassification).
 		if _, perr := cliGovernedStore(wt).PlanReviewResume(s.Run); perr != nil {
 			why := strings.TrimPrefix(perr.Error(), "pose: ")
-			if supersededRun(wt, runs, s.Slug, s.Run) {
+			// A member that continued an earlier member's session is sealed
+			// again and reviewed in a group of its own, as the pose-delegate
+			// skill says (batch round 23, R6BatchRecovery).
+			if supersededRun(wt, runs, s.Slug, s.Run) || errors.Is(perr, posemodel.ErrCrossScopeContinuation) {
 				if err := resealScope(wt, b, s, why); err != nil {
 					return b, err
 				}
