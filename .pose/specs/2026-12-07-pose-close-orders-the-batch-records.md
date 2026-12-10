@@ -62,6 +62,7 @@ O que não está nos requisitos abaixo.
 - modified: tests/hygiene/temp-cleanup.pins
 - created: pose-mcp/internal/cli/close_commit_round20_test.go
 - modified: pose-mcp/internal/cli/review_batch.go
+- modified: pose-mcp/internal/cli/review_batch_test.go
 
 ### Delivery targets
 - capability:close-orders-batch-records module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/closeout_plan.go
