@@ -390,3 +390,26 @@ up to 10,000 observations per operation within the other bounds.
 Keep the complete worktree comparison and federated input bindings. Scoping
 out either check would remove evidence used when a plan is later applied.
 The measurements are in the closeout-read-view-federated-corpus report.
+
+## Accepted amendment — 2026-12-10: observation capacity for the grown review ledger
+
+Set the shared capture and audit limit to 150,000 observations, including
+retained directory entries, and the metadata limit to 48 MiB. Retain the
+512 MiB captured bytes and 8 GiB streamed bytes limits. An observation over
+any bound still leaves coverage unknown.
+
+The pose-dist closeout plans at the round-23 batch head (2,453 review runs,
+13,705 instance files) need 50,945 observations. At the 50,000 limit every
+plan of the batch's 11 approvals read freshness unknown, and the closeout
+waited on a reviewer for an approval `pose review verify` reported as
+ready-to-close. The failing capture had 37,707 records, 12,293 retained
+directory entries and 7.3 MiB of metadata. The new limit gives about three
+times the measured need; metadata grows with it.
+
+A directory listed twice in one operation is served from the first listing
+and charged once.
+
+This is a capacity bound, not a fix of the growth: the review ledger keeps
+growing with every round, and evidence ledgers keyed by scope (spec 17) are
+what bounds what one scope's closeout reads. The measurement is in the
+closeout-read-view-ledger-growth report.

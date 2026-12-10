@@ -724,10 +724,10 @@ func TestGovernanceReadViewOperationSharesRecordCapacityAndAuditsAcrossRoots(t *
 	}
 }
 
-// The federated Harne8 closeout needs more than 40,000 observations.
+// The pose-dist closeout at the round-23 batch head needs 50,945 observations.
 // Capture and audit admit the full new capacity and refuse the next record.
 func TestGovernanceReadViewObservationLimit(t *testing.T) {
-	const limit = 50000
+	const limit = governanceReadViewMaxRecords
 	const recordMetadata = 128
 
 	capture := &governanceReadViewOperation{}

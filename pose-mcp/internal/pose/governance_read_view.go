@@ -21,8 +21,8 @@ import (
 const (
 	GovernanceReadViewSchemaVersion = 1
 	governanceReadViewParserVersion = "pose-governance-inputs-v1"
-	governanceReadViewMaxRecords    = 50000
-	governanceReadViewMaxMetadata   = 16 * 1024 * 1024
+	governanceReadViewMaxRecords    = 150000
+	governanceReadViewMaxMetadata   = 48 * 1024 * 1024
 	ReadViewFreshnessCurrent        = "current"
 	ReadViewFreshnessUnknown        = "unknown"
 )
@@ -139,8 +139,13 @@ type governanceReadViewOperation struct {
 	metadataBytes    int64
 	records          int
 	directoryEntries int
-	git              *governanceReadViewGitState
-	mu               sync.Mutex
+	// listed holds each directory the operation listed: a second listing of
+	// the same directory is served from it and charged nothing, so a large
+	// ledger read by many steps does not exhaust the operation (batch round
+	// 23, closeout read view budget).
+	listed map[governanceReadViewDirKey][]fs.DirEntry
+	git    *governanceReadViewGitState
+	mu     sync.Mutex
 }
 
 type governanceReadViewIndexInputCheck struct {
@@ -806,12 +811,24 @@ func (op *governanceReadViewOperation) adoptCapturedView(view *governanceReadVie
 	return nil
 }
 
+type governanceReadViewDirKey struct {
+	files Files
+	name  string
+}
+
 func (op *governanceReadViewOperation) readDirectory(files Files, name string) ([]fs.DirEntry, error) {
 	if op == nil {
 		return readDirGovernanceBounded(files, name, governanceReadViewMaxRecords)
 	}
 	op.budgetMu.Lock()
 	defer op.budgetMu.Unlock()
+	keyable := files == nil || reflect.ValueOf(files).Comparable()
+	key := governanceReadViewDirKey{files: files, name: name}
+	if keyable {
+		if entries, ok := op.listed[key]; ok {
+			return append([]fs.DirEntry(nil), entries...), nil
+		}
+	}
 	remainingEntries := governanceReadViewMaxRecords - op.records - op.directoryEntries
 	remainingMetadata := governanceReadViewMaxMetadata - op.metadataBytes
 	if remainingEntries < 0 || remainingMetadata < 0 {
@@ -827,6 +844,12 @@ func (op *governanceReadViewOperation) readDirectory(files Files, name string) (
 	}
 	op.directoryEntries += len(entries)
 	op.metadataBytes += retained
+	if keyable {
+		if op.listed == nil {
+			op.listed = map[governanceReadViewDirKey][]fs.DirEntry{}
+		}
+		op.listed[key] = append([]fs.DirEntry(nil), entries...)
+	}
 	return entries, nil
 }
 
