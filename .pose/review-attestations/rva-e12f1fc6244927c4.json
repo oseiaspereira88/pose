@@ -1,0 +1,205 @@
+{
+  "run": {
+    "run_id": "rrn-e95ccc0d20505ed9",
+    "proof_id": "rrp-d71ae14f2242ba0b61a57ae6af561ed35d053cf7a7e5ff34518ae9802da7514b"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-e12f1fc6244927c4",
+  "bundle_id": "rvb-5367a3b2d0c311f9",
+  "bundle_digest": "sha256:5367a3b2d0c311f9b4881f4106fca76ae4510e277d297bbfe400668e21f57bdc",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "approved",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-c2131907274bb091",
+      "rationale": "D1-D4 and prior judged waits inspected; no live sink asserted as independently verified; consumer dedup and retention are design premises, local deadline and concurrency residuals remain tracked."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0",
+      "rationale": "Exclusive journal and delivery locks and HTTP contexts reviewed; J2/J3/J6/J9 remain judged follow-ups."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "New settings array, additive CLI operations and existing event envelope reviewed."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0",
+      "rationale": "Declaration and state validation, regular files, bounded reads; J5/J7/J8 remain judged."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "CLI usage.go:90 and MCP server.go:554 compose delivery with operation returns."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0",
+      "rationale": "Per-sink status, retry and save error fields; existing diagnostics follow-ups remain."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "Existing activity ls and event schema remain, optional empty sinks setting introduces no mandatory dependency."
+    },
+    {
+      "id": "correctness",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0",
+      "rationale": "Reviewed retry, cursor acknowledgement, filters and deadline tests; existing judged deficiencies remain."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-c2131907274bb091",
+      "rationale": "ADR separates mutable activity from HEAD-bound identity; shared journal and per-sink cursor address D1/D2; machine token-origin binding addresses D3."
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "Manual and scaffold match each other; settings description and help describe commands, with J1 outstanding."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "Round7BusySnapshot",
+      "rationale": "Explicit flush bypasses backoff, status reports pending and state errors; known diagnostics limitations remain."
+    },
+    {
+      "id": "requirements",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0",
+      "rationale": "R1-R5 traced to declaration, retry, deadline/off and post body tests; judged gaps not re-opened."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-c2131907274bb091",
+      "rationale": "Subject entries correspond to configured sinks, journal delivery, CLI/MCP boundary, and documentation."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0",
+      "rationale": "Reviewed token prefix/origin, no redirect, TLS admission, bounded state and journal; J5/J10 remain governed follow-ups."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-c2131907274bb091",
+      "rationale": "Synchronous post-command bounded attempt avoids daemon and separate queue; direct posting without durable cursor loses retry, and exactly-once would exceed D2. Longer retention or hard background-delivery guarantees would require redesign."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-activity-sink-delivery --strict"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-c2131907274bb091"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration"
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist"
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed recorded review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed recorded review."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration"
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0"
+    }
+  ],
+  "evidence_refs": [
+    "Round7BusySnapshot",
+    "delegated-run:rrn-e95ccc0d20505ed9",
+    "integration:pose-mcp/go/delivery-integration",
+    "structure:design-c2131907274bb091",
+    "unit:pose-mcp/go/test-pose-0"
+  ],
+  "findings": [
+    {
+      "id": "Round7BusySnapshot",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/activity.go:123",
+      "action": "Correct the contention comment and document/test deferred delivery of events appended during a pass.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The contention comment promises the other process takes these events too, but activity_delivery.go:273 takes a single snapshot before posting. Events appended after that snapshot remain pending until the next emitting operation or flush. Clarify this retry behavior.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:5367a3b2d0c311f9b4881f4106fca76ae4510e277d297bbfe400668e21f57bdc",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-e95ccc0d20505ed9",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-10T19:58:44Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-5367a3b2d0c311f9",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "0gbHKwZ1SUYtKdFzaaffI3+hditbq/dcOrAHmWytYBAw9fhT1nEBfMri+ZXJ9E3T/8iqbrtZiT0tT12fuPb1CQ=="
+  },
+  "attested_at": "2026-12-10T19:58:44Z",
+  "path": ".pose/review-attestations/rva-e12f1fc6244927c4.json"
+}
