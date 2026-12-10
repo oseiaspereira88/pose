@@ -56,6 +56,7 @@ O que não está nos requisitos abaixo.
 - created: .pose/reports/2026-12-06-patch-rendering-identity-measure.md
 - created: pose-mcp/internal/cli/artifact_check_published_identity_test.go
 - created: pose-mcp/internal/cli/index_unreadable_publication_test.go
+- created: pose-mcp/internal/cli/descriptor_tracked_test.go
 
 ### Delivery targets
 - capability:patch-rendering-full-index module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/artifact_integrity.go
@@ -100,6 +101,7 @@ A renderização show/3, o reuso pela renderização gravada e a reverificação
 - R7ExternalBinding: a guarda de reuso é lida de novo no fim da coleta, e um reuso que ela deixou de permitir não é publicado: a coleta falha e pede nova tentativa. As fontes de atributo fora do projeto (as pessoais, as do sistema e o diretório comum de um worktree ligado) não são capturadas pela operação, mas a decisão fica presa a ela. Esta parte não tem teste próprio, porque trocar essas fontes no meio da coleta exigiria um gancho de teste.
 
 `TestArtifactCheckAdoptsThePublishedIdentityAsTheIndexDoes` cobre R7Parity e R7Tuple, e as duas mutações reprovam.
+- 2026-12-10 (rodada 24, N3): sem descritor legível, a ausência de publicação só é aceita quando confirmada. Vale se `ls-tree HEAD` não lista o descritor ou se o HEAD é unborn, isto é, o branch não nomeia commit (`descriptorTrackedAtHead`). Qualquer outra falha do probe, como orçamento de leitura ou I/O do Git, vira erro e não "nenhuma publicação". O teste cobre unborn, ausente, rastreado e HEAD com objeto ilegível, este último também por `publishedChangeSetsChecked`. Os dois mutantes reprovam.
 
 ### Follow-ups
 - [open] Carry diagnostics with the operation and publish those from its final attempt (batch review round 10, N6). (owner:@pose-maintainers crit:low review:2027-01-31)

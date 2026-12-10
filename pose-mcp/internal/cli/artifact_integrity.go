@@ -1915,7 +1915,14 @@ func publishedChangeSetsChecked(files posemodel.Files, root string) ([]posemodel
 		// it is a publication that cannot be read, not none (batch round 15
 		// of pose-patch-rendering-full-index, N2).
 		descriptor := filepath.ToSlash(posemodel.InstancePath(".", "indexes/generation.json"))
-		if _, terr := gitOutputBoundedIn(files, root, 4096, "cat-file", "-e", "HEAD:"+strings.TrimPrefix(descriptor, "./")); terr == nil {
+		// Absence is established, not inferred from a failed probe: a read
+		// budget or Git I/O failure is not evidence that nothing was
+		// published (batch round 24, N3).
+		tracked, perr := descriptorTrackedAtHead(files, root, strings.TrimPrefix(descriptor, "./"))
+		if perr != nil {
+			return nil, fmt.Errorf("whether the index descriptor %s was published cannot be established (%v), so the identity of the change sets is unknown; run again", descriptor, perr)
+		}
+		if tracked {
 			return nil, fmt.Errorf("the published index descriptor %s is tracked at HEAD and cannot be read (%v); restore it from Git (git restore -- %s) and run again", descriptor, err, posemodel.InstancePath(".", "indexes"))
 		}
 		return nil, nil
@@ -1928,6 +1935,26 @@ func publishedChangeSetsChecked(files posemodel.Files, root string) ([]posemodel
 		return nil, fmt.Errorf("the published delivery index is not valid JSON (%v); restore the published index from Git and run again", err)
 	}
 	return graph.ChangeSets, nil
+}
+
+// descriptorTrackedAtHead reports whether HEAD tracks path. It answers false
+// only on confirmed absence: ls-tree listed nothing, or HEAD is unborn (its
+// branch names no commit); any other failure is returned.
+func descriptorTrackedAtHead(files posemodel.Files, root, path string) (bool, error) {
+	out, err := gitOutputBoundedIn(files, root, 64*1024, "ls-tree", "--name-only", "HEAD", "--", path)
+	if err == nil {
+		return strings.TrimSpace(string(out)) != "", nil
+	}
+	ref, rerr := gitOutputBoundedIn(files, root, 4096, "symbolic-ref", "-q", "HEAD")
+	if rerr != nil {
+		return false, err
+	}
+	name := strings.TrimSpace(string(ref))
+	refs, ferr := gitOutputBoundedIn(files, root, 4096, "for-each-ref", "--format=%(objectname)", name)
+	if ferr == nil && name != "" && strings.TrimSpace(string(refs)) == "" {
+		return false, nil // unborn HEAD: nothing was published
+	}
+	return false, err
 }
 
 // patchRenderingConfig pins every option that changes how git show renders a
