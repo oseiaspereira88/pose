@@ -439,8 +439,11 @@ func runDoctorDiagnostics(locale cliLocale) (root string, findings []doctorFindi
 			filepath.Join(".pose", "indexes", "spec-graph.json"),
 			filepath.Join(".pose", "indexes", "extensions.lock.json"),
 		} {
+			// The destination is named as the active layout spells it,
+			// where `pose update` seeds it (batch round 24,
+			// Scaffold7-doctor).
 			if _, err := os.Stat(instanceRefPath(root, rel)); err != nil {
-				missing = append(missing, filepath.ToSlash(rel))
+				missing = append(missing, posemodel.ResolveInstanceRef(root, filepath.ToSlash(rel)))
 			}
 		}
 		if len(missing) > 0 {

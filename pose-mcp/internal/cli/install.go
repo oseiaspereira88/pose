@@ -205,13 +205,14 @@ func cmdInstallIn(files posemodel.Files, args []string, stdout, stderr io.Writer
 	if poseDirErr == nil {
 		entries, readErr := files.ReadDir(instanceDir)
 		// A staging file an interrupted declaration left is not instance
-		// content: it is removed, under the install lock, and the instance
-		// is still fresh (batch round 14, N8).
+		// content: the instance is still fresh, and the file is kept and
+		// named, never removed, since its name does not prove whose it is
+		// (batch round 14, N8; round 24, Scaffold7-residue-remediation).
 		established := 0
 		stagingResidue := []string{}
 		defer func() {
 			for _, path := range stagingResidue {
-				log("warning: %s looks like the staging file of an interrupted declaration; POSE kept it, remove it if it is not yours", "aviso: %s parece o arquivo de staging de uma declaração interrompida; o POSE o manteve, remova-o se não for seu", path)
+				log("warning: %s looks like the staging file of an interrupted declaration; POSE kept it, since its name does not say whose it is: check what wrote it before removing it", "aviso: %s parece o arquivo de staging de uma declaração interrompida; o POSE o manteve, já que o nome não diz de quem é: verifique o que o escreveu antes de removê-lo", path)
 			}
 		}()
 		for _, entry := range entries {
