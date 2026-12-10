@@ -79,6 +79,7 @@ O teto não prediz o volume de rodadas futuras: o ledger continua crescendo até
 
 ### Execution log
 - 2026-12-10: medido no worktree do lote 23 e corrigido. A memoização da listagem de diretórios por operação entra junto e não muda a contagem medida.
+- 2026-12-10 (rodada 24, R3Corpus): o relatório passou a registrar os 11 escopos, com o corpus fixado (lote 20261210T034142-619bc682, base 3525b24c e head 14cba159) e o commit de close de cada um. A equivalência é que um close só transiciona quando o plano lê frescor `current` (R2: acima de qualquer limite fica `unknown` e não autoriza), e o passo de close roda as checagens de árvore, política e insumos federados. Cada commit de close prova um plano `current` contra a instância medida. As duas medições diretas de antes continuam no relatório.
 
 ### Follow-ups
 - [open] Bound what one scope's closeout reads by keying evidence ledgers by scope: waits for spec 17, which owns it (owner:@pose-maintainers crit:medium review:2027-01-31)
