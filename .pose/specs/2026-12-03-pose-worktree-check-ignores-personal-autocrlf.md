@@ -48,7 +48,7 @@ O que não está nos requisitos abaixo.
 - capability:worktree-check-ignores-personal-autocrlf module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/pose/review_dispatch.go
 
 ## 5. Decisions
-- D1: O `hash-object` da comparação roda com `-c core.autocrlf=false -c core.safecrlf=false`: a configuração pessoal sai, os atributos do projeto ficam.
+- D1: Um arquivo rastreado está inalterado quando seus bytes são exatamente o que um checkout do blob escreve (`git cat-file --filters --path=<caminho>`) sob os atributos do projeto, com a conversão de fim de linha desligada ou ligada (`core.autocrlf=false` ou `true`). As configurações pessoais que mudam o que um checkout escreve ficam fixas: `core.autocrlf`, `core.eol=native`, `core.safecrlf=false` e `core.attributesFile` apontando para o dispositivo nulo. O `git status`, que compara sob a configuração pessoal, não reabre um arquivo que essa comparação deu como inalterado. (Revisto na rodada 23, N81–N84 e N87.)
 
 ## 4. Tasks
 
@@ -71,6 +71,15 @@ Teste com repositório temporário e configuração global isolada (`GIT_CONFIG_
 - 2026-12-04 (revisão em lote, run rrn-9c4224b26252345a): 1 bloqueio — um checkout novo sob `core.autocrlf=true` grava CRLF para um blob LF e era dado como alterado. Um arquivo agora conta como inalterado quando bate com o blob sem conversão ou com a conversão da configuração; uma edição real não bate com nenhum dos dois (teste `TestWorktreeDivergenceIgnoresAutocrlfTrueCheckout`, que reprova sem a correção).
 - 2026-12-03: reproduzido no clone de fechamento (os `.tsv` de `.pose/reports/spec-archive-study/` divergiam num worktree recém-criado); o teste falha sem a correção e passa com ela.
 - 2026-12-08 — rodada 14 do lote, triada pelo mérito: os quatro achados pedem a mesma mudança — uma política de conversão fixa no checkout e na verificação — e esperam juntos, com o motivo abaixo.
+- 2026-12-10 (rodada 23, N81–N84 e N87):
+- N81, N82, N84: a comparação agora confere os bytes do disco contra o checkout do blob (`cat-file --filters`) sob os atributos do projeto, com `core.autocrlf` false ou true. Antes ela normalizava os bytes e comparava hashes.
+- As configurações pessoais ficam fixas: `core.eol`, `core.safecrlf` e `core.attributesFile` no dispositivo nulo. A segunda comparação deixou de usar a configuração ambiente.
+- Linhas mistas, que nenhum checkout escreve, contam como mudança.
+- N83: o `git status` não reabre um arquivo só modificado na árvore cujos bytes a comparação deu como o checkout.
+- N85 deixa de existir: o erro de cada comparação é devolvido.
+- N87: a D1 foi reescrita para o comportamento atual.
+
+Testes novos: `TestPersonalAttributesDoNotDecideTheComparison`, `TestStatusDoesNotOverruleTheMaterializedComparison` e `TestNormalizedBytesAreNotACheckout`. As mutações (atributos pessoais, status sem reconciliação, só uma conversão) reprovam.
 
 ## 7. Final Report
 
@@ -79,6 +88,10 @@ A comparação do checkout selado ignora o `core.autocrlf` pessoal.
 
 ### Validation
 Teste de unidade; a revisão delegada que falhava volta a rodar.
+
+### Requirement trace
+
+- R1 [satisfied] test:TestWorktreeDivergenceIgnoresPersonalAutocrlf test:TestWorktreeDivergenceIgnoresAutocrlfTrueCheckout test:TestPersonalAttributesDoNotDecideTheComparison test:TestStatusDoesNotOverruleTheMaterializedComparison test:TestNormalizedBytesAreNotACheckout
 
 ### Follow-ups
 - [open] D1 and the sealed-checkout contract still depend on the verification-time autocrlf setting (batch review round 12, N31). (owner:@pose-maintainers crit:low review:2027-01-31)

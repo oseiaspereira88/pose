@@ -414,37 +414,58 @@ func gitMaterializedChangesForIn(files Files, root, commit string, matters func(
 		if e != nil {
 			return nil, &GitSnapshotError{"read " + path, e}
 		}
-		// The project's attributes decide the conversion, never the person's
-		// own core.autocrlf: with "input" a file committed with CRLF would
-		// hash as changed in a fresh checkout (spec
-		// pose-worktree-check-ignores-personal-autocrlf).
-		cmd := gitCommand("-c", "core.autocrlf=false", "-c", "core.safecrlf=false", "-C", root, "hash-object", "--stdin", "--path="+path)
 		if fields[0] == "120000" {
-			cmd = gitCommand("-C", root, "hash-object", "--stdin", "--no-filters")
-		}
-		cmd.Stdin = bytes.NewReader(raw)
-		hash, e := cmd.Output()
-		if e != nil {
-			return nil, &GitSnapshotError{"hash " + path, e}
-		}
-		if strings.TrimSpace(string(hash)) != fields[2] && fields[0] != "120000" {
-			// A checkout made under the person's core.autocrlf=true writes
-			// CRLF for an LF blob: the conversion the checkout applied is
-			// undone by hashing as that configuration does. A file matching
-			// its blob either way is unchanged; a real edit matches neither
-			// (review of the batch, autocrlf-true-clean-checkout-rejected).
-			again := gitCommand("-C", root, "hash-object", "--stdin", "--path="+path)
-			again.Stdin = bytes.NewReader(raw)
-			if converted, ce := again.Output(); ce == nil && strings.TrimSpace(string(converted)) == fields[2] {
-				continue
+			cmd := gitCommand("-C", root, "hash-object", "--stdin", "--no-filters")
+			cmd.Stdin = bytes.NewReader(raw)
+			hash, e := cmd.Output()
+			if e != nil {
+				return nil, &GitSnapshotError{"hash " + path, e}
 			}
+			if strings.TrimSpace(string(hash)) != fields[2] {
+				changed = append(changed, path)
+			}
+			continue
 		}
-		if strings.TrimSpace(string(hash)) != fields[2] {
+		// A file is unchanged when its bytes are what a checkout of its blob
+		// writes under the project's attributes, with the line-ending
+		// conversion off or on; the person's own configuration and
+		// attribute files take no part (spec
+		// pose-worktree-check-ignores-personal-autocrlf R1, D1; batch round
+		// 23, N81, N82, N84).
+		same, e := materializedBytesMatch(root, path, fields[2], raw)
+		if e != nil {
+			return nil, &GitSnapshotError{"materialize " + path, e}
+		}
+		if !same {
 			changed = append(changed, path)
 		}
 	}
 	sort.Strings(changed)
 	return changed, nil
+}
+
+// materializedConversions are the two line-ending conversions a checkout
+// may have been made with; any other setting is fixed.
+var materializedConversions = []string{"false", "true"}
+
+// materializedBytesMatch reports whether raw is byte for byte what a
+// checkout writes for blob at path, under the project's attributes and one
+// of materializedConversions. Personal settings that change what a checkout
+// writes are pinned: core.autocrlf, core.eol, core.safecrlf and the
+// personal attributes file.
+func materializedBytesMatch(root, path, blob string, raw []byte) (bool, error) {
+	for _, conversion := range materializedConversions {
+		cmd := gitCommand("-c", "core.autocrlf="+conversion, "-c", "core.eol=native", "-c", "core.safecrlf=false",
+			"-c", "core.attributesFile="+os.DevNull, "-C", root, "cat-file", "--filters", "--path="+path, blob)
+		expected, err := cmd.Output()
+		if err != nil {
+			return false, err
+		}
+		if bytes.Equal(expected, raw) {
+			return true, nil
+		}
+	}
+	return false, nil
 }
 
 // These readers are shared by the bundle, obligation and execution snapshots.
@@ -621,11 +642,34 @@ func WorktreeDivergenceFor(root, commit string, allowed func(string, bool) bool,
 	if err != nil {
 		return nil, err
 	}
+	// Status compares under the person's own conversion settings. A tracked
+	// file that status calls modified only in the worktree, and whose bytes
+	// the materialized comparison above found to be its checkout, differs by
+	// conversion alone (batch round 23, N83).
+	materialized := map[string]bool{}
+	for _, path := range changed {
+		materialized[path] = true
+	}
+	blobs := map[string]bool{}
+	if out, err := snapshotGit(root, "ls-tree", "-r", "-z", commit); err == nil {
+		for _, record := range bytes.Split(out, []byte{0}) {
+			if i := bytes.IndexByte(record, '\t'); i > 0 {
+				if fields := strings.Fields(string(record[:i])); len(fields) == 3 && (fields[0] == "100644" || fields[0] == "100755") {
+					blobs[string(record[i+1:])] = true
+				}
+			}
+		}
+	} else {
+		return nil, err
+	}
 	for _, entry := range status {
 		// Fixture worktrees need not carry the root .gitignore. Keep an
 		// untracked lock out of material status in that case, while still
 		// treating a staged/modified lock as a real repository change.
 		if untrackedAuthorityTransferLock(root, entry) {
+			continue
+		}
+		if entry.XY == " M" && entry.OrigPath == "" && blobs[entry.Path] && !materialized[entry.Path] {
 			continue
 		}
 		changed = append(changed, entry.Path)

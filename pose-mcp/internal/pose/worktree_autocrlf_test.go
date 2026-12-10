@@ -96,3 +96,83 @@ func TestWorktreeDivergenceIgnoresAutocrlfTrueCheckout(t *testing.T) {
 		t.Fatalf("a changed file was not found under autocrlf=true: %v %v", paths, err)
 	}
 }
+
+// autocrlfFixture is a repository whose person-level Git configuration the
+// test controls; it returns the root, the commit and a setter for that
+// configuration.
+func autocrlfFixture(t *testing.T, name string, content []byte) (string, string, func(string)) {
+	t.Helper()
+	global := filepath.Join(t.TempDir(), "gitconfig")
+	setGlobal := func(text string) {
+		t.Helper()
+		if err := os.WriteFile(global, []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	setGlobal("[core]\n\tautocrlf = false\n")
+	t.Setenv("GIT_CONFIG_GLOBAL", global)
+	t.Setenv("GIT_CONFIG_NOSYSTEM", "1")
+	root := t.TempDir()
+	git := func(args ...string) string {
+		t.Helper()
+		out, err := exec.Command("git", append([]string{"-C", root, "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false"}, args...)...).CombinedOutput()
+		if err != nil {
+			t.Fatalf("git %v: %v %s", args, err, out)
+		}
+		return strings.TrimSpace(string(out))
+	}
+	git("init", "-q")
+	if err := os.WriteFile(filepath.Join(root, name), content, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	git("add", "-A")
+	git("commit", "-q", "-m", "fixture")
+	return root, git("rev-parse", "HEAD"), setGlobal
+}
+
+// Batch round 23, N82: a personal attributes file takes no part in the
+// comparison. Under a personal `* ident` a checkout would expand $Id$; the
+// committed bytes are still the project's checkout.
+func TestPersonalAttributesDoNotDecideTheComparison(t *testing.T) {
+	root, head, setGlobal := autocrlfFixture(t, "id.txt", []byte("$Id$\n"))
+	attributes := filepath.Join(t.TempDir(), "attributes")
+	if err := os.WriteFile(attributes, []byte("* ident\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	setGlobal("[core]\n\tautocrlf = false\n\tattributesFile = " + attributes + "\n")
+	if paths, err := WorktreeDivergenceFor(root, head, nil, nil); err != nil || len(paths) != 0 {
+		t.Fatalf("N82: a personal attributes file decided the comparison: %v %v", paths, err)
+	}
+}
+
+// Batch round 23, N83: a file status calls modified only because of the
+// person's conversion settings is not reported when its bytes are the
+// checkout of its blob; a real edit still is.
+func TestStatusDoesNotOverruleTheMaterializedComparison(t *testing.T) {
+	root, head, _ := autocrlfFixture(t, "notes.txt", []byte("one\ntwo\n"))
+	// The bytes a checkout under core.autocrlf=true writes.
+	if err := os.WriteFile(filepath.Join(root, "notes.txt"), []byte("one\r\ntwo\r\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if paths, err := WorktreeDivergenceFor(root, head, nil, nil); err != nil || len(paths) != 0 {
+		t.Fatalf("N83: status overruled the materialized comparison: %v %v", paths, err)
+	}
+	if err := os.WriteFile(filepath.Join(root, "notes.txt"), []byte("one\r\nedited\r\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if paths, err := WorktreeDivergenceFor(root, head, nil, nil); err != nil || len(paths) != 1 {
+		t.Fatalf("N83: a real edit was not found: %v %v", paths, err)
+	}
+}
+
+// Batch round 23, N84: bytes that only normalize to the blob are not a
+// checkout of it. Mixed line endings are what no checkout writes.
+func TestNormalizedBytesAreNotACheckout(t *testing.T) {
+	root, head, _ := autocrlfFixture(t, "notes.txt", []byte("one\ntwo\n"))
+	if err := os.WriteFile(filepath.Join(root, "notes.txt"), []byte("one\r\ntwo\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if paths, err := WorktreeDivergenceFor(root, head, nil, nil); err != nil || len(paths) != 1 {
+		t.Fatalf("N84: mixed line endings were taken for a checkout: %v %v", paths, err)
+	}
+}
