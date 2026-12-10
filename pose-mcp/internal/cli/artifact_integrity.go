@@ -857,7 +857,8 @@ func collectArtifactGraphInputsWithGapsIn(files posemodel.Files, root string) ([
 		return nil, nil, nil, nil, policy, nil, fmt.Errorf("pose: %w", publishedErr)
 	}
 	recorded := recordedTrailerPatches(published, specTrailers)
-	safe := len(recorded) > 0 && patchReuseIsSafe(files, root)
+	guardState, guardSafe := patchReuseState(files, root)
+	safe := len(recorded) > 0 && guardSafe
 	// A published set keeps its digest and the rendering it was recorded
 	// with; a show/2 set is never re-identified under show/3 (ADR
 	// patch-rendering-full-index). Where a fresh read could differ — a
@@ -916,7 +917,7 @@ func collectArtifactGraphInputsWithGapsIn(files posemodel.Files, root string) ([
 	// captured by the operation: the guard is read again at the end, and a
 	// reuse it no longer allows is not published (batch round 23,
 	// R7ExternalBinding).
-	if safe && !patchReuseIsSafe(files, root) {
+	if after, afterSafe := patchReuseState(files, root); safe && (!afterSafe || after != guardState) {
 		return nil, nil, nil, nil, policy, nil, fmt.Errorf("Git inputs changed during artifact collection: the attribute sources the patch reuse relied on changed; retry the operation")
 	}
 	refsAfter, afterErr := gitOutputBoundedIn(files, root, 8*1024*1024, "show-ref", "--head", "--dereference")
@@ -1085,6 +1086,9 @@ func cmdArtifactCheck(root string, args []string, stdout, stderr io.Writer) int 
 			return 1
 		}
 		var recordedDigest []byte
+		// The guard is read once, and again before the report: a reuse its
+		// state no longer backs is not reported (batch round 24, N1).
+		guardState, guardSafe := patchReuseState(nil, root)
 		if len(specTrailers[spec]) > 0 {
 			published, perr := publishedChangeSetsChecked(nil, root)
 			if perr != nil {
@@ -1093,7 +1097,7 @@ func cmdArtifactCheck(root string, args []string, stdout, stderr io.Writer) int 
 			}
 			own := map[string][]string{spec: specTrailers[spec]}
 			recorded := recordedTrailerPatches(published, own)
-			reuse := len(recorded) > 0 && patchReuseIsSafe(nil, root)
+			reuse := len(recorded) > 0 && guardSafe
 			digests, _ := recordedPatchDecisions(nil, root, trailerOrder, recorded, map[string]bool{spec: true}, reuse, patchDigestReuseDisabled.Load())
 			recordedDigest = digests[spec]
 		}
@@ -1107,7 +1111,7 @@ func cmdArtifactCheck(root string, args []string, stdout, stderr io.Writer) int 
 			// this engine knows, is that change set: its recorded identity
 			// stands, as it does for index and check (batch review round 10,
 			// patch-rendering N2).
-			safe := patchReuseIsSafe(nil, root)
+			safe := guardSafe
 			// The published index's trailer set of the same commits is the
 			// same change set too: its identity is the one index and check
 			// report, whatever the current rendering.
@@ -1151,6 +1155,10 @@ func cmdArtifactCheck(root string, args []string, stdout, stderr io.Writer) int 
 					sets = append(sets, set)
 				}
 			}
+		}
+		if after, afterSafe := patchReuseState(nil, root); guardSafe && (!afterSafe || after != guardState) {
+			render(stdout, stderr).Failure("pose artifact-check: Git inputs changed during artifact collection: the attribute sources the patch reuse relied on changed; retry the operation")
+			return 1
 		}
 		if len(sets) == 0 {
 			fmt.Fprintf(stderr, "pose artifact-check: no commits carry POSE-Spec: %s\n", spec)
@@ -2104,29 +2112,42 @@ func preBaselinePathsOf(files posemodel.Files, root string, gitOutput func(int, 
 // system file for every commit it renders. False when that cannot be
 // established (batch review rounds 8 and 9).
 func patchReuseIsSafe(files posemodel.Files, root string) bool {
+	_, safe := patchReuseState(files, root)
+	return safe
+}
+
+// patchReuseState is patchReuseIsSafe with a fingerprint of the state it
+// read: the matching configuration and, for every attribute file it
+// consulted and the directory holding it, whether it exists, its size, mode
+// and modification time. A directory's time moves when an entry is created
+// or removed in it, so two equal fingerprints taken at an operation's start
+// and end bind the guard to the operation, not to one instant (batch round 24
+// of pose-patch-rendering-full-index, N1).
+func patchReuseState(files posemodel.Files, root string) (string, bool) {
 	files = posemodel.FilesOrNative(files)
+	var print strings.Builder
 	// Any Git variable of the environment outside a short list that cannot
 	// change what git show renders turns reuse off: rounds 10 to 14 found
 	// one such variable after another (GIT_ATTR_SOURCE, GIT_CONFIG,
 	// GIT_DIFF_OPTS, GIT_LITERAL_PATHSPECS, a malformed GIT_ATTR_NOSYSTEM),
 	// so the class is closed instead of the instances (batch round 14).
 	if _, set := renderingGitEnv(); set {
-		return false
+		return print.String(), false
 	}
 	// An attribute source chosen by the environment replaces the worktree's
 	// for every rendering (batch review round 10, N5).
 	if os.Getenv("GIT_ATTR_SOURCE") != "" {
-		return false
+		return print.String(), false
 	}
 	// GIT_CONFIG makes git config read another file than every other Git
 	// command reads (batch review round 11, config-selector-mismatch).
 	// Set at all, even empty, it selects a file (round 12, N2); and
 	// GIT_DIFF_OPTS changes the context lines git show prints (round 12, N3).
 	if _, set := os.LookupEnv("GIT_CONFIG"); set {
-		return false
+		return print.String(), false
 	}
 	if _, set := os.LookupEnv("GIT_DIFF_OPTS"); set {
-		return false
+		return print.String(), false
 	}
 	// A diff driver's own settings (diff.<driver>.binary, .xfuncname,
 	// .wordregex, …) apply even without an attribute for the driver named
@@ -2134,9 +2155,11 @@ func patchReuseIsSafe(files posemodel.Files, root string) bool {
 	// three-part diff key turns reuse off (batch round 15: diff.default.binary
 	// changed a show/3 digest the guard did not see).
 	cfg, err := gitOutputBoundedIn(files, root, 1<<20, "config", "--get-regexp", `^(extensions\.partialclone|remote\..*\.partialclonefilter|remote\..*\.promisor|core\.attributesfile|diff\..+\..+)$`)
+	print.WriteString("config\x00")
+	print.Write(cfg)
 	// git config exits 1 when no key matches: that is the answer "none".
 	if err != nil && !gitExitedOne(err) {
-		return false
+		return print.String(), false
 	}
 	for _, line := range strings.Split(string(cfg), "\n") {
 		fields := strings.Fields(line)
@@ -2151,21 +2174,21 @@ func patchReuseIsSafe(files posemodel.Files, root string) bool {
 				continue
 			}
 		}
-		return false
+		return print.String(), false
 	}
 	// The depth is read through the operation, as the rest of the
 	// collection reads it (batch review round 11, shallow-memo-mismatch).
 	if depth, err := gitOutputBoundedIn(files, root, 4096, "rev-parse", "--is-shallow-repository"); err != nil || strings.TrimSpace(string(depth)) != "false" {
-		return false
+		return print.String(), false
 	}
 	// Every .gitattributes in the worktree, tracked, untracked or ignored.
 	out, err := gitOutputBoundedIn(files, root, 1<<20, "ls-files", "-z", "--cached", "--others", "--", ":(glob)**/.gitattributes")
 	if err != nil || len(out) != 0 {
-		return false
+		return print.String(), false
 	}
 	path, err := gitOutputBoundedIn(files, root, 4096, "rev-parse", "--path-format=absolute", "--git-path", "info/attributes")
 	if err != nil {
-		return false
+		return print.String(), false
 	}
 	candidates := []string{strings.TrimSpace(string(path))}
 	// The user file Git reads when core.attributesFile is unset, and the
@@ -2191,15 +2214,22 @@ func patchReuseIsSafe(files posemodel.Files, root string) bool {
 		if rel, err := filepath.Rel(root, candidate); err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
 			stat = files.Stat
 		}
+		for _, p := range []string{filepath.Dir(candidate), candidate} {
+			if info, err := stat(p); err == nil {
+				fmt.Fprintf(&print, "\x00%s %d %v %d", p, info.Size(), info.Mode(), info.ModTime().UnixNano())
+			} else {
+				fmt.Fprintf(&print, "\x00%s absent", p)
+			}
+		}
 		info, err := stat(candidate)
 		if err == nil && info.Size() > 0 {
-			return false
+			return print.String(), false
 		}
 		if err != nil && !os.IsNotExist(err) && !errors.Is(err, fs.ErrNotExist) {
-			return false
+			return print.String(), false
 		}
 	}
-	return true
+	return print.String(), true
 }
 
 // localRepositoryShallow is repositoryIsShallow through files; a depth that

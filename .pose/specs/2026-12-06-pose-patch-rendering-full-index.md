@@ -57,6 +57,7 @@ O que não está nos requisitos abaixo.
 - created: pose-mcp/internal/cli/artifact_check_published_identity_test.go
 - created: pose-mcp/internal/cli/index_unreadable_publication_test.go
 - created: pose-mcp/internal/cli/descriptor_tracked_test.go
+- created: pose-mcp/internal/cli/patch_reuse_state_test.go
 
 ### Delivery targets
 - capability:patch-rendering-full-index module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/artifact_integrity.go
@@ -104,6 +105,7 @@ A renderização show/3, o reuso pela renderização gravada e a reverificação
 - 2026-12-10 (rodada 24, N3): sem descritor legível, a ausência de publicação só é aceita quando confirmada. Vale se `ls-tree HEAD` não lista o descritor ou se o HEAD é unborn, isto é, o branch não nomeia commit (`descriptorTrackedAtHead`). Qualquer outra falha do probe, como orçamento de leitura ou I/O do Git, vira erro e não "nenhuma publicação". O teste cobre unborn, ausente, rastreado e HEAD com objeto ilegível, este último também por `publishedChangeSetsChecked`. Os dois mutantes reprovam.
 - 2026-12-10: a verificação de N3 tratava "not a git repository" como falha do probe e reprovava check, index e surface-check em instâncias fora do Git. Fora de um repositório, nada foi publicado pelo Git, e isso é ausência confirmada. O verify_push pegou o problema antes do push, e o teste ganhou o caso.
 - 2026-12-10 (rodada 24, N2): o artifact-check passa a seguir a decisão do index (`recordedTrailerPatches` e `recordedPatchDecisions`) antes de ler qualquer patch. Um conjunto publicado e inalterado cujo patch não pode mais ser lido mantém a identidade e o digest publicados. Uma leitura que falha em outro conjunto é reportada, não pulada em silêncio, e a leitura dos commits com trailer ou da publicação também para com erro. O teste remove o blob do primeiro conteúdo, de modo que o patch não renderiza mas a árvore sim, e exige o conjunto publicado. O mutante sem o digest registrado reprova.
+- 2026-12-10 (rodada 24, N1): o guard de reuso passa a devolver também uma impressão do estado que leu (`patchReuseState`). Ela reúne a configuração que casa e, para cada arquivo de atributos consultado e o diretório que o contém, existência, tamanho, modo e mtime. O index compara essa impressão do começo ao fim da coleta, e um reuso que ela não sustenta mais não é publicado. O artifact-check ganhou a mesma guarda final, que antes não tinha. Um arquivo criado e removido entre as duas leituras muda o mtime do diretório e é visto. O teste prova o caso transitório, e o mutante sem o diretório reprova. Resta uma janela entre a última leitura e a publicação, a mesma da verificação de refs.
 
 ### Follow-ups
 - [open] Carry diagnostics with the operation and publish those from its final attempt (batch review round 10, N6). (owner:@pose-maintainers crit:low review:2027-01-31)
