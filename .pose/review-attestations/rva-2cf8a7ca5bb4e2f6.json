@@ -1,0 +1,278 @@
+{
+  "run": {
+    "run_id": "rrn-541dfdc1b9c0f49f",
+    "proof_id": "rrp-eaa1a82540bda5cb4f71bfa2f5e451940b0eeac7344a72f363d0502255161cfa"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-2cf8a7ca5bb4e2f6",
+  "bundle_id": "rvb-b73434473f829408",
+  "bundle_digest": "sha256:b73434473f8294086c76915f1d5086d3811305044272856c1976a7aa1245118f",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-80ed2b2aa21b85b7",
+      "rationale": "Verified that session digests are bound by the canonical signed run record and compared to the seal, not cognition or all implementation sessions. A trusted executor's truthfulness remains an explicit limitation; no accepted spec limits."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/writer-coordination-and-atomic-publication-integration"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-templates-are-immutable-integration"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N3"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-review-capability-integration"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-assurance-disclosure-integration"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-templates-are-immutable-integration",
+      "rationale": "Examined optional JSON fields and /21 brief versioning with historical /20 retained, plus the existing CLI commands; migration is explicit in the spec."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/distributed-instructions-parity-integration"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-80ed2b2aa21b85b7",
+      "rationale": "D1 selects seal-session comparison rather than new commit trailers; the named floor and default separate acceptance from preference. ADR and skill implement the intended decision and guidance, although the routing findings remain.",
+      "mappings": [
+        {
+          "delta": "SD-6e77cb41",
+          "basis": "R7",
+          "disposition": "mapped",
+          "rationale": "The delegate skill must teach the floor/default and preference rather than requiring a second vendor."
+        },
+        {
+          "delta": "SD-b37ed6be",
+          "basis": "D1",
+          "disposition": "mapped",
+          "rationale": "ADR records the sealing-session-only proof and rejection of per-commit session trailers."
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "N6"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N4"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N2"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-80ed2b2aa21b85b7",
+      "rationale": "The listed entries implement floor, routing, signed proof, reporting and distributed documentation; no unrelated feature in the subject."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-provenance-integration",
+      "rationale": "Verified run proof binds the canonical record, session digest and output; the run-backed check compares the seal and rejects a session shortfall. Executor identity and cognition limitations are disclosed."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-80ed2b2aa21b85b7",
+      "rationale": "A single three-level rank with sealed floor and existing session digest is smaller than new per-commit identity tracking. Reuse existing routing and proof machinery rather than new providers; revisit D1 only if separation from every implementing session becomes required."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-reviewer-independence-levels --strict"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-80ed2b2aa21b85b7"
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component docs-site"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-review-capability-integration"
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist"
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Completion precondition requires the recorded review first."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Completion precondition requires the recorded review first."
+    },
+    {
+      "id": "skills-check",
+      "disposition": "passed",
+      "evidence": "command:pose skills-check --strict"
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path docs-site"
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/spec-surface-reachability"
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "The plan names no validation matrix producer for docs-site."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test"
+    }
+  ],
+  "evidence_refs": [
+    "N1",
+    "N2",
+    "N3",
+    "N4",
+    "N6",
+    "delegated-run:rrn-541dfdc1b9c0f49f",
+    "integration:pose-mcp/go/delegated-review-capability-integration",
+    "integration:pose-mcp/go/delegated-run-provenance-integration",
+    "integration:pose-mcp/go/distributed-instructions-parity-integration",
+    "integration:pose-mcp/go/review-assurance-disclosure-integration",
+    "integration:pose-mcp/go/review-brief-templates-are-immutable-integration",
+    "integration:pose-mcp/go/writer-coordination-and-atomic-publication-integration",
+    "structure:design-80ed2b2aa21b85b7"
+  ],
+  "findings": [
+    {
+      "id": "N1",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/delegate_handoff.go:421",
+      "action": "R3/R6: The final session tier can still return a wait despite an available same-model reviewer. The inner RouteDelegation uses its default wait-before-same-model order (delegation_routing.go:298-305; delegation_policy.go:209-210); iterating cumulative candidate sets does not resolve this case. Prefer available candidates at each permitted tier before retaining a wait; cover session fallback.",
+      "disposition": "open"
+    },
+    {
+      "id": "N2",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/delegate_handoff.go:94",
+      "action": "R2/R3: Explicit --to handoff is not checked against the predecessor's opt-in or sealed floor. Auto routing has the check, but the named path directly plans a handoff, and delegation_handoff.go:303-334 checks purpose/configuration only. Enforce a common level constraint on every continuation choice before dispatch.",
+      "disposition": "open"
+    },
+    {
+      "id": "N3",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/reviewer_levels.go:231",
+      "action": "R1/R2: StrongestDeclaredReviewerFloor considers only reviewer_floor, excluding effective legacy different-actor/model floors. Settings therefore accepts session below a legacy model floor, contrary to the mapping and default contract. Reuse the effective floor resolution and test the legacy and implicit delegated cases.",
+      "disposition": "open"
+    },
+    {
+      "id": "N4",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/delegate_handoff.go:349",
+      "action": "R6: The agent JSON floor map iterates only explicitly populated floor and legacy independence keys. A delegated scope with no level declaration is governed at model by review_plan.go:301-303, but has no entry here. Enumerate governed scope kinds and use the same effective resolver as planning.",
+      "disposition": "open"
+    },
+    {
+      "id": "N5",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/reviewer_levels.go:159",
+      "action": "R3: PlanReviewerFloor prioritizes ReviewerFloor over a stronger legacy independence still present in the plan. A session floor combined with a different-actor overlay (review_plan.go:374) permits routing a same-model agent that verification rejects (review_run_provenance.go:797-801). Resolve the stricter effective requirement consistently in routing and verification.",
+      "disposition": "open"
+    },
+    {
+      "id": "N6",
+      "severity": "medium",
+      "evidence": "file:docs-site/docs/review-and-trust.md:63",
+      "action": "R7: The adoption paragraph says another vendor or another model suffices at both vendor and model floors; the vendor floor actually requires another vendor. Distinguish the two floors and test that this operational explanation agrees with the level table.",
+      "disposition": "open"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:b73434473f8294086c76915f1d5086d3811305044272856c1976a7aa1245118f",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-541dfdc1b9c0f49f",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-10T20:00:50Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-b73434473f829408",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "D8ty8xDu/2pVXWktiOjKfQ9Vk45JEAW5JxK/ioqVwyuqhoNLR7O144y3YVTva5Jj0U+qvSFhC5T9Av/SFnbuAA=="
+  },
+  "attested_at": "2026-12-10T20:00:50Z",
+  "path": ".pose/review-attestations/rva-2cf8a7ca5bb4e2f6.json"
+}
