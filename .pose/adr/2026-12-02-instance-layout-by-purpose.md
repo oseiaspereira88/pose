@@ -69,7 +69,8 @@ Ficam na raiz de `.pose/`, como ponto fixo de descoberta:
 | `review-private/` | fica onde está até `pose-review-private-placement` decidir; o migrador o lista como entrada que fica e não o move (no Harne8 são 47 mil arquivos e 6,8 GB, ignorados pelo Git) |
 | `private-evidence/` (no pose-dist, só `private-evidence/legacy-cleanup/` é ignorado pelo Git; o diretório inteiro não tem regra própria) | fica onde está, como `review-private/`, até a mesma spec decidir; nada do motor o lê, e a proteção do diretório inteiro, se for a intenção, é decisão dessa spec |
 | `releases/`, `public/`, resultados de validação citados por selos | `delivery/` |
-| `knowledge/`, `reports/`, `feedback/`, `contributions/`, `state/` | `knowledge/<mesmo nome>/` |
+| `knowledge/` | `knowledge/` (fica onde está; é a raiz da família) |
+| `reports/`, `feedback/`, `contributions/`, `state/` | `knowledge/<mesmo nome>/` |
 | `indexes/` (conjunto publicado e `generation.json`) | `index/` |
 | `indexes/task-map.json` (entregue pelo scaffold e mantido à mão; nenhum comando o regenera, e fica fora da geração publicada) | `index/task-map.json`, movido com o diretório; continua fora da geração até uma spec o incluir |
 | `indexes/generations/` (histórico de gerações) | `index/generations/`, movido com o diretório. A spec `pose-instance-layout-switch` decide se vai para `cache/` (confirmando que nenhum leitor fixado precisa de gerações antigas) e move junto as regras do `.gitignore` e os locks do runtime que citam o caminho antigo |
