@@ -1,0 +1,26 @@
+{
+  "batch": "20261210T191918-8661b72d",
+  "follow_ups": [
+    {
+      "id": "Round7Capacity",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/relocation_journal.go:505 — Append does not enforce the reader cap; directory enumeration allocates before checking the cap (608-617). Existing residual at exceptional journal size.",
+      "disposition": "wait",
+      "reason": "low: kept as a follow-up on merit; it neither breaks a requirement nor a contract (convergence rule)",
+      "decided_at": "2026-12-10T23:32:20Z"
+    },
+    {
+      "id": "Round7Fixture",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/relocation_journal_test.go:334 — Confinement regression supplies invalid commit abc, so it does not exercise directory confinement."
+    },
+    {
+      "id": "Round7Backlog",
+      "severity": "low",
+      "text": ".pose/specs/2026-12-02-pose-instance-relocation-journal.md:120 — The J1-J4 backlog descriptions contradict the round-20 fixes recorded at lines 94-103; the remaining risks should be separately described."
+    }
+  ],
+  "run": "rrn-1ae60927cef6861f",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-instance-relocation-journal"
+}
