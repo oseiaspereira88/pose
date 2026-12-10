@@ -273,9 +273,13 @@ func activityActor(root string) string {
 	return name
 }
 
+// activityCodexSession reports a Codex session by the markers Codex sets,
+// the ones the delegation identity reads, not by any CODEX_ variable: an
+// unrelated one (a user's CODEX_HOME, say) does not name the agent (batch
+// round 24 of pose-activity-events-journal, AJ6Actor).
 func activityCodexSession() bool {
-	for _, entry := range os.Environ() {
-		if strings.HasPrefix(entry, "CODEX_") {
+	for _, name := range []string{"CODEX_THREAD_ID", "CODEX_SESSION_ID", "CODEX_SANDBOX", "CODEX_CI"} {
+		if os.Getenv(name) != "" {
 			return true
 		}
 	}
