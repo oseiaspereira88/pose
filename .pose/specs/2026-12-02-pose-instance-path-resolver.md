@@ -198,6 +198,7 @@ O que não está nos requisitos abaixo.
 - modified: examples/demo/capture.py
 - modified: pose-mcp/internal/cli/distributed_instructions_parity_test.go
 - modified: pose-mcp/internal/cli/skills_check.go
+- created: pose-mcp/internal/pose/layout_one_identity_test.go
 
 ### Delivery targets
 - capability:instance-path-resolver module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/pose/instance_layout.go
@@ -240,6 +241,11 @@ Testes do mapeamento por versão e da recusa; a trava de literais; a suíte comp
 - 2026-12-08 (rodada 16, triagem): P2-N2 e P2-N4 viram follow-ups no mérito (não quebram R1 na prática; P2-N4 é contrato do `validate`). P2-N3 já está coberto pelo follow-up da trava sobre Python e arquivos isentos.
 - 2026-12-08 (suíte depois da rodada 16): a grafia por versão de uma árvore histórica passa a ser `SpellInLayout` no resolver, para a trava de literais não crescer. `TestReviewGroupsReportsFailuresAsJSON` aceita a recusa da admissão, que agora vê o `project.json` malformado primeiro (P2-N1).
 - 2026-12-10 (rodada 23, Resolver6Ratchet): o teste de fonte só isenta o próprio resolvedor (`instance_layout.go`). O migrador (`layout_migration.go`, 30 literais) e as classes de sujeito (`review_subject_classes.go`, 72) entraram na linha de base e agora também só podem diminuir. Um literal novo em qualquer um deles reprova o teste, como mostrou uma sonda que acrescentou um.
+- 2026-12-10 (rodada 23):
+- Resolver6Identity: o grafo só mapeia caminhos de layout 2 de volta numa instância de layout 2. Para isso, `ArtifactPolicy.LayoutVersion` é preenchido pelo carregador e nunca gravado. Numa instância de layout 1, um arquivo cujo nome tem a forma de um caminho de layout 2 fica como foi gravado (R4).
+- Resolver6TreeIdentity: uma instância de layout 1 que pede a uma árvore de layout 1 um nome com essa forma recebe o arquivo exato, quando a árvore o tem. Uma instância de layout 2 que lê histórico de antes da migração continua recebendo o arquivo de layout 1 (P2-N7, teste ajustado).
+
+Os testes são `TestALayoutOneGraphKeepsRecordedPaths`, `TestALayoutOneTreeAnswersForTheExactRecordedName` e `TestHistoricalLookupFollowsTheTreeDeclaration`, e as três mutações reprovam.
 
 ## 7. Final Report
 
@@ -272,6 +278,6 @@ O resolvedor lê `project.json` do disco, fora da visão de leitura governada; a
 - [open] Keep explicit per-file literal exceptions for the migration and classification files and the Python demo (batch round 20, ResolverLiteralCoverage): waits because it is ratchet bookkeeping, not behaviour (owner:@pose-maintainers crit:medium review:2027-01-31)
 - [open] Check that requested validation report destinations are distinct confined files, not only distinct strings (batch round 20, ResolverValidationDestination): waits because the destinations are the caller's own arguments; aliasing them only overwrites the caller's own report (owner:@pose-maintainers crit:medium review:2027-01-31)
 - [open] Give the demo the engine's strict bounded declaration parsing (batch round 20, ResolverDemoDeclaration): waits because the demo is documentation, not a gate (owner:@pose-maintainers crit:medium review:2027-01-31)
-- [open] Preserve exact layout-1 identity in the graph instead of normalizing every path (batch round 20, ResolverLayoutOneIdentity): waits because every instance runs layout 1, where the pinned layout is the same for every operation and root and no layout-2 path is published (owner:@pose-maintainers crit:medium review:2027-01-31)
-- [open] Do not translate a recorded layout-2-shaped path in a layout-1 tree that exists on its own (batch round 20, ResolverTreeExactIdentity): waits because every instance runs layout 1, where the pinned layout is the same for every operation and root and no layout-2 path is published (owner:@pose-maintainers crit:medium review:2027-01-31)
+- [done] Preserve exact layout-1 identity in the graph instead of normalizing every path (batch round 20, ResolverLayoutOneIdentity): done in batch round 23, Resolver6Identity: the graph maps layout-2 paths back only for a layout-2 instance (owner:@pose-maintainers crit:medium review:2027-01-31)
+- [done] Do not translate a recorded layout-2-shaped path in a layout-1 tree that exists on its own (batch round 20, ResolverTreeExactIdentity): done in batch round 23, Resolver6TreeIdentity: the exact recorded name answers first (owner:@pose-maintainers crit:medium review:2027-01-31)
 - [open] Apply the live declaration's regular-file and size checks to historical declarations (batch round 20, ResolverHistoricalDeclarationBound): waits because the blob comes from the repository's own history, read through Git (owner:@pose-maintainers crit:medium review:2027-01-31)

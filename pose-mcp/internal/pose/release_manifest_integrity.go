@@ -480,6 +480,17 @@ func gitTreeEntry(root, commit, rel string) (mode, kind, object string, found bo
 	if err != nil {
 		return "", "", "", false, err
 	}
+	// A layout-1 instance asking a layout-1 tree for a name with the shape
+	// of a layout-2 path: when the tree holds that exact name, it is the
+	// recorded file, as before the resolver (R4; batch round 23,
+	// Resolver6TreeIdentity). A layout-2 instance reading history from
+	// before its migration still reads the layout-1 file (P2-N7).
+	if spelled != rel && spelled == LayoutV1Path(filepath.ToSlash(rel)) && InstanceLayoutVersion(root) < LayoutVersion2 {
+		mode, kind, object, found, err := gitTreeEntryExact(root, commit, rel)
+		if err != nil || found {
+			return mode, kind, object, found, err
+		}
+	}
 	return gitTreeEntryExact(root, commit, spelled)
 }
 

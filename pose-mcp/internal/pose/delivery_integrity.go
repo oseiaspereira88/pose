@@ -28,6 +28,10 @@ type ArtifactPolicy struct {
 	// that let it move forward (ADR history-attribution-baseline).
 	HistoryBaseline         string `json:"history_baseline,omitempty"`
 	HistoryBaselineApproval string `json:"history_baseline_approval,omitempty"`
+	// LayoutVersion is the instance's declared layout, set by the loader and
+	// never written: the graph maps layout-2 paths back only for a layout-2
+	// instance (batch round 23, Resolver6Identity).
+	LayoutVersion int `json:"-"`
 }
 
 type ArtifactClaim struct {
@@ -137,7 +141,7 @@ func LoadArtifactPolicyIn(files Files, root string) (ArtifactPolicy, error) {
 	path := InstancePath(root, "policy/artifacts.json")
 	raw, err := files.ReadFile(path)
 	if os.IsNotExist(err) {
-		return ArtifactPolicy{}, nil
+		return ArtifactPolicy{LayoutVersion: InstanceLayoutVersion(root)}, nil
 	}
 	if err != nil {
 		return ArtifactPolicy{}, err
@@ -154,6 +158,7 @@ func LoadArtifactPolicyIn(files Files, root string) (ArtifactPolicy, error) {
 			return ArtifactPolicy{}, fmt.Errorf("pose: invalid artifact policy path %q: %w", path, err)
 		}
 	}
+	policy.LayoutVersion = InstanceLayoutVersion(root)
 	return policy, nil
 }
 
@@ -355,10 +360,16 @@ func BuildDeliveryIntegrityWithHistoryIn(files Files, specs []Spec, claims []Art
 	// and observed paths of a layout-2 instance are mapped back, so a claim
 	// matches in both layouts and the published graph does not depend on
 	// the layout (spec pose-instance-path-resolver).
-	tracked, changeSets = layoutV1Tracked(tracked), layoutV1ChangeSets(changeSets)
-	// Claims are read in the same vocabulary, so a claim spelled with a
-	// layout-2 path matches the file it names (batch review F14).
-	claims = layoutV1Claims(claims)
+	// A layout-1 instance keeps every path as recorded: a file whose name has
+	// the shape of a layout-2 path is its own file there, and the published
+	// graph stays byte for byte what it was (R4; batch round 23,
+	// Resolver6Identity).
+	if policy.LayoutVersion >= LayoutVersion2 {
+		tracked, changeSets = layoutV1Tracked(tracked), layoutV1ChangeSets(changeSets)
+		// Claims are read in the same vocabulary, so a claim spelled with a
+		// layout-2 path matches the file it names (batch review F14).
+		claims = layoutV1Claims(claims)
+	}
 	graph := DeliveryIntegrityGraph{SchemaVersion: DeliveryIntegritySchemaVersion, Claims: append([]ArtifactClaim{}, claims...), ChangeSets: append([]ChangeSet{}, changeSets...), Reverse: map[string][]string{}, Nodes: []DeliveryIntegrityNode{}, Edges: []DeliveryIntegrityEdge{}, Findings: []DeliveryIntegrityFinding{}}
 	sort.Slice(graph.Claims, func(i, j int) bool { return claimKey(graph.Claims[i]) < claimKey(graph.Claims[j]) })
 	sort.Slice(graph.ChangeSets, func(i, j int) bool { return graph.ChangeSets[i].ID < graph.ChangeSets[j].ID })

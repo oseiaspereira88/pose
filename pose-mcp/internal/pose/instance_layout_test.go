@@ -334,8 +334,10 @@ func TestHistoricalLookupFollowsTheTreeDeclaration(t *testing.T) {
 	git("commit", "-qm", "both")
 	head := git("rev-parse", "HEAD")
 	// The tree's own declaration picks the spelling, so a tree holding both
-	// is not ambiguous: a layout-1 tree keeps its exact layout-1 lookups,
-	// even from a layout-2 spelling (batch round 16, P2-N7).
+	// is not ambiguous: a layout-1 tree keeps its exact layout-1 lookups
+	// (batch round 16, P2-N7). A layout-1 instance asking for the other
+	// name gets that exact recorded file (batch round 23,
+	// Resolver6TreeIdentity); a layout-2 instance gets the layout-1 file.
 	read := func(rel string) string {
 		_, _, object, found, err := gitTreeEntry(root, head, rel)
 		if err != nil || !found {
@@ -344,10 +346,11 @@ func TestHistoricalLookupFollowsTheTreeDeclaration(t *testing.T) {
 		return git("cat-file", "blob", object)
 	}
 	for _, rel := range []string{".pose/specs/a.md", ".pose/project/specs/a.md"} {
-		if got := read(rel); got != ".pose/specs/a.md" {
-			t.Fatalf("P2-N7: a layout-1 tree served %s for %s", got, rel)
+		if got := read(rel); got != rel {
+			t.Fatalf("Resolver6TreeIdentity: a layout-1 instance was served %s for %s", got, rel)
 		}
 	}
+	layoutOneHead := head
 	os.WriteFile(filepath.Join(root, ".pose", "project.json"), []byte(`{"layout_version":2}`), 0o644)
 	git("add", "-A")
 	git("commit", "-qm", "layout 2")
@@ -355,6 +358,14 @@ func TestHistoricalLookupFollowsTheTreeDeclaration(t *testing.T) {
 	if got := read(".pose/specs/a.md"); got != ".pose/project/specs/a.md" {
 		t.Fatalf("P2-N7: a layout-2 tree served %s", got)
 	}
+	// The instance is layout 2 now: its pre-migration history answers a
+	// layout-2 spelling with the layout-1 file (P2-N7).
+	head, layoutTwoHead := layoutOneHead, head
+	layoutVersions.Delete(filepath.Clean(root))
+	if got := read(".pose/project/specs/a.md"); got != ".pose/specs/a.md" {
+		t.Fatalf("P2-N7: a layout-2 instance read %s from a layout-1 tree", got)
+	}
+	head = layoutTwoHead
 	os.WriteFile(filepath.Join(root, ".pose", "project.json"), []byte(`{"layout_version":"x"}`), 0o644)
 	git("add", "-A")
 	git("commit", "-qm", "invalid")
