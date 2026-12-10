@@ -1,0 +1,31 @@
+{
+  "batch": "20261210T191918-8661b72d",
+  "follow_ups": [
+    {
+      "id": "Cache10Help",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/help_catalog.go:121 — Both validate help descriptions still name only the legacy matrix.",
+      "disposition": "wait",
+      "reason": "low: kept as a follow-up on merit; it neither breaks a requirement nor a contract (convergence rule)",
+      "decided_at": "2026-12-10T23:28:36Z"
+    },
+    {
+      "id": "Cache10Ignore",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/layout_migration.go:896 — Root ignore rewriting still adds or rewrites cache destinations although the cache has its own rule."
+    },
+    {
+      "id": "Cache10Goal",
+      "severity": "low",
+      "text": ".pose/specs/2026-12-02-pose-instance-cache-family.md:22 — Goal and D2 differ from the ADR's retention of generations and results."
+    },
+    {
+      "id": "Cache10Lock",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/relocation_journal.go:393 — Comment incorrectly says non-Git locks use cache, while implementation uses .locks."
+    }
+  ],
+  "run": "rrn-a469137f57f5628b",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-instance-cache-family"
+}
