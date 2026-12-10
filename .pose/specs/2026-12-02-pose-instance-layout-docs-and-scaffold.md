@@ -69,7 +69,7 @@ O que não está nos requisitos abaixo.
 - capability:fresh-install-declares-instance-layout module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/install.go
 
 ### Accepted limits
-- L1: Até a virada, o binário padrão instala no layout 1 e a documentação distribuída cita caminhos do layout 1. Aceito porque um motor ainda não pronto não pode prometer o layout 2, e o marco `layout-documented` fica aberto até a virada entregar R1, R2 e R4.
+- L1: Até a virada, o binário padrão instala no layout 1 e a documentação distribuída cita caminhos do layout 1. Aceito porque um motor ainda não pronto não pode prometer o layout 2, e o marco `layout-switched`, cujo gate exige instalação nova no layout novo e manuais sem caminhos antigos, fica aberto até a virada entregar R1, R2 e R4 (o marco `layout-documented` foi absorvido por ele na rodada 25, N8Dependency).
 
 ## 5. Decisions
 - D1: Uma instalação nova declara o layout em `.pose/project.json` antes da primeira escrita sob `.pose/`; cada escrita seguinte cai no lugar do layout pela fronteira de I/O nativa. A declaração do layout 2 segue a mesma trava de prontidão da aplicação do migrador (`layoutV2ReadersReady`): enquanto ela estiver desligada, instalações novas continuam no layout 1.
