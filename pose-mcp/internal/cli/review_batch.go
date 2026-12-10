@@ -1564,6 +1564,13 @@ func finishReviewBatch(root string, abandon bool) (*reviewBatch, error) {
 				if current, err := batchGit(root, "symbolic-ref", "--short", "HEAD"); err != nil || current != b.Origin {
 					return b, errors.New("the batch still owes the regeneration of its indexes; finish runs on " + b.Origin + ", the branch the batch started from")
 				}
+				// The regeneration writes the origin's generated files: it
+				// runs under the preflight of a finish, never during another
+				// Git operation or over uncommitted inputs (batch round 23,
+				// N501).
+				if err := finishOriginPreflight(root, b); err != nil {
+					return b, err
+				}
 				if err := regenerateBatchIndex(root, b); err != nil {
 					return b, err
 				}
@@ -1627,17 +1634,8 @@ func finishReviewBatch(root string, abandon bool) (*reviewBatch, error) {
 	// way: a merge already in progress would be concluded under the batch's
 	// trailer, and uncommitted edits in generated files would be replaced by
 	// the regenerated index (batch round 15, finish F01/F02).
-	if op := gitOperationInProgress(root); op != "" {
-		return b, fmt.Errorf("a %s is in progress in %s; conclude or abort it, then finish again", op, root)
-	}
-	if all, err := worktreeChanges(root); err != nil {
+	if err := finishOriginPreflight(root, b); err != nil {
 		return b, err
-	} else if paths := pendingIndexAside(root, b, all); len(paths) > 0 {
-		shown := paths
-		if len(shown) > 5 {
-			shown = append(append([]string{}, shown[:5]...), fmt.Sprintf("and %d more", len(paths)-5))
-		}
-		return b, fmt.Errorf("%s has uncommitted changes (%s); finish merges into a clean tree: commit or set them aside, then finish again", root, strings.Join(shown, ", "))
 	}
 	// The regeneration is owed before the merge commit exists: a finish
 	// that stops between the merge and its record regenerates on its retry
@@ -1773,6 +1771,27 @@ func pendingIndexAside(root string, b *reviewBatch, paths []string) []string {
 		}
 	}
 	return kept
+}
+
+// finishOriginPreflight refuses a finish whose origin is under another Git
+// operation or holds uncommitted changes other than the batch's own pending
+// index outputs.
+func finishOriginPreflight(root string, b *reviewBatch) error {
+	if op := gitOperationInProgress(root); op != "" {
+		return fmt.Errorf("a %s is in progress in %s; conclude or abort it, then finish again", op, root)
+	}
+	all, err := worktreeChanges(root)
+	if err != nil {
+		return err
+	}
+	if paths := pendingIndexAside(root, b, all); len(paths) > 0 {
+		shown := paths
+		if len(shown) > 5 {
+			shown = append(append([]string{}, shown[:5]...), fmt.Sprintf("and %d more", len(paths)-5))
+		}
+		return fmt.Errorf("%s has uncommitted changes (%s); finish merges into a clean tree: commit or set them aside, then finish again", root, strings.Join(shown, ", "))
+	}
+	return nil
 }
 
 // gitOperationInProgress names a merge, cherry-pick, revert or rebase under
