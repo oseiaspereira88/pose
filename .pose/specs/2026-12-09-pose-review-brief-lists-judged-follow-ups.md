@@ -86,3 +86,4 @@ O plano e o bundle selam os follow-ups abertos que dizem por que esperam (`Parse
 
 ### Follow-ups
 - [open] Classify in the conclusion a finding whose summary repeats a judged follow-up without `disputes <id>:` (spec pose-review-brief-lists-judged-follow-ups, non-goal): waits because the brief rule is the first step and round 22 is briefed with /18; measure how often round 23 re-raises before adding engine-side matching (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] List as judged the batch triage's wait decisions of earlier runs of the scope, whose reasons live in .pose/review-triage, not only the spec's follow-ups that say why they wait (spec pose-review-brief-lists-judged-follow-ups): waits because only 168 of the 639 open follow-ups of in-progress specs state a reason in the spec today; reading the triage records needs them sealed in the bundle as inputs (owner:@pose-maintainers crit:low review:2027-01-31)
