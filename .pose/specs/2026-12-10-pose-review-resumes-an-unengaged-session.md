@@ -57,6 +57,7 @@ Recording the reviewer's own explanation of the refusal.
 - modified: pose-mcp/internal/pose/review_dispatch.go
 - modified: pose-mcp/internal/cli/review_batch.go
 - created: pose-mcp/internal/cli/review_batch_nudge_test.go
+- modified: pose-mcp/internal/pose/judged_follow_ups.go
 
 ### Delivery targets
 - capability:review-unengaged-session-resume module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/review_batch.go
