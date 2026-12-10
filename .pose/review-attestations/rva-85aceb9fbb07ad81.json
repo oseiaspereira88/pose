@@ -1,0 +1,230 @@
+{
+  "run": {
+    "run_id": "rrn-45066024bc08982e",
+    "proof_id": "rrp-618ada581d223532fe98a8ebd8436f1799d32783e94585d0aef44158b44afbf3"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-85aceb9fbb07ad81",
+  "bundle_id": "rvb-f1cf78a0c2a64926",
+  "bundle_digest": "sha256:f1cf78a0c2a649267dfd233a01bfd77a020cfa8174b42983dcf22d6f74d6cc1a",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "IO4Windows"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "IO4Cache"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "No public file schema or command signature changed."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Descriptor checks and bounded reader errors are present."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/governance-read-view-integration",
+      "rationale": "Existing read view interface and observations retained."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Worktree postcheck reports inspection advice; bounded errors retained."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-profile-parity-integration",
+      "rationale": "Existing CLI signatures and persisted formats preserved."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "IO4Projection"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-07926d8537479da0",
+      "rationale": "R1/R2 and D1 select descriptor-rooted I/O to bind checked identity; D2 uses a Git postcheck. Design assessment reports no structural deltas; incomplete adoption is a separate finding."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "IO4Windows"
+    },
+    {
+      "id": "operability",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/typed-diagnostics-integration",
+      "rationale": "Worktree errors advise git worktree list; settings errors name policy file."
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "IO4Projection"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-07926d8537479da0",
+      "rationale": "Subject entries are the four consumers, shared helper and tests; no unrelated scope expansion observed."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "IO4Projection"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-07926d8537479da0",
+      "rationale": "A shared confined directory helper is smaller than separate consumer implementations and stronger than pathname-only checks; Git postcheck is the bounded exception. No speculative extension; choice should be revisited if platform APIs cannot maintain handle identity."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" artifact-check --spec pose-instance-io-is-bound-to-the-checked-object --strict"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-07926d8537479da0"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/governance-read-view-integration",
+      "rationale": "Integration assessment ran; three HTTP consumer gaps are outside this subject."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "failed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess tech-debt --no-persist",
+      "rationale": "Assessment ran but explicitly reports incomplete scan of two unrelated specs; no scoped debt finding established."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/governed-capabilities-integration",
+      "rationale": "Strict surface check exited 0, one target, 244 results, zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed result; matrix not rerun."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Sealed component result; matrix not rerun."
+    }
+  ],
+  "evidence_refs": [
+    "IO4Cache",
+    "IO4Projection",
+    "IO4Windows",
+    "delegated-run:rrn-45066024bc08982e",
+    "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+    "integration:pose-mcp/go/cli-profile-parity-integration",
+    "integration:pose-mcp/go/governance-read-view-integration",
+    "integration:pose-mcp/go/typed-diagnostics-integration",
+    "structure:design-07926d8537479da0",
+    "unit:pose-mcp/go/test"
+  ],
+  "findings": [
+    {
+      "id": "IO4Cache",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/closeout_verdict_cache.go:419",
+      "action": "R1/R3: cache initialization and verdict publication acquire separate directory handles; the publication does not retain the initialized directory identity. Preserve one checked handle across the operation.",
+      "disposition": "open"
+    },
+    {
+      "id": "IO4Projection",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/governance_read_view.go:3054",
+      "action": "R1/R3: governed settings and transcript reads still open by pathname rather than the shared directory handle. Nonblocking opening and descriptor verification improve R2 but do not implement the required confined directory binding.",
+      "disposition": "open"
+    },
+    {
+      "id": "IO4Windows",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch_windows.go:48",
+      "action": "R2/D1: the Windows fallback restores identity comparison but successful operations do not disclose reduced assurance as required.",
+      "disposition": "open"
+    },
+    {
+      "id": "IO4Coverage",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/instance_io_round20_unix_test.go:36",
+      "action": "Add governed consumer regression coverage",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "The added test exercises the opening primitive rather than the governed settings/transcript consumers; add consumer-level regression coverage.",
+      "review_by": "2027-01-10"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:f1cf78a0c2a649267dfd233a01bfd77a020cfa8174b42983dcf22d6f74d6cc1a",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-45066024bc08982e",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-10T06:53:28Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-f1cf78a0c2a64926",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "jNKUNyMweAk3xn46Pu/OHmI4IJbdgbIdycrPr7wundoZARRuNjb3/3NmOYwRMx4j3zRFJ0jaLY3b+eGZ/jXvBg=="
+  },
+  "attested_at": "2026-12-10T06:53:28Z",
+  "path": ".pose/review-attestations/rva-85aceb9fbb07ad81.json"
+}
