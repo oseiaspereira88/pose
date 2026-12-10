@@ -1,0 +1,21 @@
+{
+  "batch": "20261210T034142-619bc682",
+  "follow_ups": [
+    {
+      "id": "AJ5Actor",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/activity.go:276 — R3-AJ304 remains: any CODEX_ environment key, including an empty unrelated configuration variable, selects codex over the Git user. R5 actor attribution is inaccurate in this edge case.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-10T08:05:06Z"
+    },
+    {
+      "id": "AJ5Coverage",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/activity_journal_round19_test.go:150 — disputes J2: the reason claims each emitter has its own round-19 test, but these tests cover recorded decisions, not actual start, close, interruption, resume or batch lifecycle emissions. The batch test compares state hashes and synthetic RecordActivity calls do not exercise the emitter boundaries. This is a coverage gap, not a demonstrated behavior failure."
+    }
+  ],
+  "run": "rrn-d1593d5323d3ba9f",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-activity-events-journal"
+}
