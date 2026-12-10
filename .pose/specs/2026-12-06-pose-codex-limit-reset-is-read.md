@@ -1,8 +1,8 @@
 ---
 slug: pose-codex-limit-reset-is-read
-status: in-progress
+status: done
 created_at: 2026-12-06
-completed_at:
+completed_at: 2026-12-10
 supersedes:
 depends_on:
 remediates:
