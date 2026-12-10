@@ -1,0 +1,31 @@
+{
+  "batch": "20261210T130040-1d589524",
+  "follow_ups": [
+    {
+      "id": "Round6Fixture",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch_finish_index_test.go:47 — Carries R1-F06: the R1 test ignores the graph read error and checks only absence of marker; it does not prove both branches' distinct specs are indexed.",
+      "disposition": "wait",
+      "reason": "carried test-strength follow-up; the behaviour is exercised by the batch finish runs of every round",
+      "decided_at": "2026-12-10T17:01:05Z"
+    },
+    {
+      "id": "Round6Abort",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:1708 — Carries R2-N22: generated-conflict checkout/add/commit failure paths ignore merge-abort errors."
+    },
+    {
+      "id": "Round6PendingSave",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:1656 — Carries R3-N33: clearing PendingIndex after failed merge discards save failure; returned and durable state may disagree."
+    },
+    {
+      "id": "Round6GoneHint",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:1582 — Carries R5-N502: manual regenerate/commit advice is not sufficient to resume when branch is absent and PendingIndex remains true."
+    }
+  ],
+  "run": "rrn-79ff30c1bdd6235a",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-batch-finish-regenerates-indexes"
+}
