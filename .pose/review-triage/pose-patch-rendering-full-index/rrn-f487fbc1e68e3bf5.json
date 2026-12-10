@@ -1,0 +1,36 @@
+{
+  "batch": "20261210T034142-619bc682",
+  "follow_ups": [
+    {
+      "id": "R7DriftScope",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2195 — Carry-forward R3-N7: the global diagnostic queue can lose or misattribute warnings across overlapping operations or retries.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-10T08:25:44Z"
+    },
+    {
+      "id": "R7DriftOutput",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/index.go:66 — Carry-forward R3-N9: index emits drift only as an optional human hint rather than a structured finding."
+    },
+    {
+      "id": "R7LegacyFanout",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2180 — Carry-forward R3-N8: repeated history traversal and patch reads for shared commits consume the bounded stream allowance."
+    },
+    {
+      "id": "R7LegacyCoverage",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/index_recorded_digests_test.go:136 — Carry-forward R3-N10: the R3 test exercises helpers but not either command against an actual legacy publication with drift or failed reads."
+    },
+    {
+      "id": "R7MeasureRecipe",
+      "severity": "low",
+      "text": ".pose/reports/2026-12-06-patch-rendering-identity-measure.md:11 — Carry-forward R3-N11: the reproduction does not pin the stated revision and the second run inherits the first run's output."
+    }
+  ],
+  "run": "rrn-f487fbc1e68e3bf5",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-patch-rendering-full-index"
+}
