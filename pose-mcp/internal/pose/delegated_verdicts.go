@@ -61,7 +61,8 @@ func (s Store) adjudicationBlockers(slug string) []string {
 // verdictIndependenceReason is why a run's assurance does not meet the
 // independence its bundle's plan requires, or "": an adjudication or a smoke
 // verdict meets the same bar as a review (review round 1, B01).
-func verdictIndependenceReason(bundle ReviewBundle, assurance ReviewRunAssurance, runID string) string {
+func verdictIndependenceReason(bundle ReviewBundle, assurance ReviewRunAssurance, run ReviewRun) string {
+	runID := run.RunID
 	switch bundle.Payload.Plan.Independence {
 	case "mandatory-human":
 		return "a machine-attested run cannot satisfy mandatory-human"
@@ -73,7 +74,7 @@ func verdictIndependenceReason(bundle ReviewBundle, assurance ReviewRunAssurance
 	if assurance.Implementation.Execution != "" && assurance.Implementation.Execution == runID {
 		return "the implementation and the run are the same execution"
 	}
-	return ""
+	return reviewerLevelShortfall(bundle, run, assurance)
 }
 
 // AdjudicationQuestion is one question an adjudication answers: a decision
@@ -450,7 +451,7 @@ func (s Store) verifiedVerdictRun(runID, proofID, issuer, kind string) (ReviewRu
 	if err != nil {
 		return ReviewRun{}, ReviewBundle{}, ReviewDraft{}, err
 	}
-	if why := verdictIndependenceReason(bundle, assurance, run.RunID); why != "" {
+	if why := verdictIndependenceReason(bundle, assurance, run); why != "" {
 		return ReviewRun{}, ReviewBundle{}, ReviewDraft{}, errors.New(why)
 	}
 	if reasons := s.verdictCoverageReasons(run, bundle, draft); len(reasons) > 0 {

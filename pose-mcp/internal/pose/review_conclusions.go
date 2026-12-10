@@ -640,7 +640,7 @@ func (s Store) concludeReviewRun(id, issuer string, apply bool, now time.Time, t
 		// reads it, never as an approval, and only from a run that meets the
 		// independence its plan requires (spec
 		// pose-delegated-verdict-destinations; review round 1, B01).
-		if why := verdictIndependenceReason(*bundle, assurance, run.RunID); why != "" {
+		if why := verdictIndependenceReason(*bundle, assurance, run); why != "" {
 			result.ProofID, result.Reasons = proof.ProofID, []string{why}
 			return finish(result)
 		}

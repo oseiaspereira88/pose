@@ -198,6 +198,11 @@ type ReviewPolicy struct {
 	AllowApprovedWithReservations bool              `json:"allow_approved_with_reservations,omitempty"`
 	AcceptedRiskSeverities        []string          `json:"accepted_risk_severities,omitempty"`
 	ReviewerIndependence          map[string]string `json:"reviewer_independence,omitempty"`
+	// ReviewerFloor is the weakest independence a delegated agent review of
+	// each scope kind approves at: vendor, model or session (spec
+	// pose-reviewer-independence-levels R1). Absent, delegated review keeps
+	// requiring another vendor or model.
+	ReviewerFloor map[string]string `json:"reviewer_floor,omitempty"`
 	// Convergence is the rule a reviewer is briefed with (spec
 	// pose-review-convergence-is-policy); absent, briefs say nothing of it.
 	Convergence                      *ReviewConvergence `json:"convergence,omitempty"`
@@ -852,6 +857,11 @@ func (s Store) parseReviewPolicy(raw []byte) (ReviewPolicy, error) {
 	for scope, independence := range p.ReviewerIndependence {
 		if !validReviewIndependence(independence) {
 			return ReviewPolicy{}, fmt.Errorf("pose: invalid reviewer independence %q for %s", independence, scope)
+		}
+	}
+	for scope, level := range p.ReviewerFloor {
+		if !ValidReviewerLevel(level) {
+			return ReviewPolicy{}, fmt.Errorf("pose: invalid reviewer floor %q for %s (use vendor, model or session)", level, scope)
 		}
 	}
 	return p, nil

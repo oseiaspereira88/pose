@@ -793,6 +793,9 @@ func (s Store) verifyRunReviewReference(bundle ReviewBundle, att ReviewAttestati
 	if bundle.Payload.Plan.Independence == "different-actor" && !assurance.VendorDifference && !assurance.ModelDifference {
 		return assurance, fmt.Errorf("reviewer vendor and model both match the implementation")
 	}
+	if why := reviewerLevelShortfall(bundle, run, assurance); why != "" {
+		return assurance, fmt.Errorf("%s", why)
+	}
 	if bundle.Payload.Plan.Independence == "mandatory-human" {
 		return assurance, fmt.Errorf("machine-attested run cannot satisfy mandatory-human")
 	}

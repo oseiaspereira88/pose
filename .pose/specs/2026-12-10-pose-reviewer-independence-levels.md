@@ -1,6 +1,6 @@
 ---
 slug: pose-reviewer-independence-levels
-status: draft
+status: in-progress
 created_at: 2026-12-10
 completed_at:
 supersedes:
@@ -10,6 +10,7 @@ priority: 1
 components: pose-mcp
 task_type: feature
 surface: minimal
+delivers: capability:reviewer-independence-levels
 adr: .pose/adr/2026-12-10-reviewer-independence-levels.md
 ---
 
@@ -65,13 +66,24 @@ Comparing against every implementing session (ADR alternative, rejected).
 ### Artifacts
 - created: .pose/adr/2026-12-10-reviewer-independence-levels.md
 - created: .pose/specs/2026-12-10-pose-reviewer-independence-levels.md
+- created: pose-mcp/internal/pose/reviewer_levels.go
+- created: pose-mcp/internal/pose/reviewer_levels_test.go
+- modified: pose-mcp/internal/pose/review_closeout.go
+- modified: pose-mcp/internal/pose/review_plan.go
+- modified: pose-mcp/internal/pose/review_bundle.go
+- modified: pose-mcp/internal/pose/review_run_provenance.go
+- modified: pose-mcp/internal/pose/delegated_verdicts.go
+- modified: pose-mcp/internal/pose/review_conclusions.go
+
+### Delivery targets
+- capability:reviewer-independence-levels module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/pose/reviewer_levels.go
 
 ## 4. Tasks
 
-- [ ] Floor in review.json and its mapping (R1)
+- [x] Floor in review.json and its mapping (R1)
 - [ ] Default in pose settings and --independence (R2)
 - [ ] Routing bounded by the floor (R3)
-- [ ] Session digest on the run and the seal comparison (R4)
+- [x] Session digest on the run and the seal comparison (R4)
 - [ ] Disclosure (R5)
 - [ ] Levels in agents, explain and next_actions (R6)
 - [ ] Docs, skill, POSE.md, AGENTS.md template and the docs test (R7)
@@ -85,14 +97,21 @@ Comparing against every implementing session (ADR alternative, rejected).
 Unit tests per requirement, and a dispatch fixture per level with a mutation proof of each refusal.
 
 ### Requirement trace
+- R1 [satisfied] test:TestReviewIndependenceFloor
+- R4 [satisfied] test:TestSessionLevelIsProvedAgainstTheSeal
 
-Filled in as each requirement is implemented: TestReviewIndependenceFloor (R1), TestIndependenceDefaultAndOptIn (R2), TestRoutingStopsAtTheFloor (R3), TestSessionLevelIsProvedAgainstTheSeal (R4), TestAchievedLevelIsDisclosed (R5), TestAgentsShowTheLevels (R6), TestDocsDoNotMandateAnotherVendor (R7).
+R2, R3, R5, R6 and R7 are traced as they are implemented: TestIndependenceDefaultAndOptIn (R2), TestRoutingStopsAtTheFloor (R3), TestAchievedLevelIsDisclosed (R5), TestAgentsShowTheLevels (R6), TestDocsDoNotMandateAnotherVendor (R7).
 
 ## 7. Final Report
 
 ### Delivered scope
 
 ### Execution log
+- 2026-12-10: R1 and R4. `reviewer_floor` in review.json (vendor, model, session) is sealed in the plan; a
+  declared session floor no longer raises delegated review to different-actor; the review run's
+  session digest is compared with the seal's execution digest (the same digest scheme), failing
+  closed without either. Mutations of the session comparison, the floor mapping and the validation
+  fail the tests.
 - 2026-12-10: decisions from the maintainer — floor `model`, default `vendor` in pose-dist; only the
   sealing session is compared; no session trailer.
 

@@ -109,6 +109,9 @@ type ReviewPlan struct {
 	Criteria            []ReviewPlanCriterion `json:"criteria"`
 	Tools               []ReviewPlanTool      `json:"tools"`
 	Independence        string                `json:"independence"`
+	// ReviewerFloor is the policy's floor for a delegated agent review:
+	// vendor, model or session (spec pose-reviewer-independence-levels R1).
+	ReviewerFloor string `json:"reviewer_floor,omitempty"`
 	// Band and Bands explain the resolved plan; Projection reports the same
 	// plan over declared scope alone. All three are derived from the fields
 	// above, add no obligation, and stay out of the plan digest. See
@@ -284,8 +287,21 @@ func (s Store) ReviewPlan(ref string) (ReviewPlan, error) {
 		Independence: normalizeReviewIndependence(policy.ReviewerIndependence[scope.Kind]),
 	}
 	if policy.DelegatedReview {
-		plan.Independence = stricterReviewIndependence(plan.Independence, "different-actor")
-		plan.Explain = append(plan.Explain, "adopted delegated review requires another vendor or model; a same-model run cannot approve")
+		// A declared floor sets what a delegated agent review approves at;
+		// without one, another vendor or model is required as before (spec
+		// pose-reviewer-independence-levels R1).
+		switch floor := policy.ReviewerFloor[scope.Kind]; floor {
+		case ReviewerLevelSession:
+			plan.ReviewerFloor = floor
+			plan.Explain = append(plan.Explain, "delegated review approves at the session level: another vendor, another model, or the same model in a session other than the one that sealed")
+		case ReviewerLevelVendor, ReviewerLevelModel:
+			plan.ReviewerFloor = floor
+			plan.Independence = stricterReviewIndependence(plan.Independence, "different-actor")
+			plan.Explain = append(plan.Explain, "delegated review approves at the "+floor+" level or stronger")
+		default:
+			plan.Independence = stricterReviewIndependence(plan.Independence, "different-actor")
+			plan.Explain = append(plan.Explain, "adopted delegated review requires another vendor or model; a same-model run cannot approve")
+		}
 	}
 	profiles := []ReviewProfile{base}
 	plan.SelectedProfiles = append(plan.SelectedProfiles, ReviewPlanProfile{Ref: base.Ref(), Category: "base", Order: 0, Source: InstanceRel(s.Root, "review-profiles/") + base.ID + ".json", Rationale: "selected by terminal scope policy"})
@@ -1463,7 +1479,8 @@ func digestReviewPlan(plan ReviewPlan) (string, error) {
 		DelegatedRunProofRequired                     bool                    `json:",omitempty"`
 		AcceptedLimits                                []ReviewAcceptedLimit   `json:",omitempty"`
 		JudgedFollowUps                               []ReviewJudgedFollowUp  `json:",omitempty"`
-	}{plan.SchemaVersion, plan.Scope, plan.ScopeDigest, plan.BaseProfile, plan.Independence, plan.PolicySchemaVersion, components, plan.SelectedProfiles, plan.Criteria, plan.Tools, plan.Warnings, plan.Blockers, plan.Explain, structure, plan.Limitations, plan.DelegatedRunProofRequired, plan.AcceptedLimits, plan.JudgedFollowUps})
+		ReviewerFloor                                 string                  `json:",omitempty"`
+	}{plan.SchemaVersion, plan.Scope, plan.ScopeDigest, plan.BaseProfile, plan.Independence, plan.PolicySchemaVersion, components, plan.SelectedProfiles, plan.Criteria, plan.Tools, plan.Warnings, plan.Blockers, plan.Explain, structure, plan.Limitations, plan.DelegatedRunProofRequired, plan.AcceptedLimits, plan.JudgedFollowUps, plan.ReviewerFloor})
 }
 
 func validateReviewPath(files Files, root, value string) error {
