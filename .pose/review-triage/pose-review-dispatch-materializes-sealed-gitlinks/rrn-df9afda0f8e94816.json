@@ -1,0 +1,71 @@
+{
+  "batch": "20261210T130040-1d589524",
+  "follow_ups": [
+    {
+      "id": "GL12Inventory",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_dispatch_gitlinks.go:345 — Actual read charging is fixed in 9ce870605; cancellation remains cooperative only at entry boundaries and does not bound a final read or the initial directory listing.",
+      "disposition": "wait",
+      "reason": "bounded in practice by the run deadline and the final expiry check; no launch exceeds it; full cooperative bounds are follow-up work, not a requirement break",
+      "decided_at": "2026-12-10T17:18:15Z"
+    },
+    {
+      "id": "GL12Deadline",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_dispatch.go:1233 — Verification and baseline still run without setup context; final expiry check prevents launch but not excess setup work."
+    },
+    {
+      "id": "GL12IndexGuard",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:789 — Index retains unrelated repository inspection on old Git."
+    },
+    {
+      "id": "GL12Controls",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_dispatch_gitlinks.go:270 — The private administration comparison remains selective; integrity of the verifier inputs is not fully established."
+    },
+    {
+      "id": "GL12TreeBytes",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_dispatch_gitlinks.go:170 — Leaf-only tree listing omits serialized leafless trees."
+    },
+    {
+      "id": "GL12StoreEntries",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_dispatch_gitlinks.go:151 — No separate private metadata entry admission."
+    },
+    {
+      "id": "GL12Docs",
+      "severity": "low",
+      "text": "docs-site/docs/cli.md:624 — Dispatch prerequisites omit clean local nested pins and Git version floor."
+    },
+    {
+      "id": "GL12Duplicate",
+      "severity": "low",
+      "text": ".pose/specs/2026-11-20-pose-review-dispatch-materializes-sealed-gitlinks.md:103 — Repeated byte and entry follow-ups remain."
+    },
+    {
+      "id": "GL12IndexFixture",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/index_partial_clone_test.go:45 — Fixture does not exercise index publication or remedy."
+    },
+    {
+      "id": "GL12Remedy",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_dispatch_gitlinks.go:265 — Generic Git error lacks local-object remediation."
+    },
+    {
+      "id": "GL12LaunchFixture",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_dispatch_setup_clock_test.go:23 — OnStart observes reservation, not adapter execution."
+    },
+    {
+      "id": "GL12InventoryFixture",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/gitlink_control_inventory_test.go:16 — Static regular-file size equals read size, so this assertion does not distinguish pre-stat charging from actual-byte charging."
+    }
+  ],
+  "run": "rrn-df9afda0f8e94816",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-dispatch-materializes-sealed-gitlinks"
+}
