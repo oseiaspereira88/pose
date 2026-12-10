@@ -96,6 +96,8 @@ Lote de fixture com um scope aprovado com dois follow-ups baixos (o fixture acei
 ## 7. Final Report
 
 ### Delivered scope
+
+2026-12-09 (rodada 21): N303 — a triagem commitada só é adotada com o schema da triagem, o id do lote e exatamente os follow-ups (id e texto) que a cópia lista (`TestOnlyAValidCommittedTriageIsAdopted` com seis casos novos). N305 — uma conclusão sem bundle ou run, ou um run cujo rascunho não se lê, dá erro de follow-ups não lidos, não lista vazia (`TestAConclusionWithoutARunHasUnreadFollowUps`); as mutações reprovam. N301, N302, N304 e N306 repetem BT201, BT202, BT206 e BT205 da rodada 20 e continuam como follow-ups.
 Rascunho: nada entregue ainda.
 
 Rodada 20 (2026-12-09): corrigidos BT203 e BT204. Um registro de triagem commitado só decide follow-ups quando é do escopo e do run do membro, com decisão `fix` ou `wait` e motivo (`TestOnlyAValidCommittedTriageIsAdopted`). Follow-ups que não puderam ser lidos aparecem como `follow_ups_unread` na conclusão, e o lote marca o membro como falho em vez de assentá-lo sem nada a decidir (`TestUnreadFollowUpsAreSaid`). As mutações do filtro de identidade, do vocabulário, do run ausente e do campo do documento reprovam. A mutação do ramo de erro de leitura dos runs sobrevive, porque o teste não provoca essa falha.

@@ -4,6 +4,7 @@ package cli
 // (spec pose-delegated-review-conclusions R1, R3, R4).
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"strconv"
@@ -99,8 +100,11 @@ func reviewRunFollowUps(store posemodel.Store, bundleID, runID string) []reviewF
 // reviewRunFollowUpsChecked is reviewRunFollowUps that says why the
 // follow-ups could not be read.
 func reviewRunFollowUpsChecked(store posemodel.Store, bundleID, runID string) ([]reviewFollowUp, error) {
+	// A conclusion that names no run, or a run whose draft cannot be
+	// parsed, has follow-ups nobody can read: that is said, never shown as
+	// none (batch round 21, N305).
 	if bundleID == "" || runID == "" {
-		return nil, nil
+		return nil, fmt.Errorf("the conclusion names no bundle or run")
 	}
 	runs, _, err := store.ReadReviewRuns(bundleID)
 	if err != nil {
@@ -108,6 +112,13 @@ func reviewRunFollowUpsChecked(store posemodel.Store, bundleID, runID string) ([
 	}
 	for _, run := range runs {
 		if run.RunID == runID {
+			draft, err := posemodel.ParseReviewDraft(run.Output)
+			if err != nil || draft == nil {
+				if err == nil {
+					err = errors.New("the run carries no draft")
+				}
+				return nil, fmt.Errorf("the draft of run %s could not be read: %w", runID, err)
+			}
 			return draftFollowUps(run.Output), nil
 		}
 	}

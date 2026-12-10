@@ -169,14 +169,16 @@ func writeInsideRoot(root, rel string, data []byte) error {
 
 // adoptCommittedTriage takes the decisions of the scope's committed triage
 // record that this copy of the batch does not hold.
-func adoptCommittedTriage(wt string, s *reviewBatchScope) {
+func adoptCommittedTriage(wt, batchID string, s *reviewBatchScope) {
 	raw, err := os.ReadFile(filepath.Join(wt, filepath.FromSlash(triageRecordRel(wt, s.Slug, s.Run))))
 	if err != nil {
 		return
 	}
 	var doc struct {
+		Schema    string          `json:"schema"`
 		Scope     string          `json:"scope"`
 		Run       string          `json:"run"`
+		Batch     string          `json:"batch"`
 		FollowUps []batchFollowUp `json:"follow_ups"`
 	}
 	if json.Unmarshal(raw, &doc) != nil {
@@ -186,6 +188,25 @@ func adoptCommittedTriage(wt string, s *reviewBatchScope) {
 	// own vocabulary and its reason, settles anything (batch round 20,
 	// BT203).
 	if doc.Scope != "spec:"+s.Slug || doc.Run != s.Run {
+		return
+	}
+	// The record is the triage's own schema, written by this batch, over
+	// exactly the follow-ups this copy lists (batch round 21, N303).
+	if doc.Schema != reviewTriageSchema || doc.Batch != batchID || len(doc.FollowUps) != len(s.Triage) {
+		return
+	}
+	listed := map[string]string{}
+	for _, f := range s.Triage {
+		listed[f.ID] = f.Text
+	}
+	for _, f := range doc.FollowUps {
+		text, ok := listed[f.ID]
+		if !ok || text != f.Text {
+			return
+		}
+		delete(listed, f.ID)
+	}
+	if len(listed) != 0 {
 		return
 	}
 	for _, committed := range doc.FollowUps {
@@ -245,7 +266,7 @@ func triageReviewBatch(root, slug, id, disposition, reason string) (*reviewBatch
 	}
 	// Decisions already committed are kept when this copy of the batch is
 	// older than the record (triage F03).
-	adoptCommittedTriage(b.Worktree, s)
+	adoptCommittedTriage(b.Worktree, b.ID, s)
 	f.Disposition, f.Reason, f.DecidedAt = disposition, strings.TrimSpace(reason), time.Now().UTC().Format(time.RFC3339)
 	rel, err := writeTriageRecord(b.Worktree, b, s)
 	if err != nil {

@@ -28,21 +28,26 @@ func TestOnlyAValidCommittedTriageIsAdopted(t *testing.T) {
 		return &reviewBatchScope{Slug: "s", Run: "rrn-1", Triage: []batchFollowUp{{ID: "F1"}}}
 	}
 	for name, doc := range map[string]map[string]any{
-		"another run":     {"scope": "spec:s", "run": "rrn-2", "follow_ups": []batchFollowUp{{ID: "F1", Disposition: triageWait, Reason: "r"}}},
-		"another scope":   {"scope": "spec:t", "run": "rrn-1", "follow_ups": []batchFollowUp{{ID: "F1", Disposition: triageWait, Reason: "r"}}},
-		"unknown verdict": {"scope": "spec:s", "run": "rrn-1", "follow_ups": []batchFollowUp{{ID: "F1", Disposition: "maybe", Reason: "r"}}},
-		"no reason":       {"scope": "spec:s", "run": "rrn-1", "follow_ups": []batchFollowUp{{ID: "F1", Disposition: triageWait}}},
+		"another schema":  {"schema": "other/v1", "batch": "b1", "scope": "spec:s", "run": "rrn-1", "follow_ups": []batchFollowUp{{ID: "F1", Disposition: triageWait, Reason: "r"}}},
+		"another batch":   {"schema": reviewTriageSchema, "batch": "b2", "scope": "spec:s", "run": "rrn-1", "follow_ups": []batchFollowUp{{ID: "F1", Disposition: triageWait, Reason: "r"}}},
+		"other inventory": {"schema": reviewTriageSchema, "batch": "b1", "scope": "spec:s", "run": "rrn-1", "follow_ups": []batchFollowUp{{ID: "F2", Disposition: triageWait, Reason: "r"}}},
+		"another text":    {"schema": reviewTriageSchema, "batch": "b1", "scope": "spec:s", "run": "rrn-1", "follow_ups": []batchFollowUp{{ID: "F1", Text: "else", Disposition: triageWait, Reason: "r"}}},
+		"extra finding":   {"schema": reviewTriageSchema, "batch": "b1", "scope": "spec:s", "run": "rrn-1", "follow_ups": []batchFollowUp{{ID: "F1", Disposition: triageWait, Reason: "r"}, {ID: "F2", Disposition: triageWait, Reason: "r"}}},
+		"another run":     {"schema": reviewTriageSchema, "batch": "b1", "scope": "spec:s", "run": "rrn-2", "follow_ups": []batchFollowUp{{ID: "F1", Disposition: triageWait, Reason: "r"}}},
+		"another scope":   {"schema": reviewTriageSchema, "batch": "b1", "scope": "spec:t", "run": "rrn-1", "follow_ups": []batchFollowUp{{ID: "F1", Disposition: triageWait, Reason: "r"}}},
+		"unknown verdict": {"schema": reviewTriageSchema, "batch": "b1", "scope": "spec:s", "run": "rrn-1", "follow_ups": []batchFollowUp{{ID: "F1", Disposition: "maybe", Reason: "r"}}},
+		"no reason":       {"schema": reviewTriageSchema, "batch": "b1", "scope": "spec:s", "run": "rrn-1", "follow_ups": []batchFollowUp{{ID: "F1", Disposition: triageWait}}},
 	} {
 		write(doc)
 		s := fresh()
-		adoptCommittedTriage(wt, s)
+		adoptCommittedTriage(wt, "b1", s)
 		if s.Triage[0].Disposition != "" {
 			t.Fatalf("BT203 (%s): an invalid record settled a follow-up", name)
 		}
 	}
-	write(map[string]any{"scope": "spec:s", "run": "rrn-1", "follow_ups": []batchFollowUp{{ID: "F1", Disposition: triageWait, Reason: "r"}}})
+	write(map[string]any{"schema": reviewTriageSchema, "batch": "b1", "scope": "spec:s", "run": "rrn-1", "follow_ups": []batchFollowUp{{ID: "F1", Disposition: triageWait, Reason: "r"}}})
 	s := fresh()
-	adoptCommittedTriage(wt, s)
+	adoptCommittedTriage(wt, "b1", s)
 	if s.Triage[0].Disposition != triageWait {
 		t.Fatal("a valid record was not adopted")
 	}
@@ -58,5 +63,13 @@ func TestUnreadFollowUpsAreSaid(t *testing.T) {
 	printReviewConclusion(&out, &errOut, true, posemodel.ReviewConclusion{State: posemodel.ReviewConclusionRecorded}, true, nil, "the runs could not be read")
 	if !strings.Contains(out.String(), `"follow_ups_unread"`) {
 		t.Fatalf("BT204: the document hides that the follow-ups were not read: %s", out.String())
+	}
+}
+
+// Batch round 21, N305: a conclusion naming no run reads as unread, not as
+// no follow-ups.
+func TestAConclusionWithoutARunHasUnreadFollowUps(t *testing.T) {
+	if _, err := reviewRunFollowUpsChecked(posemodel.Store{Root: t.TempDir()}, "", ""); err == nil {
+		t.Fatal("N305: a conclusion naming no run read as having no follow-ups")
 	}
 }
