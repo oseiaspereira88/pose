@@ -12,7 +12,10 @@
     {
       "id": "Forty-Ceiling",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/delegate.go:613 — R3: a continuation can consume the last permitted attempt, preventing the cold fallback."
+      "text": "pose-mcp/internal/cli/delegate.go:613 — R3: a continuation can consume the last permitted attempt, preventing the cold fallback.",
+      "disposition": "wait",
+      "reason": "waits: the attempt ceiling bounds cost; a scope that exhausts it is reviewed again by the next batch",
+      "decided_at": "2026-12-10T08:28:36Z"
     },
     {
       "id": "Forty-PredecessorCleanup",
