@@ -130,6 +130,10 @@ type ReviewPlan struct {
 	// are sealed so the brief lists them and the conclusion classifies
 	// findings against them (spec pose-review-declared-threat-model).
 	AcceptedLimits []ReviewAcceptedLimit `json:"accepted_limits,omitempty"`
+	// JudgedFollowUps are the open follow-ups of the scope's spec that say
+	// why they wait; sealed so the brief lists them (spec
+	// pose-review-brief-lists-judged-follow-ups R1).
+	JudgedFollowUps []ReviewJudgedFollowUp `json:"judged_follow_ups,omitempty"`
 	// A change disabling an adopted baseline must still prove its review.
 	DelegatedRunProofRequired bool     `json:"delegated_run_proof_required,omitempty"`
 	Warnings                  []string `json:"warnings,omitempty"`
@@ -404,6 +408,7 @@ func (s Store) ReviewPlan(ref string) (ReviewPlan, error) {
 	var limitProblems []string
 	plan.AcceptedLimits, limitProblems = s.acceptedLimitsAndProblemsOf(scope)
 	plan.Warnings = append(plan.Warnings, limitProblems...)
+	plan.JudgedFollowUps = s.judgedFollowUpsOf(scope)
 	plan.PlanDigest, err = digestReviewPlan(plan)
 	if err != nil {
 		return ReviewPlan{}, err
@@ -1457,7 +1462,8 @@ func digestReviewPlan(plan ReviewPlan) (string, error) {
 		Limitations                                   []string                `json:",omitempty"`
 		DelegatedRunProofRequired                     bool                    `json:",omitempty"`
 		AcceptedLimits                                []ReviewAcceptedLimit   `json:",omitempty"`
-	}{plan.SchemaVersion, plan.Scope, plan.ScopeDigest, plan.BaseProfile, plan.Independence, plan.PolicySchemaVersion, components, plan.SelectedProfiles, plan.Criteria, plan.Tools, plan.Warnings, plan.Blockers, plan.Explain, structure, plan.Limitations, plan.DelegatedRunProofRequired, plan.AcceptedLimits})
+		JudgedFollowUps                               []ReviewJudgedFollowUp  `json:",omitempty"`
+	}{plan.SchemaVersion, plan.Scope, plan.ScopeDigest, plan.BaseProfile, plan.Independence, plan.PolicySchemaVersion, components, plan.SelectedProfiles, plan.Criteria, plan.Tools, plan.Warnings, plan.Blockers, plan.Explain, structure, plan.Limitations, plan.DelegatedRunProofRequired, plan.AcceptedLimits, plan.JudgedFollowUps})
 }
 
 func validateReviewPath(files Files, root, value string) error {

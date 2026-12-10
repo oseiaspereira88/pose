@@ -51,6 +51,7 @@ Corrigir achados; julgar follow-ups.
 - modified: pose-mcp/internal/cli/review_batch_triage.go
 - modified: pose-mcp/internal/cli/close_commit_round20_test.go
 - created: pose-mcp/internal/cli/review_batch_refused_round21_test.go
+- modified: pose-mcp/internal/cli/closeout_plan.go
 
 ### Delivery targets
 - capability:review-batch-run module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/review_closeout.go

@@ -1,0 +1,80 @@
+---
+slug: pose-review-batch-retries-an-unengaged-run
+status: in-progress
+created_at: 2026-12-10
+completed_at:
+supersedes:
+depends_on:
+remediates:
+priority: 2
+components: pose-mcp
+task_type: bugfix
+surface: minimal
+delivers: capability:review-batch-unengaged-retry
+---
+
+# Spec: O lote despacha de novo um run cujo revisor não chegou a revisar
+
+## 1. Intent
+
+### Goal
+
+Quando o revisor responde só a partir do brief, sem nenhuma chamada de ferramenta, e a conclusão é recusada por falta de rascunho, o membro do lote é despachado de novo numa sessão nova, um número limitado de vezes, antes de ser dado como falho.
+
+### Business value
+
+Na rodada 22 do lote do pose-dist, 13 de 37 runs terminaram assim: o serviço do revisor devolveu uma resposta instantânea, sem raciocínio (0 tokens de raciocínio, cerca de 70 de saída, nenhum comando), com a mesma frase de revisão incompleta. A mesma spec passou numa rodada e recusou na outra, então não há gatilho no conteúdo. Cada recusa deixou a spec para a rodada seguinte, horas depois.
+
+### Constraints
+
+Um run em que o revisor usou alguma ferramenta e não entregou rascunho continua falho: houve revisão. Eventos que não podem ser lidos nunca contam como "sem chamada". O número de novas tentativas é limitado.
+
+### Non-goals
+
+Trocar de modelo ou de fornecedor depois das novas tentativas.
+
+## 2. Requirements
+
+- R1: Um membro cuja conclusão é recusada e cujo run não registra nenhuma chamada de ferramenta nos eventos normalizados volta a ser despachado no mesmo `pose review batch run`, até duas vezes; os runs devolvidos ficam registrados no membro.
+- R2: Um run com alguma chamada de ferramenta, ou com eventos ilegíveis, não é despachado de novo, e o membro termina falho como antes.
+
+## 3. Technical Plan
+
+### Artifacts
+- created: .pose/specs/2026-12-10-pose-review-batch-retries-an-unengaged-run.md
+- modified: pose-mcp/internal/cli/review_batch.go
+- modified: pose-mcp/internal/cli/review_batch_test.go
+- created: pose-mcp/internal/cli/review_batch_unengaged_test.go
+
+### Delivery targets
+- capability:review-batch-unengaged-retry module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/review_batch.go
+
+## 4. Tasks
+
+- [x] Reconhecer o run sem chamada de ferramenta e devolver o membro (R1, R2)
+- [x] Nova passada pelos grupos enquanto houver membros devolvidos (R1)
+
+## 5. Decisions
+- D1: A assinatura usada é a ausência de `tool_call` nos eventos normalizados do run, não o texto da resposta nem a contagem de tokens: vale para qualquer adaptador que normaliza eventos e não depende da redação do fornecedor.
+- D2: Duas novas tentativas: na rodada 22 a recusa apareceu em cerca de um terço dos runs, então três tentativas deixam cerca de 4% de chance de falha por membro, ao custo de cerca de 50 mil tokens por tentativa recusada.
+
+## 6. Validation
+
+### Strategy
+Teste do lote com um revisor de fixture no formato `codex-jsonl` que sempre recusa: sem chamada de ferramenta, o revisor é chamado três vezes e o membro termina falho com dois runs devolvidos; com uma chamada de ferramenta, uma vez só.
+
+### Requirement trace
+- R1 [satisfied] test:TestAnUnengagedRunIsDispatchedAgain
+- R2 [satisfied] test:TestAnUnengagedRunIsDispatchedAgain
+
+## 7. Final Report
+
+### Delivered scope
+
+O lote devolve o membro cujo run não fez nenhuma chamada de ferramenta e o despacha de novo, até duas vezes, numa nova passada pelos grupos (`unengaged_runs` no registro do lote).
+
+### Execution log
+- 2026-12-10: análise da rodada 22 (pedido do usuário). Briefs renderizados dos 31 runs, comparados por tamanho, achados abertos e termos; nenhum separava as recusas. A assinatura comum era a resposta sem ferramenta e sem raciocínio. As quatro mutações (detecção, leitura dos eventos, nova passada, exclusão do run devolvido) reprovam o teste.
+
+### Follow-ups
+- [open] Route a member that stays unengaged after the retries to another reviewer the policy allows (spec pose-review-batch-retries-an-unengaged-run, non-goal): waits because the independence policy refuses a same-vendor reviewer for Claude-implemented scopes, and the choice of a second opposite-vendor model is the user's (owner:@pose-maintainers crit:low review:2027-01-31)

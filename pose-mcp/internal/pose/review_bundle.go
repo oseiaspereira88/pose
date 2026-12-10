@@ -131,11 +131,16 @@ type ReviewBundlePlan struct {
 	// pose-review-declared-threat-model). Omitted when none, so every other
 	// bundle keeps its digest.
 	AcceptedLimits []ReviewAcceptedLimit `json:"accepted_limits,omitempty"`
-	PlanDigest     string                `json:"plan_digest"`
-	Independence   string                `json:"independence"`
-	Components     []ReviewPlanComponent `json:"components"`
-	Criteria       []ReviewPlanCriterion `json:"criteria"`
-	Tools          []ReviewPlanTool      `json:"tools"`
+	// JudgedFollowUps seals the open follow-ups of the scope's spec that say
+	// why they wait, for the brief (spec
+	// pose-review-brief-lists-judged-follow-ups R1). Omitted when none, so
+	// every other bundle keeps its digest.
+	JudgedFollowUps []ReviewJudgedFollowUp `json:"judged_follow_ups,omitempty"`
+	PlanDigest      string                 `json:"plan_digest"`
+	Independence    string                 `json:"independence"`
+	Components      []ReviewPlanComponent  `json:"components"`
+	Criteria        []ReviewPlanCriterion  `json:"criteria"`
+	Tools           []ReviewPlanTool       `json:"tools"`
 	// SelectedProfiles records which components each profile was selected for.
 	// A criterion names the profiles it came from, and without this mapping the
 	// sealed subject cannot say which components that criterion answers for —
@@ -527,7 +532,7 @@ func (s Store) prepareReviewBundle(ref string, legacyMilestoneManifest bool) (Re
 	if err != nil {
 		return ReviewBundle{}, err
 	}
-	bundle.Payload.Plan = ReviewBundlePlan{DelegatedRunProofRequired: plan.DelegatedRunProofRequired, Limitations: append([]string(nil), plan.Limitations...), PlanDigest: bundlePlanDigest, Independence: plan.Independence, Components: append([]ReviewPlanComponent{}, plan.Components...), Criteria: append([]ReviewPlanCriterion{}, plan.Criteria...), Tools: append([]ReviewPlanTool{}, plan.Tools...), SelectedProfiles: append([]ReviewPlanProfile{}, plan.SelectedProfiles...), Structure: plan.Structure, CloseoutReview: plan.CloseoutReview, AcceptedLimits: append([]ReviewAcceptedLimit(nil), plan.AcceptedLimits...)}
+	bundle.Payload.Plan = ReviewBundlePlan{DelegatedRunProofRequired: plan.DelegatedRunProofRequired, Limitations: append([]string(nil), plan.Limitations...), PlanDigest: bundlePlanDigest, Independence: plan.Independence, Components: append([]ReviewPlanComponent{}, plan.Components...), Criteria: append([]ReviewPlanCriterion{}, plan.Criteria...), Tools: append([]ReviewPlanTool{}, plan.Tools...), SelectedProfiles: append([]ReviewPlanProfile{}, plan.SelectedProfiles...), Structure: plan.Structure, CloseoutReview: plan.CloseoutReview, AcceptedLimits: append([]ReviewAcceptedLimit(nil), plan.AcceptedLimits...), JudgedFollowUps: append([]ReviewJudgedFollowUp(nil), plan.JudgedFollowUps...)}
 
 	scopeProjection, excluded, err := s.reviewBundleScopeProjection(scope)
 	if err != nil {
@@ -1851,8 +1856,9 @@ func reviewBundlePlanDigest(plan ReviewPlan) (string, error) {
 		DelegatedRunProofRequired bool                  `json:"delegated_run_proof_required,omitempty"`
 		// The sealed limits enter the bundle's plan digest too; omitted when
 		// none, so every other bundle keeps its digest (review round 6, N1).
-		AcceptedLimits []ReviewAcceptedLimit `json:"accepted_limits,omitempty"`
-	}{plan.SchemaVersion, plan.PolicySchemaVersion, plan.BaseProfile, plan.Independence, append([]ReviewPlanComponent{}, plan.Components...), append([]ReviewPlanProfile{}, plan.SelectedProfiles...), append([]ReviewPlanCriterion{}, plan.Criteria...), append([]ReviewPlanTool{}, plan.Tools...), plan.Limitations, plan.DelegatedRunProofRequired, plan.AcceptedLimits}
+		AcceptedLimits  []ReviewAcceptedLimit  `json:"accepted_limits,omitempty"`
+		JudgedFollowUps []ReviewJudgedFollowUp `json:"judged_follow_ups,omitempty"`
+	}{plan.SchemaVersion, plan.PolicySchemaVersion, plan.BaseProfile, plan.Independence, append([]ReviewPlanComponent{}, plan.Components...), append([]ReviewPlanProfile{}, plan.SelectedProfiles...), append([]ReviewPlanCriterion{}, plan.Criteria...), append([]ReviewPlanTool{}, plan.Tools...), plan.Limitations, plan.DelegatedRunProofRequired, plan.AcceptedLimits, plan.JudgedFollowUps}
 	return digestJSON(contract)
 }
 

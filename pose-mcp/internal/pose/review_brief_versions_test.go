@@ -55,6 +55,7 @@ func richBriefBundle() ReviewBundle {
 	bundle.Payload.Subject.Entries = append(bundle.Payload.Subject.Entries, ReviewBundleSubjectEntry{Action: "renamed", OldPath: "core/old.go", NewPath: "core/new.go", Class: "source", Reason: "moved"})
 	bundle.Payload.Plan.Criteria = append(bundle.Payload.Plan.Criteria, ReviewPlanCriterion{ID: "documentation", Description: "The docs say it.", Required: false, Kind: ReviewCriterionKindMechanical})
 	bundle.Payload.Plan.AcceptedLimits = []ReviewAcceptedLimit{{ID: "L1", Text: "A process that clears its environment escapes. Accepted because the shim covers it."}}
+	bundle.Payload.Plan.JudgedFollowUps = []ReviewJudgedFollowUp{{ID: "J1", Text: "Bound the wait of the lock (batch round 20, N1): waits because the lock is held for milliseconds"}}
 	return bundle
 }
 
