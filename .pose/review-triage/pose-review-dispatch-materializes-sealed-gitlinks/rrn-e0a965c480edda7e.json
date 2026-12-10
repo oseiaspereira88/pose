@@ -12,7 +12,10 @@
     {
       "id": "GL11IndexGuard",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/artifact_integrity.go:780 — Index still inspects unrelated repositories on older Git, unlike dispatch's version-only guard."
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:780 — Index still inspects unrelated repositories on older Git, unlike dispatch's version-only guard.",
+      "disposition": "wait",
+      "reason": "waits: affects only Git older than the dispatch guard version on unrelated repositories; reads stay bounded",
+      "decided_at": "2026-12-10T08:28:35Z"
     },
     {
       "id": "GL11Controls",
