@@ -2,6 +2,7 @@ package pose
 
 import (
 	"io/fs"
+	"path/filepath"
 	"sync"
 	"sync/atomic"
 )
@@ -32,23 +33,78 @@ func newReviewInventoryBudget(limit int64) *reviewInventoryBudget {
 	return &reviewInventoryBudget{remaining: limit, memo: map[string]reviewInventoryMemo{}}
 }
 
+// reviewInventoryAllowance is the one byte allowance of an operation's
+// review inventory: JSON records and run transcripts draw from the same
+// counter (spec pose-inventory-reads-share-one-allowance R1, batch round 23
+// Allowance4Aggregate).
+const reviewInventoryAllowance = reviewLedgerReadBudget + reviewTranscriptOperationBudget
+
+// operationInventory is the governed operation's one inventory budget:
+// every store of the operation, whichever coordinator made it, gets the
+// same. Outside a governed operation it is nil.
+func (s Store) operationInventory() *reviewInventoryBudget {
+	return s.adoptOperationInventory(nil)
+}
+
+// adoptOperationInventory registers seed as the governed operation's budget
+// when the operation has none yet, and returns the operation's budget: a
+// coordinator that made its budget before opening the operation's view
+// keeps it, and every later store of the operation gets the same.
+func (s Store) adoptOperationInventory(seed *reviewInventoryBudget) *reviewInventoryBudget {
+	view, _ := governanceReadViewFromFiles(s.fsys())
+	if view == nil || view.operation == nil {
+		return nil
+	}
+	b, err := operationScopedValue(s.fsys(), "review-inventory-allowance\x00"+filepath.Clean(s.Root), func() *reviewInventoryBudget {
+		if seed != nil {
+			return seed
+		}
+		return newReviewInventoryBudget(reviewInventoryAllowance)
+	})
+	if err != nil {
+		return nil
+	}
+	return b
+}
+
 // WithReviewInventory gives the operation's store one inventory budget, kept
 // by every copy of the store the operation passes on; a store that has one
-// keeps it. Coordinators call it once, at the operation's start (R1).
+// keeps it. Coordinators call it once, at the operation's start (R1). Inside
+// a governed operation the budget is the operation's own, so two
+// coordinators of one operation share it.
 func (s Store) WithReviewInventory() Store {
 	if s.inventory == nil {
-		s.inventory = newReviewInventoryBudget(reviewLedgerReadBudget)
+		if b := s.operationInventory(); b != nil {
+			s.inventory = b
+		} else {
+			s.inventory = newReviewInventoryBudget(reviewInventoryAllowance)
+		}
 	}
 	return s
 }
 
-// reviewInventory is the operation's budget, or, outside an operation that
-// set one, a budget of its own for this read alone, as before.
+// reviewInventory is the store's budget, the governed operation's, or,
+// outside both, a budget of its own for this read alone, as before.
 func (s Store) reviewInventory() *reviewInventoryBudget {
 	if s.inventory != nil {
 		return s.inventory
 	}
-	return newReviewInventoryBudget(reviewLedgerReadBudget)
+	if b := s.operationInventory(); b != nil {
+		return b
+	}
+	return newReviewInventoryBudget(reviewInventoryAllowance)
+}
+
+// take charges n bytes read outside the memo, such as a transcript; it
+// reports false, charging nothing, when the allowance does not cover them.
+func (b *reviewInventoryBudget) take(n int64) bool {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if n < 0 || n > b.remaining {
+		return false
+	}
+	b.remaining -= n
+	return true
 }
 
 // reviewReadBudget is the budget a caller passed, or the operation's.

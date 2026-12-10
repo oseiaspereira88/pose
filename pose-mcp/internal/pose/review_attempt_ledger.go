@@ -570,7 +570,7 @@ func (s Store) reviewRunLedgerFindingsMatching(match func(ReviewRun) bool, trans
 		if len(shown) > 50 {
 			shown = shown[:50]
 		}
-		findings = append(findings, fmt.Sprintf("%d run transcript(s) were not verified, the 512 MiB operation budget being spent: %s", len(unverified), strings.Join(shown, ", ")))
+		findings = append(findings, fmt.Sprintf("%d run transcript(s) were not verified, the operation's review inventory allowance being spent: %s", len(unverified), strings.Join(shown, ", ")))
 	}
 	return findings, nil
 }

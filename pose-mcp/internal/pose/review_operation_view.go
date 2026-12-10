@@ -150,6 +150,12 @@ func (s Store) WithReviewOperationView(run func(Store)) error {
 	keyable := reflect.ValueOf(baseFiles).Comparable()
 	base, readView := s.beginGovernanceReadView()
 	shared := base.withGovernanceReadView(readView, "review-operation")
+	// The operation's one inventory allowance: the one the store brought,
+	// registered as the operation's, so every coordinator inside shares it
+	// (batch round 23, Allowance4Aggregate).
+	if b := shared.adoptOperationInventory(shared.inventory); b != nil {
+		shared.inventory = b
+	}
 	if keyable && shared.FederatedResolver != nil && shared.FederatedResolver.Roots != nil {
 		// The old snapshots were dropped with the previous read view. Allocate
 		// new ones over this operation before binding its resolver identity.
@@ -680,6 +686,12 @@ func (s Store) WithReviewScopeOperationView(run func(Store) error) error {
 	}
 	base, readView := base.beginGovernanceReadView()
 	shared := base.withGovernanceReadView(readView, "review-operation")
+	// The operation's one inventory allowance: the one the store brought,
+	// registered as the operation's, so every coordinator inside shares it
+	// (batch round 23, Allowance4Aggregate).
+	if b := shared.adoptOperationInventory(shared.inventory); b != nil {
+		shared.inventory = b
+	}
 	if shared.FederatedResolver != nil && shared.FederatedResolver.Roots != nil {
 		resolver := shared.FederatedResolver.WithSpecSnapshots()
 		shared.FederatedResolver = &resolver

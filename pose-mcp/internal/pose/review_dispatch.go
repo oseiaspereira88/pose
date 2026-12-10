@@ -2889,23 +2889,27 @@ func boundedDiagnostic(text string) string {
 const reviewTranscriptOperationBudget = 512 << 20
 
 // transcriptBudgetSpent is the answer of a transcript the operation's
-// budget no longer covers.
-const transcriptBudgetSpent = "run transcript verification exceeds the 512 MiB operation budget"
+// inventory allowance no longer covers.
+const transcriptBudgetSpent = "run transcript verification exceeds the operation's review inventory allowance"
 
-// operationTranscriptBudget is the operation's one transcript budget, the
+// operationTranscriptBudget is the operation's one transcript ledger, the
 // same for the scope reads and the ledger sweep (spec
-// pose-inventory-reads-share-one-allowance R1, batch round 14 N710).
+// pose-inventory-reads-share-one-allowance R1, batch round 14 N710). Its
+// bytes come from the operation's inventory allowance, the counter the JSON
+// records draw from (batch round 23, Allowance4Aggregate).
 func (s Store) operationTranscriptBudget() (*transcriptBudget, error) {
+	inventory := s.reviewInventory()
 	return operationScopedValue(s.fsys(), "review-run-transcript-budget\x00"+filepath.Clean(s.Root), func() *transcriptBudget {
-		return &transcriptBudget{left: reviewTranscriptOperationBudget, charged: map[string]string{}}
+		return &transcriptBudget{allowance: inventory, charged: map[string]string{}}
 	})
 }
 
-// transcriptBudget is a read operation's transcript budget.
+// transcriptBudget is a read operation's transcript ledger: which run was
+// charged and what its charge answered, against the inventory allowance.
 type transcriptBudget struct {
-	mu      sync.Mutex
-	left    int64
-	charged map[string]string // run -> the answer its first charge gave
+	mu        sync.Mutex
+	allowance *reviewInventoryBudget
+	charged   map[string]string // run -> the answer its first charge gave
 }
 
 // charge takes a transcript's size from the budget: a transcript past the
@@ -2925,10 +2929,8 @@ func (b *transcriptBudget) charge(files Files, run, path string) string {
 	case err != nil:
 	case info.Size() > reviewTranscriptMaxBytes:
 		why = fmt.Sprintf("the transcript of the run is %d bytes, more than the %d a verification reads", info.Size(), int64(reviewTranscriptMaxBytes))
-	case info.Size() > b.left:
+	case !b.allowance.take(info.Size()):
 		why = transcriptBudgetSpent
-	default:
-		b.left -= info.Size()
 	}
 	if b.charged != nil {
 		b.charged[run] = why

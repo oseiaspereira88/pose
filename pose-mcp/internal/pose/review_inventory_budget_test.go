@@ -62,14 +62,14 @@ func TestTheSweepSharesTheOperationTranscriptBudget(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			left = append(left, budget.left)
+			left = append(left, budget.allowance.remaining)
 		}
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if left[0] >= reviewTranscriptOperationBudget {
-		t.Fatalf("R1: the sweep did not charge the operation's transcript budget: %d", left[0])
+	if left[0] >= reviewInventoryAllowance {
+		t.Fatalf("R1: the sweep did not charge the operation's allowance: %d", left[0])
 	}
 	if left[1] != left[0] {
 		t.Fatalf("R2: the second sweep charged again: %d then %d", left[0], left[1])
@@ -123,5 +123,62 @@ func TestTheReadViewServesASecondReadFromTheMemo(t *testing.T) {
 	}
 	if first <= 0 || second != 0 {
 		t.Fatalf("R2: the first read charged %d, the second %d (want 0)", first, second)
+	}
+}
+
+// Batch round 23, Allowance4Aggregate and Allowance4Test (R1, R4): the JSON
+// records and the transcripts of one operation draw from one counter. With
+// exactly what they need together nothing is refused; one byte less refuses
+// a read, and the counter never goes below zero.
+func TestJSONAndTranscriptReadsShareOneAllowance(t *testing.T) {
+	s := Store{Root: t.TempDir()}
+	run := attemptLedgerRun(t, s, DelegatedReviewAttempt{}, ReviewRunCompleted, "decision: rejected")
+	if run.TranscriptPath == "" {
+		t.Fatal("fixture: the run has no transcript")
+	}
+	info, err := os.Stat(filepath.Join(s.Root, filepath.FromSlash(run.TranscriptPath)))
+	if err != nil || info.Size() == 0 {
+		t.Fatalf("fixture: transcript %v", err)
+	}
+	refused := func(findings []string) bool {
+		joined := strings.Join(findings, ";")
+		return strings.Contains(joined, errReviewLedgerBudget.Error()) || strings.Contains(joined, transcriptBudgetSpent) ||
+			strings.Contains(joined, "review inventory allowance being spent")
+	}
+	measure := func(limit int64) (spent int64, findings []string, left int64) {
+		if err := s.WithReviewOperationView(func(op Store) {
+			budget := op.reviewInventory()
+			budget.mu.Lock()
+			budget.remaining = limit
+			budget.mu.Unlock()
+			other := op
+			other.inventory = nil
+			if again := other.WithReviewInventory().reviewInventory(); again != budget {
+				t.Fatal("R1: a second coordinator of the operation made its own allowance")
+			}
+			found, err := op.reviewRunLedgerFindings("", nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			findings = found
+			left = budget.remaining
+			spent = limit - left
+		}); err != nil {
+			t.Fatal(err)
+		}
+		return
+	}
+	need, findings, _ := measure(reviewInventoryAllowance)
+	if refused(findings) {
+		t.Fatalf("control: the full allowance refused: %v", findings)
+	}
+	if need <= info.Size() {
+		t.Fatalf("R1: the operation charged %d bytes, not the JSON records and the %d transcript bytes together", need, info.Size())
+	}
+	if _, findings, left := measure(need); refused(findings) || left != 0 {
+		t.Fatalf("R4: exactly the bytes needed refused a read or left %d: %v", left, findings)
+	}
+	if _, findings, left := measure(need - 1); !refused(findings) || left < 0 {
+		t.Fatalf("R4: one byte short was not refused (left %d): %v", left, findings)
 	}
 }
