@@ -1,8 +1,8 @@
 ---
 slug: pose-review-batch-finish-regenerates-indexes
-status: in-progress
+status: done
 created_at: 2026-12-08
-completed_at:
+completed_at: 2026-12-10
 supersedes:
 depends_on:
 remediates:
