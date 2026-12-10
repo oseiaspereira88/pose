@@ -1,11 +1,12 @@
 ---
 slug: pose-closeout-read-view-covers-the-ledger-growth
-status: in-progress
+status: done
 created_at: 2026-12-10
 components: pose-mcp
 task_type: bugfix
 surface: minimal
 delivers: capability:closeout-read-view-covers-the-ledger-growth
+completed_at: 2026-12-10
 ---
 
 # Spec: Manter o plano de fechamento auditável com o ledger de revisão atual
