@@ -159,13 +159,26 @@ func appendActivityLine(path string, line []byte) error {
 	} else if !errors.Is(err, fs.ErrNotExist) {
 		return err
 	}
-	f, err := openActivityFile(path, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o600)
+	f, err := openActivityFile(path, os.O_CREATE|os.O_RDWR|os.O_APPEND, 0o600)
 	if err != nil {
 		return err
 	}
 	if err := activityFileIsChecked(f, path); err != nil {
 		_ = f.Close()
 		return err
+	}
+	// A partial append left a tail without its newline: the line starts on
+	// a fresh one, so the tail stays one unreadable record and this one is
+	// read (batch round 22, AJ4Tail).
+	if info, err := f.Stat(); err == nil && info.Size() > 0 {
+		last := make([]byte, 1)
+		if _, err := f.ReadAt(last, info.Size()-1); err != nil {
+			_ = f.Close()
+			return err
+		}
+		if last[0] != '\n' {
+			line = append([]byte{'\n'}, line...)
+		}
 	}
 	_, werr := f.Write(line)
 	cerr := f.Close()

@@ -69,3 +69,21 @@ func TestAnOvergrownJournalIsSetAsideNotPromoted(t *testing.T) {
 		t.Fatalf("AJ302: the overgrown generation was not kept aside: %v", err)
 	}
 }
+
+// Batch round 22, AJ4Tail: a tail a partial append left does not swallow
+// the next record.
+func TestAPartialTailDoesNotSwallowTheNextRecord(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, activityJournalName)
+	if err := os.WriteFile(path, []byte(`{"schema":"partial`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	line := []byte(`{"schema":"` + ActivitySchema + `","event_id":"e1","occurred_at":"2026-12-09T00:00:00Z","kind":"spec.started"}` + "\n")
+	if err := appendActivityLine(path, line); err != nil {
+		t.Fatal(err)
+	}
+	events, err := readActivityContext(t.Context(), dir, ActivityFilter{})
+	if err != nil || len(events) != 1 {
+		t.Fatalf("AJ4Tail: the record after a partial tail was lost: %v %v", events, err)
+	}
+}
