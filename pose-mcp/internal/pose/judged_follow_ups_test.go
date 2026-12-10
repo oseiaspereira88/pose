@@ -115,3 +115,18 @@ func TestJudgedFollowUpsReadLikeTheFollowUpReader(t *testing.T) {
 		t.Fatalf("JReason: %d bytes, %q", len(got[1].Text), got[1].Text[max(0, len(got[1].Text)-80):])
 	}
 }
+
+// Batch round 24, N2Empty and N2Reason: a bare wait marker is no reason, and
+// a reason that fits the budget is kept whole beside a long description.
+func TestAJudgedReasonIsPresentAndKeptWhole(t *testing.T) {
+	body := "## 7. Final Report\n\n### Follow-ups\n" +
+		"- [open] Bound the read, and it waits because\n" +
+		"- [open] " + strings.Repeat("long description ", 60) + "waits because " + strings.Repeat("the decisive qualification ", 25) + "END\n"
+	got := ParseJudgedFollowUps(body)
+	if len(got) != 1 {
+		t.Fatalf("a bare marker was read as a judged follow-up: %+v", got)
+	}
+	if !strings.HasSuffix(got[0].Text, "END") || len(got[0].Text) > judgedFollowUpMaxText {
+		t.Fatalf("the reason was cut although it fits the budget (%d bytes): %q", len(got[0].Text), got[0].Text)
+	}
+}

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"regexp"
 	"strings"
+	"unicode"
 )
 
 // ReviewJudgedFollowUp is an open follow-up of the scope's spec that says
@@ -47,7 +48,9 @@ func ParseJudgedFollowUps(body string) []ReviewJudgedFollowUp {
 		text, _, _, _, _, _ := ParseFollowupMeta(strings.TrimSpace(parsed[3]))
 		text = strings.TrimSpace(judgedFollowUpOwnershipRE.ReplaceAllString(text, ""))
 		loc := judgedFollowUpReasonRE.FindStringIndex(text)
-		if loc == nil {
+		// A marker with no explanation after it is no reason: the item is
+		// not judged (batch round 24, N2Empty).
+		if loc == nil || !judgedFollowUpReasonHasWords(text[loc[1]:]) {
 			return
 		}
 		out = append(out, ReviewJudgedFollowUp{ID: fmt.Sprintf("J%d", len(out)+1), Text: boundJudgedText(text, loc[0])})
@@ -102,7 +105,14 @@ func boundJudgedText(text string, reason int) string {
 		}
 		return s[:n]
 	}
-	why := cut(text[reason:], judgedFollowUpMaxText/2)
+	// The reason keeps all the room the head does not need: a reason that
+	// fits the budget is never cut, and a long one leaves the head at least
+	// a quarter of it (batch round 24, N2Reason).
+	headMin := reason
+	if headMin > judgedFollowUpMaxText/4 {
+		headMin = judgedFollowUpMaxText / 4
+	}
+	why := cut(text[reason:], judgedFollowUpMaxText-headMin-len(" … "))
 	if len(why) < len(text[reason:]) {
 		why += "…"
 	}
@@ -111,6 +121,17 @@ func boundJudgedText(text string, reason int) string {
 		head = strings.TrimSpace(head) + " … "
 	}
 	return head + why
+}
+
+// judgedFollowUpReasonHasWords reports whether the text after a wait marker
+// explains it: at least one letter or digit before the end.
+func judgedFollowUpReasonHasWords(rest string) bool {
+	for _, r := range rest {
+		if unicode.IsLetter(r) || unicode.IsDigit(r) {
+			return true
+		}
+	}
+	return false
 }
 
 // judgedFollowUpsOf collects the judged follow-ups of the scope's specs,
