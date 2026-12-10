@@ -1,6 +1,8 @@
 package pose
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"strings"
 	"testing"
 )
@@ -40,3 +42,24 @@ func hasLine(text, want string) bool {
 	}
 	return false
 }
+
+// Batch round 23, N4-BR18-WholeRendering: each empty branch's whole rendering
+// is pinned, so a line added anywhere in it changes the digest under test.
+func TestTheEmptyKindBriefsArePinnedWhole(t *testing.T) {
+	adjudication := renderReviewBriefBody(fixedBriefBundle(), ReviewBriefKindAdjudication, adjudicationBriefTemplateTyped, "", nil, nil, false, nil)
+	smoke := renderReviewBriefBody(fixedBriefBundle(), ReviewBriefKindSmoke, smokeBriefTemplateTyped, "", &smokeScript{}, nil, false, nil)
+	for _, c := range []struct{ name, text, want string }{
+		{"adjudication", adjudication, emptyAdjudicationBriefDigest},
+		{"smoke", smoke, emptySmokeBriefDigest},
+	} {
+		sum := sha256.Sum256([]byte(c.text))
+		if got := hex.EncodeToString(sum[:]); got != c.want {
+			t.Errorf("the empty %s brief renders different text (%s, pinned %s):\n%s", c.name, got, c.want, c.text)
+		}
+	}
+}
+
+const (
+	emptyAdjudicationBriefDigest = "bab67e1ee7b933c7b24703bf6a38812d1f0d7c651c95668c91cb2f439726e63a"
+	emptySmokeBriefDigest        = "af12a075084ed44949be86ff3629486983baf35e368927cceb33a9ffebb45b30"
+)
