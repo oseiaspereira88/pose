@@ -57,7 +57,8 @@ Comparing against every implementing session (ADR alternative, rejected).
   what differs, how it is proved, when to use it), the `pose-delegate` skill gets a "choose the
   level" step saying another vendor is preferred, not required, `POSE.md` lists `--independence`
   and the settings key, and the AGENTS.md template gets one contract line; a docs test fails when a
-  shipped doc calls another vendor mandatory.
+  shipped doc calls another vendor mandatory, and when the levels table differs from the levels
+  the engine defines (one source of truth, so an agent never has to interpret).
 
 ## 3. Technical Plan
 
