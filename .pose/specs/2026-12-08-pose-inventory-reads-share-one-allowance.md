@@ -57,6 +57,7 @@ O que não está nos requisitos abaixo.
 - modified: pose-mcp/internal/pose/delegation_release.go
 - modified: pose-mcp/internal/pose/review_operation_view.go
 - modified: pose-mcp/internal/pose/spec.go
+- created: pose-mcp/internal/pose/review_inventory_round23_test.go
 
 ### Delivery targets
 - capability:inventory-reads-shared-allowance module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
@@ -86,6 +87,7 @@ Ainda não implementada.
 - 2026-12-08: spec aberta a partir dos follow-ups em espera da rodada 14 do lote.
 - 2026-12-08: orçamento único com memo para os leitores de JSON do inventário; R1 continua aberto para transcripts, relocação e memo de replay.
 - 2026-12-08: transcripts da varredura no orçamento de operação; listagens do replay cobradas; N704 verificado como já resolvido pela resolução sem vínculo de conteúdo.
+- 2026-12-10 (rodada 23): Allowance4Lifecycle — um Store que escapou de uma operação encerrada perde o orçamento de inventário dela quando a view se aposenta, e a próxima leitura começa com orçamento novo. `TestARetiredOperationsAllowanceIsNotCarried` cobre o caso, e a mutação reprova. Allowance4Aggregate e Allowance4Test continuam bloqueando: o R1 é o próprio requisito da spec, que não fecha até que JSON, transcript e replay partilhem um só contador (os follow-ups N1–N9, N211 e N212 da rodada 20 são esse trabalho).
 
 ### Follow-ups
 

@@ -261,6 +261,9 @@ func (s Store) withReviewOperationView(view *reviewOperationView, run func(Store
 func (s Store) prepareReviewOperationRead() (Store, error) {
 	if s.reviewView != nil && s.reviewView.closed.Load() {
 		s = s.withoutGovernanceReadView()
+		// The retired operation's allowance is not carried into the next
+		// read (batch round 23, Allowance4Lifecycle).
+		s.inventory = nil
 	}
 	readView, viewFiles := governanceReadViewFromFiles(s.fsys())
 	if readView != nil {
@@ -269,6 +272,7 @@ func (s Store) prepareReviewOperationRead() (Store, error) {
 		readView.mu.Unlock()
 		if finalized {
 			s = s.withoutGovernanceReadView()
+			s.inventory = nil
 			readView, viewFiles = governanceReadViewFromFiles(s.fsys())
 		}
 	}
