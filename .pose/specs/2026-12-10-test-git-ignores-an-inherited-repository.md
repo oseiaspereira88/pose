@@ -1,0 +1,53 @@
+---
+slug: test-git-ignores-an-inherited-repository
+status: in-progress
+created_at: 2026-12-10
+components: pose-mcp
+task_type: bugfix
+surface: minimal
+---
+
+# Spec: Testes não herdam o repositório de quem os roda
+
+## 1. Intent
+
+### Goal
+Garantir que os comandos Git dos testes do pose-mcp ajam só sobre os repositórios temporários das fixtures.
+
+### Business value
+Em 2026-12-10, uma suíte rodada sob `git bisect run` herdou `GIT_DIR`. Um `git -C <temp> init --bare` de fixture reinicializou o clone do desenvolvedor como bare, e um `git config user.name` gravou a identidade da fixture no clone. Depois disso, `git status` e `pose review batch finish` falharam, e 35 commits saíram com o autor da fixture.
+
+### Constraints
+Manter o isolamento existente do config global (spec test-git-repos-run-no-background-maintenance).
+
+### Non-goals
+Mudar o comportamento do binário `pose` fora dos testes.
+
+## 2. Requirements
+
+- R1: O `TestMain` dos pacotes que criam repositórios remove as variáveis que apontam o Git para outro repositório (`GIT_DIR`, `GIT_WORK_TREE`, `GIT_INDEX_FILE`, `GIT_COMMON_DIR`, diretórios de objetos, namespace, prefixo e config por ambiente) antes de rodar os testes.
+
+## 3. Technical Plan
+
+### Artifacts
+- created: .pose/specs/2026-12-10-test-git-ignores-an-inherited-repository.md
+- modified: pose-mcp/internal/testgit/testgit.go
+- modified: pose-mcp/internal/testgit/testgit_test.go
+
+O `testgit.Isolate`, que os pacotes `pose`, `cli` e `mcpserver` já chamam no `TestMain`, passa a remover essas variáveis.
+
+## 6. Validation
+
+### Strategy
+`TestIsolateDropsAnInheritedRepository` define `GIT_DIR` apontando para um repositório, chama `Isolate` e cria um repositório bare de fixture. O repositório herdado continua com `core.bare=false`.
+
+### Requirement trace
+
+- R1 [satisfied] test:TestIsolateDropsAnInheritedRepository
+
+## 7. Final Report
+
+### Execution log
+- 2026-12-10: medido no clone do lote: o config mudou às 08:35:28 UTC, dez segundos depois de um `git bisect run`. O clone foi restaurado à mão (`core.bare=false`, seção `[user]` removida).
+
+### Follow-ups

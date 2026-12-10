@@ -23,9 +23,26 @@ const config = `[maintenance]
 	autoDetach = false
 `
 
-// Isolate points GIT_CONFIG_GLOBAL at a config without automatic maintenance
-// and returns a function that removes it. Call it from TestMain before m.Run.
+// repositoryVariables point git at a repository other than the one its
+// working directory finds. A suite started under `git bisect run` or a hook
+// inherits GIT_DIR: a fixture's `git -C <temp> init --bare` then reinitialized
+// the developer's clone as bare, and its `git config user.name` wrote the
+// fixture identity into the clone (2026-12-10).
+var repositoryVariables = []string{
+	"GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR",
+	"GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_NAMESPACE",
+	"GIT_PREFIX", "GIT_CONFIG", "GIT_CONFIG_PARAMETERS", "GIT_CONFIG_COUNT",
+}
+
+// Isolate points GIT_CONFIG_GLOBAL at a config without automatic maintenance,
+// drops the variables that point git at another repository, and returns a
+// function that removes the config. Call it from TestMain before m.Run.
 func Isolate() (func(), error) {
+	for _, name := range repositoryVariables {
+		if err := os.Unsetenv(name); err != nil {
+			return func() {}, err
+		}
+	}
 	dir, err := os.MkdirTemp("", "pose-testgit-")
 	if err != nil {
 		return func() {}, err

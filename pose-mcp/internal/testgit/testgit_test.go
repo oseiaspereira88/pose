@@ -52,3 +52,29 @@ func TestIsolatedCommitStartsNoBackgroundMaintenance(t *testing.T) {
 		}
 	})
 }
+
+// A suite run under `git bisect run` or a hook inherits GIT_DIR; a fixture's
+// git command must still act on its own temporary repository.
+func TestIsolateDropsAnInheritedRepository(t *testing.T) {
+	outer := t.TempDir()
+	if out, err := exec.Command("git", "init", "-q", outer).CombinedOutput(); err != nil {
+		t.Fatalf("git init: %v %s", err, out)
+	}
+	t.Setenv("GIT_DIR", filepath.Join(outer, ".git"))
+	cleanup, err := Isolate()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer cleanup()
+	bare := t.TempDir()
+	if out, err := exec.Command("git", "-C", bare, "init", "-q", "--bare").CombinedOutput(); err != nil {
+		t.Fatalf("git init --bare: %v %s", err, out)
+	}
+	out, err := exec.Command("git", "-C", outer, "config", "--get", "core.bare").Output()
+	if err != nil || strings.TrimSpace(string(out)) != "false" {
+		t.Fatalf("the inherited repository was reinitialized: core.bare=%q err=%v", out, err)
+	}
+	if _, err := os.Stat(filepath.Join(bare, "HEAD")); err != nil {
+		t.Fatalf("the fixture repository was not created: %v", err)
+	}
+}
