@@ -70,6 +70,7 @@ O que não está nos requisitos abaixo.
 - created: pose-mcp/internal/cli/update_layout_test.go
 - modified: pose-mcp/internal/cli/maintenance.go
 - created: pose-mcp/internal/pose/layout_fingerprint_place_test.go
+- created: pose-mcp/internal/pose/layout_migration_project_read_test.go
 
 ### Delivery targets
 - capability:instance-layout-migrator module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/migrate_dryrun.go
@@ -128,6 +129,7 @@ Testes da prévia, das recusas (leitores não prontos, plano diferente, item des
 Os testes são `TestTheFingerprintLeavesOutByPlaceNotByName` e `TestThePreviewListsWhatTheApplyWouldRefuse`, e as mutações reprovam.
 - 2026-12-10 (rodada 24): N7-FingerprintFamily, N7-PreviewEmpty e N7-PreviewIncoming. A impressão digital deixa de fora o lock, o staging e os próprios registros só quando o movimento é do diário ou de `transfers`, nunca pelo nome-base. Um filho chamado `relocations` ou `transfers` é conteúdo. A prévia roda a reescrita do ignore e a declaração do layout 2 mesmo sem movimentos, como o apply faz. O preflight do diário recusa um registro de outra origem para o destino de um movimento, que a verificação final recusaria. Cada um tem teste e mutante.
 - 2026-12-10: `layoutFamilyOf` passa a ler a família pelo nome base, aceitando a entrada relativa à instância ou sob o diretório da declaração. Não soletra mais o `.pose/` que fazia crescer a baseline de literais (`TestPosePathLiteralsOnlyShrink`, pego pela suíte completa). Um filho chamado `relocations` dentro de `transfers/` continua sem família.
+- 2026-12-10 (rodada 25, N8-ProjectRead, medium que quebra o contrato do leitor de declaração): `readProjectDocument` passa a ler `.pose/project.json` com `readLayoutDeclaration`, que só aceita arquivo regular de até 1 MiB, sem seguir link, em vez do `os.ReadFile` sem limite. Coberto em layout_migration_project_read_test.go.
 
 ## 7. Final Report
 

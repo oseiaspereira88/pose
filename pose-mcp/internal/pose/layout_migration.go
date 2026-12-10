@@ -228,7 +228,9 @@ func layoutAncestorsSafe(root, rel string) error {
 // does not set byte for byte: a large integer is never rounded through a
 // float (batch round 14, F13).
 func readProjectDocument(root string) (map[string]json.RawMessage, error) {
-	raw, err := os.ReadFile(filepath.Join(root, ".pose", "project.json"))
+	// The declaration reader's own contract: a regular file of at most
+	// 1 MiB (batch round 25, N8-ProjectRead).
+	raw, err := readLayoutDeclaration(filepath.Join(root, ".pose", "project.json"))
 	if errors.Is(err, fs.ErrNotExist) {
 		return map[string]json.RawMessage{}, nil
 	}
