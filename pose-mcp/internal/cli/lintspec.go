@@ -421,17 +421,20 @@ func sectionState(required bool) cliout.State {
 // the nearest .pose whose specs directory holds the spec, so a folder spec
 // named .pose is not taken for the instance (batch round 14, N11).
 func lintProjectRoot(specPath string) string {
+	// Layout 1 keeps specs in .pose/specs, layout 2 in .pose/project/specs:
+	// both name the same project root (batch round 22, N601, LR3-PolicyRoot).
 	child := filepath.Base(specPath)
 	dir := filepath.Dir(specPath)
+	grandchild := ""
 	for {
-		if filepath.Base(dir) == ".pose" && child == "specs" {
+		if filepath.Base(dir) == ".pose" && (child == "specs" || (child == "project" && grandchild == "specs")) {
 			return filepath.Dir(dir)
 		}
 		parent := filepath.Dir(dir)
 		if parent == dir {
 			return filepath.Dir(filepath.Dir(specPath))
 		}
-		child, dir = filepath.Base(dir), parent
+		grandchild, child, dir = child, filepath.Base(dir), parent
 	}
 }
 

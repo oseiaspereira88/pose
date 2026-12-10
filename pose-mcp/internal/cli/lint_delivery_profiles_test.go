@@ -94,6 +94,10 @@ func TestLintReadsTheSpecTheCatalogueNames(t *testing.T) {
 	if got := lintProjectRoot(filepath.FromSlash("/p/.pose/specs/.pose/spec.md")); got != filepath.FromSlash("/p") {
 		t.Fatalf("a folder spec named .pose resolved the root %s", got)
 	}
+	// Batch round 22, N601: a layout-2 spec names the same project root.
+	if got := lintProjectRoot(filepath.FromSlash("/p/.pose/project/specs/spec.md")); got != filepath.FromSlash("/p") {
+		t.Fatalf("N601: layout-2 root %q", got)
+	}
 	if got := lintProjectRoot(filepath.FromSlash("/p/.pose/specs/alpha/spec.md")); got != filepath.FromSlash("/p") {
 		t.Fatalf("a folder spec resolved the root %s", got)
 	}
