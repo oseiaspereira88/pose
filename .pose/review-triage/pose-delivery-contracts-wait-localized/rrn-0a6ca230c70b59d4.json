@@ -1,0 +1,76 @@
+{
+  "batch": "20261210T034142-619bc682",
+  "follow_ups": [
+    {
+      "id": "Q12-External",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2115 — External attribute state is outside governed replay; defer to instance I/O scope as already dispositioned by lead.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-10T08:09:48Z"
+    },
+    {
+      "id": "Q12-Availability",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:516 — Warm local digest assumes healthy complete history; full-clone damage is not detected on hit."
+    },
+    {
+      "id": "Q12-Overlap",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:516 — Disputes L1: an already selected hit can survive overlap; reference counted bypass protects the requesting operation."
+    },
+    {
+      "id": "Q12-OptIn",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:501 — Native collector opt-in remains process-wide."
+    },
+    {
+      "id": "Q12-Containment",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/trailer_patch_digest_cache.go:107 — Cache read does not establish ancestor containment."
+    },
+    {
+      "id": "Q12-Prune",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:624 — Retired entries remain if no successful miss."
+    },
+    {
+      "id": "Q12-Diagnostics",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/trailer_patch_digest_cache.go:174 — Cache publication and input rejection look like cold misses."
+    },
+    {
+      "id": "Q12-Help",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/help_catalog.go:156 — Both help locales omit fresh patch reads."
+    },
+    {
+      "id": "Q12-Test",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/trailer_patch_digest_cache_test.go:59 — Internal opt-in test omits entrypoint and POSIX shim is nonportable."
+    },
+    {
+      "id": "Q12-Fixture",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/trailer_patch_digest_cache_test.go:215 — Unchecked fixture mutations and inherited host state weaken guard coverage."
+    },
+    {
+      "id": "Q12-FIFO",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/fifo_unix_test.go:17 — FIFO creation failure silently skips assertion."
+    },
+    {
+      "id": "Q12-Liveness",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/fifo_other_test.go:10 — Non-Unix helper does not establish process exit."
+    },
+    {
+      "id": "Q12-Timing",
+      "severity": "low",
+      "text": ".pose/reports/2026-12-04-delivery-contracts-timing.md:13 — Historical measurement recipe does not pin after binary and fixture revision unavailable; later comparison measures combined reuse."
+    }
+  ],
+  "run": "rrn-0a6ca230c70b59d4",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-delivery-contracts-wait-localized"
+}
