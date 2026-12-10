@@ -1,0 +1,220 @@
+{
+  "run": {
+    "run_id": "rrn-be6be3d51f58f203",
+    "proof_id": "rrp-754bbf6ab0dafb350113eb6a0c5fa1a8f0866c9e8859fdde5ef86a06480d2b58"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-bcedee7d092ce7b0",
+  "bundle_id": "rvb-2c27778de3e3a94d",
+  "bundle_digest": "sha256:2c27778de3e3a94dde6891955a58ac1edd7245edd8e8c68ad6932ce782993743",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-0eb29694efb7addd",
+      "rationale": "Verified ordered dispatch and typed limit classification; the current-bundle batch recovery assumption is false and reported as R6BatchRecovery; no accepted limits."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "Group loop is synchronous with signal context and existing cancellation; interruption cannot be retried as refusal."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/machine-channel-integration",
+      "rationale": "Existing group/v1 envelope and not-started row shape retained."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "Typed status and cause gate stop; malformed scopes and non-limit failures retain existing path."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-continuity-integration",
+      "rationale": "Group uses the existing recorded interruption boundary."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "Structured row names limiting member; misleading resume advice remains prior low finding."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/machine-channel-integration",
+      "rationale": "Existing CLI flags/schema and ledger type unchanged; intentional stop behavior."
+    },
+    {
+      "id": "correctness",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "R1 loop stops dispatch and preserves results; regression coverage limitations noted."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-0eb29694efb7addd",
+      "rationale": "R1 stops future calls at the typed interruption, R2 and D1 govern immediate closing and recovery; batch claim defect is separately recorded.",
+      "mappings": [
+        {
+          "delta": "SD-9fe413d0",
+          "basis": "R2",
+          "disposition": "mapped",
+          "rationale": "Skill guidance governs approval and interruption handling."
+        },
+        {
+          "delta": "SD-cbe15dbd",
+          "basis": "D1",
+          "disposition": "mapped",
+          "rationale": "Immediate close guidance preserves approval bound to sealed evidence."
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "R6BatchRecovery"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "R6BatchRecovery"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "R6BatchRecovery"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-0eb29694efb7addd",
+      "rationale": "Reviewed only designated subject and its actual consumer boundary; stop and guidance match intended scope."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-output-redaction-diagnostics-integration",
+      "rationale": "No new command execution, credentials or authority; skipped operand text escaped and JSON encoded; existing session boundary retained."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-0eb29694efb7addd",
+      "rationale": "A local loop sentinel is smaller than another scheduler or provider quota API; no persisted stop state needed within one invocation. Cross-process continuation would require distinct authority design."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-group-stops-at-the-usage-limit --strict"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-0eb29694efb7addd"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-continuity-integration"
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist"
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "skills-check",
+      "disposition": "passed",
+      "evidence": "command:pose skills-check --strict"
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegation-surface-integration"
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    }
+  ],
+  "evidence_refs": [
+    "R6BatchRecovery",
+    "delegated-run:rrn-be6be3d51f58f203",
+    "integration:pose-mcp/go/delegated-output-redaction-diagnostics-integration",
+    "integration:pose-mcp/go/delegated-run-continuity-integration",
+    "integration:pose-mcp/go/machine-channel-integration",
+    "structure:design-0eb29694efb7addd",
+    "unit:pose-mcp/go/test-cli-0"
+  ],
+  "findings": [
+    {
+      "id": "R6BatchRecovery",
+      "severity": "medium",
+      "evidence": "file:.agents/skills/pose-delegate/SKILL.md:67",
+      "action": "R2: the documented batch recovery is not supported for a current sealed bundle: review_batch.go:822-830,922-934 only reseals when the prior bundle is superseded; a cross-scope continuation refusal with a current bundle stops the batch instead. Both locales and scaffold copies promise automatic resealing. Correct the guidance or provide the supported recovery path.",
+      "disposition": "open"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:2c27778de3e3a94dde6891955a58ac1edd7245edd8e8c68ad6932ce782993743",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-be6be3d51f58f203",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-10T05:01:05Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-2c27778de3e3a94d",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "2/lsiQ0bpRq7hoDu8YkfihbPgr2zefwziAECX8PTMJyYFchPVWB4EITep2unnj2aABtRGCwFv5zxdijTSsloBQ=="
+  },
+  "attested_at": "2026-12-10T05:01:05Z",
+  "path": ".pose/review-attestations/rva-bcedee7d092ce7b0.json"
+}
