@@ -1,0 +1,218 @@
+{
+  "run": {
+    "run_id": "rrn-073097b75d4bc6c4",
+    "proof_id": "rrp-a8ae286f89f67a984b2bc8761866b9a40962878f8251def4b13b338fc14d9613"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-653d56d293a8dbbd",
+  "bundle_id": "rvb-2568a73209f94c97",
+  "bundle_digest": "sha256:2568a73209f94c97f059e8fd31c1b57f5b0b66838ce2bfe2614ee28e082ebcf7",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-84c2fb3fe5eca926",
+      "rationale": "D1 is grounded in the normalized event reader (review_batch.go:95-106, delegation_events.go:398-425), with unreadable/empty streams rejected. D2's 4% estimate assumes independent attempts; observed frequency is not proof of independence or live vendor behavior. No accepted scope limit; the recovery test expressly permits excess calls, treated as N1."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "N3"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-review-capability-integration",
+      "rationale": "The existing group dispatcher, result binding, and normalized event reader remain in use; integration assessment's three HTTP gaps are unrelated."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "N3"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "N3"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N2"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-84c2fb3fe5eca926",
+      "rationale": "D1 selects a provider-neutral tool-call event rather than vendor text; D2 bounds per-member retries. Existing batch/member orchestration is the appropriate location, although the global pass counter and recovery guard fail to fully realize that design (N1/N2). Design assessment observed all three subject files and no structural deltas."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N3"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-84c2fb3fe5eca926",
+      "rationale": "The two attributed implementation commits and test amendment stay within the declared batch files and retry behavior; the design assessment saw three subject entries. No model fallback implemented."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-output-redaction-diagnostics-integration",
+      "rationale": "The retry reuses the established dispatch and authority checks; event reads validate size, digest and schema, and diagnostics add run IDs rather than credentials. No new dependency, command interpolation or privilege escalation introduced."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-84c2fb3fe5eca926",
+      "rationale": "An optional per-member list and existing group dispatch are smaller than a new scheduler, provider classifier or fallback routing, and retain audit history unlike a counter alone. A per-member eligible-work drain is sufficient to correct N2 without a new abstraction. This reuse would need reassessment if retries required separate routing or asynchronous scheduling; J1 is outside scope."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-batch-retries-an-unengaged-run --strict",
+      "rationale": "Sealing engine exit 0; unrelated orphan warnings."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-84c2fb3fe5eca926",
+      "rationale": "Sealing engine observed all subject entries and no deltas."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "One component discovered; no persistence."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-review-capability-integration",
+      "rationale": "Command exit 0: 70 contracts, 67 active, three unrelated HTTP consumer gaps."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Exit 0, two markers, one uncovered; scanner notes two invalid unrelated specs could not be read. No new debt markers observed in subject."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires the completed and recorded review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires the completed and recorded review."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected backend-go, security and documentation-style rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-review-capability-integration",
+      "rationale": "Strict surface check exit 0, one target, 244 results, zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed component build, unit, integration and e2e results satisfy rule (n); matrix not rerun."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "Sealed component validation; matrix not rerun."
+    }
+  ],
+  "evidence_refs": [
+    "N1",
+    "N2",
+    "N3",
+    "delegated-run:rrn-073097b75d4bc6c4",
+    "integration:pose-mcp/go/delegated-output-redaction-diagnostics-integration",
+    "integration:pose-mcp/go/delegated-review-capability-integration",
+    "structure:design-84c2fb3fe5eca926"
+  ],
+  "findings": [
+    {
+      "id": "N1",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:1070",
+      "action": "R1/R2: recovery compares RFC3339Nano run.StartedAt against RFC3339 batch.CreatedAt as strings. A run at 05:00:00.1Z sorts before creation at 05:00:00Z despite occurring later; it is not settled or counted. A refused no-tool run can therefore receive three additional dispatches rather than two, and an already-engaged run can be dispatched again. latestRunOf also orders variable-precision timestamps lexically (line 914). Parse instants and choose the actual latest eligible run; assert exact recovered run IDs and exactly three total calls rather than permitting four (review_batch_unengaged_test.go:82).",
+      "disposition": "open"
+    },
+    {
+      "id": "N2",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:1039",
+      "action": "R1: the three-pass limit is global, not per member. A group's transient preflight failures on passes one and two can clear on pass three while another group supplies the retry-count progress. If the late group's first completed run is unengaged, it is requeued by line 1453 on the last pass and the command returns with that member not-started despite its remaining two retries. Continue while actual eligible member retries remain, without retrying unrelated failures indefinitely, and cover staggered starts.",
+      "disposition": "open"
+    },
+    {
+      "id": "N3",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:1044",
+      "action": "Public pose review batch run exit-status contract: clearing all groupFailures at the start of each pass discards failures of groups that are never revisited. For example, group A requeues, group B fails preflight, then on the next pass A hits a usage limit and breaks at line 1195 before B. The final error check sees an empty slice while B still never ran. Retain failures keyed by group until that group's outcome is reconciled.",
+      "disposition": "open"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:2568a73209f94c97f059e8fd31c1b57f5b0b66838ce2bfe2614ee28e082ebcf7",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-073097b75d4bc6c4",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-10T15:55:51Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-2568a73209f94c97",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "kObPSVfcz/pOhM+9Bv3dQ+nes5wTamm4WkSB33LtR78l2uQXGJ/wRjVF4lH+gn/0MkeYuD+4L83BifrXn9U3BQ=="
+  },
+  "attested_at": "2026-12-10T15:55:51Z",
+  "path": ".pose/review-attestations/rva-653d56d293a8dbbd.json"
+}
