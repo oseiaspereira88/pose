@@ -1,0 +1,36 @@
+{
+  "batch": "20261210T130040-1d589524",
+  "follow_ups": [
+    {
+      "id": "N4",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2227 — Global drift queue still permits overlapping calls and discarded attempts to mix diagnostics.",
+      "disposition": "wait",
+      "reason": "residual without an observed failure; the behaviour holds for every instance in use, follow-up on merit",
+      "decided_at": "2026-12-10T17:18:14Z"
+    },
+    {
+      "id": "N5",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2212 — Legacy comparison still walks trailer history per spec and re-streams shared commits."
+    },
+    {
+      "id": "N6",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/index.go:66 — Drift is a quiet-suppressible human Hint, not a structured finding."
+    },
+    {
+      "id": "N7",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/index_recorded_digests_test.go:136 — R3 coverage is still helper-only for seeded legacy drift and failed reads."
+    },
+    {
+      "id": "N8",
+      "severity": "low",
+      "text": ".pose/reports/2026-12-06-patch-rendering-identity-measure.md:11 — R4 reproduction still does not pin the stated revision and the second run consumes the first run's output."
+    }
+  ],
+  "run": "rrn-815ef75b82063ea8",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-patch-rendering-full-index"
+}
