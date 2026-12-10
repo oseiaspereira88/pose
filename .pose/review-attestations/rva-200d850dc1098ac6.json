@@ -1,0 +1,322 @@
+{
+  "run": {
+    "run_id": "rrn-b7019b90975b880d",
+    "proof_id": "rrp-70ad00e1c9f5058d9b25558be5aa6056ddcefac4f7a68cabc226fe803d23fd7a"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-200d850dc1098ac6",
+  "bundle_id": "rvb-8adeebb5572d1f2d",
+  "bundle_digest": "sha256:8adeebb5572d1f2d9f2f913082833243d08daf70e34f7583a61b10d137d2baa1",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "BP4Project"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "BP4Reserve"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "BP4Finish"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "BP4Inventory"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegation-surface-integration"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "BP4Capture"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegation-surface-integration",
+      "rationale": "New CLI verbs are additive, existing review dispatch remains and batch state uses its own versioned record."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "BP4Approval"
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegation-surface-integration"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-be0da69d81f33473",
+      "rationale": "D1 preserves ordinary Git history by worktree and D2 reuses existing gates rather than reproducing scripts; ADR decisions address loss of history and ordering.",
+      "mappings": [
+        {
+          "delta": "SD-39be498e",
+          "basis": "D1",
+          "disposition": "mapped",
+          "rationale": "ADR decision 2 supplies the worktree/history rationale and common operational ownership; D2 reuses the native steps."
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "BP4ADR"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "BP4Cleanup"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "BP4Identity"
+    },
+    {
+      "id": "scope",
+      "disposition": "finding",
+      "evidence": "BP4Scope"
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "BP4Ref"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-be0da69d81f33473",
+      "rationale": "The common-directory record and worktree are necessary to preserve history and isolate preparation. A documented script would be smaller but cannot enforce ordering; a clone adds reconciliation. Reconsider if native steps cannot retain common project identity and reliable lifecycle semantics."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-batch-prepares-in-a-worktree --strict"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "not-used",
+      "rationale": "Sealed structural evidence and ADR inspected directly."
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "Sealed component evidence and direct source inspection used."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "not-used",
+      "rationale": "Sealed component evidence and direct source inspection used."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegation-surface-integration",
+      "rationale": "Ran assess integrate --no-persist; three unrelated HTTP consumer gaps."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Scan reports incomplete coverage in two unrelated older specs."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded review completion."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded review completion."
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path docs-site"
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/spec-surface-integration",
+      "rationale": "Strict surface check returned zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "Plan declares no producer/check for docs-site."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0"
+    }
+  ],
+  "evidence_refs": [
+    "BP4ADR",
+    "BP4Approval",
+    "BP4Capture",
+    "BP4Cleanup",
+    "BP4Finish",
+    "BP4Identity",
+    "BP4Inventory",
+    "BP4Project",
+    "BP4Ref",
+    "BP4Reserve",
+    "BP4Scope",
+    "delegated-run:rrn-b7019b90975b880d",
+    "integration:pose-mcp/go/delegation-surface-integration",
+    "structure:design-be0da69d81f33473"
+  ],
+  "findings": [
+    {
+      "id": "BP4Cleanup",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:548",
+      "action": "R4: rollback ignores removal errors and stops covering failures before catalogue reading, before any seal exists. Retain recoverable state and report incomplete rollback.",
+      "disposition": "open"
+    },
+    {
+      "id": "BP4Approval",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:569",
+      "action": "R2: catalogue and approval verification errors are treated as absence; a stopped clean close still proceeds to validation, superseding the retained approval. Distinguish unknown eligibility and stop before validation when settlement fails.",
+      "disposition": "open"
+    },
+    {
+      "id": "BP4Inventory",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:521",
+      "action": "R2: both run and spec inventory errors are discarded; canResume at 1710 collapses all planner errors into false. Refuse incomplete inventory or unknown eligibility rather than proceeding.",
+      "disposition": "open"
+    },
+    {
+      "id": "BP4Identity",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:645",
+      "action": "R5: implementation identity refusal depends on rendered warning strings after sealing; the preparing record has no persisted refusal reason. Use typed identity verification and persist the reason.",
+      "disposition": "open"
+    },
+    {
+      "id": "BP4Project",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:536",
+      "action": "R1/R2: the sibling worktree changes the fallback project identifier (internal/pose/artifact_ref.go:597). Bind the origin identity or refuse an unbound project before preparation.",
+      "disposition": "open"
+    },
+    {
+      "id": "BP4Finish",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:1426",
+      "action": "R4: missing-worktree recovery can mark finished without proving the original branch contains the intended prepared history. Persist and verify integration progress.",
+      "disposition": "open"
+    },
+    {
+      "id": "BP4Ref",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:1490",
+      "action": "R4: finish checks branch name and ancestry but not registered worktree identity or immutable merge tip. Verify the repository/worktree association and selected tip before integration.",
+      "disposition": "open"
+    },
+    {
+      "id": "BP4Groups",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:680",
+      "action": "Report group proposal execution or decoding failures instead of silently falling back to solo groups.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Report group proposal execution or decoding failures instead of silently falling back to solo groups.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "BP4Scope",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:827",
+      "action": "Separate run/close implementation attribution from preparation, whose spec assigns dispatch and close to another scope.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Separate run/close implementation attribution from preparation, whose spec assigns dispatch and close to another scope.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "BP4ADR",
+      "severity": "low",
+      "evidence": "file:.pose/adr/2026-12-07-engine-runs-the-review-batch.md:33",
+      "action": "Correct the ADR record location to the common Git directory, matching R3.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Correct the ADR record location to the common Git directory, matching R3.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "BP4Capture",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:169",
+      "action": "Bound captured command output and preserve structured diagnostic context.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Bound captured command output and preserve structured diagnostic context.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "BP4Reserve",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:557",
+      "action": "R4: worktree creation still precedes the first persisted preparing record; an abrupt stop between them leaves an unregistered batch. Reserve recoverable state before creating Git state.",
+      "disposition": "open"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:8adeebb5572d1f2d9f2f913082833243d08daf70e34f7583a61b10d137d2baa1",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-b7019b90975b880d",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-10T01:21:21Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-8adeebb5572d1f2d",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "wAX0jbCzyyBR/yq2pT4ULGsBpNCy/2y1CJwQi+v9rHg2QDVx2qnER1zog4w0srSL7Foge0zPF9lr+wXmYQL7CA=="
+  },
+  "attested_at": "2026-12-10T01:21:21Z",
+  "path": ".pose/review-attestations/rva-200d850dc1098ac6.json"
+}
