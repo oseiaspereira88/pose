@@ -28,7 +28,10 @@
     {
       "id": "N5",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/review_dispatch_gitlinks.go:345 — Control inventory has cooperative deadline checks, not caller cancellation or bounded elapsed time for the final read."
+      "text": "pose-mcp/internal/pose/review_dispatch_gitlinks.go:345 — Control inventory has cooperative deadline checks, not caller cancellation or bounded elapsed time for the final read.",
+      "disposition": "wait",
+      "reason": "the deadline checks bound the work in practice; caller cancellation of the final read is hardening",
+      "decided_at": "2026-12-10T23:36:24Z"
     },
     {
       "id": "N6",
