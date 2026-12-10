@@ -324,6 +324,12 @@ func (s Store) ResumeStart(slug, digest string, failAfter StartFailureHook) (Sta
 		result, err = guarded.resumeStart(slug, digest, failAfter)
 		return err
 	})
+	// A recovered start is a start: it emits the event the interrupted
+	// apply did not, under the same identity, so an apply that did emit is
+	// not counted twice (batch round 24, AJ6StartRecovery).
+	if err == nil && result.Phase == "started" {
+		s.emitActivity(ActivitySpecStarted, result.Spec, map[string]string{"status": "in-progress"}, result.PlanDigest)
+	}
 	return result, err
 }
 

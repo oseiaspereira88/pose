@@ -527,6 +527,21 @@ func TestAStartThatFailsAfterMovingTheSpecResumesWithTheAdvertisedCommand(t *tes
 	if code, out := runPose(t, root, "start", "spec:work", "--apply", "--digest", plan.Digest); code != 0 || !strings.Contains(out, "start.result=already-started") {
 		t.Fatalf("a finished start is not a no-op: %d %s", code, out)
 	}
+	// The recovered start is a start: one spec.started event (batch round
+	// 24, AJ6StartRecovery).
+	events, err := posemodel.ReadActivity(root, posemodel.ActivityFilter{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	started := 0
+	for _, e := range events {
+		if e.Kind == posemodel.ActivitySpecStarted && e.Spec == "work" {
+			started++
+		}
+	}
+	if started != 1 {
+		t.Fatalf("the recovered start emitted %d spec.started events: %+v", started, events)
+	}
 }
 
 func TestARetriedStartDoesNotOutliveARequestThatNowRestrictsIt(t *testing.T) {

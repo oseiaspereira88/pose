@@ -68,6 +68,7 @@ Enviar o diário a consumidores (spec `pose-activity-sink-delivery`). Reconstrui
 - created: pose-mcp/internal/pose/activity_open_windows.go
 - created: pose-mcp/internal/pose/activity_fifo_round20_test.go
 - created: pose-mcp/internal/pose/activity_lock_round21_unix_test.go
+- modified: pose-mcp/internal/cli/operation_results_test.go
 
 ### Delivery targets
 - capability:activity-journal module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
@@ -104,6 +105,7 @@ Enviar o diário a consumidores (spec `pose-activity-sink-delivery`). Reconstrui
 - 2026-12-09 (rodada 20): corrigidos N1, N2 e N3. O journal é aberto sem bloquear e sem seguir link (`O_NONBLOCK|O_NOFOLLOW`, `openActivityFile`): um FIFO ou device no lugar dele é recusado na hora pela leitura e pelo append, e não esperado (`TestAJournalFIFOIsRefusedWithoutBlocking`). O evento de selo usa o HEAD do sujeito do bundle e não o do checkout (`emitActivityAt`), então selar de novo o mesmo bundle depois de um commit sem relação dá o mesmo evento (`TestAnEventAtItsOwnHeadKeepsItsIDAcrossCommits`). As mutações reprovam.
 - 2026-12-09 (rodada 21): AJ301 — a trava do journal abre o arquivo sem seguir link e sem bloquear, e só trava arquivo regular (`lockActivityFile`). AJ302 — uma geração maior que o limite de leitura é posta de lado como `.overgrown`, não promovida a `.1`, e os eventos seguintes continuam legíveis. AJ303 — selo, decisão e dispatch usam `activitySpecOf` sobre a ref do escopo, então um roadmap não vira spec. Testes: `TestTheActivityLockTakesOnlyARegularFile` e `TestAnOvergrownJournalIsSetAsideNotPromoted`; as mutações reprovam.
 - 2026-12-10 (rodada 22, AJ4Tail): quando o journal termina sem quebra de linha, deixada por um append parcial, a linha seguinte começa numa linha nova. A cauda continua sendo um registro ilegível e o registro novo é lido (`TestAPartialTailDoesNotSwallowTheNextRecord`; a mutação reprova).
+- 2026-12-10 (rodada 24, AJ6StartRecovery): o `ResumeStart` concluído emite `spec.started` sob o mesmo digest de plano que o apply usaria. Um start interrompido depois de mover a spec e retomado pelo comando anunciado registra exatamente um evento. Mutante sem a emissão: zero eventos, reprova.
 
 ### Delivered scope
 Rascunho: nada entregue ainda.
