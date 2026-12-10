@@ -20,7 +20,10 @@
     {
       "id": "Round6PendingSave",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/review_batch.go:1656 — Carries R3-N33: clearing PendingIndex after failed merge discards save failure; returned and durable state may disagree."
+      "text": "pose-mcp/internal/cli/review_batch.go:1656 — Carries R3-N33: clearing PendingIndex after failed merge discards save failure; returned and durable state may disagree.",
+      "disposition": "wait",
+      "reason": "the state is re-read on the next finish, which redoes the regeneration; a save-error report is a follow-up",
+      "decided_at": "2026-12-10T17:01:05Z"
     },
     {
       "id": "Round6GoneHint",
