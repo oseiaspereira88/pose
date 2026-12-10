@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
-  "input_digest": "sha256:2f6dbec61a344ba3b629b101173a03501c4623782f9aa118de4e28e12ae27466",
-  "provenance_digest": "sha256:e94a5bb3c87fc23362f32d22c5dfe9604ab171efecd1d39288b54223a180bbd4",
+  "input_digest": "sha256:c3f678addb0570bc8b4003f87fa714fe768396c656b776a0eb0179ade3ddeb42",
+  "provenance_digest": "sha256:ef0e9de90a3b4da4ebda5586d883828b5c45e70db6d9149f2ff950333a337bd5",
   "implied_edges": [
     "changes"
   ],
@@ -84111,14 +84111,6 @@
       }
     },
     {
-      "id": "change-set:cs-0fa42b4d39f6",
-      "type": "change-set",
-      "attributes": {
-        "diff_digest": "sha256:0d7c56d218cfe173edb5f240fc639398bcb91d3ae7843d11600808100e58d34a",
-        "selector": "trailers:pose-lint-spec-validates-delivery-profiles"
-      }
-    },
-    {
       "id": "change-set:cs-0fd4bd613f8d",
       "type": "change-set",
       "attributes": {
@@ -84220,6 +84212,14 @@
       "attributes": {
         "diff_digest": "sha256:5643bf399a3f05a7f07cec051bad6ded8479198e111ccde02e53c1acfc76cf1d",
         "selector": "trailers:pose-attestation-evidence-must-be-in-the-bundle"
+      }
+    },
+    {
+      "id": "change-set:cs-14728a2d8665",
+      "type": "change-set",
+      "attributes": {
+        "diff_digest": "sha256:600881187d1128fb6747b2d23c5ce86f20dd8a9ada04db511338818ad201fb55",
+        "selector": "trailers:pose-index-batches-trailer-commit-reads"
       }
     },
     {
@@ -86615,14 +86615,6 @@
       }
     },
     {
-      "id": "change-set:cs-8bb94fd7f400",
-      "type": "change-set",
-      "attributes": {
-        "diff_digest": "sha256:0de7c5278aa258b71504eebfad232b5b5aa1f4ff7f033568da9639937d05d1fe",
-        "selector": "trailers:pose-index-batches-trailer-commit-reads"
-      }
-    },
-    {
       "id": "change-set:cs-8cef4bec5787",
       "type": "change-set",
       "attributes": {
@@ -88036,6 +88028,14 @@
       "attributes": {
         "diff_digest": "sha256:e783a9c4eb4f1fc35208a697dd6382ea3d5f330ef03c4474da52cb668450c1eb",
         "selector": "range:4a550c1..f404e4f"
+      }
+    },
+    {
+      "id": "change-set:cs-c4983c07a032",
+      "type": "change-set",
+      "attributes": {
+        "diff_digest": "sha256:1bc0adde825b5bf870797ee1c2cb49b2d56b509d171714f6c80ca866d4766f26",
+        "selector": "trailers:pose-lint-spec-validates-delivery-profiles"
       }
     },
     {
@@ -96921,7 +96921,7 @@
       "id": "spec:pose-lint-spec-validates-delivery-profiles",
       "type": "spec",
       "attributes": {
-        "status": "in-progress"
+        "status": "done"
       }
     },
     {
@@ -171953,7 +171953,7 @@
     },
     {
       "from": "spec:pose-index-batches-trailer-commit-reads",
-      "to": "change-set:cs-8bb94fd7f400",
+      "to": "change-set:cs-14728a2d8665",
       "type": "observed-by"
     },
     {
@@ -174778,7 +174778,7 @@
     },
     {
       "from": "spec:pose-lint-spec-validates-delivery-profiles",
-      "to": "change-set:cs-0fa42b4d39f6",
+      "to": "change-set:cs-c4983c07a032",
       "type": "observed-by"
     },
     {
@@ -270071,90 +270071,6 @@
       }
     },
     {
-      "id": "cs-0fa42b4d39f6",
-      "spec": "pose-lint-spec-validates-delivery-profiles",
-      "selector": "trailers:pose-lint-spec-validates-delivery-profiles",
-      "base": "9e8af1af6a5b0b89b659ce9c18f144cc2909d0ac^",
-      "head": "fbcc135816b91d550303ef43b4966647095488fc",
-      "resolved_base": "22cfacc8ffa378bed60f14ccda9e812cb2183794",
-      "resolved_head": "fbcc135816b91d550303ef43b4966647095488fc",
-      "commits": [
-        "9e8af1af6a5b0b89b659ce9c18f144cc2909d0ac",
-        "aabe30f8a82d3b1d03f2f8aaaa135aa27eee2102",
-        "8d3cff9d164d5ba47a6d1cc00566e21ea182a113",
-        "94983166eeae904ac7c96adf8ee6dabd7453d624",
-        "dfde2aaf2457749ecde1fd9e88254e7160c0adf3",
-        "fc9984bcc7f31f67e4b34d87deaed355c3f3e94a",
-        "10ea2fbad22a70bc6790da3b5d8e71fa05dbf798",
-        "b9d9f15a4430b2c1434dbe3771bae051fa245977",
-        "b2327bfce647e52a425f8056183832905d3f3c0c",
-        "b5e81865d8cd44a74ddaa87005fb724c4001af2b",
-        "e65af8fac19b64a9caff5a736cc9dc33892e64ec",
-        "8dfc72f3b6c2056d201ec0509509dd4776c2c59f",
-        "fbcc135816b91d550303ef43b4966647095488fc"
-      ],
-      "paths": [
-        {
-          "action": "created",
-          "path": ".pose/specs/2026-12-02-pose-lint-spec-validates-delivery-profiles.md"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/cli/lint_delivery_profiles_test.go"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/cli/lint_slug_path_test.go"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/indexes/delivery-integrity.json"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/indexes/generation.json"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/indexes/spec-graph.json"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/lintspec.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/surface_check.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/pose/spec.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/pose/spec_test.go"
-        }
-      ],
-      "diff_digest": "sha256:0d7c56d218cfe173edb5f240fc639398bcb91d3ae7843d11600808100e58d34a",
-      "diff_rendering": "show/3",
-      "material_digest": "sha256:fe9c4979650bc2e02e5bf49bcc15fe37a06f0c89573719c0114bb2df49d9346e",
-      "material_inputs": {
-        "names": [
-          ".pose/indexes/delivery-integrity.json",
-          ".pose/indexes/generation.json",
-          ".pose/indexes/spec-graph.json",
-          ".pose/indexes/validation-matrix.json",
-          ".pose/specs/2026-12-02-pose-lint-spec-validates-delivery-profiles.md",
-          "pose-mcp/internal/cli/lint_delivery_profiles_test.go",
-          "pose-mcp/internal/cli/lint_slug_path_test.go",
-          "pose-mcp/internal/cli/lintspec.go",
-          "pose-mcp/internal/cli/surface_check.go",
-          "pose-mcp/internal/pose/spec.go",
-          "pose-mcp/internal/pose/spec_test.go"
-        ]
-      }
-    },
-    {
       "id": "cs-0fd4bd613f8d",
       "spec": "pose-delivery-surface-assurance",
       "selector": "range:2f55664..b6b0c10",
@@ -272775,6 +272691,114 @@
           "pose-mcp/internal/scaffold/dist/.pose/review-profiles/frontend-review.json",
           "pose-mcp/internal/scaffold/dist/.pose/review-profiles/milestone-integration.json",
           "pose-mcp/internal/scaffold/dist/.pose/review-profiles/spec-closeout.json"
+        ]
+      }
+    },
+    {
+      "id": "cs-14728a2d8665",
+      "spec": "pose-index-batches-trailer-commit-reads",
+      "selector": "trailers:pose-index-batches-trailer-commit-reads",
+      "base": "7df372eee65b63e3c882613ebef5f14cf84912cb^",
+      "head": "97a08c9e925a57e57ecc0c3f7caa323b3608521a",
+      "resolved_base": "e52c651efb0d284113c5c132adb4d4304ba02668",
+      "resolved_head": "97a08c9e925a57e57ecc0c3f7caa323b3608521a",
+      "commits": [
+        "7df372eee65b63e3c882613ebef5f14cf84912cb",
+        "e84b561e1ef2addbd95ba6c299b8fbe3d3dff345",
+        "bfc108ff8293c69708b1ef0bc771455e06cedc67",
+        "48240c71f55bcb50db75d0cd6f5935bf83dec857",
+        "c3d2d0565413df9db1c4f2ee0d7863e78b7e274b",
+        "a50b45d5c5262d62ade87e3637c418233bd0fa47",
+        "741139ee53627b091bfe1e97e356edae8ef8e18d",
+        "7320c7231aa29c3137b0b991807ae802fc1a0954",
+        "dd12db97473f197baf8c28b4c7f03ad83b355567",
+        "72f0401e05a053e622dc480cebecf06c379d141d",
+        "6a5a9b179236f319b556ee25ed98f916cf3afdfd",
+        "f083c5abda1ad8ee8486dfa76d7cf1ddd55ed515",
+        "c98fdcedcebc43a1eb20e015e96b68b9589a6584",
+        "6004dcef18296a522f271a536f9b0c9b9d749709",
+        "3c8a192a31463b6db1855ecc6de725e1025ca366",
+        "1cc2481abd43bb9e25ecd803bb66f1abb44c0138",
+        "97a08c9e925a57e57ecc0c3f7caa323b3608521a"
+      ],
+      "paths": [
+        {
+          "action": "created",
+          "path": ".pose/reports/2026-12-04-index-batched-reads-timing.md"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/2026-12-06-index-batched-reads-parity.md"
+        },
+        {
+          "action": "created",
+          "path": ".pose/specs/2026-12-02-pose-index-batches-trailer-commit-reads.md"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/cli/index_batched_reads.go"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/cli/index_batched_reads_test.go"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/indexes/delivery-integrity.json"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/indexes/generation.json"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/indexes/spec-graph.json"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/artifact_integrity.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/change_set_single_pass_test.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/delivery_later_removal_gaps_test.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/governance_operation_performance_test.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/governance_read_view_git.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/governance_read_view_stream_test.go"
+        }
+      ],
+      "diff_digest": "sha256:600881187d1128fb6747b2d23c5ce86f20dd8a9ada04db511338818ad201fb55",
+      "diff_rendering": "show/3",
+      "material_digest": "sha256:34c44941cad6fad4da30dd9b5a204f281ebe36d671139924bdc0f15a0a553f2f",
+      "material_inputs": {
+        "names": [
+          ".pose/indexes/delivery-integrity.json",
+          ".pose/indexes/generation.json",
+          ".pose/indexes/spec-graph.json",
+          ".pose/indexes/validation-matrix.json",
+          ".pose/reports/2026-12-04-index-batched-reads-timing.md",
+          ".pose/reports/2026-12-06-index-batched-reads-parity.md",
+          ".pose/specs/2026-12-02-pose-index-batches-trailer-commit-reads.md",
+          "pose-mcp/internal/cli/artifact_integrity.go",
+          "pose-mcp/internal/cli/change_set_single_pass_test.go",
+          "pose-mcp/internal/cli/delivery_later_removal_gaps_test.go",
+          "pose-mcp/internal/cli/governance_operation_performance_test.go",
+          "pose-mcp/internal/cli/index_batched_reads.go",
+          "pose-mcp/internal/cli/index_batched_reads_test.go",
+          "pose-mcp/internal/pose/governance_read_view_git.go",
+          "pose-mcp/internal/pose/governance_read_view_stream_test.go"
         ]
       }
     },
@@ -340216,98 +340240,6 @@
       }
     },
     {
-      "id": "cs-8bb94fd7f400",
-      "spec": "pose-index-batches-trailer-commit-reads",
-      "selector": "trailers:pose-index-batches-trailer-commit-reads",
-      "base": "7df372eee65b63e3c882613ebef5f14cf84912cb^",
-      "head": "1cc2481abd43bb9e25ecd803bb66f1abb44c0138",
-      "resolved_base": "e52c651efb0d284113c5c132adb4d4304ba02668",
-      "resolved_head": "1cc2481abd43bb9e25ecd803bb66f1abb44c0138",
-      "commits": [
-        "7df372eee65b63e3c882613ebef5f14cf84912cb",
-        "e84b561e1ef2addbd95ba6c299b8fbe3d3dff345",
-        "bfc108ff8293c69708b1ef0bc771455e06cedc67",
-        "48240c71f55bcb50db75d0cd6f5935bf83dec857",
-        "c3d2d0565413df9db1c4f2ee0d7863e78b7e274b",
-        "a50b45d5c5262d62ade87e3637c418233bd0fa47",
-        "741139ee53627b091bfe1e97e356edae8ef8e18d",
-        "7320c7231aa29c3137b0b991807ae802fc1a0954",
-        "dd12db97473f197baf8c28b4c7f03ad83b355567",
-        "72f0401e05a053e622dc480cebecf06c379d141d",
-        "6a5a9b179236f319b556ee25ed98f916cf3afdfd",
-        "f083c5abda1ad8ee8486dfa76d7cf1ddd55ed515",
-        "c98fdcedcebc43a1eb20e015e96b68b9589a6584",
-        "6004dcef18296a522f271a536f9b0c9b9d749709",
-        "3c8a192a31463b6db1855ecc6de725e1025ca366",
-        "1cc2481abd43bb9e25ecd803bb66f1abb44c0138"
-      ],
-      "paths": [
-        {
-          "action": "created",
-          "path": ".pose/reports/2026-12-04-index-batched-reads-timing.md"
-        },
-        {
-          "action": "created",
-          "path": ".pose/reports/2026-12-06-index-batched-reads-parity.md"
-        },
-        {
-          "action": "created",
-          "path": ".pose/specs/2026-12-02-pose-index-batches-trailer-commit-reads.md"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/cli/index_batched_reads.go"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/cli/index_batched_reads_test.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/artifact_integrity.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/change_set_single_pass_test.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/delivery_later_removal_gaps_test.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/governance_operation_performance_test.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/pose/governance_read_view_git.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/pose/governance_read_view_stream_test.go"
-        }
-      ],
-      "diff_digest": "sha256:0de7c5278aa258b71504eebfad232b5b5aa1f4ff7f033568da9639937d05d1fe",
-      "diff_rendering": "show/3",
-      "material_digest": "sha256:34c44941cad6fad4da30dd9b5a204f281ebe36d671139924bdc0f15a0a553f2f",
-      "material_inputs": {
-        "names": [
-          ".pose/indexes/validation-matrix.json",
-          ".pose/reports/2026-12-04-index-batched-reads-timing.md",
-          ".pose/reports/2026-12-06-index-batched-reads-parity.md",
-          ".pose/specs/2026-12-02-pose-index-batches-trailer-commit-reads.md",
-          "pose-mcp/internal/cli/artifact_integrity.go",
-          "pose-mcp/internal/cli/change_set_single_pass_test.go",
-          "pose-mcp/internal/cli/delivery_later_removal_gaps_test.go",
-          "pose-mcp/internal/cli/governance_operation_performance_test.go",
-          "pose-mcp/internal/cli/index_batched_reads.go",
-          "pose-mcp/internal/cli/index_batched_reads_test.go",
-          "pose-mcp/internal/pose/governance_read_view_git.go",
-          "pose-mcp/internal/pose/governance_read_view_stream_test.go"
-        ]
-      }
-    },
-    {
       "id": "cs-8cef4bec5787",
       "spec": "pose-estimate-capacity-scenarios",
       "selector": "trailers:pose-estimate-capacity-scenarios",
@@ -376328,6 +376260,91 @@
         }
       ],
       "diff_digest": "sha256:e783a9c4eb4f1fc35208a697dd6382ea3d5f330ef03c4474da52cb668450c1eb"
+    },
+    {
+      "id": "cs-c4983c07a032",
+      "spec": "pose-lint-spec-validates-delivery-profiles",
+      "selector": "trailers:pose-lint-spec-validates-delivery-profiles",
+      "base": "9e8af1af6a5b0b89b659ce9c18f144cc2909d0ac^",
+      "head": "5bc0ac94563e2486eb26e6dbbd08a317d0c72dbb",
+      "resolved_base": "22cfacc8ffa378bed60f14ccda9e812cb2183794",
+      "resolved_head": "5bc0ac94563e2486eb26e6dbbd08a317d0c72dbb",
+      "commits": [
+        "9e8af1af6a5b0b89b659ce9c18f144cc2909d0ac",
+        "aabe30f8a82d3b1d03f2f8aaaa135aa27eee2102",
+        "8d3cff9d164d5ba47a6d1cc00566e21ea182a113",
+        "94983166eeae904ac7c96adf8ee6dabd7453d624",
+        "dfde2aaf2457749ecde1fd9e88254e7160c0adf3",
+        "fc9984bcc7f31f67e4b34d87deaed355c3f3e94a",
+        "10ea2fbad22a70bc6790da3b5d8e71fa05dbf798",
+        "b9d9f15a4430b2c1434dbe3771bae051fa245977",
+        "b2327bfce647e52a425f8056183832905d3f3c0c",
+        "b5e81865d8cd44a74ddaa87005fb724c4001af2b",
+        "e65af8fac19b64a9caff5a736cc9dc33892e64ec",
+        "8dfc72f3b6c2056d201ec0509509dd4776c2c59f",
+        "fbcc135816b91d550303ef43b4966647095488fc",
+        "5bc0ac94563e2486eb26e6dbbd08a317d0c72dbb"
+      ],
+      "paths": [
+        {
+          "action": "created",
+          "path": ".pose/specs/2026-12-02-pose-lint-spec-validates-delivery-profiles.md"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/cli/lint_delivery_profiles_test.go"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/cli/lint_slug_path_test.go"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/indexes/delivery-integrity.json"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/indexes/generation.json"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/indexes/spec-graph.json"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/lintspec.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/surface_check.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/spec.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/spec_test.go"
+        }
+      ],
+      "diff_digest": "sha256:1bc0adde825b5bf870797ee1c2cb49b2d56b509d171714f6c80ca866d4766f26",
+      "diff_rendering": "show/3",
+      "material_digest": "sha256:22041e748bda10aa072177d69c722ba817bd87cd6d16661ee65a5b4d537aacc8",
+      "material_inputs": {
+        "names": [
+          ".pose/indexes/delivery-integrity.json",
+          ".pose/indexes/generation.json",
+          ".pose/indexes/spec-graph.json",
+          ".pose/indexes/validation-matrix.json",
+          ".pose/specs/2026-12-02-pose-lint-spec-validates-delivery-profiles.md",
+          "pose-mcp/internal/cli/lint_delivery_profiles_test.go",
+          "pose-mcp/internal/cli/lint_slug_path_test.go",
+          "pose-mcp/internal/cli/lintspec.go",
+          "pose-mcp/internal/cli/surface_check.go",
+          "pose-mcp/internal/pose/spec.go",
+          "pose-mcp/internal/pose/spec_test.go"
+        ]
+      }
     },
     {
       "id": "cs-c4ba7cc64fbb",
