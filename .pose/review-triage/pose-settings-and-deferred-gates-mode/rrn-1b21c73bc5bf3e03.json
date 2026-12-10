@@ -1,0 +1,36 @@
+{
+  "batch": "20261210T034142-619bc682",
+  "follow_ups": [
+    {
+      "id": "N1001",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/settings.go:485 — Publication comparison lacks the settings read bound; the native initial read has been improved.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-10T08:34:20Z"
+    },
+    {
+      "id": "N1002",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/settings_cmd.go:118 — Text apply can report a stale preceding value; JSON does not refresh the preceding value if invalid."
+    },
+    {
+      "id": "N1003",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/check.go:1729 — Unknown keys are not bounded in diagnostics; invalid value text is partially disclosed."
+    },
+    {
+      "id": "N1004",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/doctor.go:1252 — Doctor uses a different settings admission limit and silently skips unreadable policy inputs."
+    },
+    {
+      "id": "N1005",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/relocation_journal.go:364 — Lock post-open check does not establish descriptor identity."
+    }
+  ],
+  "run": "rrn-1b21c73bc5bf3e03",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-settings-and-deferred-gates-mode"
+}
