@@ -38,3 +38,16 @@ func TestNonGitLocksAreNotInTheCache(t *testing.T) {
 		t.Fatalf("CacheFallbackLock: the lock directory %s is in the disposable cache", dir)
 	}
 }
+
+// Batch round 21, Cache6TrackingError: a Git project whose index cannot be
+// listed is refused, not taken as untracked.
+func TestAnUnreadableIndexDoesNotPassTheCache(t *testing.T) {
+	root := relocationRepo(t)
+	if _, err := EnsureInstanceCache(root); err != nil {
+		t.Fatal(err)
+	}
+	os.WriteFile(filepath.Join(root, ".git", "index"), []byte("not an index"), 0o644)
+	if _, err := EnsureInstanceCache(root); err == nil || !strings.Contains(err.Error(), "cannot be established") {
+		t.Fatalf("Cache6TrackingError: an unreadable index passed: %v", err)
+	}
+}
