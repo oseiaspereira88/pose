@@ -290,7 +290,7 @@ func (s Store) ReviewPlan(ref string) (ReviewPlan, error) {
 		// A declared floor sets what a delegated agent review approves at;
 		// without one, another vendor or model is required as before (spec
 		// pose-reviewer-independence-levels R1).
-		switch floor := policy.ReviewerFloor[scope.Kind]; floor {
+		switch floor := policy.EffectiveReviewerFloor(scope.Kind); floor {
 		case ReviewerLevelSession:
 			plan.ReviewerFloor = floor
 			plan.Explain = append(plan.Explain, "delegated review approves at the session level: another vendor, another model, or the same model in a session other than the one that sealed")

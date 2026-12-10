@@ -330,8 +330,14 @@ func TestDelegatedReviewCapabilityProtectsTheAdoptedFloor(t *testing.T) {
 	raw, _ = json.Marshal(p)
 	writeReviewFixture(t, root, ".pose/policy/review.json", string(raw))
 	plan, err := s.ReviewPlan("spec:governance")
-	if err != nil || !plan.PolicyBaseline.Protected || plan.Independence != "different-actor" || len(plan.Limitations) != 0 || !plan.DelegatedRunProofRequired {
+	if err != nil || !plan.PolicyBaseline.Protected || len(plan.Limitations) != 0 || !plan.DelegatedRunProofRequired {
 		t.Fatal(plan, err)
+	}
+	// The adopted same-actor-separate-execution is the session level (ADR
+	// reviewer-independence-levels); the baseline keeps it as the plan's
+	// floor, so its proof is checked (batch round 24, F1/F2).
+	if plan.ReviewerFloor != ReviewerLevelSession {
+		t.Fatalf("the baseline's session floor was not kept: %q", plan.ReviewerFloor)
 	}
 	// Commit the disabling change, preserving its adopted predecessor as the
 	// attributed base. Its approval needs a signed run even though live is off.

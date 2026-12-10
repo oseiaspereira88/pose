@@ -11,12 +11,14 @@ import (
 )
 
 // Spec pose-reviewer-independence-levels R1: the policy's floor sets what a
-// delegated review approves at; without one, another vendor or model.
+// delegated review approves at; without one, the legacy independence maps
+// as the ADR says: the fixture's same-actor-separate-execution is the
+// session level (batch round 24, F2).
 func TestReviewIndependenceFloor(t *testing.T) {
 	for _, tc := range []struct {
 		floor, independence string
 	}{
-		{"", "different-actor"},
+		{"", "same-actor-separate-execution"},
 		{ReviewerLevelSession, "same-actor-separate-execution"},
 		{ReviewerLevelModel, "different-actor"},
 		{ReviewerLevelVendor, "different-actor"},
@@ -44,7 +46,11 @@ func TestReviewIndependenceFloor(t *testing.T) {
 		if err != nil {
 			t.Fatalf("floor %q: %v", tc.floor, err)
 		}
-		if plan.Independence != tc.independence || plan.ReviewerFloor != tc.floor {
+		wantFloor := tc.floor
+		if wantFloor == "" {
+			wantFloor = ReviewerLevelSession
+		}
+		if plan.Independence != tc.independence || plan.ReviewerFloor != wantFloor {
 			t.Fatalf("floor %q: independence %s floor %q", tc.floor, plan.Independence, plan.ReviewerFloor)
 		}
 	}
@@ -131,7 +137,8 @@ func TestAchievedLevelIsDisclosed(t *testing.T) {
 	}{
 		{ReviewRunAssurance{VendorDifference: true, ModelDifference: true}, "; reviewer level vendor"},
 		{ReviewRunAssurance{ModelDifference: true}, "; reviewer level model"},
-		{ReviewRunAssurance{}, "; reviewer level session (proved"},
+		{ReviewRunAssurance{}, "; reviewer level unproved"},
+		{ReviewRunAssurance{ReviewerLevel: ReviewerLevelSession}, "; reviewer level session"},
 	} {
 		run := c.run
 		if text := RenderReviewAssurance(ReviewAssurance{Run: &run}); !strings.Contains(text, c.want) {
@@ -192,5 +199,41 @@ func TestDocsDoNotMandateAnotherVendor(t *testing.T) {
 	}
 	if strings.Join(levels, ",") != strings.Join(ReviewerLevels, ",") {
 		t.Fatalf("R7: the levels table says %v, the engine %v", levels, ReviewerLevels)
+	}
+}
+
+// Batch round 24, F1: the protected baseline honours the baseline's reviewer
+// floor: a session floor is kept, and a weaker working-tree floor is restored.
+func TestTheProtectedBaselineKeepsTheReviewerFloor(t *testing.T) {
+	scope := ScopeRef{Kind: "spec"}
+	baseline := func(floor string) reviewPolicyBaseline {
+		return reviewPolicyBaseline{Policy: ReviewPolicy{Enabled: true, DelegatedReview: true, ReviewerFloor: map[string]string{"spec": floor}}}
+	}
+	current := ReviewPolicy{Enabled: true, DelegatedReview: true}
+	plan := ReviewPlan{Independence: "same-actor-separate-execution", ReviewerFloor: ReviewerLevelSession}
+	applyProtectedPolicyBaseline(&plan, baseline(ReviewerLevelSession), current, scope, reviewPlanContext{})
+	if plan.Independence == "different-actor" || plan.ReviewerFloor != ReviewerLevelSession {
+		t.Fatalf("a baseline session floor was raised: %+v", plan)
+	}
+	plan = ReviewPlan{Independence: "same-actor-separate-execution", ReviewerFloor: ReviewerLevelSession}
+	applyProtectedPolicyBaseline(&plan, baseline(ReviewerLevelVendor), current, scope, reviewPlanContext{})
+	if plan.ReviewerFloor != ReviewerLevelVendor || plan.Independence != "different-actor" || !strings.Contains(strings.Join(plan.PolicyBaseline.Weakened, ","), "reviewer_floor:session") {
+		t.Fatalf("a weakened floor was not restored to the baseline's vendor: %+v", plan)
+	}
+}
+
+// Batch round 24, F9: reviewer_floor names only scope kinds the policy
+// governs, as the legacy maps do.
+func TestAReviewerFloorOfAnUnknownScopeIsRefused(t *testing.T) {
+	store := progressiveReviewFixture(t, "low", "internal", "api/server.go")
+	policy, _, err := store.loadReviewPolicy()
+	if err != nil {
+		t.Fatal(err)
+	}
+	policy.ReviewerFloor = map[string]string{"specs": ReviewerLevelModel}
+	raw, _ := json.Marshal(policy)
+	writeReviewFixture(t, store.Root, ".pose/policy/review.json", string(raw))
+	if _, _, err := store.loadReviewPolicy(); err == nil || !strings.Contains(err.Error(), "reviewer_floor") {
+		t.Fatalf("an unknown scope kind was accepted: %v", err)
 	}
 }

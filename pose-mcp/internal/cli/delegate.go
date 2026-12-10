@@ -64,14 +64,14 @@ type delegateFlags struct {
 	group                                        string
 	// independence is the --independence opt-in (spec
 	// pose-reviewer-independence-levels R2).
-	independence string
-	request                                      string
-	to, cd, effort, promptFile, session          string
-	addDirs                                      []string
-	noNetwork, record, confirmAbandoned          bool
-	dryRun, jsonOut, active, wait, detach        bool
-	verbose, noFollow                            bool
-	batchHead                                    bool
+	independence                          string
+	request                               string
+	to, cd, effort, promptFile, session   string
+	addDirs                               []string
+	noNetwork, record, confirmAbandoned   bool
+	dryRun, jsonOut, active, wait, detach bool
+	verbose, noFollow                     bool
+	batchHead                             bool
 	// batchCommit is the batch head a group pinned for all its members.
 	batchCommit               string
 	lines                     int
@@ -399,13 +399,20 @@ func routeDelegateAgent(store posemodel.Store, kind, ref, notes string, f delega
 	if executionRequired && bundle.Payload.Plan.Independence == "mandatory-human" {
 		return "", nil, bundle.BundleID, 1, &posemodel.ErrNoDelegationAgentAvailable{}
 	}
-	if f.agent != "" && f.agent != "auto" {
-		// A named agent is recorded by the plan itself (R9).
-		return f.agent, nil, bundle.BundleID, 0, nil
-	}
 	impl, from, err := store.RoutingImplementation(bundle, policy, f.lead)
 	if err != nil {
 		return "", nil, "", 2, err
+	}
+	if f.agent != "" && f.agent != "auto" {
+		// A named agent is recorded by the plan itself (R9), but it is held
+		// to the same floor and opt-in as a routed one (batch round 24,
+		// F3).
+		if executionRequired {
+			if err := namedAgentReachesFloor(store.Root, bundle.Payload.Plan, f.independence, impl, policy, f.agent); err != nil {
+				return "", nil, bundle.BundleID, 2, err
+			}
+		}
+		return f.agent, nil, bundle.BundleID, 0, nil
 	}
 	eligible := make([]string, 0, len(readers.Adapters))
 	for name := range readers.Adapters {
@@ -430,6 +437,19 @@ func routeDelegateAgent(store posemodel.Store, kind, ref, notes string, f delega
 		return "", &record, bundle.BundleID, 1, err
 	}
 	return agent, &record, bundle.BundleID, 0, nil
+}
+
+// namedAgentReachesFloor refuses an agent named with --agent that cannot
+// reach the floor the plan and the opt-in set (batch round 24, F3).
+func namedAgentReachesFloor(root string, plan posemodel.ReviewBundlePlan, optIn string, impl posemodel.ReviewBundleImplementation, policy posemodel.DelegationPolicy, name string) error {
+	_, floor, err := reviewRoutingBounds(root, plan, optIn)
+	if err != nil {
+		return err
+	}
+	if candidate, ok := policy.Agents[name]; ok && !posemodel.AgentReachesLevel(floor, impl.Vendor, impl.Model, candidate.Vendor, candidate.Model) {
+		return errors.New(tr("agent "+name+" cannot reach the independence level "+floor+" this review requires", "o agente "+name+" não alcança o nível de independência "+floor+" que esta revisão exige"))
+	}
+	return nil
 }
 
 // leadVendor is the vendor part of a --lead value.

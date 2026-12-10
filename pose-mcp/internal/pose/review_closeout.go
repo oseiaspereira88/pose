@@ -859,6 +859,9 @@ func (s Store) parseReviewPolicy(raw []byte) (ReviewPolicy, error) {
 			return ReviewPolicy{}, fmt.Errorf("pose: invalid reviewer independence %q for %s", independence, scope)
 		}
 	}
+	if err := validateReviewPolicyScopes("reviewer_floor", p.ReviewerFloor); err != nil {
+		return ReviewPolicy{}, err
+	}
 	for scope, level := range p.ReviewerFloor {
 		if !ValidReviewerLevel(level) {
 			return ReviewPolicy{}, fmt.Errorf("pose: invalid reviewer floor %q for %s (use vendor, model or session)", level, scope)

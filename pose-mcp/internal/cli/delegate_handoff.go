@@ -390,6 +390,10 @@ func reviewRoutingBounds(root string, plan posemodel.ReviewBundlePlan, optIn str
 func routeByIndependence(plan posemodel.ReviewBundlePlan, impl posemodel.ReviewBundleImplementation, policy posemodel.DelegationPolicy, eligible []string, from string, avail map[string]posemodel.DelegationAvailability, now time.Time, start, floor string) (string, posemodel.DelegationRoutingRecord, error) {
 	var record posemodel.DelegationRoutingRecord
 	err := error(&posemodel.ErrNoDelegationAgentAvailable{})
+	// A wait at a stronger level is kept only when no weaker permitted level
+	// has an agent available now (batch round 24, F4).
+	var waitAgent string
+	var waitRecord posemodel.DelegationRoutingRecord
 	for _, level := range posemodel.ReviewerRoutingLevels(start, floor) {
 		tier := make(map[string]posemodel.DelegationAvailability, len(avail))
 		for name, a := range avail {
@@ -404,9 +408,15 @@ func routeByIndependence(plan posemodel.ReviewBundlePlan, impl posemodel.ReviewB
 		}
 		var agent string
 		agent, record, err = posemodel.RouteDelegation(policy, eligible, impl, from, tier, now)
-		if err == nil {
+		if err == nil && record.Step != posemodel.DelegationStepWait {
 			return agent, record, nil
 		}
+		if err == nil && waitAgent == "" {
+			waitAgent, waitRecord = agent, record
+		}
+	}
+	if waitAgent != "" {
+		return waitAgent, waitRecord, nil
 	}
 	return "", record, err
 }

@@ -106,8 +106,12 @@ type ReviewRunAssurance struct {
 	IdentitySource   string        `json:"identity_source"`
 	VendorDifference bool          `json:"vendor_difference"`
 	ModelDifference  bool          `json:"model_difference"`
-	OutputComplete   bool          `json:"output_complete"`
-	Limitations      []string      `json:"limitations"`
+	// ReviewerLevel is the level the run was verified to reach against the
+	// bundle it reviewed; set only by that verification (batch round 24,
+	// F6).
+	ReviewerLevel  string   `json:"reviewer_level,omitempty"`
+	OutputComplete bool     `json:"output_complete"`
+	Limitations    []string `json:"limitations"`
 	// IndependenceAchieved and ImplementationSource disclose what the run
 	// achieved against whom: the identity the bundle sealed (detected or
 	// declared) or the policy's, for an earlier bundle (spec
@@ -796,6 +800,11 @@ func (s Store) verifyRunReviewReference(bundle ReviewBundle, att ReviewAttestati
 	if why := reviewerLevelShortfall(bundle, run, assurance); why != "" {
 		return assurance, fmt.Errorf("%s", why)
 	}
+	sealing := ""
+	if impl := bundle.Payload.Implementation; impl != nil {
+		sealing = impl.ExecutionDigest
+	}
+	assurance.ReviewerLevel = AchievedReviewerLevel(assurance.VendorDifference, assurance.ModelDifference, run.SessionDigest, sealing)
 	if bundle.Payload.Plan.Independence == "mandatory-human" {
 		return assurance, fmt.Errorf("machine-attested run cannot satisfy mandatory-human")
 	}

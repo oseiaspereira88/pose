@@ -252,7 +252,32 @@ func applyProtectedPolicyBaseline(plan *ReviewPlan, baseline reviewPolicyBaselin
 
 	floor := normalizeReviewIndependence(baseline.Policy.ReviewerIndependence[scope.Kind])
 	if baseline.Policy.DelegatedReview {
-		floor = stricterReviewIndependence(floor, "different-actor")
+		// The baseline's reviewer floor governs as the plan's does: a
+		// session floor does not raise delegated review to a different
+		// actor, a vendor or model floor does, and no floor keeps the
+		// legacy different-actor requirement (batch round 24 of
+		// pose-reviewer-independence-levels, F1).
+		baselineFloor := baseline.Policy.EffectiveReviewerFloor(scope.Kind)
+		if baselineFloor != ReviewerLevelSession {
+			floor = stricterReviewIndependence(floor, "different-actor")
+		}
+		if baselineFloor == "" {
+			baselineFloor = ReviewerLevelModel
+		}
+		planFloor := PlanReviewerFloor(ReviewBundlePlan{ReviewerFloor: plan.ReviewerFloor, Independence: plan.Independence})
+		if ReviewerLevelBelow(planFloor, baselineFloor) {
+			report.Weakened = append(report.Weakened, "reviewer_floor:"+planFloor)
+			report.Restored = append(report.Restored, "reviewer_floor:"+baselineFloor)
+			plan.ReviewerFloor = baselineFloor
+			if baselineFloor != ReviewerLevelSession {
+				floor = stricterReviewIndependence(floor, "different-actor")
+			}
+		} else if plan.ReviewerFloor == "" {
+			// A working tree that turned delegated review off declares no
+			// floor; the baseline's still applies, so its proof is checked
+			// (the session level included).
+			plan.ReviewerFloor = StrongerReviewerLevel(planFloor, baselineFloor)
+		}
 		if !policy.DelegatedReview {
 			plan.DelegatedRunProofRequired = true
 			report.Weakened = append(report.Weakened, "delegated_review:false")

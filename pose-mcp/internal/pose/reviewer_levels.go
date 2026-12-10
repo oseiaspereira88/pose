@@ -1,5 +1,7 @@
 package pose
 
+import "strings"
+
 // Reviewer independence levels (spec pose-reviewer-independence-levels;
 // ADR 2026-12-10-reviewer-independence-levels), strongest first.
 const (
@@ -47,18 +49,51 @@ func AchievedReviewerLevel(vendorDiffers, modelDiffers bool, reviewerSession, se
 
 // RunReviewerLevel is the independence level a verified run states, derived
 // from what its assurance records (spec pose-reviewer-independence-levels
-// R5): vendor or model from the identities; otherwise session, which an
-// approval reaches only where the policy floor is session and the run's
-// session differed from the sealing one (R4), so it is named with that
-// proof.
+// R5): the level its verification proved; otherwise vendor or model from
+// the identities; otherwise unproved.
+//
+// Only a verified level is named: the session level is disclosed when the
+// verification against the reviewed bundle proved it, never inferred from
+// the absence of a vendor or model difference (batch round 24, F6).
 func RunReviewerLevel(run ReviewRunAssurance) string {
 	switch {
+	case run.ReviewerLevel != "":
+		return run.ReviewerLevel
 	case run.VendorDifference:
 		return ReviewerLevelVendor
 	case run.ModelDifference:
 		return ReviewerLevelModel
 	}
-	return ReviewerLevelSession + " (proved against the sealing session where the floor is session)"
+	return "unproved"
+}
+
+// delegatedRunProofApplies says whether an agent reviewer must be proved
+// from a signed run rather than its prefix. Every reviewer level, the
+// session one included, is proved from a signed run; the approval and its
+// assurance read the same predicate (batch round 24, F1/F2).
+func delegatedRunProofApplies(policy ReviewPolicy, plan ReviewBundlePlan, reviewer string) bool {
+	if !strings.HasPrefix(reviewer, "agent:") {
+		return false
+	}
+	return plan.DelegatedRunProofRequired || (policy.DelegatedReview && (plan.Independence == "different-actor" || plan.ReviewerFloor != ""))
+}
+
+// EffectiveReviewerFloor is the floor a delegated review of kind approves
+// at: the declared reviewer_floor; otherwise the legacy independence mapped
+// as the ADR says (same-actor-separate-execution is the session level it
+// declared, different-actor the model level); "" when neither is declared
+// (batch round 24, F2).
+func (p ReviewPolicy) EffectiveReviewerFloor(kind string) string {
+	if floor := p.ReviewerFloor[kind]; floor != "" {
+		return floor
+	}
+	switch normalizeReviewIndependence(p.ReviewerIndependence[kind]) {
+	case "same-actor-separate-execution":
+		return ReviewerLevelSession
+	case "different-actor":
+		return ReviewerLevelModel
+	}
+	return ""
 }
 
 // ReachableReviewerLevel is the level an agent of vendor/model reaches

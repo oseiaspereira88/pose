@@ -115,3 +115,54 @@ func TestAgentsShowTheLevels(t *testing.T) {
 		t.Fatalf("R6: bundle --explain does not state the levels:\n%s", out)
 	}
 }
+
+// Batch round 24, F4: a wait at the stronger level does not stop routing from
+// descending to a weaker permitted level with an agent available now.
+func TestAWaitDoesNotHideAnAvailableWeakerLevel(t *testing.T) {
+	plan := posemodel.ReviewBundlePlan{ReviewerFloor: posemodel.ReviewerLevelModel, Independence: "different-actor"}
+	policy := posemodel.DelegationPolicy{SchemaVersion: 2, Agents: map[string]posemodel.DelegationAgent{
+		"codex":  {Vendor: "openai", Model: "gpt"},
+		"sonnet": {Vendor: "anthropic", Model: "sonnet"},
+	}}
+	impl := posemodel.ReviewBundleImplementation{Vendor: "anthropic", Model: "opus", Source: posemodel.ImplementationDetected}
+	now := time.Now()
+	avail := map[string]posemodel.DelegationAvailability{
+		"codex":  {State: posemodel.DelegationAgentLimited, LimitedUntil: now.Add(time.Minute).UTC().Format(time.RFC3339Nano)},
+		"sonnet": {State: posemodel.DelegationAgentAvailable},
+	}
+	agent, record, err := routeByIndependence(plan, impl, policy, []string{"codex", "sonnet"}, posemodel.ImplementationFromBundle, avail, now, posemodel.ReviewerLevelVendor, posemodel.ReviewerLevelModel)
+	if err != nil || agent != "sonnet" || record.Step == posemodel.DelegationStepWait {
+		t.Fatalf("routing waited instead of descending: %s %+v %v", agent, record, err)
+	}
+	// At a vendor floor the wait stays the answer.
+	agent, record, err = routeByIndependence(plan, impl, policy, []string{"codex", "sonnet"}, posemodel.ImplementationFromBundle, avail, now, posemodel.ReviewerLevelVendor, posemodel.ReviewerLevelVendor)
+	if err != nil || agent != "codex" || record.Step != posemodel.DelegationStepWait {
+		t.Fatalf("a vendor floor did not wait for the vendor agent: %s %+v %v", agent, record, err)
+	}
+}
+
+// Batch round 24, F3: an agent named with --agent is held to the floor and
+// the opt-in as a routed one is.
+func TestANamedAgentIsHeldToTheFloor(t *testing.T) {
+	root := t.TempDir()
+	os.MkdirAll(filepath.Join(root, ".pose", "policy"), 0o755)
+	policy := posemodel.DelegationPolicy{SchemaVersion: 2, Agents: map[string]posemodel.DelegationAgent{
+		"codex":  {Vendor: "openai", Model: "gpt"},
+		"sonnet": {Vendor: "anthropic", Model: "sonnet"},
+	}}
+	impl := posemodel.ReviewBundleImplementation{Vendor: "anthropic", Model: "opus", Source: posemodel.ImplementationDetected}
+	model := posemodel.ReviewBundlePlan{ReviewerFloor: posemodel.ReviewerLevelModel, Independence: "different-actor"}
+	if err := namedAgentReachesFloor(root, model, "", impl, policy, "sonnet"); err != nil {
+		t.Fatalf("another model was refused at a model floor: %v", err)
+	}
+	if err := namedAgentReachesFloor(root, model, posemodel.ReviewerLevelVendor, impl, policy, "sonnet"); err == nil {
+		t.Fatal("a vendor opt-in admitted a same-vendor agent")
+	}
+	vendor := posemodel.ReviewBundlePlan{ReviewerFloor: posemodel.ReviewerLevelVendor, Independence: "different-actor"}
+	if err := namedAgentReachesFloor(root, vendor, "", impl, policy, "sonnet"); err == nil {
+		t.Fatal("a vendor floor admitted a same-vendor agent")
+	}
+	if err := namedAgentReachesFloor(root, vendor, "", impl, policy, "codex"); err != nil {
+		t.Fatalf("another vendor was refused: %v", err)
+	}
+}
