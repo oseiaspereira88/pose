@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
-  "input_digest": "sha256:24c655be3237adb119a0fb2393d07cd48f08a1715c031fa65cb123307cb06b43",
-  "provenance_digest": "sha256:c34c906bdfdfd780726cacb6fc75c1d979817fa66e530ff6c72f7c23e4216e77",
+  "input_digest": "sha256:970d35aa5a372923557650bf5baf85af3561ff9cb3a81ea42b25188a6cf1977f",
+  "provenance_digest": "sha256:898af4c2519dc1bb332650fa424e2b942fb1e99c49ad6620c83cfb1aa1d1b07d",
   "implied_edges": [
     "changes"
   ],
@@ -83999,6 +83999,14 @@
       }
     },
     {
+      "id": "change-set:cs-0881ce8d8bae",
+      "type": "change-set",
+      "attributes": {
+        "diff_digest": "sha256:47048cff2091078bcad0a0637d953eea7bbff7158028b4a4f2d239b9ae8e77a3",
+        "selector": "trailers:pose-review-continuation-keeps-its-purpose"
+      }
+    },
+    {
       "id": "change-set:cs-08b850d6eeb4",
       "type": "change-set",
       "attributes": {
@@ -86055,14 +86063,6 @@
       }
     },
     {
-      "id": "change-set:cs-6de26547e342",
-      "type": "change-set",
-      "attributes": {
-        "diff_digest": "sha256:cefe16e2a9a528d01e954aa75f11b209fe8d5c50c42d6620db1caf72b8504f8e",
-        "selector": "trailers:pose-review-convergence-is-policy"
-      }
-    },
-    {
       "id": "change-set:cs-6ec6b8bac301",
       "type": "change-set",
       "attributes": {
@@ -86420,14 +86420,6 @@
       "attributes": {
         "diff_digest": "sha256:b3ae4d4c428fffc3bfa33c788f35eea42f56e1ef258a75f951457cb1dfdb3b17",
         "selector": "trailers:pose-abm-structural-delta"
-      }
-    },
-    {
-      "id": "change-set:cs-83164de173e9",
-      "type": "change-set",
-      "attributes": {
-        "diff_digest": "sha256:093c2f451002ceb5941b6957c86b83b43fead18473e3786de651928eda7427fb",
-        "selector": "trailers:pose-review-continuation-keeps-its-purpose"
       }
     },
     {
@@ -87868,6 +87860,14 @@
       "attributes": {
         "diff_digest": "sha256:cddb55d80e9d2c8367a329f04b9b4765ffdcfb0a52038fc96ea20f19f0c3326d",
         "selector": "trailers:pose-validate-index-reads-residuals"
+      }
+    },
+    {
+      "id": "change-set:cs-bbba99410c92",
+      "type": "change-set",
+      "attributes": {
+        "diff_digest": "sha256:d9615d357602aa43cce7d1e27f2c947816098cd4ae00d1f28cd7bac59732e54f",
+        "selector": "trailers:pose-review-convergence-is-policy"
       }
     },
     {
@@ -97950,7 +97950,7 @@
       "id": "spec:pose-review-convergence-is-policy",
       "type": "spec",
       "attributes": {
-        "status": "in-progress"
+        "status": "done"
       }
     },
     {
@@ -183703,7 +183703,7 @@
     },
     {
       "from": "spec:pose-review-continuation-keeps-its-purpose",
-      "to": "change-set:cs-83164de173e9",
+      "to": "change-set:cs-0881ce8d8bae",
       "type": "observed-by"
     },
     {
@@ -183788,7 +183788,7 @@
     },
     {
       "from": "spec:pose-review-convergence-is-policy",
-      "to": "change-set:cs-6de26547e342",
+      "to": "change-set:cs-bbba99410c92",
       "type": "observed-by"
     },
     {
@@ -267916,6 +267916,84 @@
       }
     },
     {
+      "id": "cs-0881ce8d8bae",
+      "spec": "pose-review-continuation-keeps-its-purpose",
+      "selector": "trailers:pose-review-continuation-keeps-its-purpose",
+      "base": "57a4b87b82521fd75d1df79a341ae90c332ac377^",
+      "head": "4791c94b5e4f8a30d5026919d0e3382bd2bf8bc5",
+      "resolved_base": "56fc796b402eb9c2834d1be17b70c773fb7d7e30",
+      "resolved_head": "4791c94b5e4f8a30d5026919d0e3382bd2bf8bc5",
+      "commits": [
+        "57a4b87b82521fd75d1df79a341ae90c332ac377",
+        "50229e7bd2f865019963b0835ea48fcdcda38290",
+        "819796b6aa334134ef50b6a11699bfdf85dee287",
+        "b85a759e03240b1209121a88b559e54b604ff4db",
+        "e0036315893df42500f07375a48f1c0bec585bbe",
+        "335b6c508aed787ebc6f86df1066842c5a6e994e",
+        "4791c94b5e4f8a30d5026919d0e3382bd2bf8bc5"
+      ],
+      "paths": [
+        {
+          "action": "created",
+          "path": ".pose/specs/2026-12-07-pose-review-continuation-keeps-its-purpose.md"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/pose/review_continuation_purpose_test.go"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/pose/review_draft_check_env_test.go"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/indexes/delivery-integrity.json"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/indexes/generation.json"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/indexes/spec-graph.json"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/delegate_test.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/delegation_handoff.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/review_dispatch.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/review_run_continuity.go"
+        }
+      ],
+      "diff_digest": "sha256:47048cff2091078bcad0a0637d953eea7bbff7158028b4a4f2d239b9ae8e77a3",
+      "diff_rendering": "show/3",
+      "material_digest": "sha256:b16c4501abfbec91eed4f44eba310b8bc7b98d38ffa63bb0dafca4872e1d49f5",
+      "material_inputs": {
+        "names": [
+          ".pose/indexes/delivery-integrity.json",
+          ".pose/indexes/generation.json",
+          ".pose/indexes/spec-graph.json",
+          ".pose/indexes/validation-matrix.json",
+          ".pose/specs/2026-12-07-pose-review-continuation-keeps-its-purpose.md",
+          "pose-mcp/internal/cli/delegate_test.go",
+          "pose-mcp/internal/pose/delegation_handoff.go",
+          "pose-mcp/internal/pose/review_continuation_purpose_test.go",
+          "pose-mcp/internal/pose/review_dispatch.go",
+          "pose-mcp/internal/pose/review_draft_check_env_test.go",
+          "pose-mcp/internal/pose/review_run_continuity.go"
+        ]
+      }
+    },
+    {
       "id": "cs-08b850d6eeb4",
       "spec": "pose-assessment-engine-precision",
       "selector": "range:2ab10590babb7b8063014cd3567ad5ca2e1c0d2b..9eff699f5108da061c04820e373dbf1812981838",
@@ -323075,131 +323153,6 @@
       }
     },
     {
-      "id": "cs-6de26547e342",
-      "spec": "pose-review-convergence-is-policy",
-      "selector": "trailers:pose-review-convergence-is-policy",
-      "base": "3d1197ba55347aef1faa95a68631a37711606896^",
-      "head": "8feba01aa5f633c6a969c178b897634f91ef7791",
-      "resolved_base": "5ece70dc980849f9d69f7283ccaee0ded62d9074",
-      "resolved_head": "8feba01aa5f633c6a969c178b897634f91ef7791",
-      "commits": [
-        "3d1197ba55347aef1faa95a68631a37711606896",
-        "780af763ed000f98cac62c9ec36276a92fda4b1a",
-        "10fb5da60c71105e33d410c8bd61ed55634ffc39",
-        "f8fba49dad8f4b43e042a74d6bbea215c9655383",
-        "ff767873bca1f697d078879ea44780294d6cfe5f",
-        "d0e4d334853875affb9327f7132b624b906580e8",
-        "4640ad7d67a8d1640201ad7ba5e40b4f99eaca53",
-        "268151bc7dbdec65891366b2cd69566f361e5eca",
-        "8feba01aa5f633c6a969c178b897634f91ef7791"
-      ],
-      "paths": [
-        {
-          "action": "created",
-          "path": ".pose/specs/2026-12-07-pose-review-convergence-is-policy.md"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/cli/review_convergence_test.go"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/pose/review_convergence.go"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/pose/review_convergence_test.go"
-        },
-        {
-          "action": "modified",
-          "path": ".agents/skills/pose-delegate/SKILL.md"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/indexes/delivery-integrity.json"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/indexes/generation.json"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/indexes/roadmaps.json"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/indexes/spec-graph.json"
-        },
-        {
-          "action": "modified",
-          "path": "locales/pt-BR/.agents/skills/pose-delegate/SKILL.md"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/review_brief.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/review_draft_check.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/pose/delegated_review_request.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/pose/review_adapter_containment.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/pose/review_closeout.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/pose/review_dispatch.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/pose/review_rounds.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/scaffold/dist/.agents/skills/pose-delegate/SKILL.md"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/scaffold/dist/locales/pt-BR/.agents/skills/pose-delegate/SKILL.md"
-        }
-      ],
-      "diff_digest": "sha256:cefe16e2a9a528d01e954aa75f11b209fe8d5c50c42d6620db1caf72b8504f8e",
-      "diff_rendering": "show/3",
-      "material_digest": "sha256:6de160b0ce35f7c007832e84f6fb5c0769daddc62f75761c7116ca9795d2f610",
-      "material_inputs": {
-        "names": [
-          ".agents/skills/pose-delegate/SKILL.md",
-          ".pose/indexes/delivery-integrity.json",
-          ".pose/indexes/generation.json",
-          ".pose/indexes/roadmaps.json",
-          ".pose/indexes/spec-graph.json",
-          ".pose/indexes/validation-matrix.json",
-          ".pose/specs/2026-12-07-pose-review-convergence-is-policy.md",
-          "locales/pt-BR/.agents/skills/pose-delegate/SKILL.md",
-          "pose-mcp/internal/cli/review_brief.go",
-          "pose-mcp/internal/cli/review_convergence_test.go",
-          "pose-mcp/internal/cli/review_draft_check.go",
-          "pose-mcp/internal/pose/delegated_review_request.go",
-          "pose-mcp/internal/pose/review_adapter_containment.go",
-          "pose-mcp/internal/pose/review_closeout.go",
-          "pose-mcp/internal/pose/review_convergence.go",
-          "pose-mcp/internal/pose/review_convergence_test.go",
-          "pose-mcp/internal/pose/review_dispatch.go",
-          "pose-mcp/internal/pose/review_rounds.go",
-          "pose-mcp/internal/scaffold/dist/.agents/skills/pose-delegate/SKILL.md",
-          "pose-mcp/internal/scaffold/dist/locales/pt-BR/.agents/skills/pose-delegate/SKILL.md"
-        ]
-      }
-    },
-    {
       "id": "cs-6ec6b8bac301",
       "spec": "pose-delegation-parity-gate",
       "selector": "trailers:pose-delegation-parity-gate",
@@ -333856,83 +333809,6 @@
           "pose-mcp/internal/scaffold/dist/POSE.md",
           "pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md",
           "pose-mcp/internal/scaffold/distpolicy/distpolicy.go"
-        ]
-      }
-    },
-    {
-      "id": "cs-83164de173e9",
-      "spec": "pose-review-continuation-keeps-its-purpose",
-      "selector": "trailers:pose-review-continuation-keeps-its-purpose",
-      "base": "57a4b87b82521fd75d1df79a341ae90c332ac377^",
-      "head": "335b6c508aed787ebc6f86df1066842c5a6e994e",
-      "resolved_base": "56fc796b402eb9c2834d1be17b70c773fb7d7e30",
-      "resolved_head": "335b6c508aed787ebc6f86df1066842c5a6e994e",
-      "commits": [
-        "57a4b87b82521fd75d1df79a341ae90c332ac377",
-        "50229e7bd2f865019963b0835ea48fcdcda38290",
-        "819796b6aa334134ef50b6a11699bfdf85dee287",
-        "b85a759e03240b1209121a88b559e54b604ff4db",
-        "e0036315893df42500f07375a48f1c0bec585bbe",
-        "335b6c508aed787ebc6f86df1066842c5a6e994e"
-      ],
-      "paths": [
-        {
-          "action": "created",
-          "path": ".pose/specs/2026-12-07-pose-review-continuation-keeps-its-purpose.md"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/pose/review_continuation_purpose_test.go"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/pose/review_draft_check_env_test.go"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/indexes/delivery-integrity.json"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/indexes/generation.json"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/indexes/spec-graph.json"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/delegate_test.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/pose/delegation_handoff.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/pose/review_dispatch.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/pose/review_run_continuity.go"
-        }
-      ],
-      "diff_digest": "sha256:093c2f451002ceb5941b6957c86b83b43fead18473e3786de651928eda7427fb",
-      "diff_rendering": "show/3",
-      "material_digest": "sha256:b16c4501abfbec91eed4f44eba310b8bc7b98d38ffa63bb0dafca4872e1d49f5",
-      "material_inputs": {
-        "names": [
-          ".pose/indexes/delivery-integrity.json",
-          ".pose/indexes/generation.json",
-          ".pose/indexes/spec-graph.json",
-          ".pose/indexes/validation-matrix.json",
-          ".pose/specs/2026-12-07-pose-review-continuation-keeps-its-purpose.md",
-          "pose-mcp/internal/cli/delegate_test.go",
-          "pose-mcp/internal/pose/delegation_handoff.go",
-          "pose-mcp/internal/pose/review_continuation_purpose_test.go",
-          "pose-mcp/internal/pose/review_dispatch.go",
-          "pose-mcp/internal/pose/review_draft_check_env_test.go",
-          "pose-mcp/internal/pose/review_run_continuity.go"
         ]
       }
     },
@@ -370685,6 +370561,132 @@
           "pose-mcp/internal/pose/git_worktree_reads.go",
           "pose-mcp/internal/pose/git_worktree_reads_linux.go",
           "pose-mcp/internal/pose/git_worktree_reads_linux_test.go"
+        ]
+      }
+    },
+    {
+      "id": "cs-bbba99410c92",
+      "spec": "pose-review-convergence-is-policy",
+      "selector": "trailers:pose-review-convergence-is-policy",
+      "base": "3d1197ba55347aef1faa95a68631a37711606896^",
+      "head": "8087c9a0c146e409804f1c38342b96dd9a2ae7fc",
+      "resolved_base": "5ece70dc980849f9d69f7283ccaee0ded62d9074",
+      "resolved_head": "8087c9a0c146e409804f1c38342b96dd9a2ae7fc",
+      "commits": [
+        "3d1197ba55347aef1faa95a68631a37711606896",
+        "780af763ed000f98cac62c9ec36276a92fda4b1a",
+        "10fb5da60c71105e33d410c8bd61ed55634ffc39",
+        "f8fba49dad8f4b43e042a74d6bbea215c9655383",
+        "ff767873bca1f697d078879ea44780294d6cfe5f",
+        "d0e4d334853875affb9327f7132b624b906580e8",
+        "4640ad7d67a8d1640201ad7ba5e40b4f99eaca53",
+        "268151bc7dbdec65891366b2cd69566f361e5eca",
+        "8feba01aa5f633c6a969c178b897634f91ef7791",
+        "8087c9a0c146e409804f1c38342b96dd9a2ae7fc"
+      ],
+      "paths": [
+        {
+          "action": "created",
+          "path": ".pose/specs/2026-12-07-pose-review-convergence-is-policy.md"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/cli/review_convergence_test.go"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/pose/review_convergence.go"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/pose/review_convergence_test.go"
+        },
+        {
+          "action": "modified",
+          "path": ".agents/skills/pose-delegate/SKILL.md"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/indexes/delivery-integrity.json"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/indexes/generation.json"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/indexes/roadmaps.json"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/indexes/spec-graph.json"
+        },
+        {
+          "action": "modified",
+          "path": "locales/pt-BR/.agents/skills/pose-delegate/SKILL.md"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/review_brief.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/review_draft_check.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/delegated_review_request.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/review_adapter_containment.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/review_closeout.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/review_dispatch.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/review_rounds.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/scaffold/dist/.agents/skills/pose-delegate/SKILL.md"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/scaffold/dist/locales/pt-BR/.agents/skills/pose-delegate/SKILL.md"
+        }
+      ],
+      "diff_digest": "sha256:d9615d357602aa43cce7d1e27f2c947816098cd4ae00d1f28cd7bac59732e54f",
+      "diff_rendering": "show/3",
+      "material_digest": "sha256:f363ac44130a3468d8d5d00907386273d255da2f299e937fe137d22de15aa3a2",
+      "material_inputs": {
+        "names": [
+          ".agents/skills/pose-delegate/SKILL.md",
+          ".pose/indexes/delivery-integrity.json",
+          ".pose/indexes/generation.json",
+          ".pose/indexes/roadmaps.json",
+          ".pose/indexes/spec-graph.json",
+          ".pose/indexes/validation-matrix.json",
+          ".pose/specs/2026-12-07-pose-review-convergence-is-policy.md",
+          "locales/pt-BR/.agents/skills/pose-delegate/SKILL.md",
+          "pose-mcp/internal/cli/review_brief.go",
+          "pose-mcp/internal/cli/review_convergence_test.go",
+          "pose-mcp/internal/cli/review_draft_check.go",
+          "pose-mcp/internal/pose/delegated_review_request.go",
+          "pose-mcp/internal/pose/review_adapter_containment.go",
+          "pose-mcp/internal/pose/review_closeout.go",
+          "pose-mcp/internal/pose/review_convergence.go",
+          "pose-mcp/internal/pose/review_convergence_test.go",
+          "pose-mcp/internal/pose/review_dispatch.go",
+          "pose-mcp/internal/pose/review_rounds.go",
+          "pose-mcp/internal/scaffold/dist/.agents/skills/pose-delegate/SKILL.md",
+          "pose-mcp/internal/scaffold/dist/locales/pt-BR/.agents/skills/pose-delegate/SKILL.md"
         ]
       }
     },
