@@ -1,0 +1,76 @@
+{
+  "batch": "20261210T191918-8661b72d",
+  "follow_ups": [
+    {
+      "id": "N2",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_dispatch.go:1252 — Setup verification and baseline do not receive setup context; final expiry check prevents launch but not excess work.",
+      "disposition": "wait",
+      "reason": "the final expiry check prevents the launch, so no requirement breaks; sharing the setup clock is hardening for the deadline follow-up",
+      "decided_at": "2026-12-10T23:36:24Z"
+    },
+    {
+      "id": "N3",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:789 — Old-Git root index operation still uses broad repository inspection."
+    },
+    {
+      "id": "N4",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_dispatch_gitlinks.go:270 — Private administration integrity comparison is selective; verification should use authenticated, confined inputs."
+    },
+    {
+      "id": "N5",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_dispatch_gitlinks.go:345 — Control inventory has cooperative deadline checks, not caller cancellation or bounded elapsed time for the final read."
+    },
+    {
+      "id": "N6",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_dispatch_gitlinks.go:170 — Leaf listing does not account for serialized leafless tree objects."
+    },
+    {
+      "id": "N7",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_dispatch_gitlinks.go:151 — Private store entry ceiling is not enforced at admission."
+    },
+    {
+      "id": "N8",
+      "severity": "low",
+      "text": ".pose/specs/2026-11-20-pose-review-dispatch-materializes-sealed-gitlinks.md:116 — Repeated budget follow-up entries remain."
+    },
+    {
+      "id": "N9",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/index_partial_clone_test.go:45 — Fixture does not exercise index command or previous-generation preservation."
+    },
+    {
+      "id": "N10",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_dispatch_gitlinks.go:265 — Sanitized Git failure lacks stage-specific local object remedy."
+    },
+    {
+      "id": "N11",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_dispatch_setup_clock_test.go:23 — OnStart observes reservation rather than actual adapter execution."
+    },
+    {
+      "id": "N12",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/gitlink_control_inventory_test.go:16 — Static fixture cannot distinguish stat-size accounting from actual read accounting."
+    },
+    {
+      "id": "N13",
+      "severity": "low",
+      "text": "docs-site/docs/cli.md:624 — CLI dispatch reference still lacks clean pinned nested origin prerequisites."
+    },
+    {
+      "id": "N14",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_dispatch.go:859 — Initial version-only guard uses caller context and separate deadline rather than the shared setup clock."
+    }
+  ],
+  "run": "rrn-9ef95a0d16f9e461",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-dispatch-materializes-sealed-gitlinks"
+}
