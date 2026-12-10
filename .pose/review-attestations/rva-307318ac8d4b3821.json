@@ -1,0 +1,263 @@
+{
+  "run": {
+    "run_id": "rrn-7af3e4650c7789ff",
+    "proof_id": "rrp-cca23cdf827aa483a9c1d34807b58bbafddf7e38b9538b140355d67e852aea2d"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-307318ac8d4b3821",
+  "bundle_id": "rvb-b4ecb21d31d3f881",
+  "bundle_digest": "sha256:b4ecb21d31d3f8814eb98c15620bccdf3611a750fe88f47aced75eb93d7fcad8",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "N601",
+      "rationale": "Layout-1 assumption is contradicted by layout resolver; no sealed accepted limit."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "N606"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "N601"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N605"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/lint-spec-all-gate-contract"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "N602"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "N601"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N601"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-14b5be9f26790ea8",
+      "rationale": "D1 and surface_check.go:38-64 share the actual validator and matrix loader, addressing drift; root propagation is defective."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "N603"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N605"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N601"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-14b5be9f26790ea8",
+      "rationale": "Six sealed subject paths implement shared delivery validation and catalogue identity support; unrelated batch changes excluded."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "Reviewed store containment and shared validation; no new execution or authority grant, diagnostic bounds tracked separately."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-14b5be9f26790ea8",
+      "rationale": "Reuse of collector is smaller than maintaining another validator; no new schema or profile registry. Cache should be operation-local; root resolution must work for every admitted layout."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-lint-spec-validates-delivery-profiles --strict",
+      "rationale": "Scope claims and attributed change set reported; repository-wide orphan warnings not treated as subject defects."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-14b5be9f26790ea8",
+      "rationale": "Observed six subject files; no structural deltas."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/lint-spec-all-gate-contract",
+      "rationale": "Command completed; three unobserved HTTP consumers unrelated to subject."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Command completed; reported incomplete repository scan of two unrelated specs, not proof of absence of debt."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review attestation."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review attestation."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "Strict scoped surface-check reported one target and zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed result; matrix not rerun."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Sealed result; matrix not rerun."
+    }
+  ],
+  "evidence_refs": [
+    "N601",
+    "N602",
+    "N603",
+    "N605",
+    "N606",
+    "delegated-run:rrn-7af3e4650c7789ff",
+    "integration:pose-mcp/go/lint-spec-all-gate-contract",
+    "structure:design-14b5be9f26790ea8",
+    "unit:pose-mcp/go/test-cli-0"
+  ],
+  "findings": [
+    {
+      "id": "N601",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/lintspec.go:427",
+      "action": "R1: layout-2 spec paths resolve to the wrong project root; readiness and lint omit delivery-profile validation. Pass the resolved root and add layout-2 parity coverage.",
+      "disposition": "open"
+    },
+    {
+      "id": "N602",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/surface_check.go:533",
+      "action": "Delivery parser errors echo unbounded profile values; bound the returned diagnostic while retaining reason and target.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Delivery parser errors echo unbounded profile values; bound the returned diagnostic while retaining reason and target.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N603",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/scaffold/dist/POSE.md:373",
+      "action": "Root and shipped manuals omit profile rejection and matrix source; spec residual-risk report understates known gaps.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Root and shipped manuals omit profile rejection and matrix source; spec residual-risk report understates known gaps.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N604",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/lint_delivery_profiles_test.go:83",
+      "action": "Duplicate-slug fixture skips on unexpected helper success and accepts any nonzero lint exit.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Duplicate-slug fixture skips on unexpected helper success and accepts any nonzero lint exit.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N605",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/surface_check.go:522",
+      "action": "Catalogue preflight treats every stat error as absence rather than reporting unexpected filesystem errors.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Catalogue preflight treats every stat error as absence rather than reporting unexpected filesystem errors.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N606",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/lintspec.go:1355",
+      "action": "Global catalogue memo is not isolated across overlapping operations; mutex protects map access but not ownership.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Global catalogue memo is not isolated across overlapping operations; mutex protects map access but not ownership.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N607",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/lint_delivery_profiles_test.go:108",
+      "action": "Leading-fence fixture does not require successful lint or a delivery diagnostic; a skipped check can pass.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Leading-fence fixture does not require successful lint or a delivery diagnostic; a skipped check can pass.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:b4ecb21d31d3f8814eb98c15620bccdf3611a750fe88f47aced75eb93d7fcad8",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-7af3e4650c7789ff",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-10T02:24:28Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-b4ecb21d31d3f881",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "XFjTrzqFCz6WsY5F79JxriLz+W7LsXDTkzUYWh6mvqDN8FgxxZaKiGDMKD/xyY84jNGu+NNk9yOWxeYXQPAOBw=="
+  },
+  "attested_at": "2026-12-10T02:24:28Z",
+  "path": ".pose/review-attestations/rva-307318ac8d4b3821.json"
+}
