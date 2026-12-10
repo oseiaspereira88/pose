@@ -234,17 +234,52 @@ func batchStep(dir string, args ...string) (int, string, string) {
 		return 1, "", err.Error()
 	}
 	defer func() { _ = os.Chdir(old) }()
-	var out, errOut bytes.Buffer
-	code := Main(args, &out, &errOut)
+	out, errOut := &batchCapture{limit: batchStepOutputLimit}, &batchCapture{limit: batchStepOutputLimit}
+	code := Main(args, out, errOut)
+	if out.truncated || errOut.truncated {
+		// A step whose output outgrew the bound is not read as if it were
+		// whole: a JSON answer cut short is no answer (batch round 24,
+		// prepares N604).
+		return max(code, 1), out.String(), errOut.String() + fmt.Sprintf("\nthe output of pose %s exceeded %d bytes and was cut", strings.Join(args, " "), batchStepOutputLimit)
+	}
 	return code, out.String(), errOut.String()
 }
 
-func batchGit(dir string, args ...string) (string, error) {
-	out, err := posemodel.RawHistoryGit(dir, args...).CombinedOutput()
-	if err != nil {
-		return "", fmt.Errorf("git %s: %v: %s", strings.Join(args, " "), err, strings.TrimSpace(string(out)))
+// batchStepOutputLimit bounds what the batch keeps of one step's or one Git
+// command's output on each stream (batch round 24, prepares N604).
+const batchStepOutputLimit = 16 << 20
+
+// batchCapture keeps at most limit bytes and records that more were
+// written; it never fails a write, so the producer runs to its end.
+type batchCapture struct {
+	buf       bytes.Buffer
+	limit     int
+	truncated bool
+}
+
+func (c *batchCapture) Write(p []byte) (int, error) {
+	if room := c.limit - c.buf.Len(); len(p) > room {
+		c.truncated = true
+		c.buf.Write(p[:max(room, 0)])
+		return len(p), nil
 	}
-	return strings.TrimSpace(string(out)), nil
+	return c.buf.Write(p)
+}
+
+func (c *batchCapture) String() string { return c.buf.String() }
+
+func batchGit(dir string, args ...string) (string, error) {
+	cmd := posemodel.RawHistoryGit(dir, args...)
+	out := &batchCapture{limit: batchStepOutputLimit}
+	cmd.Stdout, cmd.Stderr = out, out
+	err := cmd.Run()
+	if err == nil && out.truncated {
+		err = fmt.Errorf("output exceeded %d bytes", batchStepOutputLimit)
+	}
+	if err != nil {
+		return "", fmt.Errorf("git %s: %v: %s", strings.Join(args, " "), err, strings.TrimSpace(out.String()))
+	}
+	return strings.TrimSpace(out.String()), nil
 }
 
 // A batch step commits only what it produced (batch round 20, BP203, N303,
