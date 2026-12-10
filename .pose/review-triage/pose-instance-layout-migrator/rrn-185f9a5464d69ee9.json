@@ -1,0 +1,26 @@
+{
+  "batch": "20261210T034142-619bc682",
+  "follow_ups": [
+    {
+      "id": "N6Project",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/layout_migration.go:196 — The project declaration read still bypasses the bounded regular-file reader contract.",
+      "disposition": "wait",
+      "reason": "waits: the migrator is not enabled; bounded reading lands with the migration enablement",
+      "decided_at": "2026-12-10T08:17:04Z"
+    },
+    {
+      "id": "N6Args",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/migrate_dryrun.go:87 — Repeated or preview-only empty digest flags are still accepted."
+    },
+    {
+      "id": "N6Resume",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/update_layout.go:75 — A stale preview failure receives same-digest resume advice."
+    }
+  ],
+  "run": "rrn-185f9a5464d69ee9",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-instance-layout-migrator"
+}
