@@ -102,3 +102,27 @@ func TestAnUnreadableHeadIsNotAnAbsentHistory(t *testing.T) {
 		t.Fatalf("N8: an unreadable HEAD was taken for an absent history: %v %v", ok, err)
 	}
 }
+
+// Batch round 23, N501: a writable path rewritten between two moves still
+// resolves to the end of its chain; a content-bound read still refuses it.
+func TestAWritablePathRewrittenBetweenMovesResolves(t *testing.T) {
+	root := relocationRepo(t)
+	store := Store{Root: root}
+	writeRelocated(t, root, "b/results.json", "one")
+	if _, err := store.RecordRelocation("a/results.json", "b/results.json", "m"); err != nil {
+		t.Fatal(err)
+	}
+	writeRelocated(t, root, "c/results.json", "two")
+	if err := os.Remove(filepath.Join(root, "b", "results.json")); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.RecordRelocation("b/results.json", "c/results.json", "m"); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := store.ResolveRelocatedWritablePath("a/results.json"); err != nil || got != "c/results.json" {
+		t.Fatalf("N501: a rewritten writable path did not resolve: %q %v", got, err)
+	}
+	if _, err := store.ResolveRelocatedPath("a/results.json"); err == nil {
+		t.Fatal("N501: a content-bound read accepted two contents")
+	}
+}

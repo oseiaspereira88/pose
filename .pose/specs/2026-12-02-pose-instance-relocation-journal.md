@@ -100,6 +100,7 @@ Testes de resolução (direta, em cadeia, conteúdo adulterado, caminho nunca mo
 - N8: só um diretório fora do Git ou um HEAD confirmado como não nascido contam como "nada a registrar"; um HEAD ilegível é erro e impede o movimento (`TestAnUnreadableHeadIsNotAnAbsentHistory`).
 
 As mutações de N1, N2, N3, N4 e N8 reprovam.
+- 2026-12-10 (rodada 23): N501 — na resolução de um caminho gravável, os saltos da cadeia de movimentos deixaram de ser presos a um só digest. O resultado da validação, reescrito entre duas relocações, agora resolve até o fim da cadeia, e a leitura presa ao conteúdo continua recusando dois conteúdos. `TestAWritablePathRewrittenBetweenMovesResolves` cobre o caso, e a mutação reprova.
 
 ## 7. Final Report
 

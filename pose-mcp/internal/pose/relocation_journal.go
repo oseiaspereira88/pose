@@ -768,7 +768,9 @@ func (s Store) resolveThroughJournal(p string, contentBound bool) (string, error
 		if entry.Kind == "" {
 			// Every file hop moves the same content (batch review,
 			// chain-digest).
-			if fileDigest != "" && entry.Digest != fileDigest {
+			// A path the engine rewrites holds new content between moves:
+			// its hops are not held to one digest (batch round 23, N501).
+			if contentBound && fileDigest != "" && entry.Digest != fileDigest {
 				return "", fmt.Errorf("pose: %s was moved again with other content (%s, then %s)", p, fileDigest, entry.Digest)
 			}
 			fileDigest = entry.Digest
