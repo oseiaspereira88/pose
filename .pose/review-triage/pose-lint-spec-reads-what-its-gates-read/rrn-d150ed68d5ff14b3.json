@@ -1,0 +1,21 @@
+{
+  "batch": "20261210T002756-0a052ecf",
+  "follow_ups": [
+    {
+      "id": "LR3-Memo",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/lintspec.go:1356 — Process-global memo is not isolated to overlapping lint operations.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-10T03:07:24Z"
+    },
+    {
+      "id": "LR3-CacheTest",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/test_catalog_test.go:87 — The nested regression exercises the checked worktree loader, but mode separation and ignored-file assertions still bypass the cache."
+    }
+  ],
+  "run": "rrn-d150ed68d5ff14b3",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-lint-spec-reads-what-its-gates-read"
+}
