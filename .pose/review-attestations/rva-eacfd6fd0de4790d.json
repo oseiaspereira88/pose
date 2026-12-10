@@ -1,0 +1,214 @@
+{
+  "run": {
+    "run_id": "rrn-9ce847e7a901da65",
+    "proof_id": "rrp-11397e762e9f136c0dde14b27e8b944d00ab2cfb1a40753c4c84f140e9915155"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-eacfd6fd0de4790d",
+  "bundle_id": "rvb-7972c968c05f022e",
+  "bundle_digest": "sha256:7972c968c05f022e05f2954fed923271b58db5c4a76d4aa2e1b137644cf27b76",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "approved",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-320cbed3e04afacb",
+      "rationale": "Journal is a lossy signal, not authority (ADR decision 5); inspected Git-common placement, bounded retention and warning path. Independent Go test blocked by read-only scratch; sealed unit and integration evidence used."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0",
+      "rationale": "Shared journal lock and bounded acquisition at activity.go:205-229; concurrent writers and separate worktrees at activity_journal_round19_test.go:18,118."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "Additive versioned event and list, filter validation, unchanged start result; activity.go:58-70, cli/activity.go:43-85."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0",
+      "rationale": "Validated slug and RFC3339, bounded scanner, checked regular files and warning propagation."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "Start recovery, decision and dispatch wired to real operations; integration assessment reports only unrelated HTTP consumer gaps."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0",
+      "rationale": "activity.go:461-472 returns warning on write failure and CLI activity.go:24-30 renders it."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "Existing CLI start output preserved, activity command additive; journal outside tracked tree, no MCP schema change."
+    },
+    {
+      "id": "correctness",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0",
+      "rationale": "Checked R1-R5 implementation and recovered start regression; remaining fixture coverage gap is low severity."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-320cbed3e04afacb",
+      "rationale": "ADR separates clone-independent HEAD attribution from in-flight observations; Git common journal shares worktrees without widening attribution.",
+      "mappings": [
+        {
+          "delta": "SD-cfe52a10",
+          "basis": "R1",
+          "disposition": "mapped",
+          "rationale": "The ADR decision defines the activity event schema and separation from delivery identity, directly supplying the contract required by R1."
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "structure:design-320cbed3e04afacb",
+      "rationale": "Command documented in both locales and scaffold; detailed location and retention omission already judged J1."
+    },
+    {
+      "id": "operability",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0",
+      "rationale": "Inspected errors for invalid filter, journal lookup and file/lock failure; append errors are warnings; command help and settings describe interface."
+    },
+    {
+      "id": "requirements",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0",
+      "rationale": "R1 stable seal identity, R2 emitter sites and recovered start, R3 bounded journal, R4 list sorting and filters, R5 marker and pseudonym; residual coverage gap recorded."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-320cbed3e04afacb",
+      "rationale": "26 sealed files observed by design assessment; ADR, local journal, settings, emitters, CLI and scaffold are in scope; delivery sinks reviewed separately."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0",
+      "rationale": "Inspected field restrictions, pseudonym validation, regular-file checks and private file mode; journal is local observational data, not an authority input."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-320cbed3e04afacb",
+      "rationale": "A JSONL file and one lock suffice, unlike database or all-ref attribution; no remote delivery in this scope. Revisit if consumers require complete durable history rather than best-effort signals."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-activity-events-journal --strict"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-320cbed3e04afacb"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "not-used",
+      "rationale": "Scope and component established by design assessment and sealed validation; discovery adds no needed evidence."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "Ran no-persist; unrelated HTTP consumer gaps."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Assessment completed but two unrelated invalid specs made scan incomplete; no new debt markers in journal changes."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed attestation."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed attestation."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/spec-surface-reachability"
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    }
+  ],
+  "evidence_refs": [
+    "delegated-run:rrn-9ce847e7a901da65",
+    "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+    "structure:design-320cbed3e04afacb",
+    "unit:pose-mcp/go/test-pose-0"
+  ],
+  "findings": [
+    {
+      "id": "AJ7Coverage",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_test.go:881",
+      "action": "Extend existing lifecycle fixtures to assert events from close, interruption/resume and batch verbs.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "disputes J2: The start recovery now has an actual emitter assertion, but the claimed individual round-19 emitter coverage still does not exist for close, interrupted/resumed review and batch verbs. The batch fixture tests the state digest only. This is a coverage gap, not a demonstrated runtime defect.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:7972c968c05f022e05f2954fed923271b58db5c4a76d4aa2e1b137644cf27b76",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-9ce847e7a901da65",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-10T19:57:21Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-7972c968c05f022e",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "es/4dp1cY36jkqg0X5GVrEb/lN5lykSU4DeSFIfGnuJgIuPWwSQh79jHD+7AmeDpgzo4bPz0XraHnEOMUOiADw=="
+  },
+  "attested_at": "2026-12-10T19:57:21Z",
+  "path": ".pose/review-attestations/rva-eacfd6fd0de4790d.json"
+}
