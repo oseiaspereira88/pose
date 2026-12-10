@@ -20,7 +20,10 @@
     {
       "id": "GL10-GuardBudget",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/git_snapshot_integrity.go:1036 — Independent version probe and early guard do not share setup deadline or bounded runner."
+      "text": "pose-mcp/internal/pose/git_snapshot_integrity.go:1036 — Independent version probe and early guard do not share setup deadline or bounded runner.",
+      "disposition": "wait",
+      "reason": "waits: the reviewer itself disposed it follow-up; it hardens an area whose remaining work is already recorded as deferred (layout 2 unpublished, parallel execution, gitlink guard, legacy readers) and breaks no stated requirement on the paths in use",
+      "decided_at": "2026-12-10T03:07:25Z"
     },
     {
       "id": "GL10-StoreBytes",
