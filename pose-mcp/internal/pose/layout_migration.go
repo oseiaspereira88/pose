@@ -73,6 +73,11 @@ const layoutPlanSchema = 2
 // decides their family (ADR instance-layout-by-purpose).
 var layoutRootFixed = map[string]bool{"project.json": true, "schema-version": true, "LICENSE": true, "NOTICE": true, "README.md": true, "migrations": true, "cache": true, "knowledge": true, "review-private": true, "private-evidence": true}
 
+// layoutJournalDir is where the layout-2 journal lives under root.
+func layoutJournalDir(root string) string {
+	return filepath.Join(root, filepath.FromSlash(".pose/"+mapLayoutV2("relocations")))
+}
+
 // layoutFingerprint is the fingerprint of a source: for a file its mode, size
 // and content digest; for a directory every entry's relative path, kind,
 // mode, size and content digest, so it is the same after a rename and binds
@@ -118,18 +123,21 @@ func layoutFingerprintSkipping(full string, skip func(string) bool) (string, err
 		// The write guard's own lock, which the migration holds, is not
 		// part of what it moves; a directory's entries stand for it, not
 		// its modification time, which the lock changes.
-		if d.Name() == ".authority-transfer.lock" {
+		// Only the lock at its place, directly in the moved transfers
+		// directory, is left out; a file of that name anywhere else is
+		// content the plan moves (batch round 23, N6Fingerprint).
+		if d.Name() == ".authority-transfer.lock" && filepath.Dir(p) == full && filepath.Base(full) == "transfers" {
 			return nil
 		}
 		// The journal writer's staging file is residue of an interrupted
 		// write, removed under the guard before the moves (N13).
-		if staging, _ := filepath.Match(".relocation.*.tmp", d.Name()); staging && entry.Mode().IsRegular() {
+		if staging, _ := filepath.Match(".relocation.*.tmp", d.Name()); staging && entry.Mode().IsRegular() && filepath.Dir(p) == full && filepath.Base(full) == "relocations" {
 			return nil
 		}
 		// The journal's record of its own move is written into its
 		// destination after the move: it is not what the plan moved
 		// (batch review round 3, F3).
-		if !entry.IsDir() && skip(p) {
+		if !entry.IsDir() && filepath.Dir(p) == full && filepath.Base(full) == "relocations" && skip(p) {
 			return nil
 		}
 		rel, _ := filepath.Rel(full, p)
@@ -307,6 +315,24 @@ func (s Store) PlanLayoutMigration() (LayoutPlan, error) {
 		}
 		return plan.Moves[i].From < plan.Moves[j].From
 	})
+	// What the apply checks before its first move is checked here too, so
+	// the preview lists every incompatibility it can foresee: the journal
+	// records, the ignore rewrite and the layout-2 declaration (batch round
+	// 23, N6Preview). Each is read-only.
+	if len(plan.Moves) > 0 {
+		journal := layoutJournalDir(s.Root)
+		if err := preflightLayoutRecords(s.Root, journal, plan.Moves); err != nil {
+			plan.Conflicts = append(plan.Conflicts, "journal: "+err.Error())
+		}
+		if _, _, err := planIgnoreRewrite(s.Root, plan.Moves); err != nil {
+			plan.Conflicts = append(plan.Conflicts, "ignore rules: "+err.Error())
+		}
+		if project, err := readProjectDocument(s.Root); err != nil {
+			plan.Conflicts = append(plan.Conflicts, "declaration: "+err.Error())
+		} else if _, err := layoutDeclarationCandidate(project); err != nil {
+			plan.Conflicts = append(plan.Conflicts, "declaration: "+err.Error())
+		}
+	}
 	sort.Strings(plan.Stays)
 	sort.Strings(plan.Unknown)
 	sort.Strings(plan.Conflicts)
@@ -514,7 +540,7 @@ func (s Store) applyLayoutMigration(planDigest string) (LayoutPlan, error) {
 	default:
 		return LayoutPlan{}, fmt.Errorf("pose: the migration checkpoint cannot be read: %w", readErr)
 	}
-	journal := filepath.Join(s.Root, filepath.FromSlash(".pose/"+mapLayoutV2("relocations")))
+	journal := layoutJournalDir(s.Root)
 	save := func() error {
 		raw, _ := json.MarshalIndent(progress, "", "  ")
 		return publishLayoutFile(layoutProgressPath(s.Root), append(raw, '\n'))

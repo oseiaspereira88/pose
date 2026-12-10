@@ -69,6 +69,7 @@ O que não está nos requisitos abaixo.
 - created: pose-mcp/internal/cli/update_layout.go
 - created: pose-mcp/internal/cli/update_layout_test.go
 - modified: pose-mcp/internal/cli/maintenance.go
+- created: pose-mcp/internal/pose/layout_fingerprint_place_test.go
 
 ### Delivery targets
 - capability:instance-layout-migrator module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/migrate_dryrun.go
@@ -119,6 +120,12 @@ Testes da prévia, das recusas (leitores não prontos, plano diferente, item des
 - 2026-12-08 (ensaio do pose-dist): o ensaio reprovou no apply porque a recusa de globs do N8 pegava `.pose/starts/.*.lock`, um padrão cujo prefixo literal cobre o caminho movido inteiro. Esse padrão agora é reescrito pelo prefixo, e a recusa fica só para um glob que cai dentro do caminho movido.
 - 2026-12-08 (ensaio do pose-dist, segunda passada): um padrão de nome em qualquer profundidade (`.pose/**/<nome>` ou `**/<nome>`) é mantido quando cada move dá o mesmo resultado para o nome de origem e o de destino. Só um move que renomeia para dentro ou para fora do padrão o recusa.
 - 2026-12-08 (R4, ensaios refeitos com o script endurecido): REHEARSAL PASSED no pose-dist (`b1080cb4`: 56 movimentos, verificação histórica de 444/530 antes e depois, 79 achados iguais, index e check rc 0) e no Harne8 (`1ff5f4eb`: 55 movimentos, 44/58 antes e depois, 120 achados iguais, rc 1 dos dois lados pelo limite L-harne8). O follow-up F8 da rodada 14 fica feito.
+- 2026-12-10 (rodada 23):
+- N6Preview: a prévia roda as verificações que o apply faz antes do primeiro movimento: os registros do diário, a reescrita do ignore e a declaração. As falhas delas aparecem em `conflicts`, e o teste N4 passou a exigir que a prévia liste o registro conflitante.
+- N6Fingerprint: a trava e os arquivos de staging só ficam de fora quando estão diretamente no diretório `transfers` ou `relocations` movido. Um arquivo com esse nome em qualquer outro lugar entra na impressão.
+- O caminho do diário de layout 2 passou para `layoutJournalDir`, e a contagem da catraca de literais não mudou.
+
+Os testes são `TestTheFingerprintLeavesOutByPlaceNotByName` e `TestThePreviewListsWhatTheApplyWouldRefuse`, e as mutações reprovam.
 
 ## 7. Final Report
 
@@ -153,8 +160,8 @@ O `--apply` está guardado até a trava de literais zerar.
 - [open] Reach green historical verification in both copies, Harne8 index and check included (batch round 20, MigrationHistoricalEvidence): waits because the layout-2 migration is not enabled; it is a precondition of enabling it (owner:@pose-maintainers crit:medium review:2027-01-31)
 - [open] Enforce index, check and comparison success in the rehearsal script (batch round 20, MigrationRehearsalVerdict): waits because the layout-2 migration is not enabled; it is a precondition of enabling it (owner:@pose-maintainers crit:medium review:2027-01-31)
 - [open] Bound the whole checkpoint to its reader's 8 MiB before any move (batch round 20, MigrationCheckpointBound): waits because the layout-2 migration is not enabled; it is a precondition of enabling it (owner:@pose-maintainers crit:medium review:2027-01-31)
-- [open] Surface predictable journal conflicts and ignore-rewrite incompatibilities in the preview (batch round 20, MigrationPlanPreflight): waits because the layout-2 migration is not enabled; it is a precondition of enabling it (owner:@pose-maintainers crit:medium review:2027-01-31)
+- [done] Surface predictable journal conflicts and ignore-rewrite incompatibilities in the preview (batch round 20, MigrationPlanPreflight): done in batch round 23, N6Preview: the preview runs the journal, ignore-rewrite and declaration preflights and lists their failures as conflicts (owner:@pose-maintainers crit:medium review:2027-01-31)
 - [open] Complete checkpoint cleanup on retry after the layout declaration was published (batch round 20, MigrationPostPublishResume): waits because the layout-2 migration is not enabled; it is a precondition of enabling it (owner:@pose-maintainers crit:medium review:2027-01-31)
 - [open] Migrate or refuse a layout-1 results_path outside .pose (batch round 20, MigrationDeliveryResultsContract): waits because the layout-2 migration is not enabled; it is a precondition of enabling it (owner:@pose-maintainers crit:medium review:2027-01-31)
 - [open] Refuse at preflight an identical existing relocation recorded by another operation (batch round 20, MigrationExistingRecordOperation): waits because the layout-2 migration is not enabled; it is a precondition of enabling it (owner:@pose-maintainers crit:medium review:2027-01-31)
-- [open] Limit fingerprint exclusions of lock and staging names to the journal and transfer-lock locations (batch round 20, MigrationFingerprintExclusions): waits because the layout-2 migration is not enabled; it is a precondition of enabling it (owner:@pose-maintainers crit:medium review:2027-01-31)
+- [done] Limit fingerprint exclusions of lock and staging names to the journal and transfer-lock locations (batch round 20, MigrationFingerprintExclusions): done in batch round 23, N6Fingerprint: the lock and staging names are left out only directly in the moved transfers or relocations directory (owner:@pose-maintainers crit:medium review:2027-01-31)

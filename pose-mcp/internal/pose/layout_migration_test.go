@@ -789,8 +789,17 @@ func TestAConflictingJournalRecordStopsTheMigrationFirst(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := store.ApplyLayoutMigration(plan.Digest); !errors.Is(err, ErrRelocationConflict) {
-		t.Fatalf("N4: the conflicting record did not stop the migration: %v", err)
+	// The preview lists the conflict (batch round 23, N6Preview), and the
+	// apply refuses before anything moves.
+	listed := false
+	for _, c := range plan.Conflicts {
+		listed = listed || strings.HasPrefix(c, "journal: ")
+	}
+	if !listed {
+		t.Fatalf("N6Preview: the preview did not list the conflicting record: %v", plan.Conflicts)
+	}
+	if _, err := store.ApplyLayoutMigration(plan.Digest); err == nil {
+		t.Fatalf("N4: the conflicting record did not stop the migration")
 	}
 	if _, err := os.Stat(filepath.Join(root, filepath.FromSlash(plan.Moves[0].From))); err != nil {
 		t.Fatalf("N4: the migration moved %s before finding the conflict", plan.Moves[0].From)
