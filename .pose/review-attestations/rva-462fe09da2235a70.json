@@ -1,0 +1,215 @@
+{
+  "run": {
+    "run_id": "rrn-13c2ff97cef2e2b2",
+    "proof_id": "rrp-d40d640954a0c13cacfef9e2e6a114f203dfd4442263c3edfd11b5347639d412"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-462fe09da2235a70",
+  "bundle_id": "rvb-93a7d42db6a28f5f",
+  "bundle_digest": "sha256:93a7d42db6a28f5f709a98f936586a9f92335eef1866dfa69475ded2812e784f",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-73d1db1ce88d1446",
+      "rationale": "D1 relies on normalized event evidence, not prose; ReadDelegationEvents checks the digest and schema. D2's probability assumes independent retries and is an estimate, not a verified provider guarantee."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-2",
+      "rationale": "The new pass loop is sequential and uses the existing batch lifecycle; no new concurrent writers."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "N4"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N5"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-attempt-ledger-integration",
+      "rationale": "Existing delegate and conclusion paths are reused; no provider interface change."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-2",
+      "rationale": "Retry reason and run ID persist, group failures are sorted and returned with exit diagnostics."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "N4"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N4"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-73d1db1ce88d1446",
+      "rationale": "D1 maps to digest-bound event classification at 95-105; D2 maps to per-member count at 1467 and progress condition at 1203. Design assessment lists no structural deltas."
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "structure:design-73d1db1ce88d1446",
+      "rationale": "Spec records the additive field and bounded behavior; no new flag or user input is introduced by this scope."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N5"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N6"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-73d1db1ce88d1446",
+      "rationale": "Reviewed scope's attributed changes to the batch loop, event predicate and fixtures; unrelated batch changes are separate specs."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "structure:design-73d1db1ce88d1446",
+      "rationale": "Retry stays within original delegate routing and conclusion authority, and does not promote refusal to approval. Event reads are bounded and digest-checked."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-73d1db1ce88d1446",
+      "rationale": "Persisted run IDs and passes are smaller than a new scheduler or provider fallback; a local retry inside a group would need equivalent recovery and accounting. The choice would need revisiting if retry budget becomes cross-batch or provider-specific."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-batch-retries-an-unengaged-run --strict"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-73d1db1ce88d1446"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "not-used",
+      "rationale": "Sealed build and integration evidence and direct code examination cover the component."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-attempt-ledger-integration"
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist"
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed recorded review; this run must not attest."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed recorded review; this run must not attest."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/review-assurance-disclosure-reachability"
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    }
+  ],
+  "evidence_refs": [
+    "N4",
+    "N5",
+    "N6",
+    "delegated-run:rrn-13c2ff97cef2e2b2",
+    "integration:pose-mcp/go/delegated-attempt-ledger-integration",
+    "structure:design-73d1db1ce88d1446",
+    "unit:pose-mcp/go/test-cli-2"
+  ],
+  "findings": [
+    {
+      "id": "N4",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:1095",
+      "action": "Public pose review batch run exit-status contract: a failed dispatch with no reported member can nonetheless leave a completed run in the ledger (the recovery path explicitly handles unreported runs). If another member triggers a subsequent pass, recovery settles that run and pending becomes empty; the branch marks the group done and skips deletion of its previous failure, so line 1222 reports a failed group that actually ran. Reconcile groupFailures when recovery settles the group as well as when dispatch reports a run.",
+      "disposition": "open"
+    },
+    {
+      "id": "N5",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:1083",
+      "action": "Public pose review batch run exit-status contract: recovery of an interrupted run on an extra pass returns nil directly, bypassing the accumulated groupFailures check. A dispatch with no reported run can leave an interrupted ledger record; if a different group requeues a member and another group fails preflight in that pass, recovery of the interrupted record on the next pass returns success despite the recorded preflight failure. Route recovery stops through the same final error reconciliation as dispatch stops.",
+      "disposition": "open"
+    },
+    {
+      "id": "N6",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_unengaged_test.go:82",
+      "action": "Require exactly three calls and assert the recovered run ID in unengaged_runs.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The recovered-run regression still permits four calls although R1 permits only three, and never asserts which recovered run ID was counted. The direct instant comparator test establishes ordering but cannot detect a future bypass of that comparator at the recovery site.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:93a7d42db6a28f5f709a98f936586a9f92335eef1866dfa69475ded2812e784f",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-13c2ff97cef2e2b2",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-10T22:10:17Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-93a7d42db6a28f5f",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "OHS3HjXEXdYX5bjUgGnpZHnzhUrEmKCGs86KVjW4Qz6lsjlhQzPL3Eji8oGrByu7Ysb6LS3d9SzTw5SrIjLJCw=="
+  },
+  "attested_at": "2026-12-10T22:10:17Z",
+  "path": ".pose/review-attestations/rva-462fe09da2235a70.json"
+}
