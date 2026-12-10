@@ -1,0 +1,51 @@
+{
+  "batch": "20261210T002756-0a052ecf",
+  "follow_ups": [
+    {
+      "id": "Scaffold5Name",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/install.go:180 — Only the winning ID is refreshed; project name can remain stale.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-10T03:07:23Z"
+    },
+    {
+      "id": "Scaffold5Ready",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/install_layout_ready_test.go:85 — Ready-install checks a subset of legacy paths; legacy fixture and install outcome are unchecked."
+    },
+    {
+      "id": "Scaffold5Journey",
+      "severity": "low",
+      "text": "tests/journeys/install-and-upgrade.sh:194 — Second-update checks only legacy spec/action paths and message; ready upgrade coverage is absent."
+    },
+    {
+      "id": "Scaffold5Summary",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/install.go:301 — Early declaration skips identity summary and onboarding reports legacy path."
+    },
+    {
+      "id": "Scaffold5Derived",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/git_snapshot_integrity.go:586 — Candidate classifier normalizes transfer lock twice; actual status filter is active-layout aware."
+    },
+    {
+      "id": "Scaffold5Doctor",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/doctor.go:443 — Missing configuration path is reported using legacy spelling."
+    },
+    {
+      "id": "Scaffold5Rollout",
+      "severity": "medium",
+      "text": ".pose/specs/2026-12-02-pose-instance-layout-docs-and-scaffold.md:60 — (cites limit L1) R1/R2/R4 and standard layout-2 install remain deferred to the switch, expressly within L1; layout-documented exit gate does not hold yet."
+    },
+    {
+      "id": "Scaffold5Milestones",
+      "severity": "medium",
+      "text": ".pose/roadmaps/pose-instance-layout.md:34 — Switch milestone precedes milestones containing its two explicit spec dependencies; sequencing remains inconsistent."
+    }
+  ],
+  "run": "rrn-bb1ec040e787ba79",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-instance-layout-docs-and-scaffold"
+}
