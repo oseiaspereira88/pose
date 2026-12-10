@@ -98,9 +98,14 @@ const (
 	layoutFamilyTransfers = "transfers"
 )
 
-// layoutFamilyOf is the family of the instance-relative move source from.
+// layoutFamilyOf is the family of the move source from, named relative to
+// the instance or with its instance directory: only a top-level entry has a
+// family.
 func layoutFamilyOf(from string) string {
-	switch strings.TrimPrefix(from, ".pose/") {
+	if dir := path.Dir(from); dir != "." && dir != path.Dir(layoutDeclarationRel) {
+		return ""
+	}
+	switch path.Base(from) {
 	case "relocations":
 		return layoutFamilyJournal
 	case "transfers":

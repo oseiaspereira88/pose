@@ -127,6 +127,7 @@ Testes da prévia, das recusas (leitores não prontos, plano diferente, item des
 
 Os testes são `TestTheFingerprintLeavesOutByPlaceNotByName` e `TestThePreviewListsWhatTheApplyWouldRefuse`, e as mutações reprovam.
 - 2026-12-10 (rodada 24): N7-FingerprintFamily, N7-PreviewEmpty e N7-PreviewIncoming. A impressão digital deixa de fora o lock, o staging e os próprios registros só quando o movimento é do diário ou de `transfers`, nunca pelo nome-base. Um filho chamado `relocations` ou `transfers` é conteúdo. A prévia roda a reescrita do ignore e a declaração do layout 2 mesmo sem movimentos, como o apply faz. O preflight do diário recusa um registro de outra origem para o destino de um movimento, que a verificação final recusaria. Cada um tem teste e mutante.
+- 2026-12-10: `layoutFamilyOf` passa a ler a família pelo nome base, aceitando a entrada relativa à instância ou sob o diretório da declaração. Não soletra mais o `.pose/` que fazia crescer a baseline de literais (`TestPosePathLiteralsOnlyShrink`, pego pela suíte completa). Um filho chamado `relocations` dentro de `transfers/` continua sem família.
 
 ## 7. Final Report
 
