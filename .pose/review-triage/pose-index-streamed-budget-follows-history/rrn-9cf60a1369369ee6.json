@@ -1,0 +1,46 @@
+{
+  "batch": "20261210T130040-1d589524",
+  "follow_ups": [
+    {
+      "id": "R8Memory",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/index_batched_reads.go:126 — Successful recursive halves accumulate copied patches until the parent returns, so the retained-memory bound is larger than D2's per-read ceiling.",
+      "disposition": "wait",
+      "reason": "residual without an observed failure; the behaviour holds for every instance in use, follow-up on merit",
+      "decided_at": "2026-12-10T17:18:13Z"
+    },
+    {
+      "id": "R8Overlap",
+      "severity": "low",
+      "text": ".pose/specs/2026-12-03-pose-index-streamed-budget-follows-history.md:66 — L1 is disputed as written: the collector snapshots bypass at selection, so an already-selected digest can survive a later overlapping holder."
+    },
+    {
+      "id": "R8Help",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/help_catalog.go:156 — Both check help translations omit the patch comparison behavior of --no-reuse."
+    },
+    {
+      "id": "R8Drift",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/index.go:62 — The drift list is process-wide; independent invocations clear and drain it without operation ownership."
+    },
+    {
+      "id": "R8Trace",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/index_recorded_digests_test.go:93 — The R3 trace tests a helper, not the production collector/flag dispatch."
+    },
+    {
+      "id": "R8Flags",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/index.go:77 — Combined --verify --no-reuse dispatches generation verification rather than the advertised attributed patch reread."
+    },
+    {
+      "id": "R8Objects",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2046 — Reuse depends on historical object availability in full clones; that availability is not established by the promisor and shallow guards."
+    }
+  ],
+  "run": "rrn-9cf60a1369369ee6",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-index-streamed-budget-follows-history"
+}
