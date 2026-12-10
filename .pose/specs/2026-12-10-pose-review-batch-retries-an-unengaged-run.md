@@ -82,3 +82,4 @@ O lote devolve o membro cujo run não fez nenhuma chamada de ferramenta e o desp
 
 ### Follow-ups
 - [open] Route a member that stays unengaged after the retries to another reviewer the policy allows (spec pose-review-batch-retries-an-unengaged-run, non-goal): waits because the independence policy refuses a same-vendor reviewer for Claude-implemented scopes, and the choice of a second opposite-vendor model is the user's (owner:@pose-maintainers crit:low review:2027-01-31)
+- [open] N3-Test: a test with two groups, one whose dispatch fails before any member runs in a pass and a stop in the next pass before it is revisited, asserting the failure still fails the command: waits because the batch suite covers the paths and the change is a map in place of a slice (owner:@pose-maintainers crit:low review:2027-01-31)
