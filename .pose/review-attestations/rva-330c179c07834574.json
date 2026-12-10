@@ -1,0 +1,203 @@
+{
+  "run": {
+    "run_id": "rrn-6bab364c2b9c570b",
+    "proof_id": "rrp-6f030f6d04d630826f7c4e7a81671f5c56b389c8b28edd764490c6d8fc1ab30b"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-330c179c07834574",
+  "bundle_id": "rvb-d6e21aa9549e7fb6",
+  "bundle_digest": "sha256:d6e21aa9549e7fb620cd60d85cb4130f6a842fc9156dfa620a7e3f8a0a74b51b",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "AllowanceR4Cap"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/governance-read-view-integration",
+      "rationale": "Admission and refunds use budgetMu; stream callback joins before refund."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "Internal read changes, no external shape changes."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "AllowanceR4Cap"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/index-streams-each-commit-once-integration",
+      "rationale": "Collector still uses raw-history view and individual fallback."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/typed-diagnostics-integration",
+      "rationale": "Bounded stderr and typed limits remain."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "Reviewed wrappers and collector; CLI, MCP and persisted formats unchanged."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "AllowanceR4Cap"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "finding",
+      "evidence": "AllowanceR4Cap"
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "structure:design-f78501cf0938a5be",
+      "rationale": "Spec D2 describes refund on cut; no user-facing interface or scaffold changes needed."
+    },
+    {
+      "id": "operability",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/typed-diagnostics-integration",
+      "rationale": "Existing bounded errors, spec gaps and retry diagnostics retained."
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "AllowanceR4Cap"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-f78501cf0938a5be",
+      "rationale": "Reviewed subject entries and separated unrelated changes in the supplied wide commit range."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/history-readers-read-raw-integration",
+      "rationale": "Raw Git argument policy and bounded capture retained, no new external authority or secret handling."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "finding",
+      "evidence": "AllowanceR4Cap"
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-index-batched-reads-keep-the-individual-allowance --strict"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-f78501cf0938a5be",
+      "rationale": "Observed all nine subject entries, no structural deltas."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/governance-read-view-integration",
+      "rationale": "70 contracts evaluated; three unobserved HTTP consumers are outside this Git read scope."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "failed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Assessment ran without persistence, but reported an incomplete repository-wide scan (two unrelated invalid spec files); no scoped new debt marker identified."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completion and recording of this review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completion and recording of this review."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/spec-surface-integration",
+      "rationale": "One target, 244 results, zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    }
+  ],
+  "evidence_refs": [
+    "AllowanceR4Cap",
+    "delegated-run:rrn-6bab364c2b9c570b",
+    "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+    "integration:pose-mcp/go/governance-read-view-integration",
+    "integration:pose-mcp/go/history-readers-read-raw-integration",
+    "integration:pose-mcp/go/index-streams-each-commit-once-integration",
+    "integration:pose-mcp/go/typed-diagnostics-integration",
+    "structure:design-f78501cf0938a5be"
+  ],
+  "findings": [
+    {
+      "id": "AllowanceR4Cap",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:605",
+      "action": "disputes J1: the stated sixteenth cap does not cover discarded successful patch bodies. wasted is incremented only on read/split error (index_batched_reads.go:117-125), not when the collector skips a failed spec or rejects an oversized successful patch (artifact_integrity.go:602-610). Therefore the asserted reservation is not established, contrary to R1/R3; the triage reason does not hold.",
+      "disposition": "open"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:d6e21aa9549e7fb620cd60d85cb4130f6a842fc9156dfa620a7e3f8a0a74b51b",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-6bab364c2b9c570b",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-10T05:26:15Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-d6e21aa9549e7fb6",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "igiodYvTAfeF2HFay9jYBoBDX/JXxA2orQi821YINgn495MmS85NuSdhCZ0MwTWqLaCubkAMVJGLaJWggybIBQ=="
+  },
+  "attested_at": "2026-12-10T05:26:15Z",
+  "path": ".pose/review-attestations/rva-330c179c07834574.json"
+}
