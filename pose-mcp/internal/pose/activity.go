@@ -141,7 +141,17 @@ func appendActivityLine(path string, line []byte) error {
 		if !info.Mode().IsRegular() {
 			return fmt.Errorf("%s is not a regular file", filepath.Base(path))
 		}
-		if info.Size()+int64(len(line)) > activityJournalMaxBytes {
+		switch {
+		case info.Size() > activityReadMaxBytes:
+			// A generation past what the writer leaves is not one it
+			// wrote, and a reader refuses it whole: it is set aside under
+			// its own name, kept for inspection and never read, instead of
+			// being promoted to the older generation (batch round 21,
+			// AJ302).
+			if err := os.Rename(path, path+".overgrown"); err != nil {
+				return err
+			}
+		case info.Size()+int64(len(line)) > activityJournalMaxBytes:
 			if err := os.Rename(path, path+".1"); err != nil {
 				return err
 			}
@@ -193,7 +203,7 @@ func lockActivityJournal(path string) (func(), error) {
 
 func lockActivityJournalContext(ctx context.Context, path string) (func(), error) {
 	for {
-		release, err := LockExclusive(path + ".lock")
+		release, err := lockActivityFile(path + ".lock")
 		if err == nil {
 			return release, nil
 		}
@@ -451,4 +461,33 @@ func activitySpecOf(scope string) string {
 		return slug
 	}
 	return ""
+}
+
+// lockActivityFile takes the exclusive lock of the activity journal or of
+// its delivery state: the lock file is opened without following a link and
+// without blocking, and only a regular file is locked, so a link or a FIFO
+// at the lock's place neither redirects nor stalls the lock (batch round 21,
+// AJ301, AS309).
+func lockActivityFile(path string) (func(), error) {
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		return nil, err
+	}
+	file, err := openActivityFile(path, os.O_RDWR|os.O_CREATE, 0o600)
+	if err != nil {
+		return nil, err
+	}
+	info, err := file.Stat()
+	if err != nil || !info.Mode().IsRegular() {
+		_ = file.Close()
+		if err == nil {
+			err = fmt.Errorf("pose: the activity lock %s is not a regular file", path)
+		}
+		return nil, err
+	}
+	release, err := lockSpecTransferFile(file)
+	if err != nil {
+		_ = file.Close()
+		return nil, err
+	}
+	return func() { release(); _ = file.Close() }, nil
 }

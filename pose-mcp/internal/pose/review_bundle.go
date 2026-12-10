@@ -2003,7 +2003,7 @@ func (s Store) sealReviewBundleLead(ref, lead string, now time.Time) (ReviewBund
 func (s Store) sealReviewBundle(ref string, identity *ReviewBundleImplementation, declared bool, warning string, now time.Time) (ReviewBundle, error) {
 	bundle, err := s.sealReviewBundleOnce(ref, identity, declared, warning, now)
 	if err == nil {
-		s.emitActivityAt(ActivityBundleSealed, bundle.Payload.Scope.Slug, bundle.Payload.Subject.Head, map[string]string{"bundle": bundle.BundleID, "scope": bundle.Payload.Scope.Ref}, bundle.BundleID)
+		s.emitActivityAt(ActivityBundleSealed, activitySpecOf(bundle.Payload.Scope.Ref), bundle.Payload.Subject.Head, map[string]string{"bundle": bundle.BundleID, "scope": bundle.Payload.Scope.Ref}, bundle.BundleID)
 	}
 	return bundle, err
 }
@@ -2932,7 +2932,7 @@ func (s Store) recordReviewAttestation(att ReviewAttestation, now time.Time, sig
 	if att.Run != nil {
 		payload["run"] = att.Run.RunID
 	}
-	s.emitActivity(ActivityReviewDecided, bundle.Payload.Scope.Slug, payload, att.AttestationID)
+	s.emitActivity(ActivityReviewDecided, activitySpecOf(bundle.Payload.Scope.Ref), payload, att.AttestationID)
 	return att, nil
 }
 

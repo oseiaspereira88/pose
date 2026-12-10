@@ -1078,7 +1078,7 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 		if continued != "" {
 			payload["from"] = continued
 		}
-		s.emitActivity(kind, plan.Bundle.Payload.Scope.Slug, payload, run.AttemptID, continued)
+		s.emitActivity(kind, activitySpecOf(plan.Bundle.Payload.Scope.Ref), payload, run.AttemptID, continued)
 	}
 	tmp, err := preparedRuntimeDir, error(nil)
 	if tmp == "" {
