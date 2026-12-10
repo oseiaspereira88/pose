@@ -140,3 +140,24 @@ func TestAnUnlistableWorktreeIsAnError(t *testing.T) {
 		t.Fatalf("outside Git there is no catalog and no error: %v %v", catalog, err)
 	}
 }
+
+// Batch round 23, N41: a test staged after a first worktree read is read by
+// the next one, though the untracked inventory is what it was.
+func TestTheWorktreeCatalogSeesAStagedTest(t *testing.T) {
+	root := t.TempDir()
+	designDeltaGit(t, root, "init", "-q")
+	designDeltaGit(t, root, "config", "user.email", "pose@example.test")
+	designDeltaGit(t, root, "config", "user.name", "POSE Test")
+	writeReviewFixture(t, root, "README.md", "root\n")
+	designDeltaGit(t, root, "add", "--", ".")
+	designDeltaGit(t, root, "commit", "-q", "-m", "root")
+	if _, err := LoadWorktreeTestCatalogChecked(root); err != nil {
+		t.Fatal(err)
+	}
+	writeReviewFixture(t, root, "pkg/staged_test.go", "package pkg\n\nfunc TestStagedAfterTheFirstRead(t *testing.T) {}\n")
+	designDeltaGit(t, root, "add", "--", "pkg/staged_test.go")
+	catalog, err := LoadWorktreeTestCatalogChecked(root)
+	if err != nil || catalog == nil || !catalog.Resolves("TestStagedAfterTheFirstRead") {
+		t.Fatalf("N41: the staged test was not read: %v", err)
+	}
+}

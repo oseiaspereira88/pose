@@ -106,6 +106,19 @@ func loadTestCatalogChecked(root string, worktree bool) (*TestCatalog, error) {
 				}
 				return nil, nil
 			}
+			// Tracked membership is in the key too: a test staged after a
+			// first read changes the catalog even when the untracked
+			// inventory returns to what it was (batch round 23, N41).
+			tracked, ok := gitTrackedFiles(filepath.Join(abs, filepath.FromSlash(prefix)))
+			if !ok {
+				if hasGitMetadata(abs) {
+					return nil, fmt.Errorf("pose: the worktree's tracked files could not be listed under %q, so test references were not verified", prefix)
+				}
+				return nil, nil
+			}
+			for _, rel := range tracked {
+				h.Write([]byte("t\x00" + prefix + rel + "\x00"))
+			}
 			for _, rel := range untracked {
 				if info, err := os.Lstat(filepath.Join(abs, filepath.FromSlash(prefix+rel))); err == nil {
 					h.Write([]byte(prefix + rel))
@@ -263,6 +276,12 @@ func buildTestCatalog(root string, worktree bool) *TestCatalog {
 	for _, repo := range nestedModuleRepositories(root) {
 		inner, ok := gitTrackedFiles(filepath.Join(root, filepath.FromSlash(repo)))
 		if !ok {
+			// The worktree catalog is whole or none: a registered nested
+			// repository whose files cannot be listed is no partial result
+			// (batch round 23, N42).
+			if worktree {
+				return nil
+			}
 			continue
 		}
 		if worktree {
