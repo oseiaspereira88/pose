@@ -160,5 +160,6 @@ R5 is traced once it is whole: TestAchievedLevelIsDisclosed covers the assurance
 - O modelo do `AGENTS.md` ganhou uma linha de contrato (en e pt-BR).
 - `TestDocsDoNotMandateAnotherVendor` falha quando um doc distribuído chama outro vendor de obrigatório e quando a tabela difere de `ReviewerLevels`. O teste reprovou as duas sondas, uma frase proibida na skill e uma linha da tabela trocada.
 - 2026-12-10: R6, parte 2. O `pose review bundle --explain` imprime `review_bundle.reviewer_levels`, com o piso do plano, o padrão, os níveis e a nota de que outro vendor é preferido, não obrigatório. Com isso a R6 está inteira e rastreada em `TestAgentsShowTheLevels`, que também cobre a explicação do bundle.
+- 2026-12-10: a linha `review_bundle.reviewer_levels` passou a ser impressa pelo renderer. Com o `Fprintf` direto, o teste `TestDirectPrintSitesOnlyShrink` falhava, e a validação do prepare da rodada 24 o pegou.
 
 ### Follow-ups

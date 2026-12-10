@@ -619,7 +619,7 @@ func cmdReviewBundle(root string, args []string, stdout, stderr io.Writer) int {
 		if explain {
 			// The levels an agent decides with (spec
 			// pose-reviewer-independence-levels R6).
-			fmt.Fprintf(stdout, "review_bundle.reviewer_levels=%s\n", reviewerLevelsLine(root, bundle.Payload.Plan))
+			render(stdout, stderr).Field("review_bundle.reviewer_levels", reviewerLevelsLine(root, bundle.Payload.Plan))
 			for _, input := range bundle.Payload.Scope.Sections {
 				fmt.Fprintf(stdout, "include.%s=%s reason:%s\n", input.Kind, input.Path, input.Reason)
 			}
