@@ -75,10 +75,16 @@ O que não está nos requisitos abaixo.
 ### Strategy
 Golden das versões antigas inalterado; teste em que o `draft-check` recusa só a citação e o brief 18 instrui a corrigi-la; golden novo que reprova com qualquer edição do texto.
 
+### Requirement trace
+- R1 [satisfied] test:TestTheBriefAnswersValidateWithTheSealedEvidence
+- R2 [satisfied] test:TestEveryMessageThePreflightCanRefuseWithIsStatedByTheBriefOrExempt
+- R3 [satisfied] test:TestEveryReviewBriefTemplateVersionRendersWhatItRenderedWhenItWasPublished
+- R4 [satisfied] test:TestTheCurrentBriefNamesMissingProducerCoverage
+
 ## 7. Final Report
 
 ### Delivered scope
-Ainda não implementada.
+`review-brief/18` publicado como template corrente (ver o log de execução); a rodada 25 aprovou a spec, e o rastreio dos requisitos foi declarado para o fechamento.
 
 ### Execution log
 - 2026-12-08: spec aberta a partir dos follow-ups em espera da rodada 14 do lote.
@@ -87,3 +93,4 @@ Ainda não implementada.
 - 2026-12-09 (rodada 21, BR18-EmptyKindBranches): as frases de adjudicação sem perguntas e de smoke sem requisitos são verificadas por `TestTheKindBriefsNameAnEmptyList`, fora dos goldens publicados; as duas mutações reprovam.
 - 2026-12-10 (rodada 22, N3-BR18-ExactEmptyText): o teste confere que cada frase de lista vazia é a linha inteira, não uma substring. Um texto acrescentado reprova (`TestTheEmptyListSentencesAreWholeLines`; a mutação reprova).
 - 2026-12-10 (rodada 23): N4-BR18-WholeRendering — o teste passou a fixar o sha256 da renderização inteira de cada ramo vazio (adjudicação e smoke), e não só a linha da frase. Uma linha nova em qualquer ponto desses ramos agora muda o digest testado (`TestTheEmptyKindBriefsArePinnedWhole`).
+- 2026-12-10 (rodada 25, aprovada; close parado por falta de rastreio): declarado o `### Requirement trace` com os testes que já cobrem cada requisito, para o fechamento.
