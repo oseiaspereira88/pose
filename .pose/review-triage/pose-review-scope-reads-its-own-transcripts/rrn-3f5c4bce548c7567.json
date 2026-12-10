@@ -1,0 +1,66 @@
+{
+  "batch": "20261210T034142-619bc682",
+  "follow_ups": [
+    {
+      "id": "N11-MemoAttribution",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_dispatch.go:357 — Shared memo consumers register only metadata.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-10T08:28:37Z"
+    },
+    {
+      "id": "N11-RelocationAdmission",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_dispatch.go:354 — Relocation resolves before admission and memo reuse."
+    },
+    {
+      "id": "N11-IdentityContinuation",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_attempt_ledger.go:570 — Unverified IDs are capped at 50 without continuation."
+    },
+    {
+      "id": "N11-CommentOwnership",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_run_provenance.go:278 — Scope comments still cite the indexing spec; duplicated follow-ups remain."
+    },
+    {
+      "id": "N11-IncompleteTyping",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_run_provenance.go:281 — Fatal inventory failure lacks incomplete-history classification."
+    },
+    {
+      "id": "N11-WitnessDedup",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_attempt_ledger.go:553 — Recovery may repeat witness diagnostics."
+    },
+    {
+      "id": "N11-CorruptFixture",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/../cli/ledger_sweep_policy_test.go:105 — Fixture does not assert witness loss or finding multiplicity and omits listing failures."
+    },
+    {
+      "id": "N11-HistorySelection",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_attempt_ledger.go:652 — Native history checks select transcripts twice."
+    },
+    {
+      "id": "N11-AbsenceRecovery",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_dispatch.go:406 — Ordinary directory absence bypasses explicit recovery branch."
+    },
+    {
+      "id": "N11-ProvenanceInventory",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_run_provenance.go:297 — Native provenance enumerates records twice."
+    },
+    {
+      "id": "N11-NonregularAccounting",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_attempt_ledger.go:490 — A nonregular target can also count as budget-unverified."
+    }
+  ],
+  "run": "rrn-3f5c4bce548c7567",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-scope-reads-its-own-transcripts"
+}
