@@ -8,6 +8,18 @@ import (
 	"testing"
 )
 
+// TestMain drops an inherited repository before any test of this package
+// runs Git: the package's own fixtures run git before (and without) Isolate,
+// so under `git bisect run` or a hook they would act on the caller's
+// repository (batch round 24 of test-git-ignores-an-inherited-repository,
+// F1).
+func TestMain(m *testing.M) {
+	for _, name := range repositoryVariables {
+		os.Unsetenv(name)
+	}
+	os.Exit(m.Run())
+}
+
 // commitSpawnsMaintenance commits once in a fresh repository and reports
 // whether git started its detached automatic maintenance, read from git's own
 // trace2 event stream rather than inferred from timing.

@@ -49,5 +49,6 @@ O `testgit.Isolate`, que os pacotes `pose`, `cli` e `mcpserver` já chamam no `T
 
 ### Execution log
 - 2026-12-10: medido no clone do lote: o config mudou às 08:35:28 UTC, dez segundos depois de um `git bisect run`. O clone foi restaurado à mão (`core.bare=false`, seção `[user]` removida).
+- 2026-12-10 (rodada 24, F1 high): o pacote `testgit` ganhou um `TestMain` que remove as `repositoryVariables` antes de qualquer teste. As próprias fixtures dele rodavam git antes do `Isolate` e sem ele. Prova: rodando o pacote com `GIT_DIR` apontado para um repositório externo, sem o `TestMain` o repositório externo ganha o commit `probe` da fixture de manutenção; com ele, fica sem commits.
 
 ### Follow-ups
