@@ -1003,6 +1003,8 @@ seguintes os detalhes técnicos de roteamento e execução.
 
 Declare `containment` opcional em cada agente de `.pose/policy/delegation.json`, contenção schema 1 e `trusted-process`. O backend exige executável local confiável. Worktree compartilha Git; não isola filesystem, raiz original, rede, credenciais em disco, CPU ou memória. Exigência indisponível é recusada antes da reserva/spawn. Linux qualifica término do grupo somente com inventário observável e verificação após kill. Filho que escapa do grupo fica fora dessa cobertura; cross-build não qualifica runtime Windows/outras plataformas.
 
+**Gitlinks selados num despacho.** Um bundle que sela um gitlink é despachado com esse gitlink no pin selado, lido do repositório aninhado da própria origem e nunca buscado. Antes de um despacho, cada repositório aninhado que o sujeito sela precisa estar inicializado na origem, no próprio top level, com o commit fixado, a árvore dele e todo pin aninhado presentes localmente; o diretório de checkout de cada um no worktree do despacho precisa estar vazio. Um pin ausente localmente recusa o despacho e nomeia o gitlink. O motor exige Git 2.31 ou mais novo (`--path-format`).
+
 ```json
 {
   "containment": {

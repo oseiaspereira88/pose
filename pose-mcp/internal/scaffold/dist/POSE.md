@@ -993,6 +993,8 @@ technical details of execution routing in the sections below.
 
 Declare an optional `containment` object on each agent in `.pose/policy/delegation.json`. Use containment schema 1 and `trusted-process`. This backend runs a trusted local executable; a disposable worktree shares Git metadata and does not isolate filesystem, original repository, network, credential files, CPU or memory. Required guarantees that the host cannot enforce are refused before reserving an attempt or spawning a process. Linux process-group termination requires an observable process inventory and is checked after kill; descendants that escape the group remain outside its coverage. Windows/other ports do not qualify group containment from a cross-build.
 
+**Sealed gitlinks in a dispatch.** A bundle that seals a gitlink is dispatched with that gitlink checked out at its sealed pin, read from the origin's own nested repository and never fetched. Before a dispatch, each nested repository the subject seals must be initialized in the origin, its own top level, with the pinned commit, its tree and every nested pin present locally; the dispatch worktree's checkout directory of each must be empty. A pin missing locally refuses the dispatch with the gitlink named. The engine needs Git 2.31 or later (`--path-format`).
+
 ```json
 {
   "containment": {
