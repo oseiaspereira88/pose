@@ -981,6 +981,9 @@ func runReviewBatch(root, agent, noteFile string, now bool, stderr io.Writer) (*
 	for pass := 0; pass <= batchUnengagedRetries; pass++ {
 		retriesBefore := unengagedCount(b)
 		stopped := false
+		// A group that failed in an earlier pass and ran in this one is no
+		// failure of the command (batch round 23, F2).
+		groupFailures = nil
 		for gi := range b.Groups {
 			g := &b.Groups[gi]
 			if g.Done {
@@ -1015,8 +1018,14 @@ func runReviewBatch(root, agent, noteFile string, now bool, stderr io.Writer) (*
 					}
 					// A recovered run that stopped at a usage limit stops the
 					// batch as if it had just stopped (R2).
-					if s.State == batchInterrupted {
+					if s.State == batchInterrupted && !s.Nudge {
 						return b, nil
+					}
+					// A recovered run that sent its member back (an
+					// unengaged run) leaves the member to dispatch now
+					// (batch round 23, F1).
+					if s.State == batchNotStarted {
+						pending = append(pending, m)
 					}
 					continue
 				}
