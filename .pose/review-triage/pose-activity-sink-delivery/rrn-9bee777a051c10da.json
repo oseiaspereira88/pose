@@ -12,7 +12,10 @@
     {
       "id": "Round6MCPBoundaryTest",
       "severity": "low",
-      "text": "pose-mcp/internal/mcpserver/activity_delivery_round23_test.go:44 — The purported tool-call test invokes the delivery helper directly, so removing the new callToolCtx defer would leave it green. The actual integration is visible in server.go:554 but is not independently guarded by this test."
+      "text": "pose-mcp/internal/mcpserver/activity_delivery_round23_test.go:44 — The purported tool-call test invokes the delivery helper directly, so removing the new callToolCtx defer would leave it green. The actual integration is visible in server.go:554 but is not independently guarded by this test.",
+      "disposition": "wait",
+      "reason": "test strength only; the server wiring is visible and exercised by the suite, a tool-call integration test is follow-up work",
+      "decided_at": "2026-12-10T16:48:02Z"
     }
   ],
   "run": "rrn-9bee777a051c10da",
