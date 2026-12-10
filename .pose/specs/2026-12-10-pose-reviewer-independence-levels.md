@@ -99,6 +99,11 @@ Comparing against every implementing session (ADR alternative, rejected).
 - modified: pose-mcp/internal/pose/review_policy_baseline.go
 - modified: pose-mcp/internal/cli/delegate_handoff_test.go
 - modified: pose-mcp/internal/pose/review_dispatch.go
+- modified: pose-mcp/internal/pose/review_brief.go
+- modified: pose-mcp/internal/pose/review_brief_test.go
+- modified: pose-mcp/internal/pose/review_validate_sealed_test.go
+- modified: pose-mcp/internal/pose/review_brief_conclusion_rules_test.go
+- modified: pose-mcp/internal/pose/testdata/review_brief_template_digests.json
 
 ### Delivery targets
 - capability:reviewer-independence-levels module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/pose/reviewer_levels.go
@@ -167,5 +172,6 @@ R5 is traced once it is whole: TestAchievedLevelIsDisclosed covers the assurance
 - 2026-12-10: a linha `review_bundle.reviewer_levels` passou a ser impressa pelo renderer. Com o `Fprintf` direto, o teste `TestDirectPrintSitesOnlyShrink` falhava, e a validação do prepare da rodada 24 o pegou.
 - 2026-12-10 (rodada 24): F1 (high), F2, F3, F4, F6 e F9. O baseline protegido aplica o piso do baseline e restaura um piso enfraquecido. O `same-actor-separate-execution` legado com revisão delegada vira o piso session, como a ADR diz (`EffectiveReviewerFloor`). Todo nível de revisor, inclusive session, é provado por run assinado; aprovação e assurance leem o mesmo predicado. Um `--agent` nomeado é checado contra o piso e o opt-in. Uma espera num nível mais forte não esconde um agente disponível num nível mais fraco permitido. O nível divulgado é só o verificado contra o bundle (senão `unproved`). `reviewer_floor` recusa tipos de escopo desconhecidos. Cada correção tem um mutante que reprova o seu teste.
 - 2026-12-10 (rodada 24): F7, F8 e F10. O run registra o `--independence` do dispatch; continuação e handoff roteado ficam sob ele (o teste com um agente do mesmo vendor: sem opt-in o handoff vai para ele, com opt-in vendor é recusado; o mutante que passa "" reprova). `delegate agents` reporta o piso efetivo, inclusive o legado, e `review bundle --explain` lista o nível que cada agente alcança. O docs-site deixou de dizer que delegação sempre exige outro ator, e o teste de docs reprova o texto antigo.
+- 2026-12-10 (rodada 24, F5): o template `review-brief/21` acrescenta `- reviewer floor: <nível>` ao cabeçalho. Assim, um piso vendor e um piso model não se leem mais iguais no brief. O `/20` continua renderizando como foi publicado (o golden do `/20` não mudou e o do `/21` foi registrado). Mutante sem a linha: reprova. Com isso o R5 fica completo (atestação, closeout e brief).
 
 ### Follow-ups

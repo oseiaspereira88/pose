@@ -27,7 +27,7 @@ const (
 )
 
 var reviewBriefTemplates = map[string]string{
-	ReviewBriefKindReview:       reviewBriefTemplateLooksFirst,
+	ReviewBriefKindReview:       reviewBriefTemplateReviewerLevel,
 	ReviewBriefKindAdjudication: adjudicationBriefTemplateTyped,
 	ReviewBriefKindSmoke:        smokeBriefTemplateTyped,
 }
@@ -146,6 +146,12 @@ const (
 	// pose-review-brief-20-looks-before-it-stops R1). /19 stays as it
 	// rendered (R2).
 	reviewBriefTemplateLooksFirst = "review-brief/20"
+	// reviewBriefTemplateReviewerLevel is the current template: /20 that
+	// names the reviewer floor the review approves at, so a vendor and a
+	// model floor no longer read alike (spec
+	// pose-reviewer-independence-levels R5; batch round 24, F5). /20 stays
+	// as it rendered.
+	reviewBriefTemplateReviewerLevel = "review-brief/21"
 	// reviewBriefTemplateConclusions asked for the typed conclusion and stated its rules,
 	// without the identifiers of the findings of earlier rounds.
 	// reviewBriefTemplateConclusions (/4) asked for the typed conclusion and stated the rules
@@ -270,7 +276,7 @@ func reviewBriefStatesRules(template string) bool {
 // briefed with before the current one, newest first; a run briefed with one
 // is re-rendered with it to verify and to continue (the brief a run was sent
 // never changes under it).
-var reviewBriefEarlierTemplates = []string{reviewBriefTemplateJudgedFollowUps, reviewBriefTemplateRefusalCause, reviewBriefTemplateProducerCoverage, reviewBriefTemplateValidateRefusal, reviewBriefTemplateSealedDraftCheck, reviewBriefTemplateSealedFallback, reviewBriefTemplateSealedEvidence, reviewBriefTemplateSealedValidation, reviewBriefTemplateSealedValidationFirstRound, reviewBriefTemplateAcceptedLimits, reviewBriefTemplateFinishCommands, reviewBriefTemplateEngineTools, reviewBriefTemplateDraftCheck, reviewBriefTemplateAllNotApplicable, reviewBriefTemplateRiskRules, reviewBriefTemplateRoundIDs, reviewBriefTemplateConclusions, reviewBriefTemplateTypedConclusion, reviewBriefTemplateRounds, reviewBriefTemplateFirst}
+var reviewBriefEarlierTemplates = []string{reviewBriefTemplateLooksFirst, reviewBriefTemplateJudgedFollowUps, reviewBriefTemplateRefusalCause, reviewBriefTemplateProducerCoverage, reviewBriefTemplateValidateRefusal, reviewBriefTemplateSealedDraftCheck, reviewBriefTemplateSealedFallback, reviewBriefTemplateSealedEvidence, reviewBriefTemplateSealedValidation, reviewBriefTemplateSealedValidationFirstRound, reviewBriefTemplateAcceptedLimits, reviewBriefTemplateFinishCommands, reviewBriefTemplateEngineTools, reviewBriefTemplateDraftCheck, reviewBriefTemplateAllNotApplicable, reviewBriefTemplateRiskRules, reviewBriefTemplateRoundIDs, reviewBriefTemplateConclusions, reviewBriefTemplateTypedConclusion, reviewBriefTemplateRounds, reviewBriefTemplateFirst}
 
 // briefEarlierTemplates are, per kind, the templates a run may have been
 // briefed with before the current one, newest first.
@@ -474,6 +480,9 @@ func renderReviewBriefBody(bundle ReviewBundle, kind, template, notes string, sm
 	line("- template: %s", reviewBriefTemplateLabel(template))
 	line("- bundle: %s (%s)", bundle.BundleID, bundle.BundleDigest)
 	line("- independence required: %s", orNone(plan.Independence))
+	if reviewBriefFromReviewerLevel(template) {
+		line("- reviewer floor: %s (levels, strongest first: vendor, model, session)", orNone(PlanReviewerFloor(plan)))
+	}
 	if len(scope.Components) > 0 {
 		line("- components: %s", strings.Join(scope.Components, ", "))
 	}
@@ -836,5 +845,11 @@ func reviewBriefFromJudgedFollowUps(template string) bool {
 
 // reviewBriefFromLooksFirst reports /20 and the templates that keep its text.
 func reviewBriefFromLooksFirst(template string) bool {
-	return template == reviewBriefTemplateLooksFirst
+	return template == reviewBriefTemplateLooksFirst || reviewBriefFromReviewerLevel(template)
+}
+
+// reviewBriefFromReviewerLevel reports /21 and the templates that keep its
+// text.
+func reviewBriefFromReviewerLevel(template string) bool {
+	return template == reviewBriefTemplateReviewerLevel
 }
