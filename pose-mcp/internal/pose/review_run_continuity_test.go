@@ -275,3 +275,30 @@ func TestAWordedRateLimitDoesNotOverruleTheProfilesPatterns(t *testing.T) {
 		t.Fatalf("a worded rate limit overruled the profile's patterns: %s %+v %v", status, run.Interruption, e)
 	}
 }
+
+// Batch round 24, N9-Generic: the shipped Claude profiles declare no limit
+// patterns; a Claude failure whose result merely words a rate limit, with no
+// rejected rate_limit_event, stays a failure (spec R1). A rejected event is a
+// limit.
+func TestAClaudeFailureWithoutARejectedEventStaysFailed(t *testing.T) {
+	s := Store{Root: t.TempDir()}
+	a := ReviewerAdapter{Command: []string{"claude"}, Vendor: "anthropic", Model: "m", Events: DelegationEventsClaudeStreamJSON,
+		Session: &ReviewerSession{Pattern: `"session_id":"([^"]+)"`}, Resume: &ReviewerResume{Command: []string{"claude", "--resume", "{session}"}}}
+	worded := []byte(`{"type":"system","subtype":"init","session_id":"s-1"}
+{"type":"result","is_error":true,"result":"MCP server failed: rate limit exceeded on the tool registry"}
+`)
+	run := ReviewRun{ExitCode: 1}
+	status, _, e := s.classifyReviewInterruption(&run, DispatchPlan{Config: a}, worded, errors.New("exit status 1"), nil)
+	if e != nil || status != ReviewRunFailed {
+		t.Fatalf("a worded Claude failure was read as a usage limit: %s %+v %v", status, run.Interruption, e)
+	}
+	rejected := []byte(`{"type":"system","subtype":"init","session_id":"s-1"}
+{"type":"rate_limit_event","rate_limit_info":{"status":"rejected","resetsAt":4102444800}}
+{"type":"result","is_error":true,"result":"Claude AI usage limit reached"}
+`)
+	run = ReviewRun{ExitCode: 1}
+	status, _, e = s.classifyReviewInterruption(&run, DispatchPlan{Config: a}, rejected, errors.New("exit status 1"), nil)
+	if e != nil || status == ReviewRunFailed {
+		t.Fatalf("a rejected rate_limit_event was not a usage limit: %s %+v %v", status, run.Interruption, e)
+	}
+}

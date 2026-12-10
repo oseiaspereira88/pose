@@ -300,8 +300,12 @@ func (s Store) classifyReviewInterruption(run *ReviewRun, plan DispatchPlan, tra
 			// them: a failure whose wording merely mentions a rate limit is
 			// not a limit unless the vendor's limit event says so (batch
 			// round 23, Claude8Dispute). Without patterns, the wording is
-			// the only signal and stays one.
-			if event.Kind == DelegationEventUsageLimit && (limit || event.structured || plan.Config.Limit == nil) {
+			// the only signal and stays one — except on the Claude stream,
+			// whose rejected rate_limit_event is the limit signal: a Claude
+			// failure without one stays a failure (spec R1; batch round 24,
+			// N9-Generic).
+			worded := plan.Config.Limit == nil && plan.Config.Events != DelegationEventsClaudeStreamJSON
+			if event.Kind == DelegationEventUsageLimit && (limit || event.structured || worded) {
 				limit = true
 				if eventReset == "" {
 					eventReset = event.ResetAt
