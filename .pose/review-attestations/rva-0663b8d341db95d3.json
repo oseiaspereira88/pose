@@ -1,0 +1,234 @@
+{
+  "run": {
+    "run_id": "rrn-f6ca84c4c24c1fa3",
+    "proof_id": "rrp-b6ab176097db9e1dd3cbbe5a3eadf6c2e3cd917c683bd489583b6428efdb68d0"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-0663b8d341db95d3",
+  "bundle_id": "rvb-b3fc532447fccaf1",
+  "bundle_digest": "sha256:b3fc532447fccaf124b068af734594f7b04fc7c3383ca2dd2b07a4013821746d",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "N501"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/governance-read-view-integration"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N504"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-attempt-ledger-integration"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "N504"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-attempt-ledger-integration",
+      "rationale": "Examined ledger and transcript entrypoints and retained serialized record formats; no public signature or format migration."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N501"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "finding",
+      "evidence": "N501"
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "N504"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N504"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N502"
+    },
+    {
+      "id": "scope",
+      "disposition": "finding",
+      "evidence": "N503"
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/governance-read-view-integration",
+      "rationale": "Examined read confinement, strict ledger parsing and bounded per-file checks. No new external authority or secret handling; shared accounting remains incomplete as separately reported."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "finding",
+      "evidence": "N501"
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-inventory-reads-share-one-allowance --strict"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-c2793a23af60c466"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "not-used",
+      "rationale": "Sealed component evidence and targeted source inspection suffice for this narrow review."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-attempt-ledger-integration"
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "failed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Scan incomplete due to two unrelated unreadable spec sources."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/spec-surface-reachability"
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0"
+    }
+  ],
+  "evidence_refs": [
+    "N501",
+    "N502",
+    "N503",
+    "N504",
+    "delegated-run:rrn-f6ca84c4c24c1fa3",
+    "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+    "integration:pose-mcp/go/delegated-attempt-ledger-integration",
+    "integration:pose-mcp/go/governance-read-view-integration"
+  ],
+  "findings": [
+    {
+      "id": "N501",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/read_closure.go:281",
+      "action": "R1: replay still has its own 2 GiB counter; check.go:583 and :644 allocate separate replayers inside the check, outside the JSON/transcript allowance. The aggregate requirement remains unmet.",
+      "disposition": "open"
+    },
+    {
+      "id": "N502",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_inventory_budget_test.go:178",
+      "action": "R4: the new test exercises JSON and transcripts in one sweep, but omits replay, scope-plus-sweep and equality of full findings against the control. The replay test at line 88 explicitly uses a separate counter.",
+      "disposition": "open"
+    },
+    {
+      "id": "N503",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:314",
+      "action": "R1: standalone ReadReviewRunsOfScope does not bind an allowance before readReviewRunsMemo and reviewRunTranscriptLosses. readAllReviewRunsWitnessed binds only its local Store copy (line 394), so outside a governed view the transcript stage creates another allowance (review_inventory_budget.go:95).",
+      "disposition": "open"
+    },
+    {
+      "id": "N504",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_attempt_ledger.go:146",
+      "action": "Align exhaustion message with the shared limit.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The exhaustion message says 256 MiB even though the shared counter is now 768 MiB. Update diagnostics to describe the effective allowance.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N505",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_inventory_id_other.go:10",
+      "action": "Add platform-specific file identity and invalidation coverage.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Non-Unix memo identity still lacks file identity and platform-specific invalidation testing.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N506",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_attempt_ledger.go:425",
+      "action": "R1/D1: the retired allowance is cleared only by prepareReviewOperationRead; this public ledger entrypoint calls WithReviewInventory directly, which retains a non-nil stale inventory. The lifecycle test invokes prepare explicitly rather than the entrypoint.",
+      "disposition": "open"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:b3fc532447fccaf124b068af734594f7b04fc7c3383ca2dd2b07a4013821746d",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-f6ca84c4c24c1fa3",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-10T14:05:16Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-b3fc532447fccaf1",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "O+R8ObPWuHIJ+8kUJmw6SpqhpVMg00sLwqVQzGyNKpFw+tjX/MiuLEyTSZsvrdqPUpuSDu4uJEtOVMJ3ez8lBg=="
+  },
+  "attested_at": "2026-12-10T14:05:16Z",
+  "path": ".pose/review-attestations/rva-0663b8d341db95d3.json"
+}

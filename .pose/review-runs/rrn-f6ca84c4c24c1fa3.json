@@ -1,0 +1,775 @@
+{
+  "safety": {
+    "schema_version": 1,
+    "profile": "legacy-trusted",
+    "platform": "linux/amd64",
+    "capabilities": {
+      "automatic-expiry": "unavailable",
+      "bounded-capture": "available",
+      "cpu-limit": "unavailable",
+      "credential-filesystem-isolation": "unavailable",
+      "environment-allowlist": "available",
+      "escaped-descendant-termination": "environment-marked",
+      "filesystem-isolation": "unavailable",
+      "memory-limit": "unavailable",
+      "network-isolation": "unavailable",
+      "origin-isolation": "unavailable",
+      "parent-termination": "available",
+      "process-group-termination": "available",
+      "shared-git-isolation": "unavailable"
+    },
+    "limitations": [
+      "trusted local executable required; worktree is not a sandbox",
+      "outside writes, transient writes, shared Git and credential files are not isolated",
+      "no memory/CPU quota; the review run shim ends every process left in the run's subtree, including one in its own session",
+      "cleanup filesystem calls remain subject to operating-system I/O latency",
+      "legacy compatibility: HOME retained; other ambient credentials excluded"
+    ],
+    "stream_bytes": 8388608,
+    "output_bytes": 65536,
+    "retained_bytes": 16777216,
+    "timeout_ms": 3600000,
+    "max_runs_per_bundle": 3,
+    "retention": "retain-evidence; ttl=0; no automatic deletion",
+    "capture_complete": true,
+    "runtime_id": "pose-review-run-ec4d94593a",
+    "operation": {
+      "schema_version": 1,
+      "operation": "review.dispatch.cleanup",
+      "scope": "spec:pose-inventory-reads-share-one-allowance",
+      "outcome": "completed",
+      "steps_run": [
+        {
+          "id": "cleanup",
+          "result": "done"
+        }
+      ],
+      "effects": [],
+      "resumable": false
+    }
+  },
+  "provenance": {
+    "execution_state": "started",
+    "planned_wire_digest": "sha256:654efe4a9fdaf2850d9d1a0737bf0de458e3f6fc801af0cda6b416ae96870641",
+    "wire_bytes": 53992,
+    "wire_complete": true,
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "audience": "proj.pose-dist",
+    "worktree_digest": "sha256:737b399e1c60b6424114a7326fcb3a89673f3fedcb5303614ea7b649269d0b15",
+    "trust": "executor-attested",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5"
+    },
+    "reviewer": {
+      "principal": "agent:openai/gpt-6-luna",
+      "vendor": "openai",
+      "model": "gpt-6.2-sol"
+    },
+    "config_digest": "sha256:90adc3e4bfb18eed7ead2303c6c03017474557e3ac45e5de9df7f0a75af91021",
+    "command_template_digest": "sha256:ce057c35456cc9725c22011cb9961ee4e9451fb036484ff223cc7e2daacdc922",
+    "argv_digest": "sha256:9b48b1e9dd2c496b13e1a120533271edd83b04b55c990859733812b831258243",
+    "executable_digest": "sha256:2df5872e22d0da48d1a4bcc4791ce30ae7e00f9b9214b2dd261ba6d9baae590b",
+    "template_version": "review-brief/20",
+    "wire_digest": "sha256:654efe4a9fdaf2850d9d1a0737bf0de458e3f6fc801af0cda6b416ae96870641",
+    "notes_digest": "sha256:9b7b5b232b50d925862f1ed9ead62bcb980f875499d893b181b4fda02ab551af",
+    "raw_transcript_digest": "sha256:712bb39e75e534aec50e3afd2765d52b02ae75abfbdbe9daf7c48b13ceea031b",
+    "raw_output_digest": "sha256:2c1d955966840310e93457396a458d5e6e285239f01c2580bb343b8c17b88078",
+    "output_source": "file",
+    "output_complete": true
+  },
+  "session_digest": "sha256:06f925499777a6987b1810a2397d0a303753c7e95a5ac73dd066bfa7ad5888be",
+  "tree_digest": "sha256:b5227c38693688723addb90fd187e32e9e83f581ab8e0b24d91cfcabfc2eaec4",
+  "brief_notes": "Convergence rule (from the project's review policy, not from the implementer):\n- A finding is disposed `blocker` only when it is high, or medium and breaks a stated requirement (cite its R-id) or a public contract (name it); every other finding, low ones always, is a `follow-up` with `action`, `owner` and `review_by`.\n- From round 10 on, a review only confirms (this is round 5).\n",
+  "ledger_version": 1,
+  "attempt_id": "rat-ec4d94593ae9f9d5856f6fe4d6fec83d18fcdefcad8b62702c11639c86cbff5f",
+  "reason": "batch review 20261210T130040-1d589524",
+  "schema_version": 1,
+  "run_id": "rrn-f6ca84c4c24c1fa3",
+  "scope": "spec:pose-inventory-reads-share-one-allowance",
+  "bundle_id": "rvb-b3fc532447fccaf1",
+  "bundle_digest": "sha256:b3fc532447fccaf124b068af734594f7b04fc7c3383ca2dd2b07a4013821746d",
+  "sealed_commit": "34ab1d3eea722cf15818a0ec23f66106e4fec2d2",
+  "checkout_basis": "batch-head",
+  "batch_commits": [
+    {
+      "commit": "fb0ec0c4be1daef4a1723e87b4a2a432b7803d7e",
+      "specs": [
+        "test-git-ignores-an-inherited-repository"
+      ],
+      "subject": "chore(pose): index test-git-ignores-an-inherited-repository"
+    },
+    {
+      "commit": "5741a36af4f78d7ce3fbfc4313dd0fe0aca201c7",
+      "specs": [
+        "pose-index-batched-reads-keep-the-individual-allowance"
+      ],
+      "subject": "fix(pose): batched patches no spec consumed spend the waste allowance"
+    },
+    {
+      "commit": "dfe2ac540479a7781f42c8df9210c7b2f48154f4",
+      "specs": [
+        "pose-instance-io-is-bound-to-the-checked-object"
+      ],
+      "subject": "fix(pose): settings, the verdict cache and Windows opens keep to the checked object"
+    },
+    {
+      "commit": "f0b4a0b44faa0a6864a660f94481d4417083588f",
+      "specs": [
+        "pose-worktree-check-ignores-personal-autocrlf"
+      ],
+      "subject": "fix(pose): a tracked file is unchanged when its bytes are its checkout"
+    },
+    {
+      "commit": "138c5ff496960460b06d2f3a76e09d9d4a08dbdf",
+      "specs": [
+        "pose-patch-rendering-full-index"
+      ],
+      "subject": "fix(pose): artifact-check takes the published identity as the index does"
+    },
+    {
+      "commit": "713afb9c3058bd4f44e5199fdef7d4a7f02cec5b",
+      "subject": "Merge branch 'main' into dev/lint-gaps"
+    },
+    {
+      "commit": "5cd73d19ab39d1a19b3a3ca0dd6edd92877844f7",
+      "specs": [
+        "pose-instance-path-resolver"
+      ],
+      "subject": "test(pose): the path literal ratchet counts the migrator and the subject classes"
+    },
+    {
+      "commit": "a73c6beb58cb635b5b022258a81e89020fdfe494",
+      "specs": [
+        "pose-patch-rendering-full-index"
+      ],
+      "subject": "chore(pose): index pose-patch-rendering-full-index"
+    },
+    {
+      "commit": "0999894ceee811f7a8136a57cf38f3079d469e0e",
+      "specs": [
+        "pose-instance-path-resolver"
+      ],
+      "subject": "fix(pose): a layout-1 instance keeps recorded layout-2-shaped paths as they are"
+    },
+    {
+      "commit": "1504c76552b6d0592731690558363af6ad275409",
+      "specs": [
+        "pose-instance-layout-migrator"
+      ],
+      "subject": "fix(pose): the layout preview lists the apply's refusals and fingerprints by place"
+    },
+    {
+      "commit": "bb8ed8467832aca6cfa1eee28133f8cc2e626a18",
+      "specs": [
+        "pose-claude-usage-limit-interrupts-the-run"
+      ],
+      "subject": "fix(pose): a worded rate limit does not overrule the profile's limit patterns"
+    },
+    {
+      "commit": "8ebfe286e8138060efcdb0636514ac8e95d2e39c",
+      "specs": [
+        "pose-instance-layout-docs-and-scaffold"
+      ],
+      "subject": "fix(pose): the install keeps a staging residue it cannot prove is its own"
+    },
+    {
+      "commit": "6eba3a662a2f1c5bd2ede3984cc3322a7a54a22d",
+      "subject": "Merge branch 'main' into dev/lint-gaps"
+    },
+    {
+      "commit": "d77ae5f62d05c0f42fe8643cc1624722c5347562",
+      "specs": [
+        "pose-reviewer-independence-levels"
+      ],
+      "subject": "feat(pose): the reviewer independence default and the --independence opt-in"
+    },
+    {
+      "commit": "a0aa5908854d7c9061dbce885147753000a0044a",
+      "specs": [
+        "pose-instance-path-resolver"
+      ],
+      "subject": "chore(pose): index pose-instance-path-resolver"
+    },
+    {
+      "commit": "b851b358f17b87912084995613a165119baec9cb",
+      "specs": [
+        "pose-reviewer-independence-levels"
+      ],
+      "subject": "feat(pose): the review assurance states the reviewer level"
+    },
+    {
+      "commit": "92f20fda10ac0ddd02cfed4507ada5af69fbf3bf",
+      "specs": [
+        "pose-reviewer-independence-levels"
+      ],
+      "subject": "feat(pose): delegate agents and the handoff action state the reviewer levels"
+    },
+    {
+      "commit": "4426766d216972efbe43252c22cb9416e8285ce9",
+      "specs": [
+        "pose-reviewer-independence-levels"
+      ],
+      "subject": "docs(pose): one statement of the reviewer independence levels, guarded by a test"
+    },
+    {
+      "commit": "01123d4a89b2a39c0d41cd541560c6fdd273e7e3",
+      "subject": "Merge branch 'main' into dev/lint-gaps"
+    },
+    {
+      "commit": "fb79c72a7ef43113ba31328c1aa209b82ee960ce",
+      "specs": [
+        "pose-reviewer-independence-levels"
+      ],
+      "subject": "feat(pose): review bundle --explain states the reviewer levels"
+    },
+    {
+      "commit": "10d94034112bc71dd70f617a44050ca0991a9409",
+      "specs": [
+        "pose-reviewer-independence-levels"
+      ],
+      "subject": "chore(pose): index pose-reviewer-independence-levels"
+    },
+    {
+      "commit": "e81cbd5a28c72ffc72738fa1e7ac3e49eac484a7",
+      "subject": "Merge branch 'main' into dev/lint-gaps"
+    },
+    {
+      "commit": "5674054ba89cad4644f188bbf61a29c331d9ecb4",
+      "specs": [
+        "pose-reviewer-independence-levels"
+      ],
+      "subject": "fix(pose): bundle --explain prints the levels through the renderer"
+    },
+    {
+      "commit": "c2299f003390db2fa7c405d49bf9f18ab8dd83eb",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch validation at the batch head"
+    },
+    {
+      "commit": "465e60fa227842a25c6718ac9e878c7ac4a201d2",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): regenerate indexes after the batch validation"
+    },
+    {
+      "commit": "276319aa908053743b1e9fede3a333801f081adc",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal the batch review bundles"
+    },
+    {
+      "commit": "7b14e19556c424c77894fd4bb7d13990c9eba1eb",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-activity-events-journal"
+    },
+    {
+      "commit": "a157d349c58a3885c04a86114bf684aec6969ebc",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-activity-sink-delivery"
+    },
+    {
+      "commit": "0685633325700e5321b868e6a754446ba3531c0f",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-closeout-read-view-covers-the-ledger-growth"
+    },
+    {
+      "commit": "820a226c4f4803a2a9e725f6ad9ac5aeae711640",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-closeout-verdict-reused-by-input-digest"
+    },
+    {
+      "commit": "a0608285b9881e8ed7af65d7745735f3aeb5810d",
+      "specs": [
+        "pose-closeout-verdict-reused-by-input-digest"
+      ],
+      "subject": "chore(pose): close pose-closeout-verdict-reused-by-input-digest"
+    },
+    {
+      "commit": "8631c709ad078c53b566f966ea303d52e9362d98",
+      "specs": [
+        "pose-closeout-verdict-reused-by-input-digest"
+      ],
+      "subject": "chore(pose): index after closing spec:pose-closeout-verdict-reused-by-input-digest"
+    },
+    {
+      "commit": "6ba7d4037f720ece457254f1cffd867ff534261e",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-instance-io-is-bound-to-the-checked-object"
+    },
+    {
+      "commit": "34ab1d3eea722cf15818a0ec23f66106e4fec2d2",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-reviewer-independence-levels"
+    }
+  ],
+  "kind": "review",
+  "brief_digest": "sha256:1531bba1a5c2160e5449064c8a99e1afaefb47aad113494da0202e270c1babb0",
+  "adapter": "sol-medium",
+  "vendor": "openai",
+  "model": "gpt-6.2-sol",
+  "started_at": "2026-12-10T13:56:45.360995257Z",
+  "ended_at": "2026-12-10T14:01:27.914588172Z",
+  "exit_code": 0,
+  "status": "completed",
+  "transcript_digest": "sha256:2078637ca5e2dc2369a96a204e47233aa0db593a27c9260d3a4c3528b1fed945",
+  "transcript_path": ".pose/review-runs/rrn-f6ca84c4c24c1fa3.transcript",
+  "output": "decision: changes-requested\n\n## Review conclusion\n\nThe implementation makes meaningful progress toward a shared inventory allowance: JSON records and transcripts now draw from a common counter. However, the complete operation does not yet satisfy R1 and R4.\n\n**Four blocking findings and two low-severity follow-ups remain.**\n\n### Findings\n\n| ID | Severity | Disposition | Location | Defect |\n|---|---|---|---|---|\n| N501 | Medium | Blocker | `read_closure.go:281` | Replay retains an independent 2 GiB allowance, violating R1. |\n| N502 | Medium | Blocker | `review_inventory_budget_test.go:178` | Mixed-inventory testing omits replay, scope-plus-sweep execution, and complete findings equality, leaving R4 unverified. |\n| N503 | Medium | Blocker | `review_dispatch.go:314` | Standalone scope reads can allocate separate JSON and transcript allowances. |\n| N504 | Low | Follow-up | `review_attempt_ledger.go:146` | The exhaustion diagnostic still identifies the old 256 MiB limit. |\n| N505 | Low | Follow-up | `review_inventory_id_other.go:10` | Non-Unix memo identity and invalidation coverage remain incomplete. |\n| N506 | Medium | Blocker | `review_attempt_ledger.go:425` | A direct ledger entrypoint does not clear a retired operation's allowance. |\n\n### Criterion results\n\n| Criterion | Result | Evidence |\n|---|---|---|\n| Assumption integrity | Failed | N501 |\n| Backend concurrency | Passed | Sealed governance-read-view integration |\n| Backend contracts | Passed | Sealed CLI/MCP operation-results integration |\n| Backend input errors | Failed | N504 |\n| Backend integration impact | Passed | Sealed delegated-attempt-ledger integration |\n| Backend observability | Failed | N504 |\n| Compatibility | Passed | Unchanged serialized contracts |\n| Correctness | Failed | N501 |\n| Design causality | Failed | N501 |\n| Documentation | Failed | N504 |\n| Operability | Failed | N504 |\n| Requirements | Failed | N502 |\n| Scope | Failed | N503 |\n| Security | Passed | Reviewed read confinement and authority boundaries |\n| Solution proportionality | Failed | N501 |\n\n### Verification\n\n- **Artifact check:** executed.\n- **Surface check:** executed; one delivery target, 244 results, zero findings.\n- **Design assessment:** all 15 subject entries observed.\n- **Integration assessment:** executed.\n- **Technical debt assessment:** incomplete due to two unrelated unreadable spec sources.\n- **Validation:** assessed using sealed evidence, without rerunning the matrix.\n- **Draft check:** passed — the engine confirmed that the conclusion would accept this draft.\n\nThe review applied the POSE review workflow and the security, Go backend, and documentation rules. No repository edits or attestations were made.\n\n```pose-draft\n{\n  \"schema\": \"pose.review.draft/v1\",\n  \"decision\": \"changes-requested\",\n  \"findings\": [\n    {\n      \"id\": \"N501\",\n      \"severity\": \"medium\",\n      \"disposition\": \"blocker\",\n      \"file\": \"pose-mcp/internal/pose/read_closure.go\",\n      \"line\": 281,\n      \"summary\": \"R1: replay still has its own 2 GiB counter; check.go:583 and :644 allocate separate replayers inside the check, outside the JSON/transcript allowance. The aggregate requirement remains unmet.\"\n    },\n    {\n      \"id\": \"N502\",\n      \"severity\": \"medium\",\n      \"disposition\": \"blocker\",\n      \"file\": \"pose-mcp/internal/pose/review_inventory_budget_test.go\",\n      \"line\": 178,\n      \"summary\": \"R4: the new test exercises JSON and transcripts in one sweep, but omits replay, scope-plus-sweep and equality of full findings against the control. The replay test at line 88 explicitly uses a separate counter.\"\n    },\n    {\n      \"id\": \"N503\",\n      \"severity\": \"medium\",\n      \"disposition\": \"blocker\",\n      \"file\": \"pose-mcp/internal/pose/review_dispatch.go\",\n      \"line\": 314,\n      \"summary\": \"R1: standalone ReadReviewRunsOfScope does not bind an allowance before readReviewRunsMemo and reviewRunTranscriptLosses. readAllReviewRunsWitnessed binds only its local Store copy (line 394), so outside a governed view the transcript stage creates another allowance (review_inventory_budget.go:95).\"\n    },\n    {\n      \"id\": \"N504\",\n      \"severity\": \"low\",\n      \"disposition\": \"follow-up\",\n      \"file\": \"pose-mcp/internal/pose/review_attempt_ledger.go\",\n      \"line\": 146,\n      \"summary\": \"The exhaustion message says 256 MiB even though the shared counter is now 768 MiB. Update diagnostics to describe the effective allowance.\",\n      \"action\": \"Align exhaustion message with the shared limit.\",\n      \"owner\": \"@pose-maintainers\",\n      \"review_by\": \"2027-01-31\"\n    },\n    {\n      \"id\": \"N505\",\n      \"severity\": \"low\",\n      \"disposition\": \"follow-up\",\n      \"file\": \"pose-mcp/internal/pose/review_inventory_id_other.go\",\n      \"line\": 10,\n      \"summary\": \"Non-Unix memo identity still lacks file identity and platform-specific invalidation testing.\",\n      \"action\": \"Add platform-specific file identity and invalidation coverage.\",\n      \"owner\": \"@pose-maintainers\",\n      \"review_by\": \"2027-01-31\"\n    },\n    {\n      \"id\": \"N506\",\n      \"severity\": \"medium\",\n      \"disposition\": \"blocker\",\n      \"file\": \"pose-mcp/internal/pose/review_attempt_ledger.go\",\n      \"line\": 425,\n      \"summary\": \"R1/D1: the retired allowance is cleared only by prepareReviewOperationRead; this public ledger entrypoint calls WithReviewInventory directly, which retains a non-nil stale inventory. The lifecycle test invokes prepare explicitly rather than the entrypoint.\"\n    }\n  ],\n  \"prior_findings\": [\n    {\n      \"id\": \"R1-N1\",\n      \"status\": \"partial\",\n      \"evidence\": \"pose-mcp/internal/pose/review_dispatch.go:2900-2904 shares JSON/transcript; read_closure.go:281 retains separate replay budget.\"\n    },\n    {\n      \"id\": \"R2-N201\",\n      \"status\": \"partial\",\n      \"evidence\": \"pose-mcp/internal/pose/review_dispatch.go:2900-2904 shares JSON/transcript; read_closure.go:281 retains separate replay budget.\"\n    },\n    {\n      \"id\": \"R3-N301\",\n      \"status\": \"partial\",\n      \"evidence\": \"pose-mcp/internal/pose/review_dispatch.go:2900-2904 shares JSON/transcript; read_closure.go:281 retains separate replay budget.\"\n    },\n    {\n      \"id\": \"R4-Allowance4Aggregate\",\n      \"status\": \"partial\",\n      \"evidence\": \"pose-mcp/internal/pose/review_dispatch.go:2900-2904 shares JSON/transcript; read_closure.go:281 retains separate replay budget.\"\n    },\n    {\n      \"id\": \"R1-N3\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"pose-mcp/internal/pose/review_inventory_budget.go:128-129 returns cached bytes without content registration (J2).\"\n    },\n    {\n      \"id\": \"R2-N203\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"pose-mcp/internal/pose/review_inventory_budget.go:128-129 returns cached bytes without content registration (J2).\"\n    },\n    {\n      \"id\": \"R3-N302\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"pose-mcp/internal/pose/review_inventory_budget.go:128-129 returns cached bytes without content registration (J2).\"\n    },\n    {\n      \"id\": \"R1-N4\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"pose-mcp/internal/pose/review_inventory_budget.go:134-143 charges estimate then extra; error retains estimate (J3/J9).\"\n    },\n    {\n      \"id\": \"R2-N204\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"pose-mcp/internal/pose/review_inventory_budget.go:134-143 charges estimate then extra; error retains estimate (J3/J9).\"\n    },\n    {\n      \"id\": \"R3-N303\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"pose-mcp/internal/pose/review_inventory_budget.go:134-143 charges estimate then extra; error retains estimate (J3/J9).\"\n    },\n    {\n      \"id\": \"R2-N212\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"pose-mcp/internal/pose/review_inventory_budget.go:134-143 charges estimate then extra; error retains estimate (J3/J9).\"\n    },\n    {\n      \"id\": \"R1-N5\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"pose-mcp/internal/pose/review_attempt_ledger.go:502-505,573-575 returns findings and nil (J4).\"\n    },\n    {\n      \"id\": \"R2-N205\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"pose-mcp/internal/pose/review_attempt_ledger.go:502-505,573-575 returns findings and nil (J4).\"\n    },\n    {\n      \"id\": \"R3-N304\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"pose-mcp/internal/pose/review_attempt_ledger.go:502-505,573-575 returns findings and nil (J4).\"\n    },\n    {\n      \"id\": \"R1-N6\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"pose-mcp/internal/pose/review_run_continuity.go:696-698 (J5).\"\n    },\n    {\n      \"id\": \"R2-N206\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"pose-mcp/internal/pose/review_run_continuity.go:696-698 (J5).\"\n    },\n    {\n      \"id\": \"R3-N305\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"pose-mcp/internal/pose/review_run_continuity.go:696-698 (J5).\"\n    },\n    {\n      \"id\": \"R1-N7\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"pose-mcp/internal/pose/review_run_provenance.go:826 direct transcript helper (J6).\"\n    },\n    {\n      \"id\": \"R2-N207\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"pose-mcp/internal/pose/review_run_provenance.go:826 direct transcript helper (J6).\"\n    },\n    {\n      \"id\": \"R3-N306\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"pose-mcp/internal/pose/review_run_provenance.go:826 direct transcript helper (J6).\"\n    },\n    {\n      \"id\": \"R1-N8\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"pose-mcp/internal/pose/review_run_continuity.go:427,441 direct reads (J7).\"\n    },\n    {\n      \"id\": \"R2-N208\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"pose-mcp/internal/pose/review_run_continuity.go:427,441 direct reads (J7).\"\n    },\n    {\n      \"id\": \"R3-N307\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"pose-mcp/internal/pose/review_run_continuity.go:427,441 direct reads (J7).\"\n    },\n    {\n      \"id\": \"R1-N9\",\n      \"status\": \"partial\",\n      \"evidence\": \"pose-mcp/internal/pose/review_inventory_budget_test.go:133-183 adds mixed JSON/transcript sweep but no full finding equality or replay.\"\n    },\n    {\n      \"id\": \"R2-N209\",\n      \"status\": \"partial\",\n      \"evidence\": \"pose-mcp/internal/pose/review_inventory_budget_test.go:133-183 adds mixed JSON/transcript sweep but no full finding equality or replay.\"\n    },\n    {\n      \"id\": \"R3-N308\",\n      \"status\": \"partial\",\n      \"evidence\": \"pose-mcp/internal/pose/review_inventory_budget_test.go:133-183 adds mixed JSON/transcript sweep but no full finding equality or replay.\"\n    },\n    {\n      \"id\": \"R4-Allowance4Test\",\n      \"status\": \"partial\",\n      \"evidence\": \"pose-mcp/internal/pose/review_inventory_budget_test.go:133-183 adds mixed JSON/transcript sweep but no full finding equality or replay.\"\n    },\n    {\n      \"id\": \"R1-N10\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"pose-mcp/internal/pose/review_inventory_id_other.go:10.\"\n    },\n    {\n      \"id\": \"R2-N210\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"pose-mcp/internal/pose/review_inventory_id_other.go:10.\"\n    },\n    {\n      \"id\": \"R3-N310\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"pose-mcp/internal/pose/review_inventory_id_other.go:10.\"\n    },\n    {\n      \"id\": \"R2-N211\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"pose-mcp/internal/pose/review_run_provenance.go:394,420,639 (J8).\"\n    },\n    {\n      \"id\": \"R3-N309\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"pose-mcp/internal/pose/review_run_provenance.go:394,420,639 (J8).\"\n    },\n    {\n      \"id\": \"R4-Allowance4Lifecycle\",\n      \"status\": \"partial\",\n      \"evidence\": \"pose-mcp/internal/pose/review_operation_view.go:267-282 clears allowance on prepare; direct ledger entrypoint at review_attempt_ledger.go:423-426 does not prepare.\"\n    }\n  ],\n  \"sweep\": \"Inspected declared subject code, JSON memo and readers, transcript accounting and helpers, replay, lifecycle, continuity, provenance, dispatch, release and Store wiring, reduced-limit tests and spec follow-up dispositions; compared sealed integration/build/unit evidence.\",\n  \"criteria\": [\n    {\n      \"id\": \"assumption-integrity\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"N501\"\n    },\n    {\n      \"id\": \"backend-concurrency\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/governance-read-view-integration\"\n    },\n    {\n      \"id\": \"backend-contracts\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/cli-mcp-operation-results-integration\"\n    },\n    {\n      \"id\": \"backend-input-errors\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"N504\"\n    },\n    {\n      \"id\": \"backend-integration-impact\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/delegated-attempt-ledger-integration\"\n    },\n    {\n      \"id\": \"backend-observability\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"N504\"\n    },\n    {\n      \"id\": \"compatibility\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/delegated-attempt-ledger-integration\",\n      \"rationale\": \"Examined ledger and transcript entrypoints and retained serialized record formats; no public signature or format migration.\"\n    },\n    {\n      \"id\": \"correctness\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"N501\"\n    },\n    {\n      \"id\": \"design-causality\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"N501\"\n    },\n    {\n      \"id\": \"documentation\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"N504\"\n    },\n    {\n      \"id\": \"operability\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"N504\"\n    },\n    {\n      \"id\": \"requirements\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"N502\"\n    },\n    {\n      \"id\": \"scope\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"N503\"\n    },\n    {\n      \"id\": \"security\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/governance-read-view-integration\",\n      \"rationale\": \"Examined read confinement, strict ledger parsing and bounded per-file checks. No new external authority or secret handling; shared accounting remains incomplete as separately reported.\"\n    },\n    {\n      \"id\": \"solution-proportionality\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"N501\"\n    }\n  ],\n  \"tools\": [\n    {\n      \"id\": \"artifact-check\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:pose artifact-check --spec pose-inventory-reads-share-one-allowance --strict\"\n    },\n    {\n      \"id\": \"assess-design\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"structure:design-c2793a23af60c466\"\n    },\n    {\n      \"id\": \"assess-discover\",\n      \"component\": \"pose-mcp\",\n      \"disposition\": \"not-used\",\n      \"rationale\": \"Sealed component evidence and targeted source inspection suffice for this narrow review.\"\n    },\n    {\n      \"id\": \"assess-integrate\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/delegated-attempt-ledger-integration\"\n    },\n    {\n      \"id\": \"assess-tech-debt\",\n      \"disposition\": \"failed\",\n      \"evidence\": \"command:pose assess tech-debt --no-persist\",\n      \"rationale\": \"Scan incomplete due to two unrelated unreadable spec sources.\"\n    },\n    {\n      \"id\": \"closeout-check\",\n      \"disposition\": \"deferred\",\n      \"rationale\": \"Requires completed review.\"\n    },\n    {\n      \"id\": \"review-check\",\n      \"disposition\": \"deferred\",\n      \"rationale\": \"Requires completed review.\"\n    },\n    {\n      \"id\": \"suggest-review\",\n      \"component\": \"pose-mcp\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:pose suggest review --path pose-mcp\"\n    },\n    {\n      \"id\": \"surface-check\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"reachability:pose-mcp/go/spec-surface-reachability\"\n    },\n    {\n      \"id\": \"validate\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"build:pose-mcp/go/build\"\n    },\n    {\n      \"id\": \"validate\",\n      \"component\": \"pose-mcp\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"unit:pose-mcp/go/test-pose-0\"\n    }\n  ]\n}\n```",
+  "policy_digest": "sha256:6ad5a4bb33a190106b677dd06f914fcff97c7b3dd3bee04db66884d8b69e48ec",
+  "purpose": "review",
+  "env_removed": [
+    "CLAUDE_CODE_BRIDGE_SESSION_ID",
+    "CLAUDE_CODE_CHILD_SESSION",
+    "CLAUDE_CODE_ENTRYPOINT",
+    "CLAUDE_CODE_EXECPATH",
+    "CLAUDE_CODE_MESSAGING_SOCKET",
+    "CLAUDE_CODE_MESSAGING_TOKEN",
+    "CLAUDE_CODE_SESSION_ATTENDED",
+    "CLAUDE_EFFORT",
+    "CLAUDE_PID"
+  ],
+  "events": "codex-jsonl",
+  "events_digest": "sha256:574ae02aac9d5a10422bb87be4f22ec973d0bb03413f945974f2bd7fce553d76",
+  "routing": {
+    "requested": "sol-medium",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5",
+      "execution_digest": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+      "source": "declared"
+    },
+    "implementation_from": "bundle",
+    "step": "explicit"
+  },
+  "independence_achieved": "different-vendor",
+  "round": 5,
+  "brief_round": {
+    "number": 5,
+    "prior_run_id": "rrn-7a66b18ce417d308",
+    "prior_bundle_id": "rvb-56899fea7314cf1a",
+    "prior_head": "487b5e5fd26279961ce8060a63c64cc6d73d2f70",
+    "prior_draft_digest": "sha256:367a238952090de4db14ce6826cc0205bbba2b48ec93d704f54577e49371c07f",
+    "open": [
+      {
+        "id": "R1-N1",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_dispatch.go",
+        "line": 2843,
+        "summary": "R1: JSON inventory and transcript reads have separate counters, and replay has a separate 2 GiB allowance (read_closure.go:266-281). The aggregate limit is not enforced.",
+        "carried": "not-fixed",
+        "source": "rrn-4be829127533272c",
+        "origin": "N1"
+      },
+      {
+        "id": "R1-N3",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_inventory_budget.go",
+        "line": 66,
+        "summary": "R2 and the unchanged-result constraint: memo hits use stat identity alone and do not register a content observation through the consuming governance read view. Distinct scope views therefore lack their own content evidence.",
+        "carried": "not-fixed",
+        "source": "rrn-4be829127533272c",
+        "origin": "N3"
+      },
+      {
+        "id": "R1-N4",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_inventory_budget.go",
+        "line": 77,
+        "summary": "R1/R4: actual bytes beyond the stat estimate are charged only after the full per-record read has completed, so the aggregate read limit can already have been exceeded.",
+        "carried": "not-fixed",
+        "source": "rrn-4be829127533272c",
+        "origin": "N4"
+      },
+      {
+        "id": "R1-N5",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_attempt_ledger.go",
+        "line": 500,
+        "summary": "R3: exhaustion is flattened into a string finding and the function returns nil error at line 573. The typed budget sentinel cannot be recovered by callers; transcript exhaustion at line 484 is also classified by a string.",
+        "carried": "not-fixed",
+        "source": "rrn-4be829127533272c",
+        "origin": "N5"
+      },
+      {
+        "id": "R1-N6",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_run_continuity.go",
+        "line": 640,
+        "summary": "R2/R4: an exactly consumed budget unconditionally produces an exhaustion finding after a successful continuation read, even if no further uncached bytes are needed.",
+        "carried": "not-fixed",
+        "source": "rrn-4be829127533272c",
+        "origin": "N6"
+      },
+      {
+        "id": "R1-N7",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_dispatch.go",
+        "line": 2263,
+        "summary": "R1: the common transcript integrity helper performs verification without admission to the transcript budget; callers such as review_run_provenance.go:821 invoke it directly.",
+        "carried": "not-fixed",
+        "source": "rrn-4be829127533272c",
+        "origin": "N7"
+      },
+      {
+        "id": "R1-N8",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_run_continuity.go",
+        "line": 384,
+        "summary": "R1/R2: existingReviewContinuation still reads the claim and receipt directly via readLedgerJSON, outside the operation's shared inventory memo and allowance.",
+        "carried": "not-fixed",
+        "source": "rrn-4be829127533272c",
+        "origin": "N8"
+      },
+      {
+        "id": "R1-N9",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_inventory_budget_test.go",
+        "line": 49,
+        "summary": "R4: transcript test repeats only the sweep, does not exercise a scope and sweep together under a reduced shared allowance, and the JSON fixture asserts absence of a budget substring rather than equality of findings. No test measures the aggregate of all inventory classes.",
+        "carried": "not-fixed",
+        "source": "rrn-4be829127533272c",
+        "origin": "N9"
+      },
+      {
+        "id": "R1-N10",
+        "round": 1,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_inventory_id_other.go",
+        "line": 10,
+        "summary": "The non-Unix identity fallback has no file identity; platform-specific memo invalidation coverage is absent.",
+        "carried": "not-fixed",
+        "source": "rrn-4be829127533272c",
+        "origin": "N10"
+      },
+      {
+        "id": "R2-N201",
+        "round": 2,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_dispatch.go",
+        "line": 2877,
+        "summary": "R1: transcript, JSON and replay budgets remain separate counters; the aggregate is not bounded by one allowance.",
+        "carried": "not-fixed",
+        "source": "rrn-c4034ae603612e8b",
+        "origin": "N201"
+      },
+      {
+        "id": "R2-N203",
+        "round": 2,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_inventory_budget.go",
+        "line": 72,
+        "summary": "R2 and unchanged-result constraint: memo hits do not register content in the consuming read view; scope capture can omit evidence.",
+        "carried": "not-fixed",
+        "source": "rrn-c4034ae603612e8b",
+        "origin": "N203"
+      },
+      {
+        "id": "R2-N204",
+        "round": 2,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_inventory_budget.go",
+        "line": 79,
+        "summary": "R1/R4: the read completes before additional bytes are charged, so the aggregate can exceed its allowance.",
+        "carried": "not-fixed",
+        "source": "rrn-c4034ae603612e8b",
+        "origin": "N204"
+      },
+      {
+        "id": "R2-N205",
+        "round": 2,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_attempt_ledger.go",
+        "line": 575,
+        "summary": "R3: exhaustion is returned only as findings with nil error; the typed sentinel is lost.",
+        "carried": "not-fixed",
+        "source": "rrn-c4034ae603612e8b",
+        "origin": "N205"
+      },
+      {
+        "id": "R2-N206",
+        "round": 2,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_run_continuity.go",
+        "line": 640,
+        "summary": "R2/R4: zero remaining alone reports exhaustion even if no further read is needed.",
+        "carried": "not-fixed",
+        "source": "rrn-c4034ae603612e8b",
+        "origin": "N206"
+      },
+      {
+        "id": "R2-N207",
+        "round": 2,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_dispatch.go",
+        "line": 2278,
+        "summary": "R1: common transcript verification can be invoked directly without inventory admission.",
+        "carried": "not-fixed",
+        "source": "rrn-c4034ae603612e8b",
+        "origin": "N207"
+      },
+      {
+        "id": "R2-N208",
+        "round": 2,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_run_continuity.go",
+        "line": 384,
+        "summary": "R1/R2: existing continuation reads bypass the shared memo and allowance.",
+        "carried": "not-fixed",
+        "source": "rrn-c4034ae603612e8b",
+        "origin": "N208"
+      },
+      {
+        "id": "R2-N209",
+        "round": 2,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_inventory_budget_test.go",
+        "line": 49,
+        "summary": "R4: tests repeat the sweep, not scope plus sweep, and never assert total mixed inventory consumption or equality of all findings.",
+        "carried": "not-fixed",
+        "source": "rrn-c4034ae603612e8b",
+        "origin": "N209"
+      },
+      {
+        "id": "R2-N210",
+        "round": 2,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_inventory_id_other.go",
+        "line": 10,
+        "summary": "Non-Unix memo identity is limited to size, time and mode; platform-specific invalidation testing is absent.",
+        "carried": "not-fixed",
+        "source": "rrn-c4034ae603612e8b",
+        "origin": "N210"
+      },
+      {
+        "id": "R2-N211",
+        "round": 2,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_run_provenance.go",
+        "line": 394,
+        "summary": "R1: direct provenance proof reads still bypass inventory memo and allowance.",
+        "carried": "not-fixed",
+        "source": "rrn-c4034ae603612e8b",
+        "origin": "N211"
+      },
+      {
+        "id": "R2-N212",
+        "round": 2,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_inventory_budget.go",
+        "line": 78,
+        "summary": "R4: a short or failed read leaves the entire stat estimate charged, potentially refusing subsequent reads despite actual consumption below limit.",
+        "carried": "not-fixed",
+        "source": "rrn-c4034ae603612e8b",
+        "origin": "N212"
+      },
+      {
+        "id": "R3-N301",
+        "round": 3,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_dispatch.go",
+        "line": 2877,
+        "summary": "R1: JSON, transcripts and replay still have independent counters (read_closure.go:281).",
+        "carried": "not-fixed",
+        "source": "rrn-cec975416bb1a757",
+        "origin": "N301"
+      },
+      {
+        "id": "R3-N302",
+        "round": 3,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_inventory_budget.go",
+        "line": 72,
+        "summary": "R2: memo hit returns bytes without registering content with the consuming governance read view.",
+        "carried": "not-fixed",
+        "source": "rrn-cec975416bb1a757",
+        "origin": "N302"
+      },
+      {
+        "id": "R3-N303",
+        "round": 3,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_inventory_budget.go",
+        "line": 79,
+        "summary": "R1/R4: actual bytes are charged after reading, and short or failed reads retain the full stat charge.",
+        "carried": "not-fixed",
+        "source": "rrn-cec975416bb1a757",
+        "origin": "N303"
+      },
+      {
+        "id": "R3-N304",
+        "round": 3,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_attempt_ledger.go",
+        "line": 575,
+        "summary": "R3: exhaustion is returned as a string finding with nil error; transcript exhaustion is likewise string-based.",
+        "carried": "not-fixed",
+        "source": "rrn-cec975416bb1a757",
+        "origin": "N304"
+      },
+      {
+        "id": "R3-N305",
+        "round": 3,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_run_continuity.go",
+        "line": 640,
+        "summary": "R2/R4: exact exhaustion alone makes completed inventory appear incomplete.",
+        "carried": "not-fixed",
+        "source": "rrn-cec975416bb1a757",
+        "origin": "N305"
+      },
+      {
+        "id": "R3-N306",
+        "round": 3,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_dispatch.go",
+        "line": 2278,
+        "summary": "R1: shared transcript integrity helper does not admit its read to the inventory allowance.",
+        "carried": "not-fixed",
+        "source": "rrn-cec975416bb1a757",
+        "origin": "N306"
+      },
+      {
+        "id": "R3-N307",
+        "round": 3,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_run_continuity.go",
+        "line": 384,
+        "summary": "R1/R2: existing continuation claim and receipt reads bypass the shared allowance and memo.",
+        "carried": "not-fixed",
+        "source": "rrn-cec975416bb1a757",
+        "origin": "N307"
+      },
+      {
+        "id": "R3-N308",
+        "round": 3,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_inventory_budget_test.go",
+        "line": 49,
+        "summary": "R4: tests do not exercise mixed-class aggregate consumption or scope plus sweep, and do not compare complete findings.",
+        "carried": "not-fixed",
+        "source": "rrn-cec975416bb1a757",
+        "origin": "N308"
+      },
+      {
+        "id": "R3-N309",
+        "round": 3,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_run_provenance.go",
+        "line": 394,
+        "summary": "R1: direct provenance proof read bypasses inventory admission.",
+        "carried": "not-fixed",
+        "source": "rrn-cec975416bb1a757",
+        "origin": "N309"
+      },
+      {
+        "id": "R3-N310",
+        "round": 3,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_inventory_id_other.go",
+        "line": 10,
+        "summary": "Non-Unix identity fallback lacks file identity and platform invalidation tests.",
+        "carried": "not-fixed",
+        "source": "rrn-cec975416bb1a757",
+        "origin": "N310"
+      },
+      {
+        "id": "R4-Allowance4Aggregate",
+        "round": 4,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_dispatch.go",
+        "line": 2879,
+        "summary": "disputes J1: R1 explicitly requires a single aggregate counter, and separate limits do not enforce it. The reason that each reader is individually bounded does not establish the stated constraint or justify deferring the very requirement of this spec.",
+        "source": "rrn-7a66b18ce417d308",
+        "origin": "Allowance4Aggregate"
+      },
+      {
+        "id": "R4-Allowance4Test",
+        "round": 4,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_inventory_budget_test.go",
+        "line": 49,
+        "summary": "disputes J9: TestALedgerEntrypointMakesOneAllowance counts JSON budget allocations on an empty fixture; it does not measure bytes across transcript, replay and JSON readers or compare results. R4 requires that evidence, not merely budget allocation counts.",
+        "source": "rrn-7a66b18ce417d308",
+        "origin": "Allowance4Test"
+      },
+      {
+        "id": "R4-Allowance4Lifecycle",
+        "round": 4,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_inventory_budget.go",
+        "line": 38,
+        "summary": "R1: WithReviewInventory retains an existing allowance even after the operation view retires; withoutGovernanceReadView clears the view but not inventory. Reusing a Store escaped from a prior operation carries consumed allowance into the next operation. Reset or explicitly bind its lifetime to the operation.",
+        "source": "rrn-7a66b18ce417d308",
+        "origin": "Allowance4Lifecycle"
+      }
+    ]
+  },
+  "thread": {
+    "round": 5,
+    "mode": "new",
+    "from": "rrn-7a66b18ce417d308",
+    "reason": "review group review-20261210-9b1c8a6da78a3da8: a member run on its own opens its own session"
+  },
+  "group": "review-20261210-9b1c8a6da78a3da8"
+}
