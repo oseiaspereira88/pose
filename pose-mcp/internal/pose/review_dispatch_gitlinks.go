@@ -7,6 +7,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -273,13 +274,14 @@ func (s *reviewGitlinkSetup) git(limit int64, args ...string) ([]byte, error) {
 // gitlinks N1). Objects and indexes are not compared: they steer nothing.
 func gitlinkStoreControls(metadata string) (map[string]string, error) {
 	out := map[string]string{}
-	stores, err := os.ReadDir(metadata)
+	stores, err := readControlDir(metadata, gitlinkControlMaxEntries)
 	if os.IsNotExist(err) {
 		return out, nil
 	}
 	if err != nil {
 		return nil, err
 	}
+	budget := &gitlinkControlBudget{entries: gitlinkControlMaxEntries, bytes: gitlinkControlMaxBytes}
 	for _, store := range stores {
 		base := filepath.Join(metadata, store.Name())
 		if !store.IsDir() {
@@ -287,7 +289,7 @@ func gitlinkStoreControls(metadata string) (map[string]string, error) {
 			continue
 		}
 		for _, name := range []string{"config", "HEAD", "commondir", "info", "hooks", filepath.Join("objects", "info")} {
-			if err := digestControlTree(filepath.Join(base, name), filepath.ToSlash(filepath.Join(store.Name(), name)), out); err != nil {
+			if err := digestControlTree(filepath.Join(base, name), filepath.ToSlash(filepath.Join(store.Name(), name)), out, budget, 0); err != nil {
 				return nil, err
 			}
 		}
@@ -295,7 +297,41 @@ func gitlinkStoreControls(metadata string) (map[string]string, error) {
 	return out, nil
 }
 
-func digestControlTree(path, rel string, out map[string]string) error {
+// The control inventory is bounded as a whole: entries, depth and bytes read
+// across every store (batch round 22, GL10-ControlInventory).
+const (
+	gitlinkControlMaxEntries = 4096
+	gitlinkControlMaxDepth   = 16
+	gitlinkControlMaxBytes   = 16 << 20
+)
+
+type gitlinkControlBudget struct{ entries, bytes int64 }
+
+// readControlDir reads at most limit entries of dir and fails past them,
+// without listing the rest.
+func readControlDir(dir string, limit int) ([]os.DirEntry, error) {
+	f, err := os.Open(dir)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	entries, err := f.ReadDir(limit + 1)
+	if err != nil && !errors.Is(err, io.EOF) {
+		return nil, err
+	}
+	if len(entries) > limit {
+		return nil, fmt.Errorf("%s holds more than %d entries", dir, limit)
+	}
+	return entries, nil
+}
+
+func digestControlTree(path, rel string, out map[string]string, budget *gitlinkControlBudget, depth int) error {
+	if depth > gitlinkControlMaxDepth {
+		return fmt.Errorf("private gitlink store %s is nested deeper than %d", rel, gitlinkControlMaxDepth)
+	}
+	if budget.entries--; budget.entries < 0 {
+		return fmt.Errorf("the private gitlink stores hold more than %d control entries", gitlinkControlMaxEntries)
+	}
 	info, err := os.Lstat(path)
 	if os.IsNotExist(err) {
 		return nil
@@ -309,7 +345,10 @@ func digestControlTree(path, rel string, out map[string]string) error {
 			out[rel] = fmt.Sprintf("large:%d:%d", info.Size(), info.ModTime().UnixNano())
 			return nil
 		}
-		raw, err := os.ReadFile(path)
+		if budget.bytes -= info.Size(); budget.bytes < 0 {
+			return fmt.Errorf("the private gitlink stores' control files exceed %d bytes", gitlinkControlMaxBytes)
+		}
+		raw, err := readBoundedRegular(path, 1<<20)
 		if err != nil {
 			return err
 		}
@@ -317,15 +356,12 @@ func digestControlTree(path, rel string, out map[string]string) error {
 		out[rel] = info.Mode().String() + ":" + hex.EncodeToString(sum[:])
 	case info.IsDir():
 		out[rel] = "dir"
-		entries, err := os.ReadDir(path)
+		entries, err := readControlDir(path, int(max(budget.entries, 0)))
 		if err != nil {
-			return err
-		}
-		if len(entries) > 4096 {
-			return fmt.Errorf("private gitlink store %s holds more than 4096 entries", rel)
+			return fmt.Errorf("private gitlink store %s: %w", rel, err)
 		}
 		for _, e := range entries {
-			if err := digestControlTree(filepath.Join(path, e.Name()), rel+"/"+e.Name(), out); err != nil {
+			if err := digestControlTree(filepath.Join(path, e.Name()), rel+"/"+e.Name(), out, budget, depth+1); err != nil {
 				return err
 			}
 		}

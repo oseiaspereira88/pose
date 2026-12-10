@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"strconv"
 	"testing"
 )
 
@@ -50,5 +51,36 @@ func TestAGitlinkStoreConfigChangeIsSeen(t *testing.T) {
 			t.Fatalf("a change to %s was not seen: %v", edit.rel, err)
 		}
 		before = after
+	}
+}
+
+// Batch round 22, GL10-ControlInventory: the inventory is bounded across
+// stores, not per directory, and in depth.
+func TestTheControlInventoryIsBoundedAcrossStores(t *testing.T) {
+	metadata := t.TempDir()
+	for i := 0; i < 5; i++ {
+		hooks := filepath.Join(metadata, "store"+strconv.Itoa(i), "hooks")
+		if err := os.MkdirAll(hooks, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		for j := 0; j < gitlinkControlMaxEntries/4; j++ {
+			if err := os.WriteFile(filepath.Join(hooks, "h"+strconv.Itoa(j)), nil, 0o644); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	if _, err := gitlinkStoreControls(metadata); err == nil {
+		t.Fatal("GL10: five stores of a quarter of the cap each passed the inventory")
+	}
+	deep := t.TempDir()
+	path := filepath.Join(deep, "s", "info")
+	for i := 0; i <= gitlinkControlMaxDepth; i++ {
+		path = filepath.Join(path, "d")
+	}
+	if err := os.MkdirAll(path, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := gitlinkStoreControls(deep); err == nil {
+		t.Fatal("GL10: an unbounded depth passed the inventory")
 	}
 }
