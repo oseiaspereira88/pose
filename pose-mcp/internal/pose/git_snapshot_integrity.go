@@ -19,7 +19,6 @@ import (
 	"sort"
 	"strconv"
 	"strings"
-	"sync"
 	"time"
 )
 
@@ -1046,11 +1045,14 @@ func honorsNoLazyFetch(ctx context.Context) bool {
 	return GitHonorsNoLazyFetchContext(ctx)
 }
 
-var gitNoLazyFetch struct {
-	mu    sync.Mutex
+// gitNoLazyFetch remembers the probe's answer; lock is a one-slot channel
+// so a caller waits for a running probe only as long as its own context
+// allows (batch round 21, ProbeLockContext).
+var gitNoLazyFetch = struct {
+	lock  chan struct{}
 	known bool
 	ok    bool
-}
+}{lock: make(chan struct{}, 1)}
 
 // GitHonorsNoLazyFetch reports whether the Git on PATH honors
 // GIT_NO_LAZY_FETCH on every fetch path: 2.44.1, 2.45.1, 2.46 and later
@@ -1066,13 +1068,19 @@ func GitHonorsNoLazyFetch() bool {
 // cut short by its context answers false this time and is tried again
 // (batch round 20, dispatch-git-guard N1).
 func GitHonorsNoLazyFetchContext(ctx context.Context) bool {
-	gitNoLazyFetch.mu.Lock()
-	defer gitNoLazyFetch.mu.Unlock()
+	// The ten seconds start when the caller asks, the wait for a probe
+	// another caller runs included.
+	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	select {
+	case gitNoLazyFetch.lock <- struct{}{}:
+	case <-ctx.Done():
+		return false
+	}
+	defer func() { <-gitNoLazyFetch.lock }()
 	if gitNoLazyFetch.known {
 		return gitNoLazyFetch.ok
 	}
-	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
-	defer cancel()
 	cmd := reviewSetupCommand(ctx, gitCommand("version"))
 	var buf bytes.Buffer
 	cmd.Stdout = &limitedBuffer{buf: &buf, limit: 4 << 10}

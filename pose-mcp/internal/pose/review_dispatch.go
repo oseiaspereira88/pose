@@ -832,7 +832,7 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 	// review round 6, origin-preflight-runs-after-verification).
 	// Under the caller's context, so a cancellation stops it (batch review
 	// round 8, N2).
-	if err := RequireGitNeverFetches(); err != nil {
+	if err := RequireGitNeverFetchesContext(parent); err != nil {
 		return ReviewRun{}, err
 	}
 	// pose delegate cancel stops the run through this context (R13).
