@@ -48,6 +48,7 @@ O que não está nos requisitos abaixo.
 - modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md
 - modified: pose-mcp/internal/pose/delegation_events.go
 - created: pose-mcp/internal/pose/unix_instant_round24_test.go
+- modified: locales/pt-BR/POSE.md
 
 ### Delivery targets
 - capability:claude-usage-limit-interrupts-the-run module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/pose/review_dispatch.go
@@ -77,6 +78,7 @@ Teste de unidade da classificação com um stream Claude gravado e com uma falha
 - 2026-12-10 (rodada 23, Claude8Dispute): o achado procede. Num perfil que declara os próprios padrões de limite (o Codex), um evento de uso decodificado da redação de uma falha deixa de marcar o run como limitado. Só o `rate_limit_event` estruturado (`structured`) ou o padrão do perfil decidem. Sem padrões declarados (os perfis Claude), a redação continua sendo o sinal. O teste `TestAWordedRateLimitDoesNotOverruleTheProfilesPatterns` cobre o caso, e a mutação reprova.
 - 2026-12-10 (rodada 24, N9-Generic): no stream Claude, o sinal de limite é o `rate_limit_event` rejeitado. Uma falha cujo `result` só menciona "rate limit" continua falha, mesmo sem padrões de limite no perfil (R1). Teste: a falha só redigida fica failed, e o evento rejeitado interrompe. Mutante sem a exceção do Claude: reprova.
 - 2026-12-10 (follow-up N9-Range da rodada 24): `unixInstant` passa a descartar um `resetsAt` fora dos anos que o RFC 3339 escreve (até 9999-12-31), assim como NaN e infinito. Antes um valor positivo enorme virava um instante sem forma RFC 3339 e quebrava a captura da interrupção. O teste cobre os valores fora da faixa e um válido.
+- 2026-12-10 (follow-up N9-Docs da rodada 24): o manual, em inglês e pt-BR, e o espelho do scaffold ganharam um parágrafo sobre como o limite de uso é reconhecido. Ele cobre o `rate_limit_event` `rejected` como sinal do stream Claude com ou sem padrões, a falha Claude sem esse evento continuando falha, o limite redigido só sem padrões `limit` nos outros streams, a precedência do reset (padrão do perfil, senão `resetsAt` do evento) e o descarte do reset fora da faixa.
 
 ## 7. Final Report
 
