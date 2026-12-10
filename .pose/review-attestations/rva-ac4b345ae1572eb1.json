@@ -1,0 +1,288 @@
+{
+  "run": {
+    "run_id": "rrn-e7e4aa537db07e22",
+    "proof_id": "rrp-7ef086471383f9e001b07d512d3bed07c7cc14b136ff8d28bd9f8b1047d8f2f2"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-ac4b345ae1572eb1",
+  "bundle_id": "rvb-2e38651ff3c7af7e",
+  "bundle_digest": "sha256:2e38651ff3c7af7e6c17df131f5f906a432d3d73fe23d909326f63ad3f6f2b43",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "N404"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "N402"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "N405"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N405"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "N406"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/closeout-plan-integration"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "N405"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N401"
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "finding",
+      "evidence": "N406"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-77e3141e47455794",
+      "rationale": "D1 and ADR decision 3 separate records from lifecycle commits to preserve the reviewed change-set digest. The two trailer paths implement that separation; the design assessment observed 20 entries and no structural deltas. Resume ownership remains a correctness defect."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "N403"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N404"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N401"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/closeout-plan-integration",
+      "rationale": "Reviewed close paths, batch integration, flags, help, tests and journeys against R1-R3; the intended capability is the approved scope."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "N402"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-77e3141e47455794",
+      "rationale": "A pair of path-limited commits with a writer guard is smaller than a general transaction engine; the scope needs no new service or generic extension point. The choice depends on retaining operation-owned outputs across interruptions; the present implementation needs that inventory."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-close-orders-the-batch-records --strict"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-77e3141e47455794"
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component docs-site"
+    },
+    {
+      "id": "assess-discover",
+      "component": "examples",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component examples"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-discover",
+      "component": "tests",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component tests"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/closeout-plan-integration"
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist"
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed recorded review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed recorded review."
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path docs-site"
+    },
+    {
+      "id": "suggest-review",
+      "component": "examples",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path examples"
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "suggest-review",
+      "component": "tests",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path tests"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/closeout-plan-reachability"
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "The validation matrix declares no check for this component."
+    },
+    {
+      "id": "validate",
+      "component": "examples",
+      "disposition": "not-used",
+      "rationale": "The validation matrix declares no check for this component."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    },
+    {
+      "id": "validate",
+      "component": "tests",
+      "disposition": "not-used",
+      "rationale": "The validation matrix declares no check for this component."
+    }
+  ],
+  "evidence_refs": [
+    "N401",
+    "N402",
+    "N403",
+    "N404",
+    "N405",
+    "N406",
+    "delegated-run:rrn-e7e4aa537db07e22",
+    "integration:pose-mcp/go/closeout-plan-integration",
+    "structure:design-77e3141e47455794"
+  ],
+  "findings": [
+    {
+      "id": "N401",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/closeout_plan.go:966",
+      "action": "R3: resumed close excludes unchanged outputs of its earlier interrupted steps, including its own checkpoint-bound attestation and sealed bundle. The snapshot is per invocation, not per transition; a completed resume can report a commit while leaving those close-owned records outside history. Track the operation output inventory across resume.",
+      "disposition": "open"
+    },
+    {
+      "id": "N402",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/closeout_plan.go:145",
+      "action": "R2: the records inventory and commit run before the close write guard at line 393. Concurrent governed writers are not excluded while the records commit is selected and published. Serialize classification and publication with the governance writer guard.",
+      "disposition": "open"
+    },
+    {
+      "id": "N403",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/close_commit.go:225",
+      "action": "R1/D1: the standalone remediation recommends the closing spec's own trailer, contrary to the spec and ADR rationale that review records under that trailer invalidate delivery provenance. Recommend a distinct records trailer consistently.",
+      "disposition": "open"
+    },
+    {
+      "id": "N404",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/closeout_plan.go:460",
+      "action": "disputes J4: the batch marker recovery does not exist for the public standalone close --commit command. R3 still returns a completed transition after commit failure, and a standalone resume takes the verification-only branch and cannot finish the requested publication.",
+      "disposition": "open"
+    },
+    {
+      "id": "N405",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/closeout_plan.go:145",
+      "action": "disputes J5: the public close --digest preview authorization is not confined to batch callers. A stale digest may still make a records commit before the check at line 454, even though the caller authorized no such changed plan; committing records later in a batch does not preserve this contract.",
+      "disposition": "open"
+    },
+    {
+      "id": "N406",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:1464",
+      "action": "R3: post-close batch reindex commits every remaining non-checkpoint change rather than the index outputs alone. This also sweeps in paths the close explicitly left uncommitted (closeout_plan.go:945). Require a clean boundary and select only verified index outputs.",
+      "disposition": "open"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:2e38651ff3c7af7e6c17df131f5f906a432d3d73fe23d909326f63ad3f6f2b43",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-e7e4aa537db07e22",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-10T04:39:01Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-2e38651ff3c7af7e",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "Ti2n/vJ6IUw3sopbFIQ7k0DoEk74qGxdRsYdINbzciJUBhcWV4YDmf4ld1ARYt36OYiNZIS99ovIUS0CCXavBg=="
+  },
+  "attested_at": "2026-12-10T04:39:01Z",
+  "path": ".pose/review-attestations/rva-ac4b345ae1572eb1.json"
+}
