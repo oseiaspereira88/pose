@@ -81,6 +81,19 @@ Comparing against every implementing session (ADR alternative, rejected).
 - modified: pose-mcp/internal/cli/review_batch.go
 - created: pose-mcp/internal/cli/reviewer_independence_routing_test.go
 - modified: pose-mcp/internal/pose/review_assurance.go
+- modified: POSE.md
+- modified: AGENTS.md
+- modified: locales/pt-BR/POSE.md
+- modified: locales/pt-BR/AGENTS.md
+- modified: docs-site/docs/review-and-trust.md
+- modified: .agents/skills/pose-delegate/SKILL.md
+- modified: locales/pt-BR/.agents/skills/pose-delegate/SKILL.md
+- modified: pose-mcp/internal/scaffold/dist/POSE.md
+- modified: pose-mcp/internal/scaffold/dist/AGENTS.md
+- modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md
+- modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/AGENTS.md
+- modified: pose-mcp/internal/scaffold/dist/.agents/skills/pose-delegate/SKILL.md
+- modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/.agents/skills/pose-delegate/SKILL.md
 
 ### Delivery targets
 - capability:reviewer-independence-levels module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/pose/reviewer_levels.go
@@ -91,9 +104,9 @@ Comparing against every implementing session (ADR alternative, rejected).
 - [x] Default in pose settings and --independence (R2)
 - [x] Routing bounded by the floor (R3)
 - [x] Session digest on the run and the seal comparison (R4)
-- [ ] Disclosure (R5)
-- [ ] Levels in agents, explain and next_actions (R6)
-- [ ] Docs, skill, POSE.md, AGENTS.md template and the docs test (R7)
+- [ ] Disclosure (R5): assurance done; the brief remains
+- [ ] Levels in agents, explain and next_actions (R6): agents and the handoff action done; explain remains
+- [x] Docs, skill, POSE.md, AGENTS.md template and the docs test (R7)
 
 ## 5. Decisions
 - D1: Only the sealing session is compared (ADR decision 5): pair review across sessions is allowed.
@@ -108,8 +121,9 @@ Unit tests per requirement, and a dispatch fixture per level with a mutation pro
 - R2 [satisfied] test:TestIndependenceDefaultAndOptIn
 - R3 [satisfied] test:TestRoutingStopsAtTheFloor
 - R4 [satisfied] test:TestSessionLevelIsProvedAgainstTheSeal
+- R7 [satisfied] test:TestDocsDoNotMandateAnotherVendor
 
-R5, R6 and R7 are traced as they are implemented: TestAchievedLevelIsDisclosed (R5), TestAgentsShowTheLevels (R6), TestDocsDoNotMandateAnotherVendor (R7).
+R5 and R6 are traced once they are whole: TestAchievedLevelIsDisclosed (R5) and TestAgentsShowTheLevels (R6) cover the parts done.
 
 ## 7. Final Report
 
@@ -137,5 +151,11 @@ R5, R6 and R7 are traced as they are implemented: TestAchievedLevelIsDisclosed (
 - `pose delegate agents --json` traz `reviewer_levels`: os níveis do mais forte ao mais fraco, o padrão, o piso por tipo de escopo e a nota de que outro vendor é preferido, não obrigatório. Com `--lead`, cada agente traz o `reviewer_level` que alcança.
 - A ação `handoff` de um run parado nomeia o agente e o nível que ele alcança. O roteamento desce até o piso, então um revisor preferido indisponível não fica só numa espera.
 - Falta o `pose review bundle --explain`, e por isso a R6 ainda não está rastreada. Teste: `TestAgentsShowTheLevels`.
+- 2026-12-10: R7.
+- `review-and-trust.md` ganhou a tabela de níveis (nível, o que difere, como se prova, quando usar).
+- A skill `pose-delegate` (en e pt-BR, raiz e scaffold) ganhou o passo de escolher o nível: outro vendor é preferido, não obrigatório, e o handoff segue para o próximo nível que o piso permite.
+- O `POSE.md` (en e pt-BR, raiz e scaffold) ganhou o parágrafo dos níveis com `--independence` e `review.independence_default`, e a sinopse.
+- O modelo do `AGENTS.md` ganhou uma linha de contrato (en e pt-BR).
+- `TestDocsDoNotMandateAnotherVendor` falha quando um doc distribuído chama outro vendor de obrigatório e quando a tabela difere de `ReviewerLevels`. O teste reprovou as duas sondas, uma frase proibida na skill e uma linha da tabela trocada.
 
 ### Follow-ups

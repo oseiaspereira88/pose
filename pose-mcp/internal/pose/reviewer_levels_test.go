@@ -2,6 +2,9 @@ package pose
 
 import (
 	"encoding/json"
+	"os"
+	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -134,5 +137,60 @@ func TestAchievedLevelIsDisclosed(t *testing.T) {
 		if text := RenderReviewAssurance(ReviewAssurance{Run: &run}); !strings.Contains(text, c.want) {
 			t.Fatalf("R5: %q does not state %q", text, c.want)
 		}
+	}
+}
+
+// Spec pose-reviewer-independence-levels R7: no shipped doc calls another
+// vendor mandatory, and the levels table is the engine's levels.
+func TestDocsDoNotMandateAnotherVendor(t *testing.T) {
+	repo, _ := filepath.Abs("../../..")
+	mandatory := regexp.MustCompile(`(?i)\b(another|other|different|outro) vendor (is|é) (required|mandatory|obrigat[óo]rio)|\b(must|deve)\b[^.\n]{0,40}\b(another|outro) vendor\b`)
+	docs := []string{"POSE.md", "AGENTS.md", "locales/pt-BR/POSE.md",
+		"pose-mcp/internal/scaffold/dist/POSE.md", "pose-mcp/internal/scaffold/dist/AGENTS.md",
+		"pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md", "pose-mcp/internal/scaffold/dist/locales/pt-BR/AGENTS.md"}
+	for _, pattern := range []string{"docs-site/docs/*.md", ".agents/skills/*/SKILL.md", "locales/pt-BR/.agents/skills/*/SKILL.md", "pose-mcp/internal/scaffold/dist/.agents/skills/*/SKILL.md", "pose-mcp/internal/scaffold/dist/locales/pt-BR/.agents/skills/*/SKILL.md"} {
+		matches, _ := filepath.Glob(filepath.Join(repo, pattern))
+		for _, m := range matches {
+			rel, _ := filepath.Rel(repo, m)
+			docs = append(docs, rel)
+		}
+	}
+	read := 0
+	for _, doc := range docs {
+		raw, err := os.ReadFile(filepath.Join(repo, doc))
+		if err != nil {
+			continue
+		}
+		read++
+		if m := mandatory.Find(raw); m != nil {
+			t.Errorf("R7: %s calls another vendor mandatory: %q", doc, m)
+		}
+	}
+	if read < 10 {
+		t.Fatalf("R7: only %d docs were read; the check proves nothing", read)
+	}
+	raw, err := os.ReadFile(filepath.Join(repo, "docs-site/docs/review-and-trust.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	section := string(raw)
+	start := strings.Index(section, "## Reviewer independence levels")
+	if start < 0 {
+		t.Fatal("R7: review-and-trust.md has no levels section")
+	}
+	section = section[start:]
+	if end := strings.Index(section[3:], "\n## "); end >= 0 {
+		section = section[:end+3]
+	}
+	levels := []string{}
+	for _, line := range strings.Split(section, "\n") {
+		cells := strings.Split(line, "|")
+		if len(cells) < 3 || strings.HasPrefix(strings.TrimSpace(cells[1]), "---") || strings.TrimSpace(cells[1]) == "Level" {
+			continue
+		}
+		levels = append(levels, strings.TrimSpace(cells[1]))
+	}
+	if strings.Join(levels, ",") != strings.Join(ReviewerLevels, ",") {
+		t.Fatalf("R7: the levels table says %v, the engine %v", levels, ReviewerLevels)
 	}
 }

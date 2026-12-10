@@ -31,6 +31,13 @@ policy, contenção e configuração de assinaturas.
    Prefira o roteamento automático contra a identidade de implementação selada.
    Nomear um agente não comprova independência: use vendor/model e prova
    registrados.
+   Escolha o nível: outro vendor é preferido, não obrigatório. O roteamento
+   começa em `review.independence_default` e desce até o piso da policy
+   (`vendor`, `model`, depois `session`, o mesmo modelo numa sessão diferente
+   da que selou); passe `--independence <nível>` só para insistir num nível
+   mais forte e, quando o revisor preferido estiver indisponível, siga a
+   próxima ação `handoff` para o próximo nível que o piso permite em vez de
+   esperar.
 4. Execute `pose delegate <purpose> <bundle-id>` para review governado. Use
    `ls`, `watch`, `wait`, `resume` e `handoff` nativos para acompanhá-lo. Respeite
    limites, resets, budgets e falhas de contenção. Não abra novas execuções

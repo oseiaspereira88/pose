@@ -115,6 +115,12 @@ validações de segurança/contrato. Matriz canônica em
 [`.pose/indexes/validation-matrix.json`](.pose/indexes/validation-matrix.json), executada
 por `pose validate`.
 
+Uma revisão delegada aprova no nível de independência que a policy permite —
+outro vendor, outro modelo ou outra sessão do mesmo modelo, provada contra a
+sessão que selou; outro vendor é preferido, não obrigatório
+(`pose delegate agents --json` mostra o piso, o padrão e o nível de cada
+agente).
+
 ## Não fazer
 
 - Refactors grandes e não relacionados à tarefa.

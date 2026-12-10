@@ -108,6 +108,22 @@ achieved — another vendor, another model, or the same model, which never
 satisfies a review that requires a different actor. A model nobody declared is
 unknown and never counts as a difference.
 
+## Reviewer independence levels
+
+| Level | What differs | How it is proved | When to use it |
+| --- | --- | --- | --- |
+| vendor | Another vendor reviews. | The vendors the bundle sealed and the run recorded differ. | The default: whenever an agent of another vendor is available. |
+| model | Another model of the same vendor reviews. | The models differ; a model nobody declared never counts. | When no other vendor is available or configured, at a floor of `model` or `session`. |
+| session | The same model reviews in another session. | The run's session digest differs from the session that sealed the bundle; without either, it is not proved. | With one model only, at a floor of `session`; pair review across sessions is allowed. |
+
+Another vendor is preferred, not required. `reviewer_floor` in
+`.pose/policy/review.json` sets the weakest level that approves per scope
+kind; `review.independence_default` in `pose settings` is the level routing
+tries first, descending one level at a time to the floor; `--independence`
+raises it for one dispatch. `pose delegate agents --json --lead
+<vendor>/<model>` shows them, and the review assurance states the level a run
+reached.
+
 Read the returned work and the engine's conclusion. Follow its `next_actions`;
 answer a rejection with a change, current evidence and a new sealed bundle.
 Preserve the rejection rather than rerunning the unchanged subject for a more

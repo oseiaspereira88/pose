@@ -31,6 +31,13 @@ policy, containment and signing configuration.
    `--dry-run --json`. Prefer automatic routing against the implementation
    identity sealed in the bundle. A manually chosen agent does not establish
    independence by its name; use the recorded vendor/model and proof.
+   Choose the level: another vendor is preferred, not required. Routing
+   starts at `review.independence_default` and descends to the policy's
+   floor (`vendor`, `model`, then `session`, the same model in a session
+   other than the sealing one); pass `--independence <level>` only to insist
+   on a stronger level, and when the preferred reviewer is unavailable follow
+   the `handoff` next action to the next level the floor allows instead of
+   waiting.
 4. Run `pose delegate <purpose> <bundle-id>` for a governed review. Use native
    `ls`, `watch`, `wait`, `resume` and `handoff` to follow its recorded execution.
    Respect recorded limits, resets, budgets and containment failures. Do not

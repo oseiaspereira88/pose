@@ -115,6 +115,12 @@ Prefer deterministic checks whenever they exist: `test`, `lint`, `typecheck`,
 [`.pose/indexes/validation-matrix.json`](.pose/indexes/validation-matrix.json),
 executed by `pose validate`.
 
+A delegated review approves at the independence level the policy allows —
+another vendor, another model, or another session of the same model, proved
+against the sealing session; another vendor is preferred, not required
+(`pose delegate agents --json` shows the floor, the default and each agent's
+level).
+
 ## Do not
 
 - Large refactors unrelated to the task at hand.
