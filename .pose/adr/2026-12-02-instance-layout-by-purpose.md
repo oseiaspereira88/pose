@@ -144,13 +144,15 @@ deixar de ler o layout 1, com o mesmo migrador da segunda.
 - **O `pose update` invoca o mesmo plano** quando ele é inequívoco, e para
   com instruções diante de conflitos: arquivos fora da convenção, links,
   árvore suja, worktrees em outra versão, MCP residente.
-- **A `layout_version: 2`** só é publicada depois de verificado o estado
-  migrado, inclusive a verificação histórica. O migrador
-  (`pose-instance-layout-migrator` R2) verifica, antes de publicar, cada
-  movimento — o destino, o tipo, o fingerprint aprovado e o registro no
-  journal, inclusive os feitos numa execução anterior; a verificação
-  histórica dos registros selados em cópias reais é o ensaio do R4 da mesma
-  spec, e a adoção numa instância exige esse ensaio verde.
+- **A `layout_version: 2`** só é publicada depois de verificados os
+  movimentos: o migrador (`pose-instance-layout-migrator` R2) verifica,
+  antes de publicar, cada movimento — o destino, o tipo, o fingerprint
+  aprovado e o registro no journal, inclusive os feitos numa execução
+  anterior. A verificação histórica dos registros selados não roda na
+  publicação: é o ensaio do R4 da mesma spec, em cópias reais, e é um gate
+  anterior e separado — a adoção numa instância exige esse ensaio verde, e
+  a aplicação só deixa de ser recusada com a spec
+  `pose-instance-layout-switch`.
 - **Barreira para motores anteriores (parcial, medida em 2026-12-04).** Um
   motor já distribuído ignora `layout_version`, mas recusa um
   `.pose/project.json` com `schema_version` diferente de 1 onde resolve a

@@ -27,29 +27,29 @@ Proposta do briefing `knowledge:pose-instance-layout-and-migration` (consolidado
 
 **Exit gate:** todo caminho de `.pose/` passa pelo resolvedor; o journal resolve caminhos de registros selados; `cache/` está fora do Git.
 
-## Milestone: layout-switched
+## Milestone: layout-tooling
 - after: paths-resolved
+- target_start:
+- target_due:
+- specs: pose-instance-layout-migrator, pose-instance-layout-docs-and-scaffold
+
+**Exit gate:** o migrador prevê, aplica em cópias e retoma pelo digest do plano, com o ensaio histórico verde; instalação, scaffold e manuais estão prontos para o layout novo atrás da trava de prontidão. A aplicação numa instância real continua recusada.
+
+## Milestone: layout-switched
+- after: layout-tooling
 - target_start:
 - target_due:
 - specs: pose-instance-layout-switch
 
-**Exit gate:** o motor lê e grava o layout novo em todos os leitores, então a aplicação da migração deixa de ser recusada; até aqui só o ensaio em cópias (sem adoção) roda.
+**Exit gate:** o motor lê e grava o layout novo em todos os leitores, então a aplicação da migração deixa de ser recusada; instalação nova nasce no layout novo, e manual, templates e skills ficam sem caminhos antigos.
 
 ## Milestone: instances-migrated
 - after: layout-switched
 - target_start:
 - target_due:
-- specs: pose-instance-layout-migrator, pose-evidence-ledgers-keyed-by-scope, pose-spec-archive-preserves-reference-history
+- specs: pose-evidence-ledgers-keyed-by-scope, pose-spec-archive-preserves-reference-history
 
 **Exit gate:** pose-dist e Harne8 migrados de fato (adoção, não ensaio), com verificação histórica verde; evidência por escopo; arquivamento ligado por padrão.
-
-## Milestone: layout-documented
-- after: instances-migrated
-- target_start:
-- target_due:
-- specs: pose-instance-layout-docs-and-scaffold
-
-**Exit gate:** instalação nova nasce no layout novo; manual, templates e skills sem caminhos antigos.
 
 ## Risk controls
 
