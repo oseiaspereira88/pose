@@ -116,8 +116,14 @@ func loadTestCatalogChecked(root string, worktree bool) (*TestCatalog, error) {
 				}
 				return nil, nil
 			}
+			// Their state too: a test added to a tracked file after the
+			// first read changes what the builder reads (batch round 24,
+			// N501).
 			for _, rel := range tracked {
 				h.Write([]byte("t\x00" + prefix + rel + "\x00"))
+				if info, err := os.Lstat(filepath.Join(abs, filepath.FromSlash(prefix+rel))); err == nil {
+					h.Write([]byte(strconv.FormatInt(info.Size(), 10) + "\x00" + strconv.FormatInt(info.ModTime().UnixNano(), 10) + "\x00"))
+				}
 			}
 			for _, rel := range untracked {
 				if info, err := os.Lstat(filepath.Join(abs, filepath.FromSlash(prefix+rel))); err == nil {

@@ -161,3 +161,23 @@ func TestTheWorktreeCatalogSeesAStagedTest(t *testing.T) {
 		t.Fatalf("N41: the staged test was not read: %v", err)
 	}
 }
+
+// Batch round 24, N501: a test added to a tracked test file after a first
+// worktree read is read by the next one.
+func TestTheWorktreeCatalogSeesATestAddedToATrackedFile(t *testing.T) {
+	root := t.TempDir()
+	designDeltaGit(t, root, "init", "-q")
+	designDeltaGit(t, root, "config", "user.email", "pose@example.test")
+	designDeltaGit(t, root, "config", "user.name", "POSE Test")
+	writeReviewFixture(t, root, "pkg/a_test.go", "package pkg\n\nfunc TestFirst(t *testing.T) {}\n")
+	designDeltaGit(t, root, "add", "--", ".")
+	designDeltaGit(t, root, "commit", "-q", "-m", "root")
+	if _, err := LoadWorktreeTestCatalogChecked(root); err != nil {
+		t.Fatal(err)
+	}
+	writeReviewFixture(t, root, "pkg/a_test.go", "package pkg\n\nfunc TestFirst(t *testing.T) {}\n\nfunc TestAddedLater(t *testing.T) {}\n")
+	catalog, err := LoadWorktreeTestCatalogChecked(root)
+	if err != nil || catalog == nil || !catalog.Resolves("TestAddedLater") {
+		t.Fatalf("N501: the test added to a tracked file was not read: %v", err)
+	}
+}
