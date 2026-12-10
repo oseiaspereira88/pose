@@ -143,7 +143,10 @@ func readBoundedRegularIn(files Files, path string, limit int64) ([]byte, error)
 // well above it and still inside the operation's 512 MiB read view.
 const reviewLedgerReadBudget = 256 << 20
 
-var errReviewLedgerBudget = errors.New("review ledger exceeds the 256 MiB inventory read budget")
+// errReviewLedgerBudget names the effective allowance: the one counter an
+// operation's ledger records, transcripts and replays share (batch round 24
+// of pose-inventory-reads-share-one-allowance, N504).
+var errReviewLedgerBudget = fmt.Errorf("review inventory exceeds the %d MiB read budget its operation shares between ledger records, transcripts and replays", reviewInventoryAllowance>>20)
 
 func readLedgerRawBudget(path string, budget *reviewInventoryBudget) ([]byte, error) {
 	return budget.read(NativeFiles(), path, func() ([]byte, error) { return readLedgerRaw(path) })

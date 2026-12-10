@@ -3,6 +3,7 @@ package pose
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -79,5 +80,13 @@ func TestAReplayDrawsFromTheOperationAllowance(t *testing.T) {
 		}
 	}); err != nil {
 		t.Fatal(err)
+	}
+}
+
+// Batch round 24, N504: the exhaustion message states the effective
+// allowance.
+func TestTheExhaustionMessageStatesTheSharedAllowance(t *testing.T) {
+	if want := "768 MiB"; reviewInventoryAllowance>>20 != 768 || !strings.Contains(errReviewLedgerBudget.Error(), want) {
+		t.Fatalf("N504: %q does not state %s", errReviewLedgerBudget, want)
 	}
 }
