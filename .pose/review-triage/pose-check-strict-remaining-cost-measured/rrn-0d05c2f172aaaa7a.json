@@ -1,0 +1,66 @@
+{
+  "batch": "20261210T002756-0a052ecf",
+  "follow_ups": [
+    {
+      "id": "ConfirmVerdict",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/check.go:356 — Actual JSON publication can fail after the verdict is rendered; the probe cannot guarantee publication. This is unchanged from round 9, not a new regression.",
+      "disposition": "wait",
+      "reason": "waits: the reviewer itself disposed it follow-up; it hardens an area whose remaining work is already recorded as deferred (layout 2 unpublished, parallel execution, gitlink guard, legacy readers) and breaks no stated requirement on the paths in use",
+      "decided_at": "2026-12-10T03:07:21Z"
+    },
+    {
+      "id": "ConfirmStage",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/check.go:222 — Staging publication and cleanup are pathname based and cleanup errors are ignored."
+    },
+    {
+      "id": "ConfirmDocs",
+      "severity": "low",
+      "text": "docs-site/docs/cli.md:65 — Site omits stderr and quiet restrictions; help omits traversal and nesting; both omit hard-link requirement."
+    },
+    {
+      "id": "ConfirmProfileTest",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/check_cpu_profile_test.go:76 — Command profile test checks size, not decode; failure test is sink-only."
+    },
+    {
+      "id": "ConfirmTimingTest",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/check_timings_test.go:14 — Only tolerant human timing prefixes are asserted."
+    },
+    {
+      "id": "ConfirmMeasurement",
+      "severity": "low",
+      "text": ".pose/reports/2026-12-04-check-strict-phase-profile.md:60 — Warm invocation/cache state and post-catalogue measurement absent."
+    },
+    {
+      "id": "ConfirmNames",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/check.go:1791 — Unconditional case/NFC folding rejects distinct valid destinations, including ancestors."
+    },
+    {
+      "id": "ConfirmResidual",
+      "severity": "low",
+      "text": ".pose/specs/2026-12-02-pose-check-strict-remaining-cost-measured.md:107 — Residual-risk statement claims the flag only prints despite file writes."
+    },
+    {
+      "id": "ConfirmScope",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/check.go:588 — Zero-scope cache preparation change lacks a decision in this spec."
+    },
+    {
+      "id": "ConfirmLookup",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/spec.go:210 — Catalogue reuse has parity test but no parse-count assertion or stability audit in plain Store."
+    },
+    {
+      "id": "ConfirmAlias",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/check.go:1853 — Nested guard misses directory aliases; later probe fails but profile has already been published."
+    }
+  ],
+  "run": "rrn-0d05c2f172aaaa7a",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-check-strict-remaining-cost-measured"
+}
