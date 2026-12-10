@@ -1,0 +1,51 @@
+{
+  "batch": "20261210T034142-619bc682",
+  "follow_ups": [
+    {
+      "id": "Round6Rollout",
+      "severity": "medium",
+      "text": ".pose/specs/2026-12-02-pose-instance-layout-docs-and-scaffold.md:60 — (cites limit L1) L1 expressly defers R1/R2/R4 and standard layout-2 installation; milestone exit does not yet hold.",
+      "disposition": "wait",
+      "reason": "waits: within accepted limit L1; layout-2 installation is not enabled",
+      "decided_at": "2026-12-10T08:17:04Z"
+    },
+    {
+      "id": "Round6Milestone",
+      "severity": "medium",
+      "text": ".pose/roadmaps/pose-instance-layout.md:34 — Switch milestone precedes the milestones containing its explicit migrator and docs spec dependencies."
+    },
+    {
+      "id": "Round6Name",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/install.go:180 — Winning ID refreshed but not project name."
+    },
+    {
+      "id": "Round6Ready",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/install_layout_ready_test.go:85 — Legacy inventory incomplete and fixture/install errors unchecked."
+    },
+    {
+      "id": "Round6Journey",
+      "severity": "low",
+      "text": "tests/journeys/install-and-upgrade.sh:194 — Second update checks only legacy paths."
+    },
+    {
+      "id": "Round6Summary",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/install.go:301 — Early declaration omits identity summary and onboarding path remains legacy."
+    },
+    {
+      "id": "Round6Derived",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/git_snapshot_integrity.go:586 — Candidate classifier redundantly normalizes transfer lock."
+    },
+    {
+      "id": "Round6Doctor",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/doctor.go:443 — Missing config diagnostic uses legacy spelling."
+    }
+  ],
+  "run": "rrn-2836b3f608cdb2ff",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-instance-layout-docs-and-scaffold"
+}
