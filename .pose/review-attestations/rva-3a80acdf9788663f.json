@@ -1,0 +1,239 @@
+{
+  "run": {
+    "run_id": "rrn-4d6b74439a669549",
+    "proof_id": "rrp-cc745ac5ff57a3d81e8c30bec5956cb937ff4ce0febd9f8783ab1dc4c9b14d7c"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-3a80acdf9788663f",
+  "bundle_id": "rvb-a9deaa10c8c87c78",
+  "bundle_digest": "sha256:a9deaa10c8c87c78b4d835cdca326a49d52e497202d2ea3f611402f4d7d9a8db",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "N406"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "N401"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "N402"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N401"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/release-review-archive-integration",
+      "rationale": "Reviewed journal callers, archive witness boundary and index linkage."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "N401"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "N402"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N402"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-d7198250fdb70ed8",
+      "rationale": "D1/D2/D5 separate historical path identity from storage spelling; per-entry publication and digest verification address immutable historical references, but sequential moves require further work."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "N405"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N401"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N406"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-d7198250fdb70ed8",
+      "rationale": "R1-R4: journal writers, readers, conflict handling and index input are within the stated scope."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0",
+      "rationale": "Reviewed bounded digest reads, path confinement and release archive witness separation; no additional authority issue established."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-d7198250fdb70ed8",
+      "rationale": "Compared a single mutable mapping file with individual immutable records: the latter avoids unrelated merge conflicts and preserves history without rewriting seals. No external storage or generalized event system is needed; the choice must be revisited if sequential path reuse cannot be represented."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-instance-relocation-journal --strict"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "not-used",
+      "rationale": "Sealed design evidence and source inspected; no additional structural assessment needed."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "not-used",
+      "rationale": "Sealed module evidence used; avoided redundant discovery."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/release-review-archive-integration"
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist"
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded review conclusion."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded review conclusion."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration"
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0"
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0"
+    }
+  ],
+  "evidence_refs": [
+    "N401",
+    "N402",
+    "N405",
+    "N406",
+    "delegated-run:rrn-4d6b74439a669549",
+    "integration:pose-mcp/go/release-review-archive-integration",
+    "structure:design-d7198250fdb70ed8",
+    "unit:pose-mcp/go/test-pose-0"
+  ],
+  "findings": [
+    {
+      "id": "N401",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/release_lifecycle.go:319",
+      "action": "R1/R3: rollback discards errors retracting journal entries; it can restore fragments but leave entries that conflict with a later release. Report incomplete rollback and preserve recovery state.",
+      "disposition": "open"
+    },
+    {
+      "id": "N402",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/spec_format.go:336",
+      "action": "R1: multi-file migration is not recoverable as an item. When the spec moves successfully but its amendments or a companion move fails, retry skips the already date-prefixed target while the remaining artifacts stay behind. Roll back the entire item or resume the remaining moves.",
+      "disposition": "open"
+    },
+    {
+      "id": "N403",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/relocation_journal.go:505",
+      "action": "The journal can append beyond its 100000 entry reader limit; ReadDir allocates before checking the count. Reserve capacity and bound enumeration.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The journal can append beyond its 100000 entry reader limit; ReadDir allocates before checking the count. Reserve capacity and bound enumeration.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N404",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/relocation_journal_test.go:334",
+      "action": "Confinement test has invalid commit abc and fails validation before reaching confinement; supply a valid commit and assert the relevant error.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Confinement test has invalid commit abc and fails validation before reaching confinement; supply a valid commit and assert the relevant error.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N405",
+      "severity": "low",
+      "evidence": "file:.pose/specs/2026-12-02-pose-instance-relocation-journal.md:119",
+      "action": "Open follow-ups describe already implemented fixes as still waiting, contradicting the round-20 execution log; reconcile the backlog.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Open follow-ups describe already implemented fixes as still waiting, contradicting the round-20 execution log; reconcile the backlog.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N406",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/relocation_journal.go:479",
+      "action": "R1/R3: source-only conflict checks cannot distinguish a subsequent legitimate move after the artifact returns to its original path with revised content. The supported format round trip works only for unchanged content; a later format move with edited bytes is refused. Model sequential moves distinctly from divergent branch moves.",
+      "disposition": "open"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:a9deaa10c8c87c78b4d835cdca326a49d52e497202d2ea3f611402f4d7d9a8db",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-4d6b74439a669549",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-10T02:14:21Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-a9deaa10c8c87c78",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "nM7tf6auA1K04H1uW3Ccbdam0+Mng4PJ7wF9rYZGnRtLy6MpA+0gbkg1rmqw3gdVPGs2XzpMV51zKxB1ry5ZAw=="
+  },
+  "attested_at": "2026-12-10T02:14:21Z",
+  "path": ".pose/review-attestations/rva-3a80acdf9788663f.json"
+}

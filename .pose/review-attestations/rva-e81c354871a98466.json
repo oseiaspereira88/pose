@@ -1,0 +1,338 @@
+{
+  "run": {
+    "run_id": "rrn-37fbffd8be89723e",
+    "proof_id": "rrp-1505dbc8d45e70f11bef198fe23dfaf66183c98a1e56a5ecd5f9144d210c8688"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-e81c354871a98466",
+  "bundle_id": "rvb-f1d39e5aefa75413",
+  "bundle_digest": "sha256:f1d39e5aefa754133eed38be430d292f2aaacca47f9862d599d28d2c3230dc1b",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "N506"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "N509"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "N510"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N508"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "N510"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "N514"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "N510"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N501"
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "finding",
+      "evidence": "N510"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-388395ebbae92aec",
+      "rationale": "ADR establishes one explicit rename-based migration with journal and readiness barrier, rather than indefinitely duplicating layouts; verification gaps remain separately identified.",
+      "mappings": [
+        {
+          "delta": "SD-20709cda",
+          "basis": "D1",
+          "disposition": "mapped",
+          "rationale": "ADR defines rename and historical relocation contract."
+        },
+        {
+          "delta": "SD-d7bd0d2e",
+          "basis": "R2",
+          "disposition": "mapped",
+          "rationale": "ADR defines publication after verification and the checkpointed migration."
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "N509"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N514"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N506"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-388395ebbae92aec",
+      "rationale": "The design report observes 24 subject entries, and the migration CLI, resolver, evidence and docs changes are within R1–R4."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "N512"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-388395ebbae92aec",
+      "rationale": "A single journal-backed rename path is smaller than copy/rewrite or permanent dual-layout maintenance; it is appropriate only while evidence and resume invariants are met."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-instance-layout-migrator --strict"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-388395ebbae92aec"
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component docs-site"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/migrate-dryrun-integration"
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist"
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed attestation."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed attestation."
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path docs-site"
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/migrate-dryrun-reachability"
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "No matrix producer declared for docs-site."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    }
+  ],
+  "evidence_refs": [
+    "N501",
+    "N506",
+    "N508",
+    "N509",
+    "N510",
+    "N512",
+    "N514",
+    "delegated-run:rrn-37fbffd8be89723e",
+    "structure:design-388395ebbae92aec"
+  ],
+  "findings": [
+    {
+      "id": "N501",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/layout_migration.go:1028",
+      "action": "R2: standalone-file resume preflight does not use the approved destination if the source has already been renamed.",
+      "disposition": "open"
+    },
+    {
+      "id": "N502",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/layout_migration.go:1046",
+      "action": "R2: preflight omits projected aggregate journal capacity and operation compatibility before moves.",
+      "disposition": "open"
+    },
+    {
+      "id": "N503",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/layout_migration.go:520",
+      "action": "R2: checkpoint serialization has no enforcement of the reader's 8 MiB limit.",
+      "disposition": "open"
+    },
+    {
+      "id": "N504",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/layout_migration.go:867",
+      "action": "R2: ignore rewrite does not account for every destination of split indexes.",
+      "disposition": "open"
+    },
+    {
+      "id": "N505",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/layout_migration.go:1149",
+      "action": "R2/D3: late inventory reconciliation suppresses inspection errors and does not reconcile destination families.",
+      "disposition": "open"
+    },
+    {
+      "id": "N506",
+      "severity": "medium",
+      "evidence": "file:.pose/reports/2026-12-04-layout-migration-rehearsal.md:29",
+      "action": "R4: historical evidence remains non-green for both copies; no exception is sealed.",
+      "disposition": "open"
+    },
+    {
+      "id": "N507",
+      "severity": "medium",
+      "evidence": "file:.pose/reports/2026-12-04-layout-migration-rehearsal.sh:67",
+      "action": "R4: the rehearsal does not enforce successful index/check or successful complete comparison.",
+      "disposition": "open"
+    },
+    {
+      "id": "N508",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/layout_migration.go:313",
+      "action": "R1: preview omits predictable journal and ignore-rewrite conflicts.",
+      "disposition": "open"
+    },
+    {
+      "id": "N509",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/update_layout.go:19",
+      "action": "R2: update returns before pending checkpoint cleanup after layout publication.",
+      "disposition": "open"
+    },
+    {
+      "id": "N510",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/delivery_surface.go:188",
+      "action": "R4 and results_path contract: custom external results paths accepted in layout 1 are not migrated or refused by planning.",
+      "disposition": "open"
+    },
+    {
+      "id": "N511",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/layout_migration.go:121",
+      "action": "R1: fingerprint excludes ordinary files sharing staging or lock names in unrelated moved subtrees.",
+      "disposition": "open"
+    },
+    {
+      "id": "N512",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/layout_migration.go:520",
+      "action": "R2/D1: checkpoint publication and cleanup do not use the confined directory abstraction.",
+      "disposition": "open"
+    },
+    {
+      "id": "N513",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/migrate_dryrun.go:87",
+      "action": "Correct the documented input or diagnostic behavior",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Empty digest is treated as absent when detecting repeated flags.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N514",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/update_layout.go:75",
+      "action": "Correct the documented input or diagnostic behavior",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Retry instruction does not distinguish a stale preview from a resumable checkpoint.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N515",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/layout_migration.go:196",
+      "action": "Correct the documented input or diagnostic behavior",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Project declaration reader is not bounded by the declaration reader contract.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:f1d39e5aefa754133eed38be430d292f2aaacca47f9862d599d28d2c3230dc1b",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-37fbffd8be89723e",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-10T02:13:41Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-f1d39e5aefa75413",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "wrMmPhzURwEGKScgvxopxmzfEUpFPHYQXtDPaRkUWfkBsYXnR5RHpEDboD+riaEdHTmD9wbPq+/RVtlD//RtAg=="
+  },
+  "attested_at": "2026-12-10T02:13:41Z",
+  "path": ".pose/review-attestations/rva-e81c354871a98466.json"
+}

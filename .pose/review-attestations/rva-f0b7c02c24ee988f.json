@@ -1,0 +1,311 @@
+{
+  "run": {
+    "run_id": "rrn-b8a917ec1ec12b6f",
+    "proof_id": "rrp-68dbed33e8a999eab7478944d670002de618d0947f64bfb0d91b8a867ba52467"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-f0b7c02c24ee988f",
+  "bundle_id": "rvb-259986e2f9f80498",
+  "bundle_digest": "sha256:259986e2f9f804987a4bafacf5fa6123695328861a89cdccc4b3573b845ab5df",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "Round5Instances"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/writer-coordination-and-atomic-publication-integration",
+      "rationale": "No runtime code changed."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/install-and-upgrade-journeys-integration",
+      "rationale": "Existing runtime contracts unchanged."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/typed-diagnostics-integration",
+      "rationale": "Existing behavior unchanged."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/install-and-upgrade-journeys-integration",
+      "rationale": "No runtime provider or consumer change."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/typed-diagnostics-integration",
+      "rationale": "No changed logging."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "Round5Barrier"
+    },
+    {
+      "id": "correctness",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "No runtime source in sealed subject."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-6e594aa615b5abf6",
+      "rationale": "ADR 18-34 and 126-135 connect mixed authority and unbounded evidence scanning to partitioned families; migration reuses one migrator.",
+      "mappings": [
+        {
+          "delta": "SD-00e01534",
+          "basis": "D1",
+          "disposition": "mapped",
+          "rationale": "ADR selects update-triggered migration."
+        },
+        {
+          "delta": "SD-30f2a5f9",
+          "basis": "D3",
+          "disposition": "mapped",
+          "rationale": "ADR defines common relocation journal and historical resolution."
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "Round5History"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "Round5Timing"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "Round5Forms"
+    },
+    {
+      "id": "scope",
+      "disposition": "finding",
+      "evidence": "Round5Architecture"
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "Round5Barrier"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-6e594aa615b5abf6",
+      "rationale": "ADR 126-135 compares fresh-only and manual migration; shared migrator avoids duplicate engines, and the choice fails if safe automatic migration cannot be established."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-instance-layout-decision --strict"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-6e594aa615b5abf6"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/install-and-upgrade-journeys-integration"
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Two unrelated unread specs reported."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "knowledge-check",
+      "disposition": "failed",
+      "evidence": "command:pose knowledge-check --strict"
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    }
+  ],
+  "evidence_refs": [
+    "Round5Architecture",
+    "Round5Barrier",
+    "Round5Forms",
+    "Round5History",
+    "Round5Instances",
+    "Round5Timing",
+    "build:pose-mcp/go/build",
+    "delegated-run:rrn-b8a917ec1ec12b6f",
+    "integration:pose-mcp/go/install-and-upgrade-journeys-integration",
+    "integration:pose-mcp/go/typed-diagnostics-integration",
+    "integration:pose-mcp/go/writer-coordination-and-atomic-publication-integration",
+    "structure:design-6e594aa615b5abf6"
+  ],
+  "findings": [
+    {
+      "id": "Round5Forms",
+      "severity": "medium",
+      "evidence": "file:.pose/adr/2026-12-02-instance-layout-by-purpose.md:79",
+      "action": "R2 misses unquoted CI paths and revision-qualified benchmark path; regenerate inventory.",
+      "disposition": "open"
+    },
+    {
+      "id": "Round5Instances",
+      "severity": "medium",
+      "evidence": "file:.pose/reports/2026-12-04-instance-layout-inventory.py:70",
+      "action": "R2 scans only engine consumers, not Harne8 consumers; survey each instance.",
+      "disposition": "open"
+    },
+    {
+      "id": "Round5Barrier",
+      "severity": "medium",
+      "evidence": "file:.pose/adr/2026-12-02-instance-layout-by-purpose.md:170",
+      "action": "R1 selected strategy leaves absent legacy writer destinations outside marker coverage; specify full coverage before activation.",
+      "disposition": "open"
+    },
+    {
+      "id": "Round5History",
+      "severity": "low",
+      "evidence": "file:.pose/knowledge/2026-12-02-handoff-pose-instance-layout-and-migration.md:83",
+      "action": "Generation history placement contradicts ADR; reconcile.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Generation history placement contradicts ADR; reconcile.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Round5Sequence",
+      "severity": "low",
+      "evidence": "file:.pose/knowledge/2026-12-02-handoff-pose-instance-layout-and-migration.md:149",
+      "action": "Handoff omits private placement and misstates roadmap order.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Handoff omits private placement and misstates roadmap order.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Round5HandoffBarrier",
+      "severity": "low",
+      "evidence": "file:.pose/knowledge/2026-12-02-handoff-pose-instance-layout-and-migration.md:144",
+      "action": "Handoff does not reflect selected marker design.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Handoff does not reflect selected marker design.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Round5Architecture",
+      "severity": "low",
+      "evidence": "file:.pose/knowledge/2026-12-02-handoff-pose-dist-architecture-and-capability-map.md:72",
+      "action": "Separate engine modularization proposal exceeds layout inventory scope.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Separate engine modularization proposal exceeds layout inventory scope.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Round5Knowledge",
+      "severity": "low",
+      "evidence": "file:.pose/specs/2026-12-02-pose-instance-layout-decision.md:108",
+      "action": "Repository-wide overdue knowledge remains a strict gate issue; renew or retire.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Repository-wide overdue knowledge remains a strict gate issue; renew or retire.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Round5Dependency",
+      "severity": "medium",
+      "evidence": "file:.pose/roadmaps/pose-instance-layout.md:34",
+      "action": "Switch depends on migrator and docs assigned to later milestones; distinguish implementation readiness and adoption.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Switch depends on migrator and docs assigned to later milestones; distinguish implementation readiness and adoption.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Round5Timing",
+      "severity": "medium",
+      "evidence": "file:.pose/adr/2026-12-02-instance-layout-by-purpose.md:146",
+      "action": "Prepublication historical verification promise contradicts distinction between move checks and rehearsal; clarify timing.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Prepublication historical verification promise contradicts distinction between move checks and rehearsal; clarify timing.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Round5Journal",
+      "severity": "low",
+      "evidence": "file:.pose/knowledge/2026-12-02-handoff-pose-instance-layout-and-migration.md:105",
+      "action": "Handoff conflates directory marker and file digest; align seal verification.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Handoff conflates directory marker and file digest; align seal verification.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:259986e2f9f804987a4bafacf5fa6123695328861a89cdccc4b3573b845ab5df",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-b8a917ec1ec12b6f",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-10T02:12:36Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-259986e2f9f80498",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "Sjc/xmjP8kXc1BbmZPC5sZpxemXyi9tmF/beImZOklLOJ96ms6+zwE/lSiu+IyT6AMiAI7qosnbVbAkb2Y9xBA=="
+  },
+  "attested_at": "2026-12-10T02:12:36Z",
+  "path": ".pose/review-attestations/rva-f0b7c02c24ee988f.json"
+}

@@ -1,0 +1,250 @@
+{
+  "run": {
+    "run_id": "rrn-f498ab91b88f4be6",
+    "proof_id": "rrp-061396312c3d4d6bd719dffa4823be4c67ad87090d3fa08aef30caaf323b8026"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-848a68e63dfeb1c7",
+  "bundle_id": "rvb-5aed2cedd91af15c",
+  "bundle_digest": "sha256:5aed2cedd91af15ced77474b9be0d56a5c377824ca3e65841ae049d0ed03f4b6",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "BatchReject"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/governance-read-view-integration"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "PathPrefetch"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/governance-operation-performance-integration"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/typed-diagnostics-integration"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "PatchPrefetch"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "BatchReject"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "finding",
+      "evidence": "PatchPrefetch"
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "Trace"
+    },
+    {
+      "id": "operability",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/governance-read-view-integration",
+      "rationale": "Reviewed typed limits and final audit diagnostic: affected producer is identified and no unverified digest is published."
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "PathPrefetch"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-48cca71aa582203e",
+      "rationale": "Reviewed batching call sites and D3; unrelated specs' changes excluded from judgment."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/engine-reads-raw-history-integration",
+      "rationale": "Reviewed Git argument construction, raw object reads, typed bounds and fail-closed producer state; no new authority or external interface."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "finding",
+      "evidence": "PatchPrefetch"
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-index-batches-trailer-commit-reads --strict"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-48cca71aa582203e"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "not-used",
+      "rationale": "Sealed component validation and focused source inspection used instead."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/governance-operation-performance-integration"
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist"
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/governance-operation-performance-integration"
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test"
+    }
+  ],
+  "evidence_refs": [
+    "BatchReject",
+    "PatchPrefetch",
+    "PathPrefetch",
+    "Trace",
+    "delegated-run:rrn-f498ab91b88f4be6",
+    "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+    "integration:pose-mcp/go/engine-reads-raw-history-integration",
+    "integration:pose-mcp/go/governance-operation-performance-integration",
+    "integration:pose-mcp/go/governance-read-view-integration",
+    "integration:pose-mcp/go/typed-diagnostics-integration",
+    "structure:design-48cca71aa582203e"
+  ],
+  "findings": [
+    {
+      "id": "BatchReject",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/index_batched_reads.go:107",
+      "action": "R2/D2: successful but rejected patch or name-status batches retain budget charges; cut refunds do not cover parsing rejection (lines 110,177).",
+      "disposition": "open"
+    },
+    {
+      "id": "PatchPrefetch",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:585",
+      "action": "R2/D2: successful patch chunks charge bytes before individual per-spec limit failures, including unused later patches; this can cause otherwise avoidable shared-budget failure.",
+      "disposition": "open"
+    },
+    {
+      "id": "PathPrefetch",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:875",
+      "action": "R2/D2: all successful name-status batches are captured before resolver path validation or individual limit fallback, charging lists that sequential resolution would skip.",
+      "disposition": "open"
+    },
+    {
+      "id": "Audit",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/governance_read_view_git.go:636",
+      "action": "Debit exhausted allowance and test.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Shared capture audit cut skips remaining-byte debit.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "NUL",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/index_batched_reads_test.go:209",
+      "action": "Align D1 and fixture with actual framing.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Stray-NUL fixture lacks separator; splitter accepts nonmarker NUL in valid body, contrary to D1 and comment.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Trace",
+      "severity": "low",
+      "evidence": "file:.pose/specs/2026-12-02-pose-index-batches-trailer-commit-reads.md:77",
+      "action": "Update trace and repeat parity on current revision.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "R2 trace cites splitter rejection rather than publication parity; pinned report predates current fallback.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Retention",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/index_batched_reads.go:182",
+      "action": "Bound list retention per chunk.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "All reconstructed name-status lists remain resident until resolution; native collection has no aggregate cap.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:5aed2cedd91af15ced77474b9be0d56a5c377824ca3e65841ae049d0ed03f4b6",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-f498ab91b88f4be6",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-10T01:46:41Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-5aed2cedd91af15c",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "PDMmBjP+tBsY58UH6EQaWCXjCRhoGWbDusjrfE9XpXA+ONwFZBuiQI9aMGgAL1rzjtE8EFQnKeWUWTLmVlcLAA=="
+  },
+  "attested_at": "2026-12-10T01:46:41Z",
+  "path": ".pose/review-attestations/rva-848a68e63dfeb1c7.json"
+}

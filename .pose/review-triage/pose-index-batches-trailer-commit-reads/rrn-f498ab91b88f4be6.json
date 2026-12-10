@@ -1,0 +1,40 @@
+{
+  "batch": "20261210T002756-0a052ecf",
+  "follow_ups": [
+    {
+      "id": "Audit",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/governance_read_view_git.go:636 — Shared capture audit cut skips remaining-byte debit.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-10T03:07:22Z"
+    },
+    {
+      "id": "NUL",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/index_batched_reads_test.go:209 — Stray-NUL fixture lacks separator; splitter accepts nonmarker NUL in valid body, contrary to D1 and comment.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-10T03:07:22Z"
+    },
+    {
+      "id": "Trace",
+      "severity": "low",
+      "text": ".pose/specs/2026-12-02-pose-index-batches-trailer-commit-reads.md:77 — R2 trace cites splitter rejection rather than publication parity; pinned report predates current fallback.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-10T03:07:22Z"
+    },
+    {
+      "id": "Retention",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/index_batched_reads.go:182 — All reconstructed name-status lists remain resident until resolution; native collection has no aggregate cap.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-10T03:07:22Z"
+    }
+  ],
+  "run": "rrn-f498ab91b88f4be6",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-index-batches-trailer-commit-reads"
+}

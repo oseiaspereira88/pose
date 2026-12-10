@@ -1,0 +1,64 @@
+{
+  "batch": "20261210T002756-0a052ecf",
+  "follow_ups": [
+    {
+      "id": "ISB7Memory",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/index_batched_reads.go:126 — Recursive results are retained together until the whole parent chunk returns; the per-read cap does not bound retained patch memory as D2 suggests.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-10T03:07:22Z"
+    },
+    {
+      "id": "ISB7Help",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/help_catalog.go:156 — Check help omits the patch-digest effect of --no-reuse in both languages.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-10T03:07:22Z"
+    },
+    {
+      "id": "ISB7DriftOwnership",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/index.go:62 — The process-wide drift list is cleared and drained by independent invocations; its mutex does not provide operation ownership.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-10T03:07:22Z"
+    },
+    {
+      "id": "ISB7BypassTest",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/index_recorded_digests_test.go:93 — The traced R3 test calls the helper rather than the production CLI collection path.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-10T03:07:22Z"
+    },
+    {
+      "id": "ISB7CombinedFlags",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/index.go:77 — The combined --verify --no-reuse invocation performs generation verification, not the patch reread promised by --no-reuse; clarify precedence in help.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-10T03:07:22Z"
+    },
+    {
+      "id": "ISB7LimitWording",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/trailer_patch_digest_cache.go:47 — Disputes L1 wording: an ordinary collection that already selected digests can retain them when a bypass holder starts; holder lifetime itself is correctly reference counted.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-10T03:07:22Z"
+    },
+    {
+      "id": "ISB7ObjectAvailability",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2031 — Reuse assumes historical objects remain available in a full clone; the guard does not independently establish this.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-10T03:07:22Z"
+    }
+  ],
+  "run": "rrn-0598b8b9da31b5e2",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-index-streamed-budget-follows-history"
+}

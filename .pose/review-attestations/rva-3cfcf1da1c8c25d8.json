@@ -1,0 +1,205 @@
+{
+  "run": {
+    "run_id": "rrn-e1300437a4811a1d",
+    "proof_id": "rrp-3c2759f0186d88471c6833bbd59dd11b0a2956ddfded4160ebe16748dccb5fbc"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-3cfcf1da1c8c25d8",
+  "bundle_id": "rvb-bfa15d4df4725c37",
+  "bundle_digest": "sha256:bfa15d4df4725c372cf5fc76098b81cb2cc275fd2a35695b3e405b68ac43b04c",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-16110f275fcfc96e",
+      "rationale": "D2 explicitly accepts older Git refusal; verified version predicate and environment at git_snapshot_integrity.go:684,1095; assumes stable installed Git during process lifetime, and actual vendor behavior follows the version floor."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "N3SetupClock"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/git-dispatch-snapshot-integrity-integration"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N3ProbeDiagnostic"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/git-dispatch-snapshot-integrity-integration"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "N3ProbeDiagnostic"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/git-dispatch-snapshot-integrity-integration",
+      "rationale": "No wire or file shape change; D2 explicitly changes eligibility for old Git and reports the supported version floor."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N3SetupClock"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-16110f275fcfc96e",
+      "rationale": "D1/D2 replace configuration observations with the no-fetch environment at each read and a version prerequisite, removing repository enumeration. Design assessment observed all five entries and no structural deltas."
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "structure:design-16110f275fcfc96e",
+      "rationale": "Spec D2 and execution log describe the new minimum and retained index guard; guard comments and update advice agree on version floor."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N3ProbeDiagnostic"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N3SetupClock"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-16110f275fcfc96e",
+      "rationale": "Five sealed entries match the spec's implementation and start record. Unrelated batch changes excluded."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/git-dispatch-snapshot-integrity-integration",
+      "rationale": "Examined no-fetch environment and fail-closed version prerequisite; no new credential handling or repository traversal."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-16110f275fcfc96e",
+      "rationale": "A version floor and existing Git command wrapper are smaller than repository-specific inspection and eliminate configuration observation gaps; this choice would need reconsideration if old Git dispatch becomes required."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-dispatch-git-guard-is-scoped --strict"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-16110f275fcfc96e"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/git-dispatch-snapshot-integrity-integration"
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Assessment returned incomplete for two unrelated spec files; no new debt markers in subject."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Review-complete precondition not yet met."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Review-complete precondition not yet met."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/git-dispatch-snapshot-integrity-integration"
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    }
+  ],
+  "evidence_refs": [
+    "N3ProbeDiagnostic",
+    "N3SetupClock",
+    "delegated-run:rrn-e1300437a4811a1d",
+    "integration:pose-mcp/go/git-dispatch-snapshot-integrity-integration",
+    "structure:design-16110f275fcfc96e"
+  ],
+  "findings": [
+    {
+      "id": "N3SetupClock",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:835",
+      "action": "R3: the cold execution version probe is bounded by parent and its own ten seconds, but the shared two-minute setup clock is only created at line 1150; the setup can therefore consume its full allowance after the cold probe has already consumed time. Start the common setup budget before the first execution probe.",
+      "disposition": "open"
+    },
+    {
+      "id": "N3ProbeDiagnostic",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/git_snapshot_integrity.go:848",
+      "action": "Distinguish probe cancellation and execution errors from an unsupported version in the guard result.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "The false result conflates unsupported Git with cancellation, timeout, command failure and excessive output; the upgrade-only diagnostic is misleading for a supported Git whose probe is interrupted.",
+      "review_by": "2026-12-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:bfa15d4df4725c372cf5fc76098b81cb2cc275fd2a35695b3e405b68ac43b04c",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-e1300437a4811a1d",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-10T03:04:48Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-bfa15d4df4725c37",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "D9aI08HEsV2qIIB0whaAD2kLOKUCBmJbKOSqTbjCXyeJcH4JgebxEtQ8RhVTKtRlf1Id1Z3gdK/82wRfsvWLDw=="
+  },
+  "attested_at": "2026-12-10T03:04:48Z",
+  "path": ".pose/review-attestations/rva-3cfcf1da1c8c25d8.json"
+}

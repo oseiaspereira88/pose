@@ -1,0 +1,290 @@
+{
+  "run": {
+    "run_id": "rrn-62e090ea24fbbc7e",
+    "proof_id": "rrp-88d31d5d0bf3fc7af1778cdb0a4c903a905640b7d22ebe0afbb62af26ee1f80e"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-c7f858de1bf24880",
+  "bundle_id": "rvb-ca1439ee5e130879",
+  "bundle_digest": "sha256:ca1439ee5e1308793357665e25bccc32a3ef979c6184912319d168a12dc32414",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "L405"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "L402"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "L401"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "L410"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "CLI route and instance record classification integrated; no new MCP contract."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "L406"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "L401"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "L405"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-b88c612096d0420a",
+      "rationale": "D1/D2 use the batch's existing state machine and separate review record to preserve approval material; observed governance deltas implement R6.",
+      "mappings": [
+        {
+          "delta": "SD-c1955519",
+          "basis": "R6",
+          "disposition": "mapped",
+          "rationale": "Skill instructs per-follow-up triage."
+        },
+        {
+          "delta": "SD-dceb6ef3",
+          "basis": "R6",
+          "disposition": "mapped",
+          "rationale": "Workflow makes triage an explicit batch step."
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/distributed-instructions-parity-integration",
+      "rationale": "English and Portuguese skill/workflow describe triage and match scaffold copies (cmp)."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "L401"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "L409"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-b88c612096d0420a",
+      "rationale": "Sealed subject changes implement R1–R6, including record classification and localized guidance."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "L403"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-b88c612096d0420a",
+      "rationale": "Compared separate persisted record with editing the spec or inventing a new service: additive batch fields and a review record are smallest sufficient because spec edits invalidate approval. No automatic merit policy or new service. Choice depends on authoritative recovery and verified inventory."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-batch-asks-a-disposition-per-follow-up --strict"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "not-used",
+      "rationale": "Sealed design evidence and direct structural mapping suffice."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "not-used",
+      "rationale": "Sealed component evidence and direct source inspection suffice."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "Ran assess integrate --no-persist; three unrelated HTTP consumer gaps."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist"
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review attestation."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review attestation."
+    },
+    {
+      "id": "skills-check",
+      "disposition": "passed",
+      "evidence": "command:pose skills-check --strict"
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/delivery-reachability"
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    }
+  ],
+  "evidence_refs": [
+    "L401",
+    "L402",
+    "L403",
+    "L405",
+    "L406",
+    "L409",
+    "L410",
+    "delegated-run:rrn-62e090ea24fbbc7e",
+    "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+    "integration:pose-mcp/go/distributed-instructions-parity-integration",
+    "structure:design-b88c612096d0420a"
+  ],
+  "findings": [
+    {
+      "id": "L401",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_triage.go:46",
+      "action": "R1/R3/R5: legacy hold recommends run but run cannot reconstruct completed members. Provide verified migration or explicit actionable refusal.",
+      "disposition": "open"
+    },
+    {
+      "id": "L402",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_triage.go:173",
+      "action": "R2/R3: recovery reads working-copy rather than committed decisions; only fills empty slots and runs only on triage. Reconcile authoritative records and close transitions before status, run and finish.",
+      "disposition": "open"
+    },
+    {
+      "id": "L403",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_triage.go:146",
+      "action": "R2: publication is confined to the worktree but not to the intended instance directory; validate directory ownership and reject ambiguous linked parents.",
+      "disposition": "open"
+    },
+    {
+      "id": "L404",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_triage.go:198",
+      "action": "R2/R3: recovery compares ID/text against cached inventory, not verified findings, and omits severity; validate against the verified conclusion.",
+      "disposition": "open"
+    },
+    {
+      "id": "L405",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:575",
+      "action": "R3: prepare closes pre-existing approvals directly without determining whether follow-up triage is owed.",
+      "disposition": "open"
+    },
+    {
+      "id": "L406",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_triage.go:173",
+      "action": "Add regression coverage and correct the identified behavior.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Recovery read lacks regular-file and size bounds and silently drops read errors.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "L407",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:405",
+      "action": "Add regression coverage and correct the identified behavior.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Reason text is not escaped consistently with finding text in human output.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "L408",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_test.go:575",
+      "action": "Add regression coverage and correct the identified behavior.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Legacy fixture checks hold but not the advertised migration.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "L409",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:1426",
+      "action": "R5: missing-worktree recovery returns finished before checking undecided findings, even without --abandon. Enforce the triage gate before finalizing recovered state.",
+      "disposition": "open"
+    },
+    {
+      "id": "L410",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:1276",
+      "action": "R5: unreadable follow-ups mark failed but clear triage; finish only checks undecided entries and waiting states, allowing unknown findings to be abandoned without --abandon.",
+      "disposition": "open"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:ca1439ee5e1308793357665e25bccc32a3ef979c6184912319d168a12dc32414",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-62e090ea24fbbc7e",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-10T01:20:49Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-ca1439ee5e130879",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "tNbAJMBvCoy6adjJCgTaUdR7+FMtZjNqQIuzjTAq7xW7WkifOyQhxHl6gBIom4vRSWryrj2z8JV2qgUvGtz1CA=="
+  },
+  "attested_at": "2026-12-10T01:20:49Z",
+  "path": ".pose/review-attestations/rva-c7f858de1bf24880.json"
+}

@@ -1,0 +1,96 @@
+{
+  "batch": "20261210T002756-0a052ecf",
+  "follow_ups": [
+    {
+      "id": "GL10-SetupDeadline",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_dispatch.go:1222 — Verification and baseline do not consume the setup context; the final expiry check prevents launch but cannot stop the verification work. Carry the deadline through verification and snapshot reads.",
+      "disposition": "wait",
+      "reason": "waits: the reviewer itself disposed it follow-up; it hardens an area whose remaining work is already recorded as deferred (layout 2 unpublished, parallel execution, gitlink guard, legacy readers) and breaks no stated requirement on the paths in use",
+      "decided_at": "2026-12-10T03:07:25Z"
+    },
+    {
+      "id": "GL10-GuardScope",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/git_snapshot_integrity.go:894 — Old-Git guard uses mutable index and unrelated retained module discovery; source checks can be incomplete or unnecessarily reject valid subjects. Address in scoped guard successor.",
+      "disposition": "wait",
+      "reason": "waits: the reviewer itself disposed it follow-up; it hardens an area whose remaining work is already recorded as deferred (layout 2 unpublished, parallel execution, gitlink guard, legacy readers) and breaks no stated requirement on the paths in use",
+      "decided_at": "2026-12-10T03:07:25Z"
+    },
+    {
+      "id": "GL10-GuardBudget",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/git_snapshot_integrity.go:1036 — Independent version probe and early guard do not share setup deadline or bounded runner.",
+      "disposition": "wait",
+      "reason": "waits: the reviewer itself disposed it follow-up; it hardens an area whose remaining work is already recorded as deferred (layout 2 unpublished, parallel execution, gitlink guard, legacy readers) and breaks no stated requirement on the paths in use",
+      "decided_at": "2026-12-10T03:07:25Z"
+    },
+    {
+      "id": "GL10-StoreBytes",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_dispatch_gitlinks.go:166 — Leaf-only listing undercounts serialized trees.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-10T03:07:25Z"
+    },
+    {
+      "id": "GL10-StoreEntries",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_dispatch_gitlinks.go:148 — Private metadata entry inventory is not admitted before transfer.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-10T03:07:26Z"
+    },
+    {
+      "id": "GL10-Docs",
+      "severity": "low",
+      "text": "docs-site/docs/cli.md:624 — Dispatch reference lacks local pinned nested checkout prerequisites.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-10T03:07:26Z"
+    },
+    {
+      "id": "GL10-Duplicate",
+      "severity": "low",
+      "text": ".pose/specs/2026-11-20-pose-review-dispatch-materializes-sealed-gitlinks.md:103 — Duplicate budget follow-ups remain.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-10T03:07:26Z"
+    },
+    {
+      "id": "GL10-IndexFixture",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/index_partial_clone_test.go:16 — Fixture lacks index command and previous-generation assertion.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-10T03:07:26Z"
+    },
+    {
+      "id": "GL10-Remedy",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_dispatch_gitlinks.go:261 — Local object errors do not explain remediation distinctly.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-10T03:07:26Z"
+    },
+    {
+      "id": "GL10-LaunchFixture",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_dispatch_setup_clock_test.go:23 — OnStart does not observe actual adapter launch.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-10T03:07:26Z"
+    },
+    {
+      "id": "GL10-Controls",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_dispatch_gitlinks.go:275 — Control comparison is selective and does not establish complete private administration integrity; use a confined authenticated verifier.",
+      "disposition": "wait",
+      "reason": "waits: the reviewer itself disposed it follow-up; it hardens an area whose remaining work is already recorded as deferred (layout 2 unpublished, parallel execution, gitlink guard, legacy readers) and breaks no stated requirement on the paths in use",
+      "decided_at": "2026-12-10T03:07:26Z"
+    }
+  ],
+  "run": "rrn-048656e7d61b4c09",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-dispatch-materializes-sealed-gitlinks"
+}

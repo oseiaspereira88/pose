@@ -1,0 +1,112 @@
+{
+  "batch": "20261210T002756-0a052ecf",
+  "follow_ups": [
+    {
+      "id": "Q11-External",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2115 — External attribute-state decision remains outside governed replay; previously deferred, no new regression.",
+      "disposition": "wait",
+      "reason": "waits: the reviewer itself disposed it follow-up; it hardens an area whose remaining work is already recorded as deferred (layout 2 unpublished, parallel execution, gitlink guard, legacy readers) and breaks no stated requirement on the paths in use",
+      "decided_at": "2026-12-10T03:07:21Z"
+    },
+    {
+      "id": "Q11-Availability",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:515 — Damaged full-clone history can retain a cached digest despite unreadable objects; previously deferred.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-10T03:07:21Z"
+    },
+    {
+      "id": "Q11-Overlap",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:515 — Disputes L1: a hit selected before another operation requests bypass can persist during overlap.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-10T03:07:21Z"
+    },
+    {
+      "id": "Q11-OptIn",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:501 — Unrelated native collector can inherit global opt-in.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-10T03:07:21Z"
+    },
+    {
+      "id": "Q11-Containment",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/trailer_patch_digest_cache.go:107 — Cache read containment checks immediate directory but not ancestors.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-10T03:07:21Z"
+    },
+    {
+      "id": "Q11-Prune",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:624 — Retired entries persist without successful misses.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-10T03:07:21Z"
+    },
+    {
+      "id": "Q11-Diagnostics",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/trailer_patch_digest_cache.go:174 — Cache failures indistinguishable from normal misses.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-10T03:07:22Z"
+    },
+    {
+      "id": "Q11-Help",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/help_catalog.go:156 — Both locales omit fresh patch reads.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-10T03:07:22Z"
+    },
+    {
+      "id": "Q11-Test",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/trailer_patch_digest_cache_test.go:59 — Internal opt-in test omits actual flag dispatch and shell shim is nonportable.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-10T03:07:22Z"
+    },
+    {
+      "id": "Q11-Fixture",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/trailer_patch_digest_cache_test.go:215 — Unverified test mutations can mask guard failures; positive case inherits host state.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-10T03:07:22Z"
+    },
+    {
+      "id": "Q11-FIFO",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/fifo_unix_test.go:17 — FIFO creation failure silently skips assertion.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-10T03:07:22Z"
+    },
+    {
+      "id": "Q11-Liveness",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/fifo_other_test.go:10 — Non-Unix liveness helper always returns false.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-10T03:07:22Z"
+    },
+    {
+      "id": "Q11-Timing",
+      "severity": "low",
+      "text": ".pose/reports/2026-12-04-delivery-contracts-timing.md:13 — Historical recipe lacks pinned after binary and fixture revision unavailable; later comparison is combined reuse.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-10T03:07:22Z"
+    }
+  ],
+  "run": "rrn-4ba7a9c88f9af382",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-delivery-contracts-wait-localized"
+}

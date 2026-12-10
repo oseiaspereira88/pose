@@ -1,0 +1,316 @@
+{
+  "run": {
+    "run_id": "rrn-bb1ec040e787ba79",
+    "proof_id": "rrp-66b6337b59c5b9fc716bb2f1bc58c1fbb05ac3b8d9190e0fb5aae79056a0b6bc"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-9b707627e46bed30",
+  "bundle_id": "rvb-6bd4311a7214cd04",
+  "bundle_digest": "sha256:6bd4311a7214cd043fe68a3e4ecdc9d500f7fea3589747b6ace2e680ede341ac",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "Scaffold5HardLink"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/writer-coordination-and-atomic-publication-integration"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "Scaffold5HardLink"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/install-and-upgrade-journeys-integration"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/fresh-install-health-integration"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "Scaffold5HardLink"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "Scaffold5Staging"
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/install-and-upgrade-journeys-integration"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-f608632a40985070",
+      "rationale": "D1 early declaration and lock before delivery, D2 canonical I/O mapping, D3 active-layout classification and D4 deferred docs address split-layout paths; whole publication is useful for declarations but shared filesystem contract is separately disputed."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "Scaffold5Rollout"
+    },
+    {
+      "id": "milestone-exit-gate-pose-instance-layout-layout-documented",
+      "disposition": "finding",
+      "evidence": "Scaffold5Rollout"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "Scaffold5Doctor"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "Scaffold5Rollout"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-f608632a40985070",
+      "rationale": "Reviewed spec artifact list and declared readiness split; changes concern declaration, path normalization and scaffold consumers; compatibility concern recorded separately."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "Scaffold5Staging"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "finding",
+      "evidence": "Scaffold5HardLink"
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-instance-layout-docs-and-scaffold --strict",
+      "rationale": "Attributed cs-84ade7fd4492; global orphan warnings outside subject."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "not-used",
+      "rationale": "Sealed structure evidence already provides design assessment; inspected code and decisions."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "not-used",
+      "rationale": "No additional discovery necessary for sealed component."
+    },
+    {
+      "id": "assess-discover",
+      "component": "tests",
+      "disposition": "not-used",
+      "rationale": "No additional discovery necessary for journey script."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/install-and-upgrade-journeys-integration",
+      "rationale": "Ran --no-persist; 70 contracts, three unobserved HTTP consumers outside subject."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "failed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Scan incomplete due to two unrelated unreadable spec sources."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Precondition review-complete is not met until the independent draft is recorded."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Precondition review-complete is not met until the independent draft is recorded."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected Go/security/docs rules."
+    },
+    {
+      "id": "suggest-review",
+      "component": "tests",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path tests",
+      "rationale": "Selected security/docs rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/fresh-install-health-integration",
+      "rationale": "Strict surface check: 1 target, 244 results, 0 findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed passing result, no rerun."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Sealed passing module result, no rerun."
+    },
+    {
+      "id": "validate",
+      "component": "tests",
+      "disposition": "not-used",
+      "rationale": "Plan declares no check producer for tests."
+    }
+  ],
+  "evidence_refs": [
+    "Scaffold5Doctor",
+    "Scaffold5HardLink",
+    "Scaffold5Rollout",
+    "Scaffold5Staging",
+    "delegated-run:rrn-bb1ec040e787ba79",
+    "integration:pose-mcp/go/fresh-install-health-integration",
+    "integration:pose-mcp/go/install-and-upgrade-journeys-integration",
+    "integration:pose-mcp/go/writer-coordination-and-atomic-publication-integration",
+    "structure:design-f608632a40985070",
+    "unit:pose-mcp/go/test-cli-0"
+  ],
+  "findings": [
+    {
+      "id": "Scaffold5HardLink",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/operation_files.go:154",
+      "action": "Shared CreateExclusive still imposes hard-link support on previously supported layout-1 onboarding, configuration-review and action-journal creation contracts; no public filesystem contract migration is declared.",
+      "disposition": "open"
+    },
+    {
+      "id": "Scaffold5Staging",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/install.go:219",
+      "action": "Install cleanup recognizes an exact staging filename but still does not establish file ownership before removal; the install preservation contract remains unproven for preexisting files in that namespace.",
+      "disposition": "open"
+    },
+    {
+      "id": "Scaffold5Name",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/install.go:180",
+      "action": "Refresh the winning name under lock.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Only the winning ID is refreshed; project name can remain stale.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Scaffold5Ready",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/install_layout_ready_test.go:85",
+      "action": "Check full inventory and fixture/install/read outcomes.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Ready-install checks a subset of legacy paths; legacy fixture and install outcome are unchecked.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Scaffold5Journey",
+      "severity": "low",
+      "evidence": "file:tests/journeys/install-and-upgrade.sh:194",
+      "action": "Check active-layout paths and seal a ready upgrade journey.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Second-update checks only legacy spec/action paths and message; ready upgrade coverage is absent.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Scaffold5Summary",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/install.go:301",
+      "action": "Report early identity publication and resolved onboarding path.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Early declaration skips identity summary and onboarding reports legacy path.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Scaffold5Derived",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/git_snapshot_integrity.go:586",
+      "action": "Simplify candidate normalization and document active filter.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Candidate classifier normalizes transfer lock twice; actual status filter is active-layout aware.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Scaffold5Doctor",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/doctor.go:443",
+      "action": "Report resolved missing path.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Missing configuration path is reported using legacy spelling.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Scaffold5Rollout",
+      "severity": "medium",
+      "evidence": "file:.pose/specs/2026-12-02-pose-instance-layout-docs-and-scaffold.md:60",
+      "action": "R1/R2/R4 and standard layout-2 install remain deferred to the switch, expressly within L1; layout-documented exit gate does not hold yet.",
+      "disposition": "within-limit",
+      "rationale": "R1/R2/R4 and standard layout-2 install remain deferred to the switch, expressly within L1; layout-documented exit gate does not hold yet.",
+      "limit": "L1"
+    },
+    {
+      "id": "Scaffold5Milestones",
+      "severity": "medium",
+      "evidence": "file:.pose/roadmaps/pose-instance-layout.md:34",
+      "action": "Align milestone and spec dependency ordering.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Switch milestone precedes milestones containing its two explicit spec dependencies; sequencing remains inconsistent.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:6bd4311a7214cd043fe68a3e4ecdc9d500f7fea3589747b6ace2e680ede341ac",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-bb1ec040e787ba79",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-10T02:13:08Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-6bd4311a7214cd04",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "pPpd9l2DaqSeXjHwDt8xP3MwTT0zasBZNzaat9pypfZ4YmtuBke56wG2Z6I2sefxD5KojA0blk4cASYjaifbCQ=="
+  },
+  "attested_at": "2026-12-10T02:13:08Z",
+  "path": ".pose/review-attestations/rva-9b707627e46bed30.json"
+}
