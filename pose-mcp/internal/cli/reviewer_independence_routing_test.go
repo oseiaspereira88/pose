@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -75,5 +76,34 @@ func TestTheIndependenceDefaultIsRefusedBelowTheFloor(t *testing.T) {
 	}
 	if code, out := runPose(t, root, "settings", "set", posemodel.SettingReviewIndependence, posemodel.ReviewerLevelModel); code != 0 {
 		t.Fatalf("a default at the floor was refused: %d %s", code, out)
+	}
+}
+
+// Spec pose-reviewer-independence-levels R6: pose delegate agents --json
+// states the levels, the default and the level each agent reaches.
+func TestAgentsShowTheLevels(t *testing.T) {
+	root := dispatchInstance(t)
+	writeDelegation(t, root, delegationPolicy(`"other": {"vendor": "openai", "model": "gpt", "cli": "sh", "commands": {"read": ["sh"]}}`,
+		`"sibling": {"vendor": "anthropic", "model": "sonnet", "cli": "sh", "commands": {"read": ["sh"]}}`))
+	code, out, _ := runPoseSplit(t, root, "delegate", "agents", "--json", "--lead", "anthropic/opus")
+	var doc struct {
+		Agents         []delegateAgentRow `json:"agents"`
+		ReviewerLevels struct {
+			Levels  []string `json:"levels"`
+			Default string   `json:"default"`
+		} `json:"reviewer_levels"`
+	}
+	if code != 0 || json.Unmarshal([]byte(out), &doc) != nil {
+		t.Fatalf("agents: %d %s", code, out)
+	}
+	if doc.ReviewerLevels.Default != posemodel.ReviewerLevelVendor || strings.Join(doc.ReviewerLevels.Levels, ",") != "vendor,model,session" {
+		t.Fatalf("R6: the levels are not stated: %s", out)
+	}
+	byName := map[string]string{}
+	for _, row := range doc.Agents {
+		byName[row.Name] = row.ReviewerLevel
+	}
+	if byName["other"] != posemodel.ReviewerLevelVendor || byName["sibling"] != posemodel.ReviewerLevelModel {
+		t.Fatalf("R6: the level each agent reaches: %v", byName)
 	}
 }

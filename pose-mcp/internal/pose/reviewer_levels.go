@@ -61,6 +61,19 @@ func RunReviewerLevel(run ReviewRunAssurance) string {
 	return ReviewerLevelSession + " (proved against the sealing session where the floor is session)"
 }
 
+// ReachableReviewerLevel is the level an agent of vendor/model reaches
+// against an implementation of implVendor/implModel before it runs: vendor,
+// model, or session (another session of the same model, proved by the run).
+func ReachableReviewerLevel(implVendor, implModel, vendor, model string) string {
+	switch AchievedIndependence(implVendor, implModel, vendor, model) {
+	case IndependenceDifferentVendor:
+		return ReviewerLevelVendor
+	case IndependenceDifferentModel:
+		return ReviewerLevelModel
+	}
+	return ReviewerLevelSession
+}
+
 // reviewerLevelShortfall says why a run does not reach the plan's floor, or
 // "" when it does or the plan declares none (R1, R4).
 func reviewerLevelShortfall(bundle ReviewBundle, run ReviewRun, assurance ReviewRunAssurance) string {

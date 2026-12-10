@@ -1525,6 +1525,9 @@ type delegateAgentRow struct {
 	LimitedUntil      string   `json:"limited_until,omitempty"`
 	Detail            string   `json:"detail,omitempty"`
 	IndependentOfLead *bool    `json:"independent_of_lead,omitempty"`
+	// ReviewerLevel is the independence level the agent reaches against
+	// --lead (spec pose-reviewer-independence-levels R6).
+	ReviewerLevel string `json:"reviewer_level,omitempty"`
 	// Unavailable names the access profiles whose dependencies are missing, with what is
 	// missing and how to install it.
 	Unavailable map[string]string `json:"unavailable_access,omitempty"`
@@ -1583,6 +1586,8 @@ func cmdDelegateAgents(root string, args []string, stdout, stderr io.Writer) int
 		if f.lead != "" {
 			independent := !strings.EqualFold(strings.TrimSpace(agent.Vendor), leadVendor(f.lead))
 			row.IndependentOfLead = &independent
+			vendor, model, _ := posemodel.ParseLead(f.lead)
+			row.ReviewerLevel = posemodel.ReachableReviewerLevel(vendor, model, agent.Vendor, agent.Model)
 		}
 		rows = append(rows, row)
 	}
@@ -1590,6 +1595,12 @@ func cmdDelegateAgents(root string, args []string, stdout, stderr io.Writer) int
 		doc := map[string]any{"schema": delegateAgentsSchema, "configured": found, "agents": rows}
 		if found {
 			doc["policy"] = path
+		}
+		// The levels an agent decides with (R6): the policy's floor per
+		// scope kind, the default routing tries first, and the levels,
+		// strongest first; another vendor is preferred, not required.
+		if levels, lerr := reviewerLevelsDoc(store); lerr == nil {
+			doc["reviewer_levels"] = levels
 		}
 		writeDelegateJSON(stdout, doc)
 		return 0

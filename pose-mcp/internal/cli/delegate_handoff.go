@@ -238,7 +238,7 @@ func delegateNextActions(store posemodel.Store, a posemodel.DelegationAttempt) [
 		actions = append(actions, resume)
 	}
 	handoff := delegateNextAction{Action: "handoff", Command: "pose delegate handoff " + a.AttemptID + " --to auto"}
-	if agent, _, err := routeHandoff(store, *latest); err != nil {
+	if agent, record, err := routeHandoff(store, *latest); err != nil {
 		handoff.Why = reason(err)
 	} else if plan, err := store.PlanReviewHandoff(latest.RunID, agent); err != nil {
 		handoff.Why = reason(err)
@@ -246,6 +246,15 @@ func delegateNextActions(store posemodel.Store, a posemodel.DelegationAttempt) [
 		handoff.Why = tr("the run was already continued", "o run já foi continuado")
 	} else {
 		handoff.Available = true
+		// The action names the level the next agent reaches, down to the
+		// floor, so an unavailable preferred reviewer is not only a wait
+		// (spec pose-reviewer-independence-levels R6).
+		if policy, _, _, perr := store.LoadDelegationPolicy(); perr == nil {
+			if candidate, ok := policy.Agents[agent]; ok {
+				level := posemodel.ReachableReviewerLevel(record.Implementation.Vendor, record.Implementation.Model, candidate.Vendor, candidate.Model)
+				handoff.Why = tr("hands the review to "+agent+" at independence level "+level+", the strongest the floor allows among available agents", "passa a revisão para "+agent+" no nível de independência "+level+", o mais forte que o piso permite entre os agentes disponíveis")
+			}
+		}
 	}
 	return append(actions, handoff, delegateCancelAction())
 }
@@ -319,6 +328,29 @@ func offerDelegateChoices(root string, run posemodel.ReviewRun, stdout, stderr i
 // of the account that hit it.
 func staleResetNote(resetAt string) string {
 	return tr("the agent was limited until "+resetAt+"; resume now only if it is available again (another account, a renewed limit), or wait", "o agente estava limitado até "+resetAt+"; retome já só se ele voltou a estar disponível (outra conta, limite renovado), ou espere")
+}
+
+// reviewerLevelsDoc is what pose delegate agents --json states about the
+// levels (spec pose-reviewer-independence-levels R6).
+func reviewerLevelsDoc(store posemodel.Store) (map[string]any, error) {
+	def, err := posemodel.ReviewerIndependenceDefault(store.Root)
+	if err != nil {
+		return nil, err
+	}
+	policy, err := store.GetReviewPolicy()
+	if err != nil {
+		return nil, err
+	}
+	floors := map[string]string{}
+	for kind, level := range policy.ReviewerFloor {
+		floors[kind] = level
+	}
+	return map[string]any{
+		"levels":  posemodel.ReviewerLevels,
+		"default": def,
+		"floor":   floors,
+		"note":    "routing tries the default first and descends one level at a time to the floor; another vendor is preferred, not required",
+	}, nil
 }
 
 // reviewRoutingBounds is the level routing starts at and the floor it stops

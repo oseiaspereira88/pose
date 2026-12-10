@@ -133,5 +133,9 @@ R5, R6 and R7 are traced as they are implemented: TestAchievedLevelIsDisclosed (
 - O roteamento (`routeByIndependence`, no despacho e no handoff) tenta os agentes que alcançam o nível de partida e desce um nível por vez até o piso do plano, nunca abaixo dele.
 - Testes: `TestIndependenceDefaultAndOptIn` e `TestTheIndependenceDefaultIsRefusedBelowTheFloor`. As mutações da recusa nas configurações, da recusa do opt-in mais fraco e do piso elevado pelo opt-in reprovam.
 - 2026-12-10: R5, parte 1. A garantia exibida em `review.assurance`, `closeout.review_assurance`, `review_verify.assurance` e na atenção do estado diz `reviewer level vendor|model|session`. O nível é derivado na renderização (`RunReviewerLevel`) dos campos que o registro já tem, e `ReviewRunAssurance` não ganhou campo: ele é serializado em registros persistidos, e um campo novo mudaria bytes que são derivados de novo. O nível session aparece com a ressalva da sua prova (R4). Falta o brief declarar o nível, e por isso a R5 ainda não está rastreada. Teste: `TestAchievedLevelIsDisclosed`.
+- 2026-12-10: R6, parte 1.
+- `pose delegate agents --json` traz `reviewer_levels`: os níveis do mais forte ao mais fraco, o padrão, o piso por tipo de escopo e a nota de que outro vendor é preferido, não obrigatório. Com `--lead`, cada agente traz o `reviewer_level` que alcança.
+- A ação `handoff` de um run parado nomeia o agente e o nível que ele alcança. O roteamento desce até o piso, então um revisor preferido indisponível não fica só numa espera.
+- Falta o `pose review bundle --explain`, e por isso a R6 ainda não está rastreada. Teste: `TestAgentsShowTheLevels`.
 
 ### Follow-ups
