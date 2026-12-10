@@ -1,0 +1,792 @@
+{
+  "safety": {
+    "schema_version": 1,
+    "profile": "legacy-trusted",
+    "platform": "linux/amd64",
+    "capabilities": {
+      "automatic-expiry": "unavailable",
+      "bounded-capture": "available",
+      "cpu-limit": "unavailable",
+      "credential-filesystem-isolation": "unavailable",
+      "environment-allowlist": "available",
+      "escaped-descendant-termination": "environment-marked",
+      "filesystem-isolation": "unavailable",
+      "memory-limit": "unavailable",
+      "network-isolation": "unavailable",
+      "origin-isolation": "unavailable",
+      "parent-termination": "available",
+      "process-group-termination": "available",
+      "shared-git-isolation": "unavailable"
+    },
+    "limitations": [
+      "trusted local executable required; worktree is not a sandbox",
+      "outside writes, transient writes, shared Git and credential files are not isolated",
+      "no memory/CPU quota; the review run shim ends every process left in the run's subtree, including one in its own session",
+      "cleanup filesystem calls remain subject to operating-system I/O latency",
+      "legacy compatibility: HOME retained; other ambient credentials excluded"
+    ],
+    "stream_bytes": 8388608,
+    "output_bytes": 65536,
+    "retained_bytes": 16777216,
+    "timeout_ms": 3600000,
+    "max_runs_per_bundle": 3,
+    "retention": "retain-evidence; ttl=0; no automatic deletion",
+    "capture_complete": true,
+    "runtime_id": "pose-review-run-cffdc4f7ee",
+    "operation": {
+      "schema_version": 1,
+      "operation": "review.dispatch.cleanup",
+      "scope": "spec:pose-instance-path-resolver",
+      "outcome": "completed",
+      "steps_run": [
+        {
+          "id": "cleanup",
+          "result": "done"
+        }
+      ],
+      "effects": [],
+      "resumable": false
+    }
+  },
+  "provenance": {
+    "execution_state": "started",
+    "planned_wire_digest": "sha256:2ee7a54f9bbfe790cbc9334fe816ae8e0eaba6fa3f5f797c278972794dc58898",
+    "wire_bytes": 71517,
+    "wire_complete": true,
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "audience": "proj.pose-dist",
+    "worktree_digest": "sha256:85d33cf7c868abab33106a57a18563343cad6c4cc2082f7227d6c0bf2b72bbea",
+    "trust": "executor-attested",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5"
+    },
+    "reviewer": {
+      "principal": "agent:openai/gpt-6-luna",
+      "vendor": "openai",
+      "model": "gpt-6.2-sol"
+    },
+    "config_digest": "sha256:90adc3e4bfb18eed7ead2303c6c03017474557e3ac45e5de9df7f0a75af91021",
+    "command_template_digest": "sha256:ce057c35456cc9725c22011cb9961ee4e9451fb036484ff223cc7e2daacdc922",
+    "argv_digest": "sha256:2008c5df9771b792b47604d740cef67f16402f194a691973dd6a1e838604294a",
+    "executable_digest": "sha256:2df5872e22d0da48d1a4bcc4791ce30ae7e00f9b9214b2dd261ba6d9baae590b",
+    "template_version": "review-brief/21",
+    "wire_digest": "sha256:2ee7a54f9bbfe790cbc9334fe816ae8e0eaba6fa3f5f797c278972794dc58898",
+    "notes_digest": "sha256:2d42dc58685b36de460d937aa3c6e60df0317d746d3a0fa770df90da4e4eda0d",
+    "raw_transcript_digest": "sha256:5f76df9ef76f8cad1fb0b0498c7a56146a92e36d360a7beb33f55c8b8f1d20c1",
+    "raw_output_digest": "sha256:10d1b03a04a694a2d3a04237dcd2c4171759c453cd95f4d0efc8717ca02ce3a1",
+    "output_source": "file",
+    "output_complete": true
+  },
+  "session_digest": "sha256:72b52c8a5c2f88893573c72547cf455f6750296da71ff931636b1e32714c8519",
+  "tree_digest": "sha256:175cc71b12a53b9e5f4ced5d93bb53ff1455cfd10c7ca041a0ed153bf31ad9a0",
+  "brief_notes": "Convergence rule (from the project's review policy, not from the implementer):\n- A finding is disposed `blocker` only when it is high, or medium and breaks a stated requirement (cite its R-id) or a public contract (name it); every other finding, low ones always, is a `follow-up` with `action`, `owner` and `review_by`.\n- From round 10 on, a review only confirms (this is round 8).\n",
+  "ledger_version": 1,
+  "attempt_id": "rat-cffdc4f7ee59d0e37d4712bda4d50cb563f6863b247cfa7583eb35e0eea1eccd",
+  "reason": "batch review 20261210T191918-8661b72d",
+  "schema_version": 1,
+  "run_id": "rrn-aeb76f27cbce7da4",
+  "scope": "spec:pose-instance-path-resolver",
+  "bundle_id": "rvb-3e41a1b3bc14fbc8",
+  "bundle_digest": "sha256:3e41a1b3bc14fbc8d06e66c64b94442d7529c048664fc69436c4cee87eb6500b",
+  "sealed_commit": "c1922b1e66a97b5ea666425a85151745558f58ac",
+  "checkout_basis": "batch-head",
+  "batch_commits": [
+    {
+      "commit": "746214c43d3164153d87b2ae71e1e4eb52858692",
+      "specs": [
+        "pose-review-group-stops-at-the-usage-limit"
+      ],
+      "subject": "fix(pose): an interrupted member waits for its reset before it is sealed again"
+    },
+    {
+      "commit": "3221dfd969daf72a886caf3714484d1e9a54530c",
+      "specs": [
+        "pose-review-batch-prepares-in-a-worktree"
+      ],
+      "subject": "fix(pose): a failed prepare keeps its record until its worktree and branch are gone"
+    },
+    {
+      "commit": "97005d299f92e66263666e4807dce437798cdcb6",
+      "specs": [
+        "pose-review-resumes-an-unengaged-session"
+      ],
+      "subject": "fix(pose): engagement is read from a whole stream, and a session is nudged once by record"
+    },
+    {
+      "commit": "4593f48e87d52dd464059083080b182a661a95cd",
+      "specs": [
+        "pose-patch-rendering-full-index"
+      ],
+      "subject": "fix(pose): a failed descriptor probe is not read as no publication"
+    },
+    {
+      "commit": "2316b8d3319bee220708ea98640fbe53059c5de5",
+      "specs": [
+        "pose-instance-layout-migrator"
+      ],
+      "subject": "fix(pose): the layout family is read without a spelled instance path"
+    },
+    {
+      "commit": "9e198d784759c7d388b328f2fee5f3a7300d4226",
+      "specs": [
+        "pose-patch-rendering-full-index"
+      ],
+      "subject": "fix(pose): a root in no repository has no published descriptor"
+    },
+    {
+      "commit": "363ce938059222e0f4305cc305255aa505c0875f",
+      "specs": [
+        "pose-inventory-reads-share-one-allowance"
+      ],
+      "subject": "fix(pose): replay, standalone ledger reads and retired views share the operation allowance"
+    },
+    {
+      "commit": "8073d7800dbada2c6946e21a38f08336782b2bdc",
+      "specs": [
+        "pose-patch-rendering-full-index"
+      ],
+      "subject": "fix(pose): artifact-check resolves the published digest before it streams a patch"
+    },
+    {
+      "commit": "48e7a2588dc2ead3f3a507e9f6a2c8a05b114017",
+      "specs": [
+        "pose-patch-rendering-full-index"
+      ],
+      "subject": "fix(pose): the reuse guard's state is bound across index and artifact-check"
+    },
+    {
+      "commit": "cad9e1e742a9db857edf54dc5bf9f3280aa9fc46",
+      "specs": [
+        "pose-inventory-reads-share-one-allowance"
+      ],
+      "subject": "chore(pose): index pose-inventory-reads-share-one-allowance"
+    },
+    {
+      "commit": "5d8f5e48139af3d3e519b2774509f6ec5e4006a5",
+      "specs": [
+        "pose-patch-rendering-full-index"
+      ],
+      "subject": "fix(pose): the index reads the reuse guard only where a digest could be reused"
+    },
+    {
+      "commit": "5d58f628847fdab53faa2952525613e59a8cb441",
+      "specs": [
+        "pose-instance-io-is-bound-to-the-checked-object"
+      ],
+      "subject": "fix(pose): the settings capture of a read view is the confined read"
+    },
+    {
+      "commit": "50a4dac57cb55f2b3e01dc6860f7ded15374f3ab",
+      "specs": [
+        "pose-index-batched-reads-keep-the-individual-allowance"
+      ],
+      "subject": "fix(pose): a batched patch read is admitted only for the allowance it still has"
+    },
+    {
+      "commit": "e492b16411b22dddb7e370664d475b6690141930",
+      "specs": [
+        "pose-index-streamed-budget-follows-history"
+      ],
+      "subject": "fix(pose): an unverified legacy digest is a warning of the index result"
+    },
+    {
+      "commit": "e2d079b603fe45280fd3e0e457979cb8825034bc",
+      "specs": [
+        "pose-close-orders-the-batch-records"
+      ],
+      "subject": "fix(pose): close commits its records inside the guard and its outputs across a resume"
+    },
+    {
+      "commit": "a8af4344ad88f650ce958bc02ddba61035dd59b4",
+      "specs": [
+        "pose-closeout-read-view-covers-the-ledger-growth"
+      ],
+      "subject": "docs(pose): record the eleven round-23 closes as the closeout read view evidence"
+    },
+    {
+      "commit": "4ec57ae59686e53ed115fad95b938a6e7a396e6f",
+      "subject": "Merge remote-tracking branch 'origin/main' into dev/lint-gaps"
+    },
+    {
+      "commit": "2a253df89863b5d6987e90f19b711edbf80cc85e",
+      "specs": [
+        "pose-activity-events-journal"
+      ],
+      "subject": "fix(pose): only a Codex session marker names the codex actor"
+    },
+    {
+      "commit": "dd626f8ae2337798af950ba17e89b23854616650",
+      "specs": [
+        "pose-inventory-reads-share-one-allowance"
+      ],
+      "subject": "fix(pose): the inventory exhaustion message states the shared allowance"
+    },
+    {
+      "commit": "0fb2903004d4cc05b0e9024d2f7b89ecdd57863c",
+      "specs": [
+        "pose-review-resumes-an-unengaged-session"
+      ],
+      "subject": "fix(pose): the batch names the no-final cause and a pending nudge as such"
+    },
+    {
+      "commit": "cf1de6cbe63614f57c02561723bc1dbbe9fc7e09",
+      "specs": [
+        "pose-review-group-stops-at-the-usage-limit"
+      ],
+      "subject": "fix(pose): a held member is told to resume only a run that can resume"
+    },
+    {
+      "commit": "e1ca32a0d21ed96c7253ced512b4cd8941982b7e",
+      "specs": [
+        "pose-claude-usage-limit-interrupts-the-run"
+      ],
+      "subject": "fix(pose): an out-of-range structured reset is dropped"
+    },
+    {
+      "commit": "dafd21a0009341194fb9fc8a937d0b8c5c3a3b1a",
+      "specs": [
+        "pose-patch-rendering-full-index"
+      ],
+      "subject": "fix(pose): the guard fingerprint is built without a print site"
+    },
+    {
+      "commit": "8de2ef7314cbd4bfd1b944f900796b767b0c953a",
+      "specs": [
+        "pose-index-streamed-budget-follows-history"
+      ],
+      "subject": "docs(pose): check --no-reuse help says it reads every patch again"
+    },
+    {
+      "commit": "3d278cc54be56bdbdbf7a45ce8d5807824cf723f",
+      "specs": [
+        "pose-claude-usage-limit-interrupts-the-run"
+      ],
+      "subject": "docs(pose): the manual states how a usage limit is recognized and which reset is kept"
+    },
+    {
+      "commit": "4868bcaf8525e156f44b6bcba6ac3db531db46d6",
+      "specs": [
+        "pose-instance-layout-docs-and-scaffold"
+      ],
+      "subject": "fix(pose): doctor names missing seeds in the active layout, and kept staging is not called removable"
+    },
+    {
+      "commit": "ab397b44e61cfef622ba91671bacd13e9ace07b9",
+      "specs": [
+        "pose-review-dispatch-materializes-sealed-gitlinks"
+      ],
+      "subject": "docs(pose): the manual lists the sealed gitlink dispatch prerequisites"
+    },
+    {
+      "commit": "624e037cfa99fe5be1b15bdc76f87a3392531078",
+      "specs": [
+        "pose-review-batch-asks-a-disposition-per-follow-up"
+      ],
+      "subject": "fix(pose): batch status escapes decision reasons as it escapes finding text"
+    },
+    {
+      "commit": "0e8ce845ac57c636c55067253c06406bff5d3cca",
+      "specs": [
+        "pose-review-batch-prepares-in-a-worktree"
+      ],
+      "subject": "fix(pose): a batch keeps a bounded share of each step's and Git command's output"
+    },
+    {
+      "commit": "5cc35cbc8a0e8f5d930a6aba6a24127c6ddca602",
+      "specs": [
+        "pose-claude-usage-limit-interrupts-the-run"
+      ],
+      "subject": "chore(pose): index pose-claude-usage-limit-interrupts-the-run"
+    },
+    {
+      "commit": "a04cdb7235f9b38fa73b2787102f58fef012b479",
+      "subject": "Merge remote-tracking branch 'origin/main' into dev/lint-gaps"
+    },
+    {
+      "commit": "9ea57a296afaf0af3683a0bb0ce0fc801b9cbdcc",
+      "specs": [
+        "pose-review-batch-prepares-in-a-worktree"
+      ],
+      "subject": "chore(pose): index pose-review-batch-prepares-in-a-worktree"
+    },
+    {
+      "commit": "fe986457a6ed40881455fa313d0d92f7f8dd6ee0",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch validation at the batch head"
+    },
+    {
+      "commit": "2251a2f71b7ccbb894b25c802e69f9b7a7d333e2",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): regenerate indexes after the batch validation"
+    },
+    {
+      "commit": "d7109d6c9eabc89cd8451f08367d15cb58877b8d",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal the batch review bundles"
+    },
+    {
+      "commit": "c18bdf32bdcf2482e4a4e2c8d1c861f7df675dbc",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-activity-events-journal"
+    },
+    {
+      "commit": "9acace7211a4700fb542496fb6b9a85b2e536908",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-activity-sink-delivery"
+    },
+    {
+      "commit": "daa4545df517b929f9cc102b1455991668850bb5",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-instance-io-is-bound-to-the-checked-object"
+    },
+    {
+      "commit": "588389bfcacf6befb9f62831eb038a8874ac24d4",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-reviewer-independence-levels"
+    },
+    {
+      "commit": "5e88ebcd9e1f3ab575a3105be89c18f23e5938ad",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-inventory-reads-share-one-allowance"
+    },
+    {
+      "commit": "7447f06522d5bf4542a275c7023c67c050c31856",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the refused conclusion of spec:pose-review-groups-share-a-session"
+    },
+    {
+      "commit": "8bb9d708d874966f96c45d0543bb1a0bb03bd4bf",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-claude-usage-limit-interrupts-the-run"
+    },
+    {
+      "commit": "46213fcb8e2ee9639a6e14d69cb746c35e2de9b8",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-closeout-read-view-covers-the-ledger-growth"
+    },
+    {
+      "commit": "4076d16a08caeeb338526b6f6e34e12658a0480c",
+      "specs": [
+        "pose-closeout-read-view-covers-the-ledger-growth"
+      ],
+      "subject": "chore(pose): close pose-closeout-read-view-covers-the-ledger-growth"
+    },
+    {
+      "commit": "a866006ba8c291432090883017e08be1dbf2c6f3",
+      "specs": [
+        "pose-closeout-read-view-covers-the-ledger-growth"
+      ],
+      "subject": "chore(pose): index after closing spec:pose-closeout-read-view-covers-the-ledger-growth"
+    },
+    {
+      "commit": "7f9199d89aa7a272f06e4acb75bfa4ce59f45982",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-close-orders-the-batch-records"
+    },
+    {
+      "commit": "1e61adc1be0edc51de6e8acc03dec5211f5ee87c",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-review-batch-asks-a-disposition-per-follow-up"
+    },
+    {
+      "commit": "88833ddb0d6d68f22548ae984581c31d8357a379",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-review-batch-prepares-in-a-worktree"
+    },
+    {
+      "commit": "3528a964605243c69b5ce4ab121bec12a3b6f1f1",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-review-batch-runs-and-closes"
+    },
+    {
+      "commit": "de973e017747d54a4b7763a1fb74a000a96848b0",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-review-group-stops-at-the-usage-limit"
+    },
+    {
+      "commit": "c1922b1e66a97b5ea666425a85151745558f58ac",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-worktree-check-ignores-personal-autocrlf"
+    }
+  ],
+  "kind": "review",
+  "brief_digest": "sha256:ea30afc29bcacd38e6828d449237a6858d2acd3881cf23254f9adf216c483802",
+  "adapter": "sol-medium",
+  "vendor": "openai",
+  "model": "gpt-6.2-sol",
+  "started_at": "2026-12-10T21:26:33.941292948Z",
+  "ended_at": "2026-12-10T21:31:42.04794374Z",
+  "exit_code": 0,
+  "status": "completed",
+  "transcript_digest": "sha256:3b0eef84d9e9c9f79d8ecafa5af6434731fb13431b092e66ee32a54ccaa390dc",
+  "transcript_path": ".pose/review-runs/rrn-aeb76f27cbce7da4.transcript",
+  "output": "decision: changes-requested\n\n## Findings\n\n| ID | Severity | Disposition | Location |\n|---|---|---|---|\n| LayoutCLIIdentity | Medium | Blocker | `pose-mcp/internal/cli/validate.go:1966` |\n| PythonRatchetCoverage | Medium | Blocker | `pose-mcp/internal/pose/instance_layout_test.go:62` |\n| ReferenceLayoutDiagnostic | Low | Follow-up | `pose-mcp/internal/pose/artifact_ref.go:175` |\n\nThe latest correction restores layout-1 historical lookup absence semantics and makes the review-subject classifier layout-aware. However, the CLI material classifier still does not consistently preserve layout-1 behavior under R4.\n\nThe literal ratchet now covers the previously excluded Go files, but its remaining Python exclusion does not satisfy the full per-file requirement in R1.\n\nReferenced-project layout refusals also discard actionable diagnostic context.\n\n## Review evidence\n\n- **Surface check:** 1 target, 244 results, zero findings.\n- **Design assessment:** 163 subject entries observed, zero structural deltas.\n- **Integration assessment:** 70 contracts evaluated, 67 active, three unobserved HTTP consumers.\n- **Validation:** evaluated using the sealed evidence, without rerunning the matrix.\n- **Rules applied:** Backend Go, security, documentation style, and the POSE review workflow.\n- **Draft check:** accepted by the dispatching POSE engine.\n\nNo repository changes or attestations were made.\n\n```pose-draft\n{\n  \"schema\": \"pose.review.draft/v1\",\n  \"decision\": \"changes-requested\",\n  \"findings\": [\n    {\n      \"id\": \"LayoutCLIIdentity\",\n      \"severity\": \"medium\",\n      \"disposition\": \"blocker\",\n      \"file\": \"pose-mcp/internal/cli/validate.go\",\n      \"line\": 1966,\n      \"summary\": \"R4: both materialWorktreeClean and materialTrackedUnchanged (1998) still call the layout-2-default IsAdministrativePath even in layout 1, whereas the graph now uses the layout-aware classifier. The CLI's material cleanliness semantics differ from the original layout-1 contract. Use the admitted layout for these callers and cover the CLI behavior.\"\n    },\n    {\n      \"id\": \"PythonRatchetCoverage\",\n      \"severity\": \"medium\",\n      \"disposition\": \"blocker\",\n      \"file\": \"pose-mcp/internal/pose/instance_layout_test.go\",\n      \"line\": 62,\n      \"summary\": \"disputes J11: the Go migration and classification files are now counted, but production Python is outside the scan. R1 explicitly mandates per-file non-increase; this is an enforcement requirement, not bookkeeping. Include the demo's governed literals in the shrinking baseline.\"\n    },\n    {\n      \"id\": \"ReferenceLayoutDiagnostic\",\n      \"severity\": \"low\",\n      \"disposition\": \"follow-up\",\n      \"file\": \"pose-mcp/internal/pose/artifact_ref.go\",\n      \"line\": 175,\n      \"summary\": \"Referenced project layout refusal returns only unavailable-project, dropping the actionable error. Preserve bounded context alongside the existing typed resolution state.\",\n      \"action\": \"Carry a bounded layout diagnostic in reference resolution.\",\n      \"owner\": \"@pose-maintainers\",\n      \"review_by\": \"2027-01-31\"\n    }\n  ],\n  \"prior_findings\": [\n    {\n      \"id\": \"R1-layout-not-pinned-per-operation\",\n      \"status\": \"partial\",\n      \"evidence\": \"instance_layout.go:206-216 fresh admission; shared pin remains (J1/J8).\"\n    },\n    {\n      \"id\": \"R1-native-layout-uses-outer-root\",\n      \"status\": \"partial\",\n      \"evidence\": \"instance_layout.go:434-450 uses innermost segment, nested artifact remains J6/J10.\"\n    },\n    {\n      \"id\": \"R1-literal-ratchet-can-increase\",\n      \"status\": \"partial\",\n      \"evidence\": \"instance_layout_test.go:103-134 prevents growth and headroom; Python excluded (J4/J11).\"\n    },\n    {\n      \"id\": \"R1-demo-declaration-diverges\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"examples/demo/capture.py:30-41 (J2/J5/J13).\"\n    },\n    {\n      \"id\": \"R1-validation-output-aliases\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"validate.go:1164-1178 (J3/J7/J12).\"\n    },\n    {\n      \"id\": \"R2-P2-N1\",\n      \"status\": \"partial\",\n      \"evidence\": \"instance_layout.go:206-216 fresh admission, shared pin (J1/J8).\"\n    },\n    {\n      \"id\": \"R2-P2-N2\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"instance_layout.go:444-448 (J6/J10).\"\n    },\n    {\n      \"id\": \"R2-P2-N3\",\n      \"status\": \"partial\",\n      \"evidence\": \"instance_layout_test.go:62-79 covers both Go files but not Python (J11).\"\n    },\n    {\n      \"id\": \"R2-P2-N4\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"validate.go:1172 (J7/J12).\"\n    },\n    {\n      \"id\": \"R2-P2-N5\",\n      \"status\": \"partial\",\n      \"evidence\": \"artifact_ref.go:174 admits reference; instance_layout.go:225 reuses prior pin (J9).\"\n    },\n    {\n      \"id\": \"R2-P2-N6\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"examples/demo/capture.py:30-41 (J5/J13).\"\n    },\n    {\n      \"id\": \"R3-ResolverSharedPin\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"instance_layout.go:209-215 (J8).\"\n    },\n    {\n      \"id\": \"R3-ResolverReferencedPin\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"instance_layout.go:225-229 (J9).\"\n    },\n    {\n      \"id\": \"R3-ResolverNestedBoundary\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"instance_layout.go:444-448 (J10).\"\n    },\n    {\n      \"id\": \"R3-ResolverLiteralCoverage\",\n      \"status\": \"partial\",\n      \"evidence\": \"instance_layout_test.go:62-79 now counts Go files; Python remains J11.\"\n    },\n    {\n      \"id\": \"R3-ResolverValidationDestination\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"validate.go:1172 (J12).\"\n    },\n    {\n      \"id\": \"R3-ResolverDemoDeclaration\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"examples/demo/capture.py:30-41 (J13).\"\n    },\n    {\n      \"id\": \"R3-ResolverHistoricalDeclarationBound\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"release_manifest_integrity.go:511-525 (J14).\"\n    },\n    {\n      \"id\": \"R3-ResolverReferenceDiagnostic\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"artifact_ref.go:174-176 discards error.\"\n    },\n    {\n      \"id\": \"R6-Resolver6Ratchet\",\n      \"status\": \"partial\",\n      \"evidence\": \"instance_layout_test.go:62-79 counts both Go files; Python excluded.\"\n    },\n    {\n      \"id\": \"R7-N1\",\n      \"status\": \"partial\",\n      \"evidence\": \"artifact_integrity.go at scope head:1784 uses MaterialSetDigestIn, but validate.go:1966,1998 still classify without layout.\"\n    },\n    {\n      \"id\": \"R7-N2\",\n      \"status\": \"fixed\",\n      \"evidence\": \"release_manifest_integrity.go:490-493 returns exact absence; layout_one_identity_test.go:62-85 tests it.\"\n    },\n    {\n      \"id\": \"R7-N3\",\n      \"status\": \"fixed\",\n      \"evidence\": \"review_subject_classes.go:21-29 and review_bundle.go:840 use layout; layout_one_identity_test.go:89-111 exercises distinct classes.\"\n    },\n    {\n      \"id\": \"R7-N4\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"artifact_ref.go:174-176 discards diagnostic.\"\n    }\n  ],\n  \"sweep\": \"Reviewed the scope spec, latest fix and relevant resolver declarations, native path inference, ratchet scope and baseline, history lookup, evidence material and review classification callers, CLI reporting aliases, federated reference and demo parsing, and sealed validation and integration evidence; previously adjudicated follow-ups are accounted for rather than duplicated.\",\n  \"criteria\": [\n    {\n      \"id\": \"assumption-integrity\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"LayoutCLIIdentity\"\n    },\n    {\n      \"id\": \"backend-concurrency\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/resident-cache-integration\"\n    },\n    {\n      \"id\": \"backend-contracts\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"LayoutCLIIdentity\"\n    },\n    {\n      \"id\": \"backend-input-errors\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/strict-json-readers-require-the-end-integration\"\n    },\n    {\n      \"id\": \"backend-integration-impact\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/cli-mcp-operation-results-integration\"\n    },\n    {\n      \"id\": \"backend-observability\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"ReferenceLayoutDiagnostic\"\n    },\n    {\n      \"id\": \"compatibility\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"LayoutCLIIdentity\"\n    },\n    {\n      \"id\": \"correctness\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"LayoutCLIIdentity\"\n    },\n    {\n      \"id\": \"cross-component-integration\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/common-domain-and-cli-mcp-handoff-integration\"\n    },\n    {\n      \"id\": \"design-causality\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"structure:design-6a3fa2255e0c0780\",\n      \"rationale\": \"D1 ratchet reduces repeated spelling; D2 longest-prefix table separates physical layout from logical names; D3 fresh admission checks declarations. The design observation has zero structural deltas; residual implementation gaps are reported.\"\n    },\n    {\n      \"id\": \"documentation\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/distributed-instructions-parity-integration\",\n      \"rationale\": \"Reviewed D1-D3 and demo comments against resolver semantics; broader layout documentation migration is separately scoped; demo parsing discrepancy previously judged.\"\n    },\n    {\n      \"id\": \"operability\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"ReferenceLayoutDiagnostic\"\n    },\n    {\n      \"id\": \"requirements\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"PythonRatchetCoverage\"\n    },\n    {\n      \"id\": \"scope\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"structure:design-6a3fa2255e0c0780\",\n      \"rationale\": \"The sealed 163 subject entries implement resolver conversion and adjacent regression fixtures; batch commits of other specs are excluded.\"\n    },\n    {\n      \"id\": \"security\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"LayoutCLIIdentity\"\n    },\n    {\n      \"id\": \"solution-proportionality\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"structure:design-6a3fa2255e0c0780\",\n      \"rationale\": \"Compared central longest-prefix mapping plus ratchet to converting every literal before introducing layout 2. The former avoids a second rewrite and leaves migration and documentation publication separately scoped; it is invalid if logical paths cannot preserve exact identity. No additional registry is needed.\"\n    }\n  ],\n  \"tools\": [\n    {\n      \"id\": \"artifact-check\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:pose artifact-check --spec pose-instance-path-resolver --strict\"\n    },\n    {\n      \"id\": \"assess-design\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"structure:design-6a3fa2255e0c0780\"\n    },\n    {\n      \"id\": \"assess-discover\",\n      \"component\": \"examples\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:pose assess discover --no-persist --component examples\"\n    },\n    {\n      \"id\": \"assess-discover\",\n      \"component\": \"pose-mcp\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:pose assess discover --no-persist --component pose-mcp\"\n    },\n    {\n      \"id\": \"assess-integrate\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/common-domain-and-cli-mcp-handoff-integration\"\n    },\n    {\n      \"id\": \"assess-tech-debt\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:pose assess tech-debt --no-persist\"\n    },\n    {\n      \"id\": \"closeout-check\",\n      \"disposition\": \"deferred\",\n      \"rationale\": \"Requires completed attestation; reviewer must not record it.\"\n    },\n    {\n      \"id\": \"review-check\",\n      \"disposition\": \"deferred\",\n      \"rationale\": \"Requires completed attestation; reviewer must not record it.\"\n    },\n    {\n      \"id\": \"suggest-review\",\n      \"component\": \"examples\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:pose suggest review --path examples\"\n    },\n    {\n      \"id\": \"suggest-review\",\n      \"component\": \"pose-mcp\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:pose suggest review --path pose-mcp\"\n    },\n    {\n      \"id\": \"surface-check\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"reachability:pose-mcp/go/delivery-reachability\"\n    },\n    {\n      \"id\": \"validate\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"unit:pose-mcp/go/test\"\n    },\n    {\n      \"id\": \"validate\",\n      \"component\": \"examples\",\n      \"disposition\": \"not-used\",\n      \"rationale\": \"Validation matrix declares no producer for examples.\"\n    },\n    {\n      \"id\": \"validate\",\n      \"component\": \"pose-mcp\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"unit:pose-mcp/go/test\"\n    }\n  ]\n}\n```",
+  "policy_digest": "sha256:6ad5a4bb33a190106b677dd06f914fcff97c7b3dd3bee04db66884d8b69e48ec",
+  "purpose": "review",
+  "env_removed": [
+    "CLAUDE_CODE_BRIDGE_SESSION_ID",
+    "CLAUDE_CODE_CHILD_SESSION",
+    "CLAUDE_CODE_ENTRYPOINT",
+    "CLAUDE_CODE_EXECPATH",
+    "CLAUDE_CODE_MESSAGING_SOCKET",
+    "CLAUDE_CODE_MESSAGING_TOKEN",
+    "CLAUDE_CODE_SESSION_ATTENDED",
+    "CLAUDE_EFFORT",
+    "CLAUDE_PID"
+  ],
+  "events": "codex-jsonl",
+  "events_digest": "sha256:0a5126cb21284320100ac66ec2c4aa19ee96dbc442f1436d8389fe963c70cfbe",
+  "routing": {
+    "requested": "sol-medium",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5",
+      "execution_digest": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+      "source": "declared"
+    },
+    "implementation_from": "bundle",
+    "step": "explicit"
+  },
+  "independence_achieved": "different-vendor",
+  "round": 8,
+  "brief_round": {
+    "number": 8,
+    "prior_run_id": "rrn-b009f52f2c72de70",
+    "prior_bundle_id": "rvb-24babd9af0973391",
+    "prior_head": "a0aa5908854d7c9061dbce885147753000a0044a",
+    "prior_draft_digest": "sha256:874c27f906245fe59b89be7783842d7fa9087ba7ce9fda2969d01da99077b236",
+    "broken": "the draft of round 4 (rrn-22024d17fabf52b2) cannot be read: it carries no pose-draft block; the draft of round 5 (rrn-35398e5594b3a3e9) cannot be read: it carries no pose-draft block",
+    "open": [
+      {
+        "id": "R1-layout-not-pinned-per-operation",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/instance_layout.go",
+        "line": 120,
+        "summary": "R3 checks a shared 250 ms memo at entry and re-reads it during path resolution. A warm MCP process can accept a previously supported layout after the declaration changes, and an in-flight operation can switch path families when the memo refreshes. The memo is outside the governed read view and its store can republish an old read after invalidation. Validate and pin the admitted declaration for the operation.",
+        "carried": "partial",
+        "source": "rrn-422e2b4659e6148d",
+        "origin": "layout-not-pinned-per-operation"
+      },
+      {
+        "id": "R1-native-layout-uses-outer-root",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/instance_layout.go",
+        "line": 385,
+        "summary": "The R1 fallback uses the first `/.pose/` to infer the root. A checkout below another instance's `.pose/` gets its parent layout applied, or its own layout ignored. Resolve against the caller's project root so native reads and previews agree with `InstancePath`.",
+        "carried": "partial",
+        "source": "rrn-422e2b4659e6148d",
+        "origin": "native-layout-uses-outer-root"
+      },
+      {
+        "id": "R1-literal-ratchet-can-increase",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/instance_layout_test.go",
+        "line": 92,
+        "summary": "The R1 baseline updater writes current counts before comparing them. The check also leaves unused headroom after a deletion and excludes production Python and two non-resolver Go files. Enforce monotonically shrinking counts over the covered production sources.",
+        "carried": "partial",
+        "source": "rrn-422e2b4659e6148d",
+        "origin": "literal-ratchet-can-increase"
+      },
+      {
+        "id": "R1-demo-declaration-diverges",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "examples/demo/capture.py",
+        "line": 34,
+        "summary": "The demo's `project.json` reader accepts duplicate `layout_version` keys and selects the last one, while the Go engine rejects the declaration. It also reads the declaration without the engine's regular-file size bound and echoes arbitrary invalid values. Align the demo with the shared project.json layout contract.",
+        "carried": "not-fixed",
+        "source": "rrn-422e2b4659e6148d",
+        "origin": "demo-declaration-diverges"
+      },
+      {
+        "id": "R1-validation-output-aliases",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/validate.go",
+        "line": 1052,
+        "summary": "The `pose validate` output contract checks only cleaned spellings. Distinct spellings of one destination on a case-insensitive filesystem or through a symlinked parent pass preflight. The subsequent writers can replace one requested report with another. Check resolved output destinations before running validation.",
+        "carried": "not-fixed",
+        "source": "rrn-422e2b4659e6148d",
+        "origin": "validation-output-aliases"
+      },
+      {
+        "id": "R2-P2-N1",
+        "round": 2,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/instance_layout.go",
+        "line": 121,
+        "summary": "R3: A warm process can admit a newly unsupported declaration from the shared memo, and subsequent reads can switch path families while the operation is running. Admit each root with a fresh declaration and pin it throughout the operation.",
+        "carried": "partial",
+        "source": "rrn-c3d4685ec71c0031",
+        "origin": "P2-N1"
+      },
+      {
+        "id": "R2-P2-N2",
+        "round": 2,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/instance_layout.go",
+        "line": 389,
+        "summary": "R1: The innermost path segment named .pose is treated as an instance boundary even if it is an ordinary directory inside a governed artifact tree. Relative and absolute inputs can select different roots for the same artifact. Bind native and preview I/O to the caller's project root.",
+        "carried": "not-fixed",
+        "source": "rrn-c3d4685ec71c0031",
+        "origin": "P2-N2"
+      },
+      {
+        "id": "R2-P2-N3",
+        "round": 2,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/instance_layout_test.go",
+        "line": 75,
+        "summary": "R1: The ratchet exempts the whole migration and review-classification files and scans only Go under internal and cmd. Those production readers can add governed path literals without a failing test. Track exceptions per spelling under the same decreasing baseline.",
+        "carried": "partial",
+        "source": "rrn-c3d4685ec71c0031",
+        "origin": "P2-N3"
+      },
+      {
+        "id": "R2-P2-N4",
+        "round": 2,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/validate.go",
+        "line": 1164,
+        "summary": "The pose validate output contract is still based on path strings. Aliases through a symlinked parent or a case-insensitive filesystem can overwrite another requested report. Check destination identity and confinement before running the job.",
+        "carried": "not-fixed",
+        "source": "rrn-c3d4685ec71c0031",
+        "origin": "P2-N4"
+      },
+      {
+        "id": "R2-P2-N5",
+        "round": 2,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/artifact_ref.go",
+        "line": 155,
+        "summary": "R3: Federated resolution obtains the referenced project store and reads transfers and its spec catalogue without checking that root's declared layout. The MCP guard only admits the selected project. Apply the same refusal to each referenced root before reading it.",
+        "carried": "partial",
+        "source": "rrn-c3d4685ec71c0031",
+        "origin": "P2-N5"
+      },
+      {
+        "id": "R2-P2-N6",
+        "round": 2,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "examples/demo/capture.py",
+        "line": 30,
+        "summary": "The demo accepts duplicate declaration keys, reads the file without the regular-file size bound, and can echo an entire invalid value. Match the engine's file and parsing contract.",
+        "carried": "not-fixed",
+        "source": "rrn-c3d4685ec71c0031",
+        "origin": "P2-N6"
+      },
+      {
+        "id": "R3-ResolverSharedPin",
+        "round": 3,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/instance_layout.go",
+        "line": 209,
+        "summary": "R3/D3: admission pin is shared by process and root, not scoped to an operation. A later concurrent admission replaces the layout used by an already admitted request; the sequential test does not cover this. Bind layout to operation lifetime and propagate through Files.",
+        "carried": "not-fixed",
+        "source": "rrn-905d6c99be5defb0",
+        "origin": "ResolverSharedPin"
+      },
+      {
+        "id": "R3-ResolverReferencedPin",
+        "round": 3,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/instance_layout.go",
+        "line": 225,
+        "summary": "R3: a referenced root can reuse a pin left by an earlier selected operation instead of admitting its current declaration. The reference guard must use the active operation's root binding, not process-wide prior pins.",
+        "carried": "not-fixed",
+        "source": "rrn-905d6c99be5defb0",
+        "origin": "ResolverReferencedPin"
+      },
+      {
+        "id": "R3-ResolverNestedBoundary",
+        "round": 3,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/instance_layout.go",
+        "line": 418,
+        "summary": "R1: native path inference treats an ordinary nested .pose segment within an artifact as a separate instance. Relative and absolute/preview paths can resolve differently. Bind path translation to the caller's instance root.",
+        "carried": "not-fixed",
+        "source": "rrn-905d6c99be5defb0",
+        "origin": "ResolverNestedBoundary"
+      },
+      {
+        "id": "R3-ResolverLiteralCoverage",
+        "round": 3,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/instance_layout_test.go",
+        "line": 75,
+        "summary": "R1 requires per-file shrinking literal coverage; the migration and classification production files and Python demo remain outside the ratchet. Maintain explicit per-file exceptions/counts rather than unrestricted file exclusions.",
+        "carried": "partial",
+        "source": "rrn-905d6c99be5defb0",
+        "origin": "ResolverLiteralCoverage"
+      },
+      {
+        "id": "R3-ResolverValidationDestination",
+        "round": 3,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/validate.go",
+        "line": 1172,
+        "summary": "Public pose validate output contract: cleaned strings do not establish distinct confined destinations. Filesystem aliases can cause requested reports to overwrite each other. Check destination identity before validation and preserve confinement at publication.",
+        "carried": "not-fixed",
+        "source": "rrn-905d6c99be5defb0",
+        "origin": "ResolverValidationDestination"
+      },
+      {
+        "id": "R3-ResolverDemoDeclaration",
+        "round": 3,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "examples/demo/capture.py",
+        "line": 34,
+        "summary": "R2/R3: demo declaration parsing differs from engine on duplicate keys and bounded regular-file reading. Use equivalent strict bounded declaration semantics.",
+        "carried": "not-fixed",
+        "source": "rrn-905d6c99be5defb0",
+        "origin": "ResolverDemoDeclaration"
+      },
+      {
+        "id": "R3-ResolverHistoricalDeclarationBound",
+        "round": 3,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/release_manifest_integrity.go",
+        "line": 511,
+        "summary": "R3: the historical declaration reader accepts any blob and reads it without the live declaration's regular-file and size checks. Apply equivalent declaration validation to tagged trees.",
+        "carried": "not-fixed",
+        "source": "rrn-905d6c99be5defb0",
+        "origin": "ResolverHistoricalDeclarationBound"
+      },
+      {
+        "id": "R3-ResolverReferenceDiagnostic",
+        "round": 3,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/artifact_ref.go",
+        "line": 175,
+        "summary": "Referenced layout guard discards its diagnostic including upgrade instruction.",
+        "carried": "not-fixed",
+        "source": "rrn-905d6c99be5defb0",
+        "origin": "ResolverReferenceDiagnostic"
+      },
+      {
+        "id": "R6-Resolver6Ratchet",
+        "round": 6,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/instance_layout_test.go",
+        "line": 75,
+        "summary": "disputes J11: R1 explicitly requires the source test to prevent increases in any file. Whole-file exclusions are not merely bookkeeping: they remove the enforcement that R1 requires. Track explicit exceptions per spelling and enforce the remaining counts.",
+        "carried": "partial",
+        "source": "rrn-0fd09e262b7872da",
+        "origin": "Resolver6Ratchet"
+      },
+      {
+        "id": "R7-N1",
+        "round": 7,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/material_binding.go",
+        "line": 42,
+        "summary": "R4: material classification maps layout-2-shaped paths irrespective of the declared layout, changing layout-1 material digests. MaterialSetDigest at line 129 omits paths classified as administrative; this changes the scope of evidence relative to the pre-resolver code. Preserve layout-1 classification and use source layout for translation.",
+        "source": "rrn-b009f52f2c72de70",
+        "origin": "N1"
+      },
+      {
+        "id": "R7-N2",
+        "round": 7,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/release_manifest_integrity.go",
+        "line": 494,
+        "summary": "R4: exact layout-1 lookup now succeeds for an existing alternate-shaped recorded path, but when that exact path is absent the function falls through to the translated path. This changes historical lookup absence semantics compared with the original gitTreeEntry. Preserve exact lookup including absence for layout-1 history in a layout-1 instance.",
+        "source": "rrn-b009f52f2c72de70",
+        "origin": "N2"
+      },
+      {
+        "id": "R7-N3",
+        "round": 7,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_subject_classes.go",
+        "line": 24,
+        "summary": "R4: review subject classification unconditionally translates path spelling, changing classification of distinct layout-1 paths; review_bundle.go:840 consumes the result. Preserve pre-resolver classification for layout-1 trees, with translation conditioned on the source layout.",
+        "source": "rrn-b009f52f2c72de70",
+        "origin": "N3"
+      },
+      {
+        "id": "R7-N4",
+        "round": 7,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/artifact_ref.go",
+        "line": 175,
+        "summary": "Referenced declaration errors lose all diagnostic context, including the upgrade instruction; return bounded actionable context alongside the existing resolution state.",
+        "source": "rrn-b009f52f2c72de70",
+        "origin": "N4"
+      }
+    ]
+  },
+  "thread": {
+    "round": 8,
+    "mode": "new",
+    "from": "rrn-b46de25019eb3063",
+    "reason": "review group review-20261210-64cb8243e62245c2: routing.rounds is cold-session"
+  },
+  "group": "review-20261210-64cb8243e62245c2"
+}
