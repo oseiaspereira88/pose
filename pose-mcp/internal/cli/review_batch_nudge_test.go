@@ -22,7 +22,7 @@ func TestAnUnengagedSessionIsResumedWithANudge(t *testing.T) {
 		reason  string
 	}{
 		{"engages after the nudge", true, 2, 0, "conclusion not recorded"},
-		{"never engages", false, 2 * (batchUnengagedRetries + 1), batchUnengagedRetries, "did not engage"},
+		{"never engages", false, 2 * (batchUnengagedRetries + 1), batchUnengagedRetries, "did not complete: run rrn-"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			root := batchInstance(t, "")

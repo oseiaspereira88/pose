@@ -1434,19 +1434,25 @@ func settleScopeRun(wt string, b *reviewBatch, s *reviewBatchScope, group, note,
 			// record, not from having been resumed: a session resumed for a
 			// usage limit is still owed its nudge (batch round 24,
 			// Nudge-R2-History).
+			// The reason names the cause the run recorded, and a nudge
+			// still to be sent as pending (batch round 24, Nudge-Diagnostic).
+			what := "answered without a tool call"
+			if run.Interruption.Cause == posemodel.ReviewInterruptionNoFinal {
+				what = "worked and ended without a final message"
+			}
 			if run.Interruption.Resumable && !posemodel.ReviewSessionNudged(runs, *run) {
 				s.State, s.ResetAt, s.Nudge = batchInterrupted, "", true
-				s.Reason = "run " + run.RunID + " answered without a tool call; resumed in its session with a nudge"
+				s.Reason = "run " + run.RunID + " " + what + "; to be resumed in its session with a nudge"
 				return nil
 			}
 			s.Nudge = false
 			if len(s.Unengaged) < batchUnengagedRetries {
 				s.Unengaged = append(s.Unengaged, run.RunID)
 				s.State, s.Run = batchNotStarted, ""
-				s.Reason = fmt.Sprintf("run %s did not engage after the nudge; dispatched again in a new session (%d of %d)", run.RunID, len(s.Unengaged), batchUnengagedRetries)
+				s.Reason = fmt.Sprintf("run %s %s after the nudge; dispatched again in a new session (%d of %d)", run.RunID, what, len(s.Unengaged), batchUnengagedRetries)
 				return nil
 			}
-			s.State, s.Reason = batchFailed, "the reviewer did not engage: run "+run.RunID+" answered without a tool call after a nudge and "+strconv.Itoa(batchUnengagedRetries)+" new sessions"
+			s.State, s.Reason = batchFailed, "the reviewer did not complete: run "+run.RunID+" "+what+" after a nudge and "+strconv.Itoa(batchUnengagedRetries)+" new sessions"
 			return nil
 		}
 		if run.Interruption != nil && run.Interruption.Resumable {
