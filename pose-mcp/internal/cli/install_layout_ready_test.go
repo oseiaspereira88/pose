@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -52,8 +53,15 @@ func TestAReadyEngineInstallsLayoutTwo(t *testing.T) {
 			go func() {
 				install := exec.Command(bin, "install", repo, "--skip-mcp")
 				install.Env = env
-				if out, err := install.CombinedOutput(); err != nil {
+				out, err := install.CombinedOutput()
+				if err != nil {
 					errs <- fmt.Sprintf("%v\n%s", err, out)
+					return
+				}
+				// The residue is named for the person, never removed
+				// (batch round 23, Round6Staging).
+				if mode == "staging" && !strings.Contains(string(out), staging) {
+					errs <- "Round6Staging: the install did not name the staging residue:\n" + string(out)
 					return
 				}
 				errs <- ""
@@ -64,8 +72,8 @@ func TestAReadyEngineInstallsLayoutTwo(t *testing.T) {
 				t.Fatalf("install (%s): %s", mode, msg)
 			}
 		}
-		if _, err := os.Stat(staging); err == nil {
-			t.Fatalf("%s: the staging file is still there", mode)
+		if _, err := os.Stat(staging); mode == "staging" && err != nil {
+			t.Fatalf("Round6Staging: the install removed a staging file whose owner it cannot prove: %v", err)
 		}
 		raw, err := os.ReadFile(filepath.Join(repo, ".pose", "project.json"))
 		if err != nil {

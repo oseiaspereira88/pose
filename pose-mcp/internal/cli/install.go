@@ -208,6 +208,12 @@ func cmdInstallIn(files posemodel.Files, args []string, stdout, stderr io.Writer
 		// content: it is removed, under the install lock, and the instance
 		// is still fresh (batch round 14, N8).
 		established := 0
+		stagingResidue := []string{}
+		defer func() {
+			for _, path := range stagingResidue {
+				log("warning: %s looks like the staging file of an interrupted declaration; POSE kept it, remove it if it is not yours", "aviso: %s parece o arquivo de staging de uma declaração interrompida; o POSE o manteve, remova-o se não for seu", path)
+			}
+		}()
 		for _, entry := range entries {
 			// Only the residue of the project declaration is the install's;
 			// any other staging-shaped file is kept (batch round 20,
@@ -216,10 +222,13 @@ func cmdInstallIn(files posemodel.Files, args []string, stdout, stderr io.Writer
 			// .project.json.<decimal>.tmp, a name the publisher reserves:
 			// a longer name that merely starts with it is not the
 			// declaration's (batch round 21, Scaffold4StagingOwnership).
-			if isProjectDeclarationStaging(entry.Name()) && entry.Type().IsRegular() && posemodel.IsNativeFiles(files) {
-				if err := files.Remove(filepath.Join(instanceDir, entry.Name())); err == nil {
-					continue
-				}
+			// Its name does not prove whose it is, so it is never removed:
+			// it is not instance content, the instance stays fresh, and the
+			// install names it for the person to remove (batch round 23,
+			// Round6Staging).
+			if isProjectDeclarationStaging(entry.Name()) && entry.Type().IsRegular() {
+				stagingResidue = append(stagingResidue, filepath.Join(instanceDir, entry.Name()))
+				continue
 			}
 			established++
 		}

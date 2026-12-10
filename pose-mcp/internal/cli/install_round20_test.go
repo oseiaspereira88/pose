@@ -68,7 +68,8 @@ func TestTheUpdateReadViewWritesNativeFiles(t *testing.T) {
 }
 
 // Batch round 21, Scaffold4StagingOwnership: only the declaration's exact
-// staging name is the install's to remove.
+// staging name is recognized as the declaration's residue; since batch round
+// 23 (Round6Staging) it is kept and named, not removed.
 func TestOnlyTheDeclarationsExactStagingNameIsRemoved(t *testing.T) {
 	for name, want := range map[string]bool{
 		".project.json.42.tmp":       true,
