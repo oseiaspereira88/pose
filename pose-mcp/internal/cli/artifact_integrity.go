@@ -1074,7 +1074,35 @@ func cmdArtifactCheck(root string, args []string, stdout, stderr io.Writer) int 
 				sets = append(sets, recorded)
 			}
 		}
-		if set, err := resolveGitChangeSet(root, spec, "", ""); err == nil {
+		// The published digest of the same ordered commits is resolved
+		// before any patch is streamed, as the index resolves it: a set
+		// whose patch cannot be read now keeps its published identity, and
+		// a read that fails for any other set is reported, not skipped
+		// (batch round 24 of pose-patch-rendering-full-index, N2).
+		specTrailers, trailerOrder, terr := allCommitsWithSpecTrailersOrderedIn(nil, root)
+		if terr != nil {
+			render(stdout, stderr).Failure("pose artifact-check: the commits carrying POSE-Spec trailers could not be read: " + terr.Error())
+			return 1
+		}
+		var recordedDigest []byte
+		if len(specTrailers[spec]) > 0 {
+			published, perr := publishedChangeSetsChecked(nil, root)
+			if perr != nil {
+				render(stdout, stderr).Failure("pose artifact-check: " + perr.Error())
+				return 1
+			}
+			own := map[string][]string{spec: specTrailers[spec]}
+			recorded := recordedTrailerPatches(published, own)
+			reuse := len(recorded) > 0 && patchReuseIsSafe(nil, root)
+			digests, _ := recordedPatchDecisions(nil, root, trailerOrder, recorded, map[string]bool{spec: true}, reuse, patchDigestReuseDisabled.Load())
+			recordedDigest = digests[spec]
+		}
+		set, err := resolveGitChangeSetWithPatchDigest(nil, root, spec, "", "", specTrailers[spec], recordedDigest)
+		if err != nil && len(specTrailers[spec]) > 0 {
+			render(stdout, stderr).Failure("pose artifact-check: the trailer change set of " + spec + " could not be read: " + err.Error())
+			return 1
+		}
+		if err == nil {
 			// A recorded set with the same ordered commits, in a rendering
 			// this engine knows, is that change set: its recorded identity
 			// stands, as it does for index and check (batch review round 10,

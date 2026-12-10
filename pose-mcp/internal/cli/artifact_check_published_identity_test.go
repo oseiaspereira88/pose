@@ -115,3 +115,76 @@ func TestArtifactCheckAdoptsThePublishedIdentityAsTheIndexDoes(t *testing.T) {
 		t.Fatalf("R7Tuple: the identity came without its digest: %+v", set)
 	}
 }
+
+// Batch round 24 of pose-patch-rendering-full-index, N2: an unchanged
+// published set whose patch can no longer be read keeps its published
+// identity in artifact-check, as it does in the index, instead of being
+// skipped silently.
+func TestArtifactCheckKeepsThePublishedDigestOfAnUnreadablePatch(t *testing.T) {
+	root, _ := installFreshInstance(t)
+	withCommitIdentity(t, root)
+	if code, out := runPose(t, root, "new-spec", "alpha"); code != 0 {
+		t.Fatalf("new-spec: %d %s", code, out)
+	}
+	spec := filepath.Join(posemodel.InstancePath(root, "specs"), "")
+	matches, _ := filepath.Glob(filepath.Join(spec, "*alpha*"))
+	if len(matches) != 1 {
+		t.Fatalf("spec not found: %v", matches)
+	}
+	specPath := matches[0]
+	if info, _ := os.Stat(specPath); info != nil && info.IsDir() {
+		specPath = filepath.Join(specPath, "spec.md")
+	}
+	raw, _ := os.ReadFile(specPath)
+	body := strings.Replace(string(raw), "### Artifacts\n", "### Artifacts\n- created: src/alpha.txt\n", 1)
+	if err := os.WriteFile(specPath, []byte(body), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	os.MkdirAll(filepath.Join(root, "src"), 0o755)
+	os.WriteFile(filepath.Join(root, "src", "alpha.txt"), []byte("one\n"), 0o644)
+	groupGit(t, root, "add", "-A")
+	groupGit(t, root, "commit", "-q", "-m", "alpha", "-m", "POSE-Spec: alpha")
+	if code, out := runPose(t, root, "index"); code != 0 {
+		t.Fatalf("index: %d %s", code, out)
+	}
+	// The index is committed without a trailer, so the published set lists
+	// the same commits as the one read now.
+	groupGit(t, root, "add", "-A")
+	groupGit(t, root, "commit", "-q", "-m", "index")
+	published := map[string]posemodel.ChangeSet{}
+	for _, set := range publishedChangeSetsUnconditionalIn(nil, root) {
+		if set.Spec == "alpha" {
+			published[set.ID] = set
+		}
+	}
+	if len(published) == 0 {
+		t.Skip("the index published no trailer set for alpha")
+	}
+	if _, set := renderingGitEnv(); set {
+		t.Skip("the test environment sets a Git variable")
+	}
+	os.WriteFile(filepath.Join(root, "src", "alpha.txt"), []byte("two\n"), 0o644)
+	groupGit(t, root, "add", "-A")
+	groupGit(t, root, "commit", "-q", "-m", "untagged edit")
+	// The first content's blob goes: the commit's patch cannot be rendered,
+	// its trees and the path list still can.
+	blob, err := gitOutputBounded(root, 4096, "rev-parse", "HEAD~2:src/alpha.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	id := strings.TrimSpace(string(blob))
+	if err := os.Remove(filepath.Join(root, ".git", "objects", id[:2], id[2:])); err != nil {
+		t.Skipf("the blob is not loose: %v", err)
+	}
+	code, out := runPose(t, root, "artifact-check", "--spec", "alpha", "--json")
+	var doc struct {
+		ChangeSets []posemodel.ChangeSet `json:"change_sets"`
+	}
+	if err := json.Unmarshal([]byte(out), &doc); err != nil || len(doc.ChangeSets) == 0 {
+		t.Fatalf("N2: artifact-check skipped the published set of an unreadable patch: %d %v %.1500s", code, err, out)
+	}
+	prior, ok := published[doc.ChangeSets[0].ID]
+	if !ok || doc.ChangeSets[0].DiffDigest != prior.DiffDigest {
+		t.Fatalf("N2: artifact-check reported %+v, not the published set %v", doc.ChangeSets[0], published)
+	}
+}
