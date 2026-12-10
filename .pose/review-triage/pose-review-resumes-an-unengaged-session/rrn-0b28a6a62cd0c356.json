@@ -12,7 +12,10 @@
     {
       "id": "N3",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/review_run_continuity.go:913 — The spec's no-final extension misses a Codex session that emits an agent progress message, then runs tools and ends without an actual final answer. DelegationStreamFinal at delegation_events.go:474 treats every agent_message as the final, including one before the last tool execution (the progress-message fixture at delegate_watch_test.go:95 demonstrates this stream shape). Consequently noFinalReviewRun returns false and the session never receives its final-message nudge. Distinguish terminal answer from earlier commentary and test the sequence."
+      "text": "pose-mcp/internal/pose/review_run_continuity.go:913 — The spec's no-final extension misses a Codex session that emits an agent progress message, then runs tools and ends without an actual final answer. DelegationStreamFinal at delegation_events.go:474 treats every agent_message as the final, including one before the last tool execution (the progress-message fixture at delegate_watch_test.go:95 demonstrates this stream shape). Consequently noFinalReviewRun returns false and the session never receives its final-message nudge. Distinguish terminal answer from earlier commentary and test the sequence.",
+      "disposition": "fix",
+      "reason": "a progress message before the last tool run is taken as the final answer, so the no-final cause of R1 is missed",
+      "decided_at": "2026-12-10T23:44:00Z"
     },
     {
       "id": "N4",
