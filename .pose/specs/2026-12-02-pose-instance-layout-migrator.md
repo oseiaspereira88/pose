@@ -126,6 +126,7 @@ Testes da prévia, das recusas (leitores não prontos, plano diferente, item des
 - O caminho do diário de layout 2 passou para `layoutJournalDir`, e a contagem da catraca de literais não mudou.
 
 Os testes são `TestTheFingerprintLeavesOutByPlaceNotByName` e `TestThePreviewListsWhatTheApplyWouldRefuse`, e as mutações reprovam.
+- 2026-12-10 (rodada 24): N7-FingerprintFamily, N7-PreviewEmpty e N7-PreviewIncoming. A impressão digital deixa de fora o lock, o staging e os próprios registros só quando o movimento é do diário ou de `transfers`, nunca pelo nome-base. Um filho chamado `relocations` ou `transfers` é conteúdo. A prévia roda a reescrita do ignore e a declaração do layout 2 mesmo sem movimentos, como o apply faz. O preflight do diário recusa um registro de outra origem para o destino de um movimento, que a verificação final recusaria. Cada um tem teste e mutante.
 
 ## 7. Final Report
 

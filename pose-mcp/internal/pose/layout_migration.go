@@ -83,13 +83,35 @@ func layoutJournalDir(root string) string {
 // mode, size and content digest, so it is the same after a rename and binds
 // a content change that kept the size and the time (batch round 16 of
 // pose-instance-layout-migrator, N1). A link anywhere is refused.
-func layoutFingerprint(full string) (string, error) {
-	return layoutFingerprintSkipping(full, isSelfRelocationRecord)
+//
+// family says which instance directory full is, by the move that names it,
+// never by its base name: layoutFamilyJournal for the moved journal,
+// layoutFamilyTransfers for the transfers directory, "" for anything else.
+// Only those leave their own residue out (batch round 24, N7-FingerprintFamily).
+func layoutFingerprint(full, family string) (string, error) {
+	return layoutFingerprintSkipping(full, family, isSelfRelocationRecord)
+}
+
+// The instance directories whose fingerprint leaves out their own residue.
+const (
+	layoutFamilyJournal   = "journal"
+	layoutFamilyTransfers = "transfers"
+)
+
+// layoutFamilyOf is the family of the instance-relative move source from.
+func layoutFamilyOf(from string) string {
+	switch strings.TrimPrefix(from, ".pose/") {
+	case "relocations":
+		return layoutFamilyJournal
+	case "transfers":
+		return layoutFamilyTransfers
+	}
+	return ""
 }
 
 // layoutFingerprintSkipping is layoutFingerprint leaving out the files skip
 // names.
-func layoutFingerprintSkipping(full string, skip func(string) bool) (string, error) {
+func layoutFingerprintSkipping(full, family string, skip func(string) bool) (string, error) {
 	info, err := os.Lstat(full)
 	if err != nil {
 		return "", err
@@ -126,18 +148,18 @@ func layoutFingerprintSkipping(full string, skip func(string) bool) (string, err
 		// Only the lock at its place, directly in the moved transfers
 		// directory, is left out; a file of that name anywhere else is
 		// content the plan moves (batch round 23, N6Fingerprint).
-		if d.Name() == ".authority-transfer.lock" && filepath.Dir(p) == full && filepath.Base(full) == "transfers" {
+		if d.Name() == ".authority-transfer.lock" && filepath.Dir(p) == full && family == layoutFamilyTransfers {
 			return nil
 		}
 		// The journal writer's staging file is residue of an interrupted
 		// write, removed under the guard before the moves (N13).
-		if staging, _ := filepath.Match(".relocation.*.tmp", d.Name()); staging && entry.Mode().IsRegular() && filepath.Dir(p) == full && filepath.Base(full) == "relocations" {
+		if staging, _ := filepath.Match(".relocation.*.tmp", d.Name()); staging && entry.Mode().IsRegular() && filepath.Dir(p) == full && family == layoutFamilyJournal {
 			return nil
 		}
 		// The journal's record of its own move is written into its
 		// destination after the move: it is not what the plan moved
 		// (batch review round 3, F3).
-		if !entry.IsDir() && filepath.Dir(p) == full && filepath.Base(full) == "relocations" && skip(p) {
+		if !entry.IsDir() && filepath.Dir(p) == full && family == layoutFamilyJournal && skip(p) {
 			return nil
 		}
 		rel, _ := filepath.Rel(full, p)
@@ -258,7 +280,7 @@ func (s Store) PlanLayoutMigration() (LayoutPlan, error) {
 			plan.Conflicts = append(plan.Conflicts, rel+" -> "+to+" ("+err.Error()+")")
 			return nil
 		}
-		input, err := layoutFingerprint(filepath.Join(base, filepath.FromSlash(rel)))
+		input, err := layoutFingerprint(filepath.Join(base, filepath.FromSlash(rel)), layoutFamilyOf(rel))
 		if err != nil {
 			plan.Conflicts = append(plan.Conflicts, rel+" ("+err.Error()+")")
 			return nil
@@ -324,14 +346,17 @@ func (s Store) PlanLayoutMigration() (LayoutPlan, error) {
 		if err := preflightLayoutRecords(s.Root, journal, plan.Moves); err != nil {
 			plan.Conflicts = append(plan.Conflicts, "journal: "+err.Error())
 		}
-		if _, _, err := planIgnoreRewrite(s.Root, plan.Moves); err != nil {
-			plan.Conflicts = append(plan.Conflicts, "ignore rules: "+err.Error())
-		}
-		if project, err := readProjectDocument(s.Root); err != nil {
-			plan.Conflicts = append(plan.Conflicts, "declaration: "+err.Error())
-		} else if _, err := layoutDeclarationCandidate(project); err != nil {
-			plan.Conflicts = append(plan.Conflicts, "declaration: "+err.Error())
-		}
+	}
+	// The publication preflights run for a plan with no move too: the apply
+	// rewrites the ignore rules and declares layout 2 whatever it moved
+	// (batch round 24, N7-PreviewEmpty).
+	if _, _, err := planIgnoreRewrite(s.Root, plan.Moves); err != nil {
+		plan.Conflicts = append(plan.Conflicts, "ignore rules: "+err.Error())
+	}
+	if project, err := readProjectDocument(s.Root); err != nil {
+		plan.Conflicts = append(plan.Conflicts, "declaration: "+err.Error())
+	} else if _, err := layoutDeclarationCandidate(project); err != nil {
+		plan.Conflicts = append(plan.Conflicts, "declaration: "+err.Error())
 	}
 	sort.Strings(plan.Stays)
 	sort.Strings(plan.Unknown)
@@ -613,7 +638,7 @@ func (s Store) applyLayoutMigration(planDigest string) (LayoutPlan, error) {
 		case fromErr == nil:
 			// The source is still what the preview approved (batch review
 			// F1).
-			input, err := layoutFingerprint(from)
+			input, err := layoutFingerprint(from, layoutFamilyOf(move.From))
 			if err != nil {
 				return plan, err
 			}
@@ -654,7 +679,7 @@ func (s Store) applyLayoutMigration(planDigest string) (LayoutPlan, error) {
 		if err != nil || info.IsDir() != move.Dir {
 			return plan, fmt.Errorf("pose: %s is not what the plan moves there", move.To)
 		}
-		if moved, err := layoutFingerprint(to); err != nil || moved != move.Input {
+		if moved, err := layoutFingerprint(to, layoutFamilyOf(move.From)); err != nil || moved != move.Input {
 			return plan, fmt.Errorf("pose: %s does not hold what %s held when the plan was made", move.To, move.From)
 		}
 		// The journal's own move goes into its destination too.
@@ -725,7 +750,7 @@ func (s Store) applyLayoutMigration(planDigest string) (LayoutPlan, error) {
 		if to == journal {
 			skip = func(p string) bool { return isMigrationRecordOf(p, planned) }
 		}
-		if moved, err := layoutFingerprintSkipping(to, skip); err != nil || moved != move.Input {
+		if moved, err := layoutFingerprintSkipping(to, layoutFamilyOf(move.From), skip); err != nil || moved != move.Input {
 			return plan, fmt.Errorf("pose: %s no longer holds what %s held when the plan was made; restore it and apply again", move.To, move.From)
 		}
 		if _, ok := journaled[move.From+"\x00"+move.To]; !ok {
@@ -1071,6 +1096,12 @@ func preflightLayoutRecords(root, journal string, moves []LayoutMove) error {
 		for _, prior := range existing {
 			if prior.From == entry.From && (prior.To != entry.To || prior.Digest != entry.Digest || prior.Kind != entry.Kind) {
 				return fmt.Errorf("%w: %s already has a journal record to %s; resolve it before migrating", ErrRelocationConflict, entry.From, prior.To)
+			}
+			// A record of another source to this destination is refused by
+			// the final verification; it is refused here first, so the
+			// preview lists it (batch round 24, N7-PreviewIncoming).
+			if prior.To == entry.To && prior.From != entry.From {
+				return fmt.Errorf("%w: %s already receives %s in the journal; resolve it before migrating", ErrRelocationConflict, entry.To, prior.From)
 			}
 		}
 	}
