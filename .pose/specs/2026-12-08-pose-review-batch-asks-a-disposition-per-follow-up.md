@@ -65,6 +65,7 @@ Classificar o mérito automaticamente. Mudar o formato da conclusão registrada.
 - modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/.pose/workflows/review.md
 - created: pose-mcp/internal/cli/review_batch_triage_round20_test.go
 - created: pose-mcp/internal/cli/review_batch_finish_round22_test.go
+- created: pose-mcp/internal/cli/review_batch_waits_test.go
 
 ### Delivery targets
 - capability:review-batch-follow-up-disposition module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/review_closeout.go
@@ -97,6 +98,8 @@ Lote de fixture com um scope aprovado com dois follow-ups baixos (o fixture acei
 ## 7. Final Report
 
 ### Delivered scope
+
+2026-12-10 (rodada 24): N601 e N602. A leitura das decisões de uma aprovação anterior aplica a mesma regra da adoção: um wait com motivo em branco não é decisão (`recordedWaits`). O next_action de um batch com close a refazer e triagem pendente em outro escopo diz as duas coisas. Os dois mutantes reprovam os testes.
 
 2026-12-10 (rodada 23, N501, segunda parte): o prepare passou a ler o registro de triagem commitado do run aprovador. Um follow-up decidido como `wait` conta como decidido. Um `fix` devolve a aprovação, então não conta. Assim, uma aprovação triada num lote anterior, cujo close parou, fecha no próximo prepare, e só a que tem follow-up sem decisão é pulada. `TestAPrepareClosesAnApprovalAnEarlierBatchTriaged` cobre o caso, e a mutação reprova.
 

@@ -500,7 +500,13 @@ func batchNextAction(b *reviewBatch) string {
 	triage := triageNextAction(b)
 	switch {
 	case len(closing) > 0 && limited == "" && !pending:
-		return "`pose review batch run` closes the approved " + strings.Join(closing, ", ") + ", whose close stopped"
+		// The triage another scope still owes is said beside the close
+		// retry (batch round 24, N602).
+		action := "`pose review batch run` closes the approved " + strings.Join(closing, ", ") + ", whose close stopped"
+		if triage != "" {
+			action += "; meanwhile, " + triage
+		}
+		return action
 	case limited != "":
 		action := "the reviewer is limited until " + limited + ": `pose review batch run` after it, or `pose review batch run --now` if the agent is available again"
 		if triage != "" {
@@ -775,6 +781,29 @@ func batchApprovalHolds(store posemodel.Store, ref string) bool {
 // approvalFollowUps counts the follow-ups of the scope's current approval
 // that no batch decided: a committed triage record of the approving run
 // settles the follow-ups it decided (batch round 23, N501).
+// recordedWaits reads the follow-ups a triage record of ref's run decided
+// to wait on. A fix sends the approval back; only a wait lets it close, and
+// only a valid one: a wait with a blank reason is no decision, as adoption
+// reads it (batch round 24, N601).
+func recordedWaits(raw []byte, ref, run string) map[string]bool {
+	decided := map[string]bool{}
+	var doc struct {
+		Schema    string          `json:"schema"`
+		Scope     string          `json:"scope"`
+		Run       string          `json:"run"`
+		FollowUps []batchFollowUp `json:"follow_ups"`
+	}
+	if json.Unmarshal(raw, &doc) != nil || doc.Schema != reviewTriageSchema || doc.Scope != ref || doc.Run != run {
+		return decided
+	}
+	for _, f := range doc.FollowUps {
+		if f.Disposition == triageWait && strings.TrimSpace(f.Reason) != "" {
+			decided[f.ID] = true
+		}
+	}
+	return decided
+}
+
 func approvalFollowUps(store posemodel.Store, wt, ref string) int {
 	v, err := store.VerifyReviewBundle(ref)
 	if err != nil || v.Attestation == nil {
@@ -784,20 +813,7 @@ func approvalFollowUps(store posemodel.Store, wt, ref string) int {
 	if v.Attestation.Run != nil && v.Attestation.Run.RunID != "" {
 		slug := strings.TrimPrefix(ref, "spec:")
 		if raw, err := os.ReadFile(filepath.Join(wt, filepath.FromSlash(triageRecordRel(wt, slug, v.Attestation.Run.RunID)))); err == nil {
-			var doc struct {
-				Schema    string          `json:"schema"`
-				Scope     string          `json:"scope"`
-				Run       string          `json:"run"`
-				FollowUps []batchFollowUp `json:"follow_ups"`
-			}
-			if json.Unmarshal(raw, &doc) == nil && doc.Schema == reviewTriageSchema && doc.Scope == ref && doc.Run == v.Attestation.Run.RunID {
-				for _, f := range doc.FollowUps {
-					// A fix sends the approval back; only a wait lets it close.
-					if f.Disposition == triageWait {
-						decided[f.ID] = true
-					}
-				}
-			}
+			decided = recordedWaits(raw, ref, v.Attestation.Run.RunID)
 		}
 	}
 	// Every finding an approval records is a follow-up: the conclusion
