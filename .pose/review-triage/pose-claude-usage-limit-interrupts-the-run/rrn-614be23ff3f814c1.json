@@ -1,0 +1,26 @@
+{
+  "batch": "20261210T130040-1d589524",
+  "follow_ups": [
+    {
+      "id": "N9-Range",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/delegation_events.go:337 — Positive out-of-range resetsAt can format a timestamp outside RFC3339 and then fail interruption capture at review_run_continuity.go:365-369.",
+      "disposition": "fix",
+      "reason": "small and correct: an out-of-range reset must be dropped, not break interruption capture",
+      "decided_at": "2026-12-10T17:18:13Z"
+    },
+    {
+      "id": "N9-Docs",
+      "severity": "low",
+      "text": "POSE.md:1037 — Manual and scaffold still omit rejected structured event recognition and reset precedence, and overstate vendor-only filtering."
+    },
+    {
+      "id": "N9-Filter",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_run_continuity.go:841 — When normalization yields no events raw channels are used, and raw extra channels are appended even when events exist. The vendor-only filtering guarantee is incomplete."
+    }
+  ],
+  "run": "rrn-614be23ff3f814c1",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-claude-usage-limit-interrupts-the-run"
+}
