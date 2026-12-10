@@ -69,6 +69,10 @@ type reviewBatchScope struct {
 	// follow-ups could not be read: finish treats them as owed a decision
 	// (batch round 22, L410).
 	FollowUpsUnknown bool `json:"follow_ups_unknown,omitempty"`
+	// Nudge says the member's run answered without a tool call and waits to
+	// be resumed in its own session with a nudge; it does not stop the batch
+	// (spec pose-review-resumes-an-unengaged-session R2).
+	Nudge bool `json:"nudge,omitempty"`
 }
 
 // batchUnengagedRetries bounds how many times a member whose reviewer did
@@ -94,7 +98,7 @@ func runMadeNoToolCall(store posemodel.Store, run posemodel.ReviewRun) bool {
 		return false
 	}
 	for _, e := range events {
-		if e.Kind == posemodel.DelegationEventToolCall {
+		if e.Kind == posemodel.DelegationEventToolCall || e.Kind == posemodel.DelegationEventToolOutput {
 			return false
 		}
 	}
@@ -958,11 +962,15 @@ func runReviewBatch(root, agent, noteFile string, now bool, stderr io.Writer) (*
 			}
 			return b, fmt.Errorf("the resume of %s (%s) did not continue it: %s", s.Run, s.Slug, note)
 		}
+		s.Nudge = false
 		if err := settleScope(wt, b, s, "", note); err != nil {
 			return b, err
 		}
-		if s.State == batchInterrupted {
+		if s.State == batchInterrupted && !s.Nudge {
 			return b, saveBatch(root, b)
+		}
+		if err := saveBatch(root, b); err != nil {
+			return b, err
 		}
 	}
 	// Then the groups, one at a time; a usage limit stops the batch (R2).
@@ -1098,7 +1106,7 @@ func runReviewBatch(root, agent, noteFile string, now bool, stderr io.Writer) (*
 				switch s.State {
 				case batchInterrupted:
 					g.Done = false
-					stop = true
+					stop = stop || !s.Nudge
 				case batchNotStarted:
 					g.Done = false
 					stop = stop || s.ResetAt != ""
@@ -1126,6 +1134,14 @@ func runReviewBatch(root, agent, noteFile string, now bool, stderr io.Writer) (*
 	// members keep their own diagnostics (GroupDiagnostics).
 	if len(groupFailures) > 0 {
 		return b, fmt.Errorf("the group dispatch failed before any member ran: %s", strings.Join(groupFailures, "; "))
+	}
+	// Members waiting for a nudge are resumed in their sessions by another
+	// pass; each is nudged once per session, so the passes end (spec
+	// pose-review-resumes-an-unengaged-session R2).
+	for i := range b.Scopes {
+		if b.Scopes[i].State == batchInterrupted && b.Scopes[i].Nudge {
+			return runReviewBatch(root, agent, noteFile, now, stderr)
+		}
 	}
 	return b, nil
 }
@@ -1267,6 +1283,25 @@ func settleScopeRun(wt string, b *reviewBatch, s *reviewBatchScope, group, note,
 		// them, and finish refuses a worktree that still holds them.
 		if _, err := commitRecordsUnder(wt, "chore(pose): record the stopped batch review of "+ref, b.Trailer); err != nil {
 			return err
+		}
+		// An unengaged run is resumed once in its session with a nudge; a
+		// resume that did not engage either goes to a new session, a bounded
+		// number of times (spec pose-review-resumes-an-unengaged-session R2).
+		if run.Interruption != nil && run.Interruption.Cause == posemodel.ReviewInterruptionUnengaged {
+			if run.Interruption.Resumable && run.Resumes == "" {
+				s.State, s.ResetAt, s.Nudge = batchInterrupted, "", true
+				s.Reason = "run " + run.RunID + " answered without a tool call; resumed in its session with a nudge"
+				return nil
+			}
+			s.Nudge = false
+			if len(s.Unengaged) < batchUnengagedRetries {
+				s.Unengaged = append(s.Unengaged, run.RunID)
+				s.State, s.Run = batchNotStarted, ""
+				s.Reason = fmt.Sprintf("run %s did not engage after the nudge; dispatched again in a new session (%d of %d)", run.RunID, len(s.Unengaged), batchUnengagedRetries)
+				return nil
+			}
+			s.State, s.Reason = batchFailed, "the reviewer did not engage: run "+run.RunID+" answered without a tool call after a nudge and "+strconv.Itoa(batchUnengagedRetries)+" new sessions"
+			return nil
 		}
 		if run.Interruption != nil && run.Interruption.Resumable {
 			s.State, s.ResetAt = batchInterrupted, run.Interruption.ResetAt

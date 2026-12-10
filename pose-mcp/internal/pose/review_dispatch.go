@@ -551,6 +551,9 @@ type DispatchPlan struct {
 	batchCommits  []ReviewBatchCommit
 	batchTouched  []string
 	batchSection  string
+	// nudge says the brief opens with ReviewUnengagedNudge: the resume of
+	// an unengaged run (spec pose-review-resumes-an-unengaged-session R1).
+	nudge bool
 	// extraChannels are outputs the interruption classifier reads beside the
 	// transcript and the output, each on its own: a task's stderr.
 	extraChannels  []string
@@ -1770,6 +1773,13 @@ func (s Store) checkDispatchOrigin(plan DispatchPlan) error {
 		generated, ok := strings.CutSuffix(text, plan.groupSection)
 		if !ok {
 			return fmt.Errorf("dispatch input conflict: review group section changed")
+		}
+		text = generated
+	}
+	if plan.nudge {
+		generated, ok := strings.CutPrefix(text, ReviewUnengagedNudge)
+		if !ok {
+			return fmt.Errorf("dispatch input conflict: the nudge changed")
 		}
 		text = generated
 	}

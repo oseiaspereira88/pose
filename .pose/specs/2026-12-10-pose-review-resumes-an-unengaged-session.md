@@ -1,0 +1,94 @@
+---
+slug: pose-review-resumes-an-unengaged-session
+status: in-progress
+created_at: 2026-12-10
+completed_at:
+supersedes:
+depends_on: pose-review-batch-retries-an-unengaged-run
+remediates:
+priority: 2
+components: pose-mcp
+task_type: bugfix
+surface: minimal
+delivers: capability:review-unengaged-session-resume
+---
+
+# Spec: An unengaged review session is resumed with a nudge before a new one is tried
+
+## 1. Intent
+
+### Goal
+
+A review run whose reviewer answered without one tool call and without a draft is recorded as
+interrupted (`unengaged`), and its own session is resumed once with a short nudge before the
+member goes to a new session.
+
+### Business value
+
+Asked afterwards, the reviewers of three such runs said nothing had blocked them: they had
+"conflated not having performed verification with being unable to perform verification". Resumed
+with a nudge, all three started reviewing at once. The session's context is already there, so the
+resume costs no more than a new session, and the run's lineage stays one chain.
+
+### Constraints
+
+A run with a tool call, a draft, unreadable events or no declared resume is never unengaged. The
+nudge is engine text, prefixed to the brief and stripped before the brief digest is checked. Each
+session is nudged once; new sessions stay bounded by the retry spec.
+
+### Non-goals
+
+Recording the reviewer's own explanation of the refusal.
+
+## 2. Requirements
+
+- R1: A run whose normalized events hold an answer and no tool call, whose output holds no draft,
+  and whose agent declares events and a resume, ends interrupted with cause `unengaged`, resumable
+  when its session was captured; its resume opens with the engine's nudge and is otherwise the
+  run's brief.
+- R2: The batch resumes such a member in its session without stopping the batch; a resume that is
+  itself unengaged sends the member to a new session, up to the retry bound, and then fails it.
+
+## 3. Technical Plan
+
+### Artifacts
+- created: .pose/specs/2026-12-10-pose-review-resumes-an-unengaged-session.md
+- modified: pose-mcp/internal/pose/review_run_continuity.go
+- modified: pose-mcp/internal/pose/review_dispatch.go
+- modified: pose-mcp/internal/cli/review_batch.go
+- created: pose-mcp/internal/cli/review_batch_nudge_test.go
+
+### Delivery targets
+- capability:review-unengaged-session-resume module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/review_batch.go
+
+## 4. Tasks
+
+- [x] Classify an unengaged run as a resumable interruption and open its resume with the nudge (R1)
+- [x] Resume it in the batch without stopping; bounded fallback to new sessions (R2)
+
+## 5. Decisions
+- D1: The nudge is prefixed and stripped like the batch and group sections are suffixed: the
+  brief digest keeps binding the generated brief.
+- D2: Each session gets one nudge; a resume that does not engage either is not resumed again.
+
+## 6. Validation
+
+### Strategy
+Batch test with a codex-jsonl fixture reviewer whose first answer has no tool call: a resume that
+runs a tool settles the member, one that does not sends it to new sessions until the bound; the
+resume's input opens with the nudge.
+
+### Requirement trace
+- R1 [satisfied] test:TestAnUnengagedSessionIsResumedWithANudge
+- R2 [satisfied] test:TestAnUnengagedSessionIsResumedWithANudge
+
+## 7. Final Report
+
+### Delivered scope
+
+### Execution log
+- 2026-12-10: tested by hand on three refused sessions of round 22 (codex exec resume with the
+  nudge): all three made a tool call at once. Mutations of the classification, the nudge, the
+  once-per-session rule and the tool-call test each fail the test.
+
+### Follow-ups

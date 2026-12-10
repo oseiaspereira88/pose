@@ -62,7 +62,6 @@ func ParseJudgedFollowUps(body string) []ReviewJudgedFollowUp {
 	return out
 }
 
-
 // judgedFollowUpsOf collects the judged follow-ups of the scope's specs,
 // qualifying each id by its spec when there is more than one.
 func (s Store) judgedFollowUpsOf(scope ScopeRef) []ReviewJudgedFollowUp {

@@ -31,6 +31,15 @@ type ReviewerResume struct {
 	MaxResumes  int                 `json:"max_resumes,omitempty"`
 	MaxWallTime string              `json:"max_wall_time,omitempty"`
 }
+
+// ReviewInterruptionUnengaged is a run whose reviewer answered from the brief
+// alone: no tool call and no draft. Its session is resumed once with
+// ReviewUnengagedNudge (spec pose-review-resumes-an-unengaged-session R1).
+const ReviewInterruptionUnengaged = "unengaged"
+
+// ReviewUnengagedNudge opens the brief a resumed unengaged session receives.
+const ReviewUnengagedNudge = "# Continue the review\n\nYour previous answer ended the turn without inspecting anything. Nothing blocks the review: the sandbox permits reading the repository and running the read-only checks, and the brief below asks you to read the code and run the tests you need, judging each criterion with your own evidence. Not having verified something yet is a reason to verify it, not to stop. Start the review now, following the brief, and end with the pose-draft block it asks for.\n\n"
+
 type ReviewInterruption struct {
 	Cause     string `json:"cause"`
 	Resumable bool   `json:"resumable"`
@@ -277,6 +286,12 @@ func (s Store) classifyReviewInterruption(run *ReviewRun, plan DispatchPlan, tra
 	if limit {
 		cause = "usage-limit"
 	}
+	// A reviewer that answered without one tool call and without a draft
+	// did not review: its session is resumed, not concluded (spec
+	// pose-review-resumes-an-unengaged-session R1).
+	if cause == "" && runErr == nil && unengagedReviewRun(plan, transcript, run.Output) {
+		cause = ReviewInterruptionUnengaged
+	}
 	supervisorCause := cause
 	if cause == "" {
 		if runErr != nil {
@@ -336,7 +351,7 @@ func validateContinuityRun(r ReviewRun) error {
 			return fmt.Errorf("interrupted run has no cause")
 		}
 		switch r.Interruption.Cause {
-		case "usage-limit", "timeout", "process-lost", "cancelled", "unknown":
+		case "usage-limit", "timeout", "process-lost", "cancelled", "unknown", ReviewInterruptionUnengaged:
 		default:
 			return fmt.Errorf("invalid interruption cause")
 		}
@@ -463,6 +478,10 @@ func (s Store) PlanReviewResumeContext(ctx context.Context, id string) (Dispatch
 	}
 	batchSection := reviewBatchSection(prior.CheckoutBasis, prior.SealedCommit, prior.BatchCommits, prior.BatchTouched)
 	brief.Text += batchSection
+	nudge := prior.Interruption.Cause == ReviewInterruptionUnengaged
+	if nudge {
+		brief.Text = ReviewUnengagedNudge + brief.Text
+	}
 	origin, e := dispatchWorktreeIdentity(s.Root)
 	if e != nil {
 		return DispatchPlan{}, e
@@ -475,7 +494,7 @@ func (s Store) PlanReviewResumeContext(ctx context.Context, id string) (Dispatch
 	// (POSE_REVIEW_CLI) as the first run was (spec
 	// pose-review-continuation-keeps-its-purpose R1).
 	plan := DispatchPlan{Purpose: continuedPurpose(*prior), Label: prior.Label, Lead: prior.Lead, predecessor: prior, notes: prior.BriefNotes, Reason: prior.Reason, PolicyDigest: prior.PolicyDigest, OriginWorktree: origin, Adapter: prior.Adapter, Config: config, Brief: brief, Bundle: bundle, SealedCommit: prior.SealedCommit,
-		checkoutBasis: prior.CheckoutBasis, batchCommits: prior.BatchCommits, batchTouched: prior.BatchTouched, batchSection: batchSection}
+		checkoutBasis: prior.CheckoutBasis, batchCommits: prior.BatchCommits, batchTouched: prior.BatchTouched, batchSection: batchSection, nudge: nudge}
 	continuationRound(&plan, *prior, false)
 	// Only the process running a review group continues the group's session
 	// (D16): a member's first round that continued it is not resumed from
@@ -813,4 +832,28 @@ func enclosingLines(text string, start, end int) string {
 		return text[from:]
 	}
 	return text[from : end+to]
+}
+
+// unengagedReviewRun reports whether the run's normalized events show an
+// answer with no tool call, and its output holds no draft. A run whose
+// events cannot be normalized, or that has none, is never unengaged.
+func unengagedReviewRun(plan DispatchPlan, transcript []byte, output string) bool {
+	if plan.Config.Events == "" || plan.Config.Resume == nil || len(plan.Config.Resume.Command) == 0 {
+		return false
+	}
+	if strings.Contains(output, "pose-draft") {
+		return false
+	}
+	answered := false
+	for _, e := range NormalizeDelegationEvents(plan.Config.Events, transcript, "") {
+		switch e.Kind {
+		case DelegationEventToolCall, DelegationEventToolOutput, DelegationEventError, DelegationEventUsageLimit:
+			// A tool that ran, or an error, is not an answer from the
+			// brief alone.
+			return false
+		case DelegationEventFinal, DelegationEventMessage:
+			answered = true
+		}
+	}
+	return answered
 }
