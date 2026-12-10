@@ -1,0 +1,26 @@
+{
+  "batch": "20261210T130040-1d589524",
+  "follow_ups": [
+    {
+      "id": "Reset8Clock",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/delegation_events.go:286 — Live, classifier and persisted normalization independently sample time.Now; crossing the named minute can shift the inferred reset by a day.",
+      "disposition": "wait",
+      "reason": "a day shift needs a call that crosses the named minute between two reads microseconds apart; one clock per classification is a small follow-up",
+      "decided_at": "2026-12-10T16:50:01Z"
+    },
+    {
+      "id": "Reset8Tests",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_run_continuity_test.go:168 — Pattern-only and decoded-event tests check nonempty rather than the exact reset; the new long diagnostic test checks classification but has no retry clock. Past dated negative and fixed-clock production routing remain untested."
+    },
+    {
+      "id": "Reset8Docs",
+      "severity": "low",
+      "text": "POSE.md:1037 — The manual describes fallback only on a matched limit line, while the exit-code or event-only path scans retained vendor lines in reverse."
+    }
+  ],
+  "run": "rrn-b4ee59626e407736",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-codex-limit-reset-is-read"
+}
