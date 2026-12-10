@@ -1,0 +1,229 @@
+{
+  "run": {
+    "run_id": "rrn-57abb09062bd2480",
+    "proof_id": "rrp-3f31adaf1138e203f2097c40a3a3ec53f461b74e66d1d51118ba90333eb4d4a3"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-acf7e2d0344337c9",
+  "bundle_id": "rvb-02ce42787550209a",
+  "bundle_digest": "sha256:02ce42787550209a2a8341246ba98d130333f2116e60c2ecaef593aa892dc565",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-bce119fd86903928",
+      "rationale": "Read spec D1-D5, round20 tests and J1-J7; committed HEAD and stable artifact bytes are explicit assumptions; rollback and changed-content round trips are adjudicated residuals."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/writer-coordination-and-atomic-publication-integration",
+      "rationale": "Journal publication serializes check and link under process/file lock (297-305,465-505)."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "N501"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N503"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/release-review-archive-integration",
+      "rationale": "Release archival retains ledger authority; integration assessment found no scope-specific API gap."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0",
+      "rationale": "Typed conflict, missing destination and bounded path-specific errors at 73-90,760-826."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "N501"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N501"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-bce119fd86903928",
+      "rationale": "D1/D5 immutable per-move files and one publisher avoid shared-file merge contention; D2 preserves sealed bytes; R4 binds relocations in index_generation.go:942-955. Design assessment observed all 14 files and no structural deltas."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "N504"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N503"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N501"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-bce119fd86903928",
+      "rationale": "Reviewed 14 sealed entries against declared artifacts and R1-R4; journal-specific portions only, not other batch scopes."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/release-review-archive-integration",
+      "rationale": "Reviewed canonical path validation, confinement, bounded reads and independent release-ledger authority; confinement test quality noted separately."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-bce119fd86903928",
+      "rationale": "A shared JSON ledger would be smaller in files but introduces merge contention; per-entry files plus one lock and resolver are sufficient without rewriting sealed artifacts. Revisit if identity must span edited content or scale exceeds entry cap."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-instance-relocation-journal --strict"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-bce119fd86903928"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/release-review-archive-integration"
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Scan reports unrelated unreadable spec files; no new scope marker established."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/release-review-archive-integration"
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    }
+  ],
+  "evidence_refs": [
+    "N501",
+    "N503",
+    "N504",
+    "delegated-run:rrn-57abb09062bd2480",
+    "integration:pose-mcp/go/release-review-archive-integration",
+    "integration:pose-mcp/go/writer-coordination-and-atomic-publication-integration",
+    "structure:design-bce119fd86903928",
+    "unit:pose-mcp/go/test-pose-0"
+  ],
+  "findings": [
+    {
+      "id": "N501",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/relocation_journal.go:771",
+      "action": "R2 / writable results path contract: ResolveRelocatedWritablePath disables the final digest comparison but still rejects unequal digests across two file hops. A mutable validation-results file rewritten between relocations becomes unresolvable even though the path-only reader is explicitly intended to tolerate rewrites.",
+      "disposition": "open"
+    },
+    {
+      "id": "N502",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/relocation_journal_test.go:334",
+      "action": "Use a valid commit and assert confinement error.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Confinement regression supplies an invalid commit, so rejection precedes confinement validation.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N503",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/relocation_journal.go:505",
+      "action": "Reserve capacity under lock and bound enumeration.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Append still does not enforce the reader capacity; enumeration at line 608 allocates before checking the cap.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N504",
+      "severity": "low",
+      "evidence": "file:.pose/specs/2026-12-02-pose-instance-relocation-journal.md:119",
+      "action": "Reconcile follow-up status and remaining scope.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Follow-ups J1-J4 still describe changes already implemented in round 20 as waiting, contradicting execution log.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:02ce42787550209a2a8341246ba98d130333f2116e60c2ecaef593aa892dc565",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-57abb09062bd2480",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-10T07:57:48Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-02ce42787550209a",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "HqJ7AbcYAVepxkgLOV22BTnjCCaTIB/zG0RdZGQS9QJcQTJ9kCC+SIrMWpbxPl/s4HMbsaKvLY+DitO/d3slAA=="
+  },
+  "attested_at": "2026-12-10T07:57:48Z",
+  "path": ".pose/review-attestations/rva-acf7e2d0344337c9.json"
+}
