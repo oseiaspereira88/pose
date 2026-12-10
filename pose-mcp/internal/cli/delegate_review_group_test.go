@@ -447,6 +447,11 @@ func TestAReviewGroupStopsAtTheUsageLimit(t *testing.T) {
 	if doc.Members[1]["status"] != "not-started" || !strings.Contains(fmt.Sprint(doc.Members[1]["reason"]), "usage limit") {
 		t.Fatalf("the member after the limit was not held back: %v", doc.Members[1])
 	}
+	// Batch round 24, R7Hint: the limiting run stopped before any session,
+	// so no resume is prescribed.
+	if reason := fmt.Sprint(doc.Members[1]["reason"]); strings.Contains(reason, "resume run") || !strings.Contains(reason, "dispatch it again") {
+		t.Fatalf("R7Hint: a resume was prescribed for a run without a session: %s", reason)
+	}
 	runs, _ := posemodel.Store{Root: root}.ListReviewRuns("")
 	for _, r := range runs {
 		if r.Scope == "spec:beta" && r.Group == "g-limit" {

@@ -593,10 +593,10 @@ func delegateReviewGroup(root, purpose string, args []string, f delegateFlags, s
 	// are not dispatched: each would fail at once and spend an attempt; the
 	// interrupted run is resumed when the limit resets (spec
 	// pose-review-group-stops-at-the-usage-limit R1).
-	limitedAt := ""
+	limitedAt, limitedAdvice := "", ""
 	for _, member := range f.positional {
 		if limitedAt != "" {
-			members = append(members, map[string]any{"scope": member, "status": "not-started", "reason": "the agent reached its usage limit on " + limitedAt + "; resume that run when the limit resets"})
+			members = append(members, map[string]any{"scope": member, "status": "not-started", "reason": "the agent reached its usage limit on " + limitedAt + "; " + limitedAdvice})
 			if !f.jsonOut {
 				// Operands are printed escaped: they are not yet resolved
 				// (batch round 15 of pose-review-group-stops-at-the-usage-limit, N2).
@@ -671,6 +671,15 @@ func delegateReviewGroup(root, purpose string, args []string, f delegateFlags, s
 		}
 		if last.Status == posemodel.ReviewRunInterrupted && last.Interruption != nil && last.Interruption.Cause == "usage-limit" {
 			limitedAt = member
+			// A resume is prescribed only where the limiting run can be
+			// resumed: it has a session and is no continuation of another
+			// scope (batch round 24, R7Hint).
+			limitedAdvice = "dispatch it again when the limit resets: run " + last.RunID + " has no session this scope can resume"
+			if last.Interruption.Resumable {
+				if _, err := cliGovernedStore(root).PlanReviewResume(last.RunID); err == nil {
+					limitedAdvice = "resume run " + last.RunID + " when the limit resets"
+				}
+			}
 		}
 		prior, note = nil, ""
 		if last.RunID != "" {
