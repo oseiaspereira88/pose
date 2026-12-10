@@ -857,8 +857,12 @@ func collectArtifactGraphInputsWithGapsIn(files posemodel.Files, root string) ([
 		return nil, nil, nil, nil, policy, nil, fmt.Errorf("pose: %w", publishedErr)
 	}
 	recorded := recordedTrailerPatches(published, specTrailers)
-	guardState, guardSafe := patchReuseState(files, root)
-	safe := len(recorded) > 0 && guardSafe
+	// The guard is read only where a recorded digest could be reused.
+	var guardState string
+	safe := false
+	if len(recorded) > 0 {
+		guardState, safe = patchReuseState(files, root)
+	}
 	// A published set keeps its digest and the rendering it was recorded
 	// with; a show/2 set is never re-identified under show/3 (ADR
 	// patch-rendering-full-index). Where a fresh read could differ — a
@@ -917,8 +921,10 @@ func collectArtifactGraphInputsWithGapsIn(files posemodel.Files, root string) ([
 	// captured by the operation: the guard is read again at the end, and a
 	// reuse it no longer allows is not published (batch round 23,
 	// R7ExternalBinding).
-	if after, afterSafe := patchReuseState(files, root); safe && (!afterSafe || after != guardState) {
-		return nil, nil, nil, nil, policy, nil, fmt.Errorf("Git inputs changed during artifact collection: the attribute sources the patch reuse relied on changed; retry the operation")
+	if safe {
+		if after, afterSafe := patchReuseState(files, root); !afterSafe || after != guardState {
+			return nil, nil, nil, nil, policy, nil, fmt.Errorf("Git inputs changed during artifact collection: the attribute sources the patch reuse relied on changed; retry the operation")
+		}
 	}
 	refsAfter, afterErr := gitOutputBoundedIn(files, root, 8*1024*1024, "show-ref", "--head", "--dereference")
 	if refsErr == nil && afterErr == nil && !bytes.Equal(refsBefore, refsAfter) {
