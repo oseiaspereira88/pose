@@ -1,0 +1,31 @@
+{
+  "batch": "20261210T130040-1d589524",
+  "follow_ups": [
+    {
+      "id": "Round9Cacheh",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/help_catalog.go:121 — Both help descriptions name only the legacy matrix.",
+      "disposition": "wait",
+      "reason": "help wording only; layout 2 is not enabled, so the legacy matrix path is the one every instance uses",
+      "decided_at": "2026-12-10T16:57:12Z"
+    },
+    {
+      "id": "Round9Cachei",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/layout_migration.go:896 — Root ignore rewriting still includes disposable cache destinations."
+    },
+    {
+      "id": "Round9Cacheg",
+      "severity": "low",
+      "text": ".pose/specs/2026-12-02-pose-instance-cache-family.md:22 — Goal and D2 differ from the ADR retention decisions."
+    },
+    {
+      "id": "Round9Cachel",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/relocation_journal.go:393 — Comment incorrectly names cache as non-Git lock location."
+    }
+  ],
+  "run": "rrn-3a54b7cca3c2deb4",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-instance-cache-family"
+}
