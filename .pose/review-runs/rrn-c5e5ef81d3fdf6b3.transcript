@@ -1,0 +1,8 @@
+WARNING: This thread is configured to ask a human for approval. `codex exec` runs non-interactively and immediately rejects approval requests it receives.
+- To review requests yourself, run this turn from the TUI.
+- To change the thread's saved reviewer, pass `--config 'approvals_reviewer="auto_review"'` to `codex exec resume`.
+- To disable approval prompts for this and future turns, pass `--config 'approval_policy="never"'` to `codex exec resume`.
+{"type":"thread.started","thread_id":"[private-session]"}
+{"type":"turn.started"}
+{"type":"item.completed","item":{"id":"item_0","type":"agent_message","text":"I cannot issue a verified review conclusion without inspecting the spec, implementation, and required POSE check results.\n\nThe sealed validation results are positive, but they do not independently establish that the previously reported R2 recovery defect has been resolved.\n\n**Review status: incomplete.** No approval, attestation, or repository modification has been made."}}
+{"type":"turn.completed","usage":{"input_tokens":58068,"cached_input_tokens":11136,"cache_write_input_tokens":0,"output_tokens":70,"reasoning_output_tokens":0}}
