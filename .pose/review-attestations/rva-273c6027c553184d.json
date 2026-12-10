@@ -1,0 +1,210 @@
+{
+  "run": {
+    "run_id": "rrn-06993d9ad194f106",
+    "proof_id": "rrp-1263d664113496adb13246c66ffb7ef3f3d2a97380f705ee828eba11238b203f"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-273c6027c553184d",
+  "bundle_id": "rvb-f34f3982dea5da76",
+  "bundle_digest": "sha256:f34f3982dea5da7639d84633b469a0ac56e0bf21118a57a774713e78fc867e6e",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "approved",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-templates-are-immutable-integration",
+      "rationale": "Examined spec R1-R4 and D1, version digests and empty renderings; old review digest entries are unchanged and empty bodies are pinned. Sealed tests, not a fresh matrix execution, establish the regression evidence."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-templates-are-immutable-integration",
+      "rationale": "Renderer changes are local text selection and local string assembly; no shared mutable state or new lifecycle operations."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-templates-are-immutable-integration",
+      "rationale": "Version 18 is registered separately and old review templates stay available."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-conclusion-rules-integration",
+      "rationale": "Rule (n) differentiates wrong disposition/citation from missing evidence and preserves preflight checking."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-conclusion-rules-integration",
+      "rationale": "Preflight linkage tests map classless validation refusal to the new phrase."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-conclusion-rules-integration",
+      "rationale": "Returned brief now names the correction and evidence absence separately."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-templates-are-immutable-integration",
+      "rationale": "Compared review_brief.go earlier-template registry and JSON digests; versions 1-17 retain their original bytes under fixed fixtures."
+    },
+    {
+      "id": "correctness",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-templates-are-immutable-integration",
+      "rationale": "Versioned renderings and empty-body SHA-256 assertions cover the requested regressions."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-55051ea2b1c0162e",
+      "rationale": "D1 chooses a new template rather than mutating sealed historical text; the new rule (n) and draft-check instruction at review_brief.go:239,764 address citation-versus-absence confusion (R1,R2,R4), while the golden fixture and empty body digests address R3. assess design observed 13/13 files and no structural deltas; no mappings apply."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "N5-BR18-Report",
+      "rationale": "Bilingual manuals and scaffold explain the runtime wording consistently; stale spec report remains the low follow-up."
+    },
+    {
+      "id": "operability",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-conclusion-rules-integration",
+      "rationale": "Compared rule (n) to review_bundle.go:4985 and review_closeout.go:2044-2057; corrective guidance is specific and preserves draft-check."
+    },
+    {
+      "id": "requirements",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-templates-are-immutable-integration",
+      "rationale": "R1/R2/R4 phrases asserted in review_validate_sealed_test.go:21-39; R3 fixture at review_brief_versions_test.go:115-121 and complete empty body digests at review_brief_empty_round21_test.go:49-64."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-templates-are-immutable-integration",
+      "rationale": "The attributed edits are limited to brief versioning, test fixtures and manual/scaffold wording, as specified. Artifact-check and surface-check exited 0."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-conclusion-rules-integration",
+      "rationale": "No change to command execution, authority or evidence validation; only versioned guidance and tests. Draft-check still enforces the sealed bundle."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-templates-are-immutable-integration",
+      "rationale": "Editing /17 directly is smaller but violates its sealed byte contract; adding /18 plus fixed rendering tests avoids changing preflight or introducing a new abstraction. This approach would need revisiting if a refusal contract itself changed."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-brief-18-names-the-refusal-cause --strict",
+      "rationale": "Exit 0; 13 claims, 14 observed, repository-wide orphan warnings not attributed as scope blockers."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-55051ea2b1c0162e",
+      "rationale": "Exit 0; all 13 subject entries observed, no deltas."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-conclusion-rules-integration",
+      "rationale": "Exit 0; 70 contracts evaluated, three unobserved HTTP consumers unrelated to this text-rendering scope."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Exit 0; scan reported two unrelated historical spec parse failures and one uncovered marker; no new debt marker in attributed change."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review and recorded attestation."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review and recorded attestation."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-templates-are-immutable-integration",
+      "rationale": "Exit 0; one target, 244 results, zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-templates-are-immutable-integration"
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-templates-are-immutable-integration"
+    }
+  ],
+  "evidence_refs": [
+    "N5-BR18-Report",
+    "delegated-run:rrn-06993d9ad194f106",
+    "integration:pose-mcp/go/review-brief-conclusion-rules-integration",
+    "integration:pose-mcp/go/review-brief-templates-are-immutable-integration",
+    "structure:design-55051ea2b1c0162e"
+  ],
+  "findings": [
+    {
+      "id": "N5-BR18-Report",
+      "severity": "low",
+      "evidence": "file:.pose/specs/2026-12-08-pose-review-brief-18-names-the-refusal-cause.md:81",
+      "action": "Update the delivered-scope report to reflect the implemented template and validation at closeout.",
+      "disposition": "accepted-risk",
+      "owner": "pose-maintainers",
+      "rationale": "Delivered scope still says not implemented despite the completed tasks and execution log; this is stale reporting, not a runtime failure.",
+      "review_by": "2026-12-24"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:f34f3982dea5da7639d84633b469a0ac56e0bf21118a57a774713e78fc867e6e",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-06993d9ad194f106",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-10T16:10:39Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-f34f3982dea5da76",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "H522cgk0FGELuus22DOVYFyaXhB7Zbd9nP2hstSf8C3YR4OwIytDLb1Kx9SY6l/5W8iap61lGLlpJdnflImKBA=="
+  },
+  "attested_at": "2026-12-10T16:10:39Z",
+  "path": ".pose/review-attestations/rva-273c6027c553184d.json"
+}
