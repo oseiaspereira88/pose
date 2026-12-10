@@ -20,7 +20,10 @@
     {
       "id": "ISB7DriftOwnership",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/index.go:62 — The process-wide drift list is cleared and drained by independent invocations; its mutex does not provide operation ownership."
+      "text": "pose-mcp/internal/cli/index.go:62 — The process-wide drift list is cleared and drained by independent invocations; its mutex does not provide operation ownership.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-10T03:07:22Z"
     },
     {
       "id": "ISB7BypassTest",
