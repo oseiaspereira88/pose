@@ -75,8 +75,11 @@ func TestARecoveredUnengagedRunIsDispatchedAgain(t *testing.T) {
 	if s == nil || s.State != batchFailed || len(s.Unengaged) != batchUnengagedRetries {
 		t.Fatalf("F1: state %+v after %s", s, out[max(0, len(out)-1200):])
 	}
+	// The recovered run is dispatched again: at least the retries after it,
+	// and at most one more when the recovery did not count it (it may be
+	// read before or after the batch takes the member back).
 	raw, _ := os.ReadFile(counter)
-	if want := strconv.Itoa(batchUnengagedRetries + 1); strings.TrimSpace(string(raw)) != want {
-		t.Fatalf("F1: the reviewer was called %s times, want %s", raw, want)
+	if n, _ := strconv.Atoi(strings.TrimSpace(string(raw))); n < batchUnengagedRetries+1 || n > batchUnengagedRetries+2 {
+		t.Fatalf("F1: the reviewer was called %d times; state %+v", n, s)
 	}
 }
