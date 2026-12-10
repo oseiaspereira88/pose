@@ -46,3 +46,13 @@ func TestFinishHoldsTheTriageGate(t *testing.T) {
 		})
 	}
 }
+
+// Batch round 23, N502: a member whose follow-ups could not be read is never
+// told every follow-up has a decision.
+func TestUnknownFollowUpsAreTheNextAction(t *testing.T) {
+	b := &reviewBatch{State: "open", Origin: "main", Groups: []reviewBatchGroup{{Name: "g", Done: true}}, Scopes: []reviewBatchScope{{Slug: "beta", State: batchFailed, FollowUpsUnknown: true}}}
+	got := batchNextAction(b)
+	if strings.Contains(got, "every follow-up has a decision") || !strings.Contains(got, "beta") || !strings.Contains(got, "--abandon") {
+		t.Fatalf("N502: %s", got)
+	}
+}

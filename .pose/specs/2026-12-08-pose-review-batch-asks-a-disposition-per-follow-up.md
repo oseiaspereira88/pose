@@ -98,6 +98,8 @@ Lote de fixture com um scope aprovado com dois follow-ups baixos (o fixture acei
 
 ### Delivered scope
 
+2026-12-10 (rodada 23): N502 — o `next_action` da triagem e do batch passou a listar os membros com `follow_ups_unknown`, junto com a recuperação (reparar a conclusão e revisar de novo, ou `finish --abandon`). Antes, ele dizia que todo follow-up tinha decisão. `TestUnknownFollowUpsAreTheNextAction` cobre o caso, e a mutação reprova. N501 (prepare aceita aprovações delegadas fora do lote) continua em julgamento.
+
 2026-12-10 (rodada 22): L409 — sem o worktree, o finish recusa follow-ups sem decisão, a menos que receba --abandon. L410 — um membro cujos follow-ups não puderam ser lidos fica marcado (`follow_ups_unknown`) e conta como decisão pendente no finish (`TestFinishHoldsTheTriageGate`; as duas mutações reprovam). L401–L405 repetem BT201–BT206 da rodada 20 e continuam como follow-ups.
 
 2026-12-09 (rodada 21): N303 — a triagem commitada só é adotada com o schema da triagem, o id do lote e exatamente os follow-ups (id e texto) que a cópia lista (`TestOnlyAValidCommittedTriageIsAdopted` com seis casos novos). N305 — uma conclusão sem bundle ou run, ou um run cujo rascunho não se lê, dá erro de follow-ups não lidos, não lista vazia (`TestAConclusionWithoutARunHasUnreadFollowUps`); as mutações reprovam. N301, N302, N304 e N306 repetem BT201, BT202, BT206 e BT205 da rodada 20 e continuam como follow-ups.

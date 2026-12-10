@@ -333,10 +333,23 @@ func triageNextAction(b *reviewBatch) string {
 			open = append(open, s.Slug+" "+id)
 		}
 	}
-	if len(open) == 0 {
-		return ""
+	// A member whose recorded conclusion could not be read has follow-ups
+	// nobody knows: finish refuses it, so the next action says so and how
+	// to recover (batch round 23, N502).
+	unknown := []string{}
+	for i := range b.Scopes {
+		if b.Scopes[i].FollowUpsUnknown {
+			unknown = append(unknown, b.Scopes[i].Slug)
+		}
 	}
-	return fmt.Sprintf("judge each follow-up on its merit, whatever its severity: `pose review batch triage <slug> <follow-up> fix|wait --reason <why>` for %d without a decision (%s)", len(open), strings.Join(open, ", "))
+	parts := []string{}
+	if len(open) > 0 {
+		parts = append(parts, fmt.Sprintf("judge each follow-up on its merit, whatever its severity: `pose review batch triage <slug> <follow-up> fix|wait --reason <why>` for %d without a decision (%s)", len(open), strings.Join(open, ", ")))
+	}
+	if len(unknown) > 0 {
+		parts = append(parts, fmt.Sprintf("the follow-ups of %s could not be read from its recorded conclusion: repair the conclusion document and review it again in the next batch, or `pose review batch finish --abandon` leaves them undecided", strings.Join(unknown, ", ")))
+	}
+	return strings.Join(parts, "; ")
 }
 
 // fixList is every scope's correction list: what blocks it, and the
