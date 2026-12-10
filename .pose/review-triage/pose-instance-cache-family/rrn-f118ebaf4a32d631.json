@@ -1,0 +1,31 @@
+{
+  "batch": "20261210T034142-619bc682",
+  "follow_ups": [
+    {
+      "id": "Cache8Help",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/help_catalog.go:121 — Both languages still cite only the legacy validation matrix path.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-10T08:15:10Z"
+    },
+    {
+      "id": "Cache8Ignore",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/layout_migration.go:896 — Root ignore rewriting still includes disposable cache destinations."
+    },
+    {
+      "id": "Cache8Goal",
+      "severity": "low",
+      "text": ".pose/specs/2026-12-02-pose-instance-cache-family.md:22 — Goal and D2 still differ from ADR retention of index generations and results."
+    },
+    {
+      "id": "Cache8LockComment",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/relocation_journal.go:393 — Stale comment says non-Git locks use the cache, whereas implementation uses .locks."
+    }
+  ],
+  "run": "rrn-f118ebaf4a32d631",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-instance-cache-family"
+}
