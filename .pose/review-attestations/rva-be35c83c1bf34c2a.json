@@ -1,0 +1,210 @@
+{
+  "run": {
+    "run_id": "rrn-a3abca4058bf21e3",
+    "proof_id": "rrp-28d7cb9c456ebc2e35fdc9b01aacf5ea36d0c88f09c016626e5ead0ef655851f"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-be35c83c1bf34c2a",
+  "bundle_id": "rvb-5a0cc2e8ed90228c",
+  "bundle_digest": "sha256:5a0cc2e8ed90228c8d9d0f93ee7f63047c6def7437c5b0353428d671df779e18",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "N2Empty"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0",
+      "rationale": "Parser is local state with immutable regexes and introduces no lifecycle or shared mutable state."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-templates-are-immutable-integration",
+      "rationale": "Optional JSON fields preserve decoding; prior brief versions are pinned."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N2Empty"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-conclusion-rules-integration",
+      "rationale": "Plan and bundle project the same field into the renderer."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0",
+      "rationale": "Scope read failures are contextual and returned rather than silently swallowed."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-templates-are-immutable-integration",
+      "rationale": "Reviewed version selection and optional JSON fields; /18 and earlier digest fixtures unchanged."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N2Reason"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-aa798260720966a5",
+      "rationale": "D1 follows accepted-limit precedent: seal the scope data and display it to reviewers; design assessment observed all ten entries and no deltas."
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-conclusion-rules-integration",
+      "rationale": "Reviewed spec constraints and versioned brief text including dispute syntax and data disclaimer."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N2Reason"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N2Empty"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-aa798260720966a5",
+      "rationale": "Changes implement R1-R3; J1 and J2 remain deliberate non-goals or deferred work."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-conclusion-rules-integration",
+      "rationale": "No new execution or authority path; brief uses sealed data, single-line normalization, and explicit data disclaimer."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-aa798260720966a5",
+      "rationale": "Compared direct rendering from live spec versus sealed projection: sealing is necessary for replay; no fuzzy matching or draft schema expansion. Revisit if manual disputes fail to converge."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-brief-lists-judged-follow-ups --strict",
+      "rationale": "Executed: 11 claims, 11 observed; repository-wide orphan warnings outside this scope."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-aa798260720966a5"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-conclusion-rules-integration",
+      "rationale": "Executed; three unobserved HTTP consumers are outside this change."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Executed; scan incomplete for two unrelated spec files; no scope-specific marker established."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded review."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/spec-surface-reachability",
+      "rationale": "Executed: one target, 244 results, zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    }
+  ],
+  "evidence_refs": [
+    "N2Empty",
+    "N2Reason",
+    "delegated-run:rrn-a3abca4058bf21e3",
+    "integration:pose-mcp/go/review-brief-conclusion-rules-integration",
+    "integration:pose-mcp/go/review-brief-templates-are-immutable-integration",
+    "structure:design-aa798260720966a5",
+    "unit:pose-mcp/go/test-pose-0"
+  ],
+  "findings": [
+    {
+      "id": "N2Reason",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/judged_follow_ups.go:105",
+      "action": "R1/R2: The reason is still truncated independently to 600 bytes even when it would fit in the full 1200-byte budget. A long reason can lose its decisive qualification while the item is still presented as already judged. Preserve the reason or explicitly treat incomplete items as not judged.",
+      "disposition": "open"
+    },
+    {
+      "id": "N2Empty",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/judged_follow_ups.go:49",
+      "action": "R1: A bare wait marker with no explanation (for example an open item ending in 'waits because') is accepted as judged. The regex checks only marker presence, not whether any reason follows it; the spec explicitly excludes items without a reason.",
+      "disposition": "open"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:5a0cc2e8ed90228c8d9d0f93ee7f63047c6def7437c5b0353428d671df779e18",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-a3abca4058bf21e3",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-10T16:15:09Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-5a0cc2e8ed90228c",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "70uuoFN8gs980oJl7lLHoXKTn/OcdYcrOSCmFy+Rcz9cgBQ7LLA3pMjNqXrdoWw7C6HsH3vE5B/YPW9W/QqJBQ=="
+  },
+  "attested_at": "2026-12-10T16:15:09Z",
+  "path": ".pose/review-attestations/rva-be35c83c1bf34c2a.json"
+}
