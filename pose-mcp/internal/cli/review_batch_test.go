@@ -167,6 +167,18 @@ func TestABatchStopsAtTheLimitAndResumesFirst(t *testing.T) {
 // first dispatch stops at a usage limit two days ahead, after naming its
 // session; a resume goes through.
 func approvingBatchAgent(name, limitFile string, findings ...string) string {
+	script := approvingBatchScript(limitFile, findings...)
+	argv, _ := json.Marshal([]string{"sh", "-c", script, "x"})
+	resume, _ := json.Marshal([]string{"sh", "-c", script, "x", "{session}"})
+	return `"` + name + `": {"vendor": "anthropic", "model": "review-model", "executor": "agent:reviewer", "timeout": "30s",
+      "commands": {"read": ` + string(argv) + `},
+      "session": {"pattern": "session: (\\S+)"},
+      "limit": {"exit_codes": [75]},
+      "resume": {"command": ` + string(resume) + `}}`
+}
+
+// approvingBatchScript is the shell script of the approving fixture agent.
+func approvingBatchScript(limitFile string, findings ...string) string {
 	listed := "[" + strings.Join(findings, ",") + "]"
 	fence := "```"
 	draft := `{"schema":"pose.review.draft/v1","decision":"approved","findings":` + listed + `,"sweep":"the whole change","criteria":[{"id":"correctness","disposition":"passed","evidence":"%s","rationale":"reviewed"}]}`
@@ -177,13 +189,7 @@ func approvingBatchAgent(name, limitFile string, findings ...string) string {
 	}
 	script := `in=$(cat); echo "session: batch-sess-01"; ` + limit + `ev=$(printf '%s\n' "$in" | sed -n '/^## Sealed evidence/,$p' | grep -m1 '^- ' | cut -d' ' -f2); ` +
 		`printf '%s\n' 'decision: approved' '` + fence + `pose-draft'; printf '` + draft + `\n' "$ev"; printf '%s\n' '` + fence + `'`
-	argv, _ := json.Marshal([]string{"sh", "-c", script, "x"})
-	resume, _ := json.Marshal([]string{"sh", "-c", script, "x", "{session}"})
-	return `"` + name + `": {"vendor": "anthropic", "model": "review-model", "executor": "agent:reviewer", "timeout": "30s",
-      "commands": {"read": ` + string(argv) + `},
-      "session": {"pattern": "session: (\\S+)"},
-      "limit": {"exit_codes": [75]},
-      "resume": {"command": ` + string(resume) + `}}`
+	return script
 }
 
 // R3: the batch lists each conclusion's follow-ups, to be judged on merit.

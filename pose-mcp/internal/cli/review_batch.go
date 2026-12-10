@@ -60,6 +60,41 @@ type reviewBatchScope struct {
 	// Approved is the conclusion's own decision, kept while a fix chosen in
 	// triage sends the scope back (triage F05).
 	Approved bool `json:"approved,omitempty"`
+	// Unengaged are the runs of this member whose reviewer answered without
+	// a single tool call and whose conclusion was refused: each sent the
+	// member back to be dispatched again, at most batchUnengagedRetries
+	// times (spec pose-review-batch-retries-an-unengaged-run R1).
+	Unengaged []string `json:"unengaged_runs,omitempty"`
+}
+
+// batchUnengagedRetries bounds how many times a member whose reviewer did
+// not engage is dispatched again.
+const batchUnengagedRetries = 2
+
+// unengaged reports whether run is one this member was sent back from.
+func (s *reviewBatchScope) unengaged(runID string) bool {
+	for _, id := range s.Unengaged {
+		if id == runID {
+			return true
+		}
+	}
+	return false
+}
+
+// runMadeNoToolCall reports whether the run's normalized events hold no tool
+// call: its reviewer answered from the brief alone. Events that cannot be
+// read never count as no call.
+func runMadeNoToolCall(store posemodel.Store, run posemodel.ReviewRun) bool {
+	events, err := store.ReadDelegationEvents(run)
+	if err != nil || len(events) == 0 {
+		return false
+	}
+	for _, e := range events {
+		if e.Kind == posemodel.DelegationEventToolCall {
+			return false
+		}
+	}
+	return true
 }
 
 type reviewBatchGroup struct {
@@ -927,145 +962,156 @@ func runReviewBatch(root, agent, noteFile string, now bool, stderr io.Writer) (*
 		}
 	}
 	// Then the groups, one at a time; a usage limit stops the batch (R2).
+	// A pass that sent members back for an unengaged run is followed by
+	// another, which dispatches them again (spec
+	// pose-review-batch-retries-an-unengaged-run R1).
 	var groupFailures []string
-	for gi := range b.Groups {
-		g := &b.Groups[gi]
-		if g.Done {
-			continue
-		}
-		// Only members still to review are dispatched: a resumed run already
-		// settled its member, and an interrupted one waits for its resume.
-		pending := []string{}
-		runs, err := batchLedger(wt)
-		if err != nil {
-			return b, err
-		}
-		for _, m := range g.Members {
-			s := b.scope(m)
-			if st := s.State; st != batchSealed && st != batchNotStarted {
+	for pass := 0; pass <= batchUnengagedRetries; pass++ {
+		retriesBefore := unengagedCount(b)
+		stopped := false
+		for gi := range b.Groups {
+			g := &b.Groups[gi]
+			if g.Done {
 				continue
 			}
-			// A member sealed again belongs to its new group: the run its old
-			// group left is not its run any more, and settling it here put
-			// the member back to that run on every batch run (batch round 16).
-			if !memberOfGroup(s, g.Name) {
+			// Only members still to review are dispatched: a resumed run already
+			// settled its member, and an interrupted one waits for its resume.
+			pending := []string{}
+			runs, err := batchLedger(wt)
+			if err != nil {
+				return b, err
+			}
+			for _, m := range g.Members {
+				s := b.scope(m)
+				if st := s.State; st != batchSealed && st != batchNotStarted {
+					continue
+				}
+				// A member sealed again belongs to its new group: the run its old
+				// group left is not its run any more, and settling it here put
+				// the member back to that run on every batch run (batch round 16).
+				if !memberOfGroup(s, g.Name) {
+					continue
+				}
+				// A run this batch already started for the member (a run whose
+				// record was not saved) is settled, never dispatched again.
+				if run := latestRunOf(runs, "spec:"+m, g.Name); run != nil && run.StartedAt >= b.CreatedAt && !abandonedRun(run) && !s.unengaged(run.RunID) {
+					if err := settleScope(wt, b, s, g.Name, ""); err != nil {
+						return b, err
+					}
+					if err := saveBatch(root, b); err != nil {
+						return b, err
+					}
+					// A recovered run that stopped at a usage limit stops the
+					// batch as if it had just stopped (R2).
+					if s.State == batchInterrupted {
+						return b, nil
+					}
+					continue
+				}
+				pending = append(pending, m)
+			}
+			if len(pending) == 0 {
+				g.Done = true
 				continue
 			}
-			// A run this batch already started for the member (a run whose
-			// record was not saved) is settled, never dispatched again.
-			if run := latestRunOf(runs, "spec:"+m, g.Name); run != nil && run.StartedAt >= b.CreatedAt && !abandonedRun(run) {
-				if err := settleScope(wt, b, s, g.Name, ""); err != nil {
+			// A member that stopped at a usage limit waits for its reset like an
+			// interrupted run (R6).
+			for _, m := range pending {
+				if limited(b.scope(m)) {
+					return b, saveBatch(root, b)
+				}
+			}
+			// A member whose bundle is no longer the current one (a later commit
+			// of the batch moved its semantic inputs) is sealed again at the
+			// batch head, in its group, before the group is dispatched: the
+			// delegate refuses a stale member and the whole group never started
+			// (batch round 16).
+			for _, m := range pending {
+				s := b.scope(m)
+				if current, err := cliGovernedStore(wt).CurrentReviewBundle("spec:" + m); err == nil && current != nil && (s.Bundle == "" || current.BundleID == s.Bundle) {
+					continue
+				}
+				if err := resealMember(wt, b, s); err != nil {
 					return b, err
 				}
+			}
+			kept := pending[:0]
+			for _, m := range pending {
+				if b.scope(m).State != batchFailed {
+					kept = append(kept, m)
+				}
+			}
+			if pending = kept; len(pending) == 0 {
+				g.Done = true
 				if err := saveBatch(root, b); err != nil {
 					return b, err
 				}
-				// A recovered run that stopped at a usage limit stops the
-				// batch as if it had just stopped (R2).
-				if s.State == batchInterrupted {
-					return b, nil
+				continue
+			}
+			args := []string{"delegate", "review", "--group", g.Name, "--batch-head", "--reason", "batch review " + b.ID, "--json"}
+			if agent != "" {
+				args = append(args, "--agent", agent)
+			}
+			if noteFile != "" {
+				abs, _ := filepath.Abs(noteFile)
+				args = append(args, "--note-file", abs)
+			}
+			for _, m := range pending {
+				args = append(args, "spec:"+m)
+			}
+			progress.Hint("pose review batch: reviewing group " + g.Name + " (" + strings.Join(pending, ", ") + ")")
+			code, out, errOut := batchStep(wt, args...)
+			note := dispatchNote(out, errOut)
+			// The group's exit status reaches the members it did not settle
+			// (batch round 14, runs F06).
+			if code != 0 && note == "" {
+				note = "the group dispatch exited " + strconv.Itoa(code)
+			}
+			g.Done = true
+			stop := false
+			// Each member is settled by the run the dispatch reported for it,
+			// never by the newest run of its scope; a member with no run keeps
+			// what the dispatch said about it (batch round 16,
+			// DispatchResultBinding, GroupDiagnostics).
+			reported := parseGroupDispatch(out)
+			ran := false
+			for _, m := range pending {
+				s := b.scope(m)
+				member := reported.member("spec:" + m)
+				if member == nil || member.Result.Run == "" {
+					if s.State != batchInterrupted {
+						s.State, s.Reason = batchNotStarted, "no run started for this member: "+member.diagnostic(note)
+					}
+				} else {
+					ran = true
+					if err := settleScopeRun(wt, b, s, g.Name, note, member.Result.Run); err != nil {
+						return b, err
+					}
 				}
-				continue
+				// A usage limit stops the batch (R2); a group that did not start
+				// for another reason stays to do and the next groups go on: it
+				// no longer holds every later group back (batch round 16).
+				switch s.State {
+				case batchInterrupted:
+					g.Done = false
+					stop = true
+				case batchNotStarted:
+					g.Done = false
+					stop = stop || s.ResetAt != ""
+				}
 			}
-			pending = append(pending, m)
-		}
-		if len(pending) == 0 {
-			g.Done = true
-			continue
-		}
-		// A member that stopped at a usage limit waits for its reset like an
-		// interrupted run (R6).
-		for _, m := range pending {
-			if limited(b.scope(m)) {
-				return b, saveBatch(root, b)
-			}
-		}
-		// A member whose bundle is no longer the current one (a later commit
-		// of the batch moved its semantic inputs) is sealed again at the
-		// batch head, in its group, before the group is dispatched: the
-		// delegate refuses a stale member and the whole group never started
-		// (batch round 16).
-		for _, m := range pending {
-			s := b.scope(m)
-			if current, err := cliGovernedStore(wt).CurrentReviewBundle("spec:" + m); err == nil && current != nil && (s.Bundle == "" || current.BundleID == s.Bundle) {
-				continue
-			}
-			if err := resealMember(wt, b, s); err != nil {
-				return b, err
-			}
-		}
-		kept := pending[:0]
-		for _, m := range pending {
-			if b.scope(m).State != batchFailed {
-				kept = append(kept, m)
-			}
-		}
-		if pending = kept; len(pending) == 0 {
-			g.Done = true
 			if err := saveBatch(root, b); err != nil {
 				return b, err
 			}
-			continue
-		}
-		args := []string{"delegate", "review", "--group", g.Name, "--batch-head", "--reason", "batch review " + b.ID, "--json"}
-		if agent != "" {
-			args = append(args, "--agent", agent)
-		}
-		if noteFile != "" {
-			abs, _ := filepath.Abs(noteFile)
-			args = append(args, "--note-file", abs)
-		}
-		for _, m := range pending {
-			args = append(args, "spec:"+m)
-		}
-		progress.Hint("pose review batch: reviewing group " + g.Name + " (" + strings.Join(pending, ", ") + ")")
-		code, out, errOut := batchStep(wt, args...)
-		note := dispatchNote(out, errOut)
-		// The group's exit status reaches the members it did not settle
-		// (batch round 14, runs F06).
-		if code != 0 && note == "" {
-			note = "the group dispatch exited " + strconv.Itoa(code)
-		}
-		g.Done = true
-		stop := false
-		// Each member is settled by the run the dispatch reported for it,
-		// never by the newest run of its scope; a member with no run keeps
-		// what the dispatch said about it (batch round 16,
-		// DispatchResultBinding, GroupDiagnostics).
-		reported := parseGroupDispatch(out)
-		ran := false
-		for _, m := range pending {
-			s := b.scope(m)
-			member := reported.member("spec:" + m)
-			if member == nil || member.Result.Run == "" {
-				if s.State != batchInterrupted {
-					s.State, s.Reason = batchNotStarted, "no run started for this member: "+member.diagnostic(note)
-				}
-			} else {
-				ran = true
-				if err := settleScopeRun(wt, b, s, g.Name, note, member.Result.Run); err != nil {
-					return b, err
-				}
+			if code != 0 && !ran {
+				groupFailures = append(groupFailures, g.Name+" exited "+strconv.Itoa(code)+": "+note)
 			}
-			// A usage limit stops the batch (R2); a group that did not start
-			// for another reason stays to do and the next groups go on: it
-			// no longer holds every later group back (batch round 16).
-			switch s.State {
-			case batchInterrupted:
-				g.Done = false
-				stop = true
-			case batchNotStarted:
-				g.Done = false
-				stop = stop || s.ResetAt != ""
+			if stop {
+				stopped = true
+				break
 			}
 		}
-		if err := saveBatch(root, b); err != nil {
-			return b, err
-		}
-		if code != 0 && !ran {
-			groupFailures = append(groupFailures, g.Name+" exited "+strconv.Itoa(code)+": "+note)
-		}
-		if stop {
+		if stopped || unengagedCount(b) == retriesBefore {
 			break
 		}
 	}
@@ -1286,6 +1332,16 @@ func settleScopeRun(wt string, b *reviewBatch, s *reviewBatchScope, group, note,
 		reason := lastLine(strings.TrimSpace(errOut))
 		if json.Unmarshal([]byte(out), &c) == nil && c.State != "" {
 			reason = c.State + ": " + strings.Join(c.Reasons, "; ")
+		}
+		// A reviewer that answered from the brief alone, without one tool
+		// call, did not review: the member is dispatched again in a new
+		// session, a bounded number of times (round 22: 13 of 37 runs ended
+		// so, a vendor-side refusal with no reasoning, not a judgment).
+		if len(s.Unengaged) < batchUnengagedRetries && runMadeNoToolCall(cliGovernedStore(wt), *run) {
+			s.Unengaged = append(s.Unengaged, run.RunID)
+			s.State, s.Run = batchNotStarted, ""
+			s.Reason = fmt.Sprintf("run %s answered without a tool call (%s); dispatched again (%d of %d)", run.RunID, reason, len(s.Unengaged), batchUnengagedRetries)
+			return nil
 		}
 		s.State, s.Reason = batchFailed, "conclusion not recorded: "+reason
 		return nil
@@ -1886,4 +1942,14 @@ const batchPreparing = "preparing"
 
 func errPreparing(b *reviewBatch) error {
 	return fmt.Errorf("batch %s stopped while it was being prepared: its scopes and groups are incomplete; `pose review batch finish --abandon` removes it, and a new prepare starts again", b.ID)
+}
+
+// unengagedCount is how many unengaged runs the batch's members were sent
+// back from.
+func unengagedCount(b *reviewBatch) int {
+	n := 0
+	for i := range b.Scopes {
+		n += len(b.Scopes[i].Unengaged)
+	}
+	return n
 }
