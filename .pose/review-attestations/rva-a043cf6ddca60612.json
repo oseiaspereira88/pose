@@ -1,0 +1,213 @@
+{
+  "run": {
+    "run_id": "rrn-7cd69838b17484ad",
+    "proof_id": "rrp-1291ec7f62e100f01263767edf5e272686c085bab1d7104cdf0f10201e4cb2e1"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-a043cf6ddca60612",
+  "bundle_id": "rvb-a2b5e6e1baa24986",
+  "bundle_digest": "sha256:a2b5e6e1baa2498604cdc6f2b1297ed637bc4efb0baa566e756bce1cd2951aea",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "N31"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "N31"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/index-generation-integrity-integration",
+      "rationale": "Optional persisted field; no new public signature."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N33"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/index-generation-integrity-integration",
+      "rationale": "Existing index publisher and CLI composition."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "N33"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/index-generation-integrity-integration",
+      "rationale": "Examined CLI options and optional pending_index field; existing readers remain compatible."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N32"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-014fd7892c03bf4b",
+      "rationale": "D1 uses exact writer names and layout resolver; D2 regenerates after history includes merged trailers."
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "structure:design-014fd7892c03bf4b",
+      "rationale": "Compared spec R1-R3 and D1-D2 with the intended flow; no new flags or scaffold required."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N33"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N31"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-014fd7892c03bf4b",
+      "rationale": "Scope-attributed commits implement finish, path classification and tests; unrelated batch commits excluded."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "N31"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-014fd7892c03bf4b",
+      "rationale": "Reuse index writer rather than merge derived JSON or add a subsystem; pending obligation is needed because two commits cannot be atomic; the distinction between pre-merge and recovery must be retained."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" artifact-check --spec pose-review-batch-finish-regenerates-indexes --strict"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-014fd7892c03bf4b"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration"
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "failed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess tech-debt --no-persist",
+      "rationale": "Command completed but reported incomplete scan of two unrelated spec files."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded review."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/delivery-reachability"
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    }
+  ],
+  "evidence_refs": [
+    "N31",
+    "N32",
+    "N33",
+    "delegated-run:rrn-7cd69838b17484ad",
+    "integration:pose-mcp/go/index-generation-integrity-integration",
+    "structure:design-014fd7892c03bf4b"
+  ],
+  "findings": [
+    {
+      "id": "N31",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:1575",
+      "action": "R3: PendingIndex is now persisted before merge (1460-1464), but pendingIndexAside treats it as proof that all generated edits are owned by regeneration. If interrupted before merge, a retry admits generated edits in an as-yet-unmerged origin, contrary to the clean-origin check; a merge that leaves those paths alone can then regenerate over them. Distinguish pre-merge from post-merge recovery before exempting changes.",
+      "disposition": "open"
+    },
+    {
+      "id": "N32",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:1378",
+      "action": "R1: Missing-worktree recovery can mark a batch finished and delete its branch even when PendingIndex is true after a failed regeneration and the worktree was subsequently removed. Refuse or settle the owed regeneration before cleanup.",
+      "disposition": "open"
+    },
+    {
+      "id": "N33",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:1473",
+      "action": "Report record-save failure along with the merge error.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "A failed save when clearing PendingIndex is discarded, so returned state can disagree with the durable record and subsequent retry silently sees a different obligation.",
+      "review_by": "2027-01-15"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:a2b5e6e1baa2498604cdc6f2b1297ed637bc4efb0baa566e756bce1cd2951aea",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-7cd69838b17484ad",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-09T23:26:59Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-a2b5e6e1baa24986",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "DfoUTJgtXbTVHc5cBv4s/lBLaHOGt9O2fKL9XiRnUr6u4F4aL17FNd/v+rmm9X0XQReRCe/crHdFoqjDl3DvCQ=="
+  },
+  "attested_at": "2026-12-09T23:26:59Z",
+  "path": ".pose/review-attestations/rva-a043cf6ddca60612.json"
+}

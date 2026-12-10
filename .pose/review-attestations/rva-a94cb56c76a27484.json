@@ -1,0 +1,330 @@
+{
+  "run": {
+    "run_id": "rrn-9227f78ee9e2cb2a",
+    "proof_id": "rrp-91a614e1251bda09e783a0e417b2248d5bf536f2b9647dd47cc1d676ad5a39ac"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-a94cb56c76a27484",
+  "bundle_id": "rvb-e6547ebaf7f9aead",
+  "bundle_digest": "sha256:e6547ebaf7f9aead7a55f4687ea5dca3b3ad940857d9fb69c3a91d40ddc4e653",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-4af58ba8712a4ba1",
+      "rationale": "Inspected report and spec: timings are measured on the identified historical build; current catalogue reduction is structurally evident but its wall-clock improvement remains unmeasured, and filesystem comparison assumes insensitive names."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "Round9Publication"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "Round9Verdict"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "Round9Names"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/check-verdict-mode-integration",
+      "rationale": "CLI consumes Store lookup; relevant integration passed in sealed matrix."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "Round9Verdict"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "Round9Verdict"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "Round9Verdict"
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/machine-channel-integration",
+      "rationale": "Sealed machine-channel integration supports renderer contract on ordinary runs."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-4af58ba8712a4ba1",
+      "rationale": "Phase wrapper measures wall time without altering stdout; phase-local catalogue avoids repeated parsing; existing dependency becomes direct for destination normalization, supporting D1's independent JSON channel.",
+      "mappings": [
+        {
+          "delta": "SD-c0148acb",
+          "basis": "D1",
+          "disposition": "mapped",
+          "rationale": "Existing x/text v0.42.0 becomes direct for NFC destination comparison, intended to preserve the independent JSON output contract while adding profiling."
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "Round9Docs"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "Round9Verdict"
+    },
+    {
+      "id": "requirements",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "R1 phase wrapper and tests; R2 profile report and catalogue lookup reduction; R3 phase-local lookup only in this change, separate closeout cache spec owns reuse."
+    },
+    {
+      "id": "scope",
+      "disposition": "finding",
+      "evidence": "Round9Scope"
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "Round9Publication"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-4af58ba8712a4ba1",
+      "rationale": "Local phase wrapper and one per-phase catalogue are smaller than a persistent cache or storage migration. Direct dependency uses already selected version; filesystem identity assumptions invalidate simple lexical comparison, and publication needs actual result rather than a probe."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-check-strict-remaining-cost-measured --strict"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-4af58ba8712a4ba1"
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component docs-site"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/common-domain-and-cli-mcp-handoff-integration"
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Scan reported two unrelated unreadable specs and one uncovered debt item."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path docs-site"
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/check-verdict-mode-integration"
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "Matrix declares no producer for docs-site."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    }
+  ],
+  "evidence_refs": [
+    "Round9Docs",
+    "Round9Names",
+    "Round9Publication",
+    "Round9Scope",
+    "Round9Verdict",
+    "delegated-run:rrn-9227f78ee9e2cb2a",
+    "integration:pose-mcp/go/check-verdict-mode-integration",
+    "integration:pose-mcp/go/machine-channel-integration",
+    "structure:design-4af58ba8712a4ba1",
+    "unit:pose-mcp/go/test-cli-0"
+  ],
+  "findings": [
+    {
+      "id": "Round9Verdict",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/check.go:356",
+      "action": "Public check verdict contract (human stdout and JSON outcome): actual report publication can fail after a pass has been rendered; the probe does not guarantee publication. Exit 1 then contradicts the pass.",
+      "disposition": "open"
+    },
+    {
+      "id": "Round9Docs",
+      "severity": "low",
+      "evidence": "file:docs-site/docs/cli.md:65",
+      "action": "Document actual restrictions in both surfaces.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Site omits timings stderr and quiet incompatibility; help omits profile traversal/nesting and both omit hard-link requirement.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Round9ProfileTest",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/check_cpu_profile_test.go:76",
+      "action": "Add decode and failure-verdict assertions.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Profile command test does not decode the profile or exercise a command-level profile write failure.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Round9TimingTest",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/check_timings_test.go:14",
+      "action": "Verify strict JSON channel parity and valid durations.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Only tolerant human timings are asserted and durations are not parsed.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Round9Measurements",
+      "severity": "low",
+      "evidence": "file:.pose/reports/2026-12-04-check-strict-phase-profile.md:60",
+      "action": "Record matched before/after timings and exact warm state.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Warm comparison lacks explicit invocation/cache state and no post-catalogue optimization measurement is recorded.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Round9Names",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/check.go:1791",
+      "action": "Use filesystem-appropriate destination comparison.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Unconditional case/NFC folding can falsely refuse distinct valid destinations, including ancestors.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Round9Residual",
+      "severity": "low",
+      "evidence": "file:.pose/specs/2026-12-02-pose-check-strict-remaining-cost-measured.md:107",
+      "action": "Describe residual publication and cleanup risks.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Residual-risk paragraph claims flag only prints despite profile and report writes.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Round9Scope",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/check.go:588",
+      "action": "Attribute this change to its owning spec.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Zero-scope cache preparation change has no basis in this spec.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Round9Lookup",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/spec.go:210",
+      "action": "Test catalogue read count and define phase snapshot consistency.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Catalogue is reused but plain Store phase has no audit of catalogue stability and test does not count discovery.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Round9Publication",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/check.go:245",
+      "action": "Bind publication and cleanup to the staged object; report cleanup failure.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Profile staging publication and cleanup do not bind operations to the original file identity; cleanup errors are ignored.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Round9Alias",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/check.go:1853",
+      "action": "Resolve existing ancestor before comparing output paths.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Nested destination check does not resolve directory aliases; preflight can miss a directory conflict and publish a profile before the report fails.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:e6547ebaf7f9aead7a55f4687ea5dca3b3ad940857d9fb69c3a91d40ddc4e653",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-9227f78ee9e2cb2a",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-09T23:17:09Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-e6547ebaf7f9aead",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "EOMujM1uv0ajQDnnx+3IkxYIeObmg0CgBNrQF6kf8BzjQ4burjZsx4ZOJ7tQ52/4RBOcvzLSefwRUqr2trhUDA=="
+  },
+  "attested_at": "2026-12-09T23:17:09Z",
+  "path": ".pose/review-attestations/rva-a94cb56c76a27484.json"
+}

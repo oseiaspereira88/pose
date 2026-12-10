@@ -1,0 +1,32 @@
+{
+  "batch": "20261209T213011-0f9ab80f",
+  "follow_ups": [
+    {
+      "id": "Reset5Clock",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/delegation_events.go:270 — Repeated live, classifier and persisted normalization uses fresh time.Now; crossing the named minute can yield different reset days.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-09T23:44:54Z"
+    },
+    {
+      "id": "Reset5Tests",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_run_continuity_test.go:168 — Pattern-only and decoded-event classifier tests assert nonempty reset, not exact instant; routing lacks a fixed-clock fixture.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-09T23:44:54Z"
+    },
+    {
+      "id": "Reset5Docs",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_run_continuity.go:307 — POSE.md:1035 describes only a matched limit line, but exit-code/event-only fallback scans all retained vendor-channel lines.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-09T23:44:54Z"
+    }
+  ],
+  "run": "rrn-13bd960aae0ac2cd",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-codex-limit-reset-is-read"
+}

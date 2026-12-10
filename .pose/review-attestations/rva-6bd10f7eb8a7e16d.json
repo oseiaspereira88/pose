@@ -1,0 +1,209 @@
+{
+  "run": {
+    "run_id": "rrn-f900568804de1b59",
+    "proof_id": "rrp-e4efd0dd02b9af438c68073dca41e908bb7086805d24ad73049d38007f338d8c"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-6bd10f7eb8a7e16d",
+  "bundle_id": "rvb-e5934ba680d2ab23",
+  "bundle_digest": "sha256:e5934ba680d2ab232f4e6e977723c8b625a718cd992d4edb49775f57e2c29ba0",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "N21"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/governance-read-view-integration"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N21"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/governance-read-view-integration"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/read-view-streamed-object-digests-integration"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "structure:design-f78501cf0938a5be",
+      "rationale": "The diff adds internal Go helpers and does not change CLI syntax, persisted schema, or MCP tool signatures; design assessment reports no contract delta."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N21"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "finding",
+      "evidence": "N21"
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "structure:design-f78501cf0938a5be",
+      "rationale": "D2 and inline comments describe the refund design and accepted framing cost; no operator configuration or scaffold change is introduced."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N22"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N23"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-f78501cf0938a5be",
+      "rationale": "Reviewed all nine subject entries; artifact-check passed and the batch helper changes are within the declared capability."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/governance-git-reads-untranslated-integration",
+      "rationale": "Read wrappers preserve raw-history Git policy, bounded outputs and argument boundaries; no new authority or credential handling."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "finding",
+      "evidence": "N21"
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-index-batched-reads-keep-the-individual-allowance --strict"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-f78501cf0938a5be"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "not-used",
+      "rationale": "No new component; sealed design and integration evidence are sufficient for this narrow review."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/governance-read-view-integration"
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist"
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed attestation."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed attestation."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/governance-read-view-integration"
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    }
+  ],
+  "evidence_refs": [
+    "N21",
+    "N22",
+    "N23",
+    "delegated-run:rrn-f900568804de1b59",
+    "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+    "integration:pose-mcp/go/governance-git-reads-untranslated-integration",
+    "integration:pose-mcp/go/governance-read-view-integration",
+    "integration:pose-mcp/go/read-view-streamed-object-digests-integration",
+    "structure:design-f78501cf0938a5be"
+  ],
+  "findings": [
+    {
+      "id": "N21",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:605",
+      "action": "R1/R3: a completed batch retains the full charge even when a patch exceeds the individual 16 MiB limit or a spec has already failed. The collector then rereads oversized patches or discards later patches, consuming allowance the sequential collector would not use. Only cut reads are refunded; an ordinary later read can therefore turn a spec-local failure into global budget exhaustion. D2 accepts marker overhead, not discarded patch bodies.",
+      "disposition": "open"
+    },
+    {
+      "id": "N22",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:875",
+      "action": "R2/R3: name-status prefetch retains all completed lists even when the resolver subsequently rejects a list over 4 MiB or stops after an earlier failure. The speculative charge for unused lists remains, above what the sequential resolver needs.",
+      "disposition": "open"
+    },
+    {
+      "id": "N23",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/index_batched_allowance_test.go:34",
+      "action": "R4: the new tests exercise batch helpers and direct per-commit reads, not the real artifact collector or publication; neither contains a spec-local failure followed by another spec. The first does not compare returned batch patches and the second compares no output bytes. They do not prove publication equivalence after failure.",
+      "disposition": "open"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:e5934ba680d2ab232f4e6e977723c8b625a718cd992d4edb49775f57e2c29ba0",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-f900568804de1b59",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-09T22:45:54Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-e5934ba680d2ab23",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "50LakR/u7CiW60SlhC0/3fDFkYv8v1uezQrjb8EGJ/en6tFPCWdRc498heM/hPBpchD5s67j47ivafZNIN5OBw=="
+  },
+  "attested_at": "2026-12-09T22:45:54Z",
+  "path": ".pose/review-attestations/rva-6bd10f7eb8a7e16d.json"
+}

@@ -1,0 +1,88 @@
+{
+  "batch": "20261209T213011-0f9ab80f",
+  "follow_ups": [
+    {
+      "id": "Round9Docs",
+      "severity": "low",
+      "text": "docs-site/docs/cli.md:65 — Site omits timings stderr and quiet incompatibility; help omits profile traversal/nesting and both omit hard-link requirement.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-09T23:44:53Z"
+    },
+    {
+      "id": "Round9ProfileTest",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/check_cpu_profile_test.go:76 — Profile command test does not decode the profile or exercise a command-level profile write failure.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-09T23:44:53Z"
+    },
+    {
+      "id": "Round9TimingTest",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/check_timings_test.go:14 — Only tolerant human timings are asserted and durations are not parsed.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-09T23:44:53Z"
+    },
+    {
+      "id": "Round9Measurements",
+      "severity": "low",
+      "text": ".pose/reports/2026-12-04-check-strict-phase-profile.md:60 — Warm comparison lacks explicit invocation/cache state and no post-catalogue optimization measurement is recorded.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-09T23:44:53Z"
+    },
+    {
+      "id": "Round9Names",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/check.go:1791 — Unconditional case/NFC folding can falsely refuse distinct valid destinations, including ancestors.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-09T23:44:53Z"
+    },
+    {
+      "id": "Round9Residual",
+      "severity": "low",
+      "text": ".pose/specs/2026-12-02-pose-check-strict-remaining-cost-measured.md:107 — Residual-risk paragraph claims flag only prints despite profile and report writes.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-09T23:44:53Z"
+    },
+    {
+      "id": "Round9Scope",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/check.go:588 — Zero-scope cache preparation change has no basis in this spec.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-09T23:44:53Z"
+    },
+    {
+      "id": "Round9Lookup",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/spec.go:210 — Catalogue is reused but plain Store phase has no audit of catalogue stability and test does not count discovery.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-09T23:44:53Z"
+    },
+    {
+      "id": "Round9Publication",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/check.go:245 — Profile staging publication and cleanup do not bind operations to the original file identity; cleanup errors are ignored.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-09T23:44:54Z"
+    },
+    {
+      "id": "Round9Alias",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/check.go:1853 — Nested destination check does not resolve directory aliases; preflight can miss a directory conflict and publish a profile before the report fails.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-09T23:44:54Z"
+    }
+  ],
+  "run": "rrn-9227f78ee9e2cb2a",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-check-strict-remaining-cost-measured"
+}

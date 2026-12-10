@@ -1,0 +1,290 @@
+{
+  "run": {
+    "run_id": "rrn-f1ca3fdef0629641",
+    "proof_id": "rrp-958596277376304bd9723ca41b8c3dedea6635297a38e0259d5b67f93542d5f6"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-e796ad8fbc590a5e",
+  "bundle_id": "rvb-d55c0aeca7084b13",
+  "bundle_digest": "sha256:d55c0aeca7084b13cf092140952de18a8e8528202b12636b0258718074fdefd0",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "C601",
+      "rationale": "Verified source behavior and sealed tests; real provider channel placement is not independently observed; no accepted limit. Current provider choice does not remove R1."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "C605"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "C609"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "C607"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "C604"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "C605"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "C609"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "C601"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "finding",
+      "evidence": "C602",
+      "rationale": "D1 reuses normalized events, but the category conflates structured rejection and generic error text; the exact reset is not authoritative."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "C608"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "C606"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "C613"
+    },
+    {
+      "id": "scope",
+      "disposition": "finding",
+      "evidence": "C609"
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "C611",
+      "rationale": "No claim of secret exposure; the finding concerns incorrect authority given to unfiltered output."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "finding",
+      "evidence": "C601",
+      "rationale": "A rejection-specific signal for Claude suffices without changing other profiles. Broader parsing would be justified only by a separate compatible contract requirement."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-claude-usage-limit-interrupts-the-run --strict"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-6dbd0691ad5b869e"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "not-used",
+      "rationale": "Sealed component evidence and direct source inspection suffice."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-continuity-integration"
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist"
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review and attestation."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review and attestation."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-continuity-integration"
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    }
+  ],
+  "evidence_refs": [
+    "C601",
+    "C602",
+    "C604",
+    "C605",
+    "C606",
+    "C607",
+    "C608",
+    "C609",
+    "C611",
+    "C613",
+    "delegated-run:rrn-f1ca3fdef0629641"
+  ],
+  "findings": [
+    {
+      "id": "C601",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_run_continuity.go:268",
+      "action": "R1: generic normalized usage-limit events classify ordinary Claude text-only errors and unmatched Codex errors as interruptions.",
+      "disposition": "open"
+    },
+    {
+      "id": "C602",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_run_continuity.go:293",
+      "action": "R1: configured reset capture takes precedence over the rejected event reset and can fail before using it.",
+      "disposition": "open"
+    },
+    {
+      "id": "C603",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_run_continuity.go:288",
+      "action": "R1: event-format-only profiles lose usage-limit cause and reset.",
+      "disposition": "open"
+    },
+    {
+      "id": "C604",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_run_continuity.go:268",
+      "action": "R1: structured rejection on task stderr is ignored; delegation_task.go:787 supplies stderr only as an extra channel.",
+      "disposition": "open"
+    },
+    {
+      "id": "C605",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_run_continuity.go:277",
+      "action": "R1 and interruption.cause: limit overwrites timeout, cancellation and process-lost.",
+      "disposition": "open"
+    },
+    {
+      "id": "C606",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:1537",
+      "action": "R1: complete stream over 20000 bytes with no file or successful final result fails before classification.",
+      "disposition": "open"
+    },
+    {
+      "id": "C607",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_run_continuity.go:324",
+      "action": "Correct the documented or diagnostic behavior and add coverage.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Out-of-range numeric event reset causes capture failure instead of an interruption.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "C608",
+      "severity": "low",
+      "evidence": "file:POSE.md:1035",
+      "action": "Correct the documented or diagnostic behavior and add coverage.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Manual and localized scaffold omit structured rejection recognition and reset priority, and overstate filtering.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "C609",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_run_continuity.go:799",
+      "action": "Public limit.output_patterns contract: separate adapter output is discarded when structured events exist; no migration for custom profiles.",
+      "disposition": "open"
+    },
+    {
+      "id": "C610",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_run_continuity.go:791",
+      "action": "Public limit.output_patterns contract: diagnostic preview truncation at 4096 bytes loses valid matches.",
+      "disposition": "open"
+    },
+    {
+      "id": "C611",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_run_continuity.go:785",
+      "action": "Correct the documented or diagnostic behavior and add coverage.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Raw extra channels and eventless streams bypass vendor filtering.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "C612",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_run_continuity.go:307",
+      "action": "R1 and interruption.reset_at: fallback can read unrelated retry text from non-JSON lines or stderr.",
+      "disposition": "open"
+    },
+    {
+      "id": "C613",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_run_continuity_test.go:134",
+      "action": "R1 regression test lacks exact reset, text-only failure, cancellation and production capture/routing coverage.",
+      "disposition": "open"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:d55c0aeca7084b13cf092140952de18a8e8528202b12636b0258718074fdefd0",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-f1ca3fdef0629641",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-09T22:25:31Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-d55c0aeca7084b13",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "cvFpL8ZS5ISnfSPbADAkIPRC31To5Ux6H+V3j5ksZ+auuKKdySO+3yM3+on7M8Y14lma7CcPQ+ie0jJ5dl06AQ=="
+  },
+  "attested_at": "2026-12-09T22:25:31Z",
+  "path": ".pose/review-attestations/rva-e796ad8fbc590a5e.json"
+}
