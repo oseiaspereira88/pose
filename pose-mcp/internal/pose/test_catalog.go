@@ -98,6 +98,12 @@ func loadTestCatalogChecked(root string, worktree bool) (*TestCatalog, error) {
 		for _, prefix := range dirs {
 			untracked, ok := gitUntrackedFiles(filepath.Join(abs, filepath.FromSlash(prefix)))
 			if !ok {
+				// In a Git project the worktree catalog a gate reads cannot
+				// be skipped: a listing that failed is said (batch round 22,
+				// LR3-Unavailable).
+				if hasGitMetadata(abs) {
+					return nil, fmt.Errorf("pose: the worktree's files could not be listed under %q, so test references were not verified", prefix)
+				}
 				return nil, nil
 			}
 			for _, rel := range untracked {
@@ -128,6 +134,9 @@ func loadTestCatalogChecked(root string, worktree bool) (*TestCatalog, error) {
 		break
 	}
 	if errors.Is(err, errNoTestCatalog) {
+		if worktree && hasGitMetadata(abs) {
+			return nil, errors.New("pose: the worktree's files could not be listed, so test references were not verified")
+		}
 		return nil, nil
 	}
 	if err != nil {

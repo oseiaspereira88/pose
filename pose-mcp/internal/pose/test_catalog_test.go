@@ -1,6 +1,8 @@
 package pose
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -119,5 +121,22 @@ func TestTheWorktreeCatalogSeesNestedUntrackedTests(t *testing.T) {
 	}
 	if _, ok := gitUntrackedFiles(t.TempDir()); ok {
 		t.Fatal("F3: a failed untracked listing read as an empty one")
+	}
+}
+
+// Batch round 22, LR3-Unavailable: in a Git project a worktree listing that
+// fails is an error, not a catalog to skip; outside Git there is none.
+func TestAnUnlistableWorktreeIsAnError(t *testing.T) {
+	root := t.TempDir()
+	designDeltaGit(t, root, "init", "-q")
+	writeReviewFixture(t, root, "a_test.go", "package a\n")
+	if err := os.WriteFile(filepath.Join(root, ".git", "index"), []byte("not an index"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if catalog, err := LoadWorktreeTestCatalogChecked(root); err == nil {
+		t.Fatalf("LR3-Unavailable: an unlistable Git worktree gave %v and no error", catalog)
+	}
+	if catalog, err := LoadWorktreeTestCatalogChecked(t.TempDir()); err != nil || catalog != nil {
+		t.Fatalf("outside Git there is no catalog and no error: %v %v", catalog, err)
 	}
 }
