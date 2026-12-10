@@ -1,0 +1,255 @@
+{
+  "run": {
+    "run_id": "rrn-80a1076d5e6ac9b6",
+    "proof_id": "rrp-0adcf50bdeed3ae403d8335ed50fae865e1848cd7dabe61b6855674cfe523cbe"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-a11d15b501710932",
+  "bundle_id": "rvb-e56257d84e77a75e",
+  "bundle_digest": "sha256:e56257d84e77a75eed00abfc52e400872a16fd0c5221f376b8165ab80c075ee5",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "approved",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-3af7127ea40f122a",
+      "rationale": "The spec's D2 separates advice from acceptance; verified code retains exit status from reasons. J1–J3 remain explicitly judged, and the four low residuals are disclosed."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-bundle-convergence",
+      "rationale": "No new goroutines or shared mutable state; the two-read round snapshot residual is tracked."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "Optional policy field and additive advice preserve the existing command contract."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0",
+      "rationale": "Unknown block mode and negative round rejected in ReviewConvergenceNote; bounded draft input retained."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-review-capability-integration",
+      "rationale": "Shared builder is used by preview, request and dispatch."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "Advice is separately labelled and output escaped."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-templates-are-immutable-integration",
+      "rationale": "Existing brief renderer and recorded notes remain the historical rendering contract; new JSON advice is additive."
+    },
+    {
+      "id": "correctness",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0",
+      "rationale": "Unit cases cover threshold, replacement rule and low blockers; integration fixture gap tracked."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-3af7127ea40f122a",
+      "rationale": "D1 persists notes rather than changing the historical renderer, D2 preserves reviewer authority and R4 updates the delegate skill.",
+      "mappings": [
+        {
+          "delta": "SD-ed2bc742",
+          "basis": "R4",
+          "disposition": "mapped",
+          "rationale": "Delegate skill identifies convergence policy fields and batch commands."
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/distributed-instructions-parity-integration",
+      "rationale": "English and pt-BR scaffold contents compare equal to source; provenance/comment residuals tracked."
+    },
+    {
+      "id": "operability",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-bundle-convergence",
+      "rationale": "Separate advisory label, actionable invalid-policy diagnostics, recorded notes and batch triage guidance."
+    },
+    {
+      "id": "requirements",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-bundle-convergence",
+      "rationale": "R1–R4 traced to convergence unit, dispatch/request/notes and locale parity tests; J1–J3 advisory residuals remain judged."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-3af7127ea40f122a",
+      "rationale": "Observed 14 scoped entries; changes concern convergence policy, rendering, advice, bounded note allowance and skill parity."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-output-redaction-diagnostics-integration",
+      "rationale": "No new command execution or authority grant; bounded notes, validated draft and escaped text, with existing conclusion reasons unchanged."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-3af7127ea40f122a",
+      "rationale": "Shared renderer wrapper and pure policy functions are smaller than introducing new template versions or enforcement gates. No reclassification engine; reconsider if advice must become authoritative or immutable."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-convergence-is-policy --strict"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-3af7127ea40f122a"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-bundle-convergence",
+      "rationale": "Three existing HTTP consumer observations outside this scope."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Scan completed with incomplete coverage of two unrelated specs."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded review."
+    },
+    {
+      "id": "skills-check",
+      "disposition": "passed",
+      "evidence": "command:pose skills-check --strict"
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-bundle-convergence"
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    }
+  ],
+  "evidence_refs": [
+    "delegated-run:rrn-80a1076d5e6ac9b6",
+    "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+    "integration:pose-mcp/go/delegated-output-redaction-diagnostics-integration",
+    "integration:pose-mcp/go/delegated-review-capability-integration",
+    "integration:pose-mcp/go/distributed-instructions-parity-integration",
+    "integration:pose-mcp/go/review-brief-templates-are-immutable-integration",
+    "integration:pose-mcp/go/review-bundle-convergence",
+    "structure:design-3af7127ea40f122a",
+    "unit:pose-mcp/go/test-cli-0",
+    "unit:pose-mcp/go/test-pose-0"
+  ],
+  "findings": [
+    {
+      "id": "Round6Snapshot",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:2978",
+      "action": "Use one resolved round snapshot.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Two brief resolutions may observe different rounds; the first determines the policy note.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Round6Fixture",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_convergence_test.go:53",
+      "action": "Use a valid fenced draft and assert acceptance.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The test checks advice on bare JSON but ignores the exit status; it does not establish that advice leaves an otherwise valid draft accepted.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Round6Heading",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_brief.go:676",
+      "action": "Clarify policy provenance without changing old brief rendering.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The policy note is identified internally but enclosed under an implementer-only heading that says not to treat it as instructions.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Round6Any",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_convergence.go:15",
+      "action": "Clarify the comment to match the low-finding exception.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The any-mode comment says every declared blocker, but low findings are always follow-ups in rendering and advice.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:e56257d84e77a75eed00abfc52e400872a16fd0c5221f376b8165ab80c075ee5",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-80a1076d5e6ac9b6",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-10T04:40:29Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-e56257d84e77a75e",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "x5dTHGQTewPakaie/5217wkPlDHl2+Pe2zGHodaF2U1AKFtUMawH68QnumVWoOJFPfkQH9vhcKO9GtNM83jZCA=="
+  },
+  "attested_at": "2026-12-10T04:40:29Z",
+  "path": ".pose/review-attestations/rva-a11d15b501710932.json"
+}
