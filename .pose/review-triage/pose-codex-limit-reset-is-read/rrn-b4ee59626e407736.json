@@ -12,7 +12,10 @@
     {
       "id": "Reset8Tests",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/review_run_continuity_test.go:168 — Pattern-only and decoded-event tests check nonempty rather than the exact reset; the new long diagnostic test checks classification but has no retry clock. Past dated negative and fixed-clock production routing remain untested."
+      "text": "pose-mcp/internal/pose/review_run_continuity_test.go:168 — Pattern-only and decoded-event tests check nonempty rather than the exact reset; the new long diagnostic test checks classification but has no retry clock. Past dated negative and fixed-clock production routing remain untested.",
+      "disposition": "wait",
+      "reason": "test precision only; the exact reset is asserted elsewhere and the behaviour is unchanged",
+      "decided_at": "2026-12-10T16:50:01Z"
     },
     {
       "id": "Reset8Docs",
