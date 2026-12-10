@@ -2222,9 +2222,9 @@ func patchReuseState(files posemodel.Files, root string) (string, bool) {
 		}
 		for _, p := range []string{filepath.Dir(candidate), candidate} {
 			if info, err := stat(p); err == nil {
-				fmt.Fprintf(&print, "\x00%s %d %v %d", p, info.Size(), info.Mode(), info.ModTime().UnixNano())
+				print.WriteString(fmt.Sprintf("\x00%s %d %v %d", p, info.Size(), info.Mode(), info.ModTime().UnixNano()))
 			} else {
-				fmt.Fprintf(&print, "\x00%s absent", p)
+				print.WriteString("\x00" + p + " absent")
 			}
 		}
 		info, err := stat(candidate)
