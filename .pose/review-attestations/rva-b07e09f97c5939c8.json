@@ -1,0 +1,226 @@
+{
+  "run": {
+    "run_id": "rrn-fc5037fce62aebd0",
+    "proof_id": "rrp-b195678895649dcbc47e471cd6fdf80f38a3244c08b93553e8352a4685512783"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-b07e09f97c5939c8",
+  "bundle_id": "rvb-4528fe7b395f8b69",
+  "bundle_digest": "sha256:4528fe7b395f8b690af18d988f1303fad4060b9ab1e932663779a1a6d222171f",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "Claude8Dispute"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-continuity-integration",
+      "rationale": "No new shared mutable state or goroutines; existing cancellation and lifecycle evidence, subject to J5."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "Claude8Dispute"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "Claude8Range"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-continuity-integration"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0",
+      "rationale": "Existing typed interruption and bounded diagnostic path; known exceptions recorded."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "Claude8Dispute"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "Claude8Dispute"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-6dbd0691ad5b869e",
+      "rationale": "D1 reuses normalization rather than adding a separate parser; the rejection event carries the reset. Generic event vocabulary needs differentiation."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "Claude8Docs"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "Claude8Dispute"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "Claude8Dispute"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-6dbd0691ad5b869e",
+      "rationale": "R1 and D1 target classifier and manuals; other specs in range excluded."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-output-redaction-diagnostics-integration",
+      "rationale": "Reviewed bounded transcript and unchanged redaction/session publication; channel filtering gap recorded as low."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-6dbd0691ad5b869e",
+      "rationale": "Reuse the existing event parser and cause field rather than new lifecycle machinery; smallest sufficient variant distinguishes structured rejection from generic errors. No new API or speculative extensibility."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-claude-usage-limit-interrupts-the-run --strict"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-6dbd0691ad5b869e"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-continuity-integration"
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist"
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review attestation."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review attestation."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-continuity-integration"
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0"
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0"
+    }
+  ],
+  "evidence_refs": [
+    "Claude8Dispute",
+    "Claude8Docs",
+    "Claude8Range",
+    "delegated-run:rrn-fc5037fce62aebd0",
+    "integration:pose-mcp/go/delegated-output-redaction-diagnostics-integration",
+    "integration:pose-mcp/go/delegated-run-continuity-integration",
+    "structure:design-6dbd0691ad5b869e",
+    "unit:pose-mcp/go/test-pose-0"
+  ],
+  "findings": [
+    {
+      "id": "Claude8Dispute",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_run_continuity.go:268",
+      "action": "disputes J1: R1 and the public delegate status contract. No actual usage window is needed for an ordinary failing Codex command to emit a generic diagnostic mentioning rate limit; delegation_events.go:261-278 classifies that vocabulary as usage-limit and this branch treats it as authoritative without a configured match. The stated current reviewer configuration therefore does not remove exposure to the false classification.",
+      "disposition": "open"
+    },
+    {
+      "id": "Claude8Range",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_run_continuity.go:324",
+      "action": "Validate event reset bounds before capture.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Out-of-range structured reset becomes a capture error instead of retaining the interruption.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Claude8Docs",
+      "severity": "low",
+      "evidence": "file:POSE.md:1035",
+      "action": "Synchronize documentation with the stabilized classification contract.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Manual and localized scaffold do not explain structured rejection recognition or reset precedence, and overstate vendor filtering.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Claude8Filtering",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_run_continuity.go:785",
+      "action": "Apply the same structured channel filtering consistently.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Eventless streams fall back to raw channels and extra channels bypass filtering.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:4528fe7b395f8b690af18d988f1303fad4060b9ab1e932663779a1a6d222171f",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-fc5037fce62aebd0",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-10T04:59:19Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-4528fe7b395f8b69",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "GSXoPoaFE2pvtH3jx3nIVtUKk+dbyYPoEITH6n2N2tn3ADfFupvYMYnnG7Co8QMjDnxNY/Z2agVUXWhFZFtpDg=="
+  },
+  "attested_at": "2026-12-10T04:59:19Z",
+  "path": ".pose/review-attestations/rva-b07e09f97c5939c8.json"
+}
