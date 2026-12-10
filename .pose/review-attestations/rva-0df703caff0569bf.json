@@ -1,0 +1,227 @@
+{
+  "run": {
+    "run_id": "rrn-6f512d313dee292b",
+    "proof_id": "rrp-58e61ccc26b2a5e6976a7acdd6e6aae08fca4c24496859f29bd01f9b63c701f5"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-0df703caff0569bf",
+  "bundle_id": "rvb-fc6e2ab528644329",
+  "bundle_digest": "sha256:fc6e2ab52864432953582a9b0c9c946611730676254a1c3279305fb1167791c1",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-6e594aa615b5abf6",
+      "rationale": "ADR 10-34 and 126-176 distinguish measured baseline, old-engine partial barrier and deferred rollout; inventory limits and historical rehearsal remain explicit."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/writer-coordination-and-atomic-publication-integration",
+      "rationale": "No runtime changes in sealed four entries; ADR 138-152 requires resumability and coordinated publication."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/migrate-dryrun-integration",
+      "rationale": "Decision only; existing CLI unchanged; planned path exception identified separately."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/typed-diagnostics-integration",
+      "rationale": "ADR 120-122 and 138-145 requires conflicts to refuse and gives preview/apply syntax."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/common-domain-and-cli-mcp-handoff-integration",
+      "rationale": "Assessment reports 67 active contracts; three unobserved HTTP consumers outside subject."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/effects-reported-integration",
+      "rationale": "No logging changes; ADR specifies digest, plan and journal evidence."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "structure:design-6e594aa615b5abf6",
+      "rationale": "ADR 179-186 keeps two layouts during transition; switch explicitly gates publication. No active CLI/MCP change."
+    },
+    {
+      "id": "correctness",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed build passes; no executable edits."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-6e594aa615b5abf6",
+      "rationale": "ADR 18-34 links mixed authority, global ledger scans and navigation to separate families and common journal; design assessment observed both ADR deltas.",
+      "mappings": [
+        {
+          "delta": "SD-00e01534",
+          "basis": "R1",
+          "disposition": "mapped",
+          "rationale": "ADR adds comparison and selects D1."
+        },
+        {
+          "delta": "SD-30f2a5f9",
+          "basis": "R3",
+          "disposition": "mapped",
+          "rationale": "ADR refines historical relocation and migration compatibility."
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "KnowledgeMap"
+    },
+    {
+      "id": "operability",
+      "disposition": "passed",
+      "evidence": "structure:design-6e594aa615b5abf6",
+      "rationale": "ADR 120-152 describes typed refusal, preview/apply and resume digest; deployment remains gated."
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "KnowledgeMap"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-6e594aa615b5abf6",
+      "rationale": "Design assessment observes four governance files; no runtime delivery claimed. Architecture handoff attribution is an existing low follow-up."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "structure:design-6e594aa615b5abf6",
+      "rationale": "ADR 69-70 leaves private evidence placement pending and 104-122 preserves seals with refusal on conflicts; no active authority change."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-6e594aa615b5abf6",
+      "rationale": "ADR 126-135 compares new-only and manual-only with one migrator invoked by update; shared journal avoids separate archival mechanism. Reconsider if rollout cannot preserve historical evidence or automatic plans cannot be unambiguous."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-instance-layout-decision --strict",
+      "rationale": "Exit 0, seven claims, twelve observed, repository-wide warnings."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-6e594aa615b5abf6",
+      "rationale": "Exit 0, four files and two governance deltas."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Exit 0, one component."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/common-domain-and-cli-mcp-handoff-integration",
+      "rationale": "Exit 0; 70 contracts, 3 unobserved consumers outside scoped change."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Exit 0; scan incomplete for two unrelated specs; two markers."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Review completion prerequisite."
+    },
+    {
+      "id": "knowledge-check",
+      "disposition": "failed",
+      "evidence": "command:pose knowledge-check --strict",
+      "rationale": "Exit 1; 17 overdue, maximum 0, zero schema and reference errors."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Review completion prerequisite."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Exit 0; backend-go, security, documentation."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed build, not rerun."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Sealed unit evidence, not rerun."
+    }
+  ],
+  "evidence_refs": [
+    "KnowledgeMap",
+    "build:pose-mcp/go/build",
+    "delegated-run:rrn-6f512d313dee292b",
+    "integration:pose-mcp/go/common-domain-and-cli-mcp-handoff-integration",
+    "integration:pose-mcp/go/effects-reported-integration",
+    "integration:pose-mcp/go/migrate-dryrun-integration",
+    "integration:pose-mcp/go/typed-diagnostics-integration",
+    "integration:pose-mcp/go/writer-coordination-and-atomic-publication-integration",
+    "structure:design-6e594aa615b5abf6"
+  ],
+  "findings": [
+    {
+      "id": "KnowledgeMap",
+      "severity": "medium",
+      "evidence": "file:.pose/adr/2026-12-02-instance-layout-by-purpose.md:72",
+      "action": "R3: the literal old-to-new map sends knowledge/ to knowledge/knowledge/, but the measured inventory line 55 and the migrator spec line 110 keep knowledge/ in place. Correct the normative map to agree with the versioned mapping.",
+      "disposition": "open"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:fc6e2ab52864432953582a9b0c9c946611730676254a1c3279305fb1167791c1",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-6f512d313dee292b",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-10T15:19:50Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-fc6e2ab528644329",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "EdL9aXbIDt5yQ1f69lsXQBTj5SWjcUh1eNkjUVmk/5QXk16SQkuLJBn80HUn6PYgxK57Gc6IcWQfF5cae0JVBA=="
+  },
+  "attested_at": "2026-12-10T15:19:50Z",
+  "path": ".pose/review-attestations/rva-0df703caff0569bf.json"
+}
