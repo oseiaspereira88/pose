@@ -1,0 +1,282 @@
+{
+  "run": {
+    "run_id": "rrn-06b1de84c914e15d",
+    "proof_id": "rrp-b185736d59697583bc9d4363538afa5c7eed3359ed830951e61d23901f4fe39f"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-cdd9fb10f5eeacca",
+  "bundle_id": "rvb-432aa91aa22f4e07",
+  "bundle_digest": "sha256:432aa91aa22f4e07f52b4924bc9f8c86a1acaacdbe12e4507905e37cc5e32d5f",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "approved",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-ec87e36a61c72513",
+      "rationale": "Compared spec residual risk and J1-J9 against planner and worktree implementation; declarations are advisory, unresolved defects remain explicitly deferred, not verified guarantees."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/optional-worktree-runtime-integration"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "Round11L04"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/optional-worktree-runtime-integration"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "Round11L06"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/help-lists-every-command-integration",
+      "rationale": "Additive specs subcommands and optional setting; existing list shape unchanged."
+    },
+    {
+      "id": "correctness",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test"
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/effective-governance-integration"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-ec87e36a61c72513",
+      "rationale": "R1 adds a typed setting; D1 uses footprint fallback, D2 singleton cycle, D3 external worktree; the declared project override is implementation of R1/R2.",
+      "mappings": [
+        {
+          "delta": "SD-50e38cc1",
+          "basis": "R1",
+          "disposition": "mapped",
+          "rationale": "Commit f9311826f adds work.max_parallel_specs=4, consuming the new setting; other settings are other scopes."
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "Round11L03"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "Round11L06"
+    },
+    {
+      "id": "requirements",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-ec87e36a61c72513",
+      "rationale": "Inspected attributed commits and eleven subject entries; additive planner, worktree, setting and docs only."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "Round11L01"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-ec87e36a61c72513",
+      "rationale": "A greedy advisory planner plus native Git avoids a scheduler or merge coordinator. Serial-only is simpler but does not meet R2; automatic dispatch would invalidate advisory assumptions and require J1-J9 resolution."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-parallel-spec-execution --strict"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-ec87e36a61c72513"
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "Sealed component evidence and source review suffice."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "not-used",
+      "rationale": "Sealed component evidence and source review suffice."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/optional-worktree-runtime-integration"
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Two unread unrelated specs; no scope-specific marker established."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded conclusion."
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path docs-site"
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/spec-surface-reachability"
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "No matrix producer for docs-site."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    }
+  ],
+  "evidence_refs": [
+    "Round11L01",
+    "Round11L03",
+    "Round11L04",
+    "Round11L06",
+    "delegated-run:rrn-06b1de84c914e15d",
+    "integration:pose-mcp/go/effective-governance-integration",
+    "integration:pose-mcp/go/help-lists-every-command-integration",
+    "integration:pose-mcp/go/optional-worktree-runtime-integration",
+    "structure:design-ec87e36a61c72513",
+    "unit:pose-mcp/go/test"
+  ],
+  "findings": [
+    {
+      "id": "Round11L01",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/specs_parallel.go:357",
+      "action": "Consistently bound and escape display fields.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Human output escaping is incomplete.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Round11L02",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/specs_parallel.go:167",
+      "action": "Use one bounded listing.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Worktree listing buffers all output and repeats the read.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Round11L03",
+      "severity": "low",
+      "evidence": "file:docs-site/docs/cli.md:33",
+      "action": "Document those planner outcomes.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Reference omits unresolved prerequisites and singleton cycle exception.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Round11L04",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/specs_parallel.go:279",
+      "action": "Check descendant refs before preview.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Preview omits descendant branch namespace conflicts.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Round11L05",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/parallel_specs.go:121",
+      "action": "Reuse catalogue observation.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Each selected slug repeats catalogue discovery.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Round11L06",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/specs_parallel.go:320",
+      "action": "Report observed worktree and branch state.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Failed worktree creation does not distinguish partial results.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:432aa91aa22f4e07f52b4924bc9f8c86a1acaacdbe12e4507905e37cc5e32d5f",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-06b1de84c914e15d",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-10T06:14:10Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-432aa91aa22f4e07",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "qd6qj42WJ5Jpm4dYHJHWQK9/S2opyidhtBR9eeAO0LaGa9dw4BdRmm4RTAcbaivuT2OvQF62KKiM27SBmUKACg=="
+  },
+  "attested_at": "2026-12-10T06:14:10Z",
+  "path": ".pose/review-attestations/rva-cdd9fb10f5eeacca.json"
+}

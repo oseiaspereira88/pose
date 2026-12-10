@@ -1,0 +1,299 @@
+{
+  "run": {
+    "run_id": "rrn-2836b3f608cdb2ff",
+    "proof_id": "rrp-88976a2c941c0b0805fee52d8c746708f36252f5bb7c2aba520ef22c3f6cd05e"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-ac627027cb2171fe",
+  "bundle_id": "rvb-f239f7abe06caf84",
+  "bundle_digest": "sha256:f239f7abe06caf84182a03215ce5ef90caf37d091ea814b721232464528510bd",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-f608632a40985070",
+      "rationale": "Readiness is gated, default layout 1 and documentation deferred under L1; J1/J2 explicitly accept hard-link limits."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/writer-coordination-and-atomic-publication-integration"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "Round6Staging"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/typed-diagnostics-integration"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/fresh-install-health-integration"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/typed-diagnostics-integration"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "Round6Staging"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "Round6Staging"
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/install-and-upgrade-journeys-integration"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-f608632a40985070",
+      "rationale": "D1 gates early whole declaration; D2 canonicalizes both spellings; D3 normalizes Git vocabulary."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "Round6Rollout"
+    },
+    {
+      "id": "milestone-exit-gate-pose-instance-layout-layout-documented",
+      "disposition": "finding",
+      "evidence": "Round6Rollout"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "Round6Doctor"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "Round6Rollout"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-f608632a40985070",
+      "rationale": "R3 scaffold and resolved paths match D1–D3; D-batch explicitly assigns remaining requirements to switch."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "Round6Staging"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-f608632a40985070",
+      "rationale": "Shared path boundary avoids rewriting each consumer; whole-file publication instead of direct write avoids partial declarations; requires supported filesystems as adjudicated by J1/J2."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-instance-layout-docs-and-scaffold --strict"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "not-used",
+      "rationale": "Sealed structure result and manual examination used."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "not-used",
+      "rationale": "Sealed component evidence used."
+    },
+    {
+      "id": "assess-discover",
+      "component": "tests",
+      "disposition": "not-used",
+      "rationale": "Sealed component evidence used."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/fresh-install-health-integration"
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "not-used",
+      "rationale": "Focused review of changed subject and sealed evidence."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review attestation."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review attestation."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "not-used",
+      "rationale": "Applied review workflow and security/documentation rules."
+    },
+    {
+      "id": "suggest-review",
+      "component": "tests",
+      "disposition": "not-used",
+      "rationale": "Applied review workflow and security/documentation rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/fresh-install-health-integration"
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    },
+    {
+      "id": "validate",
+      "component": "tests",
+      "disposition": "not-used",
+      "rationale": "Plan declares no validation check for tests."
+    }
+  ],
+  "evidence_refs": [
+    "Round6Doctor",
+    "Round6Rollout",
+    "Round6Staging",
+    "delegated-run:rrn-2836b3f608cdb2ff",
+    "integration:pose-mcp/go/fresh-install-health-integration",
+    "integration:pose-mcp/go/install-and-upgrade-journeys-integration",
+    "integration:pose-mcp/go/typed-diagnostics-integration",
+    "integration:pose-mcp/go/writer-coordination-and-atomic-publication-integration",
+    "structure:design-f608632a40985070"
+  ],
+  "findings": [
+    {
+      "id": "Round6Staging",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/install.go:219",
+      "action": "Install preservation contract: exact staging-name recognition still does not establish ownership before removal.",
+      "disposition": "open"
+    },
+    {
+      "id": "Round6Rollout",
+      "severity": "medium",
+      "evidence": "file:.pose/specs/2026-12-02-pose-instance-layout-docs-and-scaffold.md:60",
+      "action": "L1 expressly defers R1/R2/R4 and standard layout-2 installation; milestone exit does not yet hold.",
+      "disposition": "within-limit",
+      "rationale": "L1 expressly defers R1/R2/R4 and standard layout-2 installation; milestone exit does not yet hold.",
+      "limit": "L1"
+    },
+    {
+      "id": "Round6Milestone",
+      "severity": "medium",
+      "evidence": "file:.pose/roadmaps/pose-instance-layout.md:34",
+      "action": "Switch milestone precedes the milestones containing its explicit migrator and docs spec dependencies.",
+      "disposition": "open"
+    },
+    {
+      "id": "Round6Name",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/install.go:180",
+      "action": "Winning ID refreshed but not project name.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Winning ID refreshed but not project name.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Round6Ready",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/install_layout_ready_test.go:85",
+      "action": "Legacy inventory incomplete and fixture/install errors unchecked.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Legacy inventory incomplete and fixture/install errors unchecked.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Round6Journey",
+      "severity": "low",
+      "evidence": "file:tests/journeys/install-and-upgrade.sh:194",
+      "action": "Second update checks only legacy paths.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Second update checks only legacy paths.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Round6Summary",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/install.go:301",
+      "action": "Early declaration omits identity summary and onboarding path remains legacy.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Early declaration omits identity summary and onboarding path remains legacy.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Round6Derived",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/git_snapshot_integrity.go:586",
+      "action": "Candidate classifier redundantly normalizes transfer lock.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Candidate classifier redundantly normalizes transfer lock.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Round6Doctor",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/doctor.go:443",
+      "action": "Missing config diagnostic uses legacy spelling.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Missing config diagnostic uses legacy spelling.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:f239f7abe06caf84182a03215ce5ef90caf37d091ea814b721232464528510bd",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-2836b3f608cdb2ff",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-10T05:51:04Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-f239f7abe06caf84",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "GsBBBKRi2i3GxzEY46pJ60QUIdYKcQctRY1C60v5jlpKAtoDCw80Xav8rmK6Nn/6+bQ4XtcuKceGgUgcNr7UCQ=="
+  },
+  "attested_at": "2026-12-10T05:51:04Z",
+  "path": ".pose/review-attestations/rva-ac627027cb2171fe.json"
+}

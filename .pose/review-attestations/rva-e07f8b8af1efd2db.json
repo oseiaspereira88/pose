@@ -1,0 +1,186 @@
+{
+  "run": {
+    "run_id": "rrn-52ddff794c448798",
+    "proof_id": "rrp-e6b76295f15becf50a77260092b7f4d233b726135cab9c6f17c56710a78e558b"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-e07f8b8af1efd2db",
+  "bundle_id": "rvb-a739f8acf03c4bf3",
+  "bundle_digest": "sha256:a739f8acf03c4bf397ada21d574ff3e2659769748723a38d6725f53abea81e3d",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "approved",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-16110f275fcfc96e",
+      "rationale": "Verified version floor, bounded probe and explicit D2 compatibility tradeoff; actual vendor Git behavior and stable executable during process lifetime are assumptions. J1 is a judged residual."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/git-dispatch-snapshot-integrity-integration"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/git-dispatch-snapshot-integrity-integration"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/git-dispatch-snapshot-integrity-integration",
+      "rationale": "D2 explicitly changes the minimum Git for dispatch; no CLI argument, file schema or MCP shape changes."
+    },
+    {
+      "id": "correctness",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-16110f275fcfc96e",
+      "rationale": "D1 imposes no-fetch at reads; D2 eliminates repository-wide probing instead of relying on a prior config observation. Design assessment has no deltas requiring mapping."
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "structure:design-16110f275fcfc96e",
+      "rationale": "Spec D2 names the version floor, migration and retained index behavior; implementation matches it apart from the already identified diagnostic and judged J1."
+    },
+    {
+      "id": "operability",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0",
+      "rationale": "The prerequisite error identifies the Git upgrade and retry. The prior low diagnostic issue remains, but execution refuses rather than silently proceeding."
+    },
+    {
+      "id": "requirements",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/git-dispatch-snapshot-integrity-integration"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-16110f275fcfc96e",
+      "rationale": "Scoped subject consists of guard replacement plus focused regression tests and start artifact; other batch changes excluded."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/git-dispatch-snapshot-integrity-integration",
+      "rationale": "Checked the no-fetch environment at the object-read helper and the private Git store, preflight and persisted run checks; the change narrows repository inspection and fails closed."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-16110f275fcfc96e",
+      "rationale": "Compare repeated scoped config checks: they still leave the gap between observing and reading. Requiring a compatible Git eliminates the scan and does not add configuration or extension points; revisit if old Git must be supported or version floor ceases to imply behavior."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-dispatch-git-guard-is-scoped --strict"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-16110f275fcfc96e"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/git-dispatch-snapshot-integrity-integration"
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist"
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review attestation."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review attestation."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/spec-surface-reachability"
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    }
+  ],
+  "evidence_refs": [
+    "delegated-run:rrn-52ddff794c448798",
+    "integration:pose-mcp/go/git-dispatch-snapshot-integrity-integration",
+    "structure:design-16110f275fcfc96e",
+    "unit:pose-mcp/go/test-pose-0"
+  ],
+  "findings": null,
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:a739f8acf03c4bf397ada21d574ff3e2659769748723a38d6725f53abea81e3d",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-52ddff794c448798",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-10T06:41:13Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-a739f8acf03c4bf3",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "CSVuCnAth4deHhREabBq8zkRzg7FxbcX1Bk4rr+Kn9giGtpjSZp++cduAnpzeWZ/Lk0Wkn4qedntsFGdKSFzCw=="
+  },
+  "attested_at": "2026-12-10T06:41:13Z",
+  "path": ".pose/review-attestations/rva-e07f8b8af1efd2db.json"
+}

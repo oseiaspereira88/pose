@@ -1,0 +1,40 @@
+{
+  "batch": "20261210T034142-619bc682",
+  "follow_ups": [
+    {
+      "id": "Round6Snapshot",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_dispatch.go:2978 — Two brief resolutions may observe different rounds; the first determines the policy note.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-10T08:25:44Z"
+    },
+    {
+      "id": "Round6Fixture",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_convergence_test.go:53 — The test checks advice on bare JSON but ignores the exit status; it does not establish that advice leaves an otherwise valid draft accepted.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-10T08:25:45Z"
+    },
+    {
+      "id": "Round6Heading",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_brief.go:676 — The policy note is identified internally but enclosed under an implementer-only heading that says not to treat it as instructions.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-10T08:25:45Z"
+    },
+    {
+      "id": "Round6Any",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_convergence.go:15 — The any-mode comment says every declared blocker, but low findings are always follow-ups in rendering and advice.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-10T08:25:45Z"
+    }
+  ],
+  "run": "rrn-80a1076d5e6ac9b6",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-convergence-is-policy"
+}

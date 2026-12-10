@@ -1,0 +1,640 @@
+{
+  "safety": {
+    "schema_version": 1,
+    "profile": "legacy-trusted",
+    "platform": "linux/amd64",
+    "capabilities": {
+      "automatic-expiry": "unavailable",
+      "bounded-capture": "available",
+      "cpu-limit": "unavailable",
+      "credential-filesystem-isolation": "unavailable",
+      "environment-allowlist": "available",
+      "escaped-descendant-termination": "environment-marked",
+      "filesystem-isolation": "unavailable",
+      "memory-limit": "unavailable",
+      "network-isolation": "unavailable",
+      "origin-isolation": "unavailable",
+      "parent-termination": "available",
+      "process-group-termination": "available",
+      "shared-git-isolation": "unavailable"
+    },
+    "limitations": [
+      "trusted local executable required; worktree is not a sandbox",
+      "outside writes, transient writes, shared Git and credential files are not isolated",
+      "no memory/CPU quota; the review run shim ends every process left in the run's subtree, including one in its own session",
+      "cleanup filesystem calls remain subject to operating-system I/O latency",
+      "legacy compatibility: HOME retained; other ambient credentials excluded"
+    ],
+    "stream_bytes": 8388608,
+    "output_bytes": 65536,
+    "retained_bytes": 16777216,
+    "timeout_ms": 3600000,
+    "max_runs_per_bundle": 3,
+    "retention": "retain-evidence; ttl=0; no automatic deletion",
+    "capture_complete": true,
+    "runtime_id": "pose-review-run-be2a3eac81",
+    "operation": {
+      "schema_version": 1,
+      "operation": "review.dispatch.cleanup",
+      "scope": "spec:pose-lint-spec-reads-what-its-gates-read",
+      "outcome": "completed",
+      "steps_run": [
+        {
+          "id": "cleanup",
+          "result": "done"
+        }
+      ],
+      "effects": [],
+      "resumable": false
+    }
+  },
+  "provenance": {
+    "execution_state": "started",
+    "planned_wire_digest": "sha256:132faeda7bec8b9f68cc12c75689e1b7138f781f970cca54f6a87b24449cb8ae",
+    "wire_bytes": 51266,
+    "wire_complete": true,
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "audience": "proj.pose-dist",
+    "worktree_digest": "sha256:75728e4aabca91e7a1aeb2297256f8c980abcfe5f236ec87756fccc70fae1566",
+    "trust": "executor-attested",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5"
+    },
+    "reviewer": {
+      "principal": "agent:openai/gpt-6-luna",
+      "vendor": "openai",
+      "model": "gpt-6.2-sol"
+    },
+    "config_digest": "sha256:eb2626acf0bbce6958c08c92c3e94d0d6e1c3c5e7269d78426fce12b71835396",
+    "command_template_digest": "sha256:a8b3a8b1d0a865c41c8b8f4b9df547d110380f68ed2805340cad99431fd4a541",
+    "argv_digest": "sha256:0fa835c8cdf10dbac67337051470b359095bf639af28a905b66ed37fba321a7d",
+    "executable_digest": "sha256:2df5872e22d0da48d1a4bcc4791ce30ae7e00f9b9214b2dd261ba6d9baae590b",
+    "template_version": "review-brief/19",
+    "wire_digest": "sha256:132faeda7bec8b9f68cc12c75689e1b7138f781f970cca54f6a87b24449cb8ae",
+    "notes_digest": "sha256:a321d7f14e62a01cc93f48ef6a1acdcf6734ac391d06700e277467e0a3993201",
+    "raw_transcript_digest": "sha256:17d72d0fc2f0a3e2a337dd01fa35bf4c30b6a63b877ffd46725f48864c19c494",
+    "raw_output_digest": "sha256:2f1ffbf526a13998e21c91a9cfa4c22ac891bea05fe2cd88c9dacbdf98c999e6",
+    "output_source": "file",
+    "output_complete": true
+  },
+  "session_digest": "sha256:518835222aa88da813c331a7797c0340ee283b05aa318b625f2deea50e4f4db8",
+  "tree_digest": "sha256:11a1f6dc17c3d1791b4ab24df0cb5d53c21be0637d6776b5285c666404ca36fc",
+  "brief_notes": "Convergence rule (from the project's review policy, not from the implementer):\n- A finding is disposed `blocker` only when it is high, or medium and breaks a stated requirement (cite its R-id) or a public contract (name it); every other finding, low ones always, is a `follow-up` with `action`, `owner` and `review_by`.\n- From round 10 on, a review only confirms (this is round 4).\n",
+  "ledger_version": 1,
+  "attempt_id": "rat-be2a3eac81a4fe791afb749fd28d835962a12a664a43a3eb19b07a29c224bc5b",
+  "reason": "batch review 20261210T034142-619bc682",
+  "schema_version": 1,
+  "run_id": "rrn-e186cdcafde673c4",
+  "scope": "spec:pose-lint-spec-reads-what-its-gates-read",
+  "bundle_id": "rvb-64009b8d748bf5a2",
+  "bundle_digest": "sha256:64009b8d748bf5a26c80eea884eeec487976efe3d67d62f7b2edae3b8045d2a1",
+  "sealed_commit": "8a7e3d44474ced8cd5536737501f7b3ac26f76e9",
+  "checkout_basis": "batch-head",
+  "batch_commits": [
+    {
+      "commit": "14cba1590ba8e9c7b9b3656eccb67d2a39d7b194",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal the batch review bundles"
+    },
+    {
+      "commit": "5531e9d87331abb3d4e89bb74feb328d2c361a42",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-activity-events-journal"
+    },
+    {
+      "commit": "00b18288995edaf5214219ea5c934fc5b3fb6233",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-activity-sink-delivery"
+    },
+    {
+      "commit": "d4d9aeb6b29a29e497b02a1a99000bcc52194ddc",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the refused conclusion of spec:pose-instance-io-is-bound-to-the-checked-object"
+    },
+    {
+      "commit": "783320c58768b6d275bc0e284ac81ce80d319b73",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the refused conclusion of spec:pose-closeout-verdict-reused-by-input-digest"
+    },
+    {
+      "commit": "253f394ae6c5c0305073385d2247bb500644e9aa",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-inventory-reads-share-one-allowance"
+    },
+    {
+      "commit": "e61436d27c8b1c0d74b30afdb76eaa0b139b34d2",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-machine-use-settings"
+    },
+    {
+      "commit": "bac44ec8c7488c5f33b9a92cae71f1de4ed77f29",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the refused conclusion of spec:pose-review-groups-share-a-session"
+    },
+    {
+      "commit": "c0ed75284e340b786a606762ed069d26eadbcc58",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the refused conclusion of spec:pose-settings-and-deferred-gates-mode"
+    },
+    {
+      "commit": "bf03ce0051b9b18e2de62586ad03a2bf443c8433",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-close-orders-the-batch-records"
+    },
+    {
+      "commit": "65b3d5212a6cc28f4225fe0ce47a90fac3cdf47b",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the refused conclusion of spec:pose-review-batch-asks-a-disposition-per-follow-up"
+    },
+    {
+      "commit": "52949472e62abe7e8c6773c0f3f61c40c77ae4a2",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the refused conclusion of spec:pose-review-batch-prepares-in-a-worktree"
+    },
+    {
+      "commit": "c19f62704aa5cd346557844dfd4918f35b7fe7a4",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-review-batch-retries-an-unengaged-run"
+    },
+    {
+      "commit": "80b79d6cc939aad0562e8a6a4ba1a3beef65540c",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-review-convergence-is-policy"
+    },
+    {
+      "commit": "cf42b14fc8bf4615a24489d62362a565cdfb0be1",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-claude-usage-limit-interrupts-the-run"
+    },
+    {
+      "commit": "601698dc2113af41e4593b7bd4564c83e9811b74",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-codex-limit-reset-is-read"
+    },
+    {
+      "commit": "339bbfee52381a30de92322d8b6179db8be14b00",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-review-batch-finish-regenerates-indexes"
+    },
+    {
+      "commit": "42da2244140b50d0ac16701bd64f1a0924c63db2",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-review-group-stops-at-the-usage-limit"
+    },
+    {
+      "commit": "ec9dfa5308ce9dc45f97dc47d8cd06a6a03122d8",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-delivery-contracts-wait-localized"
+    },
+    {
+      "commit": "b4d2da51792f48b283eb631ded8abd81a9a6bf64",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-patch-rendering-full-index"
+    },
+    {
+      "commit": "3eb57fd871894c51c6583f1a8c0b928bb87f88cc",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-index-batched-reads-keep-the-individual-allowance"
+    },
+    {
+      "commit": "c041e6aea078284e721125e50be6d8cdc6be1b7d",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-index-batches-trailer-commit-reads"
+    },
+    {
+      "commit": "d5e7aad2febf38546a15879840f11c2b288bdadb",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-instance-cache-family"
+    },
+    {
+      "commit": "37bf148dad469d8653b612263eb0ef63bbd59d58",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the refused conclusion of spec:pose-instance-layout-decision"
+    },
+    {
+      "commit": "06cffb746901650361292dfdfdee0626c0fcef05",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-instance-layout-docs-and-scaffold"
+    },
+    {
+      "commit": "711b06606627ba13c65e299312f0d079f043877b",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-instance-layout-migrator"
+    },
+    {
+      "commit": "ec88b508dd21728be0bf1be377a4116eb865b935",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-instance-path-resolver"
+    },
+    {
+      "commit": "d8d976641365353fa0a1916e202b06bb688ffef9",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the refused conclusion of spec:pose-instance-relocation-journal"
+    },
+    {
+      "commit": "7eb8c1f19fee55b2f4e6255ffe41da7e01af1e84",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the refused conclusion of spec:pose-lint-spec-reads-what-its-gates-read"
+    },
+    {
+      "commit": "7fa9749cd8825b278023a2cd0e12be891fa1b5dd",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-lint-spec-validates-delivery-profiles"
+    },
+    {
+      "commit": "b101e88e1d60bfefb3f5a6c3638dc89bbf25d0bc",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-check-strict-remaining-cost-measured"
+    },
+    {
+      "commit": "b1543ad260021fadf7a4c66c334f677bd8063c74",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-parallel-spec-execution"
+    },
+    {
+      "commit": "c245a3c2842d4851f41084751018c0bf54ec1efb",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the refused conclusion of spec:pose-worktree-check-ignores-personal-autocrlf"
+    },
+    {
+      "commit": "f321299755fc7763939a77a1b7dac37fcd5f38b9",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-review-brief-18-names-the-refusal-cause"
+    },
+    {
+      "commit": "e6d95d4b30ea70f3b9e352296dd737a43a7a89b7",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-review-brief-lists-judged-follow-ups"
+    },
+    {
+      "commit": "a3734a331274cdea2d70e698c40f3792605db9e9",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the refused conclusion of spec:pose-review-validate-answered-by-sealed-results"
+    },
+    {
+      "commit": "c9ce4efa9137d3f302e420a69c015f023e33f0e7",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-dispatch-git-guard-is-scoped"
+    },
+    {
+      "commit": "af989b2f96c31017b6a16eec957843dccc9f406f",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-review-continuation-keeps-its-purpose"
+    },
+    {
+      "commit": "20833fc39e2b325b8862db0003debed3bf538dce",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the refused conclusion of spec:pose-review-dispatch-materializes-sealed-gitlinks"
+    },
+    {
+      "commit": "5a500a6fb07fc68a36cc4dbbe08d2c0a25f5ca17",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-review-scope-reads-its-own-transcripts"
+    },
+    {
+      "commit": "86f0228646be02c3a90fa4fa37acc82730629e4f",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-instance-io-is-bound-to-the-checked-object"
+    },
+    {
+      "commit": "1eff58db0137f9b0bce7d9008fab127d01fd795c",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the refused conclusion of spec:pose-closeout-verdict-reused-by-input-digest"
+    },
+    {
+      "commit": "ad754296346cbbe5cd50d36d64b6d97c9cee8736",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-review-groups-share-a-session"
+    },
+    {
+      "commit": "a60ed4f333b1c46c9c5184d5ef0a509247e7e6ea",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-settings-and-deferred-gates-mode"
+    },
+    {
+      "commit": "47aef2fe65b40a9334151edb5005ab6905d12f23",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-review-batch-asks-a-disposition-per-follow-up"
+    },
+    {
+      "commit": "983652dac9028e9073bea7cad8aaa2e6b1371bfd",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-review-batch-prepares-in-a-worktree"
+    },
+    {
+      "commit": "8eca14bf1aa48661c8321ddc58d8c8e18b0ab47b",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-instance-layout-decision"
+    },
+    {
+      "commit": "af21044105ca782a54a326e68e16a148f13f8a82",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the refused conclusion of spec:pose-instance-relocation-journal"
+    },
+    {
+      "commit": "d9553aa152963c1e33720aab26151b29016e81ad",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the refused conclusion of spec:pose-lint-spec-reads-what-its-gates-read"
+    },
+    {
+      "commit": "75b89cb908ae10f8bbfb06c6bbd7af7f9bb3cd05",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-worktree-check-ignores-personal-autocrlf"
+    },
+    {
+      "commit": "b0a78ee633b0c090fab8adca9d6e6279370568d6",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-review-validate-answered-by-sealed-results"
+    },
+    {
+      "commit": "afb60b21d32771ab2a4ffcadfac23316c2a76f9c",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-review-dispatch-materializes-sealed-gitlinks"
+    },
+    {
+      "commit": "aa142b2ef36813007c286ff7cee331b10567093c",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the refused conclusion of spec:pose-closeout-verdict-reused-by-input-digest"
+    },
+    {
+      "commit": "8a7e3d44474ced8cd5536737501f7b3ac26f76e9",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-instance-relocation-journal"
+    }
+  ],
+  "kind": "review",
+  "brief_digest": "sha256:5468c7c929204919529b6a2b8b77bb507de2263689d03a4f9e3f97f3615005c1",
+  "adapter": "sol-medium",
+  "vendor": "openai",
+  "model": "gpt-6.2-sol",
+  "started_at": "2026-12-10T07:58:41.575409102Z",
+  "ended_at": "2026-12-10T08:02:47.126197903Z",
+  "exit_code": 0,
+  "status": "completed",
+  "transcript_digest": "sha256:15ac2a58c3c0385b8f39e57ab7ec917f5b3a85db1a263477ea9f6e0c9e184926",
+  "transcript_path": ".pose/review-runs/rrn-e186cdcafde673c4.transcript",
+  "output": "decision: changes-requested\n\n```pose-draft\n{\n  \"schema\": \"pose.review.draft/v1\",\n  \"decision\": \"changes-requested\",\n  \"findings\": [\n    {\n      \"id\": \"N41\",\n      \"severity\": \"medium\",\n      \"disposition\": \"blocker\",\n      \"file\": \"pose-mcp/internal/pose/test_catalog.go\",\n      \"line\": 117,\n      \"summary\": \"R2: the worktree cache identity tracks only untracked files, not changes to tracked membership. After a first read, adding a new test and staging it returns the original key when the untracked inventory returns to its original state. The 30-second cache can then return the original catalog without the now-tracked test. Include tracked membership in the worktree key or invalidate on index changes.\"\n    },\n    {\n      \"id\": \"N42\",\n      \"severity\": \"medium\",\n      \"disposition\": \"blocker\",\n      \"file\": \"pose-mcp/internal/pose/test_catalog.go\",\n      \"line\": 265,\n      \"summary\": \"R2: failed tracked listing in a registered nested repository is silently skipped even in worktree mode, so its untracked tests are skipped as well despite successful untracked inventory. Treat the worktree catalog as unavailable rather than caching a partial result.\"\n    },\n    {\n      \"id\": \"N43\",\n      \"severity\": \"low\",\n      \"disposition\": \"follow-up\",\n      \"file\": \"pose-mcp/internal/pose/test_catalog_test.go\",\n      \"line\": 89,\n      \"summary\": \"Mode separation and ignored-file coverage still test the uncached builder, not the checked loaders. The nested test now proves refresh after creation but does not prove public cache separation or ignored-file behavior.\",\n      \"action\": \"Exercise both checked loaders in one fixture and assert ignored files resolve in neither.\",\n      \"owner\": \"@pose-maintainers\",\n      \"review_by\": \"2027-01-31\"\n    }\n  ],\n  \"prior_findings\": [\n    {\n      \"id\": \"R1-F3\",\n      \"status\": \"fixed\",\n      \"evidence\": \"pose-mcp/internal/pose/test_catalog.go:99-107,136-140 and test_catalog_test.go:129-141 propagate failed untracked listing for Git worktrees.\"\n    },\n    {\n      \"id\": \"R1-F4\",\n      \"status\": \"fixed\",\n      \"evidence\": \"pose-mcp/internal/cli/lintspec.go:423-437 recognizes both layouts; lint_delivery_profiles_test.go:97-100 asserts layout 2; also J1 is already judged.\"\n    },\n    {\n      \"id\": \"R1-F5\",\n      \"status\": \"superseded\",\n      \"evidence\": \"pose-mcp/internal/cli/lintspec.go:1351-1380 remains global but git log attributes memo to b5e81865d, POSE-Spec: pose-lint-spec-validates-delivery-profiles, separately reviewed scope.\"\n    },\n    {\n      \"id\": \"R1-F6\",\n      \"status\": \"partial\",\n      \"evidence\": \"pose-mcp/internal/pose/test_catalog_test.go:115-120 exercises checked loader refresh, but 89-93 still bypass cache.\"\n    },\n    {\n      \"id\": \"R3-LR3-PolicyRoot\",\n      \"status\": \"fixed\",\n      \"evidence\": \"pose-mcp/internal/cli/lintspec.go:423-437 and lint_delivery_profiles_test.go:97-100.\"\n    },\n    {\n      \"id\": \"R3-LR3-Unavailable\",\n      \"status\": \"fixed\",\n      \"evidence\": \"pose-mcp/internal/pose/test_catalog.go:104-107,136-140 and test_catalog_test.go:129-141.\"\n    },\n    {\n      \"id\": \"R3-LR3-Submodules\",\n      \"status\": \"superseded\",\n      \"evidence\": \"J2 explicitly adjudicated unregistered submodules; no duplicate finding.\"\n    },\n    {\n      \"id\": \"R3-LR3-Memo\",\n      \"status\": \"superseded\",\n      \"evidence\": \"pose-mcp/internal/cli/lintspec.go:1351-1380; git log attributes memo to b5e81865d, other separately reviewed spec.\"\n    },\n    {\n      \"id\": \"R3-LR3-CacheTest\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"pose-mcp/internal/pose/test_catalog_test.go:89-93 still uses uncached builder; N43.\"\n    }\n  ],\n  \"sweep\": \"Inspected the five sealed subject paths, shared parser and policy resolution, tracked/untracked inventory, cache key and TTL, nested repository paths and error handling, mode separation, lint diagnostics and existing regression fixtures; excluded separate spec's memo implementation from new findings.\",\n  \"criteria\": [\n    {\n      \"id\": \"assumption-integrity\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"structure:design-26436b33df84267b\",\n      \"rationale\": \"Verified policy root fix and separate catalog modes; unresolved stale cache and nested listing behavior are findings; J2 remains adjudicated.\"\n    },\n    {\n      \"id\": \"backend-concurrency\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"unit:pose-mcp/go/test-pose-0\",\n      \"rationale\": \"Existing bounded cache coordinates concurrent readers; no new data-race issue in subject-specific loader.\"\n    },\n    {\n      \"id\": \"backend-contracts\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/lint-spec-all-gate-contract\",\n      \"rationale\": \"Tracked loader signature unchanged, lint adds worktree mode.\"\n    },\n    {\n      \"id\": \"backend-input-errors\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"N42\"\n    },\n    {\n      \"id\": \"backend-integration-impact\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/trace-test-refs-integration\",\n      \"rationale\": \"Trace consumers and existing tracked mode are retained.\"\n    },\n    {\n      \"id\": \"backend-observability\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"N42\"\n    },\n    {\n      \"id\": \"compatibility\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/lint-spec-all-gate-contract\",\n      \"rationale\": \"CLI flags and tracked catalog API preserved; new behavior is diagnostic and worktree-specific.\"\n    },\n    {\n      \"id\": \"correctness\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"N41\"\n    },\n    {\n      \"id\": \"design-causality\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"structure:design-26436b33df84267b\",\n      \"rationale\": \"R1 shares ParseArtifactClaims and artifact policy; D1 separates catalog modes; D2 keys untracked inventory, but N41 identifies remaining invalidation gap.\"\n    },\n    {\n      \"id\": \"documentation\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"structure:design-26436b33df84267b\",\n      \"rationale\": \"Spec records D1/D2 and requirement trace; no new flags or scaffold contract.\"\n    },\n    {\n      \"id\": \"operability\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"N42\"\n    },\n    {\n      \"id\": \"requirements\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"N41\"\n    },\n    {\n      \"id\": \"scope\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"structure:design-26436b33df84267b\",\n      \"rationale\": \"Subject commits are limited to artifacts policy and worktree catalog plus regression tests; neighboring memo belongs to a separate spec.\"\n    },\n    {\n      \"id\": \"security\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/trace-test-refs-integration\",\n      \"rationale\": \"Git argv is fixed, listing excludes ignored files, existing regular-file and size checks remain; no new authority grant or external data transfer.\"\n    },\n    {\n      \"id\": \"solution-proportionality\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"structure:design-26436b33df84267b\",\n      \"rationale\": \"Reuse parser and catalog builder rather than duplicate either; disabling cache wholesale would lose intended all-spec reuse. Worktree key must represent tracked membership as well; current design needs invalidation correction, not new framework.\"\n    }\n  ],\n  \"tools\": [\n    {\n      \"id\": \"artifact-check\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:pose artifact-check --spec pose-lint-spec-reads-what-its-gates-read --strict\"\n    },\n    {\n      \"id\": \"assess-design\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"structure:design-26436b33df84267b\"\n    },\n    {\n      \"id\": \"assess-discover\",\n      \"component\": \"pose-mcp\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:pose assess discover --no-persist --component pose-mcp\"\n    },\n    {\n      \"id\": \"assess-integrate\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/trace-test-refs-integration\",\n      \"rationale\": \"Assessment ran; three unrelated HTTP consumer gaps.\"\n    },\n    {\n      \"id\": \"assess-tech-debt\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:pose assess tech-debt --no-persist\",\n      \"rationale\": \"Command completed; two unrelated invalid spec inputs make global scan incomplete.\"\n    },\n    {\n      \"id\": \"closeout-check\",\n      \"disposition\": \"deferred\",\n      \"rationale\": \"Requires completed review.\"\n    },\n    {\n      \"id\": \"review-check\",\n      \"disposition\": \"deferred\",\n      \"rationale\": \"Requires completed review.\"\n    },\n    {\n      \"id\": \"suggest-review\",\n      \"component\": \"pose-mcp\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:pose suggest review --path pose-mcp\"\n    },\n    {\n      \"id\": \"surface-check\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/lint-spec-all-gate-contract\"\n    },\n    {\n      \"id\": \"validate\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"build:pose-mcp/go/build\"\n    },\n    {\n      \"id\": \"validate\",\n      \"component\": \"pose-mcp\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"build:pose-mcp/go/build\"\n    }\n  ]\n}\n```",
+  "policy_digest": "sha256:371981e0e9538e21555c82ec808c0f234d24d73c00cb0a08efd025ba03864856",
+  "purpose": "review",
+  "env_removed": [
+    "CLAUDECODE",
+    "CLAUDE_CODE_BRIDGE_SESSION_ID",
+    "CLAUDE_CODE_CHILD_SESSION",
+    "CLAUDE_CODE_ENTRYPOINT",
+    "CLAUDE_CODE_EXECPATH",
+    "CLAUDE_CODE_MESSAGING_SOCKET",
+    "CLAUDE_CODE_MESSAGING_TOKEN",
+    "CLAUDE_CODE_SESSION_ATTENDED",
+    "CLAUDE_CODE_SESSION_ID",
+    "CLAUDE_EFFORT",
+    "CLAUDE_PID"
+  ],
+  "events": "codex-jsonl",
+  "events_digest": "sha256:9858f5bd100d6e0955cca6a2ea71a26286926b490d99792ca29afbba0a0b7572",
+  "routing": {
+    "requested": "sol-medium",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5",
+      "execution_digest": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+      "source": "declared"
+    },
+    "implementation_from": "bundle",
+    "step": "explicit"
+  },
+  "independence_achieved": "different-vendor",
+  "round": 4,
+  "brief_round": {
+    "number": 4,
+    "prior_run_id": "rrn-d150ed68d5ff14b3",
+    "prior_bundle_id": "rvb-6c5000897a090570",
+    "prior_head": "c05ea8549f58cc2179ebe016e0899e6d605b09d7",
+    "prior_draft_digest": "sha256:b86e5668e74cd0bdaef3b61fa5f45959d9fd3f8605dd6e713e6e6873d67ce109",
+    "broken": "the draft of round 2 (rrn-87915af55043bf15) cannot be read: it carries no pose-draft block",
+    "open": [
+      {
+        "id": "R1-F3",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/test_catalog.go",
+        "line": 178,
+        "summary": "R2: a failed or timed-out untracked listing is treated as an empty list, so an incomplete catalog can produce a false unresolved-test diagnostic and be cached. Propagate the listing error through the checked loader and distinguish unavailable from empty.",
+        "carried": "partial",
+        "source": "rrn-4b397c894cb8f800",
+        "origin": "F3"
+      },
+      {
+        "id": "R1-F4",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/lintspec.go",
+        "line": 897,
+        "summary": "R1: the policy lookup uses lintProjectRoot, which recognizes only .pose/specs (line 427), not layout 2 .pose/project/specs. The fallback is not the project root, so custom artifact-policy reasons are not read as index reads them. Use the actual instance root and cover both layouts.",
+        "carried": "not-fixed",
+        "source": "rrn-4b397c894cb8f800",
+        "origin": "F4"
+      },
+      {
+        "id": "R1-F5",
+        "round": 1,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/lintspec.go",
+        "line": 1353,
+        "summary": "The global lint catalog memo has a process-global lifetime, not an operation lifetime. Overlapping --all runs reset or clear each other's memo, and a simultaneous single-spec call can use another run's cached catalog. Mutexes prevent data races but do not isolate operations.",
+        "carried": "not-fixed",
+        "source": "rrn-4b397c894cb8f800",
+        "origin": "F5"
+      },
+      {
+        "id": "R1-F6",
+        "round": 1,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/test_catalog_test.go",
+        "line": 87,
+        "summary": "The new catalog test calls the uncached builder, not the public checked loader, and the CLI fixture writes the new test before the first lint (lint_delivery_profiles_test.go:145). Neither proves R2's after-first-read cache invalidation or mode separation through the actual cache.",
+        "carried": "partial",
+        "source": "rrn-4b397c894cb8f800",
+        "origin": "F6"
+      },
+      {
+        "id": "R3-LR3-PolicyRoot",
+        "round": 3,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/lintspec.go",
+        "line": 899,
+        "summary": "R1: layout-2 spec paths resolve to the wrong root via lintProjectRoot; policy-specific none reasons and policy errors diverge from index. Use the canonical instance root.",
+        "source": "rrn-d150ed68d5ff14b3",
+        "origin": "LR3-PolicyRoot"
+      },
+      {
+        "id": "R3-LR3-Unavailable",
+        "round": 3,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/test_catalog.go",
+        "line": 101,
+        "summary": "R2: worktree listing failure returns nil,nil (also lines 130-132); lint reports only non-nil errors and UnresolvedTestRefs(nil) returns no failures. Return a diagnostic error for worktree catalog unavailability.",
+        "source": "rrn-d150ed68d5ff14b3",
+        "origin": "LR3-Unavailable"
+      },
+      {
+        "id": "R3-LR3-Submodules",
+        "round": 3,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/test_catalog.go",
+        "line": 192,
+        "summary": "R2: untracked files in initialized Git submodules are omitted unless separately registered as module overrides; tracked traversal recurses into submodules but untracked traversal does not. Include those repositories in both inventory and build.",
+        "source": "rrn-d150ed68d5ff14b3",
+        "origin": "LR3-Submodules"
+      },
+      {
+        "id": "R3-LR3-Memo",
+        "round": 3,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/lintspec.go",
+        "line": 1356,
+        "summary": "Process-global memo is not isolated to overlapping lint operations.",
+        "source": "rrn-d150ed68d5ff14b3",
+        "origin": "LR3-Memo"
+      },
+      {
+        "id": "R3-LR3-CacheTest",
+        "round": 3,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/test_catalog_test.go",
+        "line": 87,
+        "summary": "The nested regression exercises the checked worktree loader, but mode separation and ignored-file assertions still bypass the cache.",
+        "source": "rrn-d150ed68d5ff14b3",
+        "origin": "LR3-CacheTest"
+      }
+    ]
+  },
+  "thread": {
+    "round": 4,
+    "mode": "new",
+    "from": "rrn-d150ed68d5ff14b3",
+    "reason": "review group review-20261210-4d8400ef12f2b4a7: a member run on its own opens its own session"
+  },
+  "group": "review-20261210-4d8400ef12f2b4a7"
+}

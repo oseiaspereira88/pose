@@ -1,0 +1,241 @@
+{
+  "run": {
+    "run_id": "rrn-f118ebaf4a32d631",
+    "proof_id": "rrp-7ad843349b8a39315dfed3ea973f64798103ffc04d2e74c20d0d79a8712c6d48"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-71d25226e661237d",
+  "bundle_id": "rvb-fe6574504a9a2050",
+  "bundle_digest": "sha256:fe6574504a9a2050800c49ffd2b9ff7507f7b0b3aba6c95efedc60f369d41b7c",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "approved",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-f309ca5850a60191",
+      "rationale": "Verified default readiness gate at layout_migration.go:40,457; warm reuse journey remains J4; deferred migration issues are J1/J2/J5/J6/J7, not proven fixed."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/writer-coordination-and-atomic-publication-integration",
+      "rationale": "Lock directory outside disposable cache; migration holds writer guard."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "Resolver retains layout-1 spelling; layout-2 publication gated."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0",
+      "rationale": "Tracked and unreadable Git index cases refused; bounded ignore file."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/index-input-binding-integration",
+      "rationale": "Index input binding, wizard, validate carry and extension lock use resolver."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/typed-diagnostics-integration",
+      "rationale": "Cache refusal names remediation; optional verdict cache yields bounded reason."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/install-and-upgrade-journeys-integration",
+      "rationale": "Layout-1 remains default, layout-2 mapping preserves distinct editable and published files; migration caveats judged in J1/J6."
+    },
+    {
+      "id": "correctness",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0",
+      "rationale": "R1/R2/R4 unit tests and deletion resume test; warm journey limitation J4."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-f309ca5850a60191",
+      "rationale": "D1 local ignore replaces project edits for cache initialization; R2 and R4 map by purpose, retaining generations and results per ADR lines 75-76."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "Cache8Goal"
+    },
+    {
+      "id": "operability",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/typed-diagnostics-integration",
+      "rationale": "Tracked cache and unreadable Git index include actionable remediation; help correction separately identified."
+    },
+    {
+      "id": "requirements",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0",
+      "rationale": "R1 tests track ignore and invalid index; R2 path mappings, R3 deletion and R4 results rejection tests; J4 remains deferred."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-f309ca5850a60191",
+      "rationale": "All 15 subject entries concern cache, mapping, migration, or tests; other batch changes excluded."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/verdict-readers-sealed-integration",
+      "rationale": "Reviewed confined cache initialization, bounded ignore rules, authenticated verdict cache and canonical evidence separation; judged J2/J7 remain."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-f309ca5850a60191",
+      "rationale": "One local ignore and shared path resolver are smaller than per-consumer migration logic; no retention policy is invented; readiness flip requires revisiting migration follow-ups."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-instance-cache-family --strict"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-f309ca5850a60191"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "Three unrelated provider-only HTTP routes; no relevant new boundary."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Assessment reports incomplete scan of two unrelated specs, not a subject defect."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/capability-catalog-integration"
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    }
+  ],
+  "evidence_refs": [
+    "Cache8Goal",
+    "delegated-run:rrn-f118ebaf4a32d631",
+    "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+    "integration:pose-mcp/go/index-input-binding-integration",
+    "integration:pose-mcp/go/install-and-upgrade-journeys-integration",
+    "integration:pose-mcp/go/typed-diagnostics-integration",
+    "integration:pose-mcp/go/verdict-readers-sealed-integration",
+    "integration:pose-mcp/go/writer-coordination-and-atomic-publication-integration",
+    "structure:design-f309ca5850a60191",
+    "unit:pose-mcp/go/test-pose-0"
+  ],
+  "findings": [
+    {
+      "id": "Cache8Help",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/help_catalog.go:121",
+      "action": "Name both layout paths.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Both languages still cite only the legacy validation matrix path.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Cache8Ignore",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/layout_migration.go:896",
+      "action": "Skip cache destinations in both rewrite branches.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Root ignore rewriting still includes disposable cache destinations.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Cache8Goal",
+      "severity": "low",
+      "evidence": "file:.pose/specs/2026-12-02-pose-instance-cache-family.md:22",
+      "action": "Align intent and D2 with the ADR and R2/R4.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Goal and D2 still differ from ADR retention of index generations and results.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Cache8LockComment",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/relocation_journal.go:393",
+      "action": "Correct the lock directory comment.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Stale comment says non-Git locks use the cache, whereas implementation uses .locks.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:fe6574504a9a2050800c49ffd2b9ff7507f7b0b3aba6c95efedc60f369d41b7c",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-f118ebaf4a32d631",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-10T05:49:43Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-fe6574504a9a2050",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "iVBYRZaBQ8HN490UDP4YGBeB/1OjI/gKQDU+J5H+Ioje5kCZCo8Q5CpT3kusGwl2/SY9WTOOaVYipH1/Fmz/CA=="
+  },
+  "attested_at": "2026-12-10T05:49:43Z",
+  "path": ".pose/review-attestations/rva-71d25226e661237d.json"
+}

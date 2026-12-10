@@ -1,0 +1,271 @@
+{
+  "run": {
+    "run_id": "rrn-f487fbc1e68e3bf5",
+    "proof_id": "rrp-de8d5ec27482c6b952ec77c393538cb72c250916ccf1a0b6ba14c34e4c851003"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-f93ea0c37b61f908",
+  "bundle_id": "rvb-881bb7ebc4b06c55",
+  "bundle_digest": "sha256:881bb7ebc4b06c55b0ccd77cb634e6f737e05f056c0d6356ea1f287e52d9baca",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "R7Tuple"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "R7DriftScope"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "R7Parity"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "The reader now propagates known publication failures; the focused failure fixture is in index_unreadable_publication_test.go."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "R7Parity"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "R7DriftOutput"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "R7Tuple"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "R7Tuple"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-edf0cfe14275e991",
+      "rationale": "ADR D1 directly addresses repository-size abbreviation changes with full object names and retains recorded legacy digest; D2 separates verification from rendering. Implementation has the noted parity defects.",
+      "mappings": [
+        {
+          "delta": "SD-6d3ea549",
+          "basis": "R1",
+          "disposition": "mapped",
+          "rationale": "ADR records the versioned rendering and retention decision required by R1–R3."
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "R7MeasureRecipe"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "R7DriftOutput"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "R7Parity"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-edf0cfe14275e991",
+      "rationale": "Inspected ten scoped entries: versioning, identity collection, command diagnostics, tests and ADR; no unrelated feature needed."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "R7ExternalBinding"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-edf0cfe14275e991",
+      "rationale": "Version the existing patch renderer and reuse known historical records rather than migrating closed histories or fixing an abbreviation length Git may extend. No new store or migration needed; invalid if recorded identity cannot be reliably recovered."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-patch-rendering-full-index --strict"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-edf0cfe14275e991"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integrity-index-compaction-integration",
+      "rationale": "Ran assessment; three unrelated HTTP consumer gaps."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Scan reported two unreadable specs outside this subject."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed attestation."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed attestation."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/delivery-reachability"
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed result, not executed."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "Sealed result, not executed."
+    }
+  ],
+  "evidence_refs": [
+    "R7DriftOutput",
+    "R7DriftScope",
+    "R7ExternalBinding",
+    "R7MeasureRecipe",
+    "R7Parity",
+    "R7Tuple",
+    "delegated-run:rrn-f487fbc1e68e3bf5",
+    "structure:design-edf0cfe14275e991",
+    "unit:pose-mcp/go/test-cli-0"
+  ],
+  "findings": [
+    {
+      "id": "R7Parity",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:1074",
+      "action": "R5: when the rendering reuse guard refuses, artifact-check skips the published identity, but the index collection now retains and compares a matching show/2 record (2162–2169). The two commands disagree for unchanged legacy commits. Select the same identity decision in both commands.",
+      "disposition": "open"
+    },
+    {
+      "id": "R7Tuple",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:1085",
+      "action": "R2/R5: the ongoing R3-N1 defect remains for safe reuse of show/2: artifact-check assigns the published ID and rendering but leaves the fresh show/3 DiffDigest (441). Report the recorded patch digest together with its identity, independently of current material.",
+      "disposition": "open"
+    },
+    {
+      "id": "R7DriftScope",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:2195",
+      "action": "Bind warnings to the operation and successful capture.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Carry-forward R3-N7: the global diagnostic queue can lose or misattribute warnings across overlapping operations or retries.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "R7DriftOutput",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/index.go:66",
+      "action": "Include the warning in structured index output and preserve human diagnostics.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Carry-forward R3-N9: index emits drift only as an optional human hint rather than a structured finding.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "R7LegacyFanout",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:2180",
+      "action": "Reuse ordered fan-out for legacy comparisons.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Carry-forward R3-N8: repeated history traversal and patch reads for shared commits consume the bounded stream allowance.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "R7LegacyCoverage",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/index_recorded_digests_test.go:136",
+      "action": "Test both no-reuse entry points against independently seeded legacy generations.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Carry-forward R3-N10: the R3 test exercises helpers but not either command against an actual legacy publication with drift or failed reads.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "R7MeasureRecipe",
+      "severity": "low",
+      "evidence": "file:.pose/reports/2026-12-06-patch-rendering-identity-measure.md:11",
+      "action": "Pin two independent clones and compare each with the same preserved baseline.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Carry-forward R3-N11: the reproduction does not pin the stated revision and the second run inherits the first run's output.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "R7ExternalBinding",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:2115",
+      "action": "Carry-forward R3-N5: external attribute source checks still use host Stat rather than the operation's captured inputs, including linked worktree info/attributes. The assumption that recorded and fresh patches agree is not bound to the operation; R2's identity consistency is not established. Bind relevant external input state or conservatively refuse reuse.",
+      "disposition": "open"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:881bb7ebc4b06c55b0ccd77cb634e6f737e05f056c0d6356ea1f287e52d9baca",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-f487fbc1e68e3bf5",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-10T05:16:23Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-881bb7ebc4b06c55",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "8NpnW20OwkYnZKbbx2cVA2kxPYqCb7LP77WUYlrCg5rqgTcn1qcqLHNvyY9AtqxI1SHPBW+IqrJ8SA+RmKv5AQ=="
+  },
+  "attested_at": "2026-12-10T05:16:23Z",
+  "path": ".pose/review-attestations/rva-f93ea0c37b61f908.json"
+}

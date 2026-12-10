@@ -1,0 +1,88 @@
+{
+  "batch": "20261210T034142-619bc682",
+  "follow_ups": [
+    {
+      "id": "GL11Deadline",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_dispatch.go:1224 — Verification and baseline still lack setup context; final deadline check prevents late launch but does not cancel the work.",
+      "disposition": "wait",
+      "reason": "waits: the final deadline check already prevents a late launch; cancellation is hardening",
+      "decided_at": "2026-12-10T08:28:35Z"
+    },
+    {
+      "id": "GL11IndexGuard",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:780 — Index still inspects unrelated repositories on older Git, unlike dispatch's version-only guard.",
+      "disposition": "wait",
+      "reason": "waits: affects only Git older than the dispatch guard version on unrelated repositories; reads stay bounded",
+      "decided_at": "2026-12-10T08:28:35Z"
+    },
+    {
+      "id": "GL11Controls",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_dispatch_gitlinks.go:269 — Selective controls do not establish complete private administration integrity.",
+      "disposition": "wait",
+      "reason": "waits: the controls cover what steers Git (config, hooks, info, HEAD); objects and indexes steer nothing",
+      "decided_at": "2026-12-10T08:28:35Z"
+    },
+    {
+      "id": "GL11TreeBytes",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_dispatch_gitlinks.go:165 — Leaf-only listing omits leafless serialized trees from store admission.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-10T08:28:36Z"
+    },
+    {
+      "id": "GL11StoreEntries",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_dispatch_gitlinks.go:148 — Private Git metadata entries have no separate admission ceiling.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-10T08:28:36Z"
+    },
+    {
+      "id": "GL11Docs",
+      "severity": "low",
+      "text": "docs-site/docs/cli.md:624 — Dispatch reference omits clean pinned nested origin prerequisites and current Git version requirement.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-10T08:28:36Z"
+    },
+    {
+      "id": "GL11Duplicate",
+      "severity": "low",
+      "text": ".pose/specs/2026-11-20-pose-review-dispatch-materializes-sealed-gitlinks.md:103 — Budget follow-ups remain duplicated.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-10T08:28:36Z"
+    },
+    {
+      "id": "GL11IndexFixture",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/index_partial_clone_test.go:16 — Fixture does not exercise index entrypoint or preservation of generation.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-10T08:28:36Z"
+    },
+    {
+      "id": "GL11Remedy",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_dispatch_gitlinks.go:261 — Ordinary errors lack stage-specific local object remediation.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-10T08:28:36Z"
+    },
+    {
+      "id": "GL11LaunchFixture",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_dispatch_setup_clock_test.go:23 — OnStart is not actual adapter launch.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-10T08:28:36Z"
+    }
+  ],
+  "run": "rrn-e0a965c480edda7e",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-dispatch-materializes-sealed-gitlinks"
+}

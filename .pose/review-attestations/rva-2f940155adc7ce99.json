@@ -1,0 +1,248 @@
+{
+  "run": {
+    "run_id": "rrn-b3f3a5161c2d41aa",
+    "proof_id": "rrp-17b1128bc64df29ea193f8459ffff3a1c1b7357e1d57ce87a2896590889fe1f9"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-2f940155adc7ce99",
+  "bundle_id": "rvb-f71eb3b36fe61032",
+  "bundle_digest": "sha256:f71eb3b36fe610324b8134a3cd2a1a4c6ed67de61f184e6772be2f9b52e3712e",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-107cbeaac4abd69c",
+      "rationale": "Compared spec R1-R5, ADR and tests; ordinary worktree operation is evidenced, but failure recovery is not fully established. J1-J7 are separately judged risks; missing-worktree rationale is disputed."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "N501"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-continuity-integration"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/help-lists-every-command-integration",
+      "rationale": "Reviewed command routing and help; batch verbs are additive and reuse native commands."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N502"
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/optional-worktree-runtime-integration"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-107cbeaac4abd69c",
+      "rationale": "ADR context identifies lost history and skipped orchestration; worktree plus native steps addresses both.",
+      "mappings": [
+        {
+          "delta": "SD-39be498e",
+          "basis": "R1",
+          "disposition": "mapped",
+          "rationale": "ADR decision 2 selects a dedicated worktree and ordinary Git integration rather than cloning/rebasing; D2 and R1/R4 implement that lifecycle."
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "structure:design-107cbeaac4abd69c",
+      "rationale": "Read CLI help and ADR; commands and usage align, except previously reported ADR path mismatch."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N501"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N502"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-107cbeaac4abd69c",
+      "rationale": "Reviewed seven attributed entries; shared file includes run/close orchestration already reported separately, preparation itself follows R1-R5."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/git-and-dispatch-snapshot-integrity-integration",
+      "rationale": "Reviewed Git argument construction, slug validation, lock, step output ownership and existing governance verification; remaining previously judged limitations are not new security conclusions."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-107cbeaac4abd69c",
+      "rationale": "Compared scripts, clones and direct native commands in ADR: keeping a single worktree and orchestration avoids a second implementation; a smaller documentation-only option cannot enforce the lifecycle. Choice should be reconsidered if native steps can no longer run in an isolated repository view."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-batch-prepares-in-a-worktree --strict"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-107cbeaac4abd69c"
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component docs-site"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/optional-worktree-runtime-integration"
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Command completed; unrelated unreadable specs make global debt inventory incomplete."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Review-complete precondition is not yet met."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Review-complete precondition is not yet met."
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path docs-site"
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/governed-capabilities-integration"
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "No validation producer declared for docs-site."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test"
+    }
+  ],
+  "evidence_refs": [
+    "N501",
+    "N502",
+    "delegated-run:rrn-b3f3a5161c2d41aa",
+    "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+    "integration:pose-mcp/go/delegated-run-continuity-integration",
+    "integration:pose-mcp/go/git-and-dispatch-snapshot-integrity-integration",
+    "integration:pose-mcp/go/help-lists-every-command-integration",
+    "integration:pose-mcp/go/optional-worktree-runtime-integration",
+    "structure:design-107cbeaac4abd69c",
+    "unit:pose-mcp/go/test"
+  ],
+  "findings": [
+    {
+      "id": "N501",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:557",
+      "action": "R4: worktree creation precedes the first persisted preparing record at 560. An abrupt stop at that boundary leaves unregistered Git state, so the next prepare cannot recognize the existing batch. Reserve recoverable state before creating the worktree.",
+      "disposition": "open"
+    },
+    {
+      "id": "N502",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:1399",
+      "action": "disputes J4: missing worktree is not limited to operator removal: normal finish removes it at 1501 before branch deletion and record publication. On retry the missing-worktree branch checks only current HEAD, or no ancestry at all if the ref is absent. R4 requires recovery on the original branch with the prepared history.",
+      "disposition": "open"
+    },
+    {
+      "id": "N503",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_test.go:102",
+      "action": "Exercise missing implementation execution and assert refusal before dispatch.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The requirement trace cites TestTheEngineRunsAReviewBatch for R5, but its R5 assertion only checks status output; it never prepares without an implementing execution. Add a focused negative fixture.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:f71eb3b36fe610324b8134a3cd2a1a4c6ed67de61f184e6772be2f9b52e3712e",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-b3f3a5161c2d41aa",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-10T07:23:45Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-f71eb3b36fe61032",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "xk+9GHXGt7B41M89v4x+hIqh0eT7c1aI0WoLRDrAFdZo6gLOJJahhYtlhyp+9Sgnj8Gye1pmMgfI7BTkUitNCA=="
+  },
+  "attested_at": "2026-12-10T07:23:45Z",
+  "path": ".pose/review-attestations/rva-2f940155adc7ce99.json"
+}

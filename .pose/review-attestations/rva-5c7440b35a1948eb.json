@@ -1,0 +1,250 @@
+{
+  "run": {
+    "run_id": "rrn-f94b4547b45cb908",
+    "proof_id": "rrp-8c20be720a156971214191fd84e48399c479b11c582e199695eb0a2d6f962145"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-5c7440b35a1948eb",
+  "bundle_id": "rvb-16620c3dd5811045",
+  "bundle_digest": "sha256:16620c3dd5811045fd6492f80d84b553a3331dedbf2492e66ac23814eec6b50c",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "approved",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-2af3bc49099ed05d",
+      "rationale": "The matrix is the common source; root resolver now recognizes both layouts. Existing memo and diagnostic risks are explicit follow-ups."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "N705"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/lint-spec-all-gate-contract"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N704"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/lint-spec-all-gate-contract"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "N701"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/lint-spec-all-gate-contract",
+      "rationale": "Both public lint forms use the existing index collector; no schema or flag migration."
+    },
+    {
+      "id": "correctness",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-2af3bc49099ed05d",
+      "rationale": "D1 reuses matrix loading and validation rather than duplicating profiles; assessment observed six files and no structural deltas."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "N702"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N701"
+    },
+    {
+      "id": "requirements",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-2af3bc49099ed05d",
+      "rationale": "Six subject files match the declared artifacts and R1/R2; root fix is directly relevant."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/lint-spec-all-gate-contract",
+      "rationale": "Reviewed identity validation and catalogue containment in Store.GetSpec; no new external authority or execution path."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-2af3bc49099ed05d",
+      "rationale": "Shared collector is smaller than a second validator; no new profile registry. Memo is an optimization with isolation follow-up; reconsider if concurrent callers become supported."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-lint-spec-validates-delivery-profiles --strict"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-2af3bc49099ed05d"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/lint-spec-all-gate-contract"
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Scan incomplete for two unrelated specs; one uncovered marker reported."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review attestation."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review attestation."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/spec-surface-reachability"
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0"
+    }
+  ],
+  "evidence_refs": [
+    "N701",
+    "N702",
+    "N704",
+    "N705",
+    "delegated-run:rrn-f94b4547b45cb908",
+    "integration:pose-mcp/go/lint-spec-all-gate-contract",
+    "structure:design-2af3bc49099ed05d",
+    "unit:pose-mcp/go/test-cli-0"
+  ],
+  "findings": [
+    {
+      "id": "N701",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/surface_check.go:533",
+      "action": "Bound quoted diagnostic values.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Unbounded delivery diagnostic copies the parser error.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N702",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/scaffold/dist/POSE.md:373",
+      "action": "Update root and shipped manuals and residual report.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Manual omits delivery-profile rejection and matrix source; spec residual report understates the known gaps.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N703",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/lint_delivery_profiles_test.go:83",
+      "action": "Assert identity conflict diagnostic.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Duplicate identity test skips unexpected success and accepts unrelated failure.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N704",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/surface_check.go:522",
+      "action": "Report unexpected filesystem errors.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Catalogue preflight treats unexpected stat errors as absence.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N705",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/lintspec.go:1358",
+      "action": "Make memo operation-local.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Global memo resets across overlapping operations, rather than owning each invocation's snapshot.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N706",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/lint_delivery_profiles_test.go:108",
+      "action": "Require explicit delivery diagnostic or successful validation.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Leading-fence regression can pass despite skipped delivery check.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:16620c3dd5811045fd6492f80d84b553a3331dedbf2492e66ac23814eec6b50c",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-f94b4547b45cb908",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-10T05:58:44Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-16620c3dd5811045",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "1a3UPzoRS26tEIMYbYsXOONnwahvsMpZK+zbjJZ6Dc5aZdYkhpbkm9i6KBvegPU14Qv11Fvn4/Fb67WFZT8UDg=="
+  },
+  "attested_at": "2026-12-10T05:58:44Z",
+  "path": ".pose/review-attestations/rva-5c7440b35a1948eb.json"
+}

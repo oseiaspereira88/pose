@@ -1,8 +1,8 @@
 ---
 slug: pose-check-strict-remaining-cost-measured
-status: in-progress
+status: done
 created_at: 2026-12-02
-completed_at:
+completed_at: 2026-12-10
 supersedes:
 depends_on:
 remediates:

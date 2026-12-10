@@ -1,8 +1,8 @@
 ---
 slug: pose-review-continuation-keeps-its-purpose
-status: in-progress
+status: done
 created_at: 2026-12-07
-completed_at:
+completed_at: 2026-12-10
 supersedes:
 depends_on:
 remediates:

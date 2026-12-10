@@ -1,0 +1,931 @@
+{
+  "safety": {
+    "schema_version": 1,
+    "profile": "legacy-trusted",
+    "platform": "linux/amd64",
+    "capabilities": {
+      "automatic-expiry": "unavailable",
+      "bounded-capture": "available",
+      "cpu-limit": "unavailable",
+      "credential-filesystem-isolation": "unavailable",
+      "environment-allowlist": "available",
+      "escaped-descendant-termination": "environment-marked",
+      "filesystem-isolation": "unavailable",
+      "memory-limit": "unavailable",
+      "network-isolation": "unavailable",
+      "origin-isolation": "unavailable",
+      "parent-termination": "available",
+      "process-group-termination": "available",
+      "shared-git-isolation": "unavailable"
+    },
+    "limitations": [
+      "trusted local executable required; worktree is not a sandbox",
+      "outside writes, transient writes, shared Git and credential files are not isolated",
+      "no memory/CPU quota; the review run shim ends every process left in the run's subtree, including one in its own session",
+      "cleanup filesystem calls remain subject to operating-system I/O latency",
+      "legacy compatibility: HOME retained; other ambient credentials excluded"
+    ],
+    "stream_bytes": 8388608,
+    "output_bytes": 65536,
+    "retained_bytes": 16777216,
+    "timeout_ms": 3600000,
+    "max_runs_per_bundle": 3,
+    "retention": "retain-evidence; ttl=0; no automatic deletion",
+    "capture_complete": true,
+    "runtime_id": "pose-review-run-b89d07bc42",
+    "operation": {
+      "schema_version": 1,
+      "operation": "review.dispatch.cleanup",
+      "scope": "spec:pose-settings-and-deferred-gates-mode",
+      "outcome": "completed",
+      "steps_run": [
+        {
+          "id": "cleanup",
+          "result": "done"
+        }
+      ],
+      "effects": [],
+      "resumable": false
+    }
+  },
+  "provenance": {
+    "execution_state": "started",
+    "planned_wire_digest": "sha256:1e775326a898cf728ec367b05badc74e1b3a02bf5a230c73557ed4062b5f4e9d",
+    "wire_bytes": 61704,
+    "wire_complete": true,
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "audience": "proj.pose-dist",
+    "worktree_digest": "sha256:75728e4aabca91e7a1aeb2297256f8c980abcfe5f236ec87756fccc70fae1566",
+    "trust": "executor-attested",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5"
+    },
+    "reviewer": {
+      "principal": "agent:openai/gpt-6-luna",
+      "vendor": "openai",
+      "model": "gpt-6.2-sol"
+    },
+    "config_digest": "sha256:eb2626acf0bbce6958c08c92c3e94d0d6e1c3c5e7269d78426fce12b71835396",
+    "command_template_digest": "sha256:a8b3a8b1d0a865c41c8b8f4b9df547d110380f68ed2805340cad99431fd4a541",
+    "argv_digest": "sha256:7f27823f721188235560c458e2d1aa3d571aa9cdf41704a09a047d4dbf4a50d8",
+    "executable_digest": "sha256:2df5872e22d0da48d1a4bcc4791ce30ae7e00f9b9214b2dd261ba6d9baae590b",
+    "template_version": "review-brief/19",
+    "wire_digest": "sha256:1e775326a898cf728ec367b05badc74e1b3a02bf5a230c73557ed4062b5f4e9d",
+    "notes_digest": "sha256:3ec15bc9beed8befd245c1109409fc400656416e2d0cd0940c3a613b21024f9e",
+    "raw_transcript_digest": "sha256:5b308d7735064fa0d2bb720aa76c478b2106ca33e733e3b2a4e8c4ed55a7867c",
+    "raw_output_digest": "sha256:90f5d9b284e0a6e0d455ea3c81e2c220b3903cff58e52b0839f11ba410160b69",
+    "output_source": "file",
+    "output_complete": true
+  },
+  "session_digest": "sha256:98dd896fc1e82b20393037f513684fb43e1b40bca59e8748e99819c3e9bc9a41",
+  "tree_digest": "sha256:869730aef9d433c63c0404b66ea93845d7113dfa90aea475dd181ea41f5e633c",
+  "brief_notes": "Convergence rule (from the project's review policy, not from the implementer):\n- This is a confirmation round (round 10; the policy confirms from round 10 on), and this rule replaces the ordinary one: state what became of each blocker of the previous round, and dispose as `blocker` only a high finding or a regression of the latest fixes, of any severity but low (say which change introduced it). Every other finding, and one raised and deferred before, is a `follow-up` with `action`, `owner` and `review_by`.\n",
+  "ledger_version": 1,
+  "attempt_id": "rat-b89d07bc4202b091aef82f2f88d461211e2a385b31390f7a54cde1a9d6da2348",
+  "reason": "batch review 20261210T034142-619bc682",
+  "schema_version": 1,
+  "run_id": "rrn-1b21c73bc5bf3e03",
+  "scope": "spec:pose-settings-and-deferred-gates-mode",
+  "bundle_id": "rvb-5cd6a543f6605523",
+  "bundle_digest": "sha256:5cd6a543f66055235514ea72cb2afa0c6d8cb92fbab203d6227cdf3dc07b9aa8",
+  "sealed_commit": "86f0228646be02c3a90fa4fa37acc82730629e4f",
+  "checkout_basis": "batch-head",
+  "batch_commits": [
+    {
+      "commit": "14cba1590ba8e9c7b9b3656eccb67d2a39d7b194",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal the batch review bundles"
+    },
+    {
+      "commit": "5531e9d87331abb3d4e89bb74feb328d2c361a42",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-activity-events-journal"
+    },
+    {
+      "commit": "00b18288995edaf5214219ea5c934fc5b3fb6233",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-activity-sink-delivery"
+    },
+    {
+      "commit": "d4d9aeb6b29a29e497b02a1a99000bcc52194ddc",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the refused conclusion of spec:pose-instance-io-is-bound-to-the-checked-object"
+    },
+    {
+      "commit": "783320c58768b6d275bc0e284ac81ce80d319b73",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the refused conclusion of spec:pose-closeout-verdict-reused-by-input-digest"
+    },
+    {
+      "commit": "253f394ae6c5c0305073385d2247bb500644e9aa",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-inventory-reads-share-one-allowance"
+    },
+    {
+      "commit": "e61436d27c8b1c0d74b30afdb76eaa0b139b34d2",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-machine-use-settings"
+    },
+    {
+      "commit": "bac44ec8c7488c5f33b9a92cae71f1de4ed77f29",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the refused conclusion of spec:pose-review-groups-share-a-session"
+    },
+    {
+      "commit": "c0ed75284e340b786a606762ed069d26eadbcc58",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the refused conclusion of spec:pose-settings-and-deferred-gates-mode"
+    },
+    {
+      "commit": "bf03ce0051b9b18e2de62586ad03a2bf443c8433",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-close-orders-the-batch-records"
+    },
+    {
+      "commit": "65b3d5212a6cc28f4225fe0ce47a90fac3cdf47b",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the refused conclusion of spec:pose-review-batch-asks-a-disposition-per-follow-up"
+    },
+    {
+      "commit": "52949472e62abe7e8c6773c0f3f61c40c77ae4a2",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the refused conclusion of spec:pose-review-batch-prepares-in-a-worktree"
+    },
+    {
+      "commit": "c19f62704aa5cd346557844dfd4918f35b7fe7a4",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-review-batch-retries-an-unengaged-run"
+    },
+    {
+      "commit": "80b79d6cc939aad0562e8a6a4ba1a3beef65540c",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-review-convergence-is-policy"
+    },
+    {
+      "commit": "cf42b14fc8bf4615a24489d62362a565cdfb0be1",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-claude-usage-limit-interrupts-the-run"
+    },
+    {
+      "commit": "601698dc2113af41e4593b7bd4564c83e9811b74",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-codex-limit-reset-is-read"
+    },
+    {
+      "commit": "339bbfee52381a30de92322d8b6179db8be14b00",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-review-batch-finish-regenerates-indexes"
+    },
+    {
+      "commit": "42da2244140b50d0ac16701bd64f1a0924c63db2",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-review-group-stops-at-the-usage-limit"
+    },
+    {
+      "commit": "ec9dfa5308ce9dc45f97dc47d8cd06a6a03122d8",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-delivery-contracts-wait-localized"
+    },
+    {
+      "commit": "b4d2da51792f48b283eb631ded8abd81a9a6bf64",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-patch-rendering-full-index"
+    },
+    {
+      "commit": "3eb57fd871894c51c6583f1a8c0b928bb87f88cc",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-index-batched-reads-keep-the-individual-allowance"
+    },
+    {
+      "commit": "c041e6aea078284e721125e50be6d8cdc6be1b7d",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-index-batches-trailer-commit-reads"
+    },
+    {
+      "commit": "d5e7aad2febf38546a15879840f11c2b288bdadb",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-instance-cache-family"
+    },
+    {
+      "commit": "37bf148dad469d8653b612263eb0ef63bbd59d58",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the refused conclusion of spec:pose-instance-layout-decision"
+    },
+    {
+      "commit": "06cffb746901650361292dfdfdee0626c0fcef05",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-instance-layout-docs-and-scaffold"
+    },
+    {
+      "commit": "711b06606627ba13c65e299312f0d079f043877b",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-instance-layout-migrator"
+    },
+    {
+      "commit": "ec88b508dd21728be0bf1be377a4116eb865b935",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-instance-path-resolver"
+    },
+    {
+      "commit": "d8d976641365353fa0a1916e202b06bb688ffef9",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the refused conclusion of spec:pose-instance-relocation-journal"
+    },
+    {
+      "commit": "7eb8c1f19fee55b2f4e6255ffe41da7e01af1e84",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the refused conclusion of spec:pose-lint-spec-reads-what-its-gates-read"
+    },
+    {
+      "commit": "7fa9749cd8825b278023a2cd0e12be891fa1b5dd",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-lint-spec-validates-delivery-profiles"
+    },
+    {
+      "commit": "b101e88e1d60bfefb3f5a6c3638dc89bbf25d0bc",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-check-strict-remaining-cost-measured"
+    },
+    {
+      "commit": "b1543ad260021fadf7a4c66c334f677bd8063c74",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-parallel-spec-execution"
+    },
+    {
+      "commit": "c245a3c2842d4851f41084751018c0bf54ec1efb",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the refused conclusion of spec:pose-worktree-check-ignores-personal-autocrlf"
+    },
+    {
+      "commit": "f321299755fc7763939a77a1b7dac37fcd5f38b9",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-review-brief-18-names-the-refusal-cause"
+    },
+    {
+      "commit": "e6d95d4b30ea70f3b9e352296dd737a43a7a89b7",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-review-brief-lists-judged-follow-ups"
+    },
+    {
+      "commit": "a3734a331274cdea2d70e698c40f3792605db9e9",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the refused conclusion of spec:pose-review-validate-answered-by-sealed-results"
+    },
+    {
+      "commit": "c9ce4efa9137d3f302e420a69c015f023e33f0e7",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-dispatch-git-guard-is-scoped"
+    },
+    {
+      "commit": "af989b2f96c31017b6a16eec957843dccc9f406f",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-review-continuation-keeps-its-purpose"
+    },
+    {
+      "commit": "20833fc39e2b325b8862db0003debed3bf538dce",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the refused conclusion of spec:pose-review-dispatch-materializes-sealed-gitlinks"
+    },
+    {
+      "commit": "5a500a6fb07fc68a36cc4dbbe08d2c0a25f5ca17",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-review-scope-reads-its-own-transcripts"
+    },
+    {
+      "commit": "86f0228646be02c3a90fa4fa37acc82730629e4f",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-instance-io-is-bound-to-the-checked-object"
+    }
+  ],
+  "kind": "review",
+  "brief_digest": "sha256:b851b44dd90ef27ed79beb83ff70f13345d32edb1652bd2ae3c5c8203d95431d",
+  "adapter": "sol-medium",
+  "vendor": "openai",
+  "model": "gpt-6.2-sol",
+  "started_at": "2026-12-10T07:05:55.325604789Z",
+  "ended_at": "2026-12-10T07:10:26.056411383Z",
+  "exit_code": 0,
+  "status": "completed",
+  "transcript_digest": "sha256:d488fadabc77c1e60e5ffa8cb63d1bf574d535a07366b11296b067b90c29d933",
+  "transcript_path": ".pose/review-runs/rrn-1b21c73bc5bf3e03.transcript",
+  "output": "decision: approved\n\n## Independent review — round 10\n\n**Scope:** `spec:pose-settings-and-deferred-gates-mode`  \n**Bundle:** `rvb-5cd6a543f6605523`\n\nThe implementation satisfies the principal requirements. No new high-severity defect or blocking regression was identified under the confirmation-round policy.\n\nThe two previous medium-severity blockers have been adjudicated as follow-ups J1 and J2. Their underlying implementation limitations remain; they are not represented as fixed or reported again.\n\nFive low-severity findings remain suitable for tracked remediation.\n\n## Findings\n\n| ID | Severity | Location | Finding |\n|---|---|---|---|\n| N1001 | Low | `pose-mcp/internal/pose/settings.go:485` | Publication comparison lacks the settings reader's byte bound. |\n| N1002 | Low | `pose-mcp/internal/cli/settings_cmd.go:118` | Applied transition output can report a stale preceding value. |\n| N1003 | Low | `pose-mcp/internal/cli/check.go:1729` | Unknown-key diagnostics are unbounded, and invalid values are partially echoed. |\n| N1004 | Low | `pose-mcp/internal/cli/doctor.go:1252` | Doctor applies a different file-size limit and silently skips unreadable policies. |\n| N1005 | Low | `pose-mcp/internal/pose/relocation_journal.go:364` | The lock's post-open check does not establish descriptor identity. |\n\n## Criteria assessment\n\n| Criterion | Result | Evidence and conclusion |\n|---|---|---|\n| Assumption integrity | Passed | D1–D4, R6 and previously adjudicated directory-trust assumptions examined. |\n| Backend concurrency | Finding | N1005 |\n| Backend contracts | Passed | Additive CLI and optional policy schema; closeout dependency enforcement retained. |\n| Backend input errors | Finding | N1001 |\n| Backend integration impact | Passed | Shared settings, readiness and closeout models. |\n| Backend observability | Finding | N1003 |\n| Compatibility | Passed | Absent settings preserve full mode; no new settings MCP contract. |\n| Correctness | Finding | N1002 |\n| Cross-component integration | Passed | CLI/model composition and sealed integration evidence. |\n| Design causality | Passed | Registry-based settings and existing lifecycle status avoid duplicate state. |\n| Documentation | Passed | CLI reference, bilingual manuals and scaffold documentation examined. |\n| Operability | Finding | N1004 |\n| Requirements | Passed | R1–R6 traced to settings, CLI and lifecycle tests. |\n| Scope | Passed | Subject limited to the declared settings capability and its supporting integration. |\n| Security | Passed | Native bounded reads and writer coordination examined; residual limitations tracked. |\n| Solution proportionality | Passed | One optional settings file and existing spec status are sufficient without introducing a separate batch ledger. |\n\nThe findings are non-blocking follow-ups under the confirmation-round policy.\n\n## Structural mapping\n\n| Structural fact | Requirement | Explanation |\n|---|---|---|\n| SD-b781626a | R2 | Changes project operating choices through the settings policy file. |\n| SD-be47aabd | R2 | Introduces the optional settings file required for persisted settings, using the flat registry-backed design. |\n\n## Verification\n\n- Focused independent Go tests: **passed** in `internal/pose` and `internal/cli`.\n- Surface check: **244 results, zero findings**.\n- Integration assessment: completed; three unrelated HTTP consumer-observation gaps.\n- Design assessment: both declared structural facts observed.\n- Validation matrix: answered from sealed evidence, not rerun.\n- Review and closeout checks: deferred until the review is recorded.\n- Draft preflight: **accepted by the dispatching POSE engine**.\n\nApplied the POSE review workflow, backend Go, security and documentation-style rules. No repository modifications or attestations were made.\n\n```pose-draft\n{\n  \"schema\": \"pose.review.draft/v1\",\n  \"decision\": \"approved\",\n  \"findings\": [\n    {\n      \"id\": \"N1001\",\n      \"severity\": \"low\",\n      \"disposition\": \"follow-up\",\n      \"file\": \"pose-mcp/internal/pose/settings.go\",\n      \"line\": 485,\n      \"summary\": \"Publication comparison lacks the settings read bound; the native initial read has been improved.\",\n      \"action\": \"Apply bounded regular-file reads to the publication comparison.\",\n      \"owner\": \"@pose-maintainers\",\n      \"review_by\": \"2027-01-31\"\n    },\n    {\n      \"id\": \"N1002\",\n      \"severity\": \"low\",\n      \"disposition\": \"follow-up\",\n      \"file\": \"pose-mcp/internal/cli/settings_cmd.go\",\n      \"line\": 118,\n      \"summary\": \"Text apply can report a stale preceding value; JSON does not refresh the preceding value if invalid.\",\n      \"action\": \"Render the actual prior state captured in the successful update in both channels.\",\n      \"owner\": \"@pose-maintainers\",\n      \"review_by\": \"2027-01-31\"\n    },\n    {\n      \"id\": \"N1003\",\n      \"severity\": \"low\",\n      \"disposition\": \"follow-up\",\n      \"file\": \"pose-mcp/internal/cli/check.go\",\n      \"line\": 1729,\n      \"summary\": \"Unknown keys are not bounded in diagnostics; invalid value text is partially disclosed.\",\n      \"action\": \"Bound and escape diagnostic key context; omit rejected value content.\",\n      \"owner\": \"@pose-maintainers\",\n      \"review_by\": \"2027-01-31\"\n    },\n    {\n      \"id\": \"N1004\",\n      \"severity\": \"low\",\n      \"disposition\": \"follow-up\",\n      \"file\": \"pose-mcp/internal/cli/doctor.go\",\n      \"line\": 1252,\n      \"summary\": \"Doctor uses a different settings admission limit and silently skips unreadable policy inputs.\",\n      \"action\": \"Use the settings admission rules and report skipped checks.\",\n      \"owner\": \"@pose-maintainers\",\n      \"review_by\": \"2027-01-31\"\n    },\n    {\n      \"id\": \"N1005\",\n      \"severity\": \"low\",\n      \"disposition\": \"follow-up\",\n      \"file\": \"pose-mcp/internal/pose/relocation_journal.go\",\n      \"line\": 364,\n      \"summary\": \"Lock post-open check does not establish descriptor identity.\",\n      \"action\": \"Verify lock identity before use.\",\n      \"owner\": \"@pose-maintainers\",\n      \"review_by\": \"2027-01-31\"\n    }\n  ],\n  \"prior_findings\": [\n    {\"id\":\"R1-settings-read-preflight-is-not-an-opening-bound\",\"status\":\"partial\",\"evidence\":\"settings.go:184–234 binds native read and limits bytes; settings.go:485 still uses writer_publication.go:189.\"},\n    {\"id\":\"R2-N3\",\"status\":\"partial\",\"evidence\":\"settings.go:184–234 binds native read and limits bytes; settings.go:485 still uses writer_publication.go:189.\"},\n    {\"id\":\"R3-N303\",\"status\":\"partial\",\"evidence\":\"settings.go:184–234 binds native read and limits bytes; settings.go:485 still uses writer_publication.go:189.\"},\n    {\"id\":\"R4-N404\",\"status\":\"partial\",\"evidence\":\"settings.go:184–234 binds native read and limits bytes; settings.go:485 still uses writer_publication.go:189.\"},\n    {\"id\":\"R5-N505\",\"status\":\"partial\",\"evidence\":\"settings.go:184–234 binds native read and limits bytes; settings.go:485 still uses writer_publication.go:189.\"},\n    {\"id\":\"R6-N604\",\"status\":\"partial\",\"evidence\":\"settings.go:184–234 binds native read and limits bytes; settings.go:485 still uses writer_publication.go:189.\"},\n    {\"id\":\"R9-SettingsReadBound\",\"status\":\"partial\",\"evidence\":\"settings.go:184–234 binds native read and limits bytes; settings.go:485 still uses writer_publication.go:189.\"},\n    {\"id\":\"R1-settings-update-reports-stale-before\",\"status\":\"not-fixed\",\"evidence\":\"settings_cmd.go:105–118 still renders preview in text and retains it for invalid prior JSON.\"},\n    {\"id\":\"R2-N4\",\"status\":\"not-fixed\",\"evidence\":\"settings_cmd.go:105–118 still renders preview in text and retains it for invalid prior JSON.\"},\n    {\"id\":\"R3-N304\",\"status\":\"not-fixed\",\"evidence\":\"settings_cmd.go:105–118 still renders preview in text and retains it for invalid prior JSON.\"},\n    {\"id\":\"R4-N405\",\"status\":\"not-fixed\",\"evidence\":\"settings_cmd.go:105–118 still renders preview in text and retains it for invalid prior JSON.\"},\n    {\"id\":\"R5-N506\",\"status\":\"not-fixed\",\"evidence\":\"settings_cmd.go:105–118 still renders preview in text and retains it for invalid prior JSON.\"},\n    {\"id\":\"R6-N605\",\"status\":\"not-fixed\",\"evidence\":\"settings_cmd.go:105–118 still renders preview in text and retains it for invalid prior JSON.\"},\n    {\"id\":\"R9-SettingsTransition\",\"status\":\"not-fixed\",\"evidence\":\"settings_cmd.go:105–118 still renders preview in text and retains it for invalid prior JSON.\"},\n    {\"id\":\"R1-settings-validation-echoes-rejected-values\",\"status\":\"partial\",\"evidence\":\"settings.go:765 limits rejected text; check.go:1729 and settings.go:241 still emit unbounded key context.\"},\n    {\"id\":\"R2-N5\",\"status\":\"partial\",\"evidence\":\"settings.go:765 limits rejected text; check.go:1729 and settings.go:241 still emit unbounded key context.\"},\n    {\"id\":\"R3-N305\",\"status\":\"partial\",\"evidence\":\"settings.go:765 limits rejected text; check.go:1729 and settings.go:241 still emit unbounded key context.\"},\n    {\"id\":\"R4-N406\",\"status\":\"partial\",\"evidence\":\"settings.go:765 limits rejected text; check.go:1729 and settings.go:241 still emit unbounded key context.\"},\n    {\"id\":\"R5-N507\",\"status\":\"partial\",\"evidence\":\"settings.go:765 limits rejected text; check.go:1729 and settings.go:241 still emit unbounded key context.\"},\n    {\"id\":\"R6-N606\",\"status\":\"partial\",\"evidence\":\"settings.go:765 limits rejected text; check.go:1729 and settings.go:241 still emit unbounded key context.\"},\n    {\"id\":\"R9-SettingsDiagnostic\",\"status\":\"partial\",\"evidence\":\"settings.go:765 limits rejected text; check.go:1729 and settings.go:241 still emit unbounded key context.\"},\n    {\"id\":\"R2-N6\",\"status\":\"not-fixed\",\"evidence\":\"doctor.go:1252–1257 uses 4 MiB and skips failures.\"},\n    {\"id\":\"R3-N306\",\"status\":\"not-fixed\",\"evidence\":\"doctor.go:1252–1257 uses 4 MiB and skips failures.\"},\n    {\"id\":\"R4-N407\",\"status\":\"not-fixed\",\"evidence\":\"doctor.go:1252–1257 uses 4 MiB and skips failures.\"},\n    {\"id\":\"R5-N508\",\"status\":\"not-fixed\",\"evidence\":\"doctor.go:1252–1257 uses 4 MiB and skips failures.\"},\n    {\"id\":\"R6-N607\",\"status\":\"not-fixed\",\"evidence\":\"doctor.go:1252–1257 uses 4 MiB and skips failures.\"},\n    {\"id\":\"R9-SettingsDoctorAdmission\",\"status\":\"not-fixed\",\"evidence\":\"doctor.go:1252–1257 uses 4 MiB and skips failures.\"},\n    {\"id\":\"R2-N8\",\"status\":\"fixed\",\"evidence\":\"relocation_journal.go:357–367 refuses existing nonregular lock; open_regular_unix.go uses O_NOFOLLOW; residual parent concern addressed by J2.\"},\n    {\"id\":\"R3-N302\",\"status\":\"superseded\",\"evidence\":\"J2 explicitly adjudicates remaining parent binding concern; relocation_journal.go:360 remains pathname-based.\"},\n    {\"id\":\"R4-N402\",\"status\":\"superseded\",\"evidence\":\"J2 explicitly adjudicates remaining parent binding concern; relocation_journal.go:360 remains pathname-based.\"},\n    {\"id\":\"R5-N502\",\"status\":\"superseded\",\"evidence\":\"J2 explicitly adjudicates remaining parent binding concern; relocation_journal.go:360 remains pathname-based.\"},\n    {\"id\":\"R6-N602\",\"status\":\"superseded\",\"evidence\":\"J2 explicitly adjudicates remaining parent binding concern; relocation_journal.go:360 remains pathname-based.\"},\n    {\"id\":\"R9-SettingsLockBoundary\",\"status\":\"superseded\",\"evidence\":\"J2 explicitly adjudicates remaining parent binding concern; relocation_journal.go:360 remains pathname-based.\"},\n    {\"id\":\"R4-N403\",\"status\":\"superseded\",\"evidence\":\"J1 expressly adjudicates remaining publication binding concern; settings.go:471–485 remains pathname-based.\"},\n    {\"id\":\"R5-N503\",\"status\":\"superseded\",\"evidence\":\"J1 expressly adjudicates remaining publication binding concern; settings.go:471–485 remains pathname-based.\"},\n    {\"id\":\"R6-N603\",\"status\":\"superseded\",\"evidence\":\"J1 expressly adjudicates remaining publication binding concern; settings.go:471–485 remains pathname-based.\"},\n    {\"id\":\"R9-SettingsWriteBoundary\",\"status\":\"superseded\",\"evidence\":\"J1 expressly adjudicates remaining publication binding concern; settings.go:471–485 remains pathname-based.\"},\n    {\"id\":\"R4-N411\",\"status\":\"not-fixed\",\"evidence\":\"relocation_journal.go:364 checks regularity, not descriptor identity.\"},\n    {\"id\":\"R5-N512\",\"status\":\"not-fixed\",\"evidence\":\"relocation_journal.go:364 checks regularity, not descriptor identity.\"},\n    {\"id\":\"R6-N609\",\"status\":\"not-fixed\",\"evidence\":\"relocation_journal.go:364 checks regularity, not descriptor identity.\"},\n    {\"id\":\"R9-SettingsLockIdentity\",\"status\":\"not-fixed\",\"evidence\":\"relocation_journal.go:364 checks regularity, not descriptor identity.\"}\n  ],\n  \"sweep\": \"Inspected settings registry, strict decoding, read/update, lock coordination, CLI commands and check/doctor, scaffold exclusion, readiness/start/closeout and tests, documentation and sealed structural facts. Previous blockers remain adjudicated as J1/J2; no new high or latest-fix regression identified.\",\n  \"criteria\": [\n    {\n      \"id\": \"assumption-integrity\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"structure:design-eed87115f21c721a\",\n      \"rationale\": \"Spec D1–D4 and R6 reviewed: count is status-derived, ceiling is advisory, settings are project-owned; J1/J2 assume trusted local instance directory; unresolved low risks are listed.\"\n    },\n    {\"id\":\"backend-concurrency\",\"disposition\":\"finding\",\"evidence\":\"N1005\"},\n    {\n      \"id\": \"backend-contracts\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/phase-readiness-integration\",\n      \"rationale\": \"Additive CLI and optional policy schema; existing lifecycle contract remains enforced at close.\"\n    },\n    {\"id\":\"backend-input-errors\",\"disposition\":\"finding\",\"evidence\":\"N1001\"},\n    {\n      \"id\": \"backend-integration-impact\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/phase-readiness-integration\",\n      \"rationale\": \"Readiness, start and closeout use the shared spec model; scaffold excludes project settings.\"\n    },\n    {\"id\":\"backend-observability\",\"disposition\":\"finding\",\"evidence\":\"N1003\"},\n    {\n      \"id\": \"compatibility\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/phase-readiness-integration\",\n      \"rationale\": \"Absent settings default to full; new pending_dependencies field is optional; no new MCP tool.\"\n    },\n    {\"id\":\"correctness\",\"disposition\":\"finding\",\"evidence\":\"N1002\"},\n    {\n      \"id\": \"cross-component-integration\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/phase-readiness-integration\",\n      \"rationale\": \"CLI uses the model registry, readiness and closeout; docs describe the same contract.\"\n    },\n    {\n      \"id\": \"design-causality\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"structure:design-eed87115f21c721a\",\n      \"rationale\": \"D1 centralizes typed operating choices; D2 counts existing in-progress specs rather than duplicating the lifecycle ledger; D4 avoids propagating one project's choices.\",\n      \"mappings\": [\n        {\n          \"delta\": \"SD-b781626a\",\n          \"basis\": \"R2\",\n          \"disposition\": \"mapped\",\n          \"rationale\": \"Updating the project policy stores explicit operating choices.\"\n        },\n        {\n          \"delta\": \"SD-be47aabd\",\n          \"basis\": \"R2\",\n          \"disposition\": \"mapped\",\n          \"rationale\": \"The optional flat settings file implements registered settings.\"\n        }\n      ]\n    },\n    {\n      \"id\": \"documentation\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/distributed-instructions-parity-integration\",\n      \"rationale\": \"CLI reference and bilingual manuals describe optional settings, preview/apply and advisory threshold; embedded docs match.\"\n    },\n    {\"id\":\"operability\",\"disposition\":\"finding\",\"evidence\":\"N1004\"},\n    {\n      \"id\": \"requirements\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"unit:pose-mcp/go/test\",\n      \"rationale\": \"R1–R6 traced to settings, CLI and start tests, including closeout debt; remaining low issues separately recorded.\"\n    },\n    {\n      \"id\": \"scope\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"structure:design-eed87115f21c721a\",\n      \"rationale\": \"Subject entries fit the setting registry, file/classification, CLI, readiness/closeout, tests and manuals. Other specs are not reviewed.\"\n    },\n    {\n      \"id\": \"security\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/writer-coordination-and-atomic-publication-integration\",\n      \"rationale\": \"Reviewed native bounded reads, regular-file checks, writer lock and preview/apply; J1/J2 adjudicated; remaining bounds and diagnostics tracked.\"\n    },\n    {\n      \"id\": \"solution-proportionality\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"structure:design-eed87115f21c721a\",\n      \"rationale\": \"One optional file, shared registry and existing spec status suffice versus separate mode files or a new queue/ledger; no batch runner or settings MCP tool. Revisit if independent waiting state becomes necessary.\"\n    }\n  ],\n  \"tools\": [\n    {\"id\":\"artifact-check\",\"disposition\":\"passed\",\"evidence\":\"command:pose artifact-check --spec pose-settings-and-deferred-gates-mode --strict\"},\n    {\"id\":\"assess-design\",\"disposition\":\"passed\",\"evidence\":\"structure:design-eed87115f21c721a\"},\n    {\"id\":\"assess-discover\",\"component\":\"docs-site\",\"disposition\":\"passed\",\"evidence\":\"command:pose assess discover --no-persist --component docs-site\"},\n    {\"id\":\"assess-discover\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"command:pose assess discover --no-persist --component pose-mcp\"},\n    {\"id\":\"assess-integrate\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/phase-readiness-integration\"},\n    {\n      \"id\":\"assess-tech-debt\",\n      \"disposition\":\"passed\",\n      \"evidence\":\"command:pose assess tech-debt --no-persist\",\n      \"rationale\":\"Global scan reports two unrelated unreadable specs; no scope-specific marker established.\"\n    },\n    {\"id\":\"closeout-check\",\"disposition\":\"deferred\",\"rationale\":\"Requires recorded review completion; no attestation in this run.\"},\n    {\"id\":\"review-check\",\"disposition\":\"deferred\",\"rationale\":\"Requires recorded review completion; no attestation in this run.\"},\n    {\"id\":\"suggest-review\",\"component\":\"docs-site\",\"disposition\":\"passed\",\"evidence\":\"command:pose suggest review --path docs-site\"},\n    {\"id\":\"suggest-review\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"command:pose suggest review --path pose-mcp\"},\n    {\"id\":\"surface-check\",\"disposition\":\"passed\",\"evidence\":\"reachability:pose-mcp/go/phase-readiness-reachability\"},\n    {\"id\":\"validate\",\"disposition\":\"passed\",\"evidence\":\"unit:pose-mcp/go/test\"},\n    {\"id\":\"validate\",\"component\":\"docs-site\",\"disposition\":\"not-used\",\"rationale\":\"No matrix producer declared for docs-site.\"},\n    {\"id\":\"validate\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"unit:pose-mcp/go/test\"}\n  ]\n}\n```",
+  "policy_digest": "sha256:371981e0e9538e21555c82ec808c0f234d24d73c00cb0a08efd025ba03864856",
+  "purpose": "review",
+  "env_removed": [
+    "CLAUDECODE",
+    "CLAUDE_CODE_BRIDGE_SESSION_ID",
+    "CLAUDE_CODE_CHILD_SESSION",
+    "CLAUDE_CODE_ENTRYPOINT",
+    "CLAUDE_CODE_EXECPATH",
+    "CLAUDE_CODE_MESSAGING_SOCKET",
+    "CLAUDE_CODE_MESSAGING_TOKEN",
+    "CLAUDE_CODE_SESSION_ATTENDED",
+    "CLAUDE_CODE_SESSION_ID",
+    "CLAUDE_EFFORT",
+    "CLAUDE_PID"
+  ],
+  "events": "codex-jsonl",
+  "events_digest": "sha256:d76adc83bf51ad1da647888fb58ffd32946fd39286a1cc34475fba573c9dea6f",
+  "routing": {
+    "requested": "sol-medium",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5",
+      "execution_digest": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+      "source": "declared"
+    },
+    "implementation_from": "bundle",
+    "step": "explicit"
+  },
+  "independence_achieved": "different-vendor",
+  "round": 10,
+  "brief_round": {
+    "number": 10,
+    "prior_run_id": "rrn-e3c791b02cb25ac2",
+    "prior_bundle_id": "rvb-7ab839e006856137",
+    "prior_head": "210042b6863f0feefcfe4d23614aa24a09f86aed",
+    "prior_draft_digest": "sha256:fed0956a5b9a9279c5f7af8d8c3df1ab480e27be4495b967cbaa9190214fd73c",
+    "broken": "the draft of round 7 (rrn-a23c4e8d3693c1cf) cannot be read: it carries no pose-draft block; the draft of round 8 (rrn-67fd537eb3716c8c) cannot be read: it carries no pose-draft block",
+    "open": [
+      {
+        "id": "R1-settings-read-preflight-is-not-an-opening-bound",
+        "round": 1,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/settings.go",
+        "line": 166,
+        "summary": "The reader checks file type and size separately from the open. A concurrent replacement or growth can invalidate that check, and ReadFile may block or read beyond the configured byte bound.",
+        "carried": "partial",
+        "source": "rrn-dfb7bd9f643936dc",
+        "origin": "settings-read-preflight-is-not-an-opening-bound"
+      },
+      {
+        "id": "R1-settings-update-reports-stale-before",
+        "round": 1,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/settings_cmd.go",
+        "line": 98,
+        "summary": "The applied result is built before UpdateProjectSettings retries against the actual file. In a same-key conflict the before value can name an earlier read instead of the value replaced.",
+        "carried": "not-fixed",
+        "source": "rrn-dfb7bd9f643936dc",
+        "origin": "settings-update-reports-stale-before"
+      },
+      {
+        "id": "R1-settings-validation-echoes-rejected-values",
+        "round": 1,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/settings.go",
+        "line": 208,
+        "summary": "Validation can echo a full rejected stored string into pose check output. The message can be large and can include unrelated sensitive text accidentally placed in a setting.",
+        "carried": "partial",
+        "source": "rrn-dfb7bd9f643936dc",
+        "origin": "settings-validation-echoes-rejected-values"
+      },
+      {
+        "id": "R2-N3",
+        "round": 2,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/settings.go",
+        "line": 170,
+        "summary": "The byte limit holds during the initial read, but the open is separate from the type and containment checks. A concurrent replacement can stall the read or change the opened object. The publication comparison also reopens the destination through an unbounded read.",
+        "carried": "partial",
+        "source": "rrn-8847f37d4b9f36d3",
+        "origin": "N3"
+      },
+      {
+        "id": "R2-N4",
+        "round": 2,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/settings_cmd.go",
+        "line": 118,
+        "summary": "A concurrent same-key write can leave the human-readable apply result reporting the initial preview value. The callback corrects only the JSON result, and preserves the stale value even there if the final prior value is invalid.",
+        "carried": "not-fixed",
+        "source": "rrn-8847f37d4b9f36d3",
+        "origin": "N4"
+      },
+      {
+        "id": "R2-N5",
+        "round": 2,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/check.go",
+        "line": 1653,
+        "summary": "Unknown keys are printed at full length and rejected values still disclose their first 64 bytes. A bounded settings file can produce a very large warning, and accidentally stored text can appear in diagnostics. Report bounded, escaped key context and describe the expected value without echoing rejected text.",
+        "carried": "partial",
+        "source": "rrn-8847f37d4b9f36d3",
+        "origin": "N5"
+      },
+      {
+        "id": "R2-N6",
+        "round": 2,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/doctor.go",
+        "line": 1256,
+        "summary": "The shared doctor scanner now silently drops existing policy-key checks when a policy is unreadable by the new bounded regular-file reader, including previously followed policy-file symlinks. It can also report settings keys as OK for a file above the settings reader's smaller limit. Explain skipped checks and use the settings file's own admission rules.",
+        "carried": "not-fixed",
+        "source": "rrn-8847f37d4b9f36d3",
+        "origin": "N6"
+      },
+      {
+        "id": "R2-N8",
+        "round": 2,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/relocation_journal.go",
+        "line": 269,
+        "summary": "R2 applies a project-local settings update, but the new lock path is opened with create before its type is checked. Opening a dangling lock symlink can create its target outside the instance before the command refuses the lock. Validate and open the lock without following links.",
+        "carried": "partial",
+        "source": "rrn-8847f37d4b9f36d3",
+        "origin": "N8"
+      },
+      {
+        "id": "R3-N302",
+        "round": 3,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/relocation_journal.go",
+        "line": 275,
+        "summary": "R2. The lock create still follows intermediate symlinks if a checked cache directory is replaced between validation and open. On platforms using open_regular_other.go it also lacks an atomic no-follow check on the final component. Post-open refusal comes after possible creation outside the project. Open relative to a confined directory handle.",
+        "carried": "not-fixed",
+        "source": "rrn-daea7867a80f3975",
+        "origin": "N302"
+      },
+      {
+        "id": "R3-N303",
+        "round": 3,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/settings.go",
+        "line": 175,
+        "summary": "A concurrent replacement after the file-type check can change the opened object or block the read. Publication also reopens with unbounded os.ReadFile at writer_publication.go:175–189. Apply the regular-file and byte bounds to the actual handles.",
+        "carried": "partial",
+        "source": "rrn-daea7867a80f3975",
+        "origin": "N303"
+      },
+      {
+        "id": "R3-N304",
+        "round": 3,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/settings_cmd.go",
+        "line": 118,
+        "summary": "After a same-key concurrent write, the text result reports the preview value as the prior value. JSON also keeps the preview when the actual preceding value is invalid. Render the prior state captured during the successful update.",
+        "carried": "not-fixed",
+        "source": "rrn-daea7867a80f3975",
+        "origin": "N304"
+      },
+      {
+        "id": "R3-N305",
+        "round": 3,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/check.go",
+        "line": 1683,
+        "summary": "Unknown keys can occupy most of the admissible settings file and are emitted in full. Invalid values also disclose their first 64 bytes. Bound and escape key context and report the expected type or domain without echoing rejected values.",
+        "carried": "partial",
+        "source": "rrn-daea7867a80f3975",
+        "origin": "N305"
+      },
+      {
+        "id": "R3-N306",
+        "round": 3,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/doctor.go",
+        "line": 1257,
+        "summary": "Doctor silently skips policy inputs it cannot read, including policy symlinks the former scanner followed. Its generic size limit also permits a clean key report on a settings file above the dedicated settings limit. Report skipped inputs and use settings admission for this file.",
+        "carried": "not-fixed",
+        "source": "rrn-daea7867a80f3975",
+        "origin": "N306"
+      },
+      {
+        "id": "R4-N402",
+        "round": 4,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/relocation_journal.go",
+        "line": 275,
+        "summary": "R2. The create opens a path after validating its cache ancestors. If an intermediate directory is replaced with a symlink, Unix final-component no-follow still permits creation outside the instance. The non-Unix fallback also lacks an atomic final-component check.",
+        "carried": "not-fixed",
+        "source": "rrn-ce23dc4b16461ddf",
+        "origin": "N402"
+      },
+      {
+        "id": "R4-N403",
+        "round": 4,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/settings.go",
+        "line": 391,
+        "summary": "R2. After the initial ancestor check, a changed policy parent can redirect MkdirAll before the next confinement check. Publication also resolves the path again at line 397, so a change after validation can redirect staging and replacement of settings.json. This is independent of settings.lock creation.",
+        "carried": "not-fixed",
+        "source": "rrn-ce23dc4b16461ddf",
+        "origin": "N403"
+      },
+      {
+        "id": "R4-N404",
+        "round": 4,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/settings.go",
+        "line": 175,
+        "summary": "The bounded reader checks type and containment separately from opening the path. Publication separately rereads an existing destination without a byte bound at writer_publication.go:175–189.",
+        "carried": "partial",
+        "source": "rrn-ce23dc4b16461ddf",
+        "origin": "N404"
+      },
+      {
+        "id": "R4-N405",
+        "round": 4,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/settings_cmd.go",
+        "line": 118,
+        "summary": "A same-key concurrent update can leave the text result reporting the preview as the value replaced. JSON also retains that preview when the actual preceding value is invalid.",
+        "carried": "not-fixed",
+        "source": "rrn-ce23dc4b16461ddf",
+        "origin": "N405"
+      },
+      {
+        "id": "R4-N406",
+        "round": 4,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/check.go",
+        "line": 1688,
+        "summary": "Check emits unknown keys at full length. settings.go:190 can echo a full repeated name, and lines 693–700 expose the first 64 bytes of a rejected value.",
+        "carried": "partial",
+        "source": "rrn-ce23dc4b16461ddf",
+        "origin": "N406"
+      },
+      {
+        "id": "R4-N407",
+        "round": 4,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/doctor.go",
+        "line": 1257,
+        "summary": "Doctor skips unreadable policies without a diagnostic, including file symlinks the old scanner followed. Its generic size bound can also report settings keys healthy above the runtime settings limit.",
+        "carried": "not-fixed",
+        "source": "rrn-ce23dc4b16461ddf",
+        "origin": "N407"
+      },
+      {
+        "id": "R4-N411",
+        "round": 4,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/relocation_journal.go",
+        "line": 279,
+        "summary": "The post-open check verifies only that the path names a regular file. Concurrent replacement with another regular file can give two writers locks on different inodes.",
+        "carried": "not-fixed",
+        "source": "rrn-ce23dc4b16461ddf",
+        "origin": "N411"
+      },
+      {
+        "id": "R5-N502",
+        "round": 5,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/relocation_journal.go",
+        "line": 275,
+        "summary": "R2. The lock create is not bound to the checked cache directory object. Unix no-follow protects only the final component, and the non-Unix fallback has no atomic final-component guard. A concurrent directory replacement can direct creation outside the project before post-open checks.",
+        "carried": "not-fixed",
+        "source": "rrn-d956911581c34453",
+        "origin": "N502"
+      },
+      {
+        "id": "R5-N503",
+        "round": 5,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/settings.go",
+        "line": 391,
+        "summary": "R2. The policy parent is checked separately from MkdirAll and publication. A concurrent parent replacement can redirect creation, staging or replacement outside the project. The lock-file fix alone cannot confine these writes.",
+        "carried": "not-fixed",
+        "source": "rrn-d956911581c34453",
+        "origin": "N503"
+      },
+      {
+        "id": "R5-N505",
+        "round": 5,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/settings.go",
+        "line": 171,
+        "summary": "The initial reader limits bytes after opening, but validation is separate from the open. A concurrent replacement can block before the limit applies or change the object read. The publication comparison uses an unbounded os.ReadFile at writer_publication.go:189.",
+        "carried": "partial",
+        "source": "rrn-d956911581c34453",
+        "origin": "N505"
+      },
+      {
+        "id": "R5-N506",
+        "round": 5,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/settings_cmd.go",
+        "line": 118,
+        "summary": "The update callback corrects the JSON before field only when the replacement value resolves successfully. Text always uses the initial preview value, and JSON can retain a stale prior value if the last value was invalid.",
+        "carried": "not-fixed",
+        "source": "rrn-d956911581c34453",
+        "origin": "N506"
+      },
+      {
+        "id": "R5-N507",
+        "round": 5,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/check.go",
+        "line": 1690,
+        "summary": "Unknown keys can consume most of the settings file and appear verbatim in diagnostics. The duplicate-name error can also print a full key, and rejected values still expose their first 64 bytes. Use escaped, bounded key context and omit rejected values.",
+        "carried": "partial",
+        "source": "rrn-d956911581c34453",
+        "origin": "N507"
+      },
+      {
+        "id": "R5-N508",
+        "round": 5,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/doctor.go",
+        "line": 1257,
+        "summary": "Doctor silently skips unreadable policies, including policy-file symlinks the previous scanner followed. Its generic 4 MiB limit can also produce an OK for settings larger than the 1 MiB runtime limit.",
+        "carried": "not-fixed",
+        "source": "rrn-d956911581c34453",
+        "origin": "N508"
+      },
+      {
+        "id": "R5-N512",
+        "round": 5,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/relocation_journal.go",
+        "line": 279,
+        "summary": "The post-open check validates the pathname's type without comparing it with the open descriptor. A concurrent replacement can send two cooperating writers to different lock inodes.",
+        "carried": "not-fixed",
+        "source": "rrn-d956911581c34453",
+        "origin": "N512"
+      },
+      {
+        "id": "R6-N602",
+        "round": 6,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/relocation_journal.go",
+        "line": 305,
+        "summary": "R2. The settings lock is created through a pathname without binding its parent directory. Unix no-follow covers the last component only, and the non-Unix fallback has no atomic final-component guard. A directory replacement can redirect lock creation outside the project before the post-open check.",
+        "carried": "not-fixed",
+        "source": "rrn-9b9c3d16361cbdde",
+        "origin": "N602"
+      },
+      {
+        "id": "R6-N603",
+        "round": 6,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/settings.go",
+        "line": 401,
+        "summary": "R2. The policy path is checked before directory creation and again before publication, but neither write uses the checked directory object. A parent replacement can redirect directory creation, staging or publication outside the project.",
+        "carried": "not-fixed",
+        "source": "rrn-9b9c3d16361cbdde",
+        "origin": "N603"
+      },
+      {
+        "id": "R6-N604",
+        "round": 6,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/settings.go",
+        "line": 176,
+        "summary": "The initial settings read bounds the byte count after opening, but opening the pathname after Lstat can block on a replacement or read a different object. The publication comparison at writer_publication.go:189 also reopens the destination without a byte or file-type bound.",
+        "carried": "partial",
+        "source": "rrn-9b9c3d16361cbdde",
+        "origin": "N604"
+      },
+      {
+        "id": "R6-N605",
+        "round": 6,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/settings_cmd.go",
+        "line": 118,
+        "summary": "Text apply output uses the preview-time value even when the locked update replaces a different value. JSON refreshes the before value only when the locked value is valid.",
+        "carried": "not-fixed",
+        "source": "rrn-9b9c3d16361cbdde",
+        "origin": "N605"
+      },
+      {
+        "id": "R6-N606",
+        "round": 6,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/check.go",
+        "line": 1722,
+        "summary": "Check and settings list print full unknown keys. The decoder can echo a full duplicate key, and validation can disclose the first 64 bytes of rejected text.",
+        "carried": "partial",
+        "source": "rrn-9b9c3d16361cbdde",
+        "origin": "N606"
+      },
+      {
+        "id": "R6-N607",
+        "round": 6,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/doctor.go",
+        "line": 1252,
+        "summary": "Doctor can report healthy settings keys from a file that exceeds the runtime reader's limit. Its shared policy scan silently skips unreadable inputs, including symlinked policies the prior scanner read.",
+        "carried": "not-fixed",
+        "source": "rrn-9b9c3d16361cbdde",
+        "origin": "N607"
+      },
+      {
+        "id": "R6-N609",
+        "round": 6,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/relocation_journal.go",
+        "line": 309,
+        "summary": "The post-open lock check inspects the pathname's type without comparing it to the open file. If the name is replaced, two cooperating writers can acquire locks on different inodes.",
+        "carried": "not-fixed",
+        "source": "rrn-9b9c3d16361cbdde",
+        "origin": "N609"
+      },
+      {
+        "id": "R9-SettingsWriteBoundary",
+        "round": 9,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/settings.go",
+        "line": 471,
+        "summary": "R2: Settings publication is not bound to the checked project directory; use directory-bound publication.",
+        "source": "rrn-e3c791b02cb25ac2",
+        "origin": "SettingsWriteBoundary"
+      },
+      {
+        "id": "R9-SettingsLockBoundary",
+        "round": 9,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/relocation_journal.go",
+        "line": 360,
+        "summary": "R2: Lock acquisition is not bound to a verified parent directory; use confined lock operations.",
+        "source": "rrn-e3c791b02cb25ac2",
+        "origin": "SettingsLockBoundary"
+      },
+      {
+        "id": "R9-SettingsReadBound",
+        "round": 9,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/settings.go",
+        "line": 485,
+        "summary": "Publication comparison retains an unbounded pathname read; native initial reads are improved.",
+        "source": "rrn-e3c791b02cb25ac2",
+        "origin": "SettingsReadBound"
+      },
+      {
+        "id": "R9-SettingsTransition",
+        "round": 9,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/settings_cmd.go",
+        "line": 118,
+        "summary": "Text apply reports a stale before value; JSON only refreshes valid prior values.",
+        "source": "rrn-e3c791b02cb25ac2",
+        "origin": "SettingsTransition"
+      },
+      {
+        "id": "R9-SettingsDiagnostic",
+        "round": 9,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/check.go",
+        "line": 1729,
+        "summary": "Unknown setting key context is not bounded; rejected values are partially echoed.",
+        "source": "rrn-e3c791b02cb25ac2",
+        "origin": "SettingsDiagnostic"
+      },
+      {
+        "id": "R9-SettingsDoctorAdmission",
+        "round": 9,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/doctor.go",
+        "line": 1252,
+        "summary": "Doctor uses a different limit and silently skips unreadable policy inputs.",
+        "source": "rrn-e3c791b02cb25ac2",
+        "origin": "SettingsDoctorAdmission"
+      },
+      {
+        "id": "R9-SettingsLockIdentity",
+        "round": 9,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/relocation_journal.go",
+        "line": 364,
+        "summary": "Post-open check does not verify lock descriptor identity.",
+        "source": "rrn-e3c791b02cb25ac2",
+        "origin": "SettingsLockIdentity"
+      }
+    ]
+  },
+  "thread": {
+    "round": 10,
+    "mode": "new",
+    "from": "rrn-dca3df5b2fdef7c4",
+    "reason": "review group review-20261210-cd235825ba2665ea: routing.rounds is cold-session"
+  },
+  "group": "review-20261210-cd235825ba2665ea"
+}

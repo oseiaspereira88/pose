@@ -1,0 +1,168 @@
+{
+  "batch": "20261210T034142-619bc682",
+  "follow_ups": [
+    {
+      "id": "Forty-Refusal",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/delegate.go:1648 — R3: the retry predicate still accepts a positive undrafted nonzero exit without positive evidence of a session refusal.",
+      "disposition": "wait",
+      "reason": "waits: the retry is bounded and only re-dispatches; it never records a conclusion",
+      "decided_at": "2026-12-10T08:28:36Z"
+    },
+    {
+      "id": "Forty-Ceiling",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/delegate.go:613 — R3: a continuation can consume the last permitted attempt, preventing the cold fallback.",
+      "disposition": "wait",
+      "reason": "waits: the attempt ceiling bounds cost; a scope that exhausts it is reviewed again by the next batch",
+      "decided_at": "2026-12-10T08:28:36Z"
+    },
+    {
+      "id": "Forty-PredecessorCleanup",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_rounds.go:1091 — Completed predecessors are eligible without checking cleanup confirmation.",
+      "disposition": "wait",
+      "reason": "waits: a completed predecessor's process has exited; cleanup confirmation guards a live process, and the continuation still runs in its own containment",
+      "decided_at": "2026-12-10T08:37:40Z"
+    },
+    {
+      "id": "Forty-Manual",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/help_catalog.go:339 — CLI help describes groups but root and shipped manuals omit the operational rules.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-10T08:28:36Z"
+    },
+    {
+      "id": "Forty-ReleaseFixture",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_groups_test.go:229 — Fallback and hard-stop release are not exercised together.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-10T08:28:36Z"
+    },
+    {
+      "id": "Forty-EscalationFixture",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_groups_test.go:244 — Cancellation test exercises entry, not preparation or journal lookup.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-10T08:28:36Z"
+    },
+    {
+      "id": "Forty-CancelDisplay",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/delegate.go:873 — Empty cancelled run can render generic failure while outer exit is 130.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-10T08:28:36Z"
+    },
+    {
+      "id": "Forty-LaterRoundFixture",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/delegate_review_group_test.go:348 — Later-round tests omit signed legacy same-scope replay and later-round interrupted cross-scope standalone resume refusal.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-10T08:28:36Z"
+    },
+    {
+      "id": "Forty-ProofFixture",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_run_provenance_test.go:522 — Signed proof issuance and replay across unrelated predecessor transcript loss are not covered together.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-10T08:28:36Z"
+    },
+    {
+      "id": "Forty-Routing",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/delegate.go:716 — Routing can continue work despite group cancellation.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-10T08:28:36Z"
+    },
+    {
+      "id": "Forty-PreflightText",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/delegate.go:529 — Preflight failure in text does not name the unstarted members.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-10T08:28:36Z"
+    },
+    {
+      "id": "Forty-NameHint",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_groups.go:109 — Changing the group label is presented as necessary to start a distinct group although D16 scopes session to the invocation.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-10T08:28:36Z"
+    },
+    {
+      "id": "Forty-Unrelated",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/module_discovery.go:315 — Formatting-only hunk is not needed for R1, R3 or R4.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-10T08:28:36Z"
+    },
+    {
+      "id": "Forty-AffinityCost",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_groups.go:228 — Singleton affinity comparisons are recomputed after every merge; dense name affinity can scale cubically.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-10T08:28:36Z"
+    },
+    {
+      "id": "Forty-Planning",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/delegate.go:800 — Planning does not receive the group cancellation context.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-10T08:28:37Z"
+    },
+    {
+      "id": "Forty-L1",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_dispatch.go:302 — (cites limit L1) Within L1: global history loss cannot confidently be assigned to one scope, and the ledger fails closed.",
+      "disposition": "wait",
+      "reason": "waits: within the accepted limit it cites; the limit is recorded in the spec",
+      "decided_at": "2026-12-10T08:28:37Z"
+    },
+    {
+      "id": "Forty-L2",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_dispatch.go:2630 — (cites limit L2) Within L2: differing temporary roots allocate distinct runtime exclusion paths.",
+      "disposition": "wait",
+      "reason": "waits: within the accepted limit it cites; the limit is recorded in the spec",
+      "decided_at": "2026-12-10T08:28:37Z"
+    },
+    {
+      "id": "Forty-L3",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_rounds.go:1145 — (cites limit L3) Within L3: absent provenance leaves launch ambiguous and conservatively counts as launched.",
+      "disposition": "wait",
+      "reason": "waits: within the accepted limit it cites; the limit is recorded in the spec",
+      "decided_at": "2026-12-10T08:28:37Z"
+    },
+    {
+      "id": "Forty-L4",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_run_provenance.go:556 — (cites limit L4) Within L4: older readers lack grouped wire reproduction, requiring compatible engine or relocation on rollback.",
+      "disposition": "wait",
+      "reason": "waits: within the accepted limit it cites; the limit is recorded in the spec",
+      "decided_at": "2026-12-10T08:28:37Z"
+    },
+    {
+      "id": "Forty-L8",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_rounds.go:1069 — (cites limit L8) Within L8: ordinary continuation launched after the history read is outside the single-owner contract.",
+      "disposition": "wait",
+      "reason": "waits: within the accepted limit it cites; the limit is recorded in the spec",
+      "decided_at": "2026-12-10T08:28:37Z"
+    }
+  ],
+  "run": "rrn-dca3df5b2fdef7c4",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-groups-share-a-session"
+}

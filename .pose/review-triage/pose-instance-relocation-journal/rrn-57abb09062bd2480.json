@@ -1,0 +1,32 @@
+{
+  "batch": "20261210T034142-619bc682",
+  "follow_ups": [
+    {
+      "id": "N502",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/relocation_journal_test.go:334 — Confinement regression supplies an invalid commit, so rejection precedes confinement validation.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-10T08:17:04Z"
+    },
+    {
+      "id": "N503",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/relocation_journal.go:505 — Append still does not enforce the reader capacity; enumeration at line 608 allocates before checking the cap.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-10T08:17:04Z"
+    },
+    {
+      "id": "N504",
+      "severity": "low",
+      "text": ".pose/specs/2026-12-02-pose-instance-relocation-journal.md:119 — Follow-ups J1-J4 still describe changes already implemented in round 20 as waiting, contradicting execution log.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-10T08:17:04Z"
+    }
+  ],
+  "run": "rrn-57abb09062bd2480",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-instance-relocation-journal"
+}

@@ -1,0 +1,210 @@
+{
+  "run": {
+    "run_id": "rrn-7a66b18ce417d308",
+    "proof_id": "rrp-8154c6aa7480545448f898f51873b1dff6fb79cd3451d270dbc7211635bee437"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-a5c6f02f53910584",
+  "bundle_id": "rvb-56899fea7314cf1a",
+  "bundle_digest": "sha256:56899fea7314cf1a5e2bbf0a5850f70509e32c3a46bd2ec2e8ddcce86d5d69b7",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "Allowance4Aggregate"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "Allowance4Lifecycle"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/strict-json-readers-require-the-end-integration"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-attempt-ledger-integration"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/typed-diagnostics-integration"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "Inspected signatures and persisted formats; no new CLI/MCP schema or file migration."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "Allowance4Aggregate"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "finding",
+      "evidence": "Allowance4Aggregate"
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "structure:design-035b43c0b113887a",
+      "rationale": "Spec documents the separate transcript allowance and open follow-ups; no new public scaffold is introduced."
+    },
+    {
+      "id": "operability",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-attempt-ledger-integration",
+      "rationale": "Reviewed ledger error context and existing attempt inspection guidance; budget diagnostics remain explicit about incomplete history."
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "Allowance4Test"
+    },
+    {
+      "id": "scope",
+      "disposition": "finding",
+      "evidence": "Allowance4Aggregate"
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-provenance-integration",
+      "rationale": "Reviewed path admission and bounded regular-file checks; no new credentials or authority grant; budget limitations are recorded separately."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "finding",
+      "evidence": "Allowance4Aggregate"
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-inventory-reads-share-one-allowance --strict"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-035b43c0b113887a"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-attempt-ledger-integration"
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist"
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/delivery-reachability"
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    }
+  ],
+  "evidence_refs": [
+    "Allowance4Aggregate",
+    "Allowance4Lifecycle",
+    "Allowance4Test",
+    "delegated-run:rrn-7a66b18ce417d308",
+    "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+    "integration:pose-mcp/go/delegated-attempt-ledger-integration",
+    "integration:pose-mcp/go/delegated-run-provenance-integration",
+    "integration:pose-mcp/go/strict-json-readers-require-the-end-integration",
+    "integration:pose-mcp/go/typed-diagnostics-integration",
+    "structure:design-035b43c0b113887a"
+  ],
+  "findings": [
+    {
+      "id": "Allowance4Aggregate",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:2879",
+      "action": "disputes J1: R1 explicitly requires a single aggregate counter, and separate limits do not enforce it. The reason that each reader is individually bounded does not establish the stated constraint or justify deferring the very requirement of this spec.",
+      "disposition": "open"
+    },
+    {
+      "id": "Allowance4Test",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_inventory_budget_test.go:49",
+      "action": "disputes J9: TestALedgerEntrypointMakesOneAllowance counts JSON budget allocations on an empty fixture; it does not measure bytes across transcript, replay and JSON readers or compare results. R4 requires that evidence, not merely budget allocation counts.",
+      "disposition": "open"
+    },
+    {
+      "id": "Allowance4Lifecycle",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_inventory_budget.go:38",
+      "action": "R1: WithReviewInventory retains an existing allowance even after the operation view retires; withoutGovernanceReadView clears the view but not inventory. Reusing a Store escaped from a prior operation carries consumed allowance into the next operation. Reset or explicitly bind its lifetime to the operation.",
+      "disposition": "open"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:56899fea7314cf1a5e2bbf0a5850f70509e32c3a46bd2ec2e8ddcce86d5d69b7",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-7a66b18ce417d308",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-10T04:20:52Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-56899fea7314cf1a",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "qPLjMuTK+lELOTPv2hla8KZn2BdMQ00nD66Mi+xEA2vCcVod4y0KzMfWZ4KMXWrtF+u/U0GmzXFzrVIfCbDQAg=="
+  },
+  "attested_at": "2026-12-10T04:20:52Z",
+  "path": ".pose/review-attestations/rva-a5c6f02f53910584.json"
+}

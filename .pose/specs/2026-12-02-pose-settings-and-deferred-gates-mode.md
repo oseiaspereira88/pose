@@ -1,8 +1,8 @@
 ---
 slug: pose-settings-and-deferred-gates-mode
-status: in-progress
+status: done
 created_at: 2026-12-02
-completed_at:
+completed_at: 2026-12-10
 depends_on:
 components: pose-mcp
 task_type: feature

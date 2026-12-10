@@ -1,0 +1,261 @@
+{
+  "run": {
+    "run_id": "rrn-292bce6af8fca0f0",
+    "proof_id": "rrp-2b0cb8c0c96e26b687f9c4997463b4315dc2d30c0d18dbd34edb09d56050a5f2"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-5823c02b0a2bc73d",
+  "bundle_id": "rvb-f81451e2492fbea5",
+  "bundle_digest": "sha256:f81451e2492fbea501a49eb2ad3983b485fc01845937a49ded0223162de66ec3",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "N501"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "Shared batch lock covers triage and other mutating verbs; rooted temporary publication uses rename."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-approval-domain-preflight-integration",
+      "rationale": "CLI adds verb and optional JSON fields without changing conclusion schema."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N503"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-subject-capabilities-integration",
+      "rationale": "Reviewed record classification and layout mapping."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "N502"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-approval-domain-preflight-integration",
+      "rationale": "Existing batch verbs and conclusion fields remain; legacy hold is explicit, deferred migration J1."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N501"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-6b675ae93679e2c5",
+      "rationale": "D1/D2 preserve the distinction between approval and implementation choice: separate records avoid changing approved subjects; gating close and finish supplies the missing decision step.",
+      "mappings": [
+        {
+          "delta": "SD-c1955519",
+          "basis": "R6",
+          "disposition": "mapped",
+          "rationale": "Skill teaches the new triage step and close behavior."
+        },
+        {
+          "delta": "SD-dceb6ef3",
+          "basis": "R6",
+          "disposition": "mapped",
+          "rationale": "Workflow records the per-follow-up implementer decision."
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/distributed-instructions-parity-integration",
+      "rationale": "English and pt-BR sources and scaffold copies are byte-identical and explain triage."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N502"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N501"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-6b675ae93679e2c5",
+      "rationale": "Changes address R1–R6 and supporting review record classification without changing convergence policy."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/writer-coordination-and-atomic-publication-integration",
+      "rationale": "Reviewed root-confined publication and lock; known directory-binding issue J3/J5 remains judged."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-6b675ae93679e2c5",
+      "rationale": "Separate simple record and existing state machine are sufficient; editing specs would invalidate approvals and a new service would add needless scope. Choice would need revisiting if multi-writer or externally owned worktrees become normal."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-batch-asks-a-disposition-per-follow-up --strict",
+      "rationale": "Attributed cs-aaa83835eb24, 20 claims; global orphan warnings outside subject."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-6b675ae93679e2c5"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-approval-domain-preflight-integration",
+      "rationale": "70 contracts, three unobserved HTTP consumer gaps outside scope."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Two debt markers; scan incomplete due to two unrelated invalid specs. Not evidence of zero debt."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded review."
+    },
+    {
+      "id": "skills-check",
+      "disposition": "passed",
+      "evidence": "command:pose skills-check --strict"
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-subject-capabilities-integration",
+      "rationale": "One target, 244 results, no findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    }
+  ],
+  "evidence_refs": [
+    "N501",
+    "N502",
+    "N503",
+    "delegated-run:rrn-292bce6af8fca0f0",
+    "integration:pose-mcp/go/distributed-instructions-parity-integration",
+    "integration:pose-mcp/go/review-approval-domain-preflight-integration",
+    "integration:pose-mcp/go/review-subject-capabilities-integration",
+    "integration:pose-mcp/go/writer-coordination-and-atomic-publication-integration",
+    "structure:design-6b675ae93679e2c5",
+    "unit:pose-mcp/go/test-cli-0"
+  ],
+  "findings": [
+    {
+      "id": "N501",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:614",
+      "action": "disputes J4: R3. Prepare accepts every current approval, not only previously triaged batch approvals. batchApprovalHolds at 753-765 checks only verification.Approved. A standalone current delegated approval with follow-ups can therefore close without the implementer's decisions. Distinguish already-triaged approvals from other current approvals before closing.",
+      "disposition": "open"
+    },
+    {
+      "id": "N502",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:514",
+      "action": "R1/R5: the new FollowUpsUnknown flag is counted by finish but not triageNextAction or batchNextAction. A completed group with an unread conclusion is told every follow-up has a decision and to finish, which then refuses. Report the unknown inventory and a recovery or explicit abandon option rather than asserting settlement.",
+      "disposition": "open"
+    },
+    {
+      "id": "N503",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_triage.go:173",
+      "action": "Use bounded regular-file reading and report read failures.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Recovery reads the entire record without a regular-file or size bound and silently ignores read errors.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N504",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:444",
+      "action": "Escape decision reasons consistently in human rendering.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Human output renders decision reasons without the escaping applied to finding summaries.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N505",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_test.go:581",
+      "action": "Add a legacy batch CLI hold regression.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The legacy fixture verifies only undecided(), not the actual status/run/finish behavior. Even if migration is deferred, exercise the supported hold at the public CLI.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:f81451e2492fbea501a49eb2ad3983b485fc01845937a49ded0223162de66ec3",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-292bce6af8fca0f0",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-10T07:23:05Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-f81451e2492fbea5",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "ER7vu9Cx3yKSURALnFn6Fah4ZsnLVv/FARSXI1Cf/894YQGQZH/WcdsKBj+/Br8aP+dI1C9JXM8MTDDqBUH/Dw=="
+  },
+  "attested_at": "2026-12-10T07:23:05Z",
+  "path": ".pose/review-attestations/rva-5823c02b0a2bc73d.json"
+}
