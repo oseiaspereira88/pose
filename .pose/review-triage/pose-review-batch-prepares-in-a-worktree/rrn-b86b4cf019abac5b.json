@@ -1,0 +1,36 @@
+{
+  "batch": "20261210T191918-8661b72d",
+  "follow_ups": [
+    {
+      "id": "N702",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:1008 — Run and close orchestration remains attributed to preparation despite its non-goal.",
+      "disposition": "wait",
+      "reason": "low: kept as a follow-up on merit; it neither breaks a requirement nor a contract (convergence rule)",
+      "decided_at": "2026-12-10T23:34:13Z"
+    },
+    {
+      "id": "N703",
+      "severity": "low",
+      "text": ".pose/adr/2026-12-07-engine-runs-the-review-batch.md:33 — ADR record location is .pose/review-batches/\u003cid\u003e.json, inconsistent with R3 and batchGitDir (168–174)."
+    },
+    {
+      "id": "N704",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:804 — Group proposal failures and decode errors are discarded; solo fallback is unexplained."
+    },
+    {
+      "id": "N705",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch_test.go:105 — R5 trace checks status, not missing implementation execution; no focused prepare refusal fixture."
+    },
+    {
+      "id": "N706",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:380 — Options for unrelated verbs are silently accepted and ignored."
+    }
+  ],
+  "run": "rrn-b86b4cf019abac5b",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-batch-prepares-in-a-worktree"
+}
