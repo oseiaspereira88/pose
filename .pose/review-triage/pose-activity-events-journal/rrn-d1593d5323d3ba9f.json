@@ -12,7 +12,10 @@
     {
       "id": "AJ5Coverage",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/activity_journal_round19_test.go:150 — disputes J2: the reason claims each emitter has its own round-19 test, but these tests cover recorded decisions, not actual start, close, interruption, resume or batch lifecycle emissions. The batch test compares state hashes and synthetic RecordActivity calls do not exercise the emitter boundaries. This is a coverage gap, not a demonstrated behavior failure."
+      "text": "pose-mcp/internal/pose/activity_journal_round19_test.go:150 — disputes J2: the reason claims each emitter has its own round-19 test, but these tests cover recorded decisions, not actual start, close, interruption, resume or batch lifecycle emissions. The batch test compares state hashes and synthetic RecordActivity calls do not exercise the emitter boundaries. This is a coverage gap, not a demonstrated behavior failure.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-10T08:05:06Z"
     }
   ],
   "run": "rrn-d1593d5323d3ba9f",
