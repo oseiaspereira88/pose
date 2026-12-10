@@ -488,6 +488,43 @@ func TestAPrepareClosesACurrentApprovalFirst(t *testing.T) {
 	}
 }
 
+// Batch round 23, N501: a prepare does not close an approval whose
+// follow-ups no batch decided.
+func TestAPrepareDoesNotCloseAnApprovalWithUndecidedFollowUps(t *testing.T) {
+	root := batchInstance(t, "", `{"id":"F1","severity":"low","disposition":"follow-up","file":"pose-mcp/beta.go","line":1,"summary":"name the package after its role","action":"rename it","owner":"@pose-maintainers","review_by":"2027-01-31"}`)
+	// A first batch approves beta, and its close is refused by a hook, so
+	// the approval reaches the origin unclosed.
+	hook := filepath.Join(root, ".git", "hooks", "commit-msg")
+	if err := os.MkdirAll(filepath.Dir(hook), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(hook, []byte("#!/bin/sh\ngrep -q 'chore(pose): close' \"$1\" && exit 1\nexit 0\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if code, _, out := runBatch(t, root, "prepare", "--trailer", "batchspec", "--lead", "openai/implementation-model"); code != 0 {
+		t.Fatalf("prepare: %s", out)
+	}
+	_, doc, out := runBatch(t, root, "run", "--agent", "approver")
+	if doc.Batch.scope("beta").State != batchApproved {
+		t.Fatalf("the fixture's approval was not left unclosed: %s", out)
+	}
+	// The stopped close's edits are discarded; its records are committed.
+	groupGit(t, doc.Batch.Worktree, "checkout", "--", ".")
+	// A plain finish keeps the pending close (batch round 16,
+	// PendingCloseFinish); giving it up is explicit.
+	if code, _, out := runBatch(t, root, "finish", "--abandon"); code != 0 {
+		t.Fatalf("finish: %s", out)
+	}
+	if err := os.Remove(hook); err != nil {
+		t.Fatal(err)
+	}
+	code, doc, out := runBatch(t, root, "prepare", "--trailer", "batchspec", "--lead", "openai/implementation-model")
+	_ = out
+	if beta := doc.Batch.scope("beta"); code != 0 || beta == nil || beta.State != batchSkipped || !strings.Contains(beta.Reason, "follow-up(s) no batch decided") {
+		t.Fatalf("N501: an approval with undecided follow-ups was closed: %d %+v", code, beta)
+	}
+}
+
 // A refused batch validation names the steps that failed.
 func TestARefusedBatchValidationNamesItsSteps(t *testing.T) {
 	got := failedSteps("ok\n  test-engine-go: failed: --- FAIL: TestX (0.1s)\n244 step(s)")

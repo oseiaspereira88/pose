@@ -615,6 +615,12 @@ func prepareReviewBatch(root, trailer, lead string, supersede bool, stderr io.Wr
 			if spec.Slug == trailer || !batchApprovalHolds(approving, "spec:"+spec.Slug) {
 				continue
 			}
+			// An approval whose follow-ups no batch decided is not closed
+			// over them: R3 closes an approval once each has a disposition
+			// (batch round 23, N501).
+			if approvalFollowUps(approving, "spec:"+spec.Slug) > 0 {
+				continue
+			}
 			scope := &reviewBatchScope{Slug: spec.Slug, State: batchApproved}
 			progress.Hint("pose review batch: closing the approved " + spec.Slug + " before the validation")
 			closeApproved(wt, scope)
@@ -673,6 +679,9 @@ func prepareReviewBatch(root, trailer, lead string, supersede bool, stderr io.Wr
 			scope = *approvedBefore[spec.Slug]
 		case batchApprovalHolds(store, ref):
 			scope.State, scope.Reason = batchSkipped, "already approved: close it (`pose close "+ref+" --apply --commit`) instead of reviewing it again"
+			if n := approvalFollowUps(store, ref); n > 0 {
+				scope.Reason = fmt.Sprintf("already approved with %d follow-up(s) no batch decided: record each under ### Follow-ups with its disposition, then close it (`pose close %s --apply --commit`)", n, ref)
+			}
 		default:
 			if run := resumableRun(runs, ref); run != nil && canResume(store, run.RunID) {
 				scope.State, scope.Run, scope.Reason = batchInterrupted, run.RunID, "an interrupted run is resumable in its session; `pose review batch run` resumes it before anything else"
@@ -757,6 +766,17 @@ func prepareReviewBatch(root, trailer, lead string, supersede bool, stderr io.Wr
 func batchApprovalHolds(store posemodel.Store, ref string) bool {
 	approved, err := batchApproval(store, ref)
 	return err == nil && approved
+}
+
+// approvalFollowUps counts the follow-ups of the scope's current approval.
+func approvalFollowUps(store posemodel.Store, ref string) int {
+	v, err := store.VerifyReviewBundle(ref)
+	if err != nil || v.Attestation == nil {
+		return 0
+	}
+	// Every finding an approval records is a follow-up: the conclusion
+	// writes a reviewer's follow-up as accepted-risk, within-limit or open.
+	return len(v.Attestation.Findings)
 }
 
 // batchApproval says whether the scope's review bundle carries a current
