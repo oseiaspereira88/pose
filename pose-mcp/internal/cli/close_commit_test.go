@@ -82,7 +82,8 @@ func TestCloseCommitsTheReviewRecordsThenTheCloseout(t *testing.T) {
 	// Only the transfer lock is left: dirty before the close and unchanged by
 	// it, so not the closeout's (real instances ignore it).
 	if status, _ := exec.Command("git", "-C", root, "status", "--porcelain", "--untracked-files=all").Output(); strings.TrimSpace(string(status)) != "?? .pose/transfers/.authority-transfer.lock" {
-		t.Fatalf("R3: the close left uncommitted changes:\n%s", status)
+		head, _ := exec.Command("git", "-C", root, "show", "--name-only", "--format=", "HEAD").Output()
+		t.Fatalf("R3: the close left uncommitted changes:\n%s\nHEAD: %s", status, head)
 	}
 }
 
@@ -111,7 +112,7 @@ func TestTheCloseCommitsOnlyWhatItChanged(t *testing.T) {
 	}
 	writeCloseoutCLIFile(t, root, ".pose/specs/closed.md", "closed\n")
 	result := posemodel.OperationResult{Outcome: posemodel.OutcomeCompleted, Effects: []posemodel.OperationEffect{{Effect: "spec-closed"}}}
-	note := commitCloseout(root, "spec:alpha", before, &result)
+	note := commitCloseout(root, "spec:alpha", before, false, &result)
 	if !strings.Contains(note, "left uncommitted, dirty before the close: .pose/results/before.json") {
 		t.Fatalf("the note does not name what was left: %s", note)
 	}

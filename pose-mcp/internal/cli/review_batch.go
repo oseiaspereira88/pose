@@ -1600,7 +1600,10 @@ func closeApproved(wt string, s *reviewBatchScope) {
 			committed = true
 		}
 	}
-	if code == 0 && strings.Contains(out, "closeout_plan.result=closed") && committed {
+	// The close itself commits a transition an earlier call left
+	// uncommitted (batch round 24, N504): already satisfied and committed
+	// is closed too.
+	if code == 0 && (strings.Contains(out, "closeout_plan.result=closed") || strings.Contains(out, "closeout_plan.result=already-satisfied")) && committed {
 		_ = os.Remove(marker)
 		s.State, s.Reason = batchClosed, reindexAfterClose(wt, s.Slug)
 		return

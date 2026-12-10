@@ -1168,6 +1168,47 @@ func treeDigest(files Files, root, rel string) (string, bool) {
 // index writer produces in root's layout: the descriptor, a flat index, or a
 // file of a generation directory. The validation matrix and every other file
 // beside them are not (spec pose-review-batch-finish-regenerates-indexes D1).
+// PublishedIndexInventory is the set of paths, relative to root, that make
+// up the generation the descriptor names, verified against it: the
+// descriptor, the generation's files whose bytes match their recorded
+// digests, and each alias whose bytes match its file. A path the index
+// directory holds outside it (an older generation, an edited alias) is not
+// in it (batch round 24 of pose-close-orders-the-batch-records, N506).
+func PublishedIndexInventory(root string) map[string]bool {
+	out := map[string]bool{}
+	desc, _, exists, err := readIndexDescriptor(NativeFiles(), root)
+	if err != nil || !exists {
+		return out
+	}
+	rel := func(abs string) string {
+		r, err := filepath.Rel(root, abs)
+		if err != nil {
+			return ""
+		}
+		return filepath.ToSlash(r)
+	}
+	out[rel(filepath.Join(indexDir(root), indexDescriptorName))] = true
+	matches := func(path, digest string) bool {
+		raw, err := os.ReadFile(path)
+		if err != nil {
+			return false
+		}
+		sum := sha256.Sum256(raw)
+		return strings.TrimPrefix(digest, "sha256:") == hex.EncodeToString(sum[:])
+	}
+	for _, f := range desc.Files {
+		copyPath := filepath.Join(indexGenerationDir(root, desc.GenerationID), f.Name)
+		if !matches(copyPath, f.SHA256) {
+			continue
+		}
+		out[rel(copyPath)] = true
+		if alias := filepath.Join(indexDir(root), f.Name); matches(alias, f.SHA256) {
+			out[rel(alias)] = true
+		}
+	}
+	return out
+}
+
 func IndexGeneratedPath(root, path string) bool {
 	for _, name := range append(append([]string{}, IndexGenerationFiles...), indexDescriptorName) {
 		if path == InstanceRel(root, "indexes/"+name) {

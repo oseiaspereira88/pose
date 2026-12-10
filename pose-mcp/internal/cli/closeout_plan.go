@@ -140,38 +140,45 @@ func cmdClosePlan(root string, args []string, stdout, stderr io.Writer) int {
 	// an approval closes a spec only once it is committed, and a commit under
 	// the spec's own trailer would change the change set its delivery
 	// evidence names (spec pose-close-orders-the-batch-records R2).
-	recordsCommit := ""
+	// The records are committed inside the close's write guard, after the
+	// plan digest the caller gave is checked against the repository as it
+	// stands: no other governed writer runs between, and a stale plan
+	// changes no history (batch round 24, N502 and N505).
+	recordsCommit, recordsCount := "", 0
+	hook := &closeCommitHook{before: func(string) {}, after: func(string, *posemodel.OperationResult) {}}
 	if commitRecords != "" {
-		commit, records, err := commitReviewRecords(store, root, ref, commitRecords)
-		if err != nil && jsonOutput {
-			return writeOperationFailure(stdout, stderr, "close."+mode, ref, "records-not-committed", "pose close: "+err.Error())
-		}
-		if err != nil {
-			out.Failure("pose close: " + err.Error())
-			return 1
-		}
-		recordsCommit = commit
-		if commit != "" && !jsonOutput {
-			out.Field("closeout_plan.records_committed", fmt.Sprintf("%d review record(s) in %s under POSE-Spec: %s", len(records), commit, commitRecords))
+		hook.records = func(r string, guarded posemodel.Store) (string, error) {
+			commit, records, err := commitReviewRecords(guarded, r, ref, commitRecords)
+			recordsCommit, recordsCount = commit, len(records)
+			return commit, err
 		}
 	}
 	// The close commits only what it changes itself: whatever was already
-	// dirty is not the closeout's (batch round 14, F03).
-	var dirtyBefore map[string]string
-	var hook *closeCommitHook
+	// dirty is not the closeout's (batch round 14, F03). The state before
+	// is the one before the first invocation of this close, kept in the Git
+	// directory across a resume, so the outputs of earlier steps stay the
+	// close's (batch round 24, N501); a transition whose commit failed is
+	// committed by the next --commit call (N504).
+	var marker closeCommitMarker
 	commitNote, commitFailed := "", false
 	if commitClose {
-		hook = &closeCommitHook{
-			before: func(r string) { dirtyBefore = dirtyContents(r) },
-			after: func(r string, result *posemodel.OperationResult) {
-				result.NextAction = resumeKeepsCommit(result.NextAction, ref)
-				commitNote = commitCloseout(r, ref, dirtyBefore, result)
-			},
+		hook.before = func(r string) {
+			if m, ok := loadCloseCommitMarker(r, ref); ok {
+				marker = m
+				return
+			}
+			marker = closeCommitMarker{Ref: ref, DirtyBefore: dirtyContents(r)}
+			_ = saveCloseCommitMarker(r, marker)
+		}
+		hook.after = func(r string, result *posemodel.OperationResult) {
+			result.NextAction = resumeKeepsCommit(result.NextAction, ref)
+			commitNote = commitCloseout(r, ref, marker.DirtyBefore, marker.Transitioned, result)
+			settleCloseCommitMarker(r, &marker, commitNote, result)
 		}
 	}
 	result := applyClosePlanWith(root, store, ref, mode, digest, reviewer, skipEvidence, hook)
-	if recordsCommit != "" {
-		result.Effects = append(result.Effects, posemodel.OperationEffect{Step: "records", Effect: "records-committed", Ref: recordsCommit})
+	if recordsCommit != "" && !jsonOutput {
+		out.Field("closeout_plan.records_committed", fmt.Sprintf("%d review record(s) in %s under POSE-Spec: %s", recordsCount, recordsCommit, commitRecords))
 	}
 	if result.Outcome == posemodel.OutcomeBlocked && (result.Step == "" || result.Step == posemodel.CloseoutStepContext) {
 		if hint := recordsCommitHint(store, root, ref); hint != "" {
@@ -371,8 +378,10 @@ func applyClosePlan(root string, store posemodel.Store, ref, mode, digest, revie
 // is what the close changed while no other governed writer could (batch
 // round 20, close-orders N303).
 type closeCommitHook struct {
-	before func(root string)
-	after  func(root string, result *posemodel.OperationResult)
+	// records commits the review records first, inside the guard.
+	records func(root string, guarded posemodel.Store) (string, error)
+	before  func(root string)
+	after   func(root string, result *posemodel.OperationResult)
 }
 
 func applyClosePlanWith(root string, store posemodel.Store, ref, mode, digest, reviewer string, skipEvidence bool, hook *closeCommitHook) posemodel.OperationResult {
@@ -382,7 +391,7 @@ func applyClosePlanWith(root string, store posemodel.Store, ref, mode, digest, r
 	// Completed scopes are verification-only. A valid terminal read can return
 	// before taking a writer lease because this path executes no operation step
 	// and publishes no checkpoint or lifecycle transition.
-	if plan, err := store.PlanCloseout(ref); err == nil && plan.LifecycleDone {
+	if plan, err := store.PlanCloseout(ref); err == nil && plan.LifecycleDone && hook.records == nil {
 		hook.before(root)
 		result := applyClosePlanGuarded(root, store, ref, mode, digest, reviewer, skipEvidence)
 		hook.after(root, &result)
@@ -392,8 +401,37 @@ func applyClosePlanWith(root string, store posemodel.Store, ref, mode, digest, r
 	ran := false
 	err := store.WithCloseoutWriteGuard("closeout.apply", ref, func(guarded posemodel.Store) error {
 		ran = true
+		if hook.records != nil {
+			// The digest authorizes the repository the caller planned on:
+			// checked before the records commit, which then changes it in
+			// the way the plan asked (N505).
+			if digest != "" {
+				if plan, perr := guarded.PlanCloseout(ref); perr != nil || plan.Digest != digest {
+					result = posemodel.NewOperationResult("close."+mode, ref)
+					current := ""
+					if perr == nil {
+						current = plan.Digest
+					}
+					result.Fail(posemodel.OutcomeConflict, "", "plan-digest-mismatch", "the repository changed since the plan was computed ("+digest+" → "+current+"); no record was committed")
+					result.NextAction = "review the new plan with `pose close " + ref + " --plan`"
+					return nil
+				}
+			}
+			commit, rerr := hook.records(guarded.Root, guarded)
+			if rerr != nil {
+				result = posemodel.NewOperationResult("close."+mode, ref)
+				result.Fail(posemodel.OutcomeFailed, "", "records-not-committed", rerr.Error())
+				return nil
+			}
+			if commit != "" {
+				result.Effects = append(result.Effects, posemodel.OperationEffect{Step: "records", Effect: "records-committed", Ref: commit})
+				digest = ""
+			}
+		}
+		recordsEffects := result.Effects
 		hook.before(guarded.Root)
 		result = applyClosePlanGuarded(guarded.Root, guarded, ref, mode, digest, reviewer, skipEvidence)
+		result.Effects = append(recordsEffects, result.Effects...)
 		hook.after(guarded.Root, &result)
 		return nil
 	})
@@ -910,8 +948,10 @@ func closeoutAttestTemplate(store posemodel.Store, plan posemodel.CloseoutPlan) 
 // commitCloseout commits what a close generated under the spec's own trailer,
 // and only after its transition (spec pose-close-orders-the-batch-records R3):
 // a close that did not transition commits nothing and names what it left.
-func commitCloseout(root, ref string, dirtyBefore map[string]string, result *posemodel.OperationResult) string {
-	transitioned := false
+func commitCloseout(root, ref string, dirtyBefore map[string]string, pending bool, result *posemodel.OperationResult) string {
+	// A transition an earlier call made and could not commit is this call's
+	// to commit (batch round 24, N504).
+	transitioned := pending
 	for _, effect := range result.Effects {
 		if effect.Effect == "spec-closed" {
 			transitioned = true
@@ -923,7 +963,8 @@ func commitCloseout(root, ref string, dirtyBefore map[string]string, result *pos
 		return "not committed: " + err.Error()
 	}
 	paths, left := closeoutCommitSelection(root, changed, dirtyBefore)
-	if result.Outcome != posemodel.OutcomeCompleted || !transitioned {
+	done := result.Outcome == posemodel.OutcomeCompleted || pending && result.Outcome == posemodel.OutcomeAlreadySatisfied
+	if !done || !transitioned {
 		if len(paths) == 0 {
 			return "nothing committed: the spec did not transition, and the close left no change"
 		}
@@ -956,18 +997,103 @@ func commitCloseout(root, ref string, dirtyBefore map[string]string, result *pos
 // (batch round 15, close-orders N3).
 func closeoutCommitSelection(root string, changed []string, dirtyBefore map[string]string) (paths, left []string) {
 	outputs := closeoutOutputs(root)
+	var published map[string]bool
+	inventory := func() map[string]bool {
+		if published == nil {
+			published = posemodel.PublishedIndexInventory(root)
+		}
+		return published
+	}
 	for _, p := range changed {
 		if !closeoutOutput(outputs, p) {
 			left = append(left, p)
 			continue
 		}
-		if digest, ok := dirtyBefore[p]; ok && digest == closeoutFileDigest(root, p) && !posemodel.IndexGeneratedPath(root, p) {
+		// The state before is the one before the close's first invocation,
+		// so an index an earlier step of this close regenerated is not in
+		// it. An index dirty before the close and not rewritten is the
+		// close's only as part of the generation the descriptor names,
+		// verified against its digests, never by directory membership
+		// (batch round 24, N506).
+		if digest, ok := dirtyBefore[p]; ok && digest == closeoutFileDigest(root, p) && !inventory()[p] {
 			left = append(left, p)
 			continue
 		}
 		paths = append(paths, p)
 	}
 	return paths, left
+}
+
+// closeCommitMarker is what a `pose close --commit` keeps in the Git
+// directory between its invocations: the dirty state before the first one,
+// and whether the spec transitioned and its commit is still owed.
+type closeCommitMarker struct {
+	Ref          string            `json:"ref"`
+	DirtyBefore  map[string]string `json:"dirty_before"`
+	Transitioned bool              `json:"transitioned,omitempty"`
+}
+
+func closeCommitMarkerPath(root, ref string) (string, error) {
+	d, err := batchGitDir(root)
+	if err != nil {
+		return "", err
+	}
+	name := strings.NewReplacer(":", "-", "/", "-").Replace(ref)
+	return filepath.Join(d, "pose-close-commit", name+".json"), nil
+}
+
+func loadCloseCommitMarker(root, ref string) (closeCommitMarker, bool) {
+	path, err := closeCommitMarkerPath(root, ref)
+	if err != nil {
+		return closeCommitMarker{}, false
+	}
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return closeCommitMarker{}, false
+	}
+	var m closeCommitMarker
+	if json.Unmarshal(raw, &m) != nil || m.Ref != ref {
+		return closeCommitMarker{}, false
+	}
+	return m, true
+}
+
+func saveCloseCommitMarker(root string, m closeCommitMarker) error {
+	path, err := closeCommitMarkerPath(root, m.Ref)
+	if err != nil {
+		return err
+	}
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		return err
+	}
+	raw, err := json.Marshal(m)
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(path, raw, 0o644)
+}
+
+// settleCloseCommitMarker keeps the marker while the close can still go on
+// (a resumable stop, or a transition whose commit failed) and removes it
+// otherwise.
+func settleCloseCommitMarker(root string, m *closeCommitMarker, note string, result *posemodel.OperationResult) {
+	transitioned := m.Transitioned
+	for _, effect := range result.Effects {
+		if effect.Effect == "spec-closed" {
+			transitioned = true
+		}
+	}
+	switch {
+	case transitioned && strings.HasPrefix(note, "not committed"):
+		m.Transitioned = true
+		_ = saveCloseCommitMarker(root, *m)
+	case !transitioned && result.Resumable:
+		_ = saveCloseCommitMarker(root, *m)
+	default:
+		if path, err := closeCommitMarkerPath(root, m.Ref); err == nil {
+			_ = os.Remove(path)
+		}
+	}
 }
 
 // dirtyContents maps each dirty path of root to the digest of its content.
