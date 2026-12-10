@@ -55,6 +55,7 @@ Paralelizar membros dentro de um grupo (um grupo é uma sessão do agente). Esco
 - modified: pose-mcp/internal/scaffold/dist/POSE.md
 - modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md
 - modified: docs-site/docs/cli.md
+- modified: pose-mcp/internal/pose/engine_reads_raw_history_test.go
 
 ### Delivery targets
 - capability:review-batch-parallel-groups module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/review_closeout.go
@@ -85,4 +86,6 @@ O agendador é provado com um despacho substituto que registra início e fim de 
 ## 7. Final Report
 
 ### Delivered scope
+
+2026-12-10: o guard `TestEngineStartsGitOnlyThroughTheRawReader` reprovou o verify_push. `batchChildStep` inicia um programa que o código não nomeia, e agora está declarado como este binário, um por grupo despachado.
 2026-12-10: implementado a pedido do usuário, que liberou o paralelismo depois da mudança de licença do Codex (limites maiores, sem janela de 5 h). Foram entregues a configuração `review.batch_parallel_groups` (padrão 1) e a flag `--parallel` em `review batch run`, que só reduz o valor. O run prepara todos os grupos antes de despachar, despacha até N em processos `pose` próprios no worktree do lote, porque o despacho em processo muda o diretório de trabalho, e assenta em série na ordem dos grupos depois que os despachos terminam. Assim nenhum commit do lote cai no worktree enquanto um despacho escreve nele. Um limite de uso impede novos grupos de começar, e o registro do lote mostra `parallel` e `running`. O caminho com N = 1 continua o mesmo de antes, despacho em processo e grupo a grupo.
