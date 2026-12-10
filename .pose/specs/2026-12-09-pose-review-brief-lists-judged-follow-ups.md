@@ -1,0 +1,88 @@
+---
+slug: pose-review-brief-lists-judged-follow-ups
+status: in-progress
+created_at: 2026-12-09
+completed_at:
+supersedes:
+depends_on:
+remediates:
+priority: 2
+components: pose-mcp
+task_type: feature
+surface: minimal
+delivers: capability:review-brief-judged-follow-ups
+---
+
+# Spec: O brief de revisão lista os follow-ups já julgados, com o motivo
+
+## 1. Intent
+
+### Goal
+
+O revisor sabe quais achados a spec já julgou como follow-up e por quê. Ele não os devolve de novo como bloqueio, a não ser que conteste a coerência do motivo, e então diz por que o motivo não se sustenta.
+
+### Business value
+
+Na rodada 21 do lote do pose-dist, quase todos os 65 bloqueios repetiam follow-ups que a rodada 20 tinha adiado com motivo registrado na spec. O revisor não via esses motivos: o brief não os mostrava. Cada repetição custou uma nova triagem e manteve specs abertas sem achado novo.
+
+### Constraints
+
+O texto de uma versão publicada do brief nunca muda: a seção entra numa versão nova, e as anteriores continuam renderizando o que renderizavam. Um follow-up sem motivo não é listado como julgado. O revisor continua livre para contestar um motivo.
+
+### Non-goals
+
+Reclassificar automaticamente um achado repetido na conclusão.
+
+## 2. Requirements
+
+- R1: O plano de revisão e o bundle selado registram os follow-ups abertos da spec que dizem por que esperam (`waits because`, `waits with`, `waits for`, `espera porque`, `espera com`), cada um com um id `J<n>` (qualificado pela spec quando o escopo tem mais de uma).
+- R2: O brief `review-brief/19` lista esses follow-ups numa seção própria, como dados a verificar, e diz que um achado que repete um deles não é reportado de novo; quem achar o motivo incoerente reporta um achado que o contesta, nomeando o id e dizendo por que o motivo não se sustenta, com severidade e disposição próprias.
+- R3: As versões anteriores do brief renderizam o mesmo texto de quando foram publicadas.
+
+## 3. Technical Plan
+
+### Artifacts
+- created: .pose/specs/2026-12-09-pose-review-brief-lists-judged-follow-ups.md
+- created: pose-mcp/internal/pose/judged_follow_ups.go
+- created: pose-mcp/internal/pose/judged_follow_ups_test.go
+- modified: pose-mcp/internal/pose/review_plan.go
+- modified: pose-mcp/internal/pose/review_bundle.go
+- modified: pose-mcp/internal/pose/review_brief.go
+- modified: pose-mcp/internal/pose/review_brief_versions_test.go
+- modified: pose-mcp/internal/pose/testdata/review_brief_template_digests.json
+- modified: pose-mcp/internal/pose/review_brief_test.go
+- modified: pose-mcp/internal/pose/review_brief_conclusion_rules_test.go
+- modified: pose-mcp/internal/pose/review_validate_sealed_test.go
+
+### Delivery targets
+- capability:review-brief-judged-follow-ups module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/pose/review_brief.go
+
+## 4. Tasks
+
+- [x] Ler os follow-ups julgados da spec e selá-los no plano e no bundle (R1)
+- [x] Seção e regra no `review-brief/19` (R2, R3)
+
+## 5. Decisions
+- D1: Segue o desenho dos limites aceitos (`### Accepted limits`): dados selados no plano, seção no brief e a contestação como achado próprio. O revisor não precisa de campo novo no rascunho.
+
+## 6. Validation
+
+### Strategy
+Teste do parser sobre o formato dos follow-ups, teste do brief que mostra a seção e a regra, e o golden das versões do brief.
+
+### Requirement trace
+- R1 [satisfied] test:TestJudgedFollowUpsAreReadFromTheSpec test:TestASealedBundleCarriesTheJudgedFollowUps
+- R2 [satisfied] test:TestTheBriefListsTheJudgedFollowUps
+- R3 [satisfied] test:TestEveryReviewBriefTemplateVersionRendersWhatItRenderedWhenItWasPublished
+
+## 7. Final Report
+
+### Delivered scope
+
+O plano e o bundle selam os follow-ups abertos que dizem por que esperam (`ParseJudgedFollowUps`, ids `J<n>`). O `review-brief/19` os lista na seção "Follow-ups already judged" e acrescenta a regra (o): um achado que repete um deles não é reportado de novo; quem contesta o motivo abre o `summary` com `disputes <id>:` e o achado é julgado por si. A versão /18 continua renderizando o mesmo texto.
+
+### Execution log
+- 2026-12-09: pedido do usuário depois da rodada 21, em que quase todos os 65 bloqueios repetiam adiamentos com motivo da rodada 20. Testes do parser, do selo e do brief; as mutações do parser, do plano, do bundle e da seção reprovam; o golden da /19 foi gravado sem reescrever as versões publicadas.
+
+### Follow-ups
+- [open] Classify in the conclusion a finding whose summary repeats a judged follow-up without `disputes <id>:` (spec pose-review-brief-lists-judged-follow-ups, non-goal): waits because the brief rule is the first step and round 22 is briefed with /18; measure how often round 23 re-raises before adding engine-side matching (owner:@pose-maintainers crit:low review:2027-01-31)
