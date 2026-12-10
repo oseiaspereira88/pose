@@ -1,0 +1,274 @@
+{
+  "run": {
+    "run_id": "rrn-0bbde570f94f8fe3",
+    "proof_id": "rrp-4608ca676009ba9607e561114546d479488bc2884896427ee1d77cc36de6d188"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-d733b742dea152e1",
+  "bundle_id": "rvb-06d74f797eaa3388",
+  "bundle_digest": "sha256:06d74f797eaa338875a9f09a4b4b76960a7141c144821e33cc6d57f39660d550",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "N81"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "N86"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "N81"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N85"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/git-and-dispatch-snapshot-integrity-integration"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "N85"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "N81"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N83"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "finding",
+      "evidence": "N81"
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "N87"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N85"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N82"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-f8dd8b6289da4f5d",
+      "rationale": "Reviewed the two subject entries and their call sites; the conversion change and regression fixtures are within scope; unrelated commits in the range are excluded."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "N84"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "finding",
+      "evidence": "N81"
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-worktree-check-ignores-personal-autocrlf --strict"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-f8dd8b6289da4f5d"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/git-and-dispatch-snapshot-integrity-integration"
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist"
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed recorded review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed recorded review."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/governed-capabilities-reachability"
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    }
+  ],
+  "evidence_refs": [
+    "N81",
+    "N82",
+    "N83",
+    "N84",
+    "N85",
+    "N86",
+    "N87",
+    "delegated-run:rrn-0bbde570f94f8fe3",
+    "integration:pose-mcp/go/git-and-dispatch-snapshot-integrity-integration",
+    "structure:design-f8dd8b6289da4f5d"
+  ],
+  "findings": [
+    {
+      "id": "N81",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/git_snapshot_integrity.go:436",
+      "action": "D1 and sealed-checkout contract: Verification still uses ambient configuration for its second comparison.",
+      "disposition": "open"
+    },
+    {
+      "id": "N82",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/git_snapshot_integrity.go:421",
+      "action": "R1: Pinned hash does not isolate personal attribute sources.",
+      "disposition": "open"
+    },
+    {
+      "id": "N83",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/git_snapshot_integrity.go:631",
+      "action": "R1: Tracked status is still appended without reconciling conversion.",
+      "disposition": "open"
+    },
+    {
+      "id": "N84",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/git_snapshot_integrity.go:438",
+      "action": "Sealed-checkout contract: Normalization is not proof of expected materialized byte equality.",
+      "disposition": "open"
+    },
+    {
+      "id": "N85",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/git_snapshot_integrity.go:438",
+      "action": "Preserve typed retry failure.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Retry error is discarded.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N86",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/git_snapshot_integrity.go:660",
+      "action": "Bound subprocess lifetime.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Git command uses background context.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N87",
+      "severity": "low",
+      "evidence": "file:.pose/specs/2026-12-03-pose-worktree-check-ignores-personal-autocrlf.md:51",
+      "action": "Align specification with actual behavior.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "D1 still claims personal configuration is excluded.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N88",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/worktree_autocrlf_test.go:85",
+      "action": "Assert read and expected bytes.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Read error ignored and absence of CRLF skips test.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N89",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/worktree_autocrlf_test.go:41",
+      "action": "Strengthen independent materialization fixture.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Fixture does not independently establish materialized comparison or force fresh checkout.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N810",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/worktree_autocrlf_test.go:21",
+      "action": "Isolate ambient attributes and test project attributes.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Fixture leaves ambient attributes and project attributes untested.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:06d74f797eaa338875a9f09a4b4b76960a7141c144821e33cc6d57f39660d550",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-0bbde570f94f8fe3",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-10T07:38:02Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-06d74f797eaa3388",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "g++whs7WiZ6PMfS38iKWdDrVbr/ql4pmEYEplDV4EXPT18OBSA09qnjSKebmA5oc/r3VSnjuAV+p+xLa9SHADg=="
+  },
+  "attested_at": "2026-12-10T07:38:02Z",
+  "path": ".pose/review-attestations/rva-d733b742dea152e1.json"
+}
