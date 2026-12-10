@@ -1,0 +1,21 @@
+{
+  "batch": "20261210T130040-1d589524",
+  "follow_ups": [
+    {
+      "id": "R7Hint",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/delegate.go:579 — The skipped-member JSON prescribes resume even if the limiting run has no session or is a cross-scope continuation.",
+      "disposition": "fix",
+      "reason": "correct: a resume must not be prescribed where no session can be resumed",
+      "decided_at": "2026-12-10T17:18:15Z"
+    },
+    {
+      "id": "R7Fixture",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/delegate_review_group_test.go:447 — The stop fixture ignores ledger errors and does not assert the limiting member name, first row interruption or exit, or a limit on a later member."
+    }
+  ],
+  "run": "rrn-0b542f25c20a97be",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-group-stops-at-the-usage-limit"
+}
