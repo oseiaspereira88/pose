@@ -20,7 +20,10 @@
     {
       "id": "GL12IndexGuard",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/artifact_integrity.go:789 — Index retains unrelated repository inspection on old Git."
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:789 — Index retains unrelated repository inspection on old Git.",
+      "disposition": "wait",
+      "reason": "bounded in practice by the run deadline and the final expiry check; no launch exceeds it; full cooperative bounds are follow-up work, not a requirement break",
+      "decided_at": "2026-12-10T17:18:15Z"
     },
     {
       "id": "GL12Controls",
