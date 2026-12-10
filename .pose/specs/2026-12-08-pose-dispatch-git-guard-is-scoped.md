@@ -68,12 +68,22 @@ O que não está nos requisitos abaixo.
 ### Strategy
 Com D2, o teste `TestADispatchNeedsAGitThatNeverFetches` cobre o despacho recusado no planejamento e na execução por um Git que buscaria, e o controle segue com um Git que não busca; os testes da guarda em si (`git_no_lazy_fetch_guard_test.go`) seguem cobrindo o índice.
 
+### Requirement trace
+
+Com D2, o despacho não inspeciona repositórios: R1 e R2 valem porque nenhum probe de repositório roda no despacho, e a guarda que fica no índice falha fechada.
+
+- R1 [satisfied] test:TestADispatchNeedsAGitThatNeverFetches
+- R2 [satisfied] test:TestNoLazyFetchGuardFollowsNestedGitlinksAndFailsClosed
+- R3 [satisfied] test:TestTheGitProbeRunsOnTheCallersClock test:TestAWaitForTheGitProbeEndsWithTheCallersContext
+- R4 [satisfied] test:TestADispatchNeedsAGitThatNeverFetches
+
 ## 7. Final Report
 
 ### Delivered scope
 Ainda não implementada.
 
 ### Execution log
+- 2026-12-10 (rodada 23): o close do lote recusou a spec aprovada por falta de `### Requirement trace`. A seção liga cada requisito aos testes da estratégia e do log; a edição é material, então a spec volta à revisão.
 - 2026-12-09 (rodada 19): o selo recusou as mudanças em `pose-mcp/` sem alvo de entrega; a spec declara a capacidade `dispatch-git-guard-scoped`, composta pelo binário `pose`.
 - 2026-12-08: spec aberta a partir dos follow-ups em espera da rodada 14 do lote.
 - 2026-12-08: `RequireGitNeverFetches` substitui os cinco probes do despacho (`planReviewDispatch`, execução, setup, `checkDispatchOrigin`, `ReviewRunStillGoverns`); o teste reprova com a exigência desligada (mutação).
