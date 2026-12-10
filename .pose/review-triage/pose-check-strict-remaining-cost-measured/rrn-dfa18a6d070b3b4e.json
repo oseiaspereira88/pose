@@ -1,0 +1,51 @@
+{
+  "batch": "20261210T034142-619bc682",
+  "follow_ups": [
+    {
+      "id": "N1101",
+      "severity": "low",
+      "text": "docs-site/docs/cli.md:65 — Site omits stderr and quiet incompatibility; native help omits traversal/nesting and both omit hard-link support.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-10T08:07:08Z"
+    },
+    {
+      "id": "N1102",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/check_cpu_profile_test.go:76 — Command profile test checks size but not decoding or command-level write-failure verdict."
+    },
+    {
+      "id": "N1103",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/check_timings_test.go:14 — Timing test only covers tolerant human output and phase prefixes."
+    },
+    {
+      "id": "N1104",
+      "severity": "low",
+      "text": ".pose/reports/2026-12-04-check-strict-phase-profile.md:60 — No explicit warm invocation/cache state or post-catalogue measurement."
+    },
+    {
+      "id": "N1105",
+      "severity": "low",
+      "text": ".pose/specs/2026-12-02-pose-check-strict-remaining-cost-measured.md:107 — Residual statement says flag only prints although profile and report write files."
+    },
+    {
+      "id": "N1106",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/check.go:588 — Zero-scope cache guard has no stated causal basis in this timing spec."
+    },
+    {
+      "id": "N1107",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/spec.go:210 — Catalogue parity test does not count listings; plain Store does not audit catalogue stability."
+    },
+    {
+      "id": "N1108",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/check.go:1853 — Nested output check remains lexical; static directory aliases can defeat early conflict refusal, although subsequent probe fails the verdict."
+    }
+  ],
+  "run": "rrn-dfa18a6d070b3b4e",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-check-strict-remaining-cost-measured"
+}
