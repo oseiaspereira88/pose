@@ -56,3 +56,15 @@ func TestUnknownFollowUpsAreTheNextAction(t *testing.T) {
 		t.Fatalf("N502: %s", got)
 	}
 }
+
+// Batch round 23, N406: the reindex after a close commits the index's
+// outputs only, never a path the close left uncommitted.
+func TestTheReindexAfterACloseCommitsOnlyTheIndex(t *testing.T) {
+	root := batchInstance(t, "")
+	before := groupGit(t, root, "rev-parse", "HEAD")
+	writeCloseoutCLIFile(t, root, "left-by-the-close.md", "left\n")
+	msg := reindexAfterClose(root, "beta")
+	if after := groupGit(t, root, "rev-parse", "HEAD"); after != before || !strings.Contains(msg, "left-by-the-close.md") {
+		t.Fatalf("N406: the reindex swept a path the close left: %q (%s -> %s)", msg, before, after)
+	}
+}
