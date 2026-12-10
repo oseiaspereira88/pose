@@ -64,6 +64,7 @@ Classificar o mérito automaticamente. Mudar o formato da conclusão registrada.
 - modified: pose-mcp/internal/scaffold/dist/.pose/workflows/review.md
 - modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/.pose/workflows/review.md
 - created: pose-mcp/internal/cli/review_batch_triage_round20_test.go
+- created: pose-mcp/internal/cli/review_batch_finish_round22_test.go
 
 ### Delivery targets
 - capability:review-batch-follow-up-disposition module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/review_closeout.go
@@ -96,6 +97,8 @@ Lote de fixture com um scope aprovado com dois follow-ups baixos (o fixture acei
 ## 7. Final Report
 
 ### Delivered scope
+
+2026-12-10 (rodada 22): L409 — sem o worktree, o finish recusa follow-ups sem decisão, a menos que receba --abandon. L410 — um membro cujos follow-ups não puderam ser lidos fica marcado (`follow_ups_unknown`) e conta como decisão pendente no finish (`TestFinishHoldsTheTriageGate`; as duas mutações reprovam). L401–L405 repetem BT201–BT206 da rodada 20 e continuam como follow-ups.
 
 2026-12-09 (rodada 21): N303 — a triagem commitada só é adotada com o schema da triagem, o id do lote e exatamente os follow-ups (id e texto) que a cópia lista (`TestOnlyAValidCommittedTriageIsAdopted` com seis casos novos). N305 — uma conclusão sem bundle ou run, ou um run cujo rascunho não se lê, dá erro de follow-ups não lidos, não lista vazia (`TestAConclusionWithoutARunHasUnreadFollowUps`); as mutações reprovam. N301, N302, N304 e N306 repetem BT201, BT202, BT206 e BT205 da rodada 20 e continuam como follow-ups.
 Rascunho: nada entregue ainda.

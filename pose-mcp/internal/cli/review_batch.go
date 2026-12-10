@@ -65,6 +65,10 @@ type reviewBatchScope struct {
 	// member back to be dispatched again, at most batchUnengagedRetries
 	// times (spec pose-review-batch-retries-an-unengaged-run R1).
 	Unengaged []string `json:"unengaged_runs,omitempty"`
+	// FollowUpsUnknown says the member's conclusion was recorded but its
+	// follow-ups could not be read: finish treats them as owed a decision
+	// (batch round 22, L410).
+	FollowUpsUnknown bool `json:"follow_ups_unknown,omitempty"`
 }
 
 // batchUnengagedRetries bounds how many times a member whose reviewer did
@@ -1312,14 +1316,14 @@ func settleScopeRun(wt string, b *reviewBatch, s *reviewBatchScope, group, note,
 		if _, err := commitRecordsUnder(wt, "chore(pose): record the batch review of "+ref, b.Trailer); err != nil {
 			return err
 		}
-		s.State, s.Reason = batchFailed, "the conclusion was recorded but its document could not be read"
+		s.State, s.Reason, s.FollowUpsUnknown = batchFailed, "the conclusion was recorded but its document could not be read", true
 		return nil
 	}
 	if code == 0 && concluded.FollowUpsUnread != "" {
 		if _, err := commitRecordsUnder(wt, "chore(pose): record the batch review of "+ref, b.Trailer); err != nil {
 			return err
 		}
-		s.State, s.Reason = batchFailed, "the conclusion's follow-ups could not be read: "+concluded.FollowUpsUnread
+		s.State, s.Reason, s.FollowUpsUnknown = batchFailed, "the conclusion's follow-ups could not be read: "+concluded.FollowUpsUnread, true
 		return nil
 	}
 	if code != 0 {
@@ -1480,6 +1484,11 @@ func finishReviewBatch(root string, abandon bool) (*reviewBatch, error) {
 	// completed here rather than refused for the worktree it removed (batch
 	// round 14, prepares F06).
 	if _, serr := os.Lstat(b.Worktree); errors.Is(serr, os.ErrNotExist) {
+		// The triage gate holds here too: a recovered batch is not finished
+		// over follow-ups that have no decision (batch round 22, L409).
+		if undecided := undecidedFollowUps(b); !abandon && len(undecided) > 0 {
+			return b, fmt.Errorf("%d follow-up(s) have no decision: %s; decide each, or `pose review batch finish --abandon` leaves them undecided", len(undecided), strings.Join(undecided, ", "))
+		}
 		if _, err := batchGit(root, "rev-parse", "--verify", "--quiet", "refs/heads/"+b.Branch); err == nil {
 			if _, err := batchGit(root, "merge-base", "--is-ancestor", b.Branch, "HEAD"); err != nil {
 				return b, fmt.Errorf("the batch worktree %s is gone and %s is not merged into the current branch; merge it (git merge %s) and finish again, or delete the branch to give the batch up", b.Worktree, b.Branch, b.Branch)
@@ -1523,12 +1532,7 @@ func finishReviewBatch(root string, abandon bool) (*reviewBatch, error) {
 				}
 			}
 		}
-		undecided := []string{}
-		for i := range b.Scopes {
-			for _, id := range b.Scopes[i].undecided() {
-				undecided = append(undecided, b.Scopes[i].Slug+" "+id)
-			}
-		}
+		undecided := undecidedFollowUps(b)
 		if len(undecided) > 0 {
 			return b, fmt.Errorf("%d follow-up(s) have no decision: %s; `pose review batch triage <slug> <follow-up> fix|wait --reason <why>` decides each, or `pose review batch finish --abandon` leaves them undecided", len(undecided), strings.Join(undecided, ", "))
 		}
@@ -1952,4 +1956,20 @@ func unengagedCount(b *reviewBatch) int {
 		n += len(b.Scopes[i].Unengaged)
 	}
 	return n
+}
+
+// undecidedFollowUps lists the follow-ups that still take a decision, and
+// the members whose follow-ups could not be read, which are owed one too
+// (batch round 22, L410).
+func undecidedFollowUps(b *reviewBatch) []string {
+	out := []string{}
+	for i := range b.Scopes {
+		for _, id := range b.Scopes[i].undecided() {
+			out = append(out, b.Scopes[i].Slug+" "+id)
+		}
+		if b.Scopes[i].FollowUpsUnknown {
+			out = append(out, b.Scopes[i].Slug+" (follow-ups not read)")
+		}
+	}
+	return out
 }
