@@ -80,3 +80,17 @@ func TestASealedBundleCarriesTheJudgedFollowUps(t *testing.T) {
 		t.Fatalf("R2: the brief does not list the sealed follow-up: %v", err)
 	}
 }
+
+// Spec pose-review-brief-20-looks-before-it-stops R1, R2: /20 says to look
+// before stopping; /19 keeps its boundary line as it rendered.
+func TestTheBriefSaysToLookBeforeStopping(t *testing.T) {
+	look := "If something you need is missing after you have looked for it, say what and stop"
+	current := renderReviewBriefBody(fixedBriefBundle(), ReviewBriefKindReview, reviewBriefTemplateLooksFirst, "", nil, nil, false, nil)
+	if !strings.Contains(current, look) || !strings.Contains(current, "Not having verified something yet is a reason to verify it, not to stop.") {
+		t.Fatal("R1: /20 does not say to look before stopping")
+	}
+	earlier := renderReviewBriefBody(fixedBriefBundle(), ReviewBriefKindReview, reviewBriefTemplateJudgedFollowUps, "", nil, nil, false, nil)
+	if strings.Contains(earlier, look) || !strings.Contains(earlier, "- If something you need is missing, say what and stop, rather than assuming it.") {
+		t.Fatal("R2: /19 changed its boundary line")
+	}
+}

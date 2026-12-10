@@ -27,7 +27,7 @@ const (
 )
 
 var reviewBriefTemplates = map[string]string{
-	ReviewBriefKindReview:       reviewBriefTemplateJudgedFollowUps,
+	ReviewBriefKindReview:       reviewBriefTemplateLooksFirst,
 	ReviewBriefKindAdjudication: adjudicationBriefTemplateTyped,
 	ReviewBriefKindSmoke:        smokeBriefTemplateTyped,
 }
@@ -140,6 +140,12 @@ const (
 	// disputes the reason (spec pose-review-brief-lists-judged-follow-ups R2).
 	// /18 stays as it rendered, so its sealed briefs verify (R3).
 	reviewBriefTemplateJudgedFollowUps = "review-brief/19"
+	// reviewBriefTemplateLooksFirst is the current template: /19 whose
+	// boundary on missing inputs says to look before stopping, and that not
+	// having verified something is a reason to verify it (spec
+	// pose-review-brief-20-looks-before-it-stops R1). /19 stays as it
+	// rendered (R2).
+	reviewBriefTemplateLooksFirst = "review-brief/20"
 	// reviewBriefTemplateConclusions asked for the typed conclusion and stated its rules,
 	// without the identifiers of the findings of earlier rounds.
 	// reviewBriefTemplateConclusions (/4) asked for the typed conclusion and stated the rules
@@ -264,7 +270,7 @@ func reviewBriefStatesRules(template string) bool {
 // briefed with before the current one, newest first; a run briefed with one
 // is re-rendered with it to verify and to continue (the brief a run was sent
 // never changes under it).
-var reviewBriefEarlierTemplates = []string{reviewBriefTemplateRefusalCause, reviewBriefTemplateProducerCoverage, reviewBriefTemplateValidateRefusal, reviewBriefTemplateSealedDraftCheck, reviewBriefTemplateSealedFallback, reviewBriefTemplateSealedEvidence, reviewBriefTemplateSealedValidation, reviewBriefTemplateSealedValidationFirstRound, reviewBriefTemplateAcceptedLimits, reviewBriefTemplateFinishCommands, reviewBriefTemplateEngineTools, reviewBriefTemplateDraftCheck, reviewBriefTemplateAllNotApplicable, reviewBriefTemplateRiskRules, reviewBriefTemplateRoundIDs, reviewBriefTemplateConclusions, reviewBriefTemplateTypedConclusion, reviewBriefTemplateRounds, reviewBriefTemplateFirst}
+var reviewBriefEarlierTemplates = []string{reviewBriefTemplateJudgedFollowUps, reviewBriefTemplateRefusalCause, reviewBriefTemplateProducerCoverage, reviewBriefTemplateValidateRefusal, reviewBriefTemplateSealedDraftCheck, reviewBriefTemplateSealedFallback, reviewBriefTemplateSealedEvidence, reviewBriefTemplateSealedValidation, reviewBriefTemplateSealedValidationFirstRound, reviewBriefTemplateAcceptedLimits, reviewBriefTemplateFinishCommands, reviewBriefTemplateEngineTools, reviewBriefTemplateDraftCheck, reviewBriefTemplateAllNotApplicable, reviewBriefTemplateRiskRules, reviewBriefTemplateRoundIDs, reviewBriefTemplateConclusions, reviewBriefTemplateTypedConclusion, reviewBriefTemplateRounds, reviewBriefTemplateFirst}
 
 // briefEarlierTemplates are, per kind, the templates a run may have been
 // briefed with before the current one, newest first.
@@ -496,7 +502,11 @@ func renderReviewBriefBody(bundle ReviewBundle, kind, template, notes string, sm
 	line("- Do not change the repository: no edits, commits, pushes, tags or releases.")
 	line("- Do not record an attestation: POSE records the conclusion of a verified run.")
 	line("- Do not reveal secrets or key material you come across.")
-	line("- If something you need is missing, say what and stop, rather than assuming it.")
+	if reviewBriefFromLooksFirst(template) {
+		line("- Start by inspecting the repository. If something you need is missing after you have looked for it, say what and stop, rather than assuming it. Not having verified something yet is a reason to verify it, not to stop.")
+	} else {
+		line("- If something you need is missing, say what and stop, rather than assuming it.")
+	}
 	if reviewBriefFromFinishCommands(template) {
 		line("- Let every command you start finish before you end, and do not leave anything running in the background: POSE ends what is left and records it, and a long run left behind costs time you could have used.")
 	}
@@ -821,5 +831,10 @@ func reviewBriefFromRefusalCause(template string) bool {
 
 // reviewBriefFromJudgedFollowUps reports /19 and the templates that keep its text.
 func reviewBriefFromJudgedFollowUps(template string) bool {
-	return template == reviewBriefTemplateJudgedFollowUps
+	return template == reviewBriefTemplateJudgedFollowUps || reviewBriefFromLooksFirst(template)
+}
+
+// reviewBriefFromLooksFirst reports /20 and the templates that keep its text.
+func reviewBriefFromLooksFirst(template string) bool {
+	return template == reviewBriefTemplateLooksFirst
 }
