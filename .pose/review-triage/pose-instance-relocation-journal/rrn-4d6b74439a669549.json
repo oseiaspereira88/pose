@@ -1,0 +1,26 @@
+{
+  "batch": "20261210T002756-0a052ecf",
+  "follow_ups": [
+    {
+      "id": "N403",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/relocation_journal.go:505 — The journal can append beyond its 100000 entry reader limit; ReadDir allocates before checking the count. Reserve capacity and bound enumeration.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-10T03:07:24Z"
+    },
+    {
+      "id": "N404",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/relocation_journal_test.go:334 — Confinement test has invalid commit abc and fails validation before reaching confinement; supply a valid commit and assert the relevant error."
+    },
+    {
+      "id": "N405",
+      "severity": "low",
+      "text": ".pose/specs/2026-12-02-pose-instance-relocation-journal.md:119 — Open follow-ups describe already implemented fixes as still waiting, contradicting the round-20 execution log; reconcile the backlog."
+    }
+  ],
+  "run": "rrn-4d6b74439a669549",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-instance-relocation-journal"
+}
