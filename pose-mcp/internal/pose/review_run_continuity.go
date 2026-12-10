@@ -48,6 +48,26 @@ const ReviewNoFinalNudge = "# Send the final message\n\nYour previous turn ended
 
 // reviewResumeNudge is the text that opens the brief of a resumed run
 // stopped for cause, or "".
+// ReviewSessionNudged reports whether run's session already received the
+// nudge: run or a run it resumes, along the chain of resumes, was nudged.
+func ReviewSessionNudged(runs []ReviewRun, run ReviewRun) bool {
+	byID := map[string]ReviewRun{}
+	for _, r := range runs {
+		byID[r.RunID] = r
+	}
+	seen := map[string]bool{}
+	for current, ok := run, true; ok && !seen[current.RunID]; current, ok = byID[current.Resumes] {
+		if current.Nudged {
+			return true
+		}
+		seen[current.RunID] = true
+		if current.Resumes == "" {
+			break
+		}
+	}
+	return false
+}
+
 func reviewResumeNudge(cause string) string {
 	switch cause {
 	case ReviewInterruptionUnengaged:
@@ -514,7 +534,13 @@ func (s Store) PlanReviewResumeContext(ctx context.Context, id string) (Dispatch
 	}
 	batchSection := reviewBatchSection(prior.CheckoutBasis, prior.SealedCommit, prior.BatchCommits, prior.BatchTouched)
 	brief.Text += batchSection
-	nudge := reviewResumeNudge(prior.Interruption.Cause)
+	// The nudge is given once per session: a session that already received
+	// it is resumed with the brief alone, and the batch sends it to a new
+	// session instead (Nudge-R2-History).
+	nudge := ""
+	if !ReviewSessionNudged(runs, *prior) {
+		nudge = reviewResumeNudge(prior.Interruption.Cause)
+	}
 	brief.Text = nudge + brief.Text
 	origin, e := dispatchWorktreeIdentity(s.Root)
 	if e != nil {
@@ -527,7 +553,7 @@ func (s Store) PlanReviewResumeContext(ctx context.Context, id string) (Dispatch
 	// still a review, and its reviewer is given the engine's draft check
 	// (POSE_REVIEW_CLI) as the first run was (spec
 	// pose-review-continuation-keeps-its-purpose R1).
-	plan := DispatchPlan{Purpose: continuedPurpose(*prior), Label: prior.Label, Lead: prior.Lead, predecessor: prior, notes: prior.BriefNotes, Reason: prior.Reason, PolicyDigest: prior.PolicyDigest, OriginWorktree: origin, Adapter: prior.Adapter, Config: config, Brief: brief, Bundle: bundle, SealedCommit: prior.SealedCommit,
+	plan := DispatchPlan{nudged: nudge != "", Purpose: continuedPurpose(*prior), Label: prior.Label, Lead: prior.Lead, predecessor: prior, notes: prior.BriefNotes, Reason: prior.Reason, PolicyDigest: prior.PolicyDigest, OriginWorktree: origin, Adapter: prior.Adapter, Config: config, Brief: brief, Bundle: bundle, SealedCommit: prior.SealedCommit,
 		checkoutBasis: prior.CheckoutBasis, batchCommits: prior.BatchCommits, batchTouched: prior.BatchTouched, batchSection: batchSection, nudge: nudge}
 	continuationRound(&plan, *prior, false)
 	// Only the process running a review group continues the group's session
@@ -887,13 +913,23 @@ func noFinalReviewRun(plan DispatchPlan, transcript []byte, output string) bool 
 	if strings.Contains(output, "pose-draft") || strings.TrimSpace(DelegationStreamFinal(plan.Config.Events, transcript)) != "" {
 		return false
 	}
+	// Only a stream read whole, with positive evidence of the reviewer's
+	// work, is asked only for its final message: a startup-only or
+	// unreadable stream is not told the review was done (batch round 24,
+	// Nudge-NoFinal).
+	if !delegationStreamDecodes(transcript) {
+		return false
+	}
+	worked := false
 	for _, e := range NormalizeDelegationEvents(plan.Config.Events, transcript, "") {
 		switch e.Kind {
 		case DelegationEventError, DelegationEventUsageLimit:
 			return false
+		case DelegationEventToolCall, DelegationEventToolOutput:
+			worked = true
 		}
 	}
-	return len(transcript) > 0
+	return worked
 }
 
 func unengagedReviewRun(plan DispatchPlan, transcript []byte, output string) bool {
@@ -901,6 +937,11 @@ func unengagedReviewRun(plan DispatchPlan, transcript []byte, output string) boo
 		return false
 	}
 	if strings.Contains(output, "pose-draft") {
+		return false
+	}
+	// No tool call is inferred from a stream with an unreadable event
+	// (batch round 24, Nudge-R1-Events).
+	if !delegationStreamDecodes(transcript) {
 		return false
 	}
 	answered := false

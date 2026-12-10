@@ -162,6 +162,11 @@ type ReviewRun struct {
 	sessionForRedaction string
 	eventsBytes         []byte
 	Resumes             string `json:"resumes,omitempty"`
+	// Nudged says this continuation's brief opened with the nudge an
+	// unengaged or no-final session receives; a session is nudged once,
+	// whatever resumed it before (batch round 24 of
+	// pose-review-resumes-an-unengaged-session, Nudge-R2-History).
+	Nudged bool `json:"nudged,omitempty"`
 	// ResumesSession marks a task that continued a session POSE never
 	// recorded, named by its caller (spec pose-delegation-parity-gate SA-07).
 	ResumesSession bool `json:"resumes_session,omitempty"`
@@ -535,6 +540,8 @@ type DispatchPlan struct {
 	PendingContinuation *PendingReviewContinuation
 	processTimeout      time.Duration
 	predecessor         *ReviewRun
+	// nudged says the continuation's brief opens with a nudge.
+	nudged bool
 	// handoff makes the continuation another agent's, with handoffSection
 	// appended to the brief (spec pose-delegation-handoff).
 	handoff        bool
@@ -970,6 +977,7 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 			run.HandsOffFrom, run.HandoffDigest, run.HandoffRenderer = fresh.predecessor.RunID, digestBytes([]byte(fresh.handoffSection)), handoffRenderer
 		} else {
 			run.Resumes = fresh.predecessor.RunID
+			run.Nudged = fresh.nudged
 		}
 		run.TreeDigest = fresh.predecessor.TreeDigest
 		// A continuation is the same task: it keeps the predecessor's name and purpose.

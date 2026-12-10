@@ -161,6 +161,24 @@ func EncodeDelegationEvents(events []DelegationEvent) []byte {
 	return buf.Bytes()
 }
 
+// delegationStreamDecodes reports whether every JSON-looking line of
+// transcript decodes: an absence read from a stream with an unreadable event
+// is no evidence (batch round 24 of pose-review-resumes-an-unengaged-session,
+// Nudge-R1-Events).
+func delegationStreamDecodes(transcript []byte) bool {
+	for _, line := range bytes.Split(transcript, []byte("\n")) {
+		line = bytes.TrimSpace(line)
+		if len(line) == 0 || line[0] != '{' {
+			continue
+		}
+		var obj map[string]any
+		if json.Unmarshal(line, &obj) != nil {
+			return false
+		}
+	}
+	return true
+}
+
 func jsonLines(transcript []byte, each func(map[string]any)) {
 	// The transcript is already bounded by the containment's stream budget, so
 	// a line is read whole whatever its length.

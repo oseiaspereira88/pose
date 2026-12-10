@@ -58,6 +58,8 @@ Recording the reviewer's own explanation of the refusal.
 - modified: pose-mcp/internal/cli/review_batch.go
 - created: pose-mcp/internal/cli/review_batch_nudge_test.go
 - modified: pose-mcp/internal/pose/judged_follow_ups.go
+- modified: pose-mcp/internal/pose/delegation_events.go
+- created: pose-mcp/internal/pose/review_run_engagement_test.go
 
 ### Delivery targets
 - capability:review-unengaged-session-resume module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/review_batch.go
@@ -92,5 +94,7 @@ resume's input opens with the nudge.
   nudge): all three made a tool call at once. Mutations of the classification, the nudge, the
   once-per-session rule and the tool-call test each fail the test.
 - 2026-12-10 (rodada 23): o run de pose-index-streamed-budget-follows-history falhou como 'adapter capture incomplete', mas não houve estouro. O revisor imprimiu o draft no stdout de um comando e encerrou o turno sem mensagem final (`last_agent_message: null`), e o motor caiu no ramo da cauda do transcript, que passa de 20000 bytes. Agora, um stream estruturado capturado inteiro, sem mensagem final e sem arquivo de saída, fica com a saída vazia e a captura completa. O classificador o interrompe com a causa `no-final`, retomável. O resume abre com `ReviewNoFinalNudge` (pede só a mensagem final), e o lote o trata como o run sem engajamento: um nudge, depois sessões novas limitadas. `TestANoFinalSessionIsAskedForItsFinalMessage` cobre o caso, e as mutações da classificação e do texto reprovam.
+- 2026-12-10 (rodada 24): Nudge-R1-Events, Nudge-NoFinal, Nudge-R2-History e Nudge-R2-Group. Só um stream decodificado inteiro sustenta a conclusão de que não houve ferramenta: uma linha JSON ilegível impede o unengaged (`delegationStreamDecodes`). O pedido de só a mensagem final exige evidência positiva de trabalho (uma chamada ou saída de ferramenta), então um stream só de abertura não recebe "não repita a revisão". O run registra `nudged` quando a continuação abre com o nudge. A sessão recebe o nudge uma vez, lido pela cadeia de resumes (`ReviewSessionNudged`), não pelo proxy `Resumes != ""`, tanto no batch quanto no `delegate resume`. Um membro devolvido pelo resume reabre o grupo (`reopenGroup`). R1-Events, NoFinal e History têm teste e mutante. R2-Group tem só a suíte de nudge verde, e a fixture de recuperação ficou no follow-up.
 
 ### Follow-ups
+- [open] Nudge-R2-Group-Fixture: a recovery fixture in which an unsaved unengaged run is recovered, nudged and refused again, asserting its done group dispatches it once more: waits because the reopen is the same helper the abandoned-run requeue uses and the batch nudge suite covers the dispatch path (batch review round 24, Nudge-R2-Group). (owner:@pose-maintainers crit:low review:2027-01-31)

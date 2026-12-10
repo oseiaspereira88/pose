@@ -894,10 +894,15 @@ func requeueAbandoned(b *reviewBatch, runs []posemodel.ReviewRun) {
 			continue
 		}
 		s.State, s.Run, s.Reason = batchNotStarted, "", "its run was abandoned before it was recorded: "+run.RunID
-		for gi := range b.Groups {
-			if b.Groups[gi].Name == s.Group {
-				b.Groups[gi].Done = false
-			}
+		reopenGroup(b, s.Group)
+	}
+}
+
+// reopenGroup marks the named group to do again.
+func reopenGroup(b *reviewBatch, name string) {
+	for gi := range b.Groups {
+		if b.Groups[gi].Name == name {
+			b.Groups[gi].Done = false
 		}
 	}
 }
@@ -1069,6 +1074,12 @@ func runReviewBatch(root, agent, noteFile string, now bool, stderr io.Writer) (*
 		}
 		if s.State == batchInterrupted && !s.Nudge {
 			return b, saveBatch(root, b)
+		}
+		// A member the resume sent back (a nudge refused, say) is
+		// dispatched again by its group, which may already be done (batch
+		// round 24, Nudge-R2-Group).
+		if s.State == batchNotStarted {
+			reopenGroup(b, s.Group)
 		}
 		if err := saveBatch(root, b); err != nil {
 			return b, err
@@ -1419,7 +1430,11 @@ func settleScopeRun(wt string, b *reviewBatch, s *reviewBatchScope, group, note,
 		// A run that ended without a final message is resumed the same way:
 		// the nudge asks for the final message (batch round 23).
 		if run.Interruption != nil && (run.Interruption.Cause == posemodel.ReviewInterruptionUnengaged || run.Interruption.Cause == posemodel.ReviewInterruptionNoFinal) {
-			if run.Interruption.Resumable && run.Resumes == "" {
+			// Whether this session received the nudge is read from the
+			// record, not from having been resumed: a session resumed for a
+			// usage limit is still owed its nudge (batch round 24,
+			// Nudge-R2-History).
+			if run.Interruption.Resumable && !posemodel.ReviewSessionNudged(runs, *run) {
 				s.State, s.ResetAt, s.Nudge = batchInterrupted, "", true
 				s.Reason = "run " + run.RunID + " answered without a tool call; resumed in its session with a nudge"
 				return nil
