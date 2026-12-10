@@ -13,6 +13,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"time"
 )
 
 const reviewGitlinkMetadataDir = "gitlinks"
@@ -281,7 +282,7 @@ func gitlinkStoreControls(metadata string) (map[string]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	budget := &gitlinkControlBudget{entries: gitlinkControlMaxEntries, bytes: gitlinkControlMaxBytes}
+	budget := &gitlinkControlBudget{entries: gitlinkControlMaxEntries, bytes: gitlinkControlMaxBytes, deadline: time.Now().Add(gitlinkControlMaxDuration)}
 	for _, store := range stores {
 		base := filepath.Join(metadata, store.Name())
 		if !store.IsDir() {
@@ -305,7 +306,16 @@ const (
 	gitlinkControlMaxBytes   = 16 << 20
 )
 
-type gitlinkControlBudget struct{ entries, bytes int64 }
+type gitlinkControlBudget struct {
+	entries, bytes int64
+	// deadline bounds the inventory's time: a store on a stalled
+	// filesystem stops it rather than the dispatch (batch round 23,
+	// GL11Inventory).
+	deadline time.Time
+}
+
+// gitlinkControlMaxDuration bounds the time the control inventory takes.
+const gitlinkControlMaxDuration = 30 * time.Second
 
 // readControlDir reads at most limit entries of dir and fails past them,
 // without listing the rest.
@@ -332,6 +342,9 @@ func digestControlTree(path, rel string, out map[string]string, budget *gitlinkC
 	if budget.entries--; budget.entries < 0 {
 		return fmt.Errorf("the private gitlink stores hold more than %d control entries", gitlinkControlMaxEntries)
 	}
+	if !budget.deadline.IsZero() && time.Now().After(budget.deadline) {
+		return fmt.Errorf("the private gitlink stores' controls were not read within %s", gitlinkControlMaxDuration)
+	}
 	info, err := os.Lstat(path)
 	if os.IsNotExist(err) {
 		return nil
@@ -345,12 +358,14 @@ func digestControlTree(path, rel string, out map[string]string, budget *gitlinkC
 			out[rel] = fmt.Sprintf("large:%d:%d", info.Size(), info.ModTime().UnixNano())
 			return nil
 		}
-		if budget.bytes -= info.Size(); budget.bytes < 0 {
-			return fmt.Errorf("the private gitlink stores' control files exceed %d bytes", gitlinkControlMaxBytes)
-		}
 		raw, err := readBoundedRegular(path, 1<<20)
 		if err != nil {
 			return err
+		}
+		// The bytes charged are the bytes read, not the size seen before
+		// the read (batch round 23, GL11Inventory).
+		if budget.bytes -= int64(len(raw)); budget.bytes < 0 {
+			return fmt.Errorf("the private gitlink stores' control files exceed %d bytes", gitlinkControlMaxBytes)
 		}
 		sum := sha256.Sum256(raw)
 		out[rel] = info.Mode().String() + ":" + hex.EncodeToString(sum[:])

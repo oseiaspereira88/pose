@@ -61,6 +61,7 @@ Use the validated origin's local submodule and stage a standalone detached check
 - created: pose-mcp/internal/pose/review_dispatch_setup_clock_test.go
 - created: pose-mcp/internal/pose/gitlink_store_controls_test.go
 - created: pose-mcp/internal/pose/review_run_governs_no_fetch_test.go
+- created: pose-mcp/internal/pose/gitlink_control_inventory_test.go
 
 ### Delivery targets
 
@@ -100,6 +101,7 @@ Run the CLI regression against the parent first. It must reach sealing and fail 
 - 2026-12-04 (revisão em lote, rodada 3, revisor Sonnet 5.5, run rrn-036c3f30f692a1f4): F1 — os gitlinks que a verificação do worktree exige são os mesmos que o checkout materializa, então num batch head um gitlink que difere do checkout não é exigido (a reprodução do revisor fica para a próxima rodada); F2 — num clone parcial em que o motor não consegue ler o histórico sem buscar, a coleta para com o remédio em vez de publicar change sets vazios, e a referência do CLI documenta isso (teste `TestAPartialCloneIsRecognizedAndNotFetched`); F3–F5 já são riscos aceitos.
 - 2026-12-08 — rodada 14 do lote, triada pelo mérito: corrigido N3 — a verificação do checkout selado corre no relógio de setup, que só para depois dela, e um setup que terminou (prazo ou cancelamento) nunca lança o revisor (teste que reprova sem a correção). O resto espera, com o motivo abaixo.
 - 2026-12-10 (rodada 22, GL10-ControlInventory): o inventário de controle dos stores de gitlink agora tem limites agregados, valendo para todos os stores juntos: 4096 entradas, profundidade 16 e 16 MiB lidos. Cada diretório é lido no máximo até o limite, sem listar o resto (`TestTheControlInventoryIsBoundedAcrossStores`; as duas mutações reprovam).
+- 2026-12-10 (rodada 23): GL11Inventory — o orçamento do inventário de controle passou a descontar os bytes efetivamente lidos, não o tamanho visto antes da leitura. Ele também ganhou um prazo de 30s, verificado a cada entrada. `TestTheControlInventoryChargesWhatItReadsAndStopsInTime` cobre os dois pontos, e as duas mutações reprovam.
 
 ## 7. Final Report
 
