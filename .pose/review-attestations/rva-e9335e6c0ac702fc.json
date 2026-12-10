@@ -1,0 +1,265 @@
+{
+  "run": {
+    "run_id": "rrn-cec975416bb1a757",
+    "proof_id": "rrp-81f85eca2d0059bc6e5cd4e04a4a6114c6430c7ca41e483a330ae9149483e29c"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-e9335e6c0ac702fc",
+  "bundle_id": "rvb-c66e548dd4f49058",
+  "bundle_digest": "sha256:c66e548dd4f4905850b9f8952ee9906a6023118d0c5518d6edfec827530a0d9c",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "N303"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Mutex serializes memo and accounting; separate admission defects are recorded."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "N304"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N304"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-continuity-integration"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "N304"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "N302"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N301"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "finding",
+      "evidence": "N301"
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "N308",
+      "rationale": "Spec task completion claims contradict actual test and runtime behavior."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N305"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N301"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-035b43c0b113887a",
+      "rationale": "Scoped files implement inventory accounting; no unrelated subject changes."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "N302"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "finding",
+      "evidence": "N301"
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-inventory-reads-share-one-allowance --strict",
+      "rationale": "Artifact check ran; reported 14 claims, 19 observed and repository-wide orphan warnings; standalone exit status was not captured."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-035b43c0b113887a"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-continuity-integration",
+      "rationale": "Command exited zero; existing HTTP consumer gaps outside subject."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Command exited zero, but unrelated spec parse gaps make scan incomplete."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-subject-capabilities-integration",
+      "rationale": "Strict surface check exited zero, one target and zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test"
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test"
+    }
+  ],
+  "evidence_refs": [
+    "N301",
+    "N302",
+    "N303",
+    "N304",
+    "N305",
+    "N308",
+    "delegated-run:rrn-cec975416bb1a757",
+    "integration:pose-mcp/go/delegated-run-continuity-integration",
+    "structure:design-035b43c0b113887a",
+    "unit:pose-mcp/go/test"
+  ],
+  "findings": [
+    {
+      "id": "N301",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:2877",
+      "action": "R1: JSON, transcripts and replay still have independent counters (read_closure.go:281).",
+      "disposition": "open"
+    },
+    {
+      "id": "N302",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_inventory_budget.go:72",
+      "action": "R2: memo hit returns bytes without registering content with the consuming governance read view.",
+      "disposition": "open"
+    },
+    {
+      "id": "N303",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_inventory_budget.go:79",
+      "action": "R1/R4: actual bytes are charged after reading, and short or failed reads retain the full stat charge.",
+      "disposition": "open"
+    },
+    {
+      "id": "N304",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_attempt_ledger.go:575",
+      "action": "R3: exhaustion is returned as a string finding with nil error; transcript exhaustion is likewise string-based.",
+      "disposition": "open"
+    },
+    {
+      "id": "N305",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_run_continuity.go:640",
+      "action": "R2/R4: exact exhaustion alone makes completed inventory appear incomplete.",
+      "disposition": "open"
+    },
+    {
+      "id": "N306",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:2278",
+      "action": "R1: shared transcript integrity helper does not admit its read to the inventory allowance.",
+      "disposition": "open"
+    },
+    {
+      "id": "N307",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_run_continuity.go:384",
+      "action": "R1/R2: existing continuation claim and receipt reads bypass the shared allowance and memo.",
+      "disposition": "open"
+    },
+    {
+      "id": "N308",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_inventory_budget_test.go:49",
+      "action": "R4: tests do not exercise mixed-class aggregate consumption or scope plus sweep, and do not compare complete findings.",
+      "disposition": "open"
+    },
+    {
+      "id": "N309",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_run_provenance.go:394",
+      "action": "R1: direct provenance proof read bypasses inventory admission.",
+      "disposition": "open"
+    },
+    {
+      "id": "N310",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_inventory_id_other.go:10",
+      "action": "Add platform identity and invalidation regression coverage",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Non-Unix identity fallback lacks file identity and platform invalidation tests.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:c66e548dd4f4905850b9f8952ee9906a6023118d0c5518d6edfec827530a0d9c",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-cec975416bb1a757",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-10T01:05:02Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-c66e548dd4f49058",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "dGmTYkVpjns8Ba7gkJ+dqKtZhuHwlt+7N8Ds4CROKfbPhK2sf4wgEpjnETZUvsV6aji9oSzfT1EyOq4f57Y6Dw=="
+  },
+  "attested_at": "2026-12-10T01:05:02Z",
+  "path": ".pose/review-attestations/rva-e9335e6c0ac702fc.json"
+}
