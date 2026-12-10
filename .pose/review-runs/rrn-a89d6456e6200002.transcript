@@ -1,0 +1,8 @@
+WARNING: This thread is configured to ask a human for approval. `codex exec` runs non-interactively and immediately rejects approval requests it receives.
+- To review requests yourself, run this turn from the TUI.
+- To change the thread's saved reviewer, pass `--config 'approvals_reviewer="auto_review"'` to `codex exec resume`.
+- To disable approval prompts for this and future turns, pass `--config 'approval_policy="never"'` to `codex exec resume`.
+{"type":"thread.started","thread_id":"[private-session]"}
+{"type":"turn.started"}
+{"type":"item.completed","item":{"id":"item_0","type":"agent_message","text":"decision: changes-requested\n\n**Review incomplete.** I have not inspected the sealed checkout, executed the required assessment commands, or validated a review draft. The supplied previous findings and sealed test results alone are insufficient for an independent conclusion.\n\nI cannot responsibly certify the criteria or account for the previous findings without independently verifying their evidence. No attestation or repository changes have been made."}}
+{"type":"turn.completed","usage":{"input_tokens":61498,"cached_input_tokens":11136,"cache_write_input_tokens":0,"output_tokens":79,"reasoning_output_tokens":0}}
