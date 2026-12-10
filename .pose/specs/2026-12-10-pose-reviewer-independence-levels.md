@@ -131,10 +131,12 @@ Unit tests per requirement, and a dispatch fixture per level with a mutation pro
 - R2 [satisfied] test:TestIndependenceDefaultAndOptIn
 - R3 [satisfied] test:TestRoutingStopsAtTheFloor
 - R4 [satisfied] test:TestSessionLevelIsProvedAgainstTheSeal
+- R5 [satisfied] test:TestAchievedLevelIsDisclosed
 - R6 [satisfied] test:TestAgentsShowTheLevels
 - R7 [satisfied] test:TestDocsDoNotMandateAnotherVendor
 
-R5 is traced once it is whole: TestAchievedLevelIsDisclosed covers the assurance; the brief remains.
+R5 is whole since brief template /21: TestAchievedLevelIsDisclosed covers the assurance, and
+TestReviewBriefIsRenderedFromTheBundleDeterministically requires the floor line in the brief.
 
 ## 7. Final Report
 
