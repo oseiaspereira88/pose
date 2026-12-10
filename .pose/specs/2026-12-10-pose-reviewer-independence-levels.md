@@ -74,6 +74,8 @@ Comparing against every implementing session (ADR alternative, rejected).
 - modified: pose-mcp/internal/pose/review_run_provenance.go
 - modified: pose-mcp/internal/pose/delegated_verdicts.go
 - modified: pose-mcp/internal/pose/review_conclusions.go
+- modified: pose-mcp/internal/cli/delegate.go
+- modified: pose-mcp/internal/cli/delegate_handoff.go
 
 ### Delivery targets
 - capability:reviewer-independence-levels module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/pose/reviewer_levels.go
@@ -82,7 +84,7 @@ Comparing against every implementing session (ADR alternative, rejected).
 
 - [x] Floor in review.json and its mapping (R1)
 - [ ] Default in pose settings and --independence (R2)
-- [ ] Routing bounded by the floor (R3)
+- [x] Routing bounded by the floor (R3)
 - [x] Session digest on the run and the seal comparison (R4)
 - [ ] Disclosure (R5)
 - [ ] Levels in agents, explain and next_actions (R6)
@@ -98,9 +100,10 @@ Unit tests per requirement, and a dispatch fixture per level with a mutation pro
 
 ### Requirement trace
 - R1 [satisfied] test:TestReviewIndependenceFloor
+- R3 [satisfied] test:TestRoutingStopsAtTheFloor
 - R4 [satisfied] test:TestSessionLevelIsProvedAgainstTheSeal
 
-R2, R3, R5, R6 and R7 are traced as they are implemented: TestIndependenceDefaultAndOptIn (R2), TestRoutingStopsAtTheFloor (R3), TestAchievedLevelIsDisclosed (R5), TestAgentsShowTheLevels (R6), TestDocsDoNotMandateAnotherVendor (R7).
+R2, R5, R6 and R7 are traced as they are implemented: TestIndependenceDefaultAndOptIn (R2), TestAchievedLevelIsDisclosed (R5), TestAgentsShowTheLevels (R6), TestDocsDoNotMandateAnotherVendor (R7).
 
 ## 7. Final Report
 
@@ -112,6 +115,10 @@ R2, R3, R5, R6 and R7 are traced as they are implemented: TestIndependenceDefaul
   session digest is compared with the seal's execution digest (the same digest scheme), failing
   closed without either. Mutations of the session comparison, the floor mapping and the validation
   fail the tests.
+- 2026-12-10: R3. Review dispatch and handoff mark ineligible every agent that cannot reach the
+  plan's floor (a different-actor plan without a floor needs another vendor or model, closing the
+  routing step that dispatched a same-model reviewer it would refuse). Mutations of the vendor
+  floor and the legacy mapping fail the test.
 - 2026-12-10: decisions from the maintainer — floor `model`, default `vendor` in pose-dist; only the
   sealing session is compared; no session trailer.
 

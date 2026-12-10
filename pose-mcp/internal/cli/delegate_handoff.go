@@ -161,6 +161,7 @@ func routeHandoff(store posemodel.Store, prior posemodel.ReviewRun) (string, *po
 		}
 	}
 	avail := store.DelegationAvailabilityOf(policy, time.Now(), true)
+	markBelowFloor(bundle.Payload.Plan, impl, policy, avail)
 	agent, record, err := posemodel.RouteDelegation(policy, eligible, impl, from, avail, time.Now())
 	if err != nil {
 		return "", &record, err
@@ -315,4 +316,17 @@ func offerDelegateChoices(root string, run posemodel.ReviewRun, stdout, stderr i
 // of the account that hit it.
 func staleResetNote(resetAt string) string {
 	return tr("the agent was limited until "+resetAt+"; resume now only if it is available again (another account, a renewed limit), or wait", "o agente estava limitado até "+resetAt+"; retome já só se ele voltou a estar disponível (outra conta, limite renovado), ou espere")
+}
+
+// markBelowFloor makes ineligible every agent that cannot reach the plan's
+// independence floor against the implementation (spec
+// pose-reviewer-independence-levels R3).
+func markBelowFloor(plan posemodel.ReviewBundlePlan, impl posemodel.ReviewBundleImplementation, policy posemodel.DelegationPolicy, avail map[string]posemodel.DelegationAvailability) {
+	for name, candidate := range policy.Agents {
+		if !posemodel.AgentCanReachFloor(plan, impl.Vendor, impl.Model, candidate.Vendor, candidate.Model) {
+			a := avail[name]
+			a.State, a.Detail = posemodel.DelegationAgentIneligible, "cannot reach the review's independence floor"
+			avail[name] = a
+		}
+	}
 }

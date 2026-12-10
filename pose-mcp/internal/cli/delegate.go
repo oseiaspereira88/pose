@@ -404,15 +404,10 @@ func routeDelegateAgent(store posemodel.Store, kind, ref, notes string, f delega
 		eligible = append(eligible, name)
 	}
 	avail := store.DelegationAvailabilityOf(policy, now, true)
-	if executionRequired && bundle.Payload.Plan.Independence == "different-actor" {
-		for name, candidate := range policy.Agents {
-			achieved := posemodel.AchievedIndependence(impl.Vendor, impl.Model, candidate.Vendor, candidate.Model)
-			if achieved != "different-vendor" && achieved != "different-model" {
-				a := avail[name]
-				a.State, a.Detail = posemodel.DelegationAgentIneligible, "cannot establish required vendor/model independence"
-				avail[name] = a
-			}
-		}
+	// Routing descends only to the plan's floor: an agent that cannot reach
+	// it is never dispatched (spec pose-reviewer-independence-levels R3).
+	if executionRequired {
+		markBelowFloor(bundle.Payload.Plan, impl, policy, avail)
 	}
 	agent, record, err := posemodel.RouteDelegation(policy, eligible, impl, from, avail, now)
 	if err != nil {

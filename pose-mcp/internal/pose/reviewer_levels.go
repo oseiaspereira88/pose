@@ -74,3 +74,24 @@ func reviewerLevelShortfall(bundle ReviewBundle, run ReviewRun, assurance Review
 	}
 	return "the review reached independence level " + achieved + ", below the policy floor " + floor
 }
+
+// AgentCanReachFloor reports whether an agent of vendor/model can reach the
+// plan's floor against the implementation before it runs: vendor needs
+// another vendor, model another vendor or model; session is reachable by any
+// agent, its proof being the run's session. A plan without a floor that
+// requires a different actor needs another vendor or model (spec
+// pose-reviewer-independence-levels R3).
+func AgentCanReachFloor(plan ReviewBundlePlan, implVendor, implModel, vendor, model string) bool {
+	floor := plan.ReviewerFloor
+	if floor == "" && plan.Independence == "different-actor" {
+		floor = ReviewerLevelModel
+	}
+	achieved := AchievedIndependence(implVendor, implModel, vendor, model)
+	switch floor {
+	case ReviewerLevelVendor:
+		return achieved == IndependenceDifferentVendor
+	case ReviewerLevelModel:
+		return achieved == IndependenceDifferentVendor || achieved == IndependenceDifferentModel
+	}
+	return true
+}

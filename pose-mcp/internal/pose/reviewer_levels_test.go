@@ -91,3 +91,30 @@ func TestSessionLevelIsProvedAgainstTheSeal(t *testing.T) {
 		}
 	}
 }
+
+// Spec pose-reviewer-independence-levels R3: an agent that cannot reach the
+// floor is never a routing candidate; without a floor, a different-actor plan
+// needs another vendor or model.
+func TestRoutingStopsAtTheFloor(t *testing.T) {
+	plan := func(floor, independence string) ReviewBundlePlan {
+		return ReviewBundlePlan{ReviewerFloor: floor, Independence: independence}
+	}
+	for _, tc := range []struct {
+		name          string
+		plan          ReviewBundlePlan
+		vendor, model string
+		ok            bool
+	}{
+		{"vendor floor, other vendor", plan(ReviewerLevelVendor, "different-actor"), "openai", "gpt", true},
+		{"vendor floor, other model", plan(ReviewerLevelVendor, "different-actor"), "anthropic", "sonnet", false},
+		{"model floor, other model", plan(ReviewerLevelModel, "different-actor"), "anthropic", "sonnet", true},
+		{"model floor, same model", plan(ReviewerLevelModel, "different-actor"), "anthropic", "opus", false},
+		{"session floor, same model", plan(ReviewerLevelSession, "same-actor-separate-execution"), "anthropic", "opus", true},
+		{"legacy different-actor, same model", plan("", "different-actor"), "anthropic", "opus", false},
+		{"legacy different-actor, other model", plan("", "different-actor"), "anthropic", "sonnet", true},
+	} {
+		if got := AgentCanReachFloor(tc.plan, "anthropic", "opus", tc.vendor, tc.model); got != tc.ok {
+			t.Fatalf("%s: %t", tc.name, got)
+		}
+	}
+}
