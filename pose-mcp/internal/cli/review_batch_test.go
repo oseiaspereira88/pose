@@ -104,6 +104,15 @@ func TestTheEngineRunsAReviewBatch(t *testing.T) {
 	if code, out, _ := runPoseSplit(t, root, "review", "batch", "status"); code != 0 || !strings.Contains(out, "review_batch.scope.beta=closed") || !strings.Contains(out, "review_batch.next_action=") {
 		t.Fatalf("R5: status: %d %s", code, out)
 	}
+	// Batch round 25: the checkpoint a stopped close left does not hold the
+	// finish back.
+	checkpoint := filepath.Join(b.Worktree, filepath.FromSlash(posemodel.InstanceRel(b.Worktree, "closeout-plans")), "spec-other.json")
+	if err := os.MkdirAll(filepath.Dir(checkpoint), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(checkpoint, []byte("{}\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	code, doc, out = runBatch(t, root, "finish")
 	if code != 0 || doc.Batch.State != "finished" {
 		t.Fatalf("finish: %d %s", code, out)

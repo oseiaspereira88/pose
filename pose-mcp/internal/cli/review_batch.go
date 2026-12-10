@@ -12,6 +12,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -1932,6 +1933,13 @@ func finishReviewBatch(root string, abandon bool) (*reviewBatch, error) {
 			return b, fmt.Errorf("%d scope(s) still wait in the batch: %s; `pose review batch run` reviews them (an interrupted run resumes only from the batch worktree), or `pose review batch finish --abandon` gives them up", len(waiting), strings.Join(waiting, ", "))
 		}
 	}
+	// A closeout checkpoint a stopped close left is its operational state,
+	// not progress: the batch's worktree goes away with it, and the close
+	// runs again from the origin (batch round 25, finish over stopped
+	// closes).
+	if err := discardCloseCheckpoints(b.Worktree); err != nil {
+		return b, err
+	}
 	if paths, err := worktreeChanges(b.Worktree); err != nil {
 		return b, err
 	} else if len(paths) > 0 {
@@ -2320,6 +2328,32 @@ func stepChanges(dir string) ([]string, error) {
 		}
 	}
 	return out, nil
+}
+
+// discardCloseCheckpoints removes the untracked closeout checkpoints of the
+// worktree; a checkpoint the history tracks is left for the finish to
+// report.
+func discardCloseCheckpoints(dir string) error {
+	all, err := worktreeChanges(dir)
+	if err != nil {
+		return err
+	}
+	kept, err := stepChanges(dir)
+	if err != nil {
+		return err
+	}
+	for _, p := range all {
+		if slices.Contains(kept, p) {
+			continue
+		}
+		if _, err := batchGit(dir, "cat-file", "-e", "HEAD:"+p); err == nil {
+			continue
+		}
+		if err := os.Remove(filepath.Join(dir, filepath.FromSlash(p))); err != nil && !errors.Is(err, os.ErrNotExist) {
+			return err
+		}
+	}
+	return nil
 }
 
 // generatedIndexCopies are the generated index directories a distributed
