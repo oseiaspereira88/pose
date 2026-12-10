@@ -1,0 +1,21 @@
+{
+  "batch": "20261210T130040-1d589524",
+  "follow_ups": [
+    {
+      "id": "Round6MCPDiagnostics",
+      "severity": "low",
+      "text": "pose-mcp/internal/mcpserver/server.go:3853 — The new MCP post-call hook discards all delivery pass errors, including journal/settings failures before any checkpoint exists; status cannot show a persisted failure for such a pass. Unlike ordinary CLI delivery, no diagnostic is emitted.",
+      "disposition": "wait",
+      "reason": "the MCP hook is best-effort by design; the CLI pass still records failures, and status coverage of a pre-checkpoint failure is a diagnostics gap, not a delivery error",
+      "decided_at": "2026-12-10T16:48:02Z"
+    },
+    {
+      "id": "Round6MCPBoundaryTest",
+      "severity": "low",
+      "text": "pose-mcp/internal/mcpserver/activity_delivery_round23_test.go:44 — The purported tool-call test invokes the delivery helper directly, so removing the new callToolCtx defer would leave it green. The actual integration is visible in server.go:554 but is not independently guarded by this test."
+    }
+  ],
+  "run": "rrn-9bee777a051c10da",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-activity-sink-delivery"
+}
