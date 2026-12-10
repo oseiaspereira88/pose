@@ -1,0 +1,16 @@
+{
+  "batch": "20261210T034142-619bc682",
+  "follow_ups": [
+    {
+      "id": "N502",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:1446 — The no-branch recovery diagnostic tells the operator to run pose index, commit it and finish again, but the branch-absent/PendingIndex branch always returns the same error; no index verification or state transition recognizes the suggested remediation.",
+      "disposition": "wait",
+      "reason": "low: no requirement or contract is broken; recorded as a follow-up of the spec",
+      "decided_at": "2026-12-10T08:25:44Z"
+    }
+  ],
+  "run": "rrn-424145c036c87cfe",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-batch-finish-regenerates-indexes"
+}
