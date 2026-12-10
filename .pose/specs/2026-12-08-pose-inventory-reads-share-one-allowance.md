@@ -58,6 +58,7 @@ O que não está nos requisitos abaixo.
 - modified: pose-mcp/internal/pose/review_operation_view.go
 - modified: pose-mcp/internal/pose/spec.go
 - created: pose-mcp/internal/pose/review_inventory_round23_test.go
+- modified: pose-mcp/internal/cli/check.go
 
 ### Delivery targets
 - capability:inventory-reads-shared-allowance module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
@@ -89,6 +90,7 @@ Ainda não implementada.
 - 2026-12-08: transcripts da varredura no orçamento de operação; listagens do replay cobradas; N704 verificado como já resolvido pela resolução sem vínculo de conteúdo.
 - 2026-12-10 (rodada 23): Allowance4Lifecycle — um Store que escapou de uma operação encerrada perde o orçamento de inventário dela quando a view se aposenta, e a próxima leitura começa com orçamento novo. `TestARetiredOperationsAllowanceIsNotCarried` cobre o caso, e a mutação reprova. Allowance4Aggregate e Allowance4Test continuam bloqueando: o R1 é o próprio requisito da spec, que não fecha até que JSON, transcript e replay partilhem um só contador (os follow-ups N1–N9, N211 e N212 da rodada 20 são esse trabalho).
 - 2026-12-10 (rodada 23, Allowance4Aggregate e Allowance4Test): o orçamento de transcripts deixou de ter saldo próprio. Agora desconta do mesmo contador dos registros JSON (`reviewInventoryAllowance` = 256 MiB + 512 MiB), e o contador é o da operação governada (`adoptOperationInventory`). `WithReviewOperationView` e `WithReviewScopeOperationView` registram como da operação o orçamento que a store trazia, e qualquer coordenador que comece dentro dela recebe o mesmo. `TestJSONAndTranscriptReadsShareOneAllowance` mede o que JSON e transcript gastam juntos: com exatamente isso nada é recusado e o saldo fecha em zero, e com um byte a menos uma leitura é recusada sem saldo negativo. As três mutações (transcript com saldo próprio, coordenador com contador novo, view sem adoção) reprovam. Os follow-ups N1 e N9 da rodada 20 foram resolvidos por esta mudança; o N7 (helper de integridade do transcript) continua aberto.
+- 2026-12-10 (rodada 24): N501, N503 e N506; N502 parcial. N501: o replay do check desconta do contador de inventário da operação (`NewInventoryReadClosureReplayer`) e não do próprio de 2 GiB. N503: `ReadReviewRuns`, `ReadReviewRunsOfScope` e `reviewRunRecords` ligam uma allowance antes do memo, e uma leitura avulsa faz uma só (`reviewInventoryBudgetsMade`). N506: `WithReviewInventory` descarta a allowance de uma operação aposentada, seja a review view ou a read view governada. Cada caso tem teste, e cada mutante reprova. Do N502, o replay e a leitura avulsa ficam cobertos. A comparação agregada com controle ficou no follow-up N502-Equality.
 
 ### Follow-ups
 
@@ -103,3 +105,4 @@ Ainda não implementada.
 - [done] Exercise a scope and a sweep together under a reduced shared allowance (batch round 20, N9): waits because it is test depth; the shared-allowance behaviour is covered by TestALedgerEntrypointMakesOneAllowance (owner:@pose-maintainers crit:medium review:2027-01-31)
 - [open] Route the direct provenance proof reads through the inventory memo and allowance (batch round 21, N211): waits with N1 to N9 of round 20, the same single-allowance redesign (owner:@pose-maintainers crit:medium review:2027-01-31)
 - [open] Settle the stat estimate against the bytes actually read when a read is short or fails (batch round 21, N212): waits with the same redesign (owner:@pose-maintainers crit:medium review:2027-01-31)
+- [open] N502-Equality: an aggregate test that runs JSON, transcripts, replay and a scope read plus the ledger sweep under one reduced allowance and compares the full findings with an unbounded control; waits because each pair is now covered on its own (JSON and transcript, replay, standalone scope read) and the sum is bounded by the single counter by construction (batch review round 24, N502). (owner:@pose-maintainers crit:low review:2027-01-31)

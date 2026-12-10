@@ -282,6 +282,9 @@ func (s Store) ListReviewRuns(bundleID string) ([]ReviewRun, error) {
 }
 
 func (s Store) ReadReviewRuns(bundleID string) ([]ReviewRun, []string, error) {
+	// The record read and the transcript stage share one allowance, also
+	// outside a governed view (batch round 24, N503).
+	s = s.WithReviewInventory()
 	// Within a read-view operation the ledger is read and checked once per
 	// root; every request of the operation is answered from that read,
 	// filtered by bundle as below (spec pose-review-ledger-is-read-once-per-operation).
@@ -309,6 +312,9 @@ func (s Store) ReadReviewRuns(bundleID string) ([]ReviewRun, []string, error) {
 // reviewRunRecords is every run record, read once per operation, without its
 // losses: a caller that judges completeness reads a selection after it.
 func (s Store) reviewRunRecords() ([]ReviewRun, []string, error) {
+	// The record read and the transcript stage share one allowance, also
+	// outside a governed view (batch round 24, N503).
+	s = s.WithReviewInventory()
 	all, err := s.readReviewRunsMemo()
 	if err != nil {
 		return nil, nil, err
@@ -321,6 +327,9 @@ func (s Store) reviewRunRecords() ([]ReviewRun, []string, error) {
 // scope's own runs (spec pose-governance-ledgers-indexed-by-scope D1; the
 // transcripts a scope reads are spec pose-review-scope-reads-its-own-transcripts).
 func (s Store) ReadReviewRunsOfScope(scope string) ([]ReviewRun, []string, error) {
+	// The record read and the transcript stage share one allowance, also
+	// outside a governed view (batch round 24, N503).
+	s = s.WithReviewInventory()
 	all, err := s.readReviewRunsMemo()
 	if err != nil {
 		return nil, nil, err

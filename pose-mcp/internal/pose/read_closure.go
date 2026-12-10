@@ -251,6 +251,19 @@ type ReadClosureReplayer struct {
 	opened  map[string]*os.Root
 	answers map[string]*readClosureAnswer
 	budget  int64
+	// take, when set, charges the operation's inventory allowance in place
+	// of the replayer's own budget (spec
+	// pose-inventory-reads-share-one-allowance R1, batch round 24 N501).
+	take func(int64) bool
+}
+
+// NewInventoryReadClosureReplayer returns a replayer whose reads are charged
+// to the store's operation inventory allowance, the one counter the
+// operation's JSON and transcript reads draw from.
+func (s Store) NewInventoryReadClosureReplayer(roots ...string) *ReadClosureReplayer {
+	r := NewReadClosureReplayer(roots...)
+	r.take = s.reviewInventory().take
+	return r
 }
 
 type readClosureAnswer struct {
@@ -419,6 +432,9 @@ func (r *ReadClosureReplayer) answer(item ReadClosureItem) string {
 
 // charge takes n bytes from the aggregate budget; false when it is spent.
 func (r *ReadClosureReplayer) charge(n int64) bool {
+	if r.take != nil {
+		return r.take(n)
+	}
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if n > r.budget {

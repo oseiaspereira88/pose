@@ -1,6 +1,10 @@
 package pose
 
-import "testing"
+import (
+	"os"
+	"path/filepath"
+	"testing"
+)
 
 // Batch round 23, Allowance4Lifecycle: a Store that escaped a finished
 // operation does not carry its consumed allowance into the next read.
@@ -18,5 +22,62 @@ func TestARetiredOperationsAllowanceIsNotCarried(t *testing.T) {
 	}
 	if next.inventory != nil {
 		t.Fatal("Allowance4Lifecycle: the retired operation's allowance was carried")
+	}
+}
+
+// Batch round 24, N506: the retired allowance is dropped by the entrypoint
+// that binds one, not only by the operation read preparation.
+func TestWithReviewInventoryDropsARetiredAllowance(t *testing.T) {
+	var escaped Store
+	if err := (Store{Root: t.TempDir()}).WithReviewOperationView(func(st Store) { escaped = st }); err != nil {
+		t.Fatal(err)
+	}
+	if escaped.inventory == nil || escaped.WithReviewInventory().inventory == escaped.inventory {
+		t.Fatal("N506: WithReviewInventory kept the retired operation's allowance")
+	}
+}
+
+// Batch round 24, N503: outside a governed view, one read of the ledger makes
+// one allowance, shared by the record read and the transcript stage.
+func TestAStandaloneLedgerReadMakesOneAllowance(t *testing.T) {
+	root := t.TempDir()
+	for name, read := range map[string]func(Store) error{
+		"scope":   func(s Store) error { _, _, err := s.ReadReviewRunsOfScope("spec:x"); return err },
+		"bundle":  func(s Store) error { _, _, err := s.ReadReviewRuns(""); return err },
+		"records": func(s Store) error { _, _, err := s.reviewRunRecords(); return err },
+	} {
+		before := reviewInventoryBudgetsMade.Load()
+		if err := read(Store{Root: root}); err != nil {
+			t.Fatal(err)
+		}
+		if made := reviewInventoryBudgetsMade.Load() - before; made != 1 {
+			t.Fatalf("N503 (%s): one standalone read made %d allowances", name, made)
+		}
+	}
+}
+
+// Batch round 24, N501: a replay inside an operation draws from the
+// operation's one inventory allowance, not from a counter of its own.
+func TestAReplayDrawsFromTheOperationAllowance(t *testing.T) {
+	root := t.TempDir()
+	if err := os.WriteFile(filepath.Join(root, "a.json"), []byte(`{"k":"v"}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := (Store{Root: root}).WithReviewOperationView(func(shared Store) {
+		budget := shared.reviewInventory()
+		r := shared.NewInventoryReadClosureReplayer(root)
+		defer r.Close()
+		before := budget.remaining
+		if got := r.replay(ReadClosureItem{Kind: "directory", Path: root}); got == readClosureUnreplayable || got == "error" {
+			t.Fatalf("control: %q", got)
+		}
+		if budget.remaining >= before {
+			t.Fatal("N501: the replay was not charged to the operation allowance")
+		}
+		if r.budget != readClosureReplayBudget {
+			t.Fatal("N501: the replay also kept a counter of its own")
+		}
+	}); err != nil {
+		t.Fatal(err)
 	}
 }

@@ -580,7 +580,9 @@ func (checker *nativeChecker) checkReviewCloseout() {
 		defer func() { saveCache = cache }()
 		// Only reads inside the project are replayed (batch review
 		// replay-authority).
-		replayer := pose.NewReadClosureReplayer(checker.root)
+		// Replayed reads draw from the operation's one inventory allowance
+		// (batch round 24 of pose-inventory-reads-share-one-allowance, N501).
+		replayer := store.NewInventoryReadClosureReplayer(checker.root)
 		defer replayer.Close()
 		// With no eligible scope the cache is not prepared: its preflight
 		// reads would be the coordinator's own, and a check must read what
@@ -641,7 +643,7 @@ func (checker *nativeChecker) checkReviewCloseout() {
 		// while the gate ran is verified in full (batch review round 3,
 		// reuse-outside-audit).
 		if cache != nil {
-			confirm := pose.NewReadClosureReplayer(checker.root)
+			confirm := store.NewInventoryReadClosureReplayer(checker.root)
 			defer confirm.Close()
 			reused := 0
 			for i, hit := range hits {

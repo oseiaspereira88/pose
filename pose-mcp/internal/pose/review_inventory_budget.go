@@ -73,6 +73,11 @@ func (s Store) adoptOperationInventory(seed *reviewInventoryBudget) *reviewInven
 // a governed operation the budget is the operation's own, so two
 // coordinators of one operation share it.
 func (s Store) WithReviewInventory() Store {
+	// The allowance of an operation that retired is not carried into the
+	// next read, whichever entrypoint binds it (batch round 24, N506).
+	if s.inventory != nil && s.operationRetired() {
+		s.inventory = nil
+	}
 	if s.inventory == nil {
 		if b := s.operationInventory(); b != nil {
 			s.inventory = b
@@ -81,6 +86,20 @@ func (s Store) WithReviewInventory() Store {
 		}
 	}
 	return s
+}
+
+// operationRetired reports whether the operation the store was bound to has
+// closed: its review view, or the governance read view of its files.
+func (s Store) operationRetired() bool {
+	if s.reviewView != nil && s.reviewView.closed.Load() {
+		return true
+	}
+	if readView, _ := governanceReadViewFromFiles(s.fsys()); readView != nil {
+		readView.mu.Lock()
+		defer readView.mu.Unlock()
+		return readView.closed
+	}
+	return false
 }
 
 // reviewInventory is the store's budget, the governed operation's, or,
