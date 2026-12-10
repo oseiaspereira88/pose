@@ -1,0 +1,244 @@
+{
+  "run": {
+    "run_id": "rrn-b009f52f2c72de70",
+    "proof_id": "rrp-7a8c22fc23b1ba73e17a1b6ed2386342ced1a8a606c22c9081592879b1e6d586"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-a89436997b889375",
+  "bundle_id": "rvb-24babd9af0973391",
+  "bundle_digest": "sha256:24babd9af097339168b5458497b7c507cde8980a874ce5ed3650c6d752efaf54",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/resident-cache-integration"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "N2"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "N4"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "N3"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N2"
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/demo-closes-a-delivery"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-63197723c2698751",
+      "rationale": "D1 centralizes path construction with a shrinking Go literal baseline; D2 uses longest-prefix mapping as the ADR prescribes. LayoutOneIdentity tests cover two corrected paths, but source-layout qualification remains incomplete elsewhere."
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/distributed-instructions-parity-integration",
+      "rationale": "Compared D1-D3 and stated follow-ups with the resolver, demo and ratchet; demo limitations are already judged."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N4"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-63197723c2698751",
+      "rationale": "Reviewed the declared artifacts, resolver and mechanical reader/writer conversion against R1-R4; scope is consistent with the refactor."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "N3"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-63197723c2698751",
+      "rationale": "Compared centralized longest-prefix resolution with changing every reader independently or introducing migration-specific branching at every call site. D1/D2 minimize repeat changes; migration publication is outside scope. Choice becomes insufficient if the resolver lacks source layout at identity/classification boundaries."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-instance-path-resolver --strict"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-63197723c2698751"
+    },
+    {
+      "id": "assess-discover",
+      "component": "examples",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component examples"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration"
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist"
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "suggest-review",
+      "component": "examples",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path examples"
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/delivery-reachability"
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    },
+    {
+      "id": "validate",
+      "component": "examples",
+      "disposition": "not-used",
+      "rationale": "Validation matrix declares no check for examples."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0"
+    }
+  ],
+  "evidence_refs": [
+    "N1",
+    "N2",
+    "N3",
+    "N4",
+    "delegated-run:rrn-b009f52f2c72de70",
+    "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+    "integration:pose-mcp/go/demo-closes-a-delivery",
+    "integration:pose-mcp/go/distributed-instructions-parity-integration",
+    "integration:pose-mcp/go/resident-cache-integration",
+    "structure:design-63197723c2698751",
+    "unit:pose-mcp/go/test-pose-0"
+  ],
+  "findings": [
+    {
+      "id": "N1",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/material_binding.go:42",
+      "action": "R4: material classification maps layout-2-shaped paths irrespective of the declared layout, changing layout-1 material digests. MaterialSetDigest at line 129 omits paths classified as administrative; this changes the scope of evidence relative to the pre-resolver code. Preserve layout-1 classification and use source layout for translation.",
+      "disposition": "open"
+    },
+    {
+      "id": "N2",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/release_manifest_integrity.go:494",
+      "action": "R4: exact layout-1 lookup now succeeds for an existing alternate-shaped recorded path, but when that exact path is absent the function falls through to the translated path. This changes historical lookup absence semantics compared with the original gitTreeEntry. Preserve exact lookup including absence for layout-1 history in a layout-1 instance.",
+      "disposition": "open"
+    },
+    {
+      "id": "N3",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_subject_classes.go:24",
+      "action": "R4: review subject classification unconditionally translates path spelling, changing classification of distinct layout-1 paths; review_bundle.go:840 consumes the result. Preserve pre-resolver classification for layout-1 trees, with translation conditioned on the source layout.",
+      "disposition": "open"
+    },
+    {
+      "id": "N4",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/artifact_ref.go:175",
+      "action": "Preserve layout admission diagnostic in reference resolution.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Referenced declaration errors lose all diagnostic context, including the upgrade instruction; return bounded actionable context alongside the existing resolution state.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:24babd9af097339168b5458497b7c507cde8980a874ce5ed3650c6d752efaf54",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-b009f52f2c72de70",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-10T15:21:56Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-24babd9af0973391",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "ejrlaE9Amn3vg6n8zzjgTZtjhMvagMQM5RQGSlEpr8Wn3X69r7tZufADDsClX1iBpISbFUy7/c6NFfThewdoDQ=="
+  },
+  "attested_at": "2026-12-10T15:21:56Z",
+  "path": ".pose/review-attestations/rva-a89436997b889375.json"
+}
