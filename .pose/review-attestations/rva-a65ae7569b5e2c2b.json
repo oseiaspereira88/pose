@@ -1,0 +1,241 @@
+{
+  "run": {
+    "run_id": "rrn-66b0e54dabd8c503",
+    "proof_id": "rrp-e84ceced744cec5a7e5659feaeb67147cc908f5f27745fe57f51c2b7bc9ad3d4"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-a65ae7569b5e2c2b",
+  "bundle_id": "rvb-3507c9367977a25a",
+  "bundle_digest": "sha256:3507c9367977a25a405672d901c942a904caac0e5bc673a8de4f6a519ed43303",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "approved",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-48cca71aa582203e",
+      "rationale": "Verified ordinary parity fixture and pinned report; cross-version framing is not guaranteed, and conservative budget accounting is explicitly judged in J1–J3."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/governance-read-view-integration",
+      "rationale": "Captures serialized under mutex, streams joined before refund; no new worker lifecycle."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/governance-operation-performance-integration",
+      "rationale": "Golden change-set digest and identity compared against individual Git output."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "Local and shared cuts distinguished; order and incomplete path framing tested."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integrity-index-compaction-integration",
+      "rationale": "Collector calls batch helpers and retains individual resolver."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-later-removal-integration",
+      "rationale": "Typed cut and forensic cause retained on fallback."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/governance-operation-performance-integration",
+      "rationale": "No new public flags or schema; same digest and path representation, subject to judged budget limitations."
+    },
+    {
+      "id": "correctness",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "R1 fixture tests byte parity; bounded fallback and independent golden support ordinary behavior; J1–J3 cover known residual accounting."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-48cca71aa582203e",
+      "rationale": "R1/D1 frame ordered Git reads; D2 splits into bounded chunks and falls back, streaming patches rather than retaining captured evidence. Assessment found zero structural deltas."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "ConfirmTrace"
+    },
+    {
+      "id": "operability",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/typed-diagnostics-integration",
+      "rationale": "Per-commit fallback preserves context; audit names Git verb; residual audit debit logged as follow-up."
+    },
+    {
+      "id": "requirements",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/governance-operation-performance-integration",
+      "rationale": "R1 fixture, R2 pinned publication comparison and R3 timing report; trace refresh remains low follow-up; J1–J3 judged separately."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-48cca71aa582203e",
+      "rationale": "Eight subject entries observed; no structural public-contract changes; D3 unrelated work excluded from judgment."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/history-readers-read-raw-integration",
+      "rationale": "Raw-history Git policy retained; immutable SHA arguments and path validation remain; no new credentials or authority surface."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-48cca71aa582203e",
+      "rationale": "Chunking existing commands avoids a persistent Git worker or new cache; individual reads simplest but preserve process cost. If framing or resource parity cannot hold, fallback/allowance redesign is preferable."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-index-batches-trailer-commit-reads --strict"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-48cca71aa582203e"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/governance-operation-performance-integration",
+      "rationale": "Three unobserved HTTP consumers are outside subject."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist"
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/governance-operation-performance-integration"
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    }
+  ],
+  "evidence_refs": [
+    "ConfirmTrace",
+    "delegated-run:rrn-66b0e54dabd8c503",
+    "integration:pose-mcp/go/delivery-integrity-index-compaction-integration",
+    "integration:pose-mcp/go/delivery-later-removal-integration",
+    "integration:pose-mcp/go/governance-operation-performance-integration",
+    "integration:pose-mcp/go/governance-read-view-integration",
+    "integration:pose-mcp/go/history-readers-read-raw-integration",
+    "integration:pose-mcp/go/typed-diagnostics-integration",
+    "structure:design-48cca71aa582203e",
+    "unit:pose-mcp/go/test",
+    "unit:pose-mcp/go/test-cli-0"
+  ],
+  "findings": [
+    {
+      "id": "ConfirmNUL",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/index_batched_reads_test.go:209",
+      "action": "Correct the fixture and framing documentation.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The stray-NUL test lacks a blank separator; the splitter accepts nonmarker NUL in a valid body, despite the framing comment. No byte divergence established.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "ConfirmAudit",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/governance_read_view_git.go:636",
+      "action": "Debit remaining audit allowance on a shared cut and test.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Shared capture audit cut marks producer unknown but skips debit, allowing excess replay work.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "ConfirmTrace",
+      "severity": "low",
+      "evidence": "file:.pose/specs/2026-12-02-pose-index-batches-trailer-commit-reads.md:77",
+      "action": "Link and refresh publication parity evidence.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "R2 trace cites splitter rejection, not actual publication parity; pinned report predates current fallback.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "ConfirmRetention",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/index_batched_reads.go:182",
+      "action": "Consider incremental consumption or aggregate bounds.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Name-status lists remain resident across every chunk until resolution; native collector lacks an aggregate cap.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:3507c9367977a25a405672d901c942a904caac0e5bc673a8de4f6a519ed43303",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-66b0e54dabd8c503",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-10T05:26:52Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-3507c9367977a25a",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "VlzbCNEgUKe+N5HxS7a8CjR4jw8WKNuqzGlgJ1X7Jz8qfuhY/Ah1FVgkymtAG0JePF/IGK1cAxuW8p0nBbIXDQ=="
+  },
+  "attested_at": "2026-12-10T05:26:52Z",
+  "path": ".pose/review-attestations/rva-a65ae7569b5e2c2b.json"
+}
