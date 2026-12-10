@@ -1,0 +1,195 @@
+{
+  "run": {
+    "run_id": "rrn-21abf292e7fabf54",
+    "proof_id": "rrp-d021840539486a936bfefb15e4fe88f92934666318ea42a9fd418023bf558f39"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-1714c2a7f684d3c5",
+  "bundle_id": "rvb-61c5b81dd17bc901",
+  "bundle_digest": "sha256:61c5b81dd17bc9011e76dd0cb6d83d1563beaf2c0f4d49fce453fc7f1b98cc9d",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "approved",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-continuity-integration",
+      "rationale": "Verified purpose propagation in the planners and publication; sealed validation supports named resume. Legacy fixture and recovery limitations remain explicitly judged J1-J3; absence of open legacy non-review runs is a recorded premise, not independently proven."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-continuity-integration",
+      "rationale": "Claim and runtime lock still precede execution; no new shared state. J3 limits retries."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegation-surface-integration",
+      "rationale": "Existing fields and CLI remain; J2 is already judged."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Checker preparation failures are returned before adapter launch."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-continuity-integration",
+      "rationale": "Continuation and adapter dispatch remain integrated."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Setup failure is included in the returned run failure."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegation-surface-integration",
+      "rationale": "Examined existing run fields and CLI callers; review normalization follows R1, legacy non-review exception is J2."
+    },
+    {
+      "id": "correctness",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-continuity-integration",
+      "rationale": "Named resume regression and helper tests cover propagation and setup errors."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-daf1feeb3e8ed1f8",
+      "rationale": "D1 addresses missing purpose by inheriting the predecessor fields at plan creation; dispatcher already selects draft checker by purpose. Design assessment observed six entries and no structural deltas."
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-continuity-integration",
+      "rationale": "Spec R1 and dispatch comment align with runtime and existing brief checker contract; no new command syntax."
+    },
+    {
+      "id": "operability",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Setup errors return context before launch; retry limitation is J3."
+    },
+    {
+      "id": "requirements",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-continuity-integration",
+      "rationale": "R1 planners inherit purpose, label and lead, publication normalizes legacy review, and the checker environment is supplied for review purpose; J1-J3 remain judged."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-daf1feeb3e8ed1f8",
+      "rationale": "Six implementation entries correspond to R1 and associated tests; no new dependencies or contracts."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-adapter-containment-integration",
+      "rationale": "Examined context creation and executable selection: context is written with mode 0600 and engine executable is selected directly; existing checkout and launch controls remain."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-daf1feeb3e8ed1f8",
+      "rationale": "Inheriting metadata at both plan constructors and normalizing publication uses existing dispatch rather than introducing another protocol; a resume-only CLI tweak would miss handoff and legacy publication. Would revisit if purpose became independently mutable or retry preservation required a protocol change."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-continuation-keeps-its-purpose --strict"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-daf1feeb3e8ed1f8"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-continuity-integration"
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist"
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-continuity-integration"
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    }
+  ],
+  "evidence_refs": [
+    "delegated-run:rrn-21abf292e7fabf54",
+    "integration:pose-mcp/go/delegated-adapter-containment-integration",
+    "integration:pose-mcp/go/delegated-run-continuity-integration",
+    "integration:pose-mcp/go/delegation-surface-integration",
+    "structure:design-daf1feeb3e8ed1f8",
+    "unit:pose-mcp/go/test"
+  ],
+  "findings": null,
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:61c5b81dd17bc9011e76dd0cb6d83d1563beaf2c0f4d49fce453fc7f1b98cc9d",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-21abf292e7fabf54",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-10T06:44:20Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-61c5b81dd17bc901",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "h/CFhnEX5k1hFZCI+R9VRLyFsyRKM37xwxTiqEAFMrLqP3muC6GtOKfEz/s9kZmK0yEOptLYsSsHy78IixTbBg=="
+  },
+  "attested_at": "2026-12-10T06:44:20Z",
+  "path": ".pose/review-attestations/rva-1714c2a7f684d3c5.json"
+}
