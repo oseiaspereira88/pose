@@ -20,7 +20,10 @@
     {
       "id": "Forty-PredecessorCleanup",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/review_rounds.go:1091 — Completed predecessors are eligible without checking cleanup confirmation."
+      "text": "pose-mcp/internal/pose/review_rounds.go:1091 — Completed predecessors are eligible without checking cleanup confirmation.",
+      "disposition": "wait",
+      "reason": "waits: a completed predecessor's process has exited; cleanup confirmation guards a live process, and the continuation still runs in its own containment",
+      "decided_at": "2026-12-10T08:37:40Z"
     },
     {
       "id": "Forty-Manual",
