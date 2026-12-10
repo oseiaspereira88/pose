@@ -238,3 +238,22 @@ func TestAMatchedLimitReadsTheDecodedEvent(t *testing.T) {
 		t.Fatalf("the decoded event's reset was not read: %s %+v %v", status, run.Interruption, e)
 	}
 }
+
+// Batch round 23, Reset7: a profile's limit marker past the display bound
+// of an event's text still stops the run as a usage limit.
+func TestALimitMarkerPastTheDisplayBoundIsRead(t *testing.T) {
+	s := Store{Root: t.TempDir()}
+	a := ReviewerAdapter{Command: []string{"codex"}, Vendor: "openai", Model: "m", Events: DelegationEventsCodexJSONL,
+		Limit:   &ReviewerLimit{OutputPatterns: []string{`(?i)profile-marker: quota exhausted`}},
+		Session: &ReviewerSession{Pattern: `"thread_id":"([^"]+)"`}, Resume: &ReviewerResume{Command: []string{"codex", "resume", "{session}"}}}
+	filler := strings.Repeat("x", delegationEventTextBytes+100)
+	limited := `{"type":"thread.started","thread_id":"t-3"}
+{"type":"turn.started"}
+{"type":"error","message":"` + filler + ` profile-marker: quota exhausted"}
+`
+	run := ReviewRun{ExitCode: 1}
+	status, _, err := s.classifyReviewInterruption(&run, DispatchPlan{Config: a}, []byte(limited), errors.New("exit status 1"), nil)
+	if err != nil || status != ReviewRunInterrupted || run.Interruption == nil || run.Interruption.Cause != "usage-limit" {
+		t.Fatalf("Reset7: a marker past the bound was not read: %s %+v %v", status, run.Interruption, err)
+	}
+}

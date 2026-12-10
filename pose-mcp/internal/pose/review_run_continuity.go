@@ -274,7 +274,7 @@ func (s Store) classifyReviewInterruption(run *ReviewRun, plan DispatchPlan, tra
 	// whose reset is the vendor's own (batch round 14, N2).
 	eventReset := ""
 	if (limit || runErr != nil) && plan.Config.Events != "" {
-		for _, event := range NormalizeDelegationEvents(plan.Config.Events, transcript, "") {
+		for _, event := range unboundedVendorEvents(plan.Config.Events, transcript) {
 			if event.Kind == DelegationEventUsageLimit {
 				limit = true
 				if eventReset == "" {
@@ -800,7 +800,7 @@ func vendorLimitChannels(plan DispatchPlan, transcript []byte, channels []string
 	if plan.Config.Events == "" || plan.Config.Events == DelegationEventsPlain {
 		return channels
 	}
-	events := NormalizeDelegationEvents(plan.Config.Events, transcript, "")
+	events := unboundedVendorEvents(plan.Config.Events, transcript)
 	if len(events) == 0 {
 		return channels
 	}

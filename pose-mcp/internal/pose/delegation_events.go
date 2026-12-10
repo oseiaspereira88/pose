@@ -72,6 +72,22 @@ func NormalizeDelegationEvents(format string, transcript []byte, final string) [
 // unquote or a join can split a value the transcript redacts whole, or join one
 // it never held.
 func normalizeDelegationEvents(format string, transcript []byte, final string, clean func(string) (string, error)) ([]DelegationEvent, error) {
+	events, err := decodeDelegationEvents(format, transcript, final, clean)
+	if err != nil {
+		return nil, err
+	}
+	return finishDelegationEvents(events, 1, clean, map[string]string{})
+}
+
+// unboundedVendorEvents decodes the vendor's events without bounding their
+// text: a limit is classified from the whole diagnostic, whose marker or
+// retry clock can lie past the display bound (batch round 23, Reset7).
+func unboundedVendorEvents(format string, transcript []byte) []DelegationEvent {
+	events, _ := decodeDelegationEvents(format, transcript, "", func(v string) (string, error) { return v, nil })
+	return events
+}
+
+func decodeDelegationEvents(format string, transcript []byte, final string, clean func(string) (string, error)) ([]DelegationEvent, error) {
 	var cleanErr error
 	field := func(v any) string {
 		if cleanErr != nil {
@@ -96,7 +112,7 @@ func normalizeDelegationEvents(format string, transcript []byte, final string, c
 	if strings.TrimSpace(final) != "" {
 		events = append(events, DelegationEvent{Kind: DelegationEventFinal, Text: final})
 	}
-	return finishDelegationEvents(events, 1, clean, map[string]string{})
+	return events, nil
 }
 
 // finishDelegationEvents passes every field through clean again, bounds it,
