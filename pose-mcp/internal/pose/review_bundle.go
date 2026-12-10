@@ -3804,7 +3804,7 @@ func (s Store) validateBundleAttestationWith(bundle ReviewBundle, att ReviewAtte
 	// (spec pose-abm-review-authority).
 	if att.Run != nil {
 		blockers = append(blockers, s.runBackedReviewBlockers(bundle, att)...)
-	} else if delegatedRunProofApplies(policy, bundle.Payload.Plan, att.Reviewer) {
+	} else if delegatedRunProofApplies(policy.DelegatedReview, bundle.Payload.Plan, att.Reviewer) {
 		blockers = append(blockers, "delegated-review requires a signed run reference; reviewer prefix does not prove independence")
 	} else {
 		switch bundle.Payload.SealedGates().IdentityAssurance {

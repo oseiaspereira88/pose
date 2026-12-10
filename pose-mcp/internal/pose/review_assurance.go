@@ -160,7 +160,7 @@ func (s Store) describeReviewAssurance(bundle ReviewBundle, att *ReviewAttestati
 		out.Limitations = proof.Limitations
 		return out
 	}
-	if policy, _, err := s.loadReviewPolicy(); err != nil || delegatedRunProofApplies(policy, bundle.Payload.Plan, att.Reviewer) {
+	if policy, _, err := s.loadReviewPolicy(); err != nil || delegatedRunProofApplies(policy.DelegatedReview, bundle.Payload.Plan, att.Reviewer) {
 		out.ReviewerIdentity = reviewAssuranceNotVerified
 		out.Limitations = []string{"signed-run-proof-required", ReviewLimitationCognitive}
 		return out

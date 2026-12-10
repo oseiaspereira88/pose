@@ -71,11 +71,14 @@ func RunReviewerLevel(run ReviewRunAssurance) string {
 // from a signed run rather than its prefix. Every reviewer level, the
 // session one included, is proved from a signed run; the approval and its
 // assurance read the same predicate (batch round 24, F1/F2).
-func delegatedRunProofApplies(policy ReviewPolicy, plan ReviewBundlePlan, reviewer string) bool {
+//
+// delegatedReview is the live policy's delegated_review, read at the call
+// site so the live read stays visible there.
+func delegatedRunProofApplies(delegatedReview bool, plan ReviewBundlePlan, reviewer string) bool {
 	if !strings.HasPrefix(reviewer, "agent:") {
 		return false
 	}
-	return plan.DelegatedRunProofRequired || (policy.DelegatedReview && (plan.Independence == "different-actor" || plan.ReviewerFloor != ""))
+	return plan.DelegatedRunProofRequired || (delegatedReview && (plan.Independence == "different-actor" || plan.ReviewerFloor != ""))
 }
 
 // EffectiveReviewerFloor is the floor a delegated review of kind approves
