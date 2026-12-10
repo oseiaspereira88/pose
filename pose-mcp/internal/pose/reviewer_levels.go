@@ -45,6 +45,22 @@ func AchievedReviewerLevel(vendorDiffers, modelDiffers bool, reviewerSession, se
 	return ""
 }
 
+// RunReviewerLevel is the independence level a verified run states, derived
+// from what its assurance records (spec pose-reviewer-independence-levels
+// R5): vendor or model from the identities; otherwise session, which an
+// approval reaches only where the policy floor is session and the run's
+// session differed from the sealing one (R4), so it is named with that
+// proof.
+func RunReviewerLevel(run ReviewRunAssurance) string {
+	switch {
+	case run.VendorDifference:
+		return ReviewerLevelVendor
+	case run.ModelDifference:
+		return ReviewerLevelModel
+	}
+	return ReviewerLevelSession + " (proved against the sealing session where the floor is session)"
+}
+
 // reviewerLevelShortfall says why a run does not reach the plan's floor, or
 // "" when it does or the plan declares none (R1, R4).
 func reviewerLevelShortfall(bundle ReviewBundle, run ReviewRun, assurance ReviewRunAssurance) string {

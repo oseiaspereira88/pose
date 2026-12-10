@@ -240,6 +240,7 @@ func RenderReviewAssurance(a ReviewAssurance) string {
 		if a.Run.IndependenceAchieved != "" {
 			text += "; implementation identity " + a.Run.ImplementationSource + "; independence achieved " + a.Run.IndependenceAchieved
 		}
+		text += "; reviewer level " + RunReviewerLevel(*a.Run)
 	}
 	if a.Temporal != nil {
 		text += "; historical claim " + a.Temporal.HistoricalValidity + " at " + a.Temporal.TimeBasis + "; current operation " + a.Temporal.CurrentValidity + "; historical authorization " + a.Temporal.HistoricalAuthorization

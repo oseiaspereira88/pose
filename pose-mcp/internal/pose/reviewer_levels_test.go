@@ -118,3 +118,21 @@ func TestRoutingStopsAtTheFloor(t *testing.T) {
 		}
 	}
 }
+
+// Spec pose-reviewer-independence-levels R5: the assurance states the level
+// the run reached.
+func TestAchievedLevelIsDisclosed(t *testing.T) {
+	for _, c := range []struct {
+		run  ReviewRunAssurance
+		want string
+	}{
+		{ReviewRunAssurance{VendorDifference: true, ModelDifference: true}, "; reviewer level vendor"},
+		{ReviewRunAssurance{ModelDifference: true}, "; reviewer level model"},
+		{ReviewRunAssurance{}, "; reviewer level session (proved"},
+	} {
+		run := c.run
+		if text := RenderReviewAssurance(ReviewAssurance{Run: &run}); !strings.Contains(text, c.want) {
+			t.Fatalf("R5: %q does not state %q", text, c.want)
+		}
+	}
+}

@@ -80,6 +80,7 @@ Comparing against every implementing session (ADR alternative, rejected).
 - modified: pose-mcp/internal/cli/settings_cmd.go
 - modified: pose-mcp/internal/cli/review_batch.go
 - created: pose-mcp/internal/cli/reviewer_independence_routing_test.go
+- modified: pose-mcp/internal/pose/review_assurance.go
 
 ### Delivery targets
 - capability:reviewer-independence-levels module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/pose/reviewer_levels.go
@@ -131,5 +132,6 @@ R5, R6 and R7 are traced as they are implemented: TestAchievedLevelIsDisclosed (
 - `pose delegate review` e `pose review batch run` recebem `--independence`. A flag só eleva o nível: um valor mais fraco que o padrão é recusado. Quando dada, ela é também o piso daquele despacho, porque quem opta por um nível mais forte insiste nele.
 - O roteamento (`routeByIndependence`, no despacho e no handoff) tenta os agentes que alcançam o nível de partida e desce um nível por vez até o piso do plano, nunca abaixo dele.
 - Testes: `TestIndependenceDefaultAndOptIn` e `TestTheIndependenceDefaultIsRefusedBelowTheFloor`. As mutações da recusa nas configurações, da recusa do opt-in mais fraco e do piso elevado pelo opt-in reprovam.
+- 2026-12-10: R5, parte 1. A garantia exibida em `review.assurance`, `closeout.review_assurance`, `review_verify.assurance` e na atenção do estado diz `reviewer level vendor|model|session`. O nível é derivado na renderização (`RunReviewerLevel`) dos campos que o registro já tem, e `ReviewRunAssurance` não ganhou campo: ele é serializado em registros persistidos, e um campo novo mudaria bytes que são derivados de novo. O nível session aparece com a ressalva da sua prova (R4). Falta o brief declarar o nível, e por isso a R5 ainda não está rastreada. Teste: `TestAchievedLevelIsDisclosed`.
 
 ### Follow-ups
