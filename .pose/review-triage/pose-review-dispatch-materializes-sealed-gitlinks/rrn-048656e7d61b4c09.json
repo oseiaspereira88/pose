@@ -12,7 +12,10 @@
     {
       "id": "GL10-GuardScope",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/git_snapshot_integrity.go:894 — Old-Git guard uses mutable index and unrelated retained module discovery; source checks can be incomplete or unnecessarily reject valid subjects. Address in scoped guard successor."
+      "text": "pose-mcp/internal/pose/git_snapshot_integrity.go:894 — Old-Git guard uses mutable index and unrelated retained module discovery; source checks can be incomplete or unnecessarily reject valid subjects. Address in scoped guard successor.",
+      "disposition": "wait",
+      "reason": "waits: the reviewer itself disposed it follow-up; it hardens an area whose remaining work is already recorded as deferred (layout 2 unpublished, parallel execution, gitlink guard, legacy readers) and breaks no stated requirement on the paths in use",
+      "decided_at": "2026-12-10T03:07:25Z"
     },
     {
       "id": "GL10-GuardBudget",
