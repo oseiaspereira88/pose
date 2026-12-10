@@ -411,12 +411,10 @@ func (c *closeoutVerdictCache) save(root string) string {
 		return fmt.Sprintf("no record kept: it would exceed %d bytes", closeoutVerdictCacheMaxBytes)
 	}
 	path := closeoutVerdictCachePath(root)
-	if _, err := pose.EnsureInstanceCache(root); err != nil {
-		return "no record kept: the cache directory is unusable"
-	}
-	// Staged and renamed through the handle the directory was checked with,
-	// so neither can be redirected out of it (R1).
-	dir, err := pose.OpenInstanceDir(root, pose.InstanceRel(root, "cache"), false)
+	// Staged and renamed through the handle the cache's initialization
+	// checked, so neither can be redirected out of it (R1; batch round 23,
+	// IO4Cache).
+	_, dir, err := pose.OpenInstanceCache(root)
 	if err != nil {
 		return "no record kept: the cache directory is unusable"
 	}

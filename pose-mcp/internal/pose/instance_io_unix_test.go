@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"syscall"
 	"testing"
 )
@@ -100,5 +101,20 @@ func TestATranscriptBehindALinkIsNotVerified(t *testing.T) {
 	os.Symlink("r1.moved", real)
 	if problem := store.checkReviewRunTranscript(run); problem == "" {
 		t.Fatal("R3: a transcript was verified through a link")
+	}
+}
+
+// Batch round 23, IO4Windows: a path-checked open discloses the weaker
+// guarantee once per process, whatever the number of opens.
+func TestAPathCheckedOpenSaysSoOnce(t *testing.T) {
+	saved := InstanceIONotice
+	defer func() { InstanceIONotice, instanceIONoticeOnce = saved, sync.Once{} }()
+	instanceIONoticeOnce = sync.Once{}
+	var said []string
+	InstanceIONotice = func(text string) { said = append(said, text) }
+	noteInstanceIOPathCheck()
+	noteInstanceIOPathCheck()
+	if len(said) != 1 || !strings.Contains(said[0], "checked by name") {
+		t.Fatalf("IO4Windows: the notice was given %d time(s): %q", len(said), said)
 	}
 }

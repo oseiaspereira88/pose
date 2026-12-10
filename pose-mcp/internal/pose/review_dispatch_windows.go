@@ -29,6 +29,8 @@ func reviewProcessGroupAvailable() error { return fmt.Errorf("process-group term
 // bound-to-the-checked-object D1; batch round 20, IO-N2). Windows has no
 // FIFO to block on.
 func openReviewRootFile(root *os.Root, path string) (*os.File, error) {
+	// The check below is by name: the operation says so (D1, IO4Windows).
+	noteInstanceIOPathCheck()
 	before, err := root.Lstat(path)
 	if err != nil {
 		return nil, err

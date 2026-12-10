@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 )
 
 // betweenInstanceDirCheckAndOpen lets a test replace a component after it is
@@ -143,4 +144,21 @@ func PublishIn(dir *os.Root, name string, data []byte, perm os.FileMode) error {
 		return err
 	}
 	return nil
+}
+
+// InstanceIONotice receives, once per process, the statement that the
+// instance files were checked by name and not through an opened descriptor:
+// a platform without a descriptor-bound open says so on the operation that
+// used the weaker check (spec pose-instance-io-is-bound-to-the-checked-object
+// D1; batch round 23, IO4Windows). The CLI prints it as a hint.
+var InstanceIONotice = func(text string) { fmt.Fprintln(os.Stderr, "[hint] "+text) }
+
+// instanceIOPathCheckNotice is the statement a path-checked open discloses.
+const instanceIOPathCheckNotice = "pose: on this platform the instance files are checked by name before and after opening, not bound to an opened descriptor; a swap between the two checks is refused, not prevented"
+
+var instanceIONoticeOnce sync.Once
+
+// noteInstanceIOPathCheck discloses, once, that an open was checked by name.
+func noteInstanceIOPathCheck() {
+	instanceIONoticeOnce.Do(func() { InstanceIONotice(instanceIOPathCheckNotice) })
 }

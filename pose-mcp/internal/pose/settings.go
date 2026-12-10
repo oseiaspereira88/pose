@@ -231,6 +231,19 @@ func readSettingsRaw(files Files, root string) ([]byte, bool, error) {
 	if len(raw) > settingsMaxBytes {
 		return nil, false, fmt.Errorf("pose: %s exceeds %d bytes", SettingsPolicyFile, settingsMaxBytes)
 	}
+	// Through a governance read view over the disk, the view's capture is
+	// what its audit checks, and the confined read is what binds the value
+	// to the checked object: both must give the same bytes (batch round 23,
+	// IO4Projection; spec pose-instance-io-is-bound-to-the-checked-object R3).
+	if u, ok := files.(interface{ UnderlyingFiles() Files }); ok && IsNativeFiles(u.UnderlyingFiles()) {
+		confined, exists, err := readSettingsRaw(nil, root)
+		if err != nil {
+			return nil, false, err
+		}
+		if !exists || !bytes.Equal(confined, raw) {
+			return nil, false, fmt.Errorf("pose: %s changed while it was read", SettingsPolicyFile)
+		}
+	}
 	return raw, true, nil
 }
 

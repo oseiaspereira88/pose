@@ -280,7 +280,20 @@ func mapLayoutV2(v1 string) string {
 // is authority: deleting it only costs recomputation (spec
 // pose-instance-cache-family).
 func EnsureInstanceCache(root string) (string, error) {
-	dir := InstancePath(root, "cache")
+	dir, cache, err := OpenInstanceCache(root)
+	if err != nil {
+		return "", err
+	}
+	cache.Close()
+	return dir, nil
+}
+
+// OpenInstanceCache prepares the instance cache as EnsureInstanceCache does
+// and returns the handle its checks were made with, still open: a caller
+// that writes in the cache uses the same directory its initialization
+// checked (batch round 23, IO4Cache).
+func OpenInstanceCache(root string) (dir string, handle *os.Root, err error) {
+	dir = InstancePath(root, "cache")
 	rel := InstanceRel(root, "cache")
 	// The project root is the trust boundary, checked before anything is
 	// created: no component of the cache's path, .pose itself included, may
@@ -288,36 +301,41 @@ func EnsureInstanceCache(root string) (string, error) {
 	// cache-root-ownership).
 	instanceDir := filepath.Dir(InstancePath(root, "project.json"))
 	if info, err := os.Lstat(instanceDir); err == nil && (!info.IsDir() || info.Mode()&os.ModeSymlink != 0) {
-		return "", fmt.Errorf("pose: the instance directory is not a directory of the project")
+		return "", nil, fmt.Errorf("pose: the instance directory is not a directory of the project")
 	}
 	// Created and then used through the handle each component was checked
 	// with, never by pathname (spec pose-instance-io-is-bound-to-the-checked-
 	// object R1; batch round 20, IO-N1).
 	cache, err := OpenInstanceDir(root, rel, true)
 	if err != nil {
-		return "", fmt.Errorf("pose: the instance cache is not a directory of the project: %w", err)
+		return "", nil, fmt.Errorf("pose: the instance cache is not a directory of the project: %w", err)
 	}
-	defer cache.Close()
+	defer func() {
+		if err != nil {
+			cache.Close()
+			handle = nil
+		}
+	}()
 	if err := ValidateArtifactPathIn(NativeFiles(), root, rel, true); err != nil {
-		return "", fmt.Errorf("pose: the instance cache is not inside the project: %w", err)
+		return "", nil, fmt.Errorf("pose: the instance cache is not inside the project: %w", err)
 	}
 	info, err := os.Lstat(dir)
 	if err != nil {
-		return "", err
+		return "", nil, err
 	}
 	if !info.IsDir() || info.Mode()&os.ModeSymlink != 0 {
-		return "", fmt.Errorf("pose: the instance cache %s is not a directory of the instance", dir)
+		return "", nil, fmt.Errorf("pose: the instance cache %s is not a directory of the instance", dir)
 	}
 	realRoot, err := filepath.EvalSymlinks(root)
 	if err != nil {
-		return "", err
+		return "", nil, err
 	}
 	resolved, err := filepath.EvalSymlinks(dir)
 	if err != nil {
-		return "", err
+		return "", nil, err
 	}
 	if r, err := filepath.Rel(realRoot, resolved); err != nil || r == ".." || strings.HasPrefix(r, ".."+string(filepath.Separator)) {
-		return "", fmt.Errorf("pose: the instance cache %s resolves outside the project", dir)
+		return "", nil, fmt.Errorf("pose: the instance cache %s resolves outside the project", dir)
 	}
 	// The ignore rule is the engine's own file with the exact rule "*": any
 	// other content, a negation or a literal pattern included, is replaced
@@ -335,25 +353,25 @@ func EnsureInstanceCache(root string) (string, error) {
 	if hasGitMetadata(root) {
 		out, err := RawHistoryGit(root, "ls-files", "-z", "--", rel).Output()
 		if err != nil {
-			return "", fmt.Errorf("pose: whether Git tracks files in the instance cache %s cannot be established (git ls-files: %v); repair the repository's index, then run again", rel, err)
+			return "", nil, fmt.Errorf("pose: whether Git tracks files in the instance cache %s cannot be established (git ls-files: %v); repair the repository's index, then run again", rel, err)
 		}
 		if len(out) > 0 {
-			return "", fmt.Errorf("pose: Git tracks files in the instance cache %s; untrack them with git rm -r --cached -- %s", rel, rel)
+			return "", nil, fmt.Errorf("pose: Git tracks files in the instance cache %s; untrack them with git rm -r --cached -- %s", rel, rel)
 		}
 	}
 	raw, existing, exists, err := ReadRegularIn(cache, ".gitignore", int64(len(cacheIgnoreRule)))
 	switch {
 	case exists && err == nil && string(raw) == cacheIgnoreRule:
-		return dir, nil
+		return dir, cache, nil
 	case exists && existing != nil && !existing.Mode().IsRegular():
-		return "", fmt.Errorf("pose: the instance cache's ignore rule is not a regular file")
+		return "", nil, fmt.Errorf("pose: the instance cache's ignore rule is not a regular file")
 	case exists && existing == nil && err != nil:
-		return "", fmt.Errorf("pose: the instance cache's ignore rule cannot be inspected: %w", err)
+		return "", nil, fmt.Errorf("pose: the instance cache's ignore rule cannot be inspected: %w", err)
 	}
 	if err := PublishIn(cache, ".gitignore", []byte(cacheIgnoreRule), 0o644); err != nil {
-		return "", err
+		return "", nil, err
 	}
-	return dir, nil
+	return dir, cache, nil
 }
 
 // afterInstanceCacheChecked lets a test replace the cache directory after
