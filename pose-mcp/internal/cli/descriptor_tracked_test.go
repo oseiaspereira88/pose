@@ -22,6 +22,9 @@ func TestADescriptorProbeFailureIsNotAbsence(t *testing.T) {
 	}
 	files := posemodel.NativeFiles()
 	const path = ".pose/indexes/generation.json"
+	if tracked, err := descriptorTrackedAtHead(files, t.TempDir(), path); tracked || err != nil {
+		t.Fatalf("a root in no repository is not confirmed absence: %v %v", tracked, err)
+	}
 	root := t.TempDir()
 	git(root, "init", "-q")
 	if tracked, err := descriptorTrackedAtHead(files, root, path); tracked || err != nil {

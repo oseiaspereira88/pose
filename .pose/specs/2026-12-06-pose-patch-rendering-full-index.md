@@ -102,6 +102,7 @@ A renderização show/3, o reuso pela renderização gravada e a reverificação
 
 `TestArtifactCheckAdoptsThePublishedIdentityAsTheIndexDoes` cobre R7Parity e R7Tuple, e as duas mutações reprovam.
 - 2026-12-10 (rodada 24, N3): sem descritor legível, a ausência de publicação só é aceita quando confirmada. Vale se `ls-tree HEAD` não lista o descritor ou se o HEAD é unborn, isto é, o branch não nomeia commit (`descriptorTrackedAtHead`). Qualquer outra falha do probe, como orçamento de leitura ou I/O do Git, vira erro e não "nenhuma publicação". O teste cobre unborn, ausente, rastreado e HEAD com objeto ilegível, este último também por `publishedChangeSetsChecked`. Os dois mutantes reprovam.
+- 2026-12-10: a verificação de N3 tratava "not a git repository" como falha do probe e reprovava check, index e surface-check em instâncias fora do Git. Fora de um repositório, nada foi publicado pelo Git, e isso é ausência confirmada. O verify_push pegou o problema antes do push, e o teste ganhou o caso.
 
 ### Follow-ups
 - [open] Carry diagnostics with the operation and publish those from its final attempt (batch review round 10, N6). (owner:@pose-maintainers crit:low review:2027-01-31)

@@ -1938,12 +1938,17 @@ func publishedChangeSetsChecked(files posemodel.Files, root string) ([]posemodel
 }
 
 // descriptorTrackedAtHead reports whether HEAD tracks path. It answers false
-// only on confirmed absence: ls-tree listed nothing, or HEAD is unborn (its
-// branch names no commit); any other failure is returned.
+// only on confirmed absence: ls-tree listed nothing, the root is in no
+// repository, or HEAD is unborn (its branch names no commit); any other
+// failure is returned.
 func descriptorTrackedAtHead(files posemodel.Files, root, path string) (bool, error) {
 	out, err := gitOutputBoundedIn(files, root, 64*1024, "ls-tree", "--name-only", "HEAD", "--", path)
 	if err == nil {
 		return strings.TrimSpace(string(out)) != "", nil
+	}
+	// Outside a repository nothing was published through Git.
+	if strings.Contains(err.Error(), "not a git repository") {
+		return false, nil
 	}
 	ref, rerr := gitOutputBoundedIn(files, root, 4096, "symbolic-ref", "-q", "HEAD")
 	if rerr != nil {
