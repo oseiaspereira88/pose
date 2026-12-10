@@ -1,0 +1,26 @@
+{
+  "batch": "20261210T130040-1d589524",
+  "follow_ups": [
+    {
+      "id": "N603",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch_triage.go:173 — Recovery record reads remain unbounded and silently discard failures.",
+      "disposition": "wait",
+      "reason": "residual without an observed failure; the behaviour holds for every instance in use, follow-up on merit",
+      "decided_at": "2026-12-10T17:18:14Z"
+    },
+    {
+      "id": "N604",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:449 — Human decision reasons are rendered without the escaping applied to finding text."
+    },
+    {
+      "id": "N605",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch_test.go:658 — Legacy regression exercises only undecided(), not the supported public CLI hold."
+    }
+  ],
+  "run": "rrn-52b04bd667962ee2",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-batch-asks-a-disposition-per-follow-up"
+}
