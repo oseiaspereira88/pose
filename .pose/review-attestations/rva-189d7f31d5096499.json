@@ -1,0 +1,216 @@
+{
+  "run": {
+    "run_id": "rrn-eb72df564aeba9da",
+    "proof_id": "rrp-2d1722749ce8747c16ce2eb158e524b0b615cb417c41fd4c94b05c55d76f23e0"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-189d7f31d5096499",
+  "bundle_id": "rvb-c1dc2490b709cef8",
+  "bundle_digest": "sha256:c1dc2490b709cef8b91e3a75547ebfc072b5a6db372ad437d8585f9fc9c9d903",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-6c106c46464405d9",
+      "rationale": "D1-D4 and code establish retained-window retry, deduplication consumer responsibility and machine-origin binding; actual consumer deployment is unverified, J1-J10 are adjudicated deferrals, not fixes."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Lock admission and exclusive delivery tests cover coordination; J2/J3/J6/J9/J10 remain separately judged."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "ProjectIdentity5"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Reviewed settings validation and state admission tests, with remaining J5/J7/J8 tracked."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "MCPDelivery5"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "BusyDiagnostic5"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "Existing activity ls and event schema remain intact; flush/status and setting are additive. No MCP signature changes."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "MCPDelivery5"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-6c106c46464405d9",
+      "rationale": "D1 separates activity from delivery identity; D2 uses IDs and per-sink acknowledgements; D3 uses env-only origin-bound credentials; D4 reuses bounded retained journal. assess design observed 16 of 16 entries, no deltas."
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Compared CLI help and both manuals and their scaffold copies; summary parity holds; J1 remains adjudicated."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "BusyDiagnostic5"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "MCPDelivery5"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-6c106c46464405d9",
+      "rationale": "Subject is limited to optional sink settings, delivery, status/flush and documentation; no consumer or credential helper introduced."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Inspected token-origin check, redirect refusal, TLS policy, header-only token, redaction and file admission; J5/J10 remain judged residuals."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-6c106c46464405d9",
+      "rationale": "Compared D2-D4 with synchronous publishing or separate durable queue: reuse journal and checkpoint avoids new daemon or retention store and helper execution. If consumer cannot tolerate retention gaps, separate per-sink durable storage becomes necessary."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-activity-sink-delivery --strict"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-6c106c46464405d9"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration"
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Scan incomplete for two unrelated spec sources; no subject marker identified."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded completed review; this run must not attest."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded completed review; this run must not attest."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration"
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    }
+  ],
+  "evidence_refs": [
+    "BusyDiagnostic5",
+    "MCPDelivery5",
+    "ProjectIdentity5",
+    "delegated-run:rrn-eb72df564aeba9da",
+    "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+    "structure:design-6c106c46464405d9",
+    "unit:pose-mcp/go/test"
+  ],
+  "findings": [
+    {
+      "id": "MCPDelivery5",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/usage.go:90",
+      "action": "R2: automatic delivery is wired exclusively to the CLI command wrapper. MCP attestation apply calls RecordReviewAttestationEnvelope directly (mcpserver/server.go:1443; pose/review_bundle.go:3033,2941), records activity, and returns without delivery. Compose the same bounded post-operation delivery at the MCP operation boundary.",
+      "disposition": "open"
+    },
+    {
+      "id": "BusyDiagnostic5",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/activity.go:122",
+      "action": "Distinguish contention from unusable locks and warn for the latter.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Automatic delivery suppresses lock errors as though they were contention; ActivityDeliveryBusy also represents unusable locks (activity_delivery.go:265-269). Distinguish contention from persistent failure.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "ProjectIdentity5",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/activity_delivery.go:404",
+      "action": "R5 requires project_id in the delivered event, but the validator treats it as optional and ActivityEvent omits empty project_id (activity.go:58). A retained otherwise-valid event without project identity is admitted. Require a valid nonempty project identity for outbound delivery.",
+      "disposition": "open"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:c1dc2490b709cef8b91e3a75547ebfc072b5a6db372ad437d8585f9fc9c9d903",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-eb72df564aeba9da",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-10T04:08:00Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-c1dc2490b709cef8",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "uKK/u6qdSJq0NHOh05Cx7MmdIt2d/xlABP//c2l9fkwZabEbVExNslg0vptoIBrgQsSX5arzGTo8Og/xU/tDDg=="
+  },
+  "attested_at": "2026-12-10T04:08:00Z",
+  "path": ".pose/review-attestations/rva-189d7f31d5096499.json"
+}
