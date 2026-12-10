@@ -304,7 +304,7 @@ func commitRecordsUnder(dir, subject, slug string) (string, error) {
 
 func cmdReviewBatch(root string, args []string, stdout, stderr io.Writer) int {
 	const usage = "Usage: pose review batch prepare --trailer <spec slug> --lead <vendor/model> [--supersede-interrupted] [--json]\n" +
-		"       pose review batch run [--agent <name>] [--note-file <path>] [--now] [--json]\n" +
+		"       pose review batch run [--agent <name>] [--independence vendor|model|session] [--note-file <path>] [--now] [--json]\n" +
 		"       pose review batch status [--json]\n" +
 		"       pose review batch triage <spec slug> <follow-up> fix|wait --reason <why> [--json]\n" +
 		"       pose review batch finish [--abandon] [--json]"
@@ -320,7 +320,7 @@ func cmdReviewBatch(root string, args []string, stdout, stderr io.Writer) int {
 		switch args[i] {
 		case "--json", "--now", "--supersede-interrupted", "--abandon":
 			flags[args[i]] = true
-		case "--trailer", "--lead", "--agent", "--note-file":
+		case "--trailer", "--lead", "--agent", "--note-file", "--independence":
 			if i+1 >= len(args) || strings.HasPrefix(args[i+1], "-") {
 				render(io.Discard, stderr).Failure("pose review batch: " + args[i] + " needs a value")
 				return usageError(stderr, usage)
@@ -363,6 +363,7 @@ func cmdReviewBatch(root string, args []string, stdout, stderr io.Writer) int {
 		case "prepare":
 			b, err = prepareReviewBatch(root, strings.TrimPrefix(opts["--trailer"], "spec:"), opts["--lead"], flags["--supersede-interrupted"], stderr)
 		case "run":
+			reviewBatchIndependence = opts["--independence"]
 			b, err = runReviewBatch(root, opts["--agent"], opts["--note-file"], flags["--now"], stderr)
 		case "status":
 			b, err = loadOpenBatch(root)
@@ -918,6 +919,9 @@ func latestRunOf(runs []posemodel.ReviewRun, ref, group string) *posemodel.Revie
 }
 
 // runReviewBatch is pose-review-batch-runs-and-closes R1–R4 and R6.
+// reviewBatchIndependence is the --independence of the running batch.
+var reviewBatchIndependence string
+
 func runReviewBatch(root, agent, noteFile string, now bool, stderr io.Writer) (*reviewBatch, error) {
 	b, err := loadOpenBatch(root)
 	if err != nil {
@@ -1126,6 +1130,11 @@ func runReviewBatch(root, agent, noteFile string, now bool, stderr io.Writer) (*
 			args := []string{"delegate", "review", "--group", g.Name, "--batch-head", "--reason", "batch review " + b.ID, "--json"}
 			if agent != "" {
 				args = append(args, "--agent", agent)
+			}
+			// The opt-in level reaches every group's dispatch (spec
+			// pose-reviewer-independence-levels R2).
+			if reviewBatchIndependence != "" {
+				args = append(args, "--independence", reviewBatchIndependence)
 			}
 			if noteFile != "" {
 				abs, _ := filepath.Abs(noteFile)

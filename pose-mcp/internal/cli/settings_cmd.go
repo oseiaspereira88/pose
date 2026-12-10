@@ -95,6 +95,19 @@ func cmdSettings(root string, args []string, stdout, stderr io.Writer) int {
 			out.Failure(fmt.Sprintf("pose settings: %v", err))
 			return 1
 		}
+		// The default independence is never below a floor review.json
+		// declares (spec pose-reviewer-independence-levels R2).
+		if def.Key == posemodel.SettingReviewIndependence {
+			floor, ferr := posemodel.Store{Root: root}.StrongestDeclaredReviewerFloor()
+			if ferr != nil {
+				out.Failure(fmt.Sprintf("pose settings: the review policy cannot be read to check the floor: %v", ferr))
+				return 1
+			}
+			if floor != "" && posemodel.ReviewerLevelBelow(after.Value, floor) {
+				out.Failure(fmt.Sprintf(tr("pose settings: %s is below the reviewer floor %s that review.json declares; choose %s or a stronger level", "pose settings: %s está abaixo do piso de revisor %s que o review.json declara; escolha %s ou um nível mais forte"), after.Value, floor, floor))
+				return 1
+			}
+		}
 		result := map[string]any{"key": def.Key, "before": before.Value, "after": after.Value, "source": after.Source, "applied": apply}
 		if apply {
 			// The change is applied to the file as it is when written, so a

@@ -161,8 +161,11 @@ func routeHandoff(store posemodel.Store, prior posemodel.ReviewRun) (string, *po
 		}
 	}
 	avail := store.DelegationAvailabilityOf(policy, time.Now(), true)
-	markBelowFloor(bundle.Payload.Plan, impl, policy, avail)
-	agent, record, err := posemodel.RouteDelegation(policy, eligible, impl, from, avail, time.Now())
+	start, floor, err := reviewRoutingBounds(store.Root, bundle.Payload.Plan, "")
+	if err != nil {
+		return "", nil, err
+	}
+	agent, record, err := routeByIndependence(bundle.Payload.Plan, impl, policy, eligible, from, avail, time.Now(), start, floor)
 	if err != nil {
 		return "", &record, err
 	}
@@ -318,15 +321,50 @@ func staleResetNote(resetAt string) string {
 	return tr("the agent was limited until "+resetAt+"; resume now only if it is available again (another account, a renewed limit), or wait", "o agente estava limitado até "+resetAt+"; retome já só se ele voltou a estar disponível (outra conta, limite renovado), ou espere")
 }
 
-// markBelowFloor makes ineligible every agent that cannot reach the plan's
-// independence floor against the implementation (spec
-// pose-reviewer-independence-levels R3).
-func markBelowFloor(plan posemodel.ReviewBundlePlan, impl posemodel.ReviewBundleImplementation, policy posemodel.DelegationPolicy, avail map[string]posemodel.DelegationAvailability) {
-	for name, candidate := range policy.Agents {
-		if !posemodel.AgentCanReachFloor(plan, impl.Vendor, impl.Model, candidate.Vendor, candidate.Model) {
-			a := avail[name]
-			a.State, a.Detail = posemodel.DelegationAgentIneligible, "cannot reach the review's independence floor"
-			avail[name] = a
+// reviewRoutingBounds is the level routing starts at and the floor it stops
+// at: the start is review.independence_default, or the --independence
+// opt-in, which may not be weaker than the default and also raises the
+// floor of the dispatch; the floor is the plan's, never lowered (spec
+// pose-reviewer-independence-levels R2, R3).
+func reviewRoutingBounds(root string, plan posemodel.ReviewBundlePlan, optIn string) (string, string, error) {
+	def, err := posemodel.ReviewerIndependenceDefault(root)
+	if err != nil {
+		return "", "", err
+	}
+	floor := posemodel.PlanReviewerFloor(plan)
+	if optIn == "" {
+		return posemodel.StrongerReviewerLevel(def, floor), floor, nil
+	}
+	if posemodel.ReviewerLevelBelow(optIn, def) {
+		return "", "", errors.New(tr("--independence "+optIn+" is weaker than the project's default "+def+"; it only raises the level (pose settings set "+posemodel.SettingReviewIndependence+" lowers the default, never below the floor)", "--independence "+optIn+" é mais fraco que o padrão do projeto "+def+"; ele só eleva o nível (pose settings set "+posemodel.SettingReviewIndependence+" baixa o padrão, nunca abaixo do piso)"))
+	}
+	floor = posemodel.StrongerReviewerLevel(optIn, floor)
+	return floor, floor, nil
+}
+
+// routeByIndependence routes among the agents reaching start, then one level
+// lower at a time down to floor: an agent that cannot reach the floor is
+// never dispatched (spec pose-reviewer-independence-levels R3).
+func routeByIndependence(plan posemodel.ReviewBundlePlan, impl posemodel.ReviewBundleImplementation, policy posemodel.DelegationPolicy, eligible []string, from string, avail map[string]posemodel.DelegationAvailability, now time.Time, start, floor string) (string, posemodel.DelegationRoutingRecord, error) {
+	var record posemodel.DelegationRoutingRecord
+	err := error(&posemodel.ErrNoDelegationAgentAvailable{})
+	for _, level := range posemodel.ReviewerRoutingLevels(start, floor) {
+		tier := make(map[string]posemodel.DelegationAvailability, len(avail))
+		for name, a := range avail {
+			tier[name] = a
+		}
+		for name, candidate := range policy.Agents {
+			if !posemodel.AgentReachesLevel(level, impl.Vendor, impl.Model, candidate.Vendor, candidate.Model) {
+				a := tier[name]
+				a.State, a.Detail = posemodel.DelegationAgentIneligible, "cannot reach the independence level "+level
+				tier[name] = a
+			}
+		}
+		var agent string
+		agent, record, err = posemodel.RouteDelegation(policy, eligible, impl, from, tier, now)
+		if err == nil {
+			return agent, record, nil
 		}
 	}
+	return "", record, err
 }

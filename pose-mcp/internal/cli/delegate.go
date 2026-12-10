@@ -62,6 +62,9 @@ func tr(english, portuguese string) string { return cliText(cliLocaleValue(), en
 type delegateFlags struct {
 	agent, access, label, lead, reason, noteFile string
 	group                                        string
+	// independence is the --independence opt-in (spec
+	// pose-reviewer-independence-levels R2).
+	independence string
 	request                                      string
 	to, cd, effort, promptFile, session          string
 	addDirs                                      []string
@@ -144,6 +147,11 @@ func parseDelegateFlags(args []string, extra ...string) (delegateFlags, string) 
 			switch name {
 			case "--agent":
 				f.agent = value
+			case "--independence":
+				if !posemodel.ValidReviewerLevel(value) {
+					return f, tr("--independence takes vendor, model or session", "--independence recebe vendor, model ou session")
+				}
+				f.independence = value
 			case "--access":
 				if !containsString([]string{posemodel.DelegationAccessRead, posemodel.DelegationAccessSandboxed, posemodel.DelegationAccessWrite, posemodel.DelegationAccessFull}, value) {
 					return f, tr("--access takes read, sandboxed, write or full", "--access recebe read, sandboxed, write ou full")
@@ -404,12 +412,20 @@ func routeDelegateAgent(store posemodel.Store, kind, ref, notes string, f delega
 		eligible = append(eligible, name)
 	}
 	avail := store.DelegationAvailabilityOf(policy, now, true)
-	// Routing descends only to the plan's floor: an agent that cannot reach
-	// it is never dispatched (spec pose-reviewer-independence-levels R3).
+	// Routing tries the default level first and descends one level at a
+	// time to the plan's floor: an agent that cannot reach the floor is never
+	// dispatched (spec pose-reviewer-independence-levels R2, R3).
+	var agent string
+	var record posemodel.DelegationRoutingRecord
 	if executionRequired {
-		markBelowFloor(bundle.Payload.Plan, impl, policy, avail)
+		start, floor, lerr := reviewRoutingBounds(store.Root, bundle.Payload.Plan, f.independence)
+		if lerr != nil {
+			return "", nil, bundle.BundleID, 2, lerr
+		}
+		agent, record, err = routeByIndependence(bundle.Payload.Plan, impl, policy, eligible, from, avail, now, start, floor)
+	} else {
+		agent, record, err = posemodel.RouteDelegation(policy, eligible, impl, from, avail, now)
 	}
-	agent, record, err := posemodel.RouteDelegation(policy, eligible, impl, from, avail, now)
 	if err != nil {
 		return "", &record, bundle.BundleID, 1, err
 	}
@@ -445,7 +461,7 @@ func waitForRoute(ctx context.Context, stderr io.Writer, record *posemodel.Deleg
 }
 
 func cmdDelegatePurpose(root, purpose string, args []string, stdout, stderr io.Writer) int {
-	f, problem := parseDelegateFlags(args, "--reason", "--note-file", "--detach", "--request", "--group", "--batch-head")
+	f, problem := parseDelegateFlags(args, "--reason", "--note-file", "--detach", "--request", "--group", "--batch-head", "--independence")
 	if problem != "" {
 		return delegateUsage(stdout, stderr, args, purpose, problem)
 	}

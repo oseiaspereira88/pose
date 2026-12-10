@@ -76,6 +76,10 @@ Comparing against every implementing session (ADR alternative, rejected).
 - modified: pose-mcp/internal/pose/review_conclusions.go
 - modified: pose-mcp/internal/cli/delegate.go
 - modified: pose-mcp/internal/cli/delegate_handoff.go
+- modified: pose-mcp/internal/pose/settings.go
+- modified: pose-mcp/internal/cli/settings_cmd.go
+- modified: pose-mcp/internal/cli/review_batch.go
+- created: pose-mcp/internal/cli/reviewer_independence_routing_test.go
 
 ### Delivery targets
 - capability:reviewer-independence-levels module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/pose/reviewer_levels.go
@@ -83,7 +87,7 @@ Comparing against every implementing session (ADR alternative, rejected).
 ## 4. Tasks
 
 - [x] Floor in review.json and its mapping (R1)
-- [ ] Default in pose settings and --independence (R2)
+- [x] Default in pose settings and --independence (R2)
 - [x] Routing bounded by the floor (R3)
 - [x] Session digest on the run and the seal comparison (R4)
 - [ ] Disclosure (R5)
@@ -100,10 +104,11 @@ Unit tests per requirement, and a dispatch fixture per level with a mutation pro
 
 ### Requirement trace
 - R1 [satisfied] test:TestReviewIndependenceFloor
+- R2 [satisfied] test:TestIndependenceDefaultAndOptIn
 - R3 [satisfied] test:TestRoutingStopsAtTheFloor
 - R4 [satisfied] test:TestSessionLevelIsProvedAgainstTheSeal
 
-R2, R5, R6 and R7 are traced as they are implemented: TestIndependenceDefaultAndOptIn (R2), TestAchievedLevelIsDisclosed (R5), TestAgentsShowTheLevels (R6), TestDocsDoNotMandateAnotherVendor (R7).
+R5, R6 and R7 are traced as they are implemented: TestAchievedLevelIsDisclosed (R5), TestAgentsShowTheLevels (R6), TestDocsDoNotMandateAnotherVendor (R7).
 
 ## 7. Final Report
 
@@ -121,5 +126,10 @@ R2, R5, R6 and R7 are traced as they are implemented: TestIndependenceDefaultAnd
   floor and the legacy mapping fail the test.
 - 2026-12-10: decisions from the maintainer — floor `model`, default `vendor` in pose-dist; only the
   sealing session is compared; no session trailer.
+- 2026-12-10: R2.
+- `review.independence_default` (vendor, model ou session; padrão vendor) é o nível que o roteamento tenta primeiro. `pose settings set` recusa um valor abaixo do piso mais forte que o `review.json` declara.
+- `pose delegate review` e `pose review batch run` recebem `--independence`. A flag só eleva o nível: um valor mais fraco que o padrão é recusado. Quando dada, ela é também o piso daquele despacho, porque quem opta por um nível mais forte insiste nele.
+- O roteamento (`routeByIndependence`, no despacho e no handoff) tenta os agentes que alcançam o nível de partida e desce um nível por vez até o piso do plano, nunca abaixo dele.
+- Testes: `TestIndependenceDefaultAndOptIn` e `TestTheIndependenceDefaultIsRefusedBelowTheFloor`. As mutações da recusa nas configurações, da recusa do opt-in mais fraco e do piso elevado pelo opt-in reprovam.
 
 ### Follow-ups

@@ -82,16 +82,89 @@ func reviewerLevelShortfall(bundle ReviewBundle, run ReviewRun, assurance Review
 // requires a different actor needs another vendor or model (spec
 // pose-reviewer-independence-levels R3).
 func AgentCanReachFloor(plan ReviewBundlePlan, implVendor, implModel, vendor, model string) bool {
-	floor := plan.ReviewerFloor
-	if floor == "" && plan.Independence == "different-actor" {
-		floor = ReviewerLevelModel
+	return AgentReachesLevel(PlanReviewerFloor(plan), implVendor, implModel, vendor, model)
+}
+
+// PlanReviewerFloor is the plan's effective floor: its declared floor; model
+// for a plan that requires a different actor without one; session otherwise.
+func PlanReviewerFloor(plan ReviewBundlePlan) string {
+	switch {
+	case plan.ReviewerFloor != "":
+		return plan.ReviewerFloor
+	case plan.Independence == "different-actor":
+		return ReviewerLevelModel
 	}
+	return ReviewerLevelSession
+}
+
+// AgentReachesLevel reports whether an agent of vendor/model can reach level
+// against the implementation before it runs; the session level is reachable
+// by any agent, its proof being the run's session.
+func AgentReachesLevel(level, implVendor, implModel, vendor, model string) bool {
 	achieved := AchievedIndependence(implVendor, implModel, vendor, model)
-	switch floor {
+	switch level {
 	case ReviewerLevelVendor:
 		return achieved == IndependenceDifferentVendor
 	case ReviewerLevelModel:
 		return achieved == IndependenceDifferentVendor || achieved == IndependenceDifferentModel
 	}
 	return true
+}
+
+// StrongerReviewerLevel is the stronger of two levels; an unknown level
+// counts as none.
+func StrongerReviewerLevel(a, b string) string {
+	if reviewerLevelRank(a) >= reviewerLevelRank(b) {
+		return a
+	}
+	return b
+}
+
+// ReviewerLevelBelow reports whether level is weaker than other.
+func ReviewerLevelBelow(level, other string) bool {
+	return reviewerLevelRank(level) < reviewerLevelRank(other)
+}
+
+// ReviewerRoutingLevels are the levels routing tries, strongest first: from
+// start down to floor, one level at a time, never below the floor (R2, R3).
+// A start below the floor starts at the floor.
+func ReviewerRoutingLevels(start, floor string) []string {
+	start = StrongerReviewerLevel(start, floor)
+	out := []string{}
+	for _, level := range ReviewerLevels {
+		if reviewerLevelRank(level) <= reviewerLevelRank(start) && reviewerLevelRank(level) >= reviewerLevelRank(floor) {
+			out = append(out, level)
+		}
+	}
+	return out
+}
+
+// ReviewerIndependenceDefault is the project's review.independence_default.
+func ReviewerIndependenceDefault(root string) (string, error) {
+	settings, err := LoadProjectSettings(root)
+	if err != nil {
+		return "", err
+	}
+	value, err := settings.Resolve(SettingReviewIndependence)
+	if err != nil {
+		return "", err
+	}
+	return value.Value, nil
+}
+
+// StrongestDeclaredReviewerFloor is the strongest floor review.json declares
+// for any scope kind, "" when it declares none: the default may not be below
+// it (R2).
+func (s Store) StrongestDeclaredReviewerFloor() (string, error) {
+	policy, err := s.GetReviewPolicy()
+	if err != nil {
+		return "", err
+	}
+	strongest := ""
+	for _, level := range policy.ReviewerFloor {
+		if ValidReviewerLevel(level) {
+			strongest = StrongerReviewerLevel(strongest, level)
+		}
+	}
+	return strongest, nil
 }

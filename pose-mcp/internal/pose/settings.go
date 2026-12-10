@@ -67,6 +67,9 @@ const (
 	SettingMachineJobs         = "machine.jobs"
 	SettingMaxParallelSpecs    = "work.max_parallel_specs"
 	SettingActivityActor       = "activity.actor"
+	// SettingReviewIndependence is the reviewer independence level routing
+	// tries first (spec pose-reviewer-independence-levels R2).
+	SettingReviewIndependence = "review.independence_default"
 )
 
 // Values of activity.actor.
@@ -115,6 +118,10 @@ var settingDefinitions = []SettingDefinition{
 	{
 		Key: SettingActivitySinks, Kind: SettingKindActivitySinks, Default: "[]",
 		DescriptionEN: "the consumers the activity journal is delivered to: a JSON array of {name, url, token_env, kinds}; url is https (http only to localhost), token_env names a variable " + ActivityTokenEnvPrefix + "<NAME>, whose token is sent only to the origin the machine sets in <token_env>" + ActivityTokenOriginSuffix,
+	},
+	{
+		Key: SettingReviewIndependence, Kind: SettingKindEnum, Default: ReviewerLevelVendor, Allowed: []string{ReviewerLevelVendor, ReviewerLevelModel, ReviewerLevelSession},
+		DescriptionEN: "the reviewer independence a delegated review tries first: vendor (another vendor), model (another model of the same vendor) or session (the same model in a session other than the sealing one); routing descends one level at a time to the review.json floor, never below it, and a value below a declared floor is refused; --independence raises it for one dispatch",
 	},
 	{
 		Key: SettingMaxParallelSpecs, Kind: SettingKindInt, Default: "1", Min: 1,
