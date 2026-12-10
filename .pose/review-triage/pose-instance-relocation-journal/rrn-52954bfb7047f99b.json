@@ -1,0 +1,26 @@
+{
+  "batch": "20261210T130040-1d589524",
+  "follow_ups": [
+    {
+      "id": "N6Capacity",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/relocation_journal.go:505 — Existing capacity residual: append does not reserve reader capacity and enumeration allocates before enforcing it.",
+      "disposition": "wait",
+      "reason": "residual already recorded as a migrator precondition (MigrationJournalCapacity); no instance appends at that scale",
+      "decided_at": "2026-12-10T16:59:13Z"
+    },
+    {
+      "id": "N6ConfinementFixture",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/relocation_journal_test.go:334 — The confinement test rejects an invalid commit before exercising confinement."
+    },
+    {
+      "id": "N6StaleFollowups",
+      "severity": "low",
+      "text": ".pose/specs/2026-12-02-pose-instance-relocation-journal.md:120 — J1-J4 describe already implemented behavior as waiting, contradicting the round-20 execution log."
+    }
+  ],
+  "run": "rrn-52954bfb7047f99b",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-instance-relocation-journal"
+}
