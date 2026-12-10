@@ -1428,9 +1428,22 @@ func finishReviewBatch(root string, abandon bool) (*reviewBatch, error) {
 			if _, err := batchGit(root, "merge-base", "--is-ancestor", b.Branch, "HEAD"); err != nil {
 				return b, fmt.Errorf("the batch worktree %s is gone and %s is not merged into the current branch; merge it (git merge %s) and finish again, or delete the branch to give the batch up", b.Worktree, b.Branch, b.Branch)
 			}
+			// A regeneration still owed is settled before the branch is
+			// deleted: the batch's record is the only trace of it (batch
+			// round 21, finish N32).
+			if b.PendingIndex {
+				if current, err := batchGit(root, "symbolic-ref", "--short", "HEAD"); err != nil || current != b.Origin {
+					return b, errors.New("the batch still owes the regeneration of its indexes; finish runs on " + b.Origin + ", the branch the batch started from")
+				}
+				if err := regenerateBatchIndex(root, b); err != nil {
+					return b, err
+				}
+			}
 			if _, err := batchGit(root, "branch", "-d", b.Branch); err != nil {
 				return b, err
 			}
+		} else if b.PendingIndex {
+			return b, fmt.Errorf("the batch worktree %s and its branch %s are gone while the batch still owes the regeneration of its indexes; run pose index on %s, commit it, then finish again", b.Worktree, b.Branch, b.Origin)
 		}
 		_, _ = batchGit(root, "worktree", "prune")
 		b.State = "finished"
@@ -1621,6 +1634,12 @@ func regenerateBatchIndex(root string, b *reviewBatch) error {
 // batch still owes: its retry rewrites and commits them.
 func pendingIndexAside(root string, b *reviewBatch, paths []string) []string {
 	if !b.PendingIndex {
+		return paths
+	}
+	// Only a merge already in the origin owes the regeneration: before
+	// it, generated edits are the origin's own and keep the tree unclean
+	// (batch round 21, finish N31).
+	if _, err := batchGit(root, "merge-base", "--is-ancestor", b.Branch, "HEAD"); err != nil {
 		return paths
 	}
 	kept := []string{}

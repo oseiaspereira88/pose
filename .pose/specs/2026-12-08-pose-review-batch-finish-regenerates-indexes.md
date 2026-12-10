@@ -46,6 +46,7 @@ O que não está nos requisitos abaixo.
 - modified: pose-mcp/internal/cli/review_batch.go
 - modified: pose-mcp/internal/pose/index_generation.go
 - created: pose-mcp/internal/cli/review_batch_finish_index_test.go
+- created: pose-mcp/internal/cli/review_batch_finish_round21_test.go
 
 ### Delivery targets
 - capability:review-batch-finish-regenerates-indexes module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/review_batch.go
@@ -79,3 +80,4 @@ Um conflito do finish restrito ao que o índice gera é resolvido: o merge é co
 - 2026-12-08: spec aberta a partir dos follow-ups em espera da rodada 14 do lote.
 - 2026-12-08: implementada (`settleIndexConflicts`, `IndexGeneratedPath`); a fixture com conflito na matriz de validação prova que ela não é tratada como gerada.
 - 2026-12-09 (rodada 20): corrigido N21. O finish grava `pending_index` antes do commit de merge existir; um finish que para entre o merge e o registro regenera no retry. Se nada foi mergeado (conflito fora dos índices, merge abortado), a obrigação é retirada (`TestTheOwedIndexIsRecordedBeforeTheMerge`, com um hook post-merge que copia o registro no momento do merge). A mutação reprova.
+- 2026-12-09 (rodada 21): N31 — `pendingIndexAside` só põe de lado arquivos gerados quando o branch do lote já está na origem; antes do merge, as edições são da origem e mantêm a árvore suja. N32 — com o worktree removido, a regeneração devida é feita antes de apagar o branch, e sem branch o finish recusa com a orientação (`TestAnOwedIndexBeforeTheMergeKeepsTheOriginsEdits`, `TestAGoneWorktreeStillSettlesTheOwedIndex`; as duas mutações reprovam).
