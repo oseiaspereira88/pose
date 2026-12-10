@@ -14,14 +14,19 @@ import (
 // scope's own files, "" when the path is unclassified and a seal would refuse
 // it. Tests outside this package use it to guard what the engine writes.
 func ReviewSubjectPathClass(path string) string {
-	class, _ := reviewBundlePathClass(path, ScopeRef{Kind: "spec", Slug: "\x00none"}, nil)
+	class, _ := reviewBundlePathClass(2, path, ScopeRef{Kind: "spec", Slug: "\x00none"}, nil)
 	return class
 }
 
-func reviewBundlePathClass(path string, scope ScopeRef, components []ReviewPlanComponent) (string, bool) {
-	// A layout-2 path is classified as the layout-1 path it maps from, so the
-	// tables below serve both layouts (spec pose-instance-path-resolver).
-	path = LayoutV1Path(filepath.ToSlash(filepath.Clean(path)))
+func reviewBundlePathClass(layout int, path string, scope ScopeRef, components []ReviewPlanComponent) (string, bool) {
+	// A layout-2 instance's path is classified as the layout-1 path it maps
+	// from, so the tables below serve both layouts; a layout-1 tree keeps its
+	// own spelling (spec pose-instance-path-resolver R4; batch round 24,
+	// N3).
+	path = filepath.ToSlash(filepath.Clean(path))
+	if layout >= 2 {
+		path = LayoutV1Path(path)
+	}
 	if path == "." || path == "" {
 		return "", false
 	}

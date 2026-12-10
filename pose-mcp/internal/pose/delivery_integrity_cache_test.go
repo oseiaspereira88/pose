@@ -215,13 +215,13 @@ func TestPublishedRootManifestsClassifyAsGovernance(t *testing.T) {
 		".pose/project.json",
 		".pose/release-policy.json",
 	} {
-		class, include := reviewBundlePathClass(path, scope, nil)
+		class, include := reviewBundlePathClass(2, path, scope, nil)
 		if class != "governance" || !include {
 			t.Errorf("%s classified as %q include=%v, want governance and included", path, class, include)
 		}
 	}
 	// A root file nobody declared stays unclassified, so the refusal still exists.
-	if class, _ := reviewBundlePathClass("some-new-root-thing.json", scope, nil); class != "" {
+	if class, _ := reviewBundlePathClass(2, "some-new-root-thing.json", scope, nil); class != "" {
 		t.Errorf("an undeclared root file classified as %q; the refusal is the guard", class)
 	}
 }

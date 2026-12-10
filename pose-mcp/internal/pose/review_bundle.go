@@ -837,7 +837,7 @@ func (s Store) reviewBundleSubject(scope ScopeRef, components []ReviewPlanCompon
 			if observed.Action == "renamed" {
 				path = observed.NewPath
 			}
-			class, include := reviewBundlePathClass(path, scope, components)
+			class, include := reviewBundlePathClass(InstanceLayoutVersion(s.Root), path, scope, components)
 			// Git's answer wins over the path's shape. reviewBundlePathClass stays
 			// a pure function of the path; being a gitlink is a fact about the
 			// index that no path shape can express.
@@ -4922,6 +4922,7 @@ func administrativeCheckoutHead(root, head string, scope ScopeRef, components []
 // derived index, never authored governance such as a review profile or the
 // module metadata (N2). ok is false otherwise.
 func checkoutHeadChanges(root, head, checkout string, scope ScopeRef, components []ReviewPlanComponent) ([]string, bool) {
+	layout := InstanceLayoutVersion(root)
 	if gitCommand("-C", root, "merge-base", "--is-ancestor", head, checkout).Run() != nil {
 		return nil, false
 	}
@@ -4941,10 +4942,10 @@ func checkoutHeadChanges(root, head, checkout string, scope ScopeRef, components
 		if len(parts) < 2 || !regularOrAbsentMode(parts[0]) || !regularOrAbsentMode(parts[1]) {
 			return nil, false
 		}
-		if !IsAdministrativePath(name) {
+		if !isAdministrativePathIn(layout, name) {
 			return nil, false
 		}
-		if class, _ := reviewBundlePathClass(name, scope, components); class != "derived-evidence" && class != "derived-index" {
+		if class, _ := reviewBundlePathClass(layout, name, scope, components); class != "derived-evidence" && class != "derived-index" {
 			return nil, false
 		}
 		paths = append(paths, name)

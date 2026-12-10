@@ -484,7 +484,7 @@ func TestDelegatedReviewCapabilitySkillAliasSubject(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-			class, included := reviewBundlePathClass(rel, ScopeRef{}, nil)
+			class, included := reviewBundlePathClass(2, rel, ScopeRef{}, nil)
 			if class != "governance" || !included {
 				t.Fatalf("alias omitted: %q %v", class, included)
 			}
@@ -499,7 +499,7 @@ func TestDelegatedReviewCapabilitySkillAliasSubject(t *testing.T) {
 		})
 	}
 	for _, path := range []string{".claude/settings.local.json", ".claude/other", ".claude/skills/pose-delegate/private.bin"} {
-		if class, _ := reviewBundlePathClass(path, ScopeRef{}, nil); class != "" {
+		if class, _ := reviewBundlePathClass(2, path, ScopeRef{}, nil); class != "" {
 			t.Fatalf("broad client exclusion/classification: %s => %s", path, class)
 		}
 	}

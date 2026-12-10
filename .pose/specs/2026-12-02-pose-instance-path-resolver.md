@@ -199,6 +199,13 @@ O que não está nos requisitos abaixo.
 - modified: pose-mcp/internal/cli/distributed_instructions_parity_test.go
 - modified: pose-mcp/internal/cli/skills_check.go
 - created: pose-mcp/internal/pose/layout_one_identity_test.go
+- modified: pose-mcp/internal/pose/delegated_review_adoption_test.go
+- modified: pose-mcp/internal/pose/delivery_integrity_cache_test.go
+- modified: pose-mcp/internal/pose/review_bundle_engine_dirs_test.go
+- modified: pose-mcp/internal/pose/review_bundle_start_record_test.go
+- modified: pose-mcp/internal/pose/review_bundle_test.go
+- modified: pose-mcp/internal/pose/review_subject_capabilities_test.go
+- modified: pose-mcp/internal/pose/spec_transfer_reconcile_test.go
 
 ### Delivery targets
 - capability:instance-path-resolver module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/pose/instance_layout.go
@@ -246,6 +253,7 @@ Testes do mapeamento por versão e da recusa; a trava de literais; a suíte comp
 - Resolver6TreeIdentity: uma instância de layout 1 que pede a uma árvore de layout 1 um nome com essa forma recebe o arquivo exato, quando a árvore o tem. Uma instância de layout 2 que lê histórico de antes da migração continua recebendo o arquivo de layout 1 (P2-N7, teste ajustado).
 
 Os testes são `TestALayoutOneGraphKeepsRecordedPaths`, `TestALayoutOneTreeAnswersForTheExactRecordedName` e `TestHistoricalLookupFollowsTheTreeDeclaration`, e as três mutações reprovam.
+- 2026-12-10 (rodada 24): N1, N2 e N3. A classificação administrativa do material (`MaterialSetDigestIn`) e a classe de sujeito de revisão só mapeiam um caminho com forma de layout 2 de volta ao layout 1 numa instância de layout 2. Uma instância de layout 1 classifica pela própria grafia, como antes do resolver, então digests de material e escopos de evidência não mudam. Na busca exata do layout 1, a ausência do nome exato é ausência: a grafia traduzida não é tentada no lugar dele. O teste exige que exista um caminho classificado diferente nos dois layouts. Os três mutantes reprovam; o primeiro teste do N3 era tautológico e o mutante sobreviveu, por isso foi refeito.
 
 ## 7. Final Report
 

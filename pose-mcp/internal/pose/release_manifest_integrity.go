@@ -485,11 +485,10 @@ func gitTreeEntry(root, commit, rel string) (mode, kind, object string, found bo
 	// recorded file, as before the resolver (R4; batch round 23,
 	// Resolver6TreeIdentity). A layout-2 instance reading history from
 	// before its migration still reads the layout-1 file (P2-N7).
+	// Its absence is absence, as before the resolver: the translated
+	// spelling is not tried in its place (batch round 24, N2).
 	if spelled != rel && spelled == LayoutV1Path(filepath.ToSlash(rel)) && InstanceLayoutVersion(root) < LayoutVersion2 {
-		mode, kind, object, found, err := gitTreeEntryExact(root, commit, rel)
-		if err != nil || found {
-			return mode, kind, object, found, err
-		}
+		return gitTreeEntryExact(root, commit, rel)
 	}
 	return gitTreeEntryExact(root, commit, spelled)
 }

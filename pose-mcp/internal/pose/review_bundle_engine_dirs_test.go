@@ -58,8 +58,8 @@ func TestEveryEngineDirectoryUnderPoseIsClassified(t *testing.T) {
 	for dir, file := range dirs {
 		scope := ScopeRef{Kind: "spec", Slug: "probe"}
 		// A name may be a file (.pose/schema-version) or a directory.
-		asFile, _ := reviewBundlePathClass(".pose/"+dir, scope, nil)
-		asDir, _ := reviewBundlePathClass(".pose/"+dir+"/probe.json", scope, nil)
+		asFile, _ := reviewBundlePathClass(2, ".pose/"+dir, scope, nil)
+		asDir, _ := reviewBundlePathClass(2, ".pose/"+dir+"/probe.json", scope, nil)
 		if asFile == "" && asDir == "" {
 			unclassified = append(unclassified, dir+" (written in "+file+")")
 		}
@@ -73,7 +73,7 @@ func TestEveryEngineDirectoryUnderPoseIsClassified(t *testing.T) {
 // The legacy ledger is an authority record: it is reviewed with the scope
 // that writes it, not skipped as derived output.
 func TestLegacyLedgerIsAGovernanceRecord(t *testing.T) {
-	class, include := reviewBundlePathClass(".pose/review-ledgers/legacy-harne8-agents-20261010T032511Z.json", ScopeRef{Kind: "spec", Slug: "x"}, nil)
+	class, include := reviewBundlePathClass(2, ".pose/review-ledgers/legacy-harne8-agents-20261010T032511Z.json", ScopeRef{Kind: "spec", Slug: "x"}, nil)
 	if class != "governance" || !include {
 		t.Fatalf("legacy ledger: class=%q include=%v", class, include)
 	}
@@ -81,7 +81,7 @@ func TestLegacyLedgerIsAGovernanceRecord(t *testing.T) {
 
 // The usage verdict journal is reviewed in Git; it is governance.
 func TestUsageVerdictJournalIsAGovernanceRecord(t *testing.T) {
-	class, include := reviewBundlePathClass(".pose/usage/verdicts.jsonl", ScopeRef{Kind: "spec", Slug: "x"}, nil)
+	class, include := reviewBundlePathClass(2, ".pose/usage/verdicts.jsonl", ScopeRef{Kind: "spec", Slug: "x"}, nil)
 	if class != "governance" || !include {
 		t.Fatalf("usage verdicts: class=%q include=%v", class, include)
 	}

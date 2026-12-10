@@ -57,3 +57,57 @@ func TestALayoutOneTreeAnswersForTheExactRecordedName(t *testing.T) {
 		t.Fatalf("the layout-1 name: %s %v %v", object, found, err)
 	}
 }
+
+// Batch round 24, N2: in a layout-1 instance, a layout-2-shaped name the
+// tree does not hold is absent, though its layout-1 spelling is there.
+func TestALayoutOneTreeKeepsAbsenceOfTheExactName(t *testing.T) {
+	root := t.TempDir()
+	git := func(args ...string) string {
+		cmd := exec.Command("git", append([]string{"-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false"}, args...)...)
+		cmd.Dir = root
+		cmd.Env = append(os.Environ(), "GIT_CONFIG_NOSYSTEM=1", "HOME="+root)
+		out, err := cmd.CombinedOutput()
+		if err != nil {
+			t.Fatalf("git %v: %v %s", args, err, out)
+		}
+		return strings.TrimSpace(string(out))
+	}
+	git("init", "-q")
+	os.MkdirAll(filepath.Join(root, ".pose", "specs"), 0o755)
+	os.WriteFile(filepath.Join(root, ".pose", "specs", "x.md"), []byte("layout one\n"), 0o644)
+	git("add", "-A")
+	git("commit", "-q", "-m", "c")
+	if _, _, object, found, err := gitTreeEntry(root, git("rev-parse", "HEAD"), ".pose/project/specs/x.md"); err != nil || found {
+		t.Fatalf("an absent exact name answered with its layout-1 spelling: %s %v %v", object, found, err)
+	}
+}
+
+// Batch round 24, N1 and N3: a layout-1 instance classifies a
+// layout-2-shaped path by its own spelling; only layout 2 maps it back.
+func TestALayoutOneInstanceClassifiesByItsOwnSpelling(t *testing.T) {
+	differs, classDiffers := 0, 0
+	for from, to := range layoutV2Map {
+		if from == to {
+			continue
+		}
+		shaped := ".pose/" + to + "/record.json"
+		if isAdministrativePathIn(2, shaped) && !isAdministrativePathIn(1, shaped) {
+			differs++
+		}
+		one, _ := reviewBundlePathClass(1, shaped, ScopeRef{Kind: "spec", Slug: "\x00none"}, nil)
+		two, _ := reviewBundlePathClass(2, shaped, ScopeRef{Kind: "spec", Slug: "\x00none"}, nil)
+		mapped, _ := reviewBundlePathClass(1, ".pose/"+from+"/record.json", ScopeRef{Kind: "spec", Slug: "\x00none"}, nil)
+		if two != mapped {
+			t.Fatalf("%s: layout 2 class %q, want the class of its layout-1 path %q", shaped, two, mapped)
+		}
+		if one != two {
+			classDiffers++
+		}
+	}
+	if classDiffers == 0 {
+		t.Fatal("no layout-2-shaped path has another review class in a layout-1 instance; the check proves nothing")
+	}
+	if differs == 0 {
+		t.Fatal("no layout-2-shaped path is classified differently in the two layouts; the check proves nothing")
+	}
+}

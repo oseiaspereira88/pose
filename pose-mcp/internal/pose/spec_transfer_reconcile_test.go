@@ -286,11 +286,11 @@ func TestSpecTransferJournalClassifiesAsGovernance(t *testing.T) {
 		".pose/transfers/stf-0123456789abcdef01234567/journal/activated.json",
 		".pose/transfers/stf-0123456789abcdef01234567/source-spec.md",
 	} {
-		if class, include := reviewBundlePathClass(path, scope, nil); class != "governance" || !include {
+		if class, include := reviewBundlePathClass(2, path, scope, nil); class != "governance" || !include {
 			t.Errorf("%s classified as %q include=%v, want governance and included", path, class, include)
 		}
 	}
-	if class, include := reviewBundlePathClass(".pose/transfers/.authority-transfer.lock", scope, nil); class != "derived-evidence" || include {
+	if class, include := reviewBundlePathClass(2, ".pose/transfers/.authority-transfer.lock", scope, nil); class != "derived-evidence" || include {
 		t.Errorf("the transfer lock was treated as an authority record: %q include=%v", class, include)
 	}
 }

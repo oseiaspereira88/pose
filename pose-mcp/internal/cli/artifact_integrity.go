@@ -1781,7 +1781,7 @@ func materialSetDigestAt(gitOutput func(int, ...string) ([]byte, error), root, h
 			tree[name] = posemodel.TreeEntry{Mode: fields[0], Blob: fields[2]}
 		}
 	}
-	return posemodel.MaterialSetDigest(in, tree)
+	return posemodel.MaterialSetDigestIn(posemodel.InstanceLayoutVersion(root), in, tree)
 }
 
 var (

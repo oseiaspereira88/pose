@@ -644,7 +644,7 @@ func TestReviewBundleSealsRootGitleaksConfigBytes(t *testing.T) {
 
 func TestReviewBundleDoesNotGeneralizeGitleaksClassification(t *testing.T) {
 	for _, path := range []string{"nested/.gitleaks.toml", "nested/.gitleaksignore", ".unknownignore", "unknown.toml", ".env"} {
-		if class, include := reviewBundlePathClass(path, ScopeRef{Kind: "spec", Slug: "backend"}, nil); class != "" || include {
+		if class, include := reviewBundlePathClass(2, path, ScopeRef{Kind: "spec", Slug: "backend"}, nil); class != "" || include {
 			t.Errorf("unexpected classification for %s: %s", path, class)
 		}
 	}
@@ -652,7 +652,7 @@ func TestReviewBundleDoesNotGeneralizeGitleaksClassification(t *testing.T) {
 
 func TestReviewBundleDoesNotGeneralizeEnvExampleClassification(t *testing.T) {
 	for _, path := range []string{".env", "nested/.env.example"} {
-		if class, include := reviewBundlePathClass(path, ScopeRef{Kind: "spec", Slug: "backend"}, nil); class != "" || include {
+		if class, include := reviewBundlePathClass(2, path, ScopeRef{Kind: "spec", Slug: "backend"}, nil); class != "" || include {
 			t.Errorf("%s classified as %q, include=%v", path, class, include)
 		}
 	}

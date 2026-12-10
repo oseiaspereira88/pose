@@ -32,14 +32,24 @@ var administrativeDirs = []string{".pose/indexes/", ".pose/results/", ".pose/sta
 // change what the checks demand.
 var materialIndexes = map[string]bool{".pose/indexes/validation-matrix.json": true}
 
-// IsAdministrativePath reports whether p is a derived administrative record.
+// IsAdministrativePath reports whether p is a derived administrative record,
+// reading a layout-2 path as the layout-1 path it maps from.
 func IsAdministrativePath(p string) bool {
+	return isAdministrativePathIn(2, p)
+}
+
+// isAdministrativePathIn is IsAdministrativePath for an instance of layout:
+// the lists name layout-1 paths, and only a layout-2 instance maps its paths
+// back to them; a layout-1 tree is classified by its own spelling, so a
+// layout-2-shaped path there keeps the class it always had (spec
+// pose-instance-path-resolver R4; batch round 24, N1).
+func isAdministrativePathIn(layout int, p string) bool {
 	if p == "" || p != path.Clean(p) || strings.HasPrefix(p, "/") || strings.HasPrefix(p, "../") {
 		return false
 	}
-	// The lists name layout-1 paths; a layout-2 path is mapped back (spec
-	// pose-instance-path-resolver).
-	p = LayoutV1Path(p)
+	if layout >= 2 {
+		p = LayoutV1Path(p)
+	}
 	if materialIndexes[p] {
 		return false
 	}
@@ -118,6 +128,13 @@ func MaterialInputsOf(paths []ObservedPath) MaterialInputs {
 // a class. tree maps each named path (and the matrix) to its entry; a path
 // absent from the head tree is "absent".
 func MaterialSetDigest(in MaterialInputs, tree map[string]TreeEntry) string {
+	return MaterialSetDigestIn(2, in, tree)
+}
+
+// MaterialSetDigestIn is MaterialSetDigest for an instance of layout, whose
+// administrative classes are read in that layout's spelling (batch round
+// 24, N1).
+func MaterialSetDigestIn(layout int, in MaterialInputs, tree map[string]TreeEntry) string {
 	moved := map[string]bool{}
 	for _, name := range in.Moved {
 		moved[name] = true
@@ -126,7 +143,7 @@ func MaterialSetDigest(in MaterialInputs, tree map[string]TreeEntry) string {
 	h := sha256.New()
 	for _, name := range sorted {
 		entry, present := tree[name]
-		if IsAdministrativePath(name) && !moved[name] && (!present || regularMode(entry.Mode)) {
+		if isAdministrativePathIn(layout, name) && !moved[name] && (!present || regularMode(entry.Mode)) {
 			continue
 		}
 		if !present {

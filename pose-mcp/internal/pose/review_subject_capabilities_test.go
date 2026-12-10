@@ -59,7 +59,7 @@ func TestReviewSubjectClassifiesTheCapabilityAssessment(t *testing.T) {
 // Spec pose-review-attribution-roles: supplements are review records, read
 // like attestations, never a review subject of their own.
 func TestAttributionSupplementsAreDerivedReviewEvidence(t *testing.T) {
-	if class, include := reviewBundlePathClass(".pose/review-attribution-supplements/ras-0000000000000000.json", ScopeRef{Kind: "spec", Slug: "x"}, nil); class != "derived-evidence" || include {
+	if class, include := reviewBundlePathClass(2, ".pose/review-attribution-supplements/ras-0000000000000000.json", ScopeRef{Kind: "spec", Slug: "x"}, nil); class != "derived-evidence" || include {
 		t.Fatalf("supplement classified as %q include=%v", class, include)
 	}
 }
@@ -67,7 +67,7 @@ func TestAttributionSupplementsAreDerivedReviewEvidence(t *testing.T) {
 // Spec pose-action-requests: an action request journal is a governance record
 // a reviewer reads with the change.
 func TestActionRequestJournalsAreGovernanceSubjects(t *testing.T) {
-	if class, include := reviewBundlePathClass(".pose/actions/act-0000000000000000.jsonl", ScopeRef{Kind: "spec", Slug: "x"}, nil); class != "governance" || !include {
+	if class, include := reviewBundlePathClass(2, ".pose/actions/act-0000000000000000.jsonl", ScopeRef{Kind: "spec", Slug: "x"}, nil); class != "governance" || !include {
 		t.Fatalf("journal classified as %q include=%v", class, include)
 	}
 }
@@ -75,7 +75,7 @@ func TestActionRequestJournalsAreGovernanceSubjects(t *testing.T) {
 // Spec pose-recoverable-closeout-plan: a closeout checkpoint is runtime
 // progress, not something to review.
 func TestCloseoutCheckpointsAreDerivedEvidence(t *testing.T) {
-	if class, include := reviewBundlePathClass(".pose/closeout-plans/spec-x.json", ScopeRef{Kind: "spec", Slug: "x"}, nil); class != "derived-evidence" || include {
+	if class, include := reviewBundlePathClass(2, ".pose/closeout-plans/spec-x.json", ScopeRef{Kind: "spec", Slug: "x"}, nil); class != "derived-evidence" || include {
 		t.Fatalf("checkpoint classified as %q include=%v", class, include)
 	}
 }
