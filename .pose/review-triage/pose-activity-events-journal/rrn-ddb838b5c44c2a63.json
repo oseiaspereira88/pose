@@ -1,0 +1,21 @@
+{
+  "batch": "20261210T130040-1d589524",
+  "follow_ups": [
+    {
+      "id": "AJ6Actor",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/activity.go:276 — Prior actor attribution defect persists: an unrelated CODEX_ variable selects codex rather than the Git name.",
+      "disposition": "fix",
+      "reason": "a real attribution defect: an unrelated CODEX_ variable must not name the agent; small and within scope",
+      "decided_at": "2026-12-10T17:18:12Z"
+    },
+    {
+      "id": "AJ6Coverage",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/activity_journal_round19_test.go:150 — disputes J2: individual tests do not exercise actual start, close, interrupted/resumed review or batch emission boundaries; batch hash test is not an emitter test."
+    }
+  ],
+  "run": "rrn-ddb838b5c44c2a63",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-activity-events-journal"
+}
