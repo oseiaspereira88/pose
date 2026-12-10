@@ -1,0 +1,292 @@
+{
+  "run": {
+    "run_id": "rrn-9cf60a1369369ee6",
+    "proof_id": "rrp-4a941f1a1c748be78120fcf7d9697b217e8013eadb15de23c340be20347a99b6"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-d1774dece20549fe",
+  "bundle_id": "rvb-86b553f984d26797",
+  "bundle_digest": "sha256:86b553f984d26797c148537846245aa58da356b4aff8cff2690184e9b8ff8089",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "R8Inputs"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "R8Drift"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "R8Comparison"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "R8Comparison"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integrity-index-compaction-integration"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "R8Drift"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "R8Legacy"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "R8Split"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-d92f20fe85efb03f",
+      "rationale": "D1 avoids historical rereads by checking the published generation and ordered commit list; D2/D3 distinguish local cuts from terminal errors and split batches; the waste and verification findings limit this design. Design assessment reports zero deltas."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "R8Help"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "R8Comparison"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "R8Split"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-d92f20fe85efb03f",
+      "rationale": "The design assessment observes all 13 attributed implementation entries and no structural deltas. Changes implement the declared index/read-view work."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "R8Inputs"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-d92f20fe85efb03f",
+      "rationale": "A larger shared budget does not fix a local read limit; streaming digests and splitting batches are narrower than expanding the cache architecture. The choice requires correct equivalence and bounded retry behavior; the findings identify the remaining conditions."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-index-streamed-budget-follows-history --strict"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-d92f20fe85efb03f"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integrity-index-compaction-integration"
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist"
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review attestation."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review attestation."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/index-streams-each-commit-once-integration"
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    }
+  ],
+  "evidence_refs": [
+    "R8Comparison",
+    "R8Drift",
+    "R8Help",
+    "R8Inputs",
+    "R8Legacy",
+    "R8Split",
+    "delegated-run:rrn-9cf60a1369369ee6",
+    "integration:pose-mcp/go/delivery-integrity-index-compaction-integration",
+    "structure:design-d92f20fe85efb03f"
+  ],
+  "findings": [
+    {
+      "id": "R8Split",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/index_batched_reads.go:102",
+      "action": "R4: the waste allowance terminates recursive splitting before individually recoverable descendants have been attempted. The speculative refund does not remove the early return.",
+      "disposition": "open"
+    },
+    {
+      "id": "R8Comparison",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:2195",
+      "action": "R3 and L2: a failed legacy comparison retains the recorded digest without communicating incomplete verification in the result; index.go:62-67 renders only a hint.",
+      "disposition": "open"
+    },
+    {
+      "id": "R8Budget",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:614",
+      "action": "R2/R4: successful but unused prefetch bytes continue to consume the shared allowance, reducing the baseline available for individual recovery.",
+      "disposition": "open"
+    },
+    {
+      "id": "R8Inputs",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:2130",
+      "action": "R3: external patch rendering inputs are not captured in the governed file view; a sound same-material decision requires binding these inputs or declining reuse when they cannot be established.",
+      "disposition": "open"
+    },
+    {
+      "id": "R8Memory",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/index_batched_reads.go:126",
+      "action": "Address or explicitly document the remaining limitation",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Successful recursive halves accumulate copied patches until the parent returns, so the retained-memory bound is larger than D2's per-read ceiling.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "R8Overlap",
+      "severity": "low",
+      "evidence": "file:.pose/specs/2026-12-03-pose-index-streamed-budget-follows-history.md:66",
+      "action": "Address or explicitly document the remaining limitation",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "L1 is disputed as written: the collector snapshots bypass at selection, so an already-selected digest can survive a later overlapping holder.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "R8Help",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/help_catalog.go:156",
+      "action": "Address or explicitly document the remaining limitation",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Both check help translations omit the patch comparison behavior of --no-reuse.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "R8Drift",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/index.go:62",
+      "action": "Address or explicitly document the remaining limitation",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The drift list is process-wide; independent invocations clear and drain it without operation ownership.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "R8Trace",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/index_recorded_digests_test.go:93",
+      "action": "Address or explicitly document the remaining limitation",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The R3 trace tests a helper, not the production collector/flag dispatch.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "R8Flags",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/index.go:77",
+      "action": "Address or explicitly document the remaining limitation",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Combined --verify --no-reuse dispatches generation verification rather than the advertised attributed patch reread.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "R8Objects",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:2046",
+      "action": "Address or explicitly document the remaining limitation",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Reuse depends on historical object availability in full clones; that availability is not established by the promisor and shallow guards.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "R8Legacy",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:2192",
+      "action": "R3: show/3 canonicalizes index lines, but normal show/2 reuse retains the old identity without establishing byte equivalence to a current render; the legacy rendering remains dependent on automatic abbreviations.",
+      "disposition": "open"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:86b553f984d26797c148537846245aa58da356b4aff8cff2690184e9b8ff8089",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-9cf60a1369369ee6",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-10T15:44:00Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-86b553f984d26797",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "DkaYBv4akAiybTJloHmKCv/2UU8jkymtK8JMpOq55jtCxRzO/FK95gwdXgOdZtbdkKHhIj7ILb2Z+rPgrTFYCA=="
+  },
+  "attested_at": "2026-12-10T15:44:00Z",
+  "path": ".pose/review-attestations/rva-d1774dece20549fe.json"
+}
