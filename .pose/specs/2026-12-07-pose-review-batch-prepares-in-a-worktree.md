@@ -52,6 +52,7 @@ Despachar revisões e fechar escopos (spec `pose-review-batch-runs-and-closes`).
 - modified: pose-mcp/internal/cli/help_catalog.go
 - modified: docs-site/docs/cli.md
 - created: pose-mcp/internal/pose/exclusive_lock.go
+- modified: pose-mcp/internal/cli/review_batch_finish_round21_test.go
 
 ### Delivery targets
 - capability:review-batch-prepare module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/review_closeout.go
@@ -92,6 +93,7 @@ Repositório temporário com duas specs em andamento: o preparo valida, indexa e
 - 2026-12-08 — achado ao preparar a rodada 15: uma validação reprovada dizia só a contagem de passos; a recusa agora nomeia os passos que falharam.
 - 2026-12-08 — o prepare da rodada 15 recusou o selo por um artefato não declarado; pose-mcp/internal/pose/exclusive_lock.go passa a constar em Artifacts.
 - 2026-12-09 (rodada 20): corrigidos BP201 e BP203. O prepare grava o lote como `preparing` até o inventário de escopos e grupos ficar completo; run, finish e um novo prepare recusam um lote nesse estado, e só `finish --abandon` o remove (`TestAStoppedPrepareIsNotRun`). Cada passo do lote parte de um worktree limpo (`requireCleanStep`) e commita só as saídas que declara (`commitStepUnder`: resultados e índices na validação, bundles nos selos), recusando qualquer outro caminho, mesmo dentro da instância (`TestABatchStepCommitsOnlyItsOutputs`). Mutações das duas guardas reprovam os testes.
+- 2026-12-10 (rodada 23): N501 — o registro do lote em preparo passou a ser salvo antes de criar o worktree. Um preparo interrompido entre os dois passos é reconhecido pelo próximo prepare, e `finish --abandon` remove o que ficou, branch incluído (`TestAPreparationStoppedBeforeItsWorktreeIsAbandoned`). N502 — a recuperação com o worktree ausente agora exige o branch de origem e o head preparado: no branch do lote, quando ele existe, ou na origem, quando ele sumiu. Sem isso, só `--abandon` encerra o lote (`TestAGoneBatchIsNotFinishedOverAnOriginWithoutItsHead`). As mutações dos dois reprovam.
 
 ### Follow-ups
 - [done] R4: Cleanup is installed after worktree creation and the first save, so either can fail after creating Git state with no cleanup (batch review round 14, F02). Feito em 2026-12-08: a limpeza é instalada antes de criar o worktree. (owner:@pose-maintainers crit:low review:2027-01-31)

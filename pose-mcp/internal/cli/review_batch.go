@@ -597,10 +597,13 @@ func prepareReviewBatch(root, trailer, lead string, supersede bool, stderr io.Wr
 			retBatch = nil
 		}
 	}()
-	if _, err := batchGit(root, "worktree", "add", "-q", "-b", b.Branch, b.Worktree, base); err != nil {
-		return nil, err
-	}
+	// The preparing record is saved before the worktree exists: a prepare
+	// stopped between the two leaves a batch the next prepare recognizes
+	// and `finish --abandon` removes (batch round 23, N501).
 	if err := saveBatch(root, b); err != nil {
+		return b, err
+	}
+	if _, err := batchGit(root, "worktree", "add", "-q", "-b", b.Branch, b.Worktree, base); err != nil {
 		return b, err
 	}
 	wt := b.Worktree
@@ -1548,12 +1551,35 @@ func finishReviewBatch(root string, abandon bool) (*reviewBatch, error) {
 	// completed here rather than refused for the worktree it removed (batch
 	// round 14, prepares F06).
 	if _, serr := os.Lstat(b.Worktree); errors.Is(serr, os.ErrNotExist) {
+		// A preparation that stopped before or while its worktree was
+		// created holds nothing worth keeping: abandoning it removes what
+		// it left (batch round 23, N501).
+		if b.State == batchPreparing {
+			_, _ = batchGit(root, "worktree", "prune")
+			if _, err := batchGit(root, "rev-parse", "--verify", "--quiet", "refs/heads/"+b.Branch); err == nil {
+				if _, err := batchGit(root, "branch", "-D", b.Branch); err != nil {
+					return b, err
+				}
+			}
+			b.State = "finished"
+			return b, saveBatch(root, b)
+		}
+		// The recovery completes a finish on the origin it started from,
+		// over the history the batch prepared (batch round 23, N502).
+		if current, err := batchGit(root, "symbolic-ref", "--short", "HEAD"); err != nil || current != b.Origin {
+			return b, errors.New("finish runs on " + b.Origin + ", the branch the batch started from")
+		}
 		// The triage gate holds here too: a recovered batch is not finished
 		// over follow-ups that have no decision (batch round 22, L409).
 		if undecided := undecidedFollowUps(b); !abandon && len(undecided) > 0 {
 			return b, fmt.Errorf("%d follow-up(s) have no decision: %s; decide each, or `pose review batch finish --abandon` leaves them undecided", len(undecided), strings.Join(undecided, ", "))
 		}
 		if _, err := batchGit(root, "rev-parse", "--verify", "--quiet", "refs/heads/"+b.Branch); err == nil {
+			if b.Head != "" {
+				if _, err := batchGit(root, "merge-base", "--is-ancestor", b.Head, b.Branch); err != nil {
+					return b, fmt.Errorf("%s no longer holds the prepared head %s; nothing is finished", b.Branch, b.Head)
+				}
+			}
 			if _, err := batchGit(root, "merge-base", "--is-ancestor", b.Branch, "HEAD"); err != nil {
 				return b, fmt.Errorf("the batch worktree %s is gone and %s is not merged into the current branch; merge it (git merge %s) and finish again, or delete the branch to give the batch up", b.Worktree, b.Branch, b.Branch)
 			}
@@ -1580,6 +1606,15 @@ func finishReviewBatch(root string, abandon bool) (*reviewBatch, error) {
 			}
 		} else if b.PendingIndex {
 			return b, fmt.Errorf("the batch worktree %s and its branch %s are gone while the batch still owes the regeneration of its indexes; run pose index on %s, commit it, then finish again", b.Worktree, b.Branch, b.Origin)
+		} else if !abandon {
+			// Without its branch, the batch is finished only over an origin
+			// that holds the prepared head.
+			if b.Head == "" {
+				return b, fmt.Errorf("the batch worktree %s and its branch %s are gone and the batch recorded no prepared head; `pose review batch finish --abandon` gives it up", b.Worktree, b.Branch)
+			}
+			if _, err := batchGit(root, "merge-base", "--is-ancestor", b.Head, "HEAD"); err != nil {
+				return b, fmt.Errorf("the batch worktree %s and its branch %s are gone and %s does not hold the prepared head %s; `pose review batch finish --abandon` gives the batch up", b.Worktree, b.Branch, b.Origin, b.Head)
+			}
 		}
 		_, _ = batchGit(root, "worktree", "prune")
 		b.State = "finished"

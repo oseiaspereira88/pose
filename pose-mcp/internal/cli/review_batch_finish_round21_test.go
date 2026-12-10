@@ -90,3 +90,41 @@ func TestAGoneWorktreeRegeneratesOnlyFromACleanOrigin(t *testing.T) {
 		t.Fatal("N501: the recovery regenerated before its preflight")
 	}
 }
+
+// Batch round 23, prepares N502: without its worktree and branch, a batch is
+// finished only over an origin that holds the prepared head.
+func TestAGoneBatchIsNotFinishedOverAnOriginWithoutItsHead(t *testing.T) {
+	root := batchInstance(t, "")
+	if code, _, out := runBatch(t, root, "prepare", "--trailer", "batchspec", "--lead", "openai/implementation-model"); code != 0 {
+		t.Fatalf("prepare: %s", out)
+	}
+	b, err := loadOpenBatch(root)
+	if err != nil || b == nil || b.Head == "" {
+		t.Fatal(b, err)
+	}
+	groupGit(t, root, "worktree", "remove", "--force", b.Worktree)
+	groupGit(t, root, "branch", "-D", b.Branch)
+	if code, doc, _ := runBatch(t, root, "finish"); code == 0 || !strings.Contains(doc.Error, "does not hold the prepared head") {
+		t.Fatalf("N502: a batch was finished over an origin without its history: %d %s", code, doc.Error)
+	}
+	if code, doc, out := runBatch(t, root, "finish", "--abandon"); code != 0 || doc.Batch.State != "finished" {
+		t.Fatalf("N502: an explicit abandon did not give the batch up: %s", out)
+	}
+}
+
+// Batch round 23, prepares N501: a preparing record whose worktree was never
+// created is removed by an explicit abandon.
+func TestAPreparationStoppedBeforeItsWorktreeIsAbandoned(t *testing.T) {
+	root := batchInstance(t, "")
+	head := strings.TrimSpace(groupGit(t, root, "rev-parse", "HEAD"))
+	b := &reviewBatch{Schema: reviewBatchSchema, ID: "20261210T000000-dead", State: batchPreparing, Branch: "pose-batch/20261210T000000-dead", Worktree: filepath.Join(t.TempDir(), "never-created"), Origin: "main", BaseCommit: head, Trailer: "batchspec"}
+	if err := saveBatch(root, b); err != nil {
+		t.Fatal(err)
+	}
+	if code, _, out := runBatch(t, root, "prepare", "--trailer", "batchspec", "--lead", "openai/implementation-model"); code == 0 {
+		t.Fatalf("N501: a new prepare did not recognize the stopped one: %s", out)
+	}
+	if code, doc, out := runBatch(t, root, "finish", "--abandon"); code != 0 || doc.Batch.State != "finished" {
+		t.Fatalf("N501: the stopped preparation was not abandoned: %s", out)
+	}
+}
