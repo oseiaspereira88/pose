@@ -1,0 +1,243 @@
+{
+  "run": {
+    "run_id": "rrn-5defdad2052aa9d2",
+    "proof_id": "rrp-f03809c914eac01ff83a3df3bdd8875e57d113c8dc8f6295076a23e77b08bdd3"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-50a49cdd9af294c8",
+  "bundle_id": "rvb-82a6d25c28bc73eb",
+  "bundle_digest": "sha256:82a6d25c28bc73eb5a8b6aba4074758e043a69597871b3d14571fa7c4d465011",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "Nudge-R1-Events",
+      "rationale": "The sealed fixture uses a single eligible member, not mixed groups or malformed events; the provider normalization and scheduler assumptions fail as described."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-attempt-ledger-integration",
+      "rationale": "The existing attempt claim and cancellation paths remain intact; sealed attempt-ledger integration passes. The scheduler's sequential recovery defect is separately reported."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-continuity-integration",
+      "rationale": "New interruption causes are additive and allowed by validateContinuityRun."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "Nudge-R1-Events",
+      "rationale": "Unreadable normalized events are not reliably excluded."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-continuity-integration",
+      "rationale": "Resume remains routed through existing delegate and ledger interfaces."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "Nudge-Diagnostic",
+      "rationale": "Batch reasons conflate no-final with no tool call."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-continuity-integration",
+      "rationale": "New causes and optional nudge field are additive; existing CLI entry points and brief digest binding remain."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "Nudge-R2-Group",
+      "rationale": "Multi-group retry fails to reopen a prematurely done group."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-340047d317f872ef",
+      "rationale": "D1 exact prefix removal preserves the brief digest (review_dispatch.go:1790); D2 reuses existing retry accounting rather than creating a new scheduler. assess design observed five entries and no structural deltas; the implementation's history and group eligibility defects are separately reported."
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "structure:design-340047d317f872ef",
+      "rationale": "Spec explains unengaged and no-final behavior; batch diagnostic misses the distinction."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "Nudge-R2-History",
+      "rationale": "No-final reports wrong cause, and a prematurely done group cannot automatically retry."
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "Nudge-R2-Group",
+      "rationale": "R1 and R2 have counterexamples."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-340047d317f872ef",
+      "rationale": "Reviewed the two functional commits and whitespace-only touch; no-final is explicitly described in the spec execution log."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-adapter-containment-integration",
+      "rationale": "Engine-generated prefix is exact-stripped; existing provenance, continuation claim and redaction checks remain."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-340047d317f872ef",
+      "rationale": "Reusing the continuation and retry machinery is smaller than a new scheduler; explicit nudge history and preserving group eligibility are necessary in multi-group and prior-resume scenarios."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-resumes-an-unengaged-session --strict",
+      "rationale": "Six claims, six observed; global orphan warnings are outside this subject."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-340047d317f872ef"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-continuity-integration",
+      "rationale": "Command exited zero; three unobserved HTTP consumers are outside the changed scope."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Command exited zero, but reported two unreadable unrelated specs and an incomplete global scan; changed lines introduce no debt markers."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review attestation."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review attestation."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-continuity-integration",
+      "rationale": "Strict surface check: one target, 244 results, zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed passing build result; the approval-shaped draft check accepted both validate dispositions. Matrix not rerun."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed passing build result; the approval-shaped draft check accepted both validate dispositions. Matrix not rerun."
+    }
+  ],
+  "evidence_refs": [
+    "Nudge-Diagnostic",
+    "Nudge-R1-Events",
+    "Nudge-R2-Group",
+    "Nudge-R2-History",
+    "delegated-run:rrn-5defdad2052aa9d2",
+    "integration:pose-mcp/go/delegated-adapter-containment-integration",
+    "integration:pose-mcp/go/delegated-attempt-ledger-integration",
+    "integration:pose-mcp/go/delegated-run-continuity-integration",
+    "structure:design-340047d317f872ef"
+  ],
+  "findings": [
+    {
+      "id": "Nudge-R1-Events",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_run_continuity.go:903",
+      "action": "R1 excludes unreadable events, but NormalizeDelegationEvents silently skips malformed JSON lines (delegation_events.go:164-175). A valid answer alongside an unreadable tool event still yields unengaged. Require trustworthy complete event decoding before inferring absence of tools.",
+      "disposition": "open"
+    },
+    {
+      "id": "Nudge-R2-Group",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:1093",
+      "action": "R2 bounded fallback can strand a member: recovering an unengaged run at 1070-1088 sets batchInterrupted/Nudge, leaves pending empty, and marks its group Done. The recursive pass nudges it; a second refusal sets batchNotStarted at 1373, but the done group is skipped at 1047. Preserve group eligibility until the nudge settles and add a recovery/multiple-group fixture.",
+      "disposition": "open"
+    },
+    {
+      "id": "Nudge-R2-History",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:1365",
+      "action": "R2/D2 uses Resumes != empty as a proxy for having received a nudge. A session resumed for a usage limit that first becomes unengaged on that resume skips its promised nudge. Conversely, explicit delegate resume of another unengaged endpoint prefixes another nudge at review_run_continuity.go:513 until the general resume budget runs out. Track whether this session actually received the nudge.",
+      "disposition": "open"
+    },
+    {
+      "id": "Nudge-NoFinal",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_run_continuity.go:892",
+      "action": "R1's no-draft/engagement classification and the spec's no-final extension require evidence of reviewer work before asking only for a final message. Any nonempty transcript, even a startup-only or unreadable stream containing no tool or answer, satisfies noFinalReviewRun. It then tells the reviewer not to repeat the review. Require positive evidence of work and a successfully decoded stream.",
+      "disposition": "open"
+    },
+    {
+      "id": "Nudge-Diagnostic",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:1367",
+      "action": "Use cause-specific truthful batch diagnostics and assertions.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "The no-final path reports that the reviewer answered without a tool call even when it ran tools and did not answer; it also says it has resumed before dispatch. Distinguish causes and pending versus completed nudge.",
+      "review_by": "2027-01-10"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:82a6d25c28bc73eb5a8b6aba4074758e043a69597871b3d14571fa7c4d465011",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-5defdad2052aa9d2",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-10T15:56:33Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-82a6d25c28bc73eb",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "QFpuZQvVNLMbxhD0H90NThr5zb5+aYA5L0gwt/hbsEmHkIHvV75vsEb9mJX24OJDEgA2cW9ileHANrze8zxVAw=="
+  },
+  "attested_at": "2026-12-10T15:56:33Z",
+  "path": ".pose/review-attestations/rva-50a49cdd9af294c8.json"
+}
