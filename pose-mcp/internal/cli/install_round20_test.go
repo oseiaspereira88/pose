@@ -66,3 +66,19 @@ func TestTheUpdateReadViewWritesNativeFiles(t *testing.T) {
 		t.Fatal("ScaffoldWrappedInstallLock: the update's read view skips the install lock")
 	}
 }
+
+// Batch round 21, Scaffold4StagingOwnership: only the declaration's exact
+// staging name is the install's to remove.
+func TestOnlyTheDeclarationsExactStagingNameIsRemoved(t *testing.T) {
+	for name, want := range map[string]bool{
+		".project.json.42.tmp":       true,
+		".project.json.notes.42.tmp": false,
+		".project.json.4a2.tmp":      false,
+		".project.json..tmp":         false,
+		".project.json.42":           false,
+	} {
+		if got := isProjectDeclarationStaging(name); got != want {
+			t.Errorf("Scaffold4StagingOwnership: %s → %v, want %v", name, got, want)
+		}
+	}
+}

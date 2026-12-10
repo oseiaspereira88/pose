@@ -212,7 +212,11 @@ func cmdInstallIn(files posemodel.Files, args []string, stdout, stderr io.Writer
 			// Only the residue of the project declaration is the install's;
 			// any other staging-shaped file is kept (batch round 20,
 			// ScaffoldStagingCleanup).
-			if posemodel.IsPublisherStaging(entry.Name()) && strings.HasPrefix(entry.Name(), ".project.json.") && entry.Type().IsRegular() && posemodel.IsNativeFiles(files) {
+			// The name is the declaration's staging name exactly,
+			// .project.json.<decimal>.tmp, a name the publisher reserves:
+			// a longer name that merely starts with it is not the
+			// declaration's (batch round 21, Scaffold4StagingOwnership).
+			if isProjectDeclarationStaging(entry.Name()) && entry.Type().IsRegular() && posemodel.IsNativeFiles(files) {
 				if err := files.Remove(filepath.Join(instanceDir, entry.Name())); err == nil {
 					continue
 				}
@@ -783,4 +787,23 @@ func recordHistoryBaseline(files posemodel.Files, root string) (string, bool) {
 		return "", false
 	}
 	return baseline, true
+}
+
+// isProjectDeclarationStaging reports whether name is exactly the staging
+// name the project declaration's publisher gives its file.
+func isProjectDeclarationStaging(name string) bool {
+	digits, ok := strings.CutPrefix(name, ".project.json.")
+	if !ok {
+		return false
+	}
+	digits, ok = strings.CutSuffix(digits, ".tmp")
+	if !ok || digits == "" {
+		return false
+	}
+	for _, r := range digits {
+		if r < '0' || r > '9' {
+			return false
+		}
+	}
+	return true
 }
