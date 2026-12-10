@@ -1,0 +1,16 @@
+{
+  "batch": "20261210T191918-8661b72d",
+  "follow_ups": [
+    {
+      "id": "Round7BusySnapshot",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/activity.go:123 — The contention comment promises the other process takes these events too, but activity_delivery.go:273 takes a single snapshot before posting. Events appended after that snapshot remain pending until the next emitting operation or flush. Clarify this retry behavior.",
+      "disposition": "wait",
+      "reason": "low: kept as a follow-up on merit; it neither breaks a requirement nor a contract (convergence rule)",
+      "decided_at": "2026-12-10T23:18:08Z"
+    }
+  ],
+  "run": "rrn-e95ccc0d20505ed9",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-activity-sink-delivery"
+}
