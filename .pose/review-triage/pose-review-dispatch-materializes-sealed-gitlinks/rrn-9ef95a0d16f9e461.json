@@ -20,7 +20,10 @@
     {
       "id": "N4",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/review_dispatch_gitlinks.go:270 — Private administration integrity comparison is selective; verification should use authenticated, confined inputs."
+      "text": "pose-mcp/internal/pose/review_dispatch_gitlinks.go:270 — Private administration integrity comparison is selective; verification should use authenticated, confined inputs.",
+      "disposition": "wait",
+      "reason": "the private administration store is created and confined by the engine; authenticating every input is hardening beyond the requirement",
+      "decided_at": "2026-12-10T23:36:24Z"
     },
     {
       "id": "N5",
