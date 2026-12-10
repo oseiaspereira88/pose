@@ -424,7 +424,11 @@ func (s Store) ReviewPlan(ref string) (ReviewPlan, error) {
 	var limitProblems []string
 	plan.AcceptedLimits, limitProblems = s.acceptedLimitsAndProblemsOf(scope)
 	plan.Warnings = append(plan.Warnings, limitProblems...)
-	plan.JudgedFollowUps = s.judgedFollowUpsOf(scope)
+	judged, err := s.judgedFollowUpsOf(scope)
+	if err != nil {
+		return ReviewPlan{}, err
+	}
+	plan.JudgedFollowUps = judged
 	plan.PlanDigest, err = digestReviewPlan(plan)
 	if err != nil {
 		return ReviewPlan{}, err

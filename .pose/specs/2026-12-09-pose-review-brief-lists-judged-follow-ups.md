@@ -83,6 +83,7 @@ O plano e o bundle selam os follow-ups abertos que dizem por que esperam (`Parse
 
 ### Execution log
 - 2026-12-09: pedido do usuário depois da rodada 21, em que quase todos os 65 bloqueios repetiam adiamentos com motivo da rodada 20. Testes do parser, do selo e do brief; as mutações do parser, do plano, do bundle e da seção reprovam; o golden da /19 foi gravado sem reescrever as versões publicadas.
+- 2026-12-10 (rodada 23): JParser — o leitor do brief passou a remover comentários HTML, juntar bullets quebrados em várias linhas e ler só o `### Follow-ups` do Final Report, como `followups_parse.go`. JReason — o corte de 1200 bytes preserva o motivo: corta a descrição antes dele. JRead — uma leitura que falha nas specs do escopo agora vira erro do plano, em vez de lista vazia. `TestJudgedFollowUpsReadLikeTheFollowUpReader` cobre os dois primeiros, e as mutações do comentário, da junção e do motivo reprovam.
 
 ### Follow-ups
 - [open] Classify in the conclusion a finding whose summary repeats a judged follow-up without `disputes <id>:` (spec pose-review-brief-lists-judged-follow-ups, non-goal): waits because the brief rule is the first step and round 22 is briefed with /18; measure how often round 23 re-raises before adding engine-side matching (owner:@pose-maintainers crit:low review:2027-01-31)

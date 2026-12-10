@@ -27,47 +27,100 @@ var judgedFollowUpOwnershipRE = regexp.MustCompile(`\s*\(owner:[^)]*\)\s*$`)
 // judgedFollowUpMaxText bounds the text of one listed follow-up.
 const judgedFollowUpMaxText = 1200
 
-// ParseJudgedFollowUps reads the open follow-ups of a spec body's
-// `### Follow-ups` section that say why they wait, numbered J1, J2, … in
-// the order they are written.
+// ParseJudgedFollowUps reads the open follow-ups of a spec body's Final
+// Report `### Follow-ups` section that say why they wait, numbered J1, J2, …
+// in the order they are written. It reads them as the follow-up reader
+// does: HTML comments removed, a bullet wrapped across lines joined, only
+// the Final Report's section (batch round 23, JParser).
 func ParseJudgedFollowUps(body string) []ReviewJudgedFollowUp {
 	var out []ReviewJudgedFollowUp
-	in := false
+	body = followupHTMLCommentRE.ReplaceAllString(body, "")
+	inFinal, inFollowups := false, false
+	pending := ""
+	flush := func() {
+		item := pending
+		pending = ""
+		parsed := followupDispositionRE.FindStringSubmatch(item)
+		if parsed == nil || parsed[1] != "open" {
+			return
+		}
+		text, _, _, _, _, _ := ParseFollowupMeta(strings.TrimSpace(parsed[3]))
+		text = strings.TrimSpace(judgedFollowUpOwnershipRE.ReplaceAllString(text, ""))
+		loc := judgedFollowUpReasonRE.FindStringIndex(text)
+		if loc == nil {
+			return
+		}
+		out = append(out, ReviewJudgedFollowUp{ID: fmt.Sprintf("J%d", len(out)+1), Text: boundJudgedText(text, loc[0])})
+	}
 	for _, raw := range strings.Split(body, "\n") {
 		line := strings.TrimRight(raw, "\r")
-		if strings.HasPrefix(line, "#") {
-			in = strings.TrimSpace(line) == "### Follow-ups"
+		if strings.HasPrefix(line, "## ") {
+			flush()
+			heading := strings.TrimSpace(strings.TrimLeft(line, "#0123456789. "))
+			inFinal = strings.HasPrefix(strings.ToLower(heading), "final report")
+			inFollowups = false
 			continue
 		}
-		if !in {
+		if inFinal && strings.HasPrefix(line, "### ") {
+			flush()
+			inFollowups = strings.HasPrefix(strings.ToLower(strings.TrimSpace(strings.TrimPrefix(line, "###"))), "follow-up")
 			continue
 		}
-		text, ok := strings.CutPrefix(strings.TrimSpace(line), "- [open] ")
-		if !ok {
+		if !inFollowups {
 			continue
 		}
-		text = strings.TrimSpace(judgedFollowUpOwnershipRE.ReplaceAllString(text, ""))
-		if !judgedFollowUpReasonRE.MatchString(text) {
+		if match := followupBulletRE.FindStringSubmatch(line); match != nil {
+			flush()
+			pending = match[1]
 			continue
 		}
-		if len(text) > judgedFollowUpMaxText {
-			cut := judgedFollowUpMaxText
-			for cut > 0 && !utf8RuneStart(text[cut]) {
-				cut--
+		if pending != "" {
+			if trimmed := strings.TrimSpace(line); trimmed != "" {
+				pending += " " + trimmed
+			} else {
+				flush()
 			}
-			text = text[:cut] + "…"
 		}
-		out = append(out, ReviewJudgedFollowUp{ID: fmt.Sprintf("J%d", len(out)+1), Text: text})
 	}
+	flush()
 	return out
+}
+
+// boundJudgedText bounds a follow-up to judgedFollowUpMaxText bytes and keeps
+// its reason, which starts at reason: a long description is cut before it,
+// never the reason itself (batch round 23, JReason).
+func boundJudgedText(text string, reason int) string {
+	if len(text) <= judgedFollowUpMaxText {
+		return text
+	}
+	cut := func(s string, n int) string {
+		if len(s) <= n {
+			return s
+		}
+		for n > 0 && !utf8RuneStart(s[n]) {
+			n--
+		}
+		return s[:n]
+	}
+	why := cut(text[reason:], judgedFollowUpMaxText/2)
+	if len(why) < len(text[reason:]) {
+		why += "…"
+	}
+	head := cut(text[:reason], judgedFollowUpMaxText-len(why)-len(" … "))
+	if len(head) < reason {
+		head = strings.TrimSpace(head) + " … "
+	}
+	return head + why
 }
 
 // judgedFollowUpsOf collects the judged follow-ups of the scope's specs,
 // qualifying each id by its spec when there is more than one.
-func (s Store) judgedFollowUpsOf(scope ScopeRef) []ReviewJudgedFollowUp {
+func (s Store) judgedFollowUpsOf(scope ScopeRef) ([]ReviewJudgedFollowUp, error) {
+	// A failed read is said, never taken for a spec with no judged
+	// follow-up (batch round 23, JRead).
 	specs, err := s.reviewScopeSpecs(scope)
 	if err != nil {
-		return nil
+		return nil, fmt.Errorf("pose: the judged follow-ups of %s could not be read: %w", scope.Kind+":"+scope.Slug, err)
 	}
 	var out []ReviewJudgedFollowUp
 	for _, spec := range specs {
@@ -78,5 +131,5 @@ func (s Store) judgedFollowUpsOf(scope ScopeRef) []ReviewJudgedFollowUp {
 			out = append(out, f)
 		}
 	}
-	return out
+	return out, nil
 }

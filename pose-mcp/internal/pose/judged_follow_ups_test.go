@@ -94,3 +94,24 @@ func TestTheBriefSaysToLookBeforeStopping(t *testing.T) {
 		t.Fatal("R2: /19 changed its boundary line")
 	}
 }
+
+// Batch round 23, JParser and JReason: the brief reads follow-ups as the
+// follow-up reader does, and a long description never loses its reason.
+func TestJudgedFollowUpsReadLikeTheFollowUpReader(t *testing.T) {
+	long := strings.Repeat("a long description ", 120)
+	body := "## 6. Plan\n### Follow-ups\n- [open] outside the final report waits because it is not there\n\n## 7. Final Report\n### Follow-ups\n" +
+		"<!--\n- [open] commented out waits because it is a comment\n-->\n" +
+		"- [open] wrapped item\n  waits because the reason is on the next line (owner:lead crit:low review:pending)\n" +
+		"- [open] " + long + "waits because the reason comes last\n" +
+		"- [done] closed waits because it is done\n"
+	got := ParseJudgedFollowUps(body)
+	if len(got) != 2 {
+		t.Fatalf("JParser: %d follow-ups: %+v", len(got), got)
+	}
+	if !strings.Contains(got[0].Text, "wrapped item waits because the reason is on the next line") || strings.Contains(got[0].Text, "owner:") {
+		t.Fatalf("JParser: wrapped item %q", got[0].Text)
+	}
+	if !strings.Contains(got[1].Text, "waits because the reason comes last") || len(got[1].Text) > judgedFollowUpMaxText+8 {
+		t.Fatalf("JReason: %d bytes, %q", len(got[1].Text), got[1].Text[max(0, len(got[1].Text)-80):])
+	}
+}
