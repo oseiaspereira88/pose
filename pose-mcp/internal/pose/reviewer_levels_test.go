@@ -152,6 +152,7 @@ func TestAchievedLevelIsDisclosed(t *testing.T) {
 func TestDocsDoNotMandateAnotherVendor(t *testing.T) {
 	repo, _ := filepath.Abs("../../..")
 	mandatory := regexp.MustCompile(`(?i)\b(another|other|different|outro) vendor (is|é) (required|mandatory|obrigat[óo]rio)|\b(must|deve)\b[^.\n]{0,40}\b(another|outro) vendor\b`)
+	categorical := regexp.MustCompile(`(?i)\bdelega\w* (is )?on,? (a new|every|each) plan requires a different actor|\bdelegated review (always )?requires a different actor`)
 	docs := []string{"POSE.md", "AGENTS.md", "locales/pt-BR/POSE.md",
 		"pose-mcp/internal/scaffold/dist/POSE.md", "pose-mcp/internal/scaffold/dist/AGENTS.md",
 		"pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md", "pose-mcp/internal/scaffold/dist/locales/pt-BR/AGENTS.md"}
@@ -171,6 +172,11 @@ func TestDocsDoNotMandateAnotherVendor(t *testing.T) {
 		read++
 		if m := mandatory.Find(raw); m != nil {
 			t.Errorf("R7: %s calls another vendor mandatory: %q", doc, m)
+		}
+		// A categorical different-actor requirement contradicts the
+		// session floor (batch round 24, F8).
+		if m := categorical.Find(raw); m != nil {
+			t.Errorf("R7: %s states delegation always requires a different actor: %q", doc, m)
 		}
 	}
 	if read < 10 {

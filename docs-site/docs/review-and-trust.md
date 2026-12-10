@@ -58,9 +58,13 @@ pose delegate agents --json
 The B17 signed-run-proof barrier remains live: an old prefix-only approval
 can stop satisfying current verification after adoption; its record is preserved.
 
-With delegation on, a new plan requires a different actor. Automatic routing
-that cannot find another vendor or model opens a maintainer action request;
-mandatory-human review also escalates. Disable explicitly with
+With delegation on, a new plan requires the reviewer level its floor names
+(see [Reviewer independence levels](#reviewer-independence-levels)): another
+vendor or another model at the vendor and model floors, a session other than
+the sealing one at the session floor, which a legacy
+`same-actor-separate-execution` declares. Automatic routing that finds no agent
+reaching the floor opens a maintainer action request; mandatory-human review
+also escalates. Disable explicitly with
 `pose adopt delegated-review --off --apply` to allow new different-actor
 plans to use same-actor-separate-execution, disclosed as
 `delegated-review-disabled` in the plan, attestation, verification and closeout.

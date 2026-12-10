@@ -620,6 +620,24 @@ func cmdReviewBundle(root string, args []string, stdout, stderr io.Writer) int {
 			// The levels an agent decides with (spec
 			// pose-reviewer-independence-levels R6).
 			render(stdout, stderr).Field("review_bundle.reviewer_levels", reviewerLevelsLine(root, bundle.Payload.Plan))
+			// Each configured agent with the level it reaches against this
+			// bundle's implementation (batch round 24, F7).
+			if policy, _, _, perr := (posemodel.Store{Root: root}).LoadDelegationPolicy(); perr == nil {
+				impl := bundle.Payload.Implementation
+				names := make([]string, 0, len(policy.Agents))
+				for name := range policy.Agents {
+					names = append(names, name)
+				}
+				sort.Strings(names)
+				for _, name := range names {
+					agent := policy.Agents[name]
+					level := "unknown: the bundle records no implementation"
+					if impl != nil {
+						level = posemodel.ReachableReviewerLevel(impl.Vendor, impl.Model, agent.Vendor, agent.Model)
+					}
+					render(stdout, stderr).Field("review_bundle.reviewer_level."+name, level)
+				}
+			}
 			for _, input := range bundle.Payload.Scope.Sections {
 				fmt.Fprintf(stdout, "include.%s=%s reason:%s\n", input.Kind, input.Path, input.Reason)
 			}

@@ -161,7 +161,9 @@ func routeHandoff(store posemodel.Store, prior posemodel.ReviewRun) (string, *po
 		}
 	}
 	avail := store.DelegationAvailabilityOf(policy, time.Now(), true)
-	start, floor, err := reviewRoutingBounds(store.Root, bundle.Payload.Plan, "")
+	// The prior dispatch's opt-in still binds the handoff (batch round 24,
+	// F10).
+	start, floor, err := reviewRoutingBounds(store.Root, bundle.Payload.Plan, prior.Independence)
 	if err != nil {
 		return "", nil, err
 	}
@@ -341,9 +343,18 @@ func reviewerLevelsDoc(store posemodel.Store) (map[string]any, error) {
 	if err != nil {
 		return nil, err
 	}
+	// The effective floor of every governed kind: a declared reviewer_floor
+	// or the legacy independence it maps to (batch round 24, F7).
 	floors := map[string]string{}
-	for kind, level := range policy.ReviewerFloor {
-		floors[kind] = level
+	for kind := range policy.ReviewerFloor {
+		floors[kind] = policy.EffectiveReviewerFloor(kind)
+	}
+	if policy.DelegatedReview {
+		for kind := range policy.ReviewerIndependence {
+			if level := policy.EffectiveReviewerFloor(kind); level != "" {
+				floors[kind] = level
+			}
+		}
 	}
 	return map[string]any{
 		"levels":  posemodel.ReviewerLevels,

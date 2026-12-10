@@ -196,3 +196,35 @@ func TestDelegateHandoffAutoRetryReturnsTheContinuation(t *testing.T) {
 		t.Fatalf("runs: %d", len(runs))
 	}
 }
+
+// siblingAgent shares the lead's vendor: it reaches the model level, never
+// the vendor one.
+const siblingAgent = `"sibling": {"vendor": "test", "model": "s-2",
+      "commands": {"read": ["sh", "-c", "cat >/dev/null; echo decision: approved"]}}`
+
+// Batch round 24 of pose-reviewer-independence-levels, F10: the run records
+// the dispatch's --independence opt-in, and a routed handoff stays under it.
+func TestAHandoffKeepsTheDispatchOptIn(t *testing.T) {
+	for _, optIn := range []string{"", posemodel.ReviewerLevelVendor} {
+		root := dispatchInstance(t)
+		writeDelegation(t, root, delegationPolicy(limitingAgent, siblingAgent))
+		args := []string{"delegate", "review", "spec:alpha", "--agent", "stopper", "--label", "stopped", "--lead", "test/s-9"}
+		if optIn != "" {
+			args = append(args, "--independence", optIn)
+		}
+		if code, out, errOut := runPoseSplit(t, root, args...); code != 1 || !strings.Contains(out, "interrupted") {
+			t.Fatalf("first run: %d %s %s", code, out, errOut)
+		}
+		runs, _ := posemodel.Store{Root: root}.ListReviewRuns("")
+		if len(runs) != 1 || runs[0].Independence != optIn {
+			t.Fatalf("the run did not record the opt-in %q: %+v", optIn, runs)
+		}
+		code, out, errOut := runPoseSplit(t, root, "delegate", "handoff", "stopped", "--to", "auto", "--json")
+		if optIn == "" && code != 0 {
+			t.Fatalf("without an opt-in the same-vendor sibling was refused: %d %s %s", code, out, errOut)
+		}
+		if optIn != "" && code == 0 {
+			t.Fatalf("the handoff went below the dispatch's vendor opt-in: %s", out)
+		}
+	}
+}

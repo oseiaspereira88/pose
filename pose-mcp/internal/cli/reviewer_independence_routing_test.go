@@ -166,3 +166,22 @@ func TestANamedAgentIsHeldToTheFloor(t *testing.T) {
 		t.Fatalf("another vendor was refused: %v", err)
 	}
 }
+
+// Batch round 24, F7: agents reports the effective floor, legacy
+// independence included, and bundle --explain the level each agent reaches.
+func TestTheLevelsReportTheEffectiveFloorAndEachAgent(t *testing.T) {
+	root := dispatchInstance(t)
+	writeCloseoutCLIFile(t, root, ".pose/policy/review.json", `{"schema_version":2,"enabled":true,"adopted_at":"2026-08-02","profiles":{"spec":"spec-closeout@1"},"review_bundles":true,"review_bundles_adopted_at":"2026-08-14","delegated_review":true,"authority_project":"proj.levels","authority_audience":"levels-audience","trusted_attestation_issuers":["levels-issuer#sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"],"reviewer_independence":{"spec":"same-actor-separate-execution"}}`)
+	doc, err := reviewerLevelsDoc(posemodel.Store{Root: root})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if floors, _ := doc["floor"].(map[string]string); floors["spec"] != posemodel.ReviewerLevelSession {
+		t.Fatalf("the legacy floor is not reported: %v", doc["floor"])
+	}
+	writeDelegation(t, root, delegationPolicy(`"other": {"vendor": "openai", "model": "gpt", "cli": "sh", "commands": {"read": ["sh"]}}`))
+	code, out := runPose(t, root, "review", "bundle", "spec:alpha", "--explain")
+	if !strings.Contains(out, "review_bundle.reviewer_level.other=") {
+		t.Fatalf("bundle --explain omits the level each agent reaches: %d\n%s", code, out)
+	}
+}

@@ -849,7 +849,7 @@ func delegatePurposeOne(parent context.Context, root, purpose string, args []str
 		return delegateFail(stdout, stderr, f.jsonOut, purpose, 1, errors.New(tr("the bundle of the scope changed while the run was being routed; run pose delegate again",
 			"o bundle do escopo mudou enquanto o run era roteado; rode pose delegate de novo")))
 	}
-	plan.Label, plan.Purpose, plan.Lead = f.label, purpose, f.lead
+	plan.Label, plan.Purpose, plan.Lead, plan.Independence = f.label, purpose, f.lead, f.independence
 	warnings := plan.Warnings
 	if route == nil {
 		store.PlanImplementationWithLead(&plan, f.lead)

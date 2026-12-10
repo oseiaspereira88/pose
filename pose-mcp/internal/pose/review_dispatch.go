@@ -214,9 +214,13 @@ type ReviewRun struct {
 	// parent session variables the child did not receive (never their values);
 	// Events and EventsDigest bind the normalized event stream kept beside
 	// the transcript (spec pose-delegation-surface R8, R9, R11).
-	Label        string   `json:"label,omitempty"`
-	Purpose      string   `json:"purpose,omitempty"`
-	Lead         string   `json:"lead,omitempty"`
+	Label   string `json:"label,omitempty"`
+	Purpose string `json:"purpose,omitempty"`
+	Lead    string `json:"lead,omitempty"`
+	// Independence is the --independence opt-in of the dispatch; a
+	// continuation or handoff routes under it, never under a weaker level
+	// (batch round 24 of pose-reviewer-independence-levels, F10).
+	Independence string   `json:"independence,omitempty"`
 	EnvRemoved   []string `json:"env_removed,omitempty"`
 	Events       string   `json:"events,omitempty"`
 	EventsDigest string   `json:"events_digest,omitempty"`
@@ -572,9 +576,10 @@ type DispatchPlan struct {
 	// Effort is the requested effort level; "" means the agent's default.
 	Effort string
 	// Label, Purpose and Lead are recorded on the run (pose delegate).
-	Label   string
-	Purpose string
-	Lead    string
+	Label        string
+	Purpose      string
+	Lead         string
+	Independence string
 	// Routing is set by pose delegate; without it the run is compared with
 	// the implementation the plan read (spec pose-delegation-routing R8).
 	Routing        *DelegationRoutingRecord
@@ -864,7 +869,7 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 	run := ReviewRun{Provenance: plan.provenance, BriefNotes: plan.notes, LimitOf: plan.LimitOf, SchemaVersion: 1, Scope: plan.Brief.Scope, BundleID: plan.Bundle.BundleID, BundleDigest: plan.Bundle.BundleDigest,
 		SealedCommit: plan.SealedCommit, CheckoutBasis: plan.checkoutBasis, BatchCommits: plan.batchCommits, BatchTouched: plan.batchTouched, Kind: plan.Brief.Kind, BriefDigest: plan.Brief.Digest, Adapter: plan.Adapter,
 		Vendor: plan.Config.Vendor, Model: plan.Config.Model, Reason: plan.Reason, PolicyDigest: plan.PolicyDigest, StartedAt: now().UTC().Format(time.RFC3339Nano), ExitCode: -1,
-		Label: plan.Label, Purpose: plan.Purpose, Lead: plan.Lead, Events: plan.Config.Events, Routing: plan.Routing, Round: plan.round, Thread: plan.thread, BriefRound: plan.Brief.round}
+		Label: plan.Label, Purpose: plan.Purpose, Lead: plan.Lead, Independence: plan.Independence, Events: plan.Config.Events, Routing: plan.Routing, Round: plan.round, Thread: plan.thread, BriefRound: plan.Brief.round}
 	if plan.group != nil {
 		run.Group = plan.group.Group
 	}
@@ -969,6 +974,9 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 		run.TreeDigest = fresh.predecessor.TreeDigest
 		// A continuation is the same task: it keeps the predecessor's name and purpose.
 		run.Label, run.Purpose, run.Lead = fresh.predecessor.Label, continuationPurpose(fresh.predecessor.Purpose, plan.Purpose), fresh.predecessor.Lead
+		if fresh.predecessor.Independence != "" {
+			run.Independence = StrongerReviewerLevel(run.Independence, fresh.predecessor.Independence)
+		}
 		// The attempt's runtime directory is taken before the claim, and is
 		// the lock: a resume that cannot take it claims nothing, so the
 		// predecessor stays resumable, and one that lost the race to another
