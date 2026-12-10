@@ -1,0 +1,16 @@
+{
+  "batch": "20261210T191918-8661b72d",
+  "follow_ups": [
+    {
+      "id": "N6",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch_unengaged_test.go:82 — The recovered-run regression still permits four calls although R1 permits only three, and never asserts which recovered run ID was counted. The direct instant comparator test establishes ordering but cannot detect a future bypass of that comparator at the recovery site.",
+      "disposition": "wait",
+      "reason": "low: kept as a follow-up on merit; it neither breaks a requirement nor a contract (convergence rule)",
+      "decided_at": "2026-12-10T23:34:13Z"
+    }
+  ],
+  "run": "rrn-13c2ff97cef2e2b2",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-batch-retries-an-unengaged-run"
+}
