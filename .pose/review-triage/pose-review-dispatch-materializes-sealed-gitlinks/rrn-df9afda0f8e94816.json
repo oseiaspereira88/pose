@@ -12,7 +12,10 @@
     {
       "id": "GL12Deadline",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/review_dispatch.go:1233 — Verification and baseline still run without setup context; final expiry check prevents launch but not excess setup work."
+      "text": "pose-mcp/internal/pose/review_dispatch.go:1233 — Verification and baseline still run without setup context; final expiry check prevents launch but not excess setup work.",
+      "disposition": "wait",
+      "reason": "bounded in practice by the run deadline and the final expiry check; no launch exceeds it; full cooperative bounds are follow-up work, not a requirement break",
+      "decided_at": "2026-12-10T17:18:15Z"
     },
     {
       "id": "GL12IndexGuard",
