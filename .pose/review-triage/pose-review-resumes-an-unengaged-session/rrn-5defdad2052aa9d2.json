@@ -1,0 +1,16 @@
+{
+  "batch": "20261210T130040-1d589524",
+  "follow_ups": [
+    {
+      "id": "Nudge-Diagnostic",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:1367 — The no-final path reports that the reviewer answered without a tool call even when it ran tools and did not answer; it also says it has resumed before dispatch. Distinguish causes and pending versus completed nudge.",
+      "disposition": "fix",
+      "reason": "correct: the no-final cause must not be described as an unengaged run",
+      "decided_at": "2026-12-10T17:18:15Z"
+    }
+  ],
+  "run": "rrn-5defdad2052aa9d2",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-resumes-an-unengaged-session"
+}
