@@ -258,7 +258,7 @@ func activityDeliveryPass(ctx context.Context, root string, force, deliver bool)
 		}
 		// One deliverer at a time, by a lock that goes with its process;
 		// another deliverer is not waited for (R4; S06).
-		release, err := LockExclusive(filepath.Join(stateDir, "lock"))
+		release, err := lockActivityFile(filepath.Join(stateDir, "lock"))
 		if err != nil {
 			// Another deliverer, or a lock that cannot be taken, is said,
 			// not reported as no sinks (batch round 19, S16).
