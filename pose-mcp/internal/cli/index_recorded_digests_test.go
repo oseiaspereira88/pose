@@ -198,3 +198,14 @@ func TestARefusedGuardNeverReidentifiesAShow2Set(t *testing.T) {
 		t.Fatalf("%s turned reuse off", name)
 	}
 }
+
+// Batch round 24, R8Comparison: a show/2 set whose comparison failed is
+// reported as an unverified warning of the result, not only as a hint.
+func TestAnUnverifiedLegacyDigestIsAWarningOfTheResult(t *testing.T) {
+	var hints []string
+	warnings := map[string]string{}
+	reportPatchRenderingDrift([]string{"alpha\x00object missing", "beta"}, func(h string) { hints = append(hints, h) }, func(code, message string) { warnings[code] = message })
+	if len(hints) != 2 || !strings.Contains(warnings["patch-rendering-unverified"], "alpha") || !strings.Contains(warnings["patch-rendering-drift"], "beta") {
+		t.Fatalf("R8Comparison: hints %v, warnings %v", hints, warnings)
+	}
+}

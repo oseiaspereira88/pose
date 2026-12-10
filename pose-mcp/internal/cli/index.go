@@ -61,10 +61,11 @@ func cmdIndexInGuarded(files posepkg.Files, root string, args []string, stdout, 
 	// patch-rendering-full-index).
 	takePatchRenderingDrift()
 	defer func() {
-		for _, entry := range takePatchRenderingDrift() {
-			en, _ := patchRenderingDriftMessage(entry)
-			out.Hint(en)
-		}
+		reportPatchRenderingDrift(takePatchRenderingDrift(), out.Hint, func(code, message string) {
+			if out.Recording() {
+				out.Finding(cliout.Finding{State: cliout.StateWarning, Code: code, Message: message})
+			}
+		})
 	}()
 	fail := func(code, message string) int {
 		if out.Recording() {
@@ -288,5 +289,21 @@ func refreshDeliveryIndex(root string, data []byte, stderr io.Writer) {
 		render(io.Discard, stderr).Failure("pose: the delivery index was published as generation " + receipt.GenerationID + ", but its durability could not be confirmed: " + err.Error() + "; run `pose index --verify`")
 	default:
 		render(io.Discard, stderr).Failure("pose: the delivery index was not refreshed: " + err.Error() + "; run `pose index`")
+	}
+}
+
+// reportPatchRenderingDrift states each collected drift as a hint and, as
+// part of the result, as a warning finding: a digest kept unverified is not
+// only a hint (batch round 24 of pose-index-streamed-budget-follows-history,
+// R8Comparison).
+func reportPatchRenderingDrift(entries []string, hint func(string), warn func(code, message string)) {
+	for _, entry := range entries {
+		en, _ := patchRenderingDriftMessage(entry)
+		hint(en)
+		code := "patch-rendering-drift"
+		if strings.Contains(entry, "\x00") {
+			code = "patch-rendering-unverified"
+		}
+		warn(code, en)
 	}
 }
