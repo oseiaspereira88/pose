@@ -134,3 +134,40 @@ func TestTheInstanceCacheHandleIsTheCheckedDirectory(t *testing.T) {
 		t.Fatalf("IO4Cache: the record is not in the checked directory: %v", err)
 	}
 }
+
+// Batch round 24, N1: through a governance read view, the settings capture
+// is the confined read itself: the view holds the bytes read through the
+// confined descriptor, with that descriptor's identity as its witness.
+func TestTheSettingsCaptureIsTheConfinedRead(t *testing.T) {
+	root := t.TempDir()
+	path := SettingsPath(root)
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte("{}"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	var obs *governanceReadFileObservation
+	var readErr error
+	_ = (Store{Root: root}).WithReviewOperationView(func(op Store) {
+		_, _, readErr = readSettingsRaw(op.fsys(), root)
+		view, _ := governanceReadViewFromFiles(op.fsys())
+		if view == nil {
+			t.Fatal("no read view")
+		}
+		v := view.route(path, "", "")
+		v.mu.Lock()
+		obs = v.files[v.pathKey(path)]
+		v.mu.Unlock()
+	})
+	if readErr != nil {
+		t.Fatal(readErr)
+	}
+	if obs == nil || !obs.confined || string(obs.bytes) != "{}" {
+		t.Fatalf("N1: the view's capture is not the confined read: %+v", obs)
+	}
+	disk, _ := os.Stat(path)
+	if !os.SameFile(disk, obs.witness) {
+		t.Fatal("N1: the capture's witness is not the read file")
+	}
+}

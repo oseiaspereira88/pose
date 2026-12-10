@@ -92,3 +92,4 @@ Ainda não implementada.
 - IO4Windows: no Windows, a primeira abertura conferida por nome avisa uma vez por processo que a garantia é a verificação por caminho, como a D1 pede (`TestAPathCheckedOpenSaysSoOnce`). A chamada no arquivo do Windows só é verificada por build cruzado.
 
 As mutações reprovam.
+- 2026-12-10 (rodada 24, N1): pela read view governada sobre o disco, as settings são lidas uma vez, pelo descritor confinado, e esses bytes viram a captura da view (`captureConfined` com o próprio descritor como witness). Antes a view abria o pathname por conta própria e só comparava bytes com uma leitura confinada separada. Uma captura já existente precisa ter os mesmos bytes. A ausência continua observada pela view. O teste exige captura confinada com o witness do arquivo lido, e o mutante que volta ao pathname reprova.

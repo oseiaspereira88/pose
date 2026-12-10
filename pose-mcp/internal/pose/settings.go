@@ -213,6 +213,25 @@ func readSettingsRaw(files Files, root string) ([]byte, bool, error) {
 		return nil, false, fmt.Errorf("pose: the settings directory is not inside the project: %w", err)
 	}
 	path := SettingsPath(root)
+	// Through a governance read view over the disk, the value is read once,
+	// through the confined descriptor, and those bytes are the view's
+	// capture: the capture is of the checked object (batch round 24, N1).
+	if c, ok := files.(confinedCapture); ok && IsNativeFiles(c.UnderlyingFiles()) {
+		raw, exists, err := readSettingsConfined(root)
+		if err != nil || !exists {
+			if !exists && err == nil {
+				// The absence is observed through the view, as before.
+				if _, lerr := files.Lstat(path); lerr == nil {
+					return nil, false, fmt.Errorf("pose: %s changed while it was read", SettingsPolicyFile)
+				}
+			}
+			return nil, false, err
+		}
+		if err := c.CaptureConfined(path, raw.bytes, raw.info); err != nil {
+			return nil, false, err
+		}
+		return raw.bytes, true, nil
+	}
 	info, err := files.Lstat(path)
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil, false, nil
@@ -238,20 +257,40 @@ func readSettingsRaw(files Files, root string) ([]byte, bool, error) {
 	if len(raw) > settingsMaxBytes {
 		return nil, false, fmt.Errorf("pose: %s exceeds %d bytes", SettingsPolicyFile, settingsMaxBytes)
 	}
-	// Through a governance read view over the disk, the view's capture is
-	// what its audit checks, and the confined read is what binds the value
-	// to the checked object: both must give the same bytes (batch round 23,
-	// IO4Projection; spec pose-instance-io-is-bound-to-the-checked-object R3).
-	if u, ok := files.(interface{ UnderlyingFiles() Files }); ok && IsNativeFiles(u.UnderlyingFiles()) {
-		confined, exists, err := readSettingsRaw(nil, root)
-		if err != nil {
-			return nil, false, err
-		}
-		if !exists || !bytes.Equal(confined, raw) {
-			return nil, false, fmt.Errorf("pose: %s changed while it was read", SettingsPolicyFile)
-		}
-	}
 	return raw, true, nil
+}
+
+// confinedCapture is a Files that records bytes read through a confined
+// descriptor as its capture (a governance read view).
+type confinedCapture interface {
+	UnderlyingFiles() Files
+	CaptureConfined(name string, raw []byte, info fs.FileInfo) error
+}
+
+type confinedRead struct {
+	bytes []byte
+	info  fs.FileInfo
+}
+
+// readSettingsConfined reads the settings through the policy directory
+// opened from the project root without following a link.
+func readSettingsConfined(root string) (confinedRead, bool, error) {
+	dir, err := OpenInstanceDir(root, InstanceRel(root, "policy"), false)
+	if errors.Is(err, fs.ErrNotExist) {
+		return confinedRead{}, false, nil
+	}
+	if err != nil {
+		return confinedRead{}, false, fmt.Errorf("pose: the settings directory is not inside the project: %w", err)
+	}
+	defer dir.Close()
+	raw, info, exists, err := ReadRegularIn(dir, filepath.Base(SettingsPath(root)), settingsMaxBytes)
+	if !exists {
+		return confinedRead{}, false, nil
+	}
+	if err != nil {
+		return confinedRead{}, false, fmt.Errorf("pose: read %s: %w", SettingsPolicyFile, err)
+	}
+	return confinedRead{bytes: raw, info: info}, true, nil
 }
 
 func decodeProjectSettings(raw []byte) (ProjectSettings, error) {

@@ -165,6 +165,9 @@ type governanceReadFileObservation struct {
 	rootReal  string
 	resolved  string
 	producers map[string]bool
+	// confined says the bytes were read through a descriptor the reader
+	// opened confined to the project (captureConfined).
+	confined bool
 }
 
 type governanceReadObservation struct {
@@ -1578,6 +1581,54 @@ func (v *governanceReadView) readFile(name, producer string) ([]byte, error) {
 	return raw, err
 }
 
+// captureConfined records, as the view's capture of name, bytes the caller
+// read through a descriptor it opened confined to the project: the capture is
+// of the object the caller checked, not of whatever the pathname names when
+// the view opens it again (batch round 24 of
+// pose-instance-io-is-bound-to-the-checked-object, N1). A capture already
+// held must hold the same bytes.
+func (v *governanceReadView) captureConfined(name, producer string, raw []byte, info fs.FileInfo) error {
+	if err := v.begin(); err != nil {
+		return err
+	}
+	defer v.end()
+	path := v.pathKey(name)
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	if cached := v.files[path]; cached != nil {
+		cached.producers[producer] = true
+		if cached.err != nil || !bytes.Equal(cached.bytes, raw) {
+			v.markUnknownLocked(producer, "input bytes changed between captures")
+			return fmt.Errorf("pose: %s changed while it was read", v.displayPath(path))
+		}
+		return nil
+	}
+	resolved, rootReal, err := v.resolveForReadLocked(path, producer)
+	if err != nil {
+		return err
+	}
+	n := int64(len(raw))
+	remaining := governanceReadViewMaxInputBytes - v.inputBytes
+	if v.operation != nil && v.operation.remainingInput() < remaining {
+		remaining = v.operation.remainingInput()
+	}
+	if n > remaining || v.operation == nil && int64(len(v.files)+len(v.observed)+1) > governanceReadViewMaxRecords {
+		v.markUnknownLocked(producer, "file bytes were not retained within the read view budget")
+		return errGovernanceReadViewBudget
+	}
+	if v.operation != nil {
+		if !v.operation.reserveRecord(int64(len("file")+len(v.displayPath(path))+64)) || !v.operation.reserveInput(n) {
+			v.markUnknownLocked(producer, "read view exceeded its operation budget")
+			return errGovernanceReadViewBudget
+		}
+		v.operation.finishInput(n, n)
+	}
+	v.inputBytes += n
+	v.observeCapturedFileStatLocked(path, info, info, producer)
+	v.files[path] = &governanceReadFileObservation{bytes: append([]byte(nil), raw...), readLimit: n, source: "readfile", baseName: path, info: frozenInfo(info), witness: info, rootReal: rootReal, resolved: resolved, producers: map[string]bool{producer: true}, confined: true}
+	return nil
+}
+
 func (v *governanceReadView) open(name, producer string) (fs.File, error) {
 	if err := v.begin(); err != nil {
 		return nil, err
@@ -2586,6 +2637,12 @@ func (*governanceReadViewFiles) Symlink(string, string) error    { return errGov
 func (f *governanceReadViewFiles) Preview() *PreviewFiles        { return f.view.base.Preview() }
 func (f *governanceReadViewFiles) Now() time.Time                { return f.view.base.Now() }
 func (f *governanceReadViewFiles) UnderlyingFiles() Files        { return f.view.base }
+
+// CaptureConfined records bytes read through a confined descriptor as the
+// view's capture of name.
+func (f *governanceReadViewFiles) CaptureConfined(name string, raw []byte, info fs.FileInfo) error {
+	return f.view.route(name, f.producer, f.project).captureConfined(name, f.producer, raw, info)
+}
 func (f *governanceReadViewFiles) GovernanceReadView() *governanceReadView {
 	return f.view
 }
