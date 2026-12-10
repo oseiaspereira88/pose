@@ -911,6 +911,14 @@ func collectArtifactGraphInputsWithGapsIn(files posemodel.Files, root string) ([
 	if unread > 0 && isPartialClone(files, root) {
 		return nil, nil, nil, nil, policy, nil, fmt.Errorf("the repository is a partial clone and POSE never fetches a missing object: %d spec change set(s) could not be read; fetch the full history without the clone's filter (for example `git -c remote.origin.partialclonefilter= fetch --refetch origin`), or use a clone made without --filter, and run again", unread)
 	}
+	// The guard's inputs outside the project (the attribute files of the
+	// person, the system and a linked worktree's common directory) are not
+	// captured by the operation: the guard is read again at the end, and a
+	// reuse it no longer allows is not published (batch round 23,
+	// R7ExternalBinding).
+	if safe && !patchReuseIsSafe(files, root) {
+		return nil, nil, nil, nil, policy, nil, fmt.Errorf("Git inputs changed during artifact collection: the attribute sources the patch reuse relied on changed; retry the operation")
+	}
 	refsAfter, afterErr := gitOutputBoundedIn(files, root, 8*1024*1024, "show-ref", "--head", "--dereference")
 	if refsErr == nil && afterErr == nil && !bytes.Equal(refsBefore, refsAfter) {
 		return nil, nil, nil, nil, policy, nil, fmt.Errorf("Git inputs changed during artifact collection: refs or HEAD moved; retry the operation")
@@ -1080,7 +1088,11 @@ func cmdArtifactCheck(root string, args []string, stdout, stderr io.Writer) int 
 			// is the set reported, ahead of a report-history entry of the
 			// same commits (N2).
 			matchedPublished := false
-			if safe {
+			// The same decision as the index's (recordedPatchDecisions): a
+			// show/2 set keeps its identity and digest even where the guard
+			// refuses reuse; a show/3 set the guard refuses is read fresh
+			// (batch round 23, R7Parity).
+			{
 				// A publication that cannot be read stops the check, as it
 				// stops index: its identities are unknown (batch round 15,
 				// patch-rendering N6).
@@ -1089,13 +1101,7 @@ func cmdArtifactCheck(root string, args []string, stdout, stderr io.Writer) int 
 					render(stdout, stderr).Failure("pose artifact-check: " + perr.Error())
 					return 1
 				}
-				for _, published := range publishedSets {
-					if published.Spec == spec && published.Selector == set.Selector && knownPatchRendering(published.DiffRendering) && slices.Equal(published.Commits, set.Commits) {
-						set.ID, set.DiffRendering = published.ID, published.DiffRendering
-						matchedPublished = true
-						break
-					}
-				}
+				matchedPublished = adoptPublishedIdentity(&set, publishedSets, spec, safe)
 			}
 			if matchedPublished {
 				kept := []posemodel.ChangeSet{set}
@@ -2152,6 +2158,23 @@ func gitExitedOne(err error) bool {
 		return exit.ExitCode() == 1
 	}
 	return strings.Contains(err.Error(), "exit status 1")
+}
+
+// adoptPublishedIdentity gives set the identity of the published trailer set
+// of the same spec, selector and commits, as the index decides it
+// (recordedPatchDecisions): a show/2 set keeps its identity even where the
+// guard refuses reuse, a show/3 set only where reuse is safe (batch round
+// 23, R7Parity). The identity comes with the patch digest it was made of,
+// never with the digest rendered now (R7Tuple).
+func adoptPublishedIdentity(set *posemodel.ChangeSet, published []posemodel.ChangeSet, spec string, safe bool) bool {
+	for _, p := range published {
+		if p.Spec == spec && p.Selector == set.Selector && knownPatchRendering(p.DiffRendering) && slices.Equal(p.Commits, set.Commits) &&
+			(safe || p.DiffRendering == patchRenderingLegacy) {
+			set.ID, set.DiffRendering, set.DiffDigest = p.ID, p.DiffRendering, p.DiffDigest
+			return true
+		}
+	}
+	return false
 }
 
 // recordedPatchDecisions chooses the published digests a collection keeps.

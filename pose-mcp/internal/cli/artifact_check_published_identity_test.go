@@ -88,3 +88,30 @@ func TestArtifactCheckKeepsThePublishedIdentityAndTheCurrentMaterial(t *testing.
 		t.Fatalf("N6: artifact-check read past an unreadable publication: %d %.1500s", code, out)
 	}
 }
+
+// Batch round 23, R7Parity and R7Tuple: artifact-check takes the published
+// identity as the index does, with the digest it was made of.
+func TestArtifactCheckAdoptsThePublishedIdentityAsTheIndexDoes(t *testing.T) {
+	commits := []string{"a1", "b2"}
+	legacy := posemodel.ChangeSet{ID: "cs-legacy", Spec: "alpha", Selector: "trailer", Commits: commits, DiffRendering: patchRenderingLegacy, DiffDigest: "sha256:recorded"}
+	current := legacy
+	current.ID, current.DiffRendering, current.DiffDigest = "cs-current", patchRenderingVersion, "sha256:recorded3"
+	fresh := func() posemodel.ChangeSet {
+		return posemodel.ChangeSet{ID: "cs-fresh", Spec: "alpha", Selector: "trailer", Commits: commits, DiffRendering: patchRenderingVersion, DiffDigest: "sha256:fresh"}
+	}
+	// The guard refuses reuse: a show/2 set keeps its identity and digest.
+	set := fresh()
+	if !adoptPublishedIdentity(&set, []posemodel.ChangeSet{legacy}, "alpha", false) || set.ID != legacy.ID || set.DiffDigest != legacy.DiffDigest || set.DiffRendering != patchRenderingLegacy {
+		t.Fatalf("R7Parity/R7Tuple: a show/2 set under a refusing guard: %+v", set)
+	}
+	// The guard refuses reuse: a show/3 set is read fresh, as the index reads it.
+	set = fresh()
+	if adoptPublishedIdentity(&set, []posemodel.ChangeSet{current}, "alpha", false) || set.ID != "cs-fresh" {
+		t.Fatalf("R7Parity: a show/3 set was adopted under a refusing guard: %+v", set)
+	}
+	// Reuse is safe: the show/3 identity comes with its recorded digest.
+	set = fresh()
+	if !adoptPublishedIdentity(&set, []posemodel.ChangeSet{current}, "alpha", true) || set.ID != current.ID || set.DiffDigest != current.DiffDigest {
+		t.Fatalf("R7Tuple: the identity came without its digest: %+v", set)
+	}
+}
