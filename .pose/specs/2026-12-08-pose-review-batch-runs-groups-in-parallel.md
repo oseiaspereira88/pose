@@ -1,6 +1,6 @@
 ---
 slug: pose-review-batch-runs-groups-in-parallel
-status: draft
+status: in-progress
 created_at: 2026-12-08
 completed_at:
 supersedes:
@@ -45,16 +45,26 @@ Paralelizar membros dentro de um grupo (um grupo é uma sessão do agente). Esco
 
 ### Artifacts
 - created: .pose/specs/2026-12-08-pose-review-batch-runs-groups-in-parallel.md
+- created: pose-mcp/internal/cli/review_batch_parallel.go
+- created: pose-mcp/internal/cli/review_batch_parallel_test.go
+- modified: pose-mcp/internal/cli/review_batch.go
+- modified: pose-mcp/internal/pose/settings.go
+- modified: pose-mcp/internal/pose/parallel_specs.go
+- modified: POSE.md
+- modified: locales/pt-BR/POSE.md
+- modified: pose-mcp/internal/scaffold/dist/POSE.md
+- modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md
+- modified: docs-site/docs/cli.md
 
 ### Delivery targets
 - capability:review-batch-parallel-groups module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/review_closeout.go
 
 ## 4. Tasks
 
-- [ ] Configuração e flag (R1)
-- [ ] Despacho paralelo com assentamento em série (R2, R3)
-- [ ] Parada no limite (R4)
-- [ ] Status (R5)
+- [x] Configuração e flag (R1)
+- [x] Despacho paralelo com assentamento em série (R2, R3)
+- [x] Parada no limite (R4)
+- [x] Status (R5)
 
 ## 5. Decisions
 - D1: Segue a ADR `engine-runs-the-review-batch`; os scripts anteriores provaram que despachos simultâneos no mesmo clone são suportados pelo motor (rodadas 4 a 13).
@@ -62,9 +72,17 @@ Paralelizar membros dentro de um grupo (um grupo é uma sessão do agente). Esco
 
 ## 6. Validation
 
-Estratégia, a ser completada com o rastreio dos requisitos no start: lote de fixture com três grupos e agente que registra os instantes de início e fim; com N = 2 dois grupos se sobrepõem e o terceiro só começa depois que um termina; com N = 1 nenhum se sobrepõe; um limite no primeiro grupo impede o terceiro de começar.
+### Strategy
+O agendador é provado com um despacho substituto que registra início e fim de três grupos: com N = 2 no máximo dois se sobrepõem, com N = 1 nenhum, com N = 3 os três; um limite no primeiro grupo impede o terceiro de começar. O lote de fixture roda com N = 2 pelo binário `pose` real como processo filho e assenta igual ao run em série. Mutações do teto de vagas, da parada no limite e do teto da configuração reprovam os testes.
+
+### Requirement trace
+- R1 [satisfied] test:TestTheBatchParallelismIsBoundedByTheSetting
+- R2 [satisfied] test:TestBatchGroupsAreDispatchedUpToTheParallelism
+- R3 [satisfied] test:TestAParallelBatchRunSettlesAsTheSerialOne
+- R4 [satisfied] test:TestBatchGroupsAreDispatchedUpToTheParallelism
+- R5 [satisfied] test:TestAParallelBatchRunSettlesAsTheSerialOne
 
 ## 7. Final Report
 
 ### Delivered scope
-Rascunho: nada entregue ainda.
+2026-12-10: implementado a pedido do usuário, que liberou o paralelismo depois da mudança de licença do Codex (limites maiores, sem janela de 5 h). Foram entregues a configuração `review.batch_parallel_groups` (padrão 1) e a flag `--parallel` em `review batch run`, que só reduz o valor. O run prepara todos os grupos antes de despachar, despacha até N em processos `pose` próprios no worktree do lote, porque o despacho em processo muda o diretório de trabalho, e assenta em série na ordem dos grupos depois que os despachos terminam. Assim nenhum commit do lote cai no worktree enquanto um despacho escreve nele. Um limite de uso impede novos grupos de começar, e o registro do lote mostra `parallel` e `running`. O caminho com N = 1 continua o mesmo de antes, despacho em processo e grupo a grupo.

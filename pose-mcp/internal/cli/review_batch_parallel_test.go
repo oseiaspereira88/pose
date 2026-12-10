@@ -1,0 +1,161 @@
+package cli
+
+import (
+	"os"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+)
+
+// scheduleProbe replaces the group dispatch with one that records when each
+// group starts and ends.
+type scheduleProbe struct {
+	root   string
+	shown  []string
+	mu     sync.Mutex
+	active int
+	most   int
+	order  []string
+}
+
+func (p *scheduleProbe) dispatch(limitedGroup string) func(string, string, ...string) (int, string, string) {
+	return func(_, _ string, args ...string) (int, string, string) {
+		group := args[3]
+		p.mu.Lock()
+		p.active++
+		p.most = max(p.most, p.active)
+		p.order = append(p.order, "start "+group)
+		// The batch record names the group under way while it runs (R5).
+		if dir, err := batchGitDir(p.root); err == nil {
+			if raw, err := os.ReadFile(batchRecordPath(dir, "b1")); err == nil && strings.Contains(string(raw), `"`+group+`"`) && strings.Contains(string(raw), `"running"`) {
+				p.shown = append(p.shown, group)
+			}
+		}
+		p.mu.Unlock()
+		// The limited group ends first, as a run stopped by the limit does.
+		if group != limitedGroup {
+			time.Sleep(60 * time.Millisecond)
+		}
+		p.mu.Lock()
+		p.active--
+		p.order = append(p.order, "end "+group)
+		p.mu.Unlock()
+		if group == limitedGroup {
+			return 0, `{"members":[{"scope":"spec:x","status":"not-started","reason":"the agent reached its usage limit on 2099-01-01T00:00:00Z"}]}`, ""
+		}
+		return 0, `{"members":[]}`, ""
+	}
+}
+
+func scheduleBatch(t *testing.T, groups ...string) (string, *reviewBatch, []batchGroupJob) {
+	t.Helper()
+	dir := newGitRepo(t)
+	b := &reviewBatch{ID: "b1"}
+	var jobs []batchGroupJob
+	for i, g := range groups {
+		b.Groups = append(b.Groups, reviewBatchGroup{Name: g})
+		jobs = append(jobs, batchGroupJob{group: i, pending: []string{g}, args: []string{"delegate", "review", "--group", g}})
+	}
+	return dir, b, jobs
+}
+
+type hints struct{ lines []string }
+
+func (h *hints) Hint(s string) { h.lines = append(h.lines, s) }
+
+// Spec pose-review-batch-runs-groups-in-parallel R2 and R4: with two slots
+// two groups overlap and the third waits for a slot; with one none overlap;
+// a limit in the first group keeps the groups not yet started from starting.
+func TestBatchGroupsAreDispatchedUpToTheParallelism(t *testing.T) {
+	old := batchDispatchChild
+	t.Cleanup(func() { batchDispatchChild = old })
+	batchChildExecutable = func() (string, error) { return "pose", nil }
+	t.Cleanup(func() { batchChildExecutable = os.Executable })
+	for _, tc := range []struct {
+		parallel int
+		most     int
+	}{{2, 2}, {1, 1}, {3, 3}} {
+		probe := &scheduleProbe{}
+		batchDispatchChild = probe.dispatch("")
+		root, b, jobs := scheduleBatch(t, "g1", "g2", "g3")
+		probe.root = root
+		limited, err := dispatchGroupsInParallel(root, root, b, jobs, tc.parallel, &hints{})
+		if err != nil || limited {
+			t.Fatalf("parallel %d: %v %v", tc.parallel, err, limited)
+		}
+		if probe.most != tc.most {
+			t.Fatalf("R2: with %d slots %d groups ran at once: %v", tc.parallel, probe.most, probe.order)
+		}
+		for _, job := range jobs {
+			if !job.started || job.out == "" {
+				t.Fatalf("R2: a group was not dispatched or its result was lost: %+v", job)
+			}
+		}
+		if len(probe.shown) != 3 {
+			t.Fatalf("R5: the record did not name each group under way: %v", probe.shown)
+		}
+		if len(b.Running) != 0 || b.Parallel != tc.parallel {
+			t.Fatalf("R5: the record after the pass: running %v parallel %d", b.Running, b.Parallel)
+		}
+	}
+	probe := &scheduleProbe{}
+	batchDispatchChild = probe.dispatch("g1")
+	root, b, jobs := scheduleBatch(t, "g1", "g2", "g3")
+	limited, err := dispatchGroupsInParallel(root, root, b, jobs, 2, &hints{})
+	if err != nil || !limited {
+		t.Fatalf("R4: the limit was not reported: %v %v", err, limited)
+	}
+	if !jobs[0].started || !jobs[1].started || jobs[2].started {
+		t.Fatalf("R4: after a limit a group not yet started started: %v", probe.order)
+	}
+}
+
+// R1: --parallel lowers the setting for one run and never raises it.
+func TestTheBatchParallelismIsBoundedByTheSetting(t *testing.T) {
+	root := newGitRepo(t)
+	t.Cleanup(func() { reviewBatchParallel = 0 })
+	reviewBatchParallel = 0
+	if n, err := batchParallelism(root); err != nil || n != 1 {
+		t.Fatalf("the default is not one group: %d %v", n, err)
+	}
+	if code, out, errOut := runPoseSplit(t, root, "settings", "set", "review.batch_parallel_groups", "3", "--apply"); code != 0 {
+		t.Fatalf("settings set: %s %s", out, errOut)
+	}
+	if n, err := batchParallelism(root); err != nil || n != 3 {
+		t.Fatalf("the setting was not read: %d %v", n, err)
+	}
+	reviewBatchParallel = 2
+	if n, err := batchParallelism(root); err != nil || n != 2 {
+		t.Fatalf("--parallel did not lower the setting: %d %v", n, err)
+	}
+	reviewBatchParallel = 4
+	if _, err := batchParallelism(root); err == nil || !strings.Contains(err.Error(), "ceiling of 3") {
+		t.Fatalf("--parallel above the ceiling was not refused: %v", err)
+	}
+}
+
+// R3: a parallel run reviews in pose processes of their own and settles
+// each group in the batch as the serial run does.
+func TestAParallelBatchRunSettlesAsTheSerialOne(t *testing.T) {
+	exe := poseBinary(t)
+	batchChildExecutable = func() (string, error) { return exe, nil }
+	t.Cleanup(func() { batchChildExecutable = os.Executable })
+	root := batchInstance(t, "")
+	if code, _, out := runBatch(t, root, "prepare", "--trailer", "batchspec", "--lead", "openai/implementation-model"); code != 0 {
+		t.Fatalf("prepare: %s", out)
+	}
+	if code, out, errOut := runPoseSplit(t, root, "settings", "set", "review.batch_parallel_groups", "2", "--apply"); code != 0 {
+		t.Fatalf("settings set: %s %s", out, errOut)
+	}
+	code, doc, out := runBatch(t, root, "run", "--agent", "approver")
+	if code != 0 || doc.Batch.scope("beta").State != batchClosed || doc.Batch.Parallel != 2 || len(doc.Batch.Running) != 0 {
+		t.Fatalf("R3: the parallel run: %d %s", code, out)
+	}
+	if _, sout, _ := runPoseSplit(t, root, "review", "batch", "status"); !strings.Contains(sout, "review_batch.parallel=2") {
+		t.Fatalf("R5: status does not show the parallelism: %s", sout)
+	}
+	if log := batchLog(t, doc.Batch.Worktree, 3); log[1] != "chore(pose): close beta|beta" || log[2] != "chore(pose): record the batch review of spec:beta|batchspec" {
+		t.Fatalf("R3: the records and the close were committed as %q", log)
+	}
+}

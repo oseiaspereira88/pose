@@ -66,7 +66,10 @@ const (
 	SettingGatesBatchCeiling   = "gates.batch_ceiling"
 	SettingMachineJobs         = "machine.jobs"
 	SettingMaxParallelSpecs    = "work.max_parallel_specs"
-	SettingActivityActor       = "activity.actor"
+	// SettingReviewBatchParallelGroups bounds how many groups a review
+	// batch dispatches at once (spec pose-review-batch-runs-groups-in-parallel R1).
+	SettingReviewBatchParallelGroups = "review.batch_parallel_groups"
+	SettingActivityActor             = "activity.actor"
 	// SettingReviewIndependence is the reviewer independence level routing
 	// tries first (spec pose-reviewer-independence-levels R2).
 	SettingReviewIndependence = "review.independence_default"
@@ -122,6 +125,10 @@ var settingDefinitions = []SettingDefinition{
 	{
 		Key: SettingReviewIndependence, Kind: SettingKindEnum, Default: ReviewerLevelVendor, Allowed: []string{ReviewerLevelVendor, ReviewerLevelModel, ReviewerLevelSession},
 		DescriptionEN: "the reviewer independence a delegated review tries first: vendor (another vendor), model (another model of the same vendor) or session (the same model in a session other than the sealing one); routing descends one level at a time to the review.json floor, never below it, and a value below a declared floor is refused; --independence raises it for one dispatch",
+	},
+	{
+		Key: SettingReviewBatchParallelGroups, Kind: SettingKindInt, Default: "1", Min: 1,
+		DescriptionEN: "how many groups pose review batch run dispatches at once; conclusions, record commits and closes still happen one group at a time, in group order; --parallel lowers it for one run, never above it",
 	},
 	{
 		Key: SettingMaxParallelSpecs, Kind: SettingKindInt, Default: "1", Min: 1,

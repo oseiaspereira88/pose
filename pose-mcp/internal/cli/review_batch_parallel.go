@@ -1,0 +1,180 @@
+package cli
+
+import (
+	"fmt"
+	"os"
+	"os/exec"
+	"slices"
+	"strconv"
+	"strings"
+
+	posemodel "github.com/harne8/pose-mcp/internal/pose"
+)
+
+// groupStep is what preparing a group decided.
+type groupStep int
+
+const (
+	groupStepSkip groupStep = iota
+	groupStepHold
+	groupStepHalt
+	groupStepDispatch
+)
+
+// batchGroupJob is one group's dispatch in a parallel pass.
+type batchGroupJob struct {
+	group       int
+	pending     []string
+	args        []string
+	started     bool
+	code        int
+	out, errOut string
+}
+
+// reviewBatchParallel is the --parallel of the running batch; 0 takes the
+// setting.
+var reviewBatchParallel int
+
+// batchChildExecutable is the pose command a parallel dispatch runs: each
+// group's dispatch is its own process, since a dispatch in this process
+// changes its working directory.
+var batchChildExecutable = os.Executable
+
+// batchDispatchChild runs one group's dispatch; tests observe the schedule
+// through it.
+var batchDispatchChild = batchChildStep
+
+// batchParallelism resolves how many groups this run dispatches at once:
+// review.batch_parallel_groups, which --parallel may lower but never raise
+// (spec pose-review-batch-runs-groups-in-parallel R1, D2).
+func batchParallelism(root string) (int, error) {
+	ceiling, _ := posemodel.ReviewBatchParallelGroups(root)
+	if reviewBatchParallel == 0 {
+		return ceiling, nil
+	}
+	if reviewBatchParallel > ceiling {
+		return 0, fmt.Errorf("--parallel %d is above the %s ceiling of %d: raise the setting with `pose settings set %s %d --apply`, or ask for fewer groups", reviewBatchParallel, posemodel.SettingReviewBatchParallelGroups, ceiling, posemodel.SettingReviewBatchParallelGroups, reviewBatchParallel)
+	}
+	return reviewBatchParallel, nil
+}
+
+// batchDispatchResult is a finished dispatch of a parallel pass.
+type batchDispatchResult struct {
+	job         int
+	code        int
+	out, errOut string
+}
+
+// dispatchGroupsInParallel runs the jobs' dispatches, at most parallel at
+// once, each as its own pose process in the batch worktree. Only this
+// goroutine touches the batch record. A dispatch that reached a usage limit
+// keeps every job not yet started from starting; the ones under way run to
+// their end (R4). It reports whether a limit was reached.
+func dispatchGroupsInParallel(root, wt string, b *reviewBatch, jobs []batchGroupJob, parallel int, progress interface{ Hint(string) }) (bool, error) {
+	exe, err := batchChildExecutable()
+	if err != nil {
+		return false, fmt.Errorf("the parallel dispatch needs the pose command: %w", err)
+	}
+	b.Parallel = parallel
+	b.Running = nil
+	results := make(chan batchDispatchResult)
+	next, running, limitReached := 0, 0, false
+	for next < len(jobs) || running > 0 {
+		for !limitReached && running < parallel && next < len(jobs) {
+			job := &jobs[next]
+			g := b.Groups[job.group]
+			job.started = true
+			b.Running = append(b.Running, g.Name)
+			if err := saveBatch(root, b); err != nil {
+				// The dispatches already started still end before the
+				// error is returned: their records are the batch's.
+				limitReached = true
+				for ; running > 0; running-- {
+					r := <-results
+					jobs[r.job].code, jobs[r.job].out, jobs[r.job].errOut = r.code, r.out, r.errOut
+				}
+				b.Running = nil
+				return true, err
+			}
+			progress.Hint("pose review batch: reviewing group " + g.Name + " (" + strings.Join(job.pending, ", ") + ")")
+			go func(index int, args []string) {
+				code, out, errOut := batchDispatchChild(exe, wt, args...)
+				results <- batchDispatchResult{job: index, code: code, out: out, errOut: errOut}
+			}(next, job.args)
+			next++
+			running++
+		}
+		// After a limit nothing more starts: once the dispatches under way
+		// end, the pass ends.
+		if running == 0 {
+			break
+		}
+		r := <-results
+		running--
+		job := &jobs[r.job]
+		job.code, job.out, job.errOut = r.code, r.out, r.errOut
+		name := b.Groups[job.group].Name
+		b.Running = slices.DeleteFunc(b.Running, func(n string) bool { return n == name })
+		if !limitReached && dispatchReachedLimit(wt, r.out) {
+			limitReached = true
+			progress.Hint("pose review batch: " + name + " reached the usage limit; no other group starts")
+		}
+		if err := saveBatch(root, b); err != nil && running == 0 {
+			return limitReached, err
+		}
+	}
+	b.Running = nil
+	return limitReached, saveBatch(root, b)
+}
+
+// batchChildStep runs one pose command as its own process in dir.
+func batchChildStep(exe, dir string, args ...string) (int, string, string) {
+	cmd := exec.Command(exe, args...)
+	cmd.Dir = dir
+	out, errOut := &batchCapture{limit: batchStepOutputLimit}, &batchCapture{limit: batchStepOutputLimit}
+	cmd.Stdout, cmd.Stderr = out, errOut
+	err := cmd.Run()
+	code := 0
+	if err != nil {
+		code = 1
+		if exit, ok := err.(*exec.ExitError); ok && exit.ExitCode() > 0 {
+			code = exit.ExitCode()
+		} else {
+			errOut.Write([]byte("\n" + err.Error()))
+		}
+	}
+	if out.truncated || errOut.truncated {
+		return max(code, 1), out.String(), errOut.String() + "\nthe output of pose " + strings.Join(args, " ") + " exceeded " + strconv.Itoa(batchStepOutputLimit) + " bytes and was cut"
+	}
+	return code, out.String(), errOut.String()
+}
+
+// dispatchReachedLimit tells whether a group's dispatch stopped at the
+// agent's usage limit: a member it did not start for the limit, or a run it
+// reported whose interruption is the limit.
+func dispatchReachedLimit(wt, out string) bool {
+	reported := parseGroupDispatch(out)
+	var runs []posemodel.ReviewRun
+	for _, m := range reported.Members {
+		if strings.Contains(m.Reason, "usage limit") {
+			return true
+		}
+		if m.Result.Run == "" {
+			continue
+		}
+		if runs == nil {
+			ledger, err := batchLedger(wt)
+			if err != nil {
+				// An unreadable ledger cannot rule a limit out.
+				return true
+			}
+			runs = ledger
+		}
+		for _, run := range runs {
+			if run.RunID == m.Result.Run && run.Interruption != nil && run.Interruption.Cause == "usage-limit" {
+				return true
+			}
+		}
+	}
+	return false
+}

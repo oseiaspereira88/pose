@@ -128,6 +128,11 @@ type reviewBatch struct {
 	Groups     []reviewBatchGroup `json:"groups"`
 	// PendingIndex is a merge whose regenerated index is not yet committed.
 	PendingIndex bool `json:"pending_index,omitempty"`
+	// Parallel is how many groups the last run dispatched at once, and
+	// Running the groups whose dispatch is under way (spec
+	// pose-review-batch-runs-groups-in-parallel R5).
+	Parallel int      `json:"parallel,omitempty"`
+	Running  []string `json:"running,omitempty"`
 }
 
 func (b *reviewBatch) scope(slug string) *reviewBatchScope {
@@ -364,7 +369,7 @@ func commitRecordsUnder(dir, subject, slug string) (string, error) {
 
 func cmdReviewBatch(root string, args []string, stdout, stderr io.Writer) int {
 	const usage = "Usage: pose review batch prepare --trailer <spec slug> --lead <vendor/model> [--supersede-interrupted] [--json]\n" +
-		"       pose review batch run [--agent <name>] [--independence vendor|model|session] [--note-file <path>] [--now] [--json]\n" +
+		"       pose review batch run [--agent <name>] [--independence vendor|model|session] [--note-file <path>] [--parallel <n>] [--now] [--json]\n" +
 		"       pose review batch status [--json]\n" +
 		"       pose review batch triage <spec slug> <follow-up> fix|wait --reason <why> [--json]\n" +
 		"       pose review batch finish [--abandon] [--json]"
@@ -380,7 +385,7 @@ func cmdReviewBatch(root string, args []string, stdout, stderr io.Writer) int {
 		switch args[i] {
 		case "--json", "--now", "--supersede-interrupted", "--abandon":
 			flags[args[i]] = true
-		case "--trailer", "--lead", "--agent", "--note-file", "--independence":
+		case "--trailer", "--lead", "--agent", "--note-file", "--independence", "--parallel":
 			if i+1 >= len(args) || strings.HasPrefix(args[i+1], "-") {
 				render(io.Discard, stderr).Failure("pose review batch: " + args[i] + " needs a value")
 				return usageError(stderr, usage)
@@ -395,6 +400,13 @@ func cmdReviewBatch(root string, args []string, stdout, stderr io.Writer) int {
 	case "prepare", "run", "status", "finish":
 	default:
 		return usageError(stderr, usage)
+	}
+	if v, ok := opts["--parallel"]; ok {
+		n, perr := strconv.Atoi(v)
+		if args[0] != "run" || perr != nil || n < 1 {
+			render(io.Discard, stderr).Failure("pose review batch: --parallel takes a positive number of groups, on run only")
+			return usageError(stderr, usage)
+		}
 	}
 	if args[0] == "prepare" && opts["--trailer"] != "" {
 		if err := posemodel.ValidateSlug(strings.TrimPrefix(opts["--trailer"], "spec:")); err != nil {
@@ -424,6 +436,7 @@ func cmdReviewBatch(root string, args []string, stdout, stderr io.Writer) int {
 			b, err = prepareReviewBatch(root, strings.TrimPrefix(opts["--trailer"], "spec:"), opts["--lead"], flags["--supersede-interrupted"], stderr)
 		case "run":
 			reviewBatchIndependence = opts["--independence"]
+			reviewBatchParallel, _ = strconv.Atoi(opts["--parallel"])
 			b, err = runReviewBatch(root, opts["--agent"], opts["--note-file"], flags["--now"], stderr)
 		case "status":
 			b, err = loadOpenBatch(root)
@@ -487,6 +500,14 @@ func renderBatch(out interface{ Field(string, string) }, b *reviewBatch) {
 	out.Field("review_batch.branch", b.Branch)
 	if b.Head != "" {
 		out.Field("review_batch.head", b.Head)
+	}
+	// The parallelism in use and the groups under way (spec
+	// pose-review-batch-runs-groups-in-parallel R5).
+	if b.Parallel > 0 {
+		out.Field("review_batch.parallel", strconv.Itoa(b.Parallel))
+	}
+	if len(b.Running) > 0 {
+		out.Field("review_batch.running", strings.Join(b.Running, ", "))
 	}
 	for _, s := range b.Scopes {
 		line := s.State
@@ -1017,6 +1038,9 @@ func runReviewBatch(root, agent, noteFile string, now bool, stderr io.Writer) (*
 		return b, errPreparing(b)
 	}
 	wt := b.Worktree
+	// Groups a run left under way are not under way any more: this run holds
+	// the batch lock that run held.
+	b.Running = nil
 	progress := render(io.Discard, stderr)
 	limited := func(s *reviewBatchScope) bool {
 		if s.ResetAt == "" || now {
@@ -1131,165 +1155,246 @@ func runReviewBatch(root, agent, noteFile string, now bool, stderr io.Writer) (*
 	// member ran; a later pass in which the group runs clears it, and a
 	// group never revisited keeps it (batch round 23, F2; round 24, N3).
 	groupFailures := map[string]string{}
+	// prepareGroup decides what a group dispatches: the members still to
+	// review, sealed at the batch head. Its outcome is groupStepSkip (nothing to
+	// dispatch), groupStepHold (the batch stops here, the record saved),
+	// groupStepHalt (it stops, the record already saved) or groupDispatch.
+	prepareGroup := func(g *reviewBatchGroup) (groupStep, []string, []string, error) {
+		// Only members still to review are dispatched: a resumed run already
+		// settled its member, and an interrupted one waits for its resume.
+		pending := []string{}
+		runs, err := batchLedger(wt)
+		if err != nil {
+			return groupStepHalt, nil, nil, err
+		}
+		for _, m := range g.Members {
+			s := b.scope(m)
+			if st := s.State; st != batchSealed && st != batchNotStarted {
+				continue
+			}
+			// A member sealed again belongs to its new group: the run its old
+			// group left is not its run any more, and settling it here put
+			// the member back to that run on every batch run (batch round 16).
+			if !memberOfGroup(s, g.Name) {
+				continue
+			}
+			// A run this batch already started for the member (a run whose
+			// record was not saved) is settled, never dispatched again.
+			if run := latestRunOf(runs, "spec:"+m, g.Name); run != nil && !instantAfter(b.CreatedAt, run.StartedAt) && !abandonedRun(run) && !s.unengaged(run.RunID) {
+				if err := settleScope(wt, b, s, g.Name, ""); err != nil {
+					return groupStepHalt, nil, nil, err
+				}
+				if err := saveBatch(root, b); err != nil {
+					return groupStepHalt, nil, nil, err
+				}
+				// A recovered run that stopped at a usage limit stops the
+				// batch as if it had just stopped (R2).
+				if s.State == batchInterrupted && !s.Nudge {
+					return groupStepHalt, nil, nil, nil
+				}
+				// A recovered run that sent its member back (an
+				// unengaged run) leaves the member to dispatch now
+				// (batch round 23, F1).
+				if s.State == batchNotStarted {
+					pending = append(pending, m)
+				}
+				continue
+			}
+			pending = append(pending, m)
+		}
+		if len(pending) == 0 {
+			g.Done = true
+			return groupStepSkip, nil, nil, nil
+		}
+		// A member that stopped at a usage limit waits for its reset like an
+		// interrupted run (R6).
+		for _, m := range pending {
+			if limited(b.scope(m)) {
+				return groupStepHold, nil, nil, nil
+			}
+		}
+		// A member whose bundle is no longer the current one (a later commit
+		// of the batch moved its semantic inputs) is sealed again at the
+		// batch head, in its group, before the group is dispatched: the
+		// delegate refuses a stale member and the whole group never started
+		// (batch round 16).
+		for _, m := range pending {
+			s := b.scope(m)
+			if current, err := cliGovernedStore(wt).CurrentReviewBundle("spec:" + m); err == nil && current != nil && (s.Bundle == "" || current.BundleID == s.Bundle) {
+				continue
+			}
+			if err := resealMember(wt, b, s); err != nil {
+				return groupStepHalt, nil, nil, err
+			}
+		}
+		kept := pending[:0]
+		for _, m := range pending {
+			if b.scope(m).State != batchFailed {
+				kept = append(kept, m)
+			}
+		}
+		if pending = kept; len(pending) == 0 {
+			g.Done = true
+			if err := saveBatch(root, b); err != nil {
+				return groupStepHalt, nil, nil, err
+			}
+			return groupStepSkip, nil, nil, nil
+		}
+		args := []string{"delegate", "review", "--group", g.Name, "--batch-head", "--reason", "batch review " + b.ID, "--json"}
+		if agent != "" {
+			args = append(args, "--agent", agent)
+		}
+		// The opt-in level reaches every group's dispatch (spec
+		// pose-reviewer-independence-levels R2).
+		if reviewBatchIndependence != "" {
+			args = append(args, "--independence", reviewBatchIndependence)
+		}
+		if noteFile != "" {
+			abs, _ := filepath.Abs(noteFile)
+			args = append(args, "--note-file", abs)
+		}
+		for _, m := range pending {
+			args = append(args, "spec:"+m)
+		}
+		return groupStepDispatch, pending, args, nil
+	}
+	// settleGroup records what a finished dispatch did to each member, one
+	// group at a time; it reports whether the batch stops at a usage limit.
+	settleGroup := func(g *reviewBatchGroup, pending []string, code int, out, errOut string) (bool, error) {
+		note := dispatchNote(out, errOut)
+		// The group's exit status reaches the members it did not settle
+		// (batch round 14, runs F06).
+		if code != 0 && note == "" {
+			note = "the group dispatch exited " + strconv.Itoa(code)
+		}
+		g.Done = true
+		stop := false
+		// Each member is settled by the run the dispatch reported for it,
+		// never by the newest run of its scope; a member with no run keeps
+		// what the dispatch said about it (batch round 16,
+		// DispatchResultBinding, GroupDiagnostics).
+		reported := parseGroupDispatch(out)
+		ran := false
+		for _, m := range pending {
+			s := b.scope(m)
+			member := reported.member("spec:" + m)
+			if member == nil || member.Result.Run == "" {
+				if s.State != batchInterrupted {
+					s.State, s.Reason = batchNotStarted, "no run started for this member: "+member.diagnostic(note)
+				}
+			} else {
+				ran = true
+				if err := settleScopeRun(wt, b, s, g.Name, note, member.Result.Run); err != nil {
+					return false, err
+				}
+			}
+			// A usage limit stops the batch (R2); a group that did not start
+			// for another reason stays to do and the next groups go on: it
+			// no longer holds every later group back (batch round 16).
+			switch s.State {
+			case batchInterrupted:
+				g.Done = false
+				stop = stop || !s.Nudge
+			case batchNotStarted:
+				g.Done = false
+				stop = stop || s.ResetAt != ""
+			}
+		}
+		if err := saveBatch(root, b); err != nil {
+			return false, err
+		}
+		if code != 0 && !ran {
+			groupFailures[g.Name] = g.Name + " exited " + strconv.Itoa(code) + ": " + note
+		} else {
+			delete(groupFailures, g.Name)
+		}
+		return stop, nil
+	}
+	parallel, err := batchParallelism(root)
+	if err != nil {
+		return b, err
+	}
 	// The passes are bounded per member, not globally: each further pass
 	// follows one that sent a member back, and a member is sent back at most
 	// batchUnengagedRetries times, so the loop ends (batch round 24, N2).
 	for {
 		retriesBefore := unengagedCount(b)
 		stopped := false
-		for gi := range b.Groups {
-			g := &b.Groups[gi]
-			if g.Done {
-				continue
+		if parallel > 1 {
+			// Up to parallel groups are dispatched at once; every group is
+			// prepared before the first starts, and settled after the last
+			// ends, in group order, so no step of the batch commits in the
+			// worktree while a dispatch writes to it (spec
+			// pose-review-batch-runs-groups-in-parallel R2, R3).
+			var jobs []batchGroupJob
+			for gi := range b.Groups {
+				g := &b.Groups[gi]
+				if g.Done {
+					continue
+				}
+				step, pending, args, err := prepareGroup(g)
+				if err != nil {
+					return b, err
+				}
+				if step == groupStepHold {
+					return b, saveBatch(root, b)
+				}
+				if step == groupStepHalt {
+					return b, nil
+				}
+				if step == groupStepDispatch {
+					jobs = append(jobs, batchGroupJob{group: gi, pending: pending, args: args})
+				}
 			}
-			// Only members still to review are dispatched: a resumed run already
-			// settled its member, and an interrupted one waits for its resume.
-			pending := []string{}
-			runs, err := batchLedger(wt)
+			limitReached, err := dispatchGroupsInParallel(root, wt, b, jobs, parallel, progress)
 			if err != nil {
 				return b, err
 			}
-			for _, m := range g.Members {
-				s := b.scope(m)
-				if st := s.State; st != batchSealed && st != batchNotStarted {
+			for _, job := range jobs {
+				if !job.started {
 					continue
 				}
-				// A member sealed again belongs to its new group: the run its old
-				// group left is not its run any more, and settling it here put
-				// the member back to that run on every batch run (batch round 16).
-				if !memberOfGroup(s, g.Name) {
-					continue
+				stop, err := settleGroup(&b.Groups[job.group], job.pending, job.code, job.out, job.errOut)
+				if err != nil {
+					return b, err
 				}
-				// A run this batch already started for the member (a run whose
-				// record was not saved) is settled, never dispatched again.
-				if run := latestRunOf(runs, "spec:"+m, g.Name); run != nil && !instantAfter(b.CreatedAt, run.StartedAt) && !abandonedRun(run) && !s.unengaged(run.RunID) {
-					if err := settleScope(wt, b, s, g.Name, ""); err != nil {
-						return b, err
-					}
-					if err := saveBatch(root, b); err != nil {
-						return b, err
-					}
-					// A recovered run that stopped at a usage limit stops the
-					// batch as if it had just stopped (R2).
-					if s.State == batchInterrupted && !s.Nudge {
-						return b, nil
-					}
-					// A recovered run that sent its member back (an
-					// unengaged run) leaves the member to dispatch now
-					// (batch round 23, F1).
-					if s.State == batchNotStarted {
-						pending = append(pending, m)
-					}
-					continue
-				}
-				pending = append(pending, m)
+				stopped = stopped || stop
 			}
-			if len(pending) == 0 {
-				g.Done = true
-				continue
-			}
-			// A member that stopped at a usage limit waits for its reset like an
-			// interrupted run (R6).
-			for _, m := range pending {
-				if limited(b.scope(m)) {
+			// A limit any group reached keeps the groups not yet started
+			// waiting (R4).
+			stopped = stopped || limitReached
+		} else {
+			// Then the groups, one at a time; a usage limit stops the batch
+			// (R2). A pass that sent members back for an unengaged run is
+			// followed by another, which dispatches them again (spec
+			// pose-review-batch-retries-an-unengaged-run R1).
+			for gi := range b.Groups {
+				g := &b.Groups[gi]
+				if g.Done {
+					continue
+				}
+				step, pending, args, err := prepareGroup(g)
+				if err != nil {
+					return b, err
+				}
+				switch step {
+				case groupStepHold:
 					return b, saveBatch(root, b)
-				}
-			}
-			// A member whose bundle is no longer the current one (a later commit
-			// of the batch moved its semantic inputs) is sealed again at the
-			// batch head, in its group, before the group is dispatched: the
-			// delegate refuses a stale member and the whole group never started
-			// (batch round 16).
-			for _, m := range pending {
-				s := b.scope(m)
-				if current, err := cliGovernedStore(wt).CurrentReviewBundle("spec:" + m); err == nil && current != nil && (s.Bundle == "" || current.BundleID == s.Bundle) {
+				case groupStepHalt:
+					return b, nil
+				case groupStepSkip:
 					continue
 				}
-				if err := resealMember(wt, b, s); err != nil {
+				progress.Hint("pose review batch: reviewing group " + g.Name + " (" + strings.Join(pending, ", ") + ")")
+				code, out, errOut := batchStep(wt, args...)
+				stop, err := settleGroup(g, pending, code, out, errOut)
+				if err != nil {
 					return b, err
 				}
-			}
-			kept := pending[:0]
-			for _, m := range pending {
-				if b.scope(m).State != batchFailed {
-					kept = append(kept, m)
+				if stop {
+					stopped = true
+					break
 				}
-			}
-			if pending = kept; len(pending) == 0 {
-				g.Done = true
-				if err := saveBatch(root, b); err != nil {
-					return b, err
-				}
-				continue
-			}
-			args := []string{"delegate", "review", "--group", g.Name, "--batch-head", "--reason", "batch review " + b.ID, "--json"}
-			if agent != "" {
-				args = append(args, "--agent", agent)
-			}
-			// The opt-in level reaches every group's dispatch (spec
-			// pose-reviewer-independence-levels R2).
-			if reviewBatchIndependence != "" {
-				args = append(args, "--independence", reviewBatchIndependence)
-			}
-			if noteFile != "" {
-				abs, _ := filepath.Abs(noteFile)
-				args = append(args, "--note-file", abs)
-			}
-			for _, m := range pending {
-				args = append(args, "spec:"+m)
-			}
-			progress.Hint("pose review batch: reviewing group " + g.Name + " (" + strings.Join(pending, ", ") + ")")
-			code, out, errOut := batchStep(wt, args...)
-			note := dispatchNote(out, errOut)
-			// The group's exit status reaches the members it did not settle
-			// (batch round 14, runs F06).
-			if code != 0 && note == "" {
-				note = "the group dispatch exited " + strconv.Itoa(code)
-			}
-			g.Done = true
-			stop := false
-			// Each member is settled by the run the dispatch reported for it,
-			// never by the newest run of its scope; a member with no run keeps
-			// what the dispatch said about it (batch round 16,
-			// DispatchResultBinding, GroupDiagnostics).
-			reported := parseGroupDispatch(out)
-			ran := false
-			for _, m := range pending {
-				s := b.scope(m)
-				member := reported.member("spec:" + m)
-				if member == nil || member.Result.Run == "" {
-					if s.State != batchInterrupted {
-						s.State, s.Reason = batchNotStarted, "no run started for this member: "+member.diagnostic(note)
-					}
-				} else {
-					ran = true
-					if err := settleScopeRun(wt, b, s, g.Name, note, member.Result.Run); err != nil {
-						return b, err
-					}
-				}
-				// A usage limit stops the batch (R2); a group that did not start
-				// for another reason stays to do and the next groups go on: it
-				// no longer holds every later group back (batch round 16).
-				switch s.State {
-				case batchInterrupted:
-					g.Done = false
-					stop = stop || !s.Nudge
-				case batchNotStarted:
-					g.Done = false
-					stop = stop || s.ResetAt != ""
-				}
-			}
-			if err := saveBatch(root, b); err != nil {
-				return b, err
-			}
-			if code != 0 && !ran {
-				groupFailures[g.Name] = g.Name + " exited " + strconv.Itoa(code) + ": " + note
-			} else {
-				delete(groupFailures, g.Name)
-			}
-			if stop {
-				stopped = true
-				break
 			}
 		}
 		if stopped || unengagedCount(b) == retriesBefore {
