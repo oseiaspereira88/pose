@@ -1,0 +1,26 @@
+{
+  "batch": "20261210T191918-8661b72d",
+  "follow_ups": [
+    {
+      "id": "N8-ProjectRead",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/layout_migration.go:231 — Project document reader still uses unbounded os.ReadFile instead of the bounded regular-file declaration reader. Use the declaration reader contract.",
+      "disposition": "fix",
+      "reason": "an unbounded read of the project declaration breaks the bounded declaration reader contract; the fix reuses the existing reader",
+      "decided_at": "2026-12-10T23:32:20Z"
+    },
+    {
+      "id": "N8-Args",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/migrate_dryrun.go:87 — Empty digest is indistinguishable from absent digest; repeated or preview-only empty digest flags are accepted."
+    },
+    {
+      "id": "N8-Resume",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/update_layout.go:75 — Stale-plan errors that require preview again still receive same-digest resume advice."
+    }
+  ],
+  "run": "rrn-81035844509287e8",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-instance-layout-migrator"
+}
