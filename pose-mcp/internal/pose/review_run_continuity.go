@@ -296,7 +296,12 @@ func (s Store) classifyReviewInterruption(run *ReviewRun, plan DispatchPlan, tra
 	eventReset := ""
 	if (limit || runErr != nil) && plan.Config.Events != "" {
 		for _, event := range unboundedVendorEvents(plan.Config.Events, transcript) {
-			if event.Kind == DelegationEventUsageLimit {
+			// A profile that declares its own limit patterns decides from
+			// them: a failure whose wording merely mentions a rate limit is
+			// not a limit unless the vendor's limit event says so (batch
+			// round 23, Claude8Dispute). Without patterns, the wording is
+			// the only signal and stays one.
+			if event.Kind == DelegationEventUsageLimit && (limit || event.structured || plan.Config.Limit == nil) {
 				limit = true
 				if eventReset == "" {
 					eventReset = event.ResetAt

@@ -46,6 +46,7 @@ O que não está nos requisitos abaixo.
 - modified: POSE.md
 - modified: pose-mcp/internal/scaffold/dist/POSE.md
 - modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md
+- modified: pose-mcp/internal/pose/delegation_events.go
 
 ### Delivery targets
 - capability:claude-usage-limit-interrupts-the-run module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/pose/review_dispatch.go
@@ -72,6 +73,7 @@ Teste de unidade da classificação com um stream Claude gravado e com uma falha
 - 2026-12-07 (revisão em lote, rodada 12, de confirmação; os runs que o limite interrompeu foram retomados na própria sessão): nenhum achado é alto ou regressão das correções recentes (o N34 da autocrlf aponta o commit 075f43443, de 2026-12-04, anterior a elas); todos ficam follow-ups.
 - 2026-12-04: os 15 runs Sonnet da rodada 3 falharam com `rate_limit_event` rejeitado no stream; a classificação agora os interrompe por `usage-limit`.
 - 2026-12-08 — medium N10 da rodada 15 resolvido no contrato: o manual (EN, cópia do scaffold e pt-BR) passa a dizer que, num adaptador com stream estruturado, os padrões de limite leem o que o fornecedor diz e não {output}, que é a mensagem final do agente; e nomeia a única forma de vocabulário do fornecedor que o motor lê (codex-limit-reset N10). N13 já estava contido: o reset só é lido dos canais do fornecedor.
+- 2026-12-10 (rodada 23, Claude8Dispute): o achado procede. Num perfil que declara os próprios padrões de limite (o Codex), um evento de uso decodificado da redação de uma falha deixa de marcar o run como limitado. Só o `rate_limit_event` estruturado (`structured`) ou o padrão do perfil decidem. Sem padrões declarados (os perfis Claude), a redação continua sendo o sinal. O teste `TestAWordedRateLimitDoesNotOverruleTheProfilesPatterns` cobre o caso, e a mutação reprova.
 
 ## 7. Final Report
 

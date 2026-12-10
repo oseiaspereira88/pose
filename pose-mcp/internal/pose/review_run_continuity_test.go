@@ -257,3 +257,21 @@ func TestALimitMarkerPastTheDisplayBoundIsRead(t *testing.T) {
 		t.Fatalf("Reset7: a marker past the bound was not read: %s %+v %v", status, run.Interruption, err)
 	}
 }
+
+// Batch round 23, Claude8Dispute: a profile with its own limit patterns
+// decides from them; a Codex failure whose wording merely mentions a rate
+// limit stays a failure.
+func TestAWordedRateLimitDoesNotOverruleTheProfilesPatterns(t *testing.T) {
+	s := Store{Root: t.TempDir()}
+	a := ReviewerAdapter{Command: []string{"codex"}, Vendor: "openai", Model: "m", Events: DelegationEventsCodexJSONL,
+		Limit:   &ReviewerLimit{OutputPatterns: []string{`(?i)you've hit your usage limit`}},
+		Session: &ReviewerSession{Pattern: `"thread_id":"([^"]+)"`}, Resume: &ReviewerResume{Command: []string{"codex", "resume", "{session}"}}}
+	text := []byte(`{"type":"thread.started","thread_id":"t-1"}
+{"type":"error","message":"upstream proxy: rate limit exceeded while fetching the model list"}
+`)
+	run := ReviewRun{ExitCode: 1}
+	status, _, e := s.classifyReviewInterruption(&run, DispatchPlan{Config: a}, text, errors.New("exit status 1"), nil)
+	if e != nil || status != ReviewRunFailed {
+		t.Fatalf("a worded rate limit overruled the profile's patterns: %s %+v %v", status, run.Interruption, e)
+	}
+}

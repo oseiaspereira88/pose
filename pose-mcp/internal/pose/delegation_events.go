@@ -57,6 +57,10 @@ type DelegationEvent struct {
 	Call string `json:"call,omitempty"`
 	// tail bounds Text by its end, for a tool's output.
 	tail bool
+	// structured marks a usage limit the vendor reported as a limit event,
+	// not one read from the wording of a failure (batch round 23,
+	// Claude8Dispute).
+	structured bool
 }
 
 // NormalizeDelegationEvents parses transcript with the parser format selects
@@ -262,7 +266,7 @@ func claudeEventsWith(transcript []byte, field func(any) string, tools map[strin
 		case "rate_limit_event":
 			info, _ := e["rate_limit_info"].(map[string]any)
 			if str(info["status"]) == "rejected" {
-				out = append(out, DelegationEvent{Kind: DelegationEventUsageLimit, Text: "usage limit reached", ResetAt: unixInstant(info["resetsAt"])})
+				out = append(out, DelegationEvent{Kind: DelegationEventUsageLimit, Text: "usage limit reached", ResetAt: unixInstant(info["resetsAt"]), structured: true})
 			}
 		case "result":
 			if b, _ := e["is_error"].(bool); b {
