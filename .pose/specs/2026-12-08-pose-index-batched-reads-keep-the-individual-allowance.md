@@ -81,3 +81,9 @@ Ainda não implementada.
 - 2026-12-09 (rodada 19): o selo recusou as mudanças em `pose-mcp/` sem alvo de entrega; a spec declara a capacidade `index-batched-reads-allowance`, composta pelo binário `pose`.
 - 2026-12-08: spec aberta a partir dos follow-ups em espera da rodada 14 do lote.
 - 2026-12-08: uma primeira tentativa limitava o lote à metade do orçamento restante; descartada porque um lote cortado ainda consumia o que as individuais precisavam reler. Substituída pela devolução (D2).
+
+### Follow-ups
+
+- [open] Release the charge of batched patches the collector will not use (over the 16 MiB per-commit limit, or of a spec that already failed) (batch round 21, N21): waits because the bytes a batch streams and throws away are capped by batchedReadWasteAllowance, a sixteenth of the shared budget, so the per-commit reads keep fifteen sixteenths; releasing a charge needs a refund operation the read view does not have (owner:@pose-maintainers crit:medium review:2027-01-31)
+- [open] Charge only the name-status lists the resolver goes on to use (batch round 21, N22): waits for the same refund operation as N21; the lists are bounded by batchedReadMaxBytes per chunk (owner:@pose-maintainers crit:medium review:2027-01-31)
+- [open] Exercise the real artifact collector and publication with a spec-local failure followed by another spec, comparing batch and per-commit outputs (batch round 21, N23): waits with N21 and N22, whose fix it would prove (owner:@pose-maintainers crit:medium review:2027-01-31)
