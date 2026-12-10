@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"sort"
@@ -136,6 +137,30 @@ func (b *reviewBatch) scope(slug string) *reviewBatchScope {
 		}
 	}
 	return nil
+}
+
+// rollbackPreparation removes what a failed prepare created: the worktree,
+// the branch and, only once both are gone, the preparing record. It returns
+// what the cleanup left, "" when nothing: a failed cleanup keeps the record,
+// which the next prepare refuses on and `finish --abandon` clears (batch
+// round 24, N601).
+func rollbackPreparation(root string, b *reviewBatch) string {
+	_, _ = batchGit(root, "worktree", "remove", "--force", b.Worktree)
+	_, _ = batchGit(root, "branch", "-D", b.Branch)
+	left := []string{}
+	if _, err := os.Lstat(b.Worktree); err == nil || !errors.Is(err, fs.ErrNotExist) {
+		left = append(left, "the worktree "+b.Worktree)
+	}
+	if _, err := batchGit(root, "rev-parse", "--verify", "--quiet", "refs/heads/"+b.Branch); err == nil {
+		left = append(left, "the branch "+b.Branch)
+	}
+	if len(left) > 0 {
+		return strings.Join(left, " and ")
+	}
+	if d, derr := batchGitDir(root); derr == nil {
+		_ = os.Remove(batchRecordPath(d, b.ID))
+	}
+	return ""
 }
 
 // batchGitDir is the repository's common git directory: the batch's record
@@ -596,10 +621,9 @@ func prepareReviewBatch(root, trailer, lead string, supersede bool, stderr io.Wr
 	sealing := false
 	defer func() {
 		if retErr != nil && !sealing {
-			_, _ = batchGit(root, "worktree", "remove", "--force", b.Worktree)
-			_, _ = batchGit(root, "branch", "-D", b.Branch)
-			if d, derr := batchGitDir(root); derr == nil {
-				_ = os.Remove(batchRecordPath(d, b.ID))
+			if left := rollbackPreparation(root, b); left != "" {
+				retErr = fmt.Errorf("%w; the cleanup left %s, so the preparing record is kept: `pose review batch finish --abandon` removes them", retErr, left)
+				return
 			}
 			retBatch = nil
 		}

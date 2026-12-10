@@ -46,3 +46,34 @@ func TestAnUnresumableMemberWaitsForItsReset(t *testing.T) {
 		t.Fatalf("the member was sealed again before its reset: %d %+v %s", code, b, out)
 	}
 }
+
+// Batch round 24, N601: a failed prepare whose cleanup could not remove its
+// worktree keeps the preparing record, so the next prepare is refused; a
+// clean rollback removes the record.
+func TestAFailedCleanupKeepsThePreparingRecord(t *testing.T) {
+	root := batchInstance(t, "")
+	d, err := batchGitDir(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	stuck := filepath.Join(t.TempDir(), "not-a-worktree")
+	os.MkdirAll(stuck, 0o755)
+	os.WriteFile(filepath.Join(stuck, "f"), []byte("x"), 0o644)
+	b := &reviewBatch{Schema: reviewBatchSchema, ID: "20261210T000000-aaaaaaaa", State: batchPreparing, Branch: "pose-batch/20261210T000000-aaaaaaaa", Worktree: stuck}
+	if err := saveBatch(root, b); err != nil {
+		t.Fatal(err)
+	}
+	if left := rollbackPreparation(root, b); !strings.Contains(left, stuck) {
+		t.Fatalf("the left worktree was not reported: %q", left)
+	}
+	if _, err := os.Stat(batchRecordPath(d, b.ID)); err != nil {
+		t.Fatalf("the preparing record was removed although the worktree is left: %v", err)
+	}
+	b.Worktree = filepath.Join(t.TempDir(), "gone")
+	if left := rollbackPreparation(root, b); left != "" {
+		t.Fatalf("a clean rollback left %s", left)
+	}
+	if _, err := os.Stat(batchRecordPath(d, b.ID)); !os.IsNotExist(err) {
+		t.Fatalf("a clean rollback kept the record: %v", err)
+	}
+}
