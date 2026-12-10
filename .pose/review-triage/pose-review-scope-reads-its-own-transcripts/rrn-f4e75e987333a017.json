@@ -1,0 +1,76 @@
+{
+  "batch": "20261210T002756-0a052ecf",
+  "follow_ups": [
+    {
+      "id": "N10-LegacyReaders",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_dispatch.go:345 — Bundle and project readers omit readable legacy runs from transcript verification (R1).",
+      "disposition": "wait",
+      "reason": "waits: the reviewer itself disposed it follow-up; it hardens an area whose remaining work is already recorded as deferred (layout 2 unpublished, parallel execution, gitlink guard, legacy readers) and breaks no stated requirement on the paths in use",
+      "decided_at": "2026-12-10T03:07:26Z"
+    },
+    {
+      "id": "N10-MissingRecord",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_attempt_ledger.go:520 — The global sweep omits the independent transcript finding when a surviving witness names an unavailable record (R4)."
+    },
+    {
+      "id": "N10-MemoAudit",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_dispatch.go:357 — Shared verdict consumers have metadata-only audit attribution."
+    },
+    {
+      "id": "N10-RelocationBudget",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_dispatch.go:354 — Relocation resolution repeats content work outside transcript admission."
+    },
+    {
+      "id": "N10-IdentityCap",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_attempt_ledger.go:570 — Unverified identities are truncated without continuation."
+    },
+    {
+      "id": "N10-CommentBasis",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/check.go:671 — Scope semantics still cite the indexing spec in several comments."
+    },
+    {
+      "id": "N10-FatalInventory",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_run_provenance.go:281 — Fatal inventory error lacks incomplete-history classification."
+    },
+    {
+      "id": "N10-DuplicateWitness",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_attempt_ledger.go:553 — The sweep may repeat witness findings."
+    },
+    {
+      "id": "N10-FixtureAssertions",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/ledger_sweep_policy_test.go:105 — Corrupt-witness test omits witness diagnostic and multiplicity assertions; listing failure is untested."
+    },
+    {
+      "id": "N10-HistoryRead",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_attempt_ledger.go:652 — Native history check repeats transcript selection."
+    },
+    {
+      "id": "N10-AbsenceBranch",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_dispatch.go:406 — Normal directory absence bypasses explicit recovery branch."
+    },
+    {
+      "id": "N10-ProvenanceRead",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_run_provenance.go:297 — Native provenance enumerates records twice."
+    },
+    {
+      "id": "N10-NonregularCount",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_attempt_ledger.go:490 — Nonregular transcript can also be classified as budget-unverified."
+    }
+  ],
+  "run": "rrn-f4e75e987333a017",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-scope-reads-its-own-transcripts"
+}
