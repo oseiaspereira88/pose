@@ -1,0 +1,210 @@
+{
+  "run": {
+    "run_id": "rrn-424145c036c87cfe",
+    "proof_id": "rrp-e8d8b1b2c731cf95252714642bc297aab4244493d0553131c9467b36d695db4b"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-576a8c24a3370b8f",
+  "bundle_id": "rvb-e148c6dd3fc32e09",
+  "bundle_digest": "sha256:e148c6dd3fc32e09c521248e0d4bf03e95784b6351ea1abec88937162cbf03e2",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-c04546090a8bc7ce",
+      "rationale": "Verified exact generated names and branch ancestry check, serialized batch verbs; sealed unit evidence covers normal retry. Independent concurrent Git activity and failed persistence are residual assumptions, and missing-worktree preflight violates R3."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "N501"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N501"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/index-generation-integrity-integration"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "N502"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "Checked existing flags, command shape and optional pending_index JSON field; no new required CLI inputs or MCP schema changes."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N501"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-c04546090a8bc7ce",
+      "rationale": "D1 shares writer file names and layout and excludes the validation matrix; D2 commits merge first so Git history includes both branches before index generation (1557-1602). Recovery needs common preflight."
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "structure:design-c04546090a8bc7ce",
+      "rationale": "Spec R1-R3 and D1-D2 describe merge then regeneration and existing CLI docs describe finish and abandon. No new option or template is necessary; recovery diagnostic defect is separately noted."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N502"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N501"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-c04546090a8bc7ce",
+      "rationale": "Reviewed only attributed finish/index changes; implementation uses declared CLI and writer files, two fixture files; no unrelated batch-head spec changes assessed."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "N501"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-c04546090a8bc7ce",
+      "rationale": "Exact writer-owned predicate plus existing Git merge and index call is smaller than a custom merge driver or general conflict resolver; no new external interface. Durable owed flag is needed across interruption; only if it cannot distinguish recovery safely would a richer phase record be justified."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-batch-finish-regenerates-indexes --strict",
+      "rationale": "Scoped attribution observed 7 commits; unrelated orphan warnings."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-c04546090a8bc7ce"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/index-generation-integrity-integration",
+      "rationale": "Ran no-persist; three unrelated HTTP consumer observations."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Scan noted two unrelated invalid spec files and an uncovered marker; no subject blocker inferred."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "One target, 244 results, zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed evidence; not rerun."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "Sealed component unit and integration evidence; not rerun."
+    }
+  ],
+  "evidence_refs": [
+    "N501",
+    "N502",
+    "delegated-run:rrn-424145c036c87cfe",
+    "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+    "integration:pose-mcp/go/index-generation-integrity-integration",
+    "structure:design-c04546090a8bc7ce"
+  ],
+  "findings": [
+    {
+      "id": "N501",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:1438",
+      "action": "R3: missing-worktree recovery invokes regenerateBatchIndex before the origin's Git-operation and dirty-tree preflight (1506-1517). A pending regeneration can overwrite generated files during another Git operation or regenerate from unrelated uncommitted inputs before detecting stray changes. Apply the same origin checks before any regeneration, and add negative recovery coverage.",
+      "disposition": "open"
+    },
+    {
+      "id": "N502",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:1446",
+      "action": "Provide an actionable recovery route that verifies regeneration or explicitly describes manual state repair.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "The no-branch recovery diagnostic tells the operator to run pose index, commit it and finish again, but the branch-absent/PendingIndex branch always returns the same error; no index verification or state transition recognizes the suggested remediation.",
+      "review_by": "2027-01-10"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:e148c6dd3fc32e09c521248e0d4bf03e95784b6351ea1abec88937162cbf03e2",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-424145c036c87cfe",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-10T05:00:30Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-e148c6dd3fc32e09",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "Yfa3onNhwhVdxLIiqirp1tugkphav0CbddsPhuBhd36BiqbGZuDaux2aM+A+AZeMfiBkCuMUskJuDJqpMP3sBQ=="
+  },
+  "attested_at": "2026-12-10T05:00:30Z",
+  "path": ".pose/review-attestations/rva-576a8c24a3370b8f.json"
+}
