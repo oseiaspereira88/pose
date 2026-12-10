@@ -1,0 +1,41 @@
+{
+  "batch": "20261210T130040-1d589524",
+  "follow_ups": [
+    {
+      "id": "N602",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:893 — The prepare spec's attributed change set also contains run and close orchestration, which its non-goals assign to the separate run scope.",
+      "disposition": "wait",
+      "reason": "residual without an observed failure; the behaviour holds for every instance in use, follow-up on merit",
+      "decided_at": "2026-12-10T17:18:14Z"
+    },
+    {
+      "id": "N603",
+      "severity": "low",
+      "text": ".pose/adr/2026-12-07-engine-runs-the-review-batch.md:33 — ADR names .pose/review-batches/\u003cid\u003e.json, but binding R3 and batchGitDir at line 148 place the batch record in the common Git directory under pose-batches."
+    },
+    {
+      "id": "N604",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:212 — Child CLI output is buffered without a bound, as is Git CombinedOutput at line 218; failed step names are present but output capture is still unbounded."
+    },
+    {
+      "id": "N605",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:735 — Review group proposal execution and decoding failures are discarded, with unexplained solo fallback."
+    },
+    {
+      "id": "N606",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch_test.go:105 — R5 is traced to TestTheEngineRunsAReviewBatch, but its R5 assertion is only status output; no negative test prepares without an implementing execution."
+    },
+    {
+      "id": "N607",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:319 — The parser accepts options for unrelated verbs and silently ignores them, e.g. prepare accepts --abandon and finish accepts --supersede-interrupted."
+    }
+  ],
+  "run": "rrn-9e4c9cbbcf12e4ae",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-batch-prepares-in-a-worktree"
+}
