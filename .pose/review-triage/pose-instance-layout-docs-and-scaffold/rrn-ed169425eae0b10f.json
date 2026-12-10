@@ -1,0 +1,56 @@
+{
+  "batch": "20261210T130040-1d589524",
+  "follow_ups": [
+    {
+      "id": "Scaffold7-ready",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/install_layout_ready_test.go:93 — Seven legacy paths; lines 103–109 ignore setup, install and read errors.",
+      "disposition": "wait",
+      "reason": "test strength only; the behaviour is exercised by the suite, a stronger fixture is follow-up work",
+      "decided_at": "2026-12-10T17:18:13Z"
+    },
+    {
+      "id": "Scaffold7-journey",
+      "severity": "low",
+      "text": "tests/journeys/install-and-upgrade.sh:193 — Only legacy paths and output are checked on second update."
+    },
+    {
+      "id": "Scaffold7-summary",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/install.go:310 — Early declaration skips the identity log; line 322 uses legacy onboarding reference."
+    },
+    {
+      "id": "Scaffold7-derived",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/git_snapshot_integrity.go:607 — Redundant LayoutV1Path; active status filter remains layout-aware."
+    },
+    {
+      "id": "Scaffold7-doctor",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/doctor.go:443 — Missing destination printed with legacy spelling."
+    },
+    {
+      "id": "Scaffold7-milestone",
+      "severity": "medium",
+      "text": ".pose/roadmaps/pose-instance-layout.md:34 — Switch depends on migrator and docs specs assigned to later milestones; exit order still conflicts."
+    },
+    {
+      "id": "Scaffold7-name",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/install.go:180 — Only project ID is reconciled under lock, not name."
+    },
+    {
+      "id": "Scaffold7-rollout",
+      "severity": "medium",
+      "text": ".pose/specs/2026-12-02-pose-instance-layout-docs-and-scaffold.md:60 — (cites limit L1) L1 explicitly defers standard readiness and R1/R2/R4 until switch; milestone exit not met."
+    },
+    {
+      "id": "Scaffold7-residue-remediation",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/install.go:214 — Warning advises removal if the file is not yours, despite ownership being unknown; the stale comment at line 208 also says residue is removed."
+    }
+  ],
+  "run": "rrn-ed169425eae0b10f",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-instance-layout-docs-and-scaffold"
+}
