@@ -1,0 +1,48 @@
+{
+  "batch": "20261210T191918-8661b72d",
+  "follow_ups": [
+    {
+      "id": "N1",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/git_snapshot_integrity.go:463 — Comparison has no caller-controlled deadline; the stream can wait for output indefinitely.",
+      "disposition": "wait",
+      "reason": "low: kept as a follow-up on merit; it neither breaks a requirement nor a contract (convergence rule)",
+      "decided_at": "2026-12-10T23:44:00Z"
+    },
+    {
+      "id": "N2",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/worktree_autocrlf_test.go:85 — Checkout fixture ignores read errors and skips instead of asserting expected CRLF.",
+      "disposition": "wait",
+      "reason": "low: kept as a follow-up on merit; it neither breaks a requirement nor a contract (convergence rule)",
+      "decided_at": "2026-12-10T23:44:00Z"
+    },
+    {
+      "id": "N3",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/worktree_autocrlf_test.go:41 — R1 fixture reuses commit workspace and edit assertion can be satisfied by status alone.",
+      "disposition": "wait",
+      "reason": "low: kept as a follow-up on merit; it neither breaks a requirement nor a contract (convergence rule)",
+      "decided_at": "2026-12-10T23:44:00Z"
+    },
+    {
+      "id": "N4",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/worktree_autocrlf_test.go:21 — Fixtures do not isolate all default attribute sources or assert committed project attributes.",
+      "disposition": "wait",
+      "reason": "low: kept as a follow-up on merit; it neither breaks a requirement nor a contract (convergence rule)",
+      "decided_at": "2026-12-10T23:44:00Z"
+    },
+    {
+      "id": "N5",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/git_snapshot_integrity.go:490 — The 32 KiB read can exceed the documented len(want)+1 allowance, though memory remains bounded.",
+      "disposition": "wait",
+      "reason": "low: kept as a follow-up on merit; it neither breaks a requirement nor a contract (convergence rule)",
+      "decided_at": "2026-12-10T23:44:00Z"
+    }
+  ],
+  "run": "rrn-654878111c3adb2f",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-worktree-check-ignores-personal-autocrlf"
+}

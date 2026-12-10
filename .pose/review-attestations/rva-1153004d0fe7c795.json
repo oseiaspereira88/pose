@@ -1,0 +1,205 @@
+{
+  "run": {
+    "run_id": "rrn-b50e372157b15151",
+    "proof_id": "rrp-a5f7ed8f88539423f0f560a1798fbb89e0967ca109af91acc467ff40cc15126e"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-1153004d0fe7c795",
+  "bundle_id": "rvb-231ed8369e9f3c45",
+  "bundle_digest": "sha256:231ed8369e9f3c45f149198316fb045f21ef151fe615d2e43a8166cf72ffc9cc",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "approved",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/closeout-plan-integration",
+      "rationale": "The pinned corpus and all eleven close commits exist; the transition gate requires a current plan. This is historical evidence, not a fresh rerun; continued growth is explicitly J1."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/governance-read-view-integration",
+      "rationale": "The cache uses budgetMu; final audit closes and joins readers; no new workers."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/closeout-plan-integration",
+      "rationale": "Read view schema and transition result semantics unchanged."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/governance-read-view-integration",
+      "rationale": "Budget exhaustion propagates an error and unknown coverage."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/governance-read-view-integration",
+      "rationale": "Existing cross-root capture, audit and proof tests exercise the shared budget."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/governance-read-view-integration",
+      "rationale": "Budget errors retain producer-specific reasons."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/closeout-plan-integration",
+      "rationale": "CLI/MCP read view structure and schema unchanged; only documented capacity increases."
+    },
+    {
+      "id": "correctness",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/governance-read-view-integration",
+      "rationale": "Shared constants and independent byte ceilings preserved; boundary and cross-root tests sealed."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-c545cebcec75b273",
+      "rationale": "D1 recalibrates the shared bound from the measured 50,945 observation demand without removing tree checks.",
+      "mappings": [
+        {
+          "delta": "SD-01c6f24d",
+          "basis": "D1",
+          "disposition": "mapped",
+          "rationale": "The ADR amendment explicitly establishes the revised shared observation and metadata ceilings required by R1 while preserving R2."
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "structure:design-c545cebcec75b273",
+      "rationale": "ADR and root/scaffold manuals in both languages match the new limits."
+    },
+    {
+      "id": "operability",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/closeout-plan-integration",
+      "rationale": "Unknown plans identify unstable inputs and block verification with actionable recheck guidance."
+    },
+    {
+      "id": "requirements",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/governance-read-view-integration",
+      "rationale": "R1/R2 boundary and cross-root tests; R3 pinned report and eleven guarded close commits."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-c545cebcec75b273",
+      "rationale": "Only the two scope-attributed commits implement the capacity correction and measured report; later batch changes excluded."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/governance-read-view-integration",
+      "rationale": "Root resolution still precedes listing and independent audit reobserves inputs; unknown remains fail-closed."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-c545cebcec75b273",
+      "rationale": "Changing shared constants and operation-local memoization is smaller than a new index or ledger architecture; invalidated when corpus approaches the new ceiling; J1 owns growth."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-closeout-read-view-covers-the-ledger-growth --strict",
+      "rationale": "Nine claims and nine observed paths; repository-wide orphan warnings outside scope."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-c545cebcec75b273"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/governance-read-view-integration",
+      "rationale": "Assessment executed; three unobserved HTTP consumer gaps are unrelated to this internal budget correction."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Assessment executed; reports two unread legacy spec sources and one uncovered marker, none established in the reviewed change."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed recorded review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed recorded review."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/closeout-plan-integration",
+      "rationale": "One target, 244 results, zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    }
+  ],
+  "evidence_refs": [
+    "delegated-run:rrn-b50e372157b15151",
+    "integration:pose-mcp/go/closeout-plan-integration",
+    "integration:pose-mcp/go/governance-read-view-integration",
+    "structure:design-c545cebcec75b273"
+  ],
+  "findings": null,
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:231ed8369e9f3c45f149198316fb045f21ef151fe615d2e43a8166cf72ffc9cc",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-b50e372157b15151",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-10T20:25:55Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-231ed8369e9f3c45",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "QkUMA3fGoDraKyDki3yMi43fxVN7aO09BQQqK4ioSlf1GsB6u6X8m2cPX0MxYGaQxgofimuQ0MKtS1hUnJJCAg=="
+  },
+  "attested_at": "2026-12-10T20:25:55Z",
+  "path": ".pose/review-attestations/rva-1153004d0fe7c795.json"
+}

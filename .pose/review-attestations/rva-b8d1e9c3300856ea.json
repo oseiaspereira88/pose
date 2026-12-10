@@ -1,0 +1,307 @@
+{
+  "run": {
+    "run_id": "rrn-05567d6418f201e6",
+    "proof_id": "rrp-5359939f67ab3c058844737771666c6aadf8e6dce7d81195b6dea49ff5b83952"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-b8d1e9c3300856ea",
+  "bundle_id": "rvb-a8fa3af359611f5f",
+  "bundle_digest": "sha256:a8fa3af359611f5f4ea0d1b23b692209e2694fae834b91b86eb7484de345d032",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-0e8183adf8100de1",
+      "rationale": "ADR 10–34 and measured inventory substantiate baseline; Harne8 gate and legacy barrier remain unresolved before switch, not demonstrated complete."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/writer-coordination-and-atomic-publication-integration",
+      "rationale": "No executable change; sealed concurrency regression evidence."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "Decision only; migration implemented separately."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/typed-diagnostics-integration",
+      "rationale": "No runtime input change; ADR 121–146 defines refusal and remediation."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/common-domain-and-cli-mcp-handoff-integration",
+      "rationale": "No new executable boundary; assessment exit 0."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/typed-diagnostics-integration",
+      "rationale": "No runtime observability change."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "N8Timing"
+    },
+    {
+      "id": "correctness",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Governance-only subject; sealed build and regression tests."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-0e8183adf8100de1",
+      "rationale": "ADR splits editables and published index, uses one journal to preserve sealed bytes, chooses update-driven explicit migrator.",
+      "mappings": [
+        {
+          "delta": "SD-00e01534",
+          "basis": "R1",
+          "disposition": "mapped",
+          "rationale": "ADR establishes migration strategy and taxonomy."
+        },
+        {
+          "delta": "SD-30f2a5f9",
+          "basis": "R3",
+          "disposition": "mapped",
+          "rationale": "ADR defines path map and historical resolution."
+        },
+        {
+          "delta": "SD-5a731488",
+          "basis": "R4",
+          "disposition": "mapped",
+          "rationale": "ADR separates cache, operator inputs and versioned generation."
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "N8Dependency"
+    },
+    {
+      "id": "operability",
+      "disposition": "passed",
+      "evidence": "structure:design-0e8183adf8100de1",
+      "rationale": "ADR 139–146 specifies preview digest, resume, refusal, and remediation; switch gate remains pending."
+    },
+    {
+      "id": "requirements",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/migrate-dryrun-integration",
+      "rationale": "R1 ADR 127–136; R2 inventory with already judged consumer gaps; R3 ADR 57–123; R4 ADR 40–78."
+    },
+    {
+      "id": "scope",
+      "disposition": "finding",
+      "evidence": "N8Architecture"
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "structure:design-0e8183adf8100de1",
+      "rationale": "ADR 69–70, 96–123, 144–177 preserves private placement and sealed content with bounded conflict refusal; deferred barrier is switch prerequisite."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-0e8183adf8100de1",
+      "rationale": "Compared all three alternatives in ADR 127–136; shared migrator avoids duplicate implementation, journal avoids rewriting seals; no permanent dual layout or speculative package extraction required. Choice fails if historical verification regresses or adoption gates cannot be met."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-instance-layout-decision --strict",
+      "rationale": "Passed; validation results sealed where applicable."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-0e8183adf8100de1",
+      "rationale": "Passed; validation results sealed where applicable."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Passed; validation results sealed where applicable."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/common-domain-and-cli-mcp-handoff-integration",
+      "rationale": "Exit 0; three unobserved HTTP consumers are outside the subject."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Exit 0, incomplete scan of two unrelated specs; no code changed."
+    },
+    {
+      "id": "knowledge-check",
+      "disposition": "failed",
+      "evidence": "command:pose knowledge-check --strict",
+      "rationale": "Exit 1: 17 overdue, max 0, no schema or reference failures."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Passed; validation results sealed where applicable."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Passed; validation results sealed where applicable."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Passed; validation results sealed where applicable."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded review completion."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded review completion."
+    }
+  ],
+  "evidence_refs": [
+    "N8Architecture",
+    "N8Dependency",
+    "N8Timing",
+    "build:pose-mcp/go/build",
+    "delegated-run:rrn-05567d6418f201e6",
+    "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+    "integration:pose-mcp/go/common-domain-and-cli-mcp-handoff-integration",
+    "integration:pose-mcp/go/migrate-dryrun-integration",
+    "integration:pose-mcp/go/typed-diagnostics-integration",
+    "integration:pose-mcp/go/writer-coordination-and-atomic-publication-integration",
+    "structure:design-0e8183adf8100de1"
+  ],
+  "findings": [
+    {
+      "id": "N8Knowledge",
+      "severity": "low",
+      "evidence": "file:.pose/specs/2026-12-02-pose-instance-layout-decision.md:109",
+      "action": "Renew or retire overdue entries and rerun the gate.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Required strict knowledge check remains red: 17 overdue, zero allowed; the new handoffs themselves are current.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N8Dependency",
+      "severity": "medium",
+      "evidence": "file:.pose/roadmaps/pose-instance-layout.md:34",
+      "action": "Separate implementation readiness from adoption milestones.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Switch milestone depends on migrator and docs specs assigned only to subsequent milestones.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N8Timing",
+      "severity": "medium",
+      "evidence": "file:.pose/adr/2026-12-02-instance-layout-by-purpose.md:147",
+      "action": "Clarify when historical verification is required.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Prepublication historical verification promise is not reconciled with prepublication move checks and separate rehearsal/adoption gates.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N8History",
+      "severity": "low",
+      "evidence": "file:.pose/knowledge/2026-12-02-handoff-pose-instance-layout-and-migration.md:83",
+      "action": "Align with ADR.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Generation history placement contradicts ADR and preceding table.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N8Sequence",
+      "severity": "low",
+      "evidence": "file:.pose/knowledge/2026-12-02-handoff-pose-instance-layout-and-migration.md:149",
+      "action": "Align with roadmap.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Handoff sequence omits private placement and conflicts with roadmap.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N8Barrier",
+      "severity": "low",
+      "evidence": "file:.pose/knowledge/2026-12-02-handoff-pose-instance-layout-and-migration.md:144",
+      "action": "Distinguish selection from implementation.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Handoff still describes selected marker design as undecided.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N8Architecture",
+      "severity": "low",
+      "evidence": "file:.pose/knowledge/2026-12-02-handoff-pose-dist-architecture-and-capability-map.md:72",
+      "action": "Attribute to separate scope.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Separate modularization proposal extends beyond layout inventory scope.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N8Journal",
+      "severity": "low",
+      "evidence": "file:.pose/knowledge/2026-12-02-handoff-pose-instance-layout-and-migration.md:105",
+      "action": "Align with ADR section 4.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Journal handoff fails to distinguish directory marker from file digest.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:a8fa3af359611f5f4ea0d1b23b692209e2694fae834b91b86eb7484de345d032",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-05567d6418f201e6",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-10T21:37:45Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-a8fa3af359611f5f",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "7zof/VeDlFmgItiW0F+CPew6+1s5JffvWUq+eN9WLPgQuYqt0OqavtbLPhTmPOFwxqTB7UceYPRCe5egfN+TCw=="
+  },
+  "attested_at": "2026-12-10T21:37:45Z",
+  "path": ".pose/review-attestations/rva-b8d1e9c3300856ea.json"
+}

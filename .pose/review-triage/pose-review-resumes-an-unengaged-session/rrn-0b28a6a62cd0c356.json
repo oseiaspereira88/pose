@@ -1,0 +1,32 @@
+{
+  "batch": "20261210T191918-8661b72d",
+  "follow_ups": [
+    {
+      "id": "N2",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_run_continuity.go:541 — D2 says a nudge that does not engage is not resumed again. The manual resume planner still accepts an interrupted, already-nudged endpoint and runs the same session with the brief alone. The batch enforces R2, but delegate resume can repeat the failed session up to the general budget. Refuse this cause after the recorded nudge and explain the fresh-session remedy.",
+      "disposition": "fix",
+      "reason": "D2 forbids resuming a nudged session that did not engage; the manual resume path bypasses it",
+      "decided_at": "2026-12-10T23:44:00Z"
+    },
+    {
+      "id": "N3",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_run_continuity.go:913 — The spec's no-final extension misses a Codex session that emits an agent progress message, then runs tools and ends without an actual final answer. DelegationStreamFinal at delegation_events.go:474 treats every agent_message as the final, including one before the last tool execution (the progress-message fixture at delegate_watch_test.go:95 demonstrates this stream shape). Consequently noFinalReviewRun returns false and the session never receives its final-message nudge. Distinguish terminal answer from earlier commentary and test the sequence.",
+      "disposition": "fix",
+      "reason": "a progress message before the last tool run is taken as the final answer, so the no-final cause of R1 is missed",
+      "decided_at": "2026-12-10T23:44:00Z"
+    },
+    {
+      "id": "N4",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:1490 — When a session was not captured the fallback condition is still entered, but the reason claims the run failed after a nudge even though none could be sent. Distinguish no captured session from an exhausted nudge.",
+      "disposition": "wait",
+      "reason": "low: kept as a follow-up on merit; it neither breaks a requirement nor a contract (convergence rule)",
+      "decided_at": "2026-12-10T23:44:00Z"
+    }
+  ],
+  "run": "rrn-0b28a6a62cd0c356",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-resumes-an-unengaged-session"
+}

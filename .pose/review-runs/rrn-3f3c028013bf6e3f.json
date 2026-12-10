@@ -1,0 +1,389 @@
+{
+  "safety": {
+    "schema_version": 1,
+    "profile": "legacy-trusted",
+    "platform": "linux/amd64",
+    "capabilities": {
+      "automatic-expiry": "unavailable",
+      "bounded-capture": "available",
+      "cpu-limit": "unavailable",
+      "credential-filesystem-isolation": "unavailable",
+      "environment-allowlist": "available",
+      "escaped-descendant-termination": "environment-marked",
+      "filesystem-isolation": "unavailable",
+      "memory-limit": "unavailable",
+      "network-isolation": "unavailable",
+      "origin-isolation": "unavailable",
+      "parent-termination": "available",
+      "process-group-termination": "available",
+      "shared-git-isolation": "unavailable"
+    },
+    "limitations": [
+      "trusted local executable required; worktree is not a sandbox",
+      "outside writes, transient writes, shared Git and credential files are not isolated",
+      "no memory/CPU quota; the review run shim ends every process left in the run's subtree, including one in its own session",
+      "cleanup filesystem calls remain subject to operating-system I/O latency",
+      "legacy compatibility: HOME retained; other ambient credentials excluded"
+    ],
+    "stream_bytes": 8388608,
+    "output_bytes": 65536,
+    "retained_bytes": 16777216,
+    "timeout_ms": 3600000,
+    "max_runs_per_bundle": 3,
+    "retention": "retain-evidence; ttl=0; no automatic deletion",
+    "capture_complete": true,
+    "runtime_id": "pose-review-run-6f4fba3ac7",
+    "operation": {
+      "schema_version": 1,
+      "operation": "review.dispatch.cleanup",
+      "scope": "spec:pose-instance-io-is-bound-to-the-checked-object",
+      "outcome": "completed",
+      "steps_run": [
+        {
+          "id": "cleanup",
+          "result": "done"
+        }
+      ],
+      "effects": [],
+      "resumable": false
+    }
+  },
+  "provenance": {
+    "execution_state": "started",
+    "planned_wire_digest": "sha256:91fcfa1eae835938c5ae373e3bc753cdb9d2aac66f38fd2c6fa2e252d1bbe962",
+    "wire_bytes": 43503,
+    "wire_complete": true,
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "audience": "proj.pose-dist",
+    "worktree_digest": "sha256:85d33cf7c868abab33106a57a18563343cad6c4cc2082f7227d6c0bf2b72bbea",
+    "trust": "executor-attested",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5"
+    },
+    "reviewer": {
+      "principal": "agent:openai/gpt-6-luna",
+      "vendor": "openai",
+      "model": "gpt-6.2-sol"
+    },
+    "config_digest": "sha256:90adc3e4bfb18eed7ead2303c6c03017474557e3ac45e5de9df7f0a75af91021",
+    "command_template_digest": "sha256:ce057c35456cc9725c22011cb9961ee4e9451fb036484ff223cc7e2daacdc922",
+    "argv_digest": "sha256:9759a6f61c906710972dcc3ee2bada4d4ddfe6b1f77c82bec2d9a13f83012506",
+    "executable_digest": "sha256:2df5872e22d0da48d1a4bcc4791ce30ae7e00f9b9214b2dd261ba6d9baae590b",
+    "template_version": "review-brief/21",
+    "wire_digest": "sha256:91fcfa1eae835938c5ae373e3bc753cdb9d2aac66f38fd2c6fa2e252d1bbe962",
+    "notes_digest": "sha256:ada003ea5b16a30464f469d52218bf5fdca2eecb9dfd72d9b6ac1fee7ca86603",
+    "raw_transcript_digest": "sha256:22a8c6bc8e0ce57511103d7ee96df95799d064d4e5ee81d9e2fa494b3f0f25a2",
+    "raw_output_digest": "sha256:ddc819a7d0189d4a705037d80f0a62ee647f2e5068d8f42fad3470d06f2d8b33",
+    "output_source": "file",
+    "output_complete": true
+  },
+  "session_digest": "sha256:37a4a9aac5bcc99969b616536bbe7b6e91da01c3fcf7dd69fbbbfc71f1b90954",
+  "tree_digest": "sha256:e928ac1bda70915cbd5b57b5684e0a6597ef510e239daa206694fc9dc97cc024",
+  "brief_notes": "Convergence rule (from the project's review policy, not from the implementer):\n- A finding is disposed `blocker` only when it is high, or medium and breaks a stated requirement (cite its R-id) or a public contract (name it); every other finding, low ones always, is a `follow-up` with `action`, `owner` and `review_by`.\n- From round 10 on, a review only confirms (this is round 6).\n",
+  "ledger_version": 1,
+  "attempt_id": "rat-6f4fba3ac72fd9408ead3c5943599bab46b82c8c1146a00c717cb33ba90c2035",
+  "reason": "batch review 20261210T191918-8661b72d",
+  "schema_version": 1,
+  "run_id": "rrn-3f3c028013bf6e3f",
+  "scope": "spec:pose-instance-io-is-bound-to-the-checked-object",
+  "bundle_id": "rvb-c21e0ec52c0f38e9",
+  "bundle_digest": "sha256:c21e0ec52c0f38e9ce79db2e2aeecf618fea99894a9f87ee37e23514b927f0d8",
+  "sealed_commit": "d7109d6c9eabc89cd8451f08367d15cb58877b8d",
+  "checkout_basis": "batch-head",
+  "batch_commits": [
+    {
+      "commit": "cad9e1e742a9db857edf54dc5bf9f3280aa9fc46",
+      "specs": [
+        "pose-inventory-reads-share-one-allowance"
+      ],
+      "subject": "chore(pose): index pose-inventory-reads-share-one-allowance"
+    },
+    {
+      "commit": "50a4dac57cb55f2b3e01dc6860f7ded15374f3ab",
+      "specs": [
+        "pose-index-batched-reads-keep-the-individual-allowance"
+      ],
+      "subject": "fix(pose): a batched patch read is admitted only for the allowance it still has"
+    },
+    {
+      "commit": "e492b16411b22dddb7e370664d475b6690141930",
+      "specs": [
+        "pose-index-streamed-budget-follows-history"
+      ],
+      "subject": "fix(pose): an unverified legacy digest is a warning of the index result"
+    },
+    {
+      "commit": "e2d079b603fe45280fd3e0e457979cb8825034bc",
+      "specs": [
+        "pose-close-orders-the-batch-records"
+      ],
+      "subject": "fix(pose): close commits its records inside the guard and its outputs across a resume"
+    },
+    {
+      "commit": "a8af4344ad88f650ce958bc02ddba61035dd59b4",
+      "specs": [
+        "pose-closeout-read-view-covers-the-ledger-growth"
+      ],
+      "subject": "docs(pose): record the eleven round-23 closes as the closeout read view evidence"
+    },
+    {
+      "commit": "4ec57ae59686e53ed115fad95b938a6e7a396e6f",
+      "subject": "Merge remote-tracking branch 'origin/main' into dev/lint-gaps"
+    },
+    {
+      "commit": "2a253df89863b5d6987e90f19b711edbf80cc85e",
+      "specs": [
+        "pose-activity-events-journal"
+      ],
+      "subject": "fix(pose): only a Codex session marker names the codex actor"
+    },
+    {
+      "commit": "dd626f8ae2337798af950ba17e89b23854616650",
+      "specs": [
+        "pose-inventory-reads-share-one-allowance"
+      ],
+      "subject": "fix(pose): the inventory exhaustion message states the shared allowance"
+    },
+    {
+      "commit": "0fb2903004d4cc05b0e9024d2f7b89ecdd57863c",
+      "specs": [
+        "pose-review-resumes-an-unengaged-session"
+      ],
+      "subject": "fix(pose): the batch names the no-final cause and a pending nudge as such"
+    },
+    {
+      "commit": "cf1de6cbe63614f57c02561723bc1dbbe9fc7e09",
+      "specs": [
+        "pose-review-group-stops-at-the-usage-limit"
+      ],
+      "subject": "fix(pose): a held member is told to resume only a run that can resume"
+    },
+    {
+      "commit": "e1ca32a0d21ed96c7253ced512b4cd8941982b7e",
+      "specs": [
+        "pose-claude-usage-limit-interrupts-the-run"
+      ],
+      "subject": "fix(pose): an out-of-range structured reset is dropped"
+    },
+    {
+      "commit": "dafd21a0009341194fb9fc8a937d0b8c5c3a3b1a",
+      "specs": [
+        "pose-patch-rendering-full-index"
+      ],
+      "subject": "fix(pose): the guard fingerprint is built without a print site"
+    },
+    {
+      "commit": "8de2ef7314cbd4bfd1b944f900796b767b0c953a",
+      "specs": [
+        "pose-index-streamed-budget-follows-history"
+      ],
+      "subject": "docs(pose): check --no-reuse help says it reads every patch again"
+    },
+    {
+      "commit": "3d278cc54be56bdbdbf7a45ce8d5807824cf723f",
+      "specs": [
+        "pose-claude-usage-limit-interrupts-the-run"
+      ],
+      "subject": "docs(pose): the manual states how a usage limit is recognized and which reset is kept"
+    },
+    {
+      "commit": "4868bcaf8525e156f44b6bcba6ac3db531db46d6",
+      "specs": [
+        "pose-instance-layout-docs-and-scaffold"
+      ],
+      "subject": "fix(pose): doctor names missing seeds in the active layout, and kept staging is not called removable"
+    },
+    {
+      "commit": "ab397b44e61cfef622ba91671bacd13e9ace07b9",
+      "specs": [
+        "pose-review-dispatch-materializes-sealed-gitlinks"
+      ],
+      "subject": "docs(pose): the manual lists the sealed gitlink dispatch prerequisites"
+    },
+    {
+      "commit": "624e037cfa99fe5be1b15bdc76f87a3392531078",
+      "specs": [
+        "pose-review-batch-asks-a-disposition-per-follow-up"
+      ],
+      "subject": "fix(pose): batch status escapes decision reasons as it escapes finding text"
+    },
+    {
+      "commit": "0e8ce845ac57c636c55067253c06406bff5d3cca",
+      "specs": [
+        "pose-review-batch-prepares-in-a-worktree"
+      ],
+      "subject": "fix(pose): a batch keeps a bounded share of each step's and Git command's output"
+    },
+    {
+      "commit": "5cc35cbc8a0e8f5d930a6aba6a24127c6ddca602",
+      "specs": [
+        "pose-claude-usage-limit-interrupts-the-run"
+      ],
+      "subject": "chore(pose): index pose-claude-usage-limit-interrupts-the-run"
+    },
+    {
+      "commit": "a04cdb7235f9b38fa73b2787102f58fef012b479",
+      "subject": "Merge remote-tracking branch 'origin/main' into dev/lint-gaps"
+    },
+    {
+      "commit": "9ea57a296afaf0af3683a0bb0ce0fc801b9cbdcc",
+      "specs": [
+        "pose-review-batch-prepares-in-a-worktree"
+      ],
+      "subject": "chore(pose): index pose-review-batch-prepares-in-a-worktree"
+    },
+    {
+      "commit": "fe986457a6ed40881455fa313d0d92f7f8dd6ee0",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch validation at the batch head"
+    },
+    {
+      "commit": "2251a2f71b7ccbb894b25c802e69f9b7a7d333e2",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): regenerate indexes after the batch validation"
+    },
+    {
+      "commit": "d7109d6c9eabc89cd8451f08367d15cb58877b8d",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal the batch review bundles"
+    }
+  ],
+  "kind": "review",
+  "brief_digest": "sha256:ad138a8ce7a2cc13ada4d23d9a32544b3573c9d16de346eed52e45223ab4ed33",
+  "adapter": "sol-medium",
+  "vendor": "openai",
+  "model": "gpt-6.2-sol",
+  "started_at": "2026-12-10T19:45:15.917137315Z",
+  "ended_at": "2026-12-10T19:50:30.315053576Z",
+  "exit_code": 0,
+  "status": "completed",
+  "transcript_digest": "sha256:1aeb0fd3212c095a31d7085e71c0d586e2a4a78ca16c21b6017a1e364e16b1f6",
+  "transcript_path": ".pose/review-runs/rrn-3f3c028013bf6e3f.transcript",
+  "output": "decision: changes-requested\n\n## Independent review — Round 6\n\n**Bundle:** `rvb-c21e0ec52c0f38e9`  \n**Component:** `pose-mcp`  \n**Delivery:** `capability:instance-io-bound-to-checked-object`\n\nThe latest revision improves governed settings capture by recording bytes and metadata from the confined read itself. However, two medium-severity defects remain.\n\n### 1. Prior findings\n\n| Finding | Status | Evidence |\n|---|---|---|\n| R1-IO-N3 | Partial | `settings.go:219–233`; existing-capture handling remains incomplete. |\n| R1-IO-N6 | Partial | `instance_io_round20_unix_test.go:141–172` improves coverage but does not establish every consumer's interleaving behavior. |\n| R4-IO4Projection | Partial | Settings and transcript reads use confined handles, but existing settings captures retain the earlier witness. |\n| R4-IO4Coverage | Partial | The governed settings capture test is improved; transcript coverage remains primarily static-link rejection. |\n| R5-N1 | Partial | `governance_read_view.go:1628` records the confined witness for fresh captures, but `1598–1604` does not enforce the same guarantee for existing captures. |\n| R5-N2 | Partial | The new provenance test does not replace the outstanding consumer-level interleaving tests. |\n\n### 2. Findings\n\n| ID | Severity | Disposition | Location | Finding |\n|---|---|---|---|---|\n| N1 | Medium | Blocker | `pose-mcp/internal/pose/governance_read_view.go:1598` | **R1/R3:** Existing captures are accepted based on byte equality without enforcing descriptor identity and confined provenance. |\n| N2 | Low | Follow-up | `pose-mcp/internal/pose/instance_io_round20_unix_test.go:63` | **R4:** Deterministic consumer-level interleaving coverage remains incomplete. |\n| N3 | Medium | Blocker | `pose-mcp/internal/pose/settings.go:224` | The governed absence branch ignores non-absence metadata errors, contrary to the public settings-read contract. |\n\n### 3. Criterion results\n\n| Criterion | Result | Evidence |\n|---|---|---|\n| assumption-integrity | Passed | D1/D2 and platform-specific implementations |\n| backend-concurrency | Failed | N1 |\n| backend-contracts | Passed | Sealed governance read-view integration |\n| backend-input-errors | Failed | N3 |\n| backend-integration-impact | Passed | Sealed verdict-reader integration |\n| backend-observability | Passed | Sealed Go unit tests |\n| compatibility | Passed | Preserved settings, cache and transcript formats |\n| correctness | Failed | N1 |\n| design-causality | Passed | Shared handle design addresses the stated cause |\n| documentation | Passed | Spec requirements, decisions and execution log |\n| operability | Failed | N3 |\n| requirements | Failed | N1; additional coverage limitation N2 |\n| scope | Passed | Sealed subject and R1–R4 examined |\n| security | Failed | N1 |\n| solution-proportionality | Passed | Shared confinement helper is preferable to duplicated pathname checks |\n\n### 4. Checks and review scope\n\n- **Artifact check:** Executed; reported repository-wide provenance warnings.\n- **Surface check:** Completed successfully, with one delivery target, 244 results and zero findings.\n- **Design assessment:** Completed; all 12 subject entries observed, with no structural deltas reported.\n- **Discovery, integration and technical-debt assessments:** Executed without persistence. The technical-debt assessment disclosed incomplete coverage of two unrelated specs.\n- **Validation:** Answered using sealed build, integration and unit evidence, as required by rule (n).\n- **Review and closeout checks:** Deferred until attestation.\n- **Draft check:** Passed using the dispatching engine.\n\nApplied the POSE review workflow, Go backend rules, security rules and documentation conventions. Reviewed the complete subject, including cache initialization, settings capture, transcript verification, platform fallback, parallel worktree handling and regression tests.\n\nNo repository modifications or attestations were made. All started commands completed.\n\n```pose-draft\n{\n  \"schema\": \"pose.review.draft/v1\",\n  \"decision\": \"changes-requested\",\n  \"findings\": [\n    {\n      \"id\": \"N1\",\n      \"severity\": \"medium\",\n      \"disposition\": \"blocker\",\n      \"file\": \"pose-mcp/internal/pose/governance_read_view.go\",\n      \"line\": 1598,\n      \"summary\": \"R1/R3: the existing-capture branch accepts equal bytes without checking the descriptor witness or confined provenance; the view can retain a capture of a different object. Preserve the confined witness and enforce identity consistency for existing captures.\"\n    },\n    {\n      \"id\": \"N2\",\n      \"severity\": \"low\",\n      \"disposition\": \"follow-up\",\n      \"file\": \"pose-mcp/internal/pose/instance_io_round20_unix_test.go\",\n      \"line\": 63,\n      \"summary\": \"Consumer-level deterministic interleaving coverage remains incomplete for governed settings, transcript verification and verdict save; existing tests cover static links, capture provenance or helper publication rather than each consumer's actual interleaving.\",\n      \"action\": \"Extend existing consumer-level regression coverage for R4.\",\n      \"owner\": \"pose-mcp maintainers\",\n      \"review_by\": \"2027-01-10\"\n    },\n    {\n      \"id\": \"N3\",\n      \"severity\": \"medium\",\n      \"disposition\": \"blocker\",\n      \"file\": \"pose-mcp/internal/pose/settings.go\",\n      \"line\": 224,\n      \"summary\": \"Public settings read contract: the governed absence branch ignores every Lstat error, rather than only an absent entry. LoadProjectSettingsIn interprets false/nil as default settings. Propagate non-absence errors instead of reporting a successful absent settings read.\"\n    }\n  ],\n  \"prior_findings\": [\n    {\n      \"id\": \"R1-IO-N3\",\n      \"status\": \"partial\",\n      \"evidence\": \"settings.go:219-233 uses the confined capture; governance_read_view.go:1598-1604 does not verify an existing capture's witness.\"\n    },\n    {\n      \"id\": \"R1-IO-N6\",\n      \"status\": \"partial\",\n      \"evidence\": \"instance_io_round20_unix_test.go:141-172 adds actual settings capture coverage, but lines 63-100 and 106-135 remain static/helper tests.\"\n    },\n    {\n      \"id\": \"R4-IO4Projection\",\n      \"status\": \"partial\",\n      \"evidence\": \"settings.go:219-233 and review_dispatch.go:2387-2407 bind reads; governance_read_view.go:1598-1604 retains an existing capture on byte equality.\"\n    },\n    {\n      \"id\": \"R4-IO4Coverage\",\n      \"status\": \"partial\",\n      \"evidence\": \"instance_io_round20_unix_test.go:141-172 checks actual settings capture; instance_io_unix_test.go:88-104 only tests an already linked transcript.\"\n    },\n    {\n      \"id\": \"R5-N1\",\n      \"status\": \"partial\",\n      \"evidence\": \"governance_read_view.go:1628 registers the descriptor witness on initial capture, but lines 1598-1604 accept a prior capture based only on bytes.\"\n    },\n    {\n      \"id\": \"R5-N2\",\n      \"status\": \"partial\",\n      \"evidence\": \"instance_io_round20_unix_test.go:141-172 improves provenance checks, while lines 63-100 and 106-135 still do not exercise consumer-level interleaving.\"\n    }\n  ],\n  \"sweep\": \"Reviewed all sealed subject paths: shared directory/read/publication helper, cache initialization and verdict load/save, settings and capture/audit integration, transcript digest verification, Windows fallback, Git worktree check, all added tests and governance attribution. Compared D1/D2 and R1-R4 with sealed build/unit/integration evidence.\",\n  \"criteria\": [\n    {\n      \"id\": \"assumption-integrity\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"structure:design-8fabe8ab534a2d5e\",\n      \"rationale\": \"Examined spec D1/D2, platform implementation and tests; native descriptor confinement is available, Windows path checking and Git worktree postcheck are explicitly weaker; Windows runtime behavior was not independently executed.\"\n    },\n    {\n      \"id\": \"backend-concurrency\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"N1\"\n    },\n    {\n      \"id\": \"backend-contracts\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/governance-read-view-integration\",\n      \"rationale\": \"No external format changes; inspected settings, verdict cache and transcript contracts.\"\n    },\n    {\n      \"id\": \"backend-input-errors\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"N3\"\n    },\n    {\n      \"id\": \"backend-integration-impact\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/verdict-readers-sealed-integration\"\n    },\n    {\n      \"id\": \"backend-observability\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"unit:pose-mcp/go/test-pose-0\"\n    },\n    {\n      \"id\": \"compatibility\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/governance-read-view-integration\",\n      \"rationale\": \"Existing settings JSON, cache encoding, digest and CLI contracts remain unchanged; D1 notice and D2 diagnostic are intentional.\"\n    },\n    {\n      \"id\": \"correctness\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"N1\"\n    },\n    {\n      \"id\": \"design-causality\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"structure:design-8fabe8ab534a2d5e\",\n      \"rationale\": \"D1 shared directory handle and descriptor stat directly address repeated path checks; D2 permits a postcheck for external Git, with a remaining capture consistency defect.\"\n    },\n    {\n      \"id\": \"documentation\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"structure:design-8fabe8ab534a2d5e\",\n      \"rationale\": \"Spec requirements, tasks, D1/D2 and execution log describe the implemented design; no public format migration required.\"\n    },\n    {\n      \"id\": \"operability\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"N3\"\n    },\n    {\n      \"id\": \"requirements\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"N1\"\n    },\n    {\n      \"id\": \"scope\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"structure:design-8fabe8ab534a2d5e\",\n      \"rationale\": \"Examined the twelve sealed subject entries and spec R1-R4; no unrelated features added.\"\n    },\n    {\n      \"id\": \"security\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"N1\"\n    },\n    {\n      \"id\": \"solution-proportionality\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"structure:design-8fabe8ab534a2d5e\",\n      \"rationale\": \"A common handle is smaller than duplicating confinement at each consumer; pathname-only checks do not suffice. No new abstraction beyond shared helpers and capture interface; the choice would need reconsideration if Git supports descriptor-bound destinations or the platform cannot provide confinement.\"\n    }\n  ],\n  \"tools\": [\n    {\n      \"id\": \"artifact-check\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:pose artifact-check --spec pose-instance-io-is-bound-to-the-checked-object --strict\"\n    },\n    {\n      \"id\": \"assess-design\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"structure:design-8fabe8ab534a2d5e\"\n    },\n    {\n      \"id\": \"assess-discover\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:pose assess discover --no-persist --component pose-mcp\",\n      \"component\": \"pose-mcp\"\n    },\n    {\n      \"id\": \"assess-integrate\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/governance-read-view-integration\"\n    },\n    {\n      \"id\": \"assess-tech-debt\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:pose assess tech-debt --no-persist\"\n    },\n    {\n      \"id\": \"closeout-check\",\n      \"disposition\": \"deferred\",\n      \"rationale\": \"Requires completed review attestation.\"\n    },\n    {\n      \"id\": \"review-check\",\n      \"disposition\": \"deferred\",\n      \"rationale\": \"Requires completed review attestation.\"\n    },\n    {\n      \"id\": \"suggest-review\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:pose suggest review --path pose-mcp\",\n      \"component\": \"pose-mcp\"\n    },\n    {\n      \"id\": \"surface-check\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"reachability:pose-mcp/go/delivery-reachability\"\n    },\n    {\n      \"id\": \"validate\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"build:pose-mcp/go/build\"\n    },\n    {\n      \"id\": \"validate\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"build:pose-mcp/go/build\",\n      \"component\": \"pose-mcp\"\n    }\n  ]\n}\n```\n\n",
+  "policy_digest": "sha256:6ad5a4bb33a190106b677dd06f914fcff97c7b3dd3bee04db66884d8b69e48ec",
+  "purpose": "review",
+  "env_removed": [
+    "CLAUDE_CODE_BRIDGE_SESSION_ID",
+    "CLAUDE_CODE_CHILD_SESSION",
+    "CLAUDE_CODE_ENTRYPOINT",
+    "CLAUDE_CODE_EXECPATH",
+    "CLAUDE_CODE_MESSAGING_SOCKET",
+    "CLAUDE_CODE_MESSAGING_TOKEN",
+    "CLAUDE_CODE_SESSION_ATTENDED",
+    "CLAUDE_EFFORT",
+    "CLAUDE_PID"
+  ],
+  "events": "codex-jsonl",
+  "events_digest": "sha256:f5a78d7716957a3a1bb7a4c8226e5483627d7f5f049040d465723eb8c16f2a24",
+  "routing": {
+    "requested": "sol-medium",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5",
+      "execution_digest": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+      "source": "declared"
+    },
+    "implementation_from": "bundle",
+    "step": "explicit"
+  },
+  "independence_achieved": "different-vendor",
+  "round": 6,
+  "brief_round": {
+    "number": 6,
+    "prior_run_id": "rrn-4a6e18a201112557",
+    "prior_bundle_id": "rvb-6cc0c4ae71a89d05",
+    "prior_head": "dfe2ac540479a7781f42c8df9210c7b2f48154f4",
+    "prior_draft_digest": "sha256:b5ccb9984b17b39def4d21df08f90291eba6218b5784f6f1be0ae1b76259f108",
+    "broken": "the draft of round 2 (rrn-22cc59d7c3b363e6) cannot be read: it carries no pose-draft block; the draft of round 3 (rrn-db62a461c3ce3502) cannot be read: it carries no pose-draft block",
+    "open": [
+      {
+        "id": "R1-IO-N3",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/settings.go",
+        "line": 222,
+        "summary": "R3: settings read uses the helper only for the exact nativeFiles type. The production governance read-view path uses Files.Open and does not verify the opened settings descriptor against the checked object here. Bind the projected read to the same confinement guarantees while preserving its audit observations.",
+        "carried": "partial",
+        "source": "rrn-5428a9653141103f",
+        "origin": "IO-N3"
+      },
+      {
+        "id": "R1-IO-N6",
+        "round": 1,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/instance_io_unix_test.go",
+        "line": 59,
+        "summary": "R4 coverage: tests exercise helper publication, statically linked transcript/settings and the worktree postcheck, rather than deterministic interleaving through each actual consumer's operation. Extend consumer-level tests to cover the production read and write paths.",
+        "carried": "partial",
+        "source": "rrn-5428a9653141103f",
+        "origin": "IO-N6"
+      },
+      {
+        "id": "R4-IO4Projection",
+        "round": 4,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/governance_read_view.go",
+        "line": 3054,
+        "summary": "R1/R3: governed settings and transcript reads still open by pathname rather than the shared directory handle. Nonblocking opening and descriptor verification improve R2 but do not implement the required confined directory binding.",
+        "carried": "partial",
+        "source": "rrn-45066024bc08982e",
+        "origin": "IO4Projection"
+      },
+      {
+        "id": "R4-IO4Coverage",
+        "round": 4,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/instance_io_round20_unix_test.go",
+        "line": 36,
+        "summary": "The added test exercises the opening primitive rather than the governed settings/transcript consumers; add consumer-level regression coverage.",
+        "carried": "partial",
+        "source": "rrn-45066024bc08982e",
+        "origin": "IO4Coverage"
+      },
+      {
+        "id": "R5-N1",
+        "round": 5,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/settings.go",
+        "line": 229,
+        "summary": "R1/R3: governed settings still capture using the pathname open before independently reading through a confined handle. Byte equality is not object identity. Integrate the confined descriptor into the capture itself.",
+        "source": "rrn-4a6e18a201112557",
+        "origin": "N1"
+      },
+      {
+        "id": "R5-N2",
+        "round": 5,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/instance_io_round20_unix_test.go",
+        "line": 63,
+        "summary": "Consumer-level interleaving coverage remains incomplete: the governed settings test uses a static link and the cache test calls the helper rather than the verdict save consumer.",
+        "source": "rrn-4a6e18a201112557",
+        "origin": "N2"
+      }
+    ]
+  },
+  "thread": {
+    "round": 6,
+    "mode": "new",
+    "from": "rrn-e95ccc0d20505ed9",
+    "reason": "review group review-20261210-79af087dcdaa337c: routing.rounds is cold-session"
+  },
+  "group": "review-20261210-79af087dcdaa337c"
+}

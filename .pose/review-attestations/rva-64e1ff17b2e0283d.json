@@ -1,0 +1,214 @@
+{
+  "run": {
+    "run_id": "rrn-f3da1510020f9bc2",
+    "proof_id": "rrp-1456fcc945cca089f2a4e98ac26d5fa332fce3a1a6a220d3b60ac80631e60455"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-64e1ff17b2e0283d",
+  "bundle_id": "rvb-a0554bc2e90f3cdf",
+  "bundle_digest": "sha256:a0554bc2e90f3cdf64b4d0130d8bca4ba59e409849d1d5ec6d125888b23b7179",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "N602"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N601"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-attempt-ledger-integration"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "Inspected CLI check and Store changes; existing signatures and serialized forms are preserved."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N601"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "finding",
+      "evidence": "N602"
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/distributed-instructions-parity-integration",
+      "rationale": "Reviewed spec D1 and execution log, which describe the intended ownership and explicitly enumerate remaining follow-ups."
+    },
+    {
+      "id": "operability",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/typed-diagnostics-integration",
+      "rationale": "The exhaustion diagnostic at review_attempt_ledger.go:149 now states the effective allowance and affected readers."
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N602"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Inspected subject files and attributed inventory commits; changes address the inventory allowance, memo and check wiring."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-provenance-integration",
+      "rationale": "Reviewed confined replay roots, regular-file checks and digest validation; no new authority or sensitive output introduced."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "finding",
+      "evidence": "N602"
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-inventory-reads-share-one-allowance --strict"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "not-used",
+      "rationale": "Sealed evidence and direct source inspection suffice for this recommended assessment."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "not-used",
+      "rationale": "Sealed evidence and direct source inspection suffice for this recommended assessment."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-attempt-ledger-integration"
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist"
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires a recorded review conclusion."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires a recorded review conclusion."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegation-surface-integration"
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test"
+    }
+  ],
+  "evidence_refs": [
+    "N601",
+    "N602",
+    "build:pose-mcp/go/build",
+    "delegated-run:rrn-f3da1510020f9bc2",
+    "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+    "integration:pose-mcp/go/delegated-attempt-ledger-integration",
+    "integration:pose-mcp/go/delegated-run-provenance-integration",
+    "integration:pose-mcp/go/distributed-instructions-parity-integration",
+    "integration:pose-mcp/go/typed-diagnostics-integration",
+    "unit:pose-mcp/go/test"
+  ],
+  "findings": [
+    {
+      "id": "N601",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/read_closure.go:483",
+      "action": "R1/R4: replay file reads complete before the shared allowance is consulted at line 487. The new charge callback only charges successful admission after I/O; rejected replay reads do not decrement the counter. The shared counter therefore does not bound actual replay I/O. Admit replay bytes before or as they are read.",
+      "disposition": "open"
+    },
+    {
+      "id": "N602",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:2927",
+      "action": "R2: scope views created at review_operation_view.go:687 have separate governance operation memo cells, although they seed the same byte allowance. Each scope and the coordinator sweep creates a distinct transcript charged map and verdict memo (lines 2927 and 2324); the same transcript is charged repeatedly across scope and sweep, contrary to one operation's memo. Share transcript admission/verification across these consumers while preserving their observation obligations.",
+      "disposition": "open"
+    },
+    {
+      "id": "N603",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_inventory_id_other.go:10",
+      "action": "Add portable file identity or conservative cache invalidation and platform tests.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Non-Unix memo identity remains limited to size, mtime and mode; no platform-specific replacement invalidation test.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:a0554bc2e90f3cdf64b4d0130d8bca4ba59e409849d1d5ec6d125888b23b7179",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-f3da1510020f9bc2",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-10T20:11:43Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-a0554bc2e90f3cdf",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "WTg/l3w+HCeG5U1KT07LMjqRzMjiXQQJw/bernJA4EbIgdFXHH+3pQQvShPCi5ok/KbhkKXK3t7eWEPvP4cjAQ=="
+  },
+  "attested_at": "2026-12-10T20:11:43Z",
+  "path": ".pose/review-attestations/rva-64e1ff17b2e0283d.json"
+}

@@ -1,8 +1,8 @@
 ---
 slug: pose-claude-usage-limit-interrupts-the-run
-status: in-progress
+status: done
 created_at: 2026-12-04
-completed_at:
+completed_at: 2026-12-10
 supersedes:
 depends_on:
 remediates:

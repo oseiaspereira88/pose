@@ -1,0 +1,64 @@
+{
+  "batch": "20261210T191918-8661b72d",
+  "follow_ups": [
+    {
+      "id": "ISB95",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/index_batched_reads.go:140 — Recursive split results accumulate beyond 64 MiB before hashing.",
+      "disposition": "wait",
+      "reason": "low: kept as a follow-up on merit; it neither breaks a requirement nor a contract (convergence rule)",
+      "decided_at": "2026-12-10T23:28:35Z"
+    },
+    {
+      "id": "ISB96",
+      "severity": "low",
+      "text": ".pose/specs/2026-12-03-pose-index-streamed-budget-follows-history.md:66 — Disputes L1 wording: already selected digests can survive later bypass holder; holder lifetime itself is correct.",
+      "disposition": "wait",
+      "reason": "low: kept as a follow-up on merit; it neither breaks a requirement nor a contract (convergence rule)",
+      "decided_at": "2026-12-10T23:28:35Z"
+    },
+    {
+      "id": "ISB97",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/index.go:62 — Process-wide drift buffer lacks operation ownership.",
+      "disposition": "wait",
+      "reason": "low: kept as a follow-up on merit; it neither breaks a requirement nor a contract (convergence rule)",
+      "decided_at": "2026-12-10T23:28:36Z"
+    },
+    {
+      "id": "ISB98",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/index_recorded_digests_test.go:93 — R3 trace tests helper not production dispatch.",
+      "disposition": "wait",
+      "reason": "low: kept as a follow-up on merit; it neither breaks a requirement nor a contract (convergence rule)",
+      "decided_at": "2026-12-10T23:28:36Z"
+    },
+    {
+      "id": "ISB99",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/index.go:78 — Combined flags dispatch generation verification, not patch reread.",
+      "disposition": "wait",
+      "reason": "low: kept as a follow-up on merit; it neither breaks a requirement nor a contract (convergence rule)",
+      "decided_at": "2026-12-10T23:28:36Z"
+    },
+    {
+      "id": "ISB910",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2177 — Full clone guard does not establish historical object availability.",
+      "disposition": "wait",
+      "reason": "low: kept as a follow-up on merit; it neither breaks a requirement nor a contract (convergence rule)",
+      "decided_at": "2026-12-10T23:28:36Z"
+    },
+    {
+      "id": "ISB911",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2046 — Legacy abbreviation remains variable; ADR explicitly preserves recorded identity instead of migrating. This is an assumption to document, not a new identity defect.",
+      "disposition": "wait",
+      "reason": "low: kept as a follow-up on merit; it neither breaks a requirement nor a contract (convergence rule)",
+      "decided_at": "2026-12-10T23:28:36Z"
+    }
+  ],
+  "run": "rrn-b120384fc6659e06",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-index-streamed-budget-follows-history"
+}

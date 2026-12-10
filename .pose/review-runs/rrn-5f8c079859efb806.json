@@ -1,0 +1,850 @@
+{
+  "safety": {
+    "schema_version": 1,
+    "profile": "legacy-trusted",
+    "platform": "linux/amd64",
+    "capabilities": {
+      "automatic-expiry": "unavailable",
+      "bounded-capture": "available",
+      "cpu-limit": "unavailable",
+      "credential-filesystem-isolation": "unavailable",
+      "environment-allowlist": "available",
+      "escaped-descendant-termination": "environment-marked",
+      "filesystem-isolation": "unavailable",
+      "memory-limit": "unavailable",
+      "network-isolation": "unavailable",
+      "origin-isolation": "unavailable",
+      "parent-termination": "available",
+      "process-group-termination": "available",
+      "shared-git-isolation": "unavailable"
+    },
+    "limitations": [
+      "trusted local executable required; worktree is not a sandbox",
+      "outside writes, transient writes, shared Git and credential files are not isolated",
+      "no memory/CPU quota; the review run shim ends every process left in the run's subtree, including one in its own session",
+      "cleanup filesystem calls remain subject to operating-system I/O latency",
+      "legacy compatibility: HOME retained; other ambient credentials excluded"
+    ],
+    "stream_bytes": 8388608,
+    "output_bytes": 65536,
+    "retained_bytes": 16777216,
+    "timeout_ms": 3600000,
+    "max_runs_per_bundle": 3,
+    "retention": "retain-evidence; ttl=0; no automatic deletion",
+    "capture_complete": true,
+    "runtime_id": "pose-review-run-d8e42d0000",
+    "operation": {
+      "schema_version": 1,
+      "operation": "review.dispatch.cleanup",
+      "scope": "spec:pose-claude-usage-limit-interrupts-the-run",
+      "outcome": "completed",
+      "steps_run": [
+        {
+          "id": "cleanup",
+          "result": "done"
+        }
+      ],
+      "effects": [],
+      "resumable": false
+    }
+  },
+  "provenance": {
+    "execution_state": "started",
+    "planned_wire_digest": "sha256:72fb652556d9c5f2734d389c329528abc06681a8ecdd65e2cdf60723d8afb7c0",
+    "wire_bytes": 58195,
+    "wire_complete": true,
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "audience": "proj.pose-dist",
+    "worktree_digest": "sha256:85d33cf7c868abab33106a57a18563343cad6c4cc2082f7227d6c0bf2b72bbea",
+    "trust": "executor-attested",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5"
+    },
+    "reviewer": {
+      "principal": "agent:openai/gpt-6-luna",
+      "vendor": "openai",
+      "model": "gpt-6.2-sol"
+    },
+    "config_digest": "sha256:90adc3e4bfb18eed7ead2303c6c03017474557e3ac45e5de9df7f0a75af91021",
+    "command_template_digest": "sha256:ce057c35456cc9725c22011cb9961ee4e9451fb036484ff223cc7e2daacdc922",
+    "argv_digest": "sha256:46c105c6ba6232a1bbfa87bb7cf441f935b17305749085f07a278d265cdc7710",
+    "executable_digest": "sha256:2df5872e22d0da48d1a4bcc4791ce30ae7e00f9b9214b2dd261ba6d9baae590b",
+    "template_version": "review-brief/21",
+    "wire_digest": "sha256:72fb652556d9c5f2734d389c329528abc06681a8ecdd65e2cdf60723d8afb7c0",
+    "notes_digest": "sha256:3ec15bc9beed8befd245c1109409fc400656416e2d0cd0940c3a613b21024f9e",
+    "raw_transcript_digest": "sha256:1c8a2c98c91413db1f4985d9609f88a7960b3283615d94c1bff18fc14f82ea91",
+    "raw_output_digest": "sha256:b341bc123a135d4c21ce9d7abb55ff2551e43af3258221a499f4e88da8810931",
+    "output_source": "file",
+    "output_complete": true
+  },
+  "session_digest": "sha256:66c479a940a77a69f240487ea311eb060c8125130153d5509dbae0bd6d9590b7",
+  "tree_digest": "sha256:19b5040bb7fd00a414ff995e82f6c10c7b01e3b05b06d280d9fd3f0e05800859",
+  "brief_notes": "Convergence rule (from the project's review policy, not from the implementer):\n- This is a confirmation round (round 10; the policy confirms from round 10 on), and this rule replaces the ordinary one: state what became of each blocker of the previous round, and dispose as `blocker` only a high finding or a regression of the latest fixes, of any severity but low (say which change introduced it). Every other finding, and one raised and deferred before, is a `follow-up` with `action`, `owner` and `review_by`.\n",
+  "ledger_version": 1,
+  "attempt_id": "rat-d8e42d00003aa25469abfa3ae5280fb4a0ae7a4a2f2deacd218e5457535abaaa",
+  "reason": "batch review 20261210T191918-8661b72d",
+  "schema_version": 1,
+  "run_id": "rrn-5f8c079859efb806",
+  "scope": "spec:pose-claude-usage-limit-interrupts-the-run",
+  "bundle_id": "rvb-136c604ea88cd281",
+  "bundle_digest": "sha256:136c604ea88cd281ccddcea9e0962b62b3010da4bf504fc511cdd0ace0c32dcd",
+  "sealed_commit": "7447f06522d5bf4542a275c7023c67c050c31856",
+  "checkout_basis": "batch-head",
+  "batch_commits": [
+    {
+      "commit": "8de2ef7314cbd4bfd1b944f900796b767b0c953a",
+      "specs": [
+        "pose-index-streamed-budget-follows-history"
+      ],
+      "subject": "docs(pose): check --no-reuse help says it reads every patch again"
+    },
+    {
+      "commit": "4868bcaf8525e156f44b6bcba6ac3db531db46d6",
+      "specs": [
+        "pose-instance-layout-docs-and-scaffold"
+      ],
+      "subject": "fix(pose): doctor names missing seeds in the active layout, and kept staging is not called removable"
+    },
+    {
+      "commit": "ab397b44e61cfef622ba91671bacd13e9ace07b9",
+      "specs": [
+        "pose-review-dispatch-materializes-sealed-gitlinks"
+      ],
+      "subject": "docs(pose): the manual lists the sealed gitlink dispatch prerequisites"
+    },
+    {
+      "commit": "624e037cfa99fe5be1b15bdc76f87a3392531078",
+      "specs": [
+        "pose-review-batch-asks-a-disposition-per-follow-up"
+      ],
+      "subject": "fix(pose): batch status escapes decision reasons as it escapes finding text"
+    },
+    {
+      "commit": "0e8ce845ac57c636c55067253c06406bff5d3cca",
+      "specs": [
+        "pose-review-batch-prepares-in-a-worktree"
+      ],
+      "subject": "fix(pose): a batch keeps a bounded share of each step's and Git command's output"
+    },
+    {
+      "commit": "a04cdb7235f9b38fa73b2787102f58fef012b479",
+      "subject": "Merge remote-tracking branch 'origin/main' into dev/lint-gaps"
+    },
+    {
+      "commit": "9ea57a296afaf0af3683a0bb0ce0fc801b9cbdcc",
+      "specs": [
+        "pose-review-batch-prepares-in-a-worktree"
+      ],
+      "subject": "chore(pose): index pose-review-batch-prepares-in-a-worktree"
+    },
+    {
+      "commit": "fe986457a6ed40881455fa313d0d92f7f8dd6ee0",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch validation at the batch head"
+    },
+    {
+      "commit": "2251a2f71b7ccbb894b25c802e69f9b7a7d333e2",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): regenerate indexes after the batch validation"
+    },
+    {
+      "commit": "d7109d6c9eabc89cd8451f08367d15cb58877b8d",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal the batch review bundles"
+    },
+    {
+      "commit": "c18bdf32bdcf2482e4a4e2c8d1c861f7df675dbc",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-activity-events-journal"
+    },
+    {
+      "commit": "9acace7211a4700fb542496fb6b9a85b2e536908",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-activity-sink-delivery"
+    },
+    {
+      "commit": "daa4545df517b929f9cc102b1455991668850bb5",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-instance-io-is-bound-to-the-checked-object"
+    },
+    {
+      "commit": "588389bfcacf6befb9f62831eb038a8874ac24d4",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-reviewer-independence-levels"
+    },
+    {
+      "commit": "5e88ebcd9e1f3ab575a3105be89c18f23e5938ad",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-inventory-reads-share-one-allowance"
+    },
+    {
+      "commit": "7447f06522d5bf4542a275c7023c67c050c31856",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the refused conclusion of spec:pose-review-groups-share-a-session"
+    }
+  ],
+  "kind": "review",
+  "brief_digest": "sha256:9dd5cde1e54702052bd64c9fd7c0a668e8f0aa4558656f08fbed5ae344bd9448",
+  "adapter": "sol-medium",
+  "vendor": "openai",
+  "model": "gpt-6.2-sol",
+  "started_at": "2026-12-10T20:12:48.397351697Z",
+  "ended_at": "2026-12-10T20:18:57.100789455Z",
+  "exit_code": 0,
+  "status": "completed",
+  "transcript_digest": "sha256:c7bb660ecdbff57319a5e883579af10fc86f9a494dae54b4e4d1dfe3c95e4d3c",
+  "transcript_path": ".pose/review-runs/rrn-5f8c079859efb806.transcript",
+  "output": "decision: approved\n\nThe previous round’s blocker is fixed for the shipped Claude profiles. The two remaining low findings are follow-ups. Required active tools exited 0; the matrix was answered by sealed evidence as instructed. The design assessment observed eight entries and no structural deltas. No repository changes or attestation were made.\n\nRules applied: mixed bugfix/documentation; Go backend, security and documentation style. The technical-debt assessment reported incomplete coverage of two unrelated legacy specs; integration reported three unobserved HTTP consumers outside the classifier. Neither is evidence of a defect introduced by this subject.\n\n**Draft validation:** `review draft-check` confirmed that the conclusion would be accepted.\n\n```pose-draft\n{\n  \"schema\": \"pose.review.draft/v1\",\n  \"decision\": \"approved\",\n  \"findings\": [\n    {\n      \"id\": \"Claude10Filter\",\n      \"severity\": \"low\",\n      \"disposition\": \"follow-up\",\n      \"file\": \"pose-mcp/internal/pose/review_run_continuity.go\",\n      \"line\": 871,\n      \"summary\": \"Structured vendor filtering still falls back to raw channels when no events normalize, and appends raw extra channels at line 886. The manual's unconditional exclusion of agent/tool messages overstates the guarantee.\",\n      \"action\": \"Filter structured extra channels and distinguish eventless fallback in the manual and tests.\",\n      \"owner\": \"@pose-maintainers\",\n      \"review_by\": \"2027-01-31\"\n    },\n    {\n      \"id\": \"Claude10Docs\",\n      \"severity\": \"low\",\n      \"disposition\": \"follow-up\",\n      \"file\": \"POSE.md\",\n      \"line\": 1055,\n      \"summary\": \"The new paragraph says Claude failure without a rejected event always stays failed, but configured exit-code and output-pattern matches at review_run_continuity.go:284-309 still interrupt it. The preceding sentence also says configured matches count. Clarify that the new strict event signal applies to unconfigured Claude profiles, and reconcile the earlier no-vendor-vocabulary sentence with decoded event recognition.\",\n      \"action\": \"Document the configured match exception and align both locales and scaffold copies.\",\n      \"owner\": \"@pose-maintainers\",\n      \"review_by\": \"2027-01-31\"\n    }\n  ],\n  \"prior_findings\": [\n    {\n      \"id\": \"R2-N2\",\n      \"status\": \"fixed\",\n      \"evidence\": \"review_run_continuity.go:327-333 excludes unconfigured Claude wording; tests :283-303 and :264-276 cover Claude and configured Codex.\"\n    },\n    {\n      \"id\": \"R3-N2\",\n      \"status\": \"fixed\",\n      \"evidence\": \"review_run_continuity.go:327-333 excludes unconfigured Claude wording; tests :283-303 and :264-276 cover Claude and configured Codex.\"\n    },\n    {\n      \"id\": \"R5-Claude5Generic\",\n      \"status\": \"fixed\",\n      \"evidence\": \"review_run_continuity.go:327-333 excludes unconfigured Claude wording; tests :283-303 and :264-276 cover Claude and configured Codex.\"\n    },\n    {\n      \"id\": \"R6-C601\",\n      \"status\": \"fixed\",\n      \"evidence\": \"review_run_continuity.go:327-333 excludes unconfigured Claude wording; tests :283-303 and :264-276 cover Claude and configured Codex.\"\n    },\n    {\n      \"id\": \"R9-N9-Generic\",\n      \"status\": \"fixed\",\n      \"evidence\": \"review_run_continuity.go:327-333 excludes unconfigured Claude wording; tests :283-303 and :264-276 cover Claude and configured Codex.\"\n    },\n    {\n      \"id\": \"R2-N3\",\n      \"status\": \"fixed\",\n      \"evidence\": \"review_run_continuity.go:317-333 scans events even when exit-code match already set limit.\"\n    },\n    {\n      \"id\": \"R3-N3\",\n      \"status\": \"partial\",\n      \"evidence\": \"review_run_continuity.go:317-333 scans matched events; :360-365 still prefers configured capture (J2).\"\n    },\n    {\n      \"id\": \"R5-Claude5ResetPriority\",\n      \"status\": \"partial\",\n      \"evidence\": \"review_run_continuity.go:317-333 scans matched events; :360-365 still prefers configured capture (J2).\"\n    },\n    {\n      \"id\": \"R6-C602\",\n      \"status\": \"partial\",\n      \"evidence\": \"review_run_continuity.go:317-333 scans matched events; :360-365 still prefers configured capture (J2).\"\n    },\n    {\n      \"id\": \"R2-N4\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"review_run_continuity.go:354-359 drops cause/reset without continuity declarations (J3).\"\n    },\n    {\n      \"id\": \"R3-N4\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"review_run_continuity.go:354-359 drops cause/reset without continuity declarations (J3).\"\n    },\n    {\n      \"id\": \"R5-Claude5NoContinuity\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"review_run_continuity.go:354-359 drops cause/reset without continuity declarations (J3).\"\n    },\n    {\n      \"id\": \"R6-C603\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"review_run_continuity.go:354-359 drops cause/reset without continuity declarations (J3).\"\n    },\n    {\n      \"id\": \"R2-N5\",\n      \"status\": \"fixed\",\n      \"evidence\": \"POSE.md:1055 now documents event recognition and reset precedence.\"\n    },\n    {\n      \"id\": \"R3-N5\",\n      \"status\": \"fixed\",\n      \"evidence\": \"POSE.md:1055 now documents event recognition and reset precedence.\"\n    },\n    {\n      \"id\": \"R5-Claude5Docs\",\n      \"status\": \"partial\",\n      \"evidence\": \"POSE.md:1055 explains the structured event and reset priority; :1039 still overstates filtering.\"\n    },\n    {\n      \"id\": \"R6-C608\",\n      \"status\": \"partial\",\n      \"evidence\": \"POSE.md:1055 explains the structured event and reset priority; :1039 still overstates filtering.\"\n    },\n    {\n      \"id\": \"R8-Claude8Docs\",\n      \"status\": \"partial\",\n      \"evidence\": \"POSE.md:1055 explains the structured event and reset priority; :1039 still overstates filtering.\"\n    },\n    {\n      \"id\": \"R9-N9-Docs\",\n      \"status\": \"partial\",\n      \"evidence\": \"POSE.md:1055 explains the structured event and reset priority; :1039 still overstates filtering.\"\n    },\n    {\n      \"id\": \"R2-N6\",\n      \"status\": \"fixed\",\n      \"evidence\": \"delegation_events.go:350-360 bounds unixInstant; unix_instant_round24_test.go:10-20 covers invalid and valid values.\"\n    },\n    {\n      \"id\": \"R3-N6\",\n      \"status\": \"fixed\",\n      \"evidence\": \"delegation_events.go:350-360 bounds unixInstant; unix_instant_round24_test.go:10-20 covers invalid and valid values.\"\n    },\n    {\n      \"id\": \"R5-Claude5Range\",\n      \"status\": \"fixed\",\n      \"evidence\": \"delegation_events.go:350-360 bounds unixInstant; unix_instant_round24_test.go:10-20 covers invalid and valid values.\"\n    },\n    {\n      \"id\": \"R6-C607\",\n      \"status\": \"fixed\",\n      \"evidence\": \"delegation_events.go:350-360 bounds unixInstant; unix_instant_round24_test.go:10-20 covers invalid and valid values.\"\n    },\n    {\n      \"id\": \"R8-Claude8Range\",\n      \"status\": \"fixed\",\n      \"evidence\": \"delegation_events.go:350-360 bounds unixInstant; unix_instant_round24_test.go:10-20 covers invalid and valid values.\"\n    },\n    {\n      \"id\": \"R9-N9-Range\",\n      \"status\": \"fixed\",\n      \"evidence\": \"delegation_events.go:350-360 bounds unixInstant; unix_instant_round24_test.go:10-20 covers invalid and valid values.\"\n    },\n    {\n      \"id\": \"R2-N7\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"review_run_continuity.go:318 only normalizes transcript; delegation_task.go:787 passes stderr as extra channel (J4).\"\n    },\n    {\n      \"id\": \"R3-N7\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"review_run_continuity.go:318 only normalizes transcript; delegation_task.go:787 passes stderr as extra channel (J4).\"\n    },\n    {\n      \"id\": \"R5-Claude5Stderr\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"review_run_continuity.go:318 only normalizes transcript; delegation_task.go:787 passes stderr as extra channel (J4).\"\n    },\n    {\n      \"id\": \"R6-C604\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"review_run_continuity.go:318 only normalizes transcript; delegation_task.go:787 passes stderr as extra channel (J4).\"\n    },\n    {\n      \"id\": \"R3-N8\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"review_run_continuity.go:271-279,336-338 replaces supervisor cause (J5).\"\n    },\n    {\n      \"id\": \"R5-Claude5Supervisor\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"review_run_continuity.go:271-279,336-338 replaces supervisor cause (J5).\"\n    },\n    {\n      \"id\": \"R6-C605\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"review_run_continuity.go:271-279,336-338 replaces supervisor cause (J5).\"\n    },\n    {\n      \"id\": \"R3-N9\",\n      \"status\": \"partial\",\n      \"evidence\": \"review_dispatch.go:1565-1575 handles empty final for resumable profiles; :1558,1576-1613 still rejects oversized final or non-resumable preview (J6).\"\n    },\n    {\n      \"id\": \"R5-Claude5Capture\",\n      \"status\": \"partial\",\n      \"evidence\": \"review_dispatch.go:1565-1575 handles empty final for resumable profiles; :1558,1576-1613 still rejects oversized final or non-resumable preview (J6).\"\n    },\n    {\n      \"id\": \"R6-C606\",\n      \"status\": \"partial\",\n      \"evidence\": \"review_dispatch.go:1565-1575 handles empty final for resumable profiles; :1558,1576-1613 still rejects oversized final or non-resumable preview (J6).\"\n    },\n    {\n      \"id\": \"R4-N10\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"review_run_continuity.go:885-886 excludes separate output; manual :1039 describes restriction but no profile migration (J7).\"\n    },\n    {\n      \"id\": \"R5-Claude5Output\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"review_run_continuity.go:885-886 excludes separate output; manual :1039 describes restriction but no profile migration (J7).\"\n    },\n    {\n      \"id\": \"R6-C609\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"review_run_continuity.go:885-886 excludes separate output; manual :1039 describes restriction but no profile migration (J7).\"\n    },\n    {\n      \"id\": \"R4-N12\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"review_run_continuity.go:871-873,885-886 retains raw fallback/extra channels.\"\n    },\n    {\n      \"id\": \"R5-Claude5Filtering\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"review_run_continuity.go:871-873,885-886 retains raw fallback/extra channels.\"\n    },\n    {\n      \"id\": \"R6-C611\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"review_run_continuity.go:871-873,885-886 retains raw fallback/extra channels.\"\n    },\n    {\n      \"id\": \"R8-Claude8Filtering\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"review_run_continuity.go:871-873,885-886 retains raw fallback/extra channels.\"\n    },\n    {\n      \"id\": \"R9-N9-Filter\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"review_run_continuity.go:871-873,885-886 retains raw fallback/extra channels.\"\n    },\n    {\n      \"id\": \"R4-N13\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"review_run_continuity.go:373-385 still scans unmatched vendor lines for retry text (J9).\"\n    },\n    {\n      \"id\": \"R5-Claude5Retry\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"review_run_continuity.go:373-385 still scans unmatched vendor lines for retry text (J9).\"\n    },\n    {\n      \"id\": \"R6-C612\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"review_run_continuity.go:373-385 still scans unmatched vendor lines for retry text (J9).\"\n    },\n    {\n      \"id\": \"R4-N14\",\n      \"status\": \"partial\",\n      \"evidence\": \"review_run_continuity_test.go:283-303 adds worded failure control; :145 still checks nonempty reset, no new production/cancellation proof (J10).\"\n    },\n    {\n      \"id\": \"R5-Claude5Tests\",\n      \"status\": \"partial\",\n      \"evidence\": \"review_run_continuity_test.go:283-303 adds worded failure control; :145 still checks nonempty reset, no new production/cancellation proof (J10).\"\n    },\n    {\n      \"id\": \"R6-C613\",\n      \"status\": \"partial\",\n      \"evidence\": \"review_run_continuity_test.go:283-303 adds worded failure control; :145 still checks nonempty reset, no new production/cancellation proof (J10).\"\n    }\n  ],\n  \"sweep\": \"Reviewed sealed subject diff, R1/D1, shared classifier, Claude and Codex codec paths, reset conversion, review capture and task stderr boundary, session and reset handling, routing contract, redaction boundary, positive and negative test fixtures, English and localized scaffold manuals, and earlier adjudicated J1-J10.\",\n  \"criteria\": [\n    {\n      \"id\": \"assumption-integrity\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"structure:design-e565b42bfa471bb8\",\n      \"rationale\": \"R1 and D1 assume the declared codec emits rejected events; the parser and fixture establish that contract, not live provider availability. J2-J10 remain separately adjudicated; no new assumption about live quotas is needed for the shipped profile.\"\n    },\n    {\n      \"id\": \"backend-concurrency\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/delegated-run-continuity-integration\",\n      \"rationale\": \"Classifier is synchronous after command completion; existing supervisor precedence limitation is J5.\"\n    },\n    {\n      \"id\": \"backend-contracts\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/delegated-run-continuity-integration\",\n      \"rationale\": \"Existing interruption and resume schema retained, separate output contract residual J7.\"\n    },\n    {\n      \"id\": \"backend-input-errors\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"unit:pose-mcp/go/test-pose-0\",\n      \"rationale\": \"unixInstant rejects invalid and out-of-range numbers; session and reset capture remain bounded.\"\n    },\n    {\n      \"id\": \"backend-integration-impact\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/delegated-run-continuity-integration\",\n      \"rationale\": \"Review and task share the classifier; task stderr residual J4.\"\n    },\n    {\n      \"id\": \"backend-observability\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/delegated-output-redaction-diagnostics-integration\",\n      \"rationale\": \"Typed cause and reset recorded, existing capture/redaction path retained.\"\n    },\n    {\n      \"id\": \"compatibility\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/delegated-run-continuity-integration\",\n      \"rationale\": \"Checked shared interruption representation and existing routing; no schema or CLI changes within this subject; custom output behavior remains J7.\"\n    },\n    {\n      \"id\": \"correctness\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"unit:pose-mcp/go/test-pose-0\",\n      \"rationale\": \"Verified recorded positive/negative test cases and range guard, with known adjudicated residuals.\"\n    },\n    {\n      \"id\": \"design-causality\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"structure:design-e565b42bfa471bb8\",\n      \"rationale\": \"D1 reuses the existing normalized Claude rejection and reset, fixing the missing profile limit declaration; text-only failure is excluded at line 327. No additional provider protocol required.\"\n    },\n    {\n      \"id\": \"documentation\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"Claude10Docs\"\n    },\n    {\n      \"id\": \"operability\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/delegated-run-continuity-integration\",\n      \"rationale\": \"Existing interruption cause and reset enable wait/resume and preserve capture errors; reset precedence and supervisor limitations are J2/J5.\"\n    },\n    {\n      \"id\": \"requirements\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"unit:pose-mcp/go/test-pose-0\",\n      \"rationale\": \"R1 test plus new text-only negative regression and range test; broader routing coverage remains J10.\"\n    },\n    {\n      \"id\": \"scope\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"structure:design-e565b42bfa471bb8\",\n      \"rationale\": \"Reviewed the eight sealed subject entries only. Changes stay in classifier, codec, tests and synchronized manuals.\"\n    },\n    {\n      \"id\": \"security\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"Claude10Filter\"\n    },\n    {\n      \"id\": \"solution-proportionality\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"structure:design-e565b42bfa471bb8\",\n      \"rationale\": \"Using an existing normalized event and typed marker is smaller than introducing vendor-specific profiles or a second parser. Existing channel filtering and configurable matching are retained; if the provider stops reporting reliable rejected events, the design would need reevaluation.\"\n    }\n  ],\n  \"tools\": [\n    {\n      \"id\": \"artifact-check\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:pose artifact-check --spec pose-claude-usage-limit-interrupts-the-run --strict\",\n      \"rationale\": \"Exit 0; unrelated global orphan warnings do not block this subject.\"\n    },\n    {\n      \"id\": \"assess-design\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"structure:design-e565b42bfa471bb8\",\n      \"rationale\": \"Observed all eight subject files; no structural deltas.\"\n    },\n    {\n      \"id\": \"assess-discover\",\n      \"component\": \"pose-mcp\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:pose assess discover --no-persist --component pose-mcp\"\n    },\n    {\n      \"id\": \"assess-integrate\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/delegated-run-continuity-integration\",\n      \"rationale\": \"Exit 0; 70 contracts evaluated, 67 active; three unobserved HTTP consumers outside the changed classifier.\"\n    },\n    {\n      \"id\": \"assess-tech-debt\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:pose assess tech-debt --no-persist\",\n      \"rationale\": \"Exit 0; assessment reports two unreadable unrelated legacy specs and one uncovered debt marker; no claim of repository-wide completeness.\"\n    },\n    {\n      \"id\": \"closeout-check\",\n      \"disposition\": \"deferred\",\n      \"rationale\": \"Requires completed attestation.\"\n    },\n    {\n      \"id\": \"review-check\",\n      \"disposition\": \"deferred\",\n      \"rationale\": \"Requires completed attestation.\"\n    },\n    {\n      \"id\": \"suggest-review\",\n      \"component\": \"pose-mcp\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:pose suggest review --path pose-mcp\"\n    },\n    {\n      \"id\": \"surface-check\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/delivery-integration\",\n      \"rationale\": \"Exit 0; one target, 244 results, zero findings.\"\n    },\n    {\n      \"id\": \"validate\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"build:pose-mcp/go/build\"\n    },\n    {\n      \"id\": \"validate\",\n      \"component\": \"pose-mcp\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"build:pose-mcp/go/build\"\n    }\n  ]\n}\n```",
+  "policy_digest": "sha256:6ad5a4bb33a190106b677dd06f914fcff97c7b3dd3bee04db66884d8b69e48ec",
+  "purpose": "review",
+  "env_removed": [
+    "CLAUDE_CODE_BRIDGE_SESSION_ID",
+    "CLAUDE_CODE_CHILD_SESSION",
+    "CLAUDE_CODE_ENTRYPOINT",
+    "CLAUDE_CODE_EXECPATH",
+    "CLAUDE_CODE_MESSAGING_SOCKET",
+    "CLAUDE_CODE_MESSAGING_TOKEN",
+    "CLAUDE_CODE_SESSION_ATTENDED",
+    "CLAUDE_EFFORT",
+    "CLAUDE_PID"
+  ],
+  "events": "codex-jsonl",
+  "events_digest": "sha256:a0dc128948b3ec5acec6cedfe66015fe23b99cd0582e89895a31c7678c9c3fb2",
+  "routing": {
+    "requested": "sol-medium",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5",
+      "execution_digest": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+      "source": "declared"
+    },
+    "implementation_from": "bundle",
+    "step": "explicit"
+  },
+  "independence_achieved": "different-vendor",
+  "round": 10,
+  "brief_round": {
+    "number": 10,
+    "prior_run_id": "rrn-614be23ff3f814c1",
+    "prior_bundle_id": "rvb-1708d6c123e72e7c",
+    "prior_head": "bb8ed8467832aca6cfa1eee28133f8cc2e626a18",
+    "prior_draft_digest": "sha256:99c80820dddf8be36685a110f45176b8bc2d3da75ff0f6c6e75eb2955a726db2",
+    "broken": "the draft of round 1 (rrn-fb0b9120d58f1977) cannot be read: it carries no pose-draft block; the draft of round 7 (rrn-c69cf484cbfe3ca5) cannot be read: it carries no pose-draft block",
+    "open": [
+      {
+        "id": "R2-N2",
+        "round": 2,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_run_continuity.go",
+        "line": 252,
+        "summary": "R1: An ordinary Claude failure with an is_error result containing “rate limit” is classified as interrupted even without a rejected rate_limit_event. The same generic fallback also changes classification for Codex profiles. Use the structured rejection as the new lifecycle signal and exercise a text-only failure and a non-rejected event.",
+        "carried": "partial",
+        "source": "rrn-97fe4e43a01f23e4",
+        "origin": "N2"
+      },
+      {
+        "id": "R2-N3",
+        "round": 2,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_run_continuity.go",
+        "line": 250,
+        "summary": "R1: An otherwise valid Claude profile with limit.exit_codes containing 1 skips event parsing on exit 1. With no reset pattern or retry text, a rejected event with a valid resetsAt yields an interruption without a reset. Read the structured reset even when a configured limit rule matched.",
+        "carried": "partial",
+        "source": "rrn-97fe4e43a01f23e4",
+        "origin": "N3"
+      },
+      {
+        "id": "R2-N4",
+        "round": 2,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_run_continuity.go",
+        "line": 268,
+        "summary": "R1: A Claude profile selecting claude-stream-json with all three optional continuity fields omitted records a rejected event as unknown and drops its reset. Keep usage-limit and the event reset when the profile declares the event format, while requiring separate session and resume settings for resumability.",
+        "carried": "not-fixed",
+        "source": "rrn-97fe4e43a01f23e4",
+        "origin": "N4"
+      },
+      {
+        "id": "R2-N5",
+        "round": 2,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "POSE.md",
+        "line": 1033,
+        "summary": "The operational manual describes exit codes and output patterns as the limit-recognition path and says the engine does not infer vendor vocabulary. Document how an event format supplies the structured interruption and reset, and how that interacts with configured rules.",
+        "carried": "not-fixed",
+        "source": "rrn-97fe4e43a01f23e4",
+        "origin": "N5"
+      },
+      {
+        "id": "R2-N6",
+        "round": 2,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_run_continuity.go",
+        "line": 294,
+        "summary": "A rejected event with an out-of-range positive numeric resetsAt can produce a year outside RFC3339 (for example 253402300800 produces year 10000). The new path turns that bad timestamp into a capture failure and withholds the output. Validate the event timestamp before using it and retain the typed interruption when its reset is unavailable.",
+        "carried": "not-fixed",
+        "source": "rrn-97fe4e43a01f23e4",
+        "origin": "N6"
+      },
+      {
+        "id": "R2-N7",
+        "round": 2,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_run_continuity.go",
+        "line": 251,
+        "summary": "R1: The shared classifier parses only the primary transcript. A delegated Claude task whose stdout contains init and whose stderr contains the rejected event stays failed, even though delegation_task.go:787 supplies bounded stderr to the same classifier for limit recognition. Include the task event channel in structured detection and verify that task next_actions are produced.",
+        "carried": "not-fixed",
+        "source": "rrn-97fe4e43a01f23e4",
+        "origin": "N7"
+      },
+      {
+        "id": "R3-N2",
+        "round": 3,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_run_continuity.go",
+        "line": 252,
+        "summary": "R1. An ordinary Claude failure mentioning “rate limit” becomes interrupted without a rejected event. The same text fallback changes Codex’s public delegate wait status and routing without a configured limit match.",
+        "carried": "partial",
+        "source": "rrn-3f8b1d8fe2bd9e06",
+        "origin": "N2"
+      },
+      {
+        "id": "R3-N3",
+        "round": 3,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_run_continuity.go",
+        "line": 250,
+        "summary": "R1. A configured limit match skips the structured event and loses its reset. A different configured reset capture can also override a structured reset at lines 273–278.",
+        "carried": "partial",
+        "source": "rrn-3f8b1d8fe2bd9e06",
+        "origin": "N3"
+      },
+      {
+        "id": "R3-N4",
+        "round": 3,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_run_continuity.go",
+        "line": 268,
+        "summary": "R1. A Claude profile declaring claude-stream-json alone records a rejected event as unknown and drops its reset. Session and resume settings should govern resumability separately.",
+        "carried": "not-fixed",
+        "source": "rrn-3f8b1d8fe2bd9e06",
+        "origin": "N4"
+      },
+      {
+        "id": "R3-N5",
+        "round": 3,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "POSE.md",
+        "line": 1033,
+        "summary": "The operator manual omits structured Claude limit detection and its interaction with configured reset rules.",
+        "carried": "not-fixed",
+        "source": "rrn-3f8b1d8fe2bd9e06",
+        "origin": "N5"
+      },
+      {
+        "id": "R3-N6",
+        "round": 3,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_run_continuity.go",
+        "line": 294,
+        "summary": "A rejected event with resetsAt 253402300800 produces year 10000. Reset parsing fails, and the caller withholds the output and drops the interruption.",
+        "carried": "not-fixed",
+        "source": "rrn-3f8b1d8fe2bd9e06",
+        "origin": "N6"
+      },
+      {
+        "id": "R3-N7",
+        "round": 3,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_run_continuity.go",
+        "line": 251,
+        "summary": "R1. A delegated task with init on stdout and a rejection on bounded stderr stays failed and misses interruption next_actions. delegation_task.go:787 passes stderr, but structured detection parses stdout alone.",
+        "carried": "not-fixed",
+        "source": "rrn-3f8b1d8fe2bd9e06",
+        "origin": "N7"
+      },
+      {
+        "id": "R3-N8",
+        "round": 3,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_run_continuity.go",
+        "line": 257,
+        "summary": "R1 and the public interruption.cause contract. An event followed by a supervisor timeout or caller cancellation records usage-limit if the supervisor ends the command. This can mark the agent limited and offer an unrelated reset wait. The explicit delegate cancel override is a separate path.",
+        "carried": "not-fixed",
+        "source": "rrn-3f8b1d8fe2bd9e06",
+        "origin": "N8"
+      },
+      {
+        "id": "R3-N9",
+        "round": 3,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_dispatch.go",
+        "line": 1504,
+        "summary": "R1. A review with no output file and only an error result falls back to a transcript preview. Over 20,000 bytes, even within the full stream budget, the preview marks capture incomplete and returns failed before the classifier can read a valid rejection.",
+        "carried": "partial",
+        "source": "rrn-3f8b1d8fe2bd9e06",
+        "origin": "N9"
+      },
+      {
+        "id": "R4-N10",
+        "round": 4,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_run_continuity.go",
+        "line": 769,
+        "summary": "The documented limit.output_patterns contract loses the separately captured {output} input for structured adapters with any normalized event. A custom adapter with a neutral stream and a limit diagnostic only in that file now records failed and loses its recovery actions. POSE.md:1033 names {output} as a pattern input.",
+        "carried": "not-fixed",
+        "source": "rrn-d7cac921c3005d37",
+        "origin": "N10"
+      },
+      {
+        "id": "R4-N12",
+        "round": 4,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_run_continuity.go",
+        "line": 770,
+        "summary": "Structured filtering passes task stderr through wholesale and falls back to every raw channel when normalization yields no events. JSON tool output and agent messages on those channels can still satisfy limit.output_patterns, despite the vendor-only filtering claimed by the change.",
+        "carried": "not-fixed",
+        "source": "rrn-d7cac921c3005d37",
+        "origin": "N12"
+      },
+      {
+        "id": "R4-N13",
+        "round": 4,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_run_continuity.go",
+        "line": 285,
+        "summary": "R1 and the public interruption.reset_at field: if a rejected event has no reset and the profile has no reset pattern, a retry time quoted in an earlier agent message or tool result can become the reset. Routing can recommend waiting until that unrelated time. The sealed code scans the full raw transcript for retry text.",
+        "carried": "not-fixed",
+        "source": "rrn-d7cac921c3005d37",
+        "origin": "N13"
+      },
+      {
+        "id": "R4-N14",
+        "round": 4,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_run_continuity_test.go",
+        "line": 134,
+        "summary": "The R1 regression test exercises only the classifier with a short transcript, a result saying 'limit', and a bare init record as the failure control. It accepts any nonempty reset and cannot catch the wrong reset, text-only false positives, supervisor cancellation, or either production entry point's capture and routing failures.",
+        "carried": "partial",
+        "source": "rrn-d7cac921c3005d37",
+        "origin": "N14"
+      },
+      {
+        "id": "R5-Claude5Generic",
+        "round": 5,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_run_continuity.go",
+        "line": 268,
+        "summary": "R1: generic normalized usage-limit events include text-only Claude result errors and Codex errors without a configured match. Ordinary failures are reclassified.",
+        "carried": "partial",
+        "source": "rrn-f752ee3c6b43fe37",
+        "origin": "Claude5Generic"
+      },
+      {
+        "id": "R5-Claude5ResetPriority",
+        "round": 5,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_run_continuity.go",
+        "line": 293,
+        "summary": "R1: a configured reset capture overrides a valid structured reset or fails on conflicting channels before the structured timestamp is used.",
+        "carried": "partial",
+        "source": "rrn-f752ee3c6b43fe37",
+        "origin": "Claude5ResetPriority"
+      },
+      {
+        "id": "R5-Claude5NoContinuity",
+        "round": 5,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_run_continuity.go",
+        "line": 288,
+        "summary": "R1: a Claude event-format-only profile returns unknown, dropping the event reset.",
+        "carried": "not-fixed",
+        "source": "rrn-f752ee3c6b43fe37",
+        "origin": "Claude5NoContinuity"
+      },
+      {
+        "id": "R5-Claude5Stderr",
+        "round": 5,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_run_continuity.go",
+        "line": 268,
+        "summary": "R1: task stderr is not normalized for rejection detection; delegation_task.go:787 passes it only as an extra channel.",
+        "carried": "not-fixed",
+        "source": "rrn-f752ee3c6b43fe37",
+        "origin": "Claude5Stderr"
+      },
+      {
+        "id": "R5-Claude5Supervisor",
+        "round": 5,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_run_continuity.go",
+        "line": 277,
+        "summary": "R1 and public interruption.cause contract: a matched limit overwrites timeout, cancellation and process-lost, obscuring why the supervisor terminated the run.",
+        "carried": "not-fixed",
+        "source": "rrn-f752ee3c6b43fe37",
+        "origin": "Claude5Supervisor"
+      },
+      {
+        "id": "R5-Claude5Capture",
+        "round": 5,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_dispatch.go",
+        "line": 1537,
+        "summary": "R1: a complete bounded stream with no final message/file exceeding the 20000-byte preview is rejected before classification at line 1575.",
+        "carried": "partial",
+        "source": "rrn-f752ee3c6b43fe37",
+        "origin": "Claude5Capture"
+      },
+      {
+        "id": "R5-Claude5Range",
+        "round": 5,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_run_continuity.go",
+        "line": 324,
+        "summary": "Out-of-range numeric event reset can turn a typed interruption into a capture error.",
+        "carried": "not-fixed",
+        "source": "rrn-f752ee3c6b43fe37",
+        "origin": "Claude5Range"
+      },
+      {
+        "id": "R5-Claude5Docs",
+        "round": 5,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "POSE.md",
+        "line": 1035,
+        "summary": "Manual and localized scaffold omit structured rejection/reset recognition and its precedence; vendor-only claim also overstates filtering.",
+        "carried": "not-fixed",
+        "source": "rrn-f752ee3c6b43fe37",
+        "origin": "Claude5Docs"
+      },
+      {
+        "id": "R5-Claude5Output",
+        "round": 5,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_run_continuity.go",
+        "line": 799,
+        "summary": "Public limit.output_patterns contract: separately supplied adapter output file is excluded when structured events exist; documenting this incompatible behavior does not migrate existing custom profiles which rely on that channel.",
+        "carried": "not-fixed",
+        "source": "rrn-f752ee3c6b43fe37",
+        "origin": "Claude5Output"
+      },
+      {
+        "id": "R5-Claude5Filtering",
+        "round": 5,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_run_continuity.go",
+        "line": 785,
+        "summary": "No normalized events falls back to raw output; extra stderr bypasses vendor filtering. The quoted-text exclusion is incomplete.",
+        "carried": "not-fixed",
+        "source": "rrn-f752ee3c6b43fe37",
+        "origin": "Claude5Filtering"
+      },
+      {
+        "id": "R5-Claude5Retry",
+        "round": 5,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_run_continuity.go",
+        "line": 307,
+        "summary": "R1 and interruption.reset_at: missing structured reset can be replaced by unrelated retry text on non-JSON lines or unfiltered stderr, even when unrelated to the rejection.",
+        "carried": "not-fixed",
+        "source": "rrn-f752ee3c6b43fe37",
+        "origin": "Claude5Retry"
+      },
+      {
+        "id": "R5-Claude5Tests",
+        "round": 5,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_run_continuity_test.go",
+        "line": 134,
+        "summary": "R1 test checks only nonempty reset and bare init as negative; it does not prove exact reset, text-only failures, cancellation or production capture and routing.",
+        "carried": "partial",
+        "source": "rrn-f752ee3c6b43fe37",
+        "origin": "Claude5Tests"
+      },
+      {
+        "id": "R6-C601",
+        "round": 6,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_run_continuity.go",
+        "line": 268,
+        "summary": "R1: generic normalized usage-limit events classify ordinary Claude text-only errors and unmatched Codex errors as interruptions.",
+        "carried": "partial",
+        "source": "rrn-f1ca3fdef0629641",
+        "origin": "C601"
+      },
+      {
+        "id": "R6-C602",
+        "round": 6,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_run_continuity.go",
+        "line": 293,
+        "summary": "R1: configured reset capture takes precedence over the rejected event reset and can fail before using it.",
+        "carried": "partial",
+        "source": "rrn-f1ca3fdef0629641",
+        "origin": "C602"
+      },
+      {
+        "id": "R6-C603",
+        "round": 6,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_run_continuity.go",
+        "line": 288,
+        "summary": "R1: event-format-only profiles lose usage-limit cause and reset.",
+        "carried": "not-fixed",
+        "source": "rrn-f1ca3fdef0629641",
+        "origin": "C603"
+      },
+      {
+        "id": "R6-C604",
+        "round": 6,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_run_continuity.go",
+        "line": 268,
+        "summary": "R1: structured rejection on task stderr is ignored; delegation_task.go:787 supplies stderr only as an extra channel.",
+        "carried": "not-fixed",
+        "source": "rrn-f1ca3fdef0629641",
+        "origin": "C604"
+      },
+      {
+        "id": "R6-C605",
+        "round": 6,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_run_continuity.go",
+        "line": 277,
+        "summary": "R1 and interruption.cause: limit overwrites timeout, cancellation and process-lost.",
+        "carried": "not-fixed",
+        "source": "rrn-f1ca3fdef0629641",
+        "origin": "C605"
+      },
+      {
+        "id": "R6-C606",
+        "round": 6,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_dispatch.go",
+        "line": 1537,
+        "summary": "R1: complete stream over 20000 bytes with no file or successful final result fails before classification.",
+        "carried": "partial",
+        "source": "rrn-f1ca3fdef0629641",
+        "origin": "C606"
+      },
+      {
+        "id": "R6-C607",
+        "round": 6,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_run_continuity.go",
+        "line": 324,
+        "summary": "Out-of-range numeric event reset causes capture failure instead of an interruption.",
+        "carried": "not-fixed",
+        "source": "rrn-f1ca3fdef0629641",
+        "origin": "C607"
+      },
+      {
+        "id": "R6-C608",
+        "round": 6,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "POSE.md",
+        "line": 1035,
+        "summary": "Manual and localized scaffold omit structured rejection recognition and reset priority, and overstate filtering.",
+        "carried": "not-fixed",
+        "source": "rrn-f1ca3fdef0629641",
+        "origin": "C608"
+      },
+      {
+        "id": "R6-C609",
+        "round": 6,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_run_continuity.go",
+        "line": 799,
+        "summary": "Public limit.output_patterns contract: separate adapter output is discarded when structured events exist; no migration for custom profiles.",
+        "carried": "not-fixed",
+        "source": "rrn-f1ca3fdef0629641",
+        "origin": "C609"
+      },
+      {
+        "id": "R6-C611",
+        "round": 6,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_run_continuity.go",
+        "line": 785,
+        "summary": "Raw extra channels and eventless streams bypass vendor filtering.",
+        "carried": "not-fixed",
+        "source": "rrn-f1ca3fdef0629641",
+        "origin": "C611"
+      },
+      {
+        "id": "R6-C612",
+        "round": 6,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_run_continuity.go",
+        "line": 307,
+        "summary": "R1 and interruption.reset_at: fallback can read unrelated retry text from non-JSON lines or stderr.",
+        "carried": "not-fixed",
+        "source": "rrn-f1ca3fdef0629641",
+        "origin": "C612"
+      },
+      {
+        "id": "R6-C613",
+        "round": 6,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_run_continuity_test.go",
+        "line": 134,
+        "summary": "R1 regression test lacks exact reset, text-only failure, cancellation and production capture/routing coverage.",
+        "carried": "partial",
+        "source": "rrn-f1ca3fdef0629641",
+        "origin": "C613"
+      },
+      {
+        "id": "R8-Claude8Range",
+        "round": 8,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_run_continuity.go",
+        "line": 324,
+        "summary": "Out-of-range structured reset becomes a capture error instead of retaining the interruption.",
+        "carried": "not-fixed",
+        "source": "rrn-fc5037fce62aebd0",
+        "origin": "Claude8Range"
+      },
+      {
+        "id": "R8-Claude8Docs",
+        "round": 8,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "POSE.md",
+        "line": 1035,
+        "summary": "Manual and localized scaffold do not explain structured rejection recognition or reset precedence, and overstate vendor filtering.",
+        "carried": "not-fixed",
+        "source": "rrn-fc5037fce62aebd0",
+        "origin": "Claude8Docs"
+      },
+      {
+        "id": "R8-Claude8Filtering",
+        "round": 8,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_run_continuity.go",
+        "line": 785,
+        "summary": "Eventless streams fall back to raw channels and extra channels bypass filtering.",
+        "carried": "not-fixed",
+        "source": "rrn-fc5037fce62aebd0",
+        "origin": "Claude8Filtering"
+      },
+      {
+        "id": "R9-N9-Generic",
+        "round": 9,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_run_continuity.go",
+        "line": 304,
+        "summary": "disputes J1: R1 explicitly requires ordinary Claude failures without a rejected event to stay failed. The new configured-profile guard fixes the Codex example, but the shipped Claude profiles intentionally have no Limit declaration, so any ordinary result error mentioning rate limit is still classified as an interruption (delegation_events.go:271-294). This path requires no actual usage window or quota exhaustion; restricting the current batch reviewer does not satisfy the delivered Claude capability.",
+        "source": "rrn-614be23ff3f814c1",
+        "origin": "N9-Generic"
+      },
+      {
+        "id": "R9-N9-Range",
+        "round": 9,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/delegation_events.go",
+        "line": 337,
+        "summary": "Positive out-of-range resetsAt can format a timestamp outside RFC3339 and then fail interruption capture at review_run_continuity.go:365-369.",
+        "source": "rrn-614be23ff3f814c1",
+        "origin": "N9-Range"
+      },
+      {
+        "id": "R9-N9-Docs",
+        "round": 9,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "POSE.md",
+        "line": 1037,
+        "summary": "Manual and scaffold still omit rejected structured event recognition and reset precedence, and overstate vendor-only filtering.",
+        "source": "rrn-614be23ff3f814c1",
+        "origin": "N9-Docs"
+      },
+      {
+        "id": "R9-N9-Filter",
+        "round": 9,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_run_continuity.go",
+        "line": 841,
+        "summary": "When normalization yields no events raw channels are used, and raw extra channels are appended even when events exist. The vendor-only filtering guarantee is incomplete.",
+        "source": "rrn-614be23ff3f814c1",
+        "origin": "N9-Filter"
+      }
+    ]
+  },
+  "thread": {
+    "round": 10,
+    "mode": "new",
+    "from": "rrn-614be23ff3f814c1",
+    "reason": "review group review-20261210-7ec45af7fae1b10c: a member run on its own opens its own session"
+  },
+  "group": "review-20261210-7ec45af7fae1b10c"
+}

@@ -1,0 +1,24 @@
+{
+  "batch": "20261210T191918-8661b72d",
+  "follow_ups": [
+    {
+      "id": "Claude10Filter",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_run_continuity.go:871 — Structured vendor filtering still falls back to raw channels when no events normalize, and appends raw extra channels at line 886. The manual's unconditional exclusion of agent/tool messages overstates the guarantee.",
+      "disposition": "wait",
+      "reason": "low: kept as a follow-up on merit; it neither breaks a requirement nor a contract (convergence rule)",
+      "decided_at": "2026-12-10T23:20:48Z"
+    },
+    {
+      "id": "Claude10Docs",
+      "severity": "low",
+      "text": "POSE.md:1055 — The new paragraph says Claude failure without a rejected event always stays failed, but configured exit-code and output-pattern matches at review_run_continuity.go:284-309 still interrupt it. The preceding sentence also says configured matches count. Clarify that the new strict event signal applies to unconfigured Claude profiles, and reconcile the earlier no-vendor-vocabulary sentence with decoded event recognition.",
+      "disposition": "wait",
+      "reason": "low: kept as a follow-up on merit; it neither breaks a requirement nor a contract (convergence rule)",
+      "decided_at": "2026-12-10T23:20:48Z"
+    }
+  ],
+  "run": "rrn-5f8c079859efb806",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-claude-usage-limit-interrupts-the-run"
+}

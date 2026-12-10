@@ -1,0 +1,24 @@
+{
+  "batch": "20261210T191918-8661b72d",
+  "follow_ups": [
+    {
+      "id": "N8Fixture",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/delegate_review_group_test.go:447 — The stop test still checks only generic usage-limit wording and ignores ledger read errors at line 455; it does not verify the limiting scope, first interruption/exit or stopping after a later member.",
+      "disposition": "wait",
+      "reason": "low: kept as a follow-up on merit; it neither breaks a requirement nor a contract (convergence rule)",
+      "decided_at": "2026-12-10T23:36:24Z"
+    },
+    {
+      "id": "N8Advice",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/delegate.go:677 — Any resume preflight refusal is described as absence of a resumable session and recommends redispatch; preflight also refuses incomplete history, unsafe cleanup and exhausted budgets (review_run_continuity.go:498,549,624). The refusal reason is lost.",
+      "disposition": "wait",
+      "reason": "low: kept as a follow-up on merit; it neither breaks a requirement nor a contract (convergence rule)",
+      "decided_at": "2026-12-10T23:36:24Z"
+    }
+  ],
+  "run": "rrn-d1a297c026ceeaec",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-group-stops-at-the-usage-limit"
+}
