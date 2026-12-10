@@ -98,6 +98,8 @@ Lote de fixture com um scope aprovado com dois follow-ups baixos (o fixture acei
 
 ### Delivered scope
 
+2026-12-10 (rodada 23, N501, segunda parte): o prepare passou a ler o registro de triagem commitado do run aprovador. Um follow-up decidido como `wait` conta como decidido. Um `fix` devolve a aprovação, então não conta. Assim, uma aprovação triada num lote anterior, cujo close parou, fecha no próximo prepare, e só a que tem follow-up sem decisão é pulada. `TestAPrepareClosesAnApprovalAnEarlierBatchTriaged` cobre o caso, e a mutação reprova.
+
 2026-12-10 (rodada 23): N501 — o prepare passou a fechar antes da validação só as aprovações correntes sem follow-ups. Uma aprovação com follow-ups registrados (accepted-risk, within-limit ou open) é pulada, com o motivo e o caminho: registrar cada um em ### Follow-ups e fechar com `pose close`. Assim nenhuma aprovação fecha sem a disposição do implementador (R3). `TestAPrepareDoesNotCloseAnApprovalWithUndecidedFollowUps` cobre o caso, e a mutação reprova.
 
 2026-12-10 (rodada 23): N502 — o `next_action` da triagem e do batch passou a listar os membros com `follow_ups_unknown`, junto com a recuperação (reparar a conclusão e revisar de novo, ou `finish --abandon`). Antes, ele dizia que todo follow-up tinha decisão. `TestUnknownFollowUpsAreTheNextAction` cobre o caso, e a mutação reprova. N501 (prepare aceita aprovações delegadas fora do lote) continua em julgamento.

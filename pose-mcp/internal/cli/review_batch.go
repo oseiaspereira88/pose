@@ -621,7 +621,7 @@ func prepareReviewBatch(root, trailer, lead string, supersede bool, stderr io.Wr
 			// An approval whose follow-ups no batch decided is not closed
 			// over them: R3 closes an approval once each has a disposition
 			// (batch round 23, N501).
-			if approvalFollowUps(approving, "spec:"+spec.Slug) > 0 {
+			if approvalFollowUps(approving, wt, "spec:"+spec.Slug) > 0 {
 				continue
 			}
 			scope := &reviewBatchScope{Slug: spec.Slug, State: batchApproved}
@@ -682,7 +682,7 @@ func prepareReviewBatch(root, trailer, lead string, supersede bool, stderr io.Wr
 			scope = *approvedBefore[spec.Slug]
 		case batchApprovalHolds(store, ref):
 			scope.State, scope.Reason = batchSkipped, "already approved: close it (`pose close "+ref+" --apply --commit`) instead of reviewing it again"
-			if n := approvalFollowUps(store, ref); n > 0 {
+			if n := approvalFollowUps(store, wt, ref); n > 0 {
 				scope.Reason = fmt.Sprintf("already approved with %d follow-up(s) no batch decided: record each under ### Follow-ups with its disposition, then close it (`pose close %s --apply --commit`)", n, ref)
 			}
 		default:
@@ -771,15 +771,43 @@ func batchApprovalHolds(store posemodel.Store, ref string) bool {
 	return err == nil && approved
 }
 
-// approvalFollowUps counts the follow-ups of the scope's current approval.
-func approvalFollowUps(store posemodel.Store, ref string) int {
+// approvalFollowUps counts the follow-ups of the scope's current approval
+// that no batch decided: a committed triage record of the approving run
+// settles the follow-ups it decided (batch round 23, N501).
+func approvalFollowUps(store posemodel.Store, wt, ref string) int {
 	v, err := store.VerifyReviewBundle(ref)
 	if err != nil || v.Attestation == nil {
 		return 0
 	}
+	decided := map[string]bool{}
+	if v.Attestation.Run != nil && v.Attestation.Run.RunID != "" {
+		slug := strings.TrimPrefix(ref, "spec:")
+		if raw, err := os.ReadFile(filepath.Join(wt, filepath.FromSlash(triageRecordRel(wt, slug, v.Attestation.Run.RunID)))); err == nil {
+			var doc struct {
+				Schema    string          `json:"schema"`
+				Scope     string          `json:"scope"`
+				Run       string          `json:"run"`
+				FollowUps []batchFollowUp `json:"follow_ups"`
+			}
+			if json.Unmarshal(raw, &doc) == nil && doc.Schema == reviewTriageSchema && doc.Scope == ref && doc.Run == v.Attestation.Run.RunID {
+				for _, f := range doc.FollowUps {
+					// A fix sends the approval back; only a wait lets it close.
+					if f.Disposition == triageWait {
+						decided[f.ID] = true
+					}
+				}
+			}
+		}
+	}
 	// Every finding an approval records is a follow-up: the conclusion
 	// writes a reviewer's follow-up as accepted-risk, within-limit or open.
-	return len(v.Attestation.Findings)
+	n := 0
+	for _, f := range v.Attestation.Findings {
+		if !decided[f.ID] {
+			n++
+		}
+	}
+	return n
 }
 
 // batchApproval says whether the scope's review bundle carries a current
