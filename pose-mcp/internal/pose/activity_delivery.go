@@ -211,6 +211,10 @@ type ActivitySinkStatus struct {
 	// StateError says the saved delivery state could not be trusted; the
 	// sink was not delivered to (S10).
 	StateError string `json:"state_error,omitempty"`
+	// Rejected counts the journal's events outside the activity contract:
+	// they are never sent and never hold back the valid ones (batch round
+	// 21, AS310).
+	Rejected int `json:"rejected,omitempty"`
 }
 
 // Failed reports whether the pass left the sink in a state an operator must
@@ -295,6 +299,10 @@ func activityDeliveryPass(ctx context.Context, root string, force, deliver bool)
 		for _, e := range events {
 			present[e.EventID] = true
 			if delivered[e.EventID] || (len(kinds) > 0 && !kinds[e.Kind]) {
+				continue
+			}
+			if !outboundActivityEvent(e) {
+				status.Rejected++
 				continue
 			}
 			pending = append(pending, e)

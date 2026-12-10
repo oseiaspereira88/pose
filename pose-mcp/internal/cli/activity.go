@@ -210,6 +210,9 @@ func cmdActivityDelivery(root string, args []string, stdout, stderr io.Writer) i
 		if s.StateError != "" {
 			line += " state_error=" + s.StateError
 		}
+		if s.Rejected > 0 {
+			line += fmt.Sprintf(" rejected=%d (events outside the activity contract, never sent)", s.Rejected)
+		}
 		if s.NextAttemptAt != "" {
 			line += " next_attempt=" + s.NextAttemptAt
 		}

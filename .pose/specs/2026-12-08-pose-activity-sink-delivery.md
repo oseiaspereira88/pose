@@ -60,6 +60,7 @@ Receber eventos de outros (o motor só emite). Garantir ordem global entre máqu
 - modified: pose-mcp/internal/scaffold/dist/POSE.md
 - modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md
 - created: pose-mcp/internal/pose/activity_sink_round20_unix_test.go
+- created: pose-mcp/internal/pose/activity_delivery_round21_test.go
 
 ### Delivery targets
 - capability:activity-sink-delivery module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
@@ -101,6 +102,7 @@ Sink de teste em `httptest` recebe os eventos de uma operação; um sink fora do
 - 2026-12-08: iniciada no modo de gates adiados com a dependência `pose-activity-events-journal` in-progress (R6 de `pose-settings-and-deferred-gates-mode`); implementação trazida do branch `wip/activity-sink-delivery`. O `token_helper` sai do R1 (D3) e vira follow-up.
 - 2026-12-09 (rodada 20): corrigido S2-N01. O estado de um sink é aberto sem seguir link e sem bloquear em FIFO, antes da conferência de tipo (`TestASinkStateFIFOIsRefusedWithoutWaiting`; a mutação reprova). A abertura do journal pela entrega já era não bloqueante desde a correção N1–N3 do journal (S2-N02, parte da abertura). Os demais médios esperam, porque a entrega por sink ainda não roda em nenhuma instância: as specs de atividade do Harne8 são só confirmação de desenho.
 - 2026-12-09 (rodada 21, AS309): a trava de entrega usa `lockActivityFile` (sem seguir link, sem bloquear, só arquivo regular), a mesma do journal. AS301–AS308 repetem S2-N02 a S2-N10 da rodada 20 e continuam como follow-ups.
+- 2026-12-09 (rodada 21, AS310): um evento fora do contrato de atividade sai do lote pendente, é contado em `rejected` (no status e no JSON) e nunca é enviado; os válidos seguem (`TestAnInvalidEventDoesNotHoldBackTheValidOnes`; a mutação reprova). AS311 espera, com o motivo em Follow-ups.
 
 ### Follow-ups
 - [open] Credential helper for activity sinks (`token_helper`), with an executable trust model, a bounded environment and a deadline (D3). (owner:@pose-maintainers crit:low review:2027-01-31)
@@ -113,3 +115,4 @@ Sink de teste em `httptest` recebe os eventos de uma operação; um sink fora do
 - [open] Validate Hostname and the port range of sink URLs (batch round 20, S2-N07): waits because sink delivery runs in no instance yet (the Harne8 activity specs are design confirmation only); it is fixed before the first sink is configured (owner:@pose-maintainers crit:medium review:2027-01-31)
 - [open] Check duplicate keys case-insensitively, as DecodeStrictJSON maps fields (batch round 20, S2-N09): waits because sink delivery runs in no instance yet (the Harne8 activity specs are design confirmation only); it is fixed before the first sink is configured (owner:@pose-maintainers crit:medium review:2027-01-31)
 - [open] Bound the journal-lock wait in status (batch round 20, S2-N10): waits because sink delivery runs in no instance yet (the Harne8 activity specs are design confirmation only); it is fixed before the first sink is configured (owner:@pose-maintainers crit:medium review:2027-01-31)
+- [open] Bind the checkpoint directory's creation, reads, lock and publication to one verified directory object (batch round 21, AS311): waits because the state directory lives under the repository's common Git directory, which only the repository's owner writes; binding needs the directory-handle readers the instance IO spec is introducing (owner:@pose-maintainers crit:medium review:2027-01-31)
