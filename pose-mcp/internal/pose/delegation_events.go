@@ -347,9 +347,14 @@ func unwrapShell(command string) string {
 	return command
 }
 
+// unixInstant reads a Unix time in seconds as an RFC 3339 instant. A value
+// outside the years RFC 3339 spells (0001 to 9999), or not a finite positive
+// number, is dropped: it must not break the interruption it came with (batch
+// round 24 of pose-claude-usage-limit-interrupts-the-run, N9-Range).
 func unixInstant(v any) string {
 	f, ok := v.(float64)
-	if !ok || f <= 0 {
+	// 253402300799 is 9999-12-31T23:59:59Z.
+	if !ok || !(f > 0) || f > 253402300799 {
 		return ""
 	}
 	return time.Unix(int64(f), 0).UTC().Format(time.RFC3339Nano)
