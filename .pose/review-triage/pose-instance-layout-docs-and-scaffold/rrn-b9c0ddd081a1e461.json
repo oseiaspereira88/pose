@@ -12,7 +12,10 @@
     {
       "id": "Scaffold10Journey",
       "severity": "low",
-      "text": "tests/journeys/install-and-upgrade.sh:194 — Second-update assertions still monitor only layout-1 specs/actions and configuration-review output; sealed journey is standard binary."
+      "text": "tests/journeys/install-and-upgrade.sh:194 — Second-update assertions still monitor only layout-1 specs/actions and configuration-review output; sealed journey is standard binary.",
+      "disposition": "wait",
+      "reason": "judged 2026-12-11: - [covered: pose-instance-layout-switch] The standard binary installs layout 1, the manuals cite layout-1 paths and the upgrade journey runs a standard binary with layout-1 checks (rounds 3 F5, 10 rollout-documentation-deferred and upgrade-journey-checks-legacy-paths, 14 N3, 27 Scaffold10Journey and Scaffold10Rollout): within L1; the switch's R1 makes the readers ready, R3 moves the manuals and it",
+      "decided_at": "2026-12-11T17:36:34Z"
     },
     {
       "id": "Scaffold10Summary",
