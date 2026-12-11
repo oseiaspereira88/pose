@@ -67,11 +67,16 @@ func (s Store) EscalateDelegatedReviewContext(ctx stdcontext.Context, r ActionRe
 	}
 	key := escalationKey(r, cause)
 	marker := escalationMarker(key, cause)
-	unlock, err := s.lockPrivateName("escalation-locks", digestBytes([]byte(marker)))
+	unlock, err := s.lockPrivateNameContext(ctx, "escalation-locks", digestBytes([]byte(marker)))
 	if err != nil {
 		return "", err
 	}
 	defer unlock()
+	// A signal during the wait opens nothing (batch round 27, groups
+	// escalation lock wait).
+	if err := ctx.Err(); err != nil {
+		return "", err
+	}
 	existing, err := s.ListActionRequests()
 	if err != nil {
 		return "", err

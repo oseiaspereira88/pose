@@ -72,6 +72,8 @@ Uma revisão única que aprove vários escopos; agrupamento automático sem um c
 - modified: pose-mcp/internal/scaffold/dist/POSE.md
 - modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md
 - created: pose-mcp/internal/cli/delegate_cancel_display_test.go
+- modified: pose-mcp/internal/pose/review_conclusions.go
+- created: pose-mcp/internal/pose/escalation_lock_cancel_test.go
 
 ### Delivery targets
 - capability:review-groups-share-a-session module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/delegate.go
@@ -210,6 +212,7 @@ Teste de ponta a ponta com o agente falso de rodadas (sessão e resume), teste d
 - 2026-12-11 (rodada 27, G44Refusal, G44Cleanup): um run continuado que falhou sem draft era tomado como recusa pelo que faltava, então um erro de provedor ou do motor podia virar recusa e disparar a nova sessão. A recusa agora precisa de uma resposta: uma mensagem nos eventos estruturados, sem evento de erro ou de limite de uso; num stream simples, a saída não vazia. A limpeza do run anterior só conta como confirmada quando ele registra um resultado de segurança completo e nada não confirmado; um run sem esse registro abre sessão nova. TestOnlyARefusedContinuationIsRetried e TestReviewGroupThreadContinuesOnlyAContinuableSession; as mutações reprovam. G44CancelDisplay, Routing e Planning repetem G43 já tratados na rodada 26.
 - 2026-12-11 (rodada 27, G44Ceiling): uma continuação recusada é revisada de novo em sessão nova, mas se a continuação gastasse a última tentativa do bundle o fallback era negado pelo teto. O planejamento do thread agora abre a sessão nova de imediato quando só resta uma tentativa. TestReviewGroupThreadContinuesOnlyAContinuableSession (caso last attempt); a mutação reprova.
 - 2026-12-11 (rodada 27, G44CancelDisplay): um sinal que chegava depois das verificações anteriores ao dispatch e antes de o run existir saía como falha genérica com exit 1. Agora o texto diz que foi interrompido antes de o run começar e o exit é 130; num grupo, o grupo mostra a própria mensagem. TestACancelledDispatchShowsTheInterruption, com o sinal disparado logo antes do dispatch; a mutação reprova.
+- 2026-12-11 (rodada 27, follow-ups repetidos das rodadas 8, 9, 11 e 12 sobre a espera do lock da escalação): a escalação verificava o contexto antes do lock, mas esperava até 2 minutos por ele sem observar o cancelamento, e depois seguia para preparar o pedido. A espera agora termina com o contexto e o cancelamento é verificado de novo depois de obter o lock. TestAnEscalationLockWaitEndsWithTheContext; a mutação reprova.
 
 ## 7. Final Report
 

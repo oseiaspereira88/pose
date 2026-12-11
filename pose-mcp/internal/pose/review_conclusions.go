@@ -13,6 +13,7 @@ package pose
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -362,6 +363,12 @@ const reviewConclusionLockWait = 2 * time.Minute
 // lockPrivateName holds an exclusive lock on name in a private directory,
 // waiting while another process holds it.
 func (s Store) lockPrivateName(dir, name string) (func(), error) {
+	return s.lockPrivateNameContext(context.Background(), dir, name)
+}
+
+// lockPrivateNameContext is lockPrivateName whose wait ends when ctx does
+// (batch round 27, groups escalation lock wait).
+func (s Store) lockPrivateNameContext(ctx context.Context, dir, name string) (func(), error) {
 	base, err := s.DelegationPrivateDir(dir)
 	if err != nil {
 		return nil, err
@@ -384,7 +391,12 @@ func (s Store) lockPrivateName(dir, name string) (func(), error) {
 			file.Close()
 			return nil, fmt.Errorf("pose: the lock %s cannot be taken: %w", name, err)
 		}
-		time.Sleep(50 * time.Millisecond)
+		select {
+		case <-ctx.Done():
+			file.Close()
+			return nil, ctx.Err()
+		case <-time.After(50 * time.Millisecond):
+		}
 	}
 }
 
