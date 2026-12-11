@@ -28,7 +28,10 @@
     {
       "id": "N10-PreviewResumeAdvice",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/migrate_dryrun.go:136 — The newly reported valid pending checkpoint explicitly tells users to resume with its saved digest (layout_migration.go:384), but the CLI footer still tells them to apply the different digest of the partial-tree preview. It also emits that advice for plans with conflicts."
+      "text": "pose-mcp/internal/cli/migrate_dryrun.go:136 — The newly reported valid pending checkpoint explicitly tells users to resume with its saved digest (layout_migration.go:384), but the CLI footer still tells them to apply the different digest of the partial-tree preview. It also emits that advice for plans with conflicts.",
+      "disposition": "fix",
+      "reason": "fixed on dev/lint-gaps: - 2026-12-11 (rodada 27, N10-PublicationBinding, N10-PreviewResumeAdvice): o apply comparava o digest de uma leitura nova da declaração e depois publicava uma declaração derivada do project lido antes, e recalculava o .gitignore na escrita. Agora um único candidato (bytes finais do ignore, se precisa de escrita, declaração e digest) é lido uma vez, comparado com o plano e publicado como está; dois",
+      "decided_at": "2026-12-11T17:36:35Z"
     }
   ],
   "run": "rrn-94788b0146cf42a9",
