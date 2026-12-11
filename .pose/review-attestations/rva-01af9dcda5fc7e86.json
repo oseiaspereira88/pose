@@ -1,0 +1,317 @@
+{
+  "run": {
+    "run_id": "rrn-b04ffe12d7999e53",
+    "proof_id": "rrp-dc4d0feeef3d1bf3bd558bc523e8621a62bc9736861198d2d6ac3b0cfc6f18a9"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-01af9dcda5fc7e86",
+  "bundle_id": "rvb-f2331a4aa5c234a2",
+  "bundle_digest": "sha256:f2331a4aa5c234a2dd81913317b9a04965c7403697ca60aacbe87f245be74a9b",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "ISB10Inputs",
+      "rationale": "Immutable commits and generation-checked bytes are verified inputs; legacy rendering and external-source stability are not equivalent to immutable commits. L2 authority accepted, L1 wording disputed."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "ISB10Drift",
+      "rationale": "Atomic holders are balanced; concurrent drift ownership is unresolved."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/index-generation-integrity-integration",
+      "rationale": "Generation verification and optional diff_rendering remain compatible; legacy identity retained."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "ISB10Comparison",
+      "rationale": "Per-read and operation limits separate; incomplete legacy reread retains success with warning."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-graph-reuse-integration",
+      "rationale": "Reviewed generation descriptor, artifact collection and the check/index consumers."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "ISB10Drift",
+      "rationale": "Structured index warnings now exist; the process-wide queue can lose attribution."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "ISB10Flags",
+      "rationale": "Optional version field and stable show/2 identity are compatible; combined flags remain ambiguous."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "ISB10Budget",
+      "rationale": "Sealed build and unit runs pass; successful unused prefetch can leave too little for fallback."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-5cf69a8292136c6d",
+      "rationale": "R1/R2 separate per-read from operation limit; D1 generation-bound ordered list reuse removes repeat history reads. D2 split fallback preserves useful work subject to admission. Design assessment observed all 13 subject entries and no structural deltas."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "ISB10Overlap",
+      "rationale": "Spec L1 and combined flag wording exceed runtime guarantee."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "ISB10Comparison",
+      "rationale": "Unverified warning is machine visible but does not distinguish incomplete verification in verdict."
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "ISB10Split",
+      "rationale": "R1 ceiling and R2 ordinary per-read isolation supported; R3/R4 have the documented residuals."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-5cf69a8292136c6d",
+      "rationale": "Bugfix subject entries match sealed implementation scope and declared capability. Other batch spec changes were excluded."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "ISB10Inputs",
+      "rationale": "Generation digest is checked and L2 explicitly accepts repository authority; external input stability is not governed throughout."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-5cf69a8292136c6d",
+      "rationale": "Keeping published digests is smaller than changing identities or raising all budgets; no new service, storage layer or dependency. Fresh recomputation is the fallback. The choice ceases to suffice where read inputs cannot be established or budget parity is required."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:$POSE_REVIEW_CLI artifact-check --spec pose-index-streamed-budget-follows-history --strict",
+      "rationale": "Matched sealed cs-a9a0fd6f09e6, base/head, 15 commits; repository orphan warnings outside subject."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-5cf69a8292136c6d"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:$POSE_REVIEW_CLI assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-graph-reuse-integration",
+      "rationale": "Assessment ran; three unobserved HTTP consumers unrelated to this scope."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:$POSE_REVIEW_CLI assess tech-debt --no-persist",
+      "rationale": "Scan reports unrelated invalid spec inputs and existing uncovered marker; no new debt established in subject."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded review; this run must not attest."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded review; this run must not attest."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:$POSE_REVIEW_CLI suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/governance-read-view-integration",
+      "rationale": "One target, 244 results, zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed component build and validation evidence; matrix not rerun."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "Sealed component validation evidence; matrix not rerun."
+    }
+  ],
+  "evidence_refs": [
+    "ISB10Budget",
+    "ISB10Comparison",
+    "ISB10Drift",
+    "ISB10Flags",
+    "ISB10Inputs",
+    "ISB10Overlap",
+    "ISB10Split",
+    "delegated-run:rrn-b04ffe12d7999e53",
+    "integration:pose-mcp/go/delivery-graph-reuse-integration",
+    "integration:pose-mcp/go/index-generation-integrity-integration",
+    "structure:design-5cf69a8292136c6d"
+  ],
+  "findings": [
+    {
+      "id": "ISB10Split",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/index_batched_reads.go:111",
+      "action": "Resolve the split guarantee versus the waste ceiling in the sibling batching spec; test a mixed-size history.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "R4 remains conditional on waste admission: fitting smaller descendants can be skipped even well below the shared budget. A read-only model of the recursion with 64 15-MiB patches admitted 12 in batches and sent 52 to singles. This is unchanged from round 9, not a latest-fix regression.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "ISB10Comparison",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:2311",
+      "action": "Separate recorded identity and verification outcome; make incomplete --no-reuse explicit in verdict and cover failure followed by readable commits.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "R3 and L2: a legacy comparison still stops at the first failed patch with subsequent commits unread, yet retains the recorded digest; the structured warning is an improvement, not completed verification. This disputes L2's all-digests verification claim, not its trust in committed publication.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "ISB10Budget",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:616",
+      "action": "Protect the individual-read baseline or document and test the precise residual budget contract in the sibling batching spec.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "R2/R4: successful unused prefetch consumes the shared allowance even though cut reads refund it. Admission bounds waste to 512 MiB but does not reserve the individual baseline, which may leave only 92 MiB of slack. Same residual as round 9.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "ISB10Inputs",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:2219",
+      "action": "Bind external rendering sources to the read closure or decline reuse when that stability cannot be established; coordinate with instance I/O scope.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "R3: external rendering-source state remains endpoint metadata, not a governed input observation; the end guard detects persistent changes but does not prove stable external input throughout the operation. Same limitation as round 9.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "ISB10Memory",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/index_batched_reads.go:140",
+      "action": "Hash and release splits in order or document the actual bound.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Recursive children remain in one map before hashing; retained bodies can exceed 64 MiB.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "ISB10Overlap",
+      "severity": "low",
+      "evidence": "file:.pose/specs/2026-12-03-pose-index-streamed-budget-follows-history.md:66",
+      "action": "Describe bypass at selection time; keep holder lifecycle guarantee.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Disputes L1 wording: an ordinary collector can keep the digest selected before a bypass holder starts. Reference-counted holder lifetime itself is correct.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "ISB10Drift",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/index.go:62",
+      "action": "Make drift reporting operation-scoped.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Shared drift list has mutex but not operation ownership: overlapping index/check can reset or drain another invocation's warnings.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "ISB10Trace",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/index_recorded_digests_test.go:93",
+      "action": "Add production-path index/check bypass coverage.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "R3 trace exercises recordedTrailerPatchDigests, not the production selection or CLI flags.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "ISB10Flags",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/help_catalog.go:678",
+      "action": "Document precedence or reject incompatible flags.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Combined --verify --no-reuse dispatches generation-only verification; help does not clarify precedence.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "ISB10Objects",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:2187",
+      "action": "Document full clone integrity assumption and test or provide explicit verification guidance.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Full clone reuse presumes historical object availability; shallow/promisor guard does not establish that invariant.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "ISB10Legacy",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:2046",
+      "action": "Keep the distinction between recorded identity and current render visible in operational docs.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Legacy auto-abbreviation is intentionally variable; published identity is protected but same bytes are not implied, per ADR.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:f2331a4aa5c234a2dd81913317b9a04965c7403697ca60aacbe87f245be74a9b",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-b04ffe12d7999e53",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-11T03:53:23Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-f2331a4aa5c234a2",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "hDPfQ6OwbRlmQTL4kz+84AjjzmsjIhxgz8BacjUcE+9B7KYMcOY75oCs+9ryRfpheyTfmJ2exdTdWKkJTjmPAQ=="
+  },
+  "attested_at": "2026-12-11T03:53:23Z",
+  "path": ".pose/review-attestations/rva-01af9dcda5fc7e86.json"
+}
