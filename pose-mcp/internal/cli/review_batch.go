@@ -624,7 +624,10 @@ func batchNextAction(b *reviewBatch) string {
 		}
 	}
 	for _, s := range b.Scopes {
-		if s.State == batchInterrupted {
+		// A member the run did not start for the limit holds the reset
+		// too: the advice is to wait or use --now, not to run the rest
+		// (batch round 26, ResetAdvice5).
+		if s.State == batchInterrupted || (s.State == batchNotStarted && s.ResetAt != "") {
 			pending = true
 			// A reset already past no longer limits the reviewer: the next
 			// run resumes the scope (batch round 15).
