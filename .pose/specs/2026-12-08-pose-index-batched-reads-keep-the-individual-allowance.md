@@ -73,6 +73,12 @@ O que não está nos requisitos abaixo.
 ### Strategy
 Os dois testes de R4 rodam o leitor do coletor dentro de uma read view com teto reduzido (`SetGovernanceReadCeilings`): o lote é cortado, as leituras por commit cabem e dão os mesmos bytes da leitura sequencial, e a view termina completa.
 
+### Requirement trace
+- R1 [satisfied] test:TestABatchCutByTheCeilingLeavesThePerCommitReadsTheirBudget
+- R2 [satisfied] test:TestAPrefetchCutByTheCeilingLeavesThePerCommitListsTheirBudget
+- R3 [satisfied] test:TestABatchCutByTheCeilingLeavesThePerCommitReadsTheirBudget test:TestAPrefetchCutByTheCeilingLeavesThePerCommitListsTheirBudget
+- R4 [satisfied] test:TestABatchCutByTheCeilingLeavesThePerCommitReadsTheirBudget test:TestAPrefetchCutByTheCeilingLeavesThePerCommitListsTheirBudget
+
 ## 7. Final Report
 
 ### Delivered scope
