@@ -72,6 +72,12 @@ func updateInstanceLayoutIn(files posemodel.Files, root string, stdout, stderr i
 	// The status is read again under the migration's writer lease (batch
 	// round 16 of pose-instance-layout-migrator, N5).
 	if _, err := store.ApplyLayoutMigrationUnder(plan.Digest, func() error { return layoutPathsClean(files, root, text) }); err != nil {
+		// An error that asks for a new preview is not resumed with this
+		// digest (batch round 26, N9ResumeAdvice).
+		if strings.Contains(err.Error(), "preview again") {
+			render(stdout, stderr).Failure(fmt.Sprintf(text("pose update: applying the layout migration: %v; then run pose update again, or `pose migrate layout --dry-run` and apply the new plan's digest", "pose update: aplicando a migração de layout: %v; depois rode pose update de novo, ou `pose migrate layout --dry-run` e aplique o digest do novo plano"), err))
+			return 1
+		}
 		render(stdout, stderr).Failure(fmt.Sprintf(text("pose update: applying the layout migration: %v; resume with `pose migrate layout --apply --plan-digest %s`", "pose update: aplicando a migração de layout: %v; retome com `pose migrate layout --apply --plan-digest %s`"), err, plan.Digest))
 		return 1
 	}

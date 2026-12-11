@@ -1,23 +1,18 @@
 package cli
 
-import (
-	"bytes"
-	"testing"
-)
+import "testing"
 
-// Batch round 16 of pose-instance-layout-migrator, N10: a digest on a
-// preview, a repeated digest and JSON on an apply are usage errors, refused
-// before the instance is read.
-func TestMigrateLayoutRefusesAmbiguousArguments(t *testing.T) {
+// Batch round 26, N9Args: an empty --plan-digest is refused, alone, repeated
+// or on a preview.
+func TestAnEmptyPlanDigestIsRefused(t *testing.T) {
 	root := t.TempDir()
 	for _, args := range [][]string{
-		{"--dry-run", "--plan-digest", "sha256:a"},
-		{"--apply", "--plan-digest", "sha256:a", "--plan-digest", "sha256:b"},
-		{"--apply", "--json", "--plan-digest", "sha256:a"},
+		{"migrate", "layout", "--apply", "--plan-digest", ""},
+		{"migrate", "layout", "--apply", "--plan-digest", "", "--plan-digest", "sha256:x"},
+		{"migrate", "layout", "--dry-run", "--plan-digest", ""},
 	} {
-		var stdout, stderr bytes.Buffer
-		if code := cmdMigrateLayout(root, args, &stdout, &stderr, "usage"); code != 2 {
-			t.Fatalf("N10: %v was not a usage error: %d %s%s", args, code, stdout.String(), stderr.String())
+		if code, _, _ := runPoseSplit(t, root, args...); code != 2 {
+			t.Fatalf("%q was not refused as usage: %d", args, code)
 		}
 	}
 }

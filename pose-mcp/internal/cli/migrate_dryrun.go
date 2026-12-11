@@ -72,7 +72,7 @@ func cmdMigrate(root string, args []string, stdout, stderr io.Writer) int {
 func cmdMigrateLayout(root string, args []string, stdout, stderr io.Writer, usage string) int {
 	out := render(stdout, stderr)
 	dryRun, apply, asJSON := false, false, false
-	digest := ""
+	digest, digestGiven := "", false
 	for i := 0; i < len(args); i++ {
 		switch args[i] {
 		case "--dry-run":
@@ -84,10 +84,12 @@ func cmdMigrateLayout(root string, args []string, stdout, stderr io.Writer, usag
 		case "--plan-digest":
 			// One digest, and only for an apply (batch round 16 of
 			// pose-instance-layout-migrator, N10).
-			if i+1 >= len(args) || digest != "" {
+			// An empty digest is a digest given: repeated or on a preview it
+			// is refused like any other (batch round 26, N9Args).
+			if i+1 >= len(args) || digestGiven || strings.TrimSpace(args[i+1]) == "" {
 				return usageError(stderr, usage)
 			}
-			digest = args[i+1]
+			digest, digestGiven = args[i+1], true
 			i++
 		default:
 			return usageError(stderr, usage)
