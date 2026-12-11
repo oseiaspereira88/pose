@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
-  "input_digest": "sha256:cf129ee88570ef8f032e6ef93a28b304c1f5c33a13e7a28c28222dd601242d4d",
-  "provenance_digest": "sha256:7db3573f6ba5e66668b9f5d5ddaa1156c38d5944be8ca8ffcab638a1b84a9568",
+  "input_digest": "sha256:a12ddc9ab4df1ef35148940717e24a9bc6961b992e0eb26d751695e17df8d485",
+  "provenance_digest": "sha256:607ebcb739ce79cedff20e689e858b2101e68f25ed87972259c39f9400af7ce8",
   "implied_edges": [
     "changes"
   ],
@@ -53577,6 +53577,14 @@
       }
     },
     {
+      "id": "change-set:cs-1452d0e84d1e",
+      "type": "change-set",
+      "attributes": {
+        "diff_digest": "sha256:63812b0b7895e702647a1b0c80cc0cb2d350add170c8e18e82d538014ac5fd75",
+        "selector": "trailers:pose-review-brief-18-names-the-refusal-cause"
+      }
+    },
+    {
       "id": "change-set:cs-14728a2d8665",
       "type": "change-set",
       "attributes": {
@@ -58758,14 +58766,6 @@
       "attributes": {
         "diff_digest": "sha256:bbb60e0ea941030c9587c3ca69f2bd71c74f4abe6016e2c6f580549cf22f7cd3",
         "selector": "trailers:pose-skills-harmonization"
-      }
-    },
-    {
-      "id": "change-set:cs-ff5e80474998",
-      "type": "change-set",
-      "attributes": {
-        "diff_digest": "sha256:c5b25331d8f8e17747bd72f77b99527fcfcb8b20c637d15e73f5baccd117fe27",
-        "selector": "trailers:pose-review-brief-18-names-the-refusal-cause"
       }
     },
     {
@@ -152965,7 +152965,7 @@
     },
     {
       "from": "spec:pose-review-brief-18-names-the-refusal-cause",
-      "to": "change-set:cs-ff5e80474998",
+      "to": "change-set:cs-1452d0e84d1e",
       "type": "observed-by"
     },
     {
@@ -221027,6 +221027,137 @@
           "pose-mcp/internal/scaffold/dist/.pose/review-profiles/frontend-review.json",
           "pose-mcp/internal/scaffold/dist/.pose/review-profiles/milestone-integration.json",
           "pose-mcp/internal/scaffold/dist/.pose/review-profiles/spec-closeout.json"
+        ]
+      }
+    },
+    {
+      "id": "cs-1452d0e84d1e",
+      "spec": "pose-review-brief-18-names-the-refusal-cause",
+      "selector": "trailers:pose-review-brief-18-names-the-refusal-cause",
+      "base": "37027f71f5e70c6d3ddd2fb5451463e6917efde6^",
+      "head": "711fa31b2d2eef613ba667521c82836e3be9d49a",
+      "resolved_base": "48c21fb91b4fc90456e5d39a4471242af4ae6c43",
+      "resolved_head": "711fa31b2d2eef613ba667521c82836e3be9d49a",
+      "commits": [
+        "37027f71f5e70c6d3ddd2fb5451463e6917efde6",
+        "ca4b13db3594f09beb649335cf0a8b482f0b1c9f",
+        "52c7652c4d4acd85851c4c9a5a93a3a1e9803d53",
+        "b2c24e17683447cd54f999377675408fee28ce70",
+        "c4766b6f1c0e88e8ad3245f88d20c1d2b7aa2410",
+        "0a98691f6c7cc67a0b8aabb6e84421cd01a8cdee",
+        "81c6a5e09d711a3d66f83493b4ce9e2147c6a3cc",
+        "cda28a438c569d90cb967852d0f174b747555663",
+        "f628fedb425ca9028fa9861365eb0f707dd578be",
+        "711fa31b2d2eef613ba667521c82836e3be9d49a"
+      ],
+      "paths": [
+        {
+          "action": "created",
+          "path": ".pose/closeout-plans/spec-pose-instance-cache-family.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/closeout-plans/spec-pose-instance-layout-docs-and-scaffold.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/closeout-plans/spec-pose-instance-relocation-journal.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/specs/2026-12-08-pose-review-brief-18-names-the-refusal-cause.md"
+        },
+        {
+          "action": "created",
+          "path": ".pose/starts/pose-review-brief-18-names-the-refusal-cause.json"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/pose/review_brief_empty_round21_test.go"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/indexes/delivery-integrity.json"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/indexes/generation.json"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/indexes/spec-graph.json"
+        },
+        {
+          "action": "modified",
+          "path": "POSE.md"
+        },
+        {
+          "action": "modified",
+          "path": "locales/pt-BR/POSE.md"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/review_brief.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/review_brief_conclusion_rules_test.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/review_brief_preflight_tie_test.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/review_brief_test.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/review_brief_versions_test.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/review_validate_sealed_test.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/testdata/review_brief_template_digests.json"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/scaffold/dist/POSE.md"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md"
+        }
+      ],
+      "diff_digest": "sha256:63812b0b7895e702647a1b0c80cc0cb2d350add170c8e18e82d538014ac5fd75",
+      "diff_rendering": "show/3",
+      "material_digest": "sha256:eeea89b849fef8f762e9560399c434ad800812d67504efaea447c88bfdbd3aee",
+      "material_inputs": {
+        "names": [
+          ".pose/closeout-plans/spec-pose-instance-cache-family.json",
+          ".pose/closeout-plans/spec-pose-instance-layout-docs-and-scaffold.json",
+          ".pose/closeout-plans/spec-pose-instance-relocation-journal.json",
+          ".pose/indexes/delivery-integrity.json",
+          ".pose/indexes/generation.json",
+          ".pose/indexes/spec-graph.json",
+          ".pose/indexes/validation-matrix.json",
+          ".pose/specs/2026-12-08-pose-review-brief-18-names-the-refusal-cause.md",
+          ".pose/starts/pose-review-brief-18-names-the-refusal-cause.json",
+          "POSE.md",
+          "locales/pt-BR/POSE.md",
+          "pose-mcp/internal/pose/review_brief.go",
+          "pose-mcp/internal/pose/review_brief_conclusion_rules_test.go",
+          "pose-mcp/internal/pose/review_brief_empty_round21_test.go",
+          "pose-mcp/internal/pose/review_brief_preflight_tie_test.go",
+          "pose-mcp/internal/pose/review_brief_test.go",
+          "pose-mcp/internal/pose/review_brief_versions_test.go",
+          "pose-mcp/internal/pose/review_validate_sealed_test.go",
+          "pose-mcp/internal/pose/testdata/review_brief_template_digests.json",
+          "pose-mcp/internal/scaffold/dist/POSE.md",
+          "pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md"
         ]
       }
     },
@@ -363456,121 +363587,6 @@
           "pose-mcp/internal/scaffold/dist/locales/pt-BR/.agents/skills/pose-feature/SKILL.md",
           "pose-mcp/internal/scaffold/dist/locales/pt-BR/.agents/skills/pose-review/SKILL.md",
           "pose-mcp/internal/scaffold/dist/locales/pt-BR/.agents/skills/pose-spec-closeout/SKILL.md"
-        ]
-      }
-    },
-    {
-      "id": "cs-ff5e80474998",
-      "spec": "pose-review-brief-18-names-the-refusal-cause",
-      "selector": "trailers:pose-review-brief-18-names-the-refusal-cause",
-      "base": "37027f71f5e70c6d3ddd2fb5451463e6917efde6^",
-      "head": "f628fedb425ca9028fa9861365eb0f707dd578be",
-      "resolved_base": "48c21fb91b4fc90456e5d39a4471242af4ae6c43",
-      "resolved_head": "f628fedb425ca9028fa9861365eb0f707dd578be",
-      "commits": [
-        "37027f71f5e70c6d3ddd2fb5451463e6917efde6",
-        "ca4b13db3594f09beb649335cf0a8b482f0b1c9f",
-        "52c7652c4d4acd85851c4c9a5a93a3a1e9803d53",
-        "b2c24e17683447cd54f999377675408fee28ce70",
-        "c4766b6f1c0e88e8ad3245f88d20c1d2b7aa2410",
-        "0a98691f6c7cc67a0b8aabb6e84421cd01a8cdee",
-        "81c6a5e09d711a3d66f83493b4ce9e2147c6a3cc",
-        "cda28a438c569d90cb967852d0f174b747555663",
-        "f628fedb425ca9028fa9861365eb0f707dd578be"
-      ],
-      "paths": [
-        {
-          "action": "created",
-          "path": ".pose/closeout-plans/spec-pose-instance-cache-family.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/closeout-plans/spec-pose-instance-layout-docs-and-scaffold.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/closeout-plans/spec-pose-instance-relocation-journal.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/specs/2026-12-08-pose-review-brief-18-names-the-refusal-cause.md"
-        },
-        {
-          "action": "created",
-          "path": ".pose/starts/pose-review-brief-18-names-the-refusal-cause.json"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/pose/review_brief_empty_round21_test.go"
-        },
-        {
-          "action": "modified",
-          "path": "POSE.md"
-        },
-        {
-          "action": "modified",
-          "path": "locales/pt-BR/POSE.md"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/pose/review_brief.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/pose/review_brief_conclusion_rules_test.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/pose/review_brief_preflight_tie_test.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/pose/review_brief_test.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/pose/review_brief_versions_test.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/pose/review_validate_sealed_test.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/pose/testdata/review_brief_template_digests.json"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/scaffold/dist/POSE.md"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md"
-        }
-      ],
-      "diff_digest": "sha256:c5b25331d8f8e17747bd72f77b99527fcfcb8b20c637d15e73f5baccd117fe27",
-      "diff_rendering": "show/3",
-      "material_digest": "sha256:eeea89b849fef8f762e9560399c434ad800812d67504efaea447c88bfdbd3aee",
-      "material_inputs": {
-        "names": [
-          ".pose/closeout-plans/spec-pose-instance-cache-family.json",
-          ".pose/closeout-plans/spec-pose-instance-layout-docs-and-scaffold.json",
-          ".pose/closeout-plans/spec-pose-instance-relocation-journal.json",
-          ".pose/indexes/validation-matrix.json",
-          ".pose/specs/2026-12-08-pose-review-brief-18-names-the-refusal-cause.md",
-          ".pose/starts/pose-review-brief-18-names-the-refusal-cause.json",
-          "POSE.md",
-          "locales/pt-BR/POSE.md",
-          "pose-mcp/internal/pose/review_brief.go",
-          "pose-mcp/internal/pose/review_brief_conclusion_rules_test.go",
-          "pose-mcp/internal/pose/review_brief_empty_round21_test.go",
-          "pose-mcp/internal/pose/review_brief_preflight_tie_test.go",
-          "pose-mcp/internal/pose/review_brief_test.go",
-          "pose-mcp/internal/pose/review_brief_versions_test.go",
-          "pose-mcp/internal/pose/review_validate_sealed_test.go",
-          "pose-mcp/internal/pose/testdata/review_brief_template_digests.json",
-          "pose-mcp/internal/scaffold/dist/POSE.md",
-          "pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md"
         ]
       }
     },
