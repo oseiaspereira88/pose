@@ -10,9 +10,9 @@ import (
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
 )
 
-// Batch round 20, ScaffoldStagingCleanup: the install removes only the
-// residue of its own project declaration; another staging-shaped file in the
-// instance directory is kept.
+// Batch round 20, ScaffoldStagingCleanup: another staging-shaped file in the
+// instance directory is kept; since batch round 23 (Round6Staging) the
+// declaration's own residue is kept and named too.
 func TestTheInstallKeepsStagingFilesItDidNotWrite(t *testing.T) {
 	repo := t.TempDir()
 	if out, err := exec.Command("git", "-C", repo, "init", "-q").CombinedOutput(); err != nil {
@@ -68,9 +68,10 @@ func TestTheUpdateReadViewWritesNativeFiles(t *testing.T) {
 }
 
 // Batch round 21, Scaffold4StagingOwnership: only the declaration's exact
-// staging name is recognized as the declaration's residue; since batch round
-// 23 (Round6Staging) it is kept and named, not removed.
-func TestOnlyTheDeclarationsExactStagingNameIsRemoved(t *testing.T) {
+// staging name is classified as the declaration's residue, which the install
+// names and keeps (batch round 23, Round6Staging; round 27,
+// Scaffold10TestName).
+func TestOnlyTheDeclarationsExactStagingNameIsClassified(t *testing.T) {
 	for name, want := range map[string]bool{
 		".project.json.42.tmp":       true,
 		".project.json.notes.42.tmp": false,

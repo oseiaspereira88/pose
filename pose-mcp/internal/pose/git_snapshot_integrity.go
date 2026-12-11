@@ -719,8 +719,11 @@ func IsDerivedRegeneration(path string, tracked bool) bool {
 	if filepath.ToSlash(filepath.Clean(path)) != path {
 		return false
 	}
+	// One normalization: both layouts' spellings classify alike here, and
+	// the status filter that calls this keeps only the active layout's
+	// (batch round 27, Scaffold10Derived).
 	path = LayoutV1Path(path)
-	if !tracked && LayoutV1Path(path) == ".pose/transfers/.authority-transfer.lock" {
+	if !tracked && path == ".pose/transfers/.authority-transfer.lock" {
 		return true
 	}
 	if path == ".pose/state/project-state.md" || path == ".pose/state/project-state.json" || path == ".pose/assessments/technical-debt.md" || path == ".pose/state/technical-debt.json" {

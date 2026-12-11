@@ -8,6 +8,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	posemodel "github.com/harne8/pose-mcp/internal/pose"
 )
 
 // Spec pose-instance-layout-docs-and-scaffold R3 (batch review F5, F7): an
@@ -64,6 +66,13 @@ func TestAReadyEngineInstallsLayoutTwo(t *testing.T) {
 					errs <- "Round6Staging: the install did not name the staging residue:\n" + string(out)
 					return
 				}
+				// The summary names the identity the early declaration
+				// published and the onboarding spec at its layout-2 place
+				// (batch round 27, Scaffold10Summary).
+				if mode == "absent" && (!strings.Contains(string(out), "project identity:") || !strings.Contains(string(out), ".pose/project/specs/")) {
+					errs <- "Scaffold10Summary: the layout-2 summary misses the identity or the onboarding destination:\n" + string(out)
+					return
+				}
 				errs <- ""
 			}()
 		}
@@ -90,9 +99,11 @@ func TestAReadyEngineInstallsLayoutTwo(t *testing.T) {
 				t.Fatalf("%s: %s is missing: %v", mode, rel, err)
 			}
 		}
-		for _, rel := range []string{".pose/specs", ".pose/policy", ".pose/indexes/validation-matrix.json", ".pose/review-profiles", ".pose/workflows", ".pose/templates", ".pose/state"} {
-			if _, err := os.Stat(filepath.Join(repo, filepath.FromSlash(rel))); err == nil {
-				t.Fatalf("%s: the layout-1 path %s was created", mode, rel)
+		// Every layout-1 entry layout 2 keeps elsewhere, not a sample
+		// (batch round 27, Scaffold10Inventory).
+		for _, name := range posemodel.LayoutV1Names() {
+			if _, err := os.Lstat(filepath.Join(repo, ".pose", filepath.FromSlash(name))); err == nil {
+				t.Fatalf("%s: the layout-1 path .pose/%s was created", mode, name)
 			}
 		}
 	}
@@ -100,12 +111,22 @@ func TestAReadyEngineInstallsLayoutTwo(t *testing.T) {
 	// without a project file is not fresh, and is not declared layout 2.
 	legacy := t.TempDir()
 	env := append(os.Environ(), "LC_ALL=C", "POSE_PROJECT_ROOT=", "POSE_PROJECT_ROOTS=", "POSE_DEFAULT_PROJECT_ID=")
-	exec.Command("git", "-C", legacy, "init", "-q").Run()
-	os.MkdirAll(filepath.Join(legacy, ".pose", "specs"), 0o755)
-	os.WriteFile(filepath.Join(legacy, ".pose", "specs", "2026-01-01-legacy-work.md"), []byte("---\nslug: legacy-work\nstatus: draft\n---\n"), 0o644)
+	// The setup is checked, so the assertions below judge an install
+	// that ran (batch round 27, Scaffold10Inventory).
+	if out, err := exec.Command("git", "-C", legacy, "init", "-q").CombinedOutput(); err != nil {
+		t.Fatalf("git init: %v %s", err, out)
+	}
+	if err := os.MkdirAll(filepath.Join(legacy, ".pose", "specs"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(legacy, ".pose", "specs", "2026-01-01-legacy-work.md"), []byte("---\nslug: legacy-work\nstatus: draft\n---\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	install := exec.Command(bin, "install", legacy, "--skip-mcp")
 	install.Env = env
-	install.CombinedOutput()
+	if out, err := install.CombinedOutput(); err != nil {
+		t.Fatalf("the install over layout-1 content failed: %v\n%s", err, out)
+	}
 	if raw, err := os.ReadFile(filepath.Join(legacy, ".pose", "project.json")); err == nil {
 		var doc struct {
 			LayoutVersion int `json:"layout_version"`

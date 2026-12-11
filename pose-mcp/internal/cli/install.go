@@ -279,9 +279,16 @@ func cmdInstallIn(files posemodel.Files, args []string, stdout, stderr io.Writer
 	// .pose/, so every later write lands where that layout keeps it (spec
 	// pose-instance-layout-docs-and-scaffold).
 	if freshInstance && posemodel.NewInstanceLayoutVersion() > posemodel.LayoutVersion1 {
-		if _, err := posemodel.DeclareNewInstanceLayoutIn(files, target, projectID, projectName, posemodel.NewInstanceLayoutVersion()); err != nil {
+		declared, err := posemodel.DeclareNewInstanceLayoutIn(files, target, projectID, projectName, posemodel.NewInstanceLayoutVersion())
+		if err != nil {
 			render(stdout, stderr).Failure(fmt.Sprintf(text("pose install: declaring the instance layout: %v", "pose install: declarando o layout da instância: %v"), err))
 			return 1
+		}
+		// The declaration publishes the identity too: the summary says so
+		// here, since the identity write below finds it done (batch round
+		// 27, Scaffold10Summary).
+		if declared {
+			log("project identity: %s → .pose/project.json", "identidade do projeto: %s → .pose/project.json", projectID)
 		}
 	}
 

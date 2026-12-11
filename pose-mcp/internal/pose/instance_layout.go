@@ -9,6 +9,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"sort"
 	"strconv"
 	"strings"
 	"sync"
@@ -523,4 +524,15 @@ func OtherLayoutSpelling(p string) string {
 		return ".pose/" + mapped
 	}
 	return p
+}
+
+// LayoutV1Names lists the layout-1 entries under .pose/ that layout 2 keeps
+// elsewhere, sorted: what a layout-2 instance never holds at its old path.
+func LayoutV1Names() []string {
+	names := make([]string, 0, len(layoutV2Map))
+	for name := range layoutV2Map {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	return names
 }

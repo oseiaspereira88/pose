@@ -305,7 +305,9 @@ func scaffoldOnboardingSpecIn(files posemodel.Files, target, locale, projectName
 		projectName = filepath.Base(target)
 	}
 	body = strings.NewReplacer("{{DATE}}", date, "{{PROJECT_NAME}}", projectName).Replace(body)
-	rel := filepath.ToSlash(filepath.Join(".pose", "specs", date+"-"+onboardingSlug+".md"))
+	// The destination is the active layout's, so a layout-2 install names
+	// where the spec is (batch round 27, Scaffold10Summary).
+	rel := posemodel.InstanceRel(target, "specs/"+date+"-"+onboardingSlug+".md")
 	path := filepath.Join(target, filepath.FromSlash(rel))
 	if err := files.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return "", false, err
