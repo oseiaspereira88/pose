@@ -950,7 +950,9 @@ func reviewDraftAttempted(output string) bool {
 }
 
 func unengagedReviewRun(plan DispatchPlan, transcript []byte, output string) bool {
-	if plan.Config.Events == "" || plan.Config.Resume == nil || len(plan.Config.Resume.Command) == 0 {
+	// A plain stream shows only the final message: it is no evidence that no
+	// tool ran (batch round 26, retries N401).
+	if plan.Config.Events == "" || plan.Config.Events == DelegationEventsPlain || plan.Config.Resume == nil || len(plan.Config.Resume.Command) == 0 {
 		return false
 	}
 	if reviewDraftAttempted(output) {

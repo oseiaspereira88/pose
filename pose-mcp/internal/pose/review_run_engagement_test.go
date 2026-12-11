@@ -60,3 +60,11 @@ func TestAMentionOfTheDraftIsNoDraftAndAResultIsAnAnswer(t *testing.T) {
 		t.Fatal("N33: a result-only answer was not read as an answer")
 	}
 }
+
+// Batch round 26, retries N401: a plain stream proves no absence of tools.
+func TestAPlainStreamIsNeverUnengaged(t *testing.T) {
+	plan := DispatchPlan{Config: ReviewerAdapter{Events: DelegationEventsPlain, Resume: &ReviewerResume{Command: []string{"agent", "resume", "{session}"}}}}
+	if unengagedReviewRun(plan, []byte("I cannot complete this review.\n"), "I cannot complete this review.") {
+		t.Fatal("N401: a plain answer was read as a run with no tool call")
+	}
+}
