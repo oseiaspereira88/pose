@@ -735,7 +735,7 @@ func prepareReviewBatch(root, trailer, lead string, supersede bool, stderr io.Wr
 		results = posemodel.InstanceRel(wt, "results/delivery-validation.json")
 	}
 	progress.Hint("pose review batch: validating at " + base[:12])
-	if err := requireCleanStep(wt, "the batch validation"); err != nil {
+	if err := cleanForValidation(wt); err != nil {
 		return b, err
 	}
 	// The validation writes its results; the index writes the instance
@@ -2459,4 +2459,25 @@ func instantAfter(a, b string) bool {
 		return a > b
 	}
 	return at.After(bt)
+}
+
+// cleanForValidation readies the worktree for the batch validation: a
+// closeout checkpoint a stopped close left is untracked material, and a
+// validation over it binds no spec's material (every scope reads
+// "unavailable" and no seal finds evidence: batch round 26). It is removed,
+// as finish removes it; the close starts over the next time.
+func cleanForValidation(wt string) error {
+	if err := discardCloseCheckpoints(wt); err != nil {
+		return err
+	}
+	if err := requireCleanStep(wt, "the batch validation"); err != nil {
+		return err
+	}
+	if paths, err := worktreeChanges(wt); err != nil || len(paths) > 0 {
+		if err == nil {
+			err = fmt.Errorf("the batch worktree is not clean before the validation: %s", strings.Join(paths, ", "))
+		}
+		return err
+	}
+	return nil
 }

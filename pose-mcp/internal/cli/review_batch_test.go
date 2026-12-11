@@ -971,4 +971,12 @@ func TestACloseCheckpointIsNoStepsChange(t *testing.T) {
 	if commit, err := commitStepUnder(root, "a step", "batchspec", nil); err != nil || commit != "" {
 		t.Fatalf("a stopped close's checkpoint was held against or committed by the step: %q %v", commit, err)
 	}
+	// Batch round 26: the validation runs over a clean worktree, or it binds
+	// no spec's material.
+	if err := cleanForValidation(root); err != nil {
+		t.Fatal(err)
+	}
+	if paths, err := worktreeChanges(root); err != nil || len(paths) > 0 {
+		t.Fatalf("the checkpoint was left for the validation: %v %v", paths, err)
+	}
 }
