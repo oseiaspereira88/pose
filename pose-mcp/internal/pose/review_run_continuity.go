@@ -919,7 +919,7 @@ func noFinalReviewRun(plan DispatchPlan, transcript []byte, output string) bool 
 	if plan.Config.Events == "" || plan.Config.Events == DelegationEventsPlain || plan.Config.Resume == nil || len(plan.Config.Resume.Command) == 0 {
 		return false
 	}
-	if strings.Contains(output, "pose-draft") || strings.TrimSpace(DelegationStreamFinal(plan.Config.Events, transcript)) != "" {
+	if reviewDraftAttempted(output) || strings.TrimSpace(DelegationStreamFinal(plan.Config.Events, transcript)) != "" {
 		return false
 	}
 	// Only a stream read whole, with positive evidence of the reviewer's
@@ -941,11 +941,19 @@ func noFinalReviewRun(plan DispatchPlan, transcript []byte, output string) bool 
 	return worked
 }
 
+// reviewDraftAttempted reports whether output carries a pose-draft block or
+// an attempt at one, as ParseReviewDraft recognizes it: a message that only
+// mentions the marker is no draft (batch round 26, N31).
+func reviewDraftAttempted(output string) bool {
+	draft, err := ParseReviewDraft(output)
+	return draft != nil || err != nil
+}
+
 func unengagedReviewRun(plan DispatchPlan, transcript []byte, output string) bool {
 	if plan.Config.Events == "" || plan.Config.Resume == nil || len(plan.Config.Resume.Command) == 0 {
 		return false
 	}
-	if strings.Contains(output, "pose-draft") {
+	if reviewDraftAttempted(output) {
 		return false
 	}
 	// No tool call is inferred from a stream with an unreadable event
@@ -953,8 +961,10 @@ func unengagedReviewRun(plan DispatchPlan, transcript []byte, output string) boo
 	if !delegationStreamDecodes(transcript) {
 		return false
 	}
+	// The events are read with the structured final answer the run records,
+	// so a result-only answer counts as one (batch round 26, N33).
 	answered := false
-	for _, e := range NormalizeDelegationEvents(plan.Config.Events, transcript, "") {
+	for _, e := range NormalizeDelegationEvents(plan.Config.Events, transcript, DelegationStreamFinal(plan.Config.Events, transcript)) {
 		switch e.Kind {
 		case DelegationEventToolCall, DelegationEventToolOutput, DelegationEventError, DelegationEventUsageLimit:
 			// A tool that ran, or an error, is not an answer from the
