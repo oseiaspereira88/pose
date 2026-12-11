@@ -1,0 +1,292 @@
+{
+  "run": {
+    "run_id": "rrn-94788b0146cf42a9",
+    "proof_id": "rrp-e1ba487afaa51f21a9347311e0f8fd70403f7a65041f2a8a3556f87cf27698b4"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-88c85cbde2280cb0",
+  "bundle_id": "rvb-9a351f98eceea487",
+  "bundle_digest": "sha256:9a351f98eceea487e243632aef34898644a904249b0ea0d1f6a95b7967e0bc82",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "N10-PublicationBinding",
+      "rationale": "Verified readiness check (layout_migration.go:558), content fingerprint and report identity condition. Publication digest assumptions are not met (finding). The dated rehearsal records parity, not uniformly green historical verification; J11/J12 defer that and other pre-enable checks. No new accepted limit is sealed."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "N10-PublicationResume",
+      "rationale": "Writer guard and handover tests pass; interrupted publication lifecycle is not idempotent."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/migrate-dryrun-integration",
+      "rationale": "Versioned plan schema 3, directory relocation schema, layout-1 parser identity and documented CLI modes inspected; publication-input defect tracked separately."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N10-Args",
+      "rationale": "Bounded read and normal refusal tests are sealed, but parser fails to distinguish empty versus absent digest."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/spec-facts-evidence-binding-integration"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "N10-Advice",
+      "rationale": "Errors include expected/current digest and checkpoint context, but the update remedy contradicts stale-plan errors."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/index-input-binding-integration",
+      "rationale": "Examined conditional report normalization, layout resolver, directory relocation journal and versioned migration plan. Layout 1 report identity restored; the layout 2 apply remains gated. Publication correctness is separately reported."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N10-PublicationResume"
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "Scope contains one declared component; CLI/update, resolver, journal and graph boundaries are exercised in sealed integration results."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-3fd7902dba068d81",
+      "rationale": "ADR section 5 compares install-only, manual and update-integrated migration; journal-first rename preserves sealed bytes, readiness protects incomplete readers. Matched each structural fact's before and after SHA-256 to its attributed ADR commit. Publication binding defects are separately reported.",
+      "mappings": [
+        {
+          "delta": "SD-20709cda",
+          "basis": "D2",
+          "disposition": "mapped",
+          "rationale": "Digest match to e0b2494ad: publish only layout_version and defer old-engine schema and barrier work to the switch, consistent with D2 and D4."
+        },
+        {
+          "delta": "SD-d7bd0d2e",
+          "basis": "D1",
+          "disposition": "mapped",
+          "rationale": "Digest match to 1170c4b7a: retain all results under delivery/results rather than split or discard possibly sealed evidence, preserving R4 and D1's rename-only journal approach."
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/distributed-instructions-parity-integration",
+      "rationale": "Manual, Portuguese mirror, scaffold, CLI help and docs-site reference name preview, apply, digest and readiness gate; ADR separates rehearsal and switch."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N10-Advice",
+      "rationale": "Both update and the newly checkpoint-aware preview can emit contradictory apply/resume instructions (N10-Advice and N10-PreviewResumeAdvice)."
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N10-PublicationResume",
+      "rationale": "R1 partial, R2 publication-resume regression, R3 update wiring verified under readiness gate with sealed update-preview integration; R4 report records same findings, not all green, as already adjudicated J11/J12."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-3fd7902dba068d81",
+      "rationale": "Compared R1-R4 and D1-D4 with attributed files and traced update, report identity, journal, checkpoints and scaffold; adoption and old-engine barrier remain in the switch spec."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/journal-checkpoint-and-lock-recovery-integration",
+      "rationale": "Reviewed bounded declaration/checkpoint reads, path checks, writer lease and journal validation. The default build refuses apply. Existing deferred migration hardening remains a prerequisite for the switch, not a new finding."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-3fd7902dba068d81",
+      "rationale": "Compared ADR alternatives: install-only abandons existing instances, manual-only lacks update coverage. Reusing one rename/journal engine plus checkpoint and readiness gate is sufficient; no new migration service or evidence format beyond directory relocation is warranted. The choice fails if approved publication cannot be resumed; that defect is reported."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-instance-layout-migrator --strict",
+      "rationale": "Dispatched CLI exited 0; warnings about unrelated orphan paths are not blockers."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-3fd7902dba068d81",
+      "rationale": "31/31 files observed, two governance-contract deltas, design digest matches sealed ref."
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component docs-site",
+      "rationale": "Exited 0, no product/test LOC or TODO/FIXME counted."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Exited 0, 144260 production LOC and 138166 test LOC, one TODO."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "Read-only assessment exited 0: 70 contracts, 67 active; three HTTP consumers unobserved, not changed by this scope."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Exited 0; reported one uncovered debt marker and two unreadable unrelated spec sources. Changed migration/validation/journal/CLI sources contain no TODO/FIXME/panic marker in targeted scan; global scan was incomplete."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded conclusion."
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path docs-site"
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "failed",
+      "evidence": "reachability:pose-mcp/go/migrate-dryrun-reachability",
+      "rationale": "Executed three times with dispatched CLI; all exit 1: Git inputs changed during artifact collection: refs or HEAD moved; retry the operation. HEAD remained c03668e723bc56a79ba644049cf35c74899f8f69 before/after retry and repeated show-ref hash matched. Sealed reachability is green but live required check remains unverified; not attributed as a scope defect."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "Validation matrix declares no checks for docs-site."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test"
+    }
+  ],
+  "evidence_refs": [
+    "N10-Advice",
+    "N10-Args",
+    "N10-PublicationBinding",
+    "N10-PublicationResume",
+    "delegated-run:rrn-94788b0146cf42a9",
+    "integration:pose-mcp/go/delivery-integration",
+    "integration:pose-mcp/go/distributed-instructions-parity-integration",
+    "integration:pose-mcp/go/index-input-binding-integration",
+    "integration:pose-mcp/go/journal-checkpoint-and-lock-recovery-integration",
+    "integration:pose-mcp/go/migrate-dryrun-integration",
+    "integration:pose-mcp/go/spec-facts-evidence-binding-integration",
+    "structure:design-3fd7902dba068d81"
+  ],
+  "findings": [
+    {
+      "id": "N10-PublicationResume",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/layout_migration.go:857",
+      "action": "Regression introduced by 0fe1c9bde: the publication digest hashes the ignore rewrite output; after the rewrite succeeds but before the declaration is published, interruption or a later error leaves a valid checkpoint with the already-rewritten ignore file. planIgnoreRewrite returns nil when no change is needed (1012-1014), so the next apply rejects the approved digest rather than resuming. R2 requires idempotent resumption; bind and compare the effective final bytes regardless of whether they require a write, and cover interruption between publications.",
+      "disposition": "open"
+    },
+    {
+      "id": "N10-PublicationBinding",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/layout_migration.go:399",
+      "action": "Bind the effective publication candidate and inputs with an explicit no-rewrite state; publish the same checked candidate.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "R1 publication binding remains incomplete after 0fe1c9bde: two different .gitignore inputs that need no rewrite both produce nil at 1012-1014 and the same plan digest. Further, final comparison reads a new declaration at 403, but publication at 869 uses the project read at 588, and ignore publication recomputes its bytes at 866. Use one checked candidate for publication and explicitly bind the relevant inputs; add negative and resume tests.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N10-Args",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/migrate_dryrun.go:87",
+      "action": "Track flag presence separately and test empty and repeated empty values.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Repeated or preview-only empty digest flags are accepted because an empty value also means absent.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N10-Advice",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/update_layout.go:75",
+      "action": "Distinguish stale-plan errors from resumable checkpoints in update remediation.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Fresh apply failure always advises same-digest resume even when the error explicitly requires a fresh preview.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N10-PreviewResumeAdvice",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/migrate_dryrun.go:136",
+      "action": "Suppress the apply instruction for conflicting plans and show the saved digest as the resume instruction when a checkpoint is pending.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The newly reported valid pending checkpoint explicitly tells users to resume with its saved digest (layout_migration.go:384), but the CLI footer still tells them to apply the different digest of the partial-tree preview. It also emits that advice for plans with conflicts.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:9a351f98eceea487e243632aef34898644a904249b0ea0d1f6a95b7967e0bc82",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-94788b0146cf42a9",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-11T09:14:39Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-9a351f98eceea487",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "zMHNVLepPYC22/rADnDo7LSgsZEe1UmxQUbIWlGQsQd94O0IMe58TYPnZQavA1GOuDn8Rmk4MoWhaW/XutZbBA=="
+  },
+  "attested_at": "2026-12-11T09:14:39Z",
+  "path": ".pose/review-attestations/rva-88c85cbde2280cb0.json"
+}
