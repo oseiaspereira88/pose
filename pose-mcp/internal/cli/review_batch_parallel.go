@@ -119,8 +119,45 @@ func dispatchGroupsInParallel(root, wt string, b *reviewBatch, jobs []batchGroup
 	signalled := func() bool { return ctx.Err() != nil }
 	results := make(chan batchDispatchResult)
 	next, running, limitReached := 0, 0, false
+	// absorb records a dispatch's end; a usage limit it reached keeps every
+	// group not yet started from starting.
+	absorb := func(r batchDispatchResult) {
+		running--
+		job := &jobs[r.job]
+		job.code, job.out, job.errOut = r.code, r.out, r.errOut
+		name := b.Groups[job.group].Name
+		b.Running = slices.DeleteFunc(b.Running, func(n string) bool { return n == name })
+		if !limitReached {
+			if limited, unreadable := dispatchReachedLimit(wt, r.out); limited {
+				limitReached = true
+				if unreadable != nil {
+					progress.Hint("pose review batch: the review ledger could not be read after " + name + " (" + unreadable.Error() + "); no other group starts until it can rule out a usage limit")
+				} else {
+					progress.Hint("pose review batch: " + name + " reached the usage limit; no other group starts")
+				}
+			}
+		}
+	}
+	// drain absorbs every dispatch that already ended.
+	drain := func() {
+		for {
+			select {
+			case r := <-results:
+				absorb(r)
+			default:
+				return
+			}
+		}
+	}
 	for next < len(jobs) || running > 0 {
 		for !limitReached && !signalled() && running < parallel && next < len(jobs) {
+			// A dispatch that ended while the last results were handled
+			// is absorbed before a group is admitted: a limit it reached
+			// keeps the slot empty (batch round 27, parallel N2).
+			drain()
+			if limitReached || signalled() || running >= parallel {
+				break
+			}
 			job := &jobs[next]
 			g := b.Groups[job.group]
 			job.started = true
@@ -152,36 +189,13 @@ func dispatchGroupsInParallel(root, wt string, b *reviewBatch, jobs []batchGroup
 		// Every dispatch that already ended is received before a slot is
 		// refilled: a limit one of them reached keeps the next group from
 		// starting (batch round 26, F03).
-		ready := []batchDispatchResult{<-results}
+		absorb(<-results)
 		batchAfterReceive()
-		for drained := false; !drained; {
-			select {
-			case r := <-results:
-				ready = append(ready, r)
-			default:
-				drained = true
-			}
-		}
-		for _, r := range ready {
-			running--
-			job := &jobs[r.job]
-			job.code, job.out, job.errOut = r.code, r.out, r.errOut
-			name := b.Groups[job.group].Name
-			b.Running = slices.DeleteFunc(b.Running, func(n string) bool { return n == name })
-			if !limitReached {
-				if limited, unreadable := dispatchReachedLimit(wt, r.out); limited {
-					limitReached = true
-					if unreadable != nil {
-						progress.Hint("pose review batch: the review ledger could not be read after " + name + " (" + unreadable.Error() + "); no other group starts until it can rule out a usage limit")
-					} else {
-						progress.Hint("pose review batch: " + name + " reached the usage limit; no other group starts")
-					}
-				}
-			}
-		}
+		drain()
 		if err := saveBatch(root, b); err != nil && running == 0 {
 			return limitReached, err
 		}
+		batchAfterHandle()
 	}
 	b.Running = nil
 	if signalled() {
@@ -196,6 +210,10 @@ func dispatchGroupsInParallel(root, wt string, b *reviewBatch, jobs []batchGroup
 // batchAfterReceive runs after a pass receives a dispatch's end; tests
 // stand in for a dispatcher busy while other dispatches end.
 var batchAfterReceive = func() {}
+
+// batchAfterHandle runs after a pass handled and recorded the ends it
+// received; tests stand in for a slow publication.
+var batchAfterHandle = func() {}
 
 // errBatchSignalled is returned when a signal stopped a parallel pass.
 var errBatchSignalled = errors.New("a signal stopped the parallel dispatch: its children were stopped before the batch was released; `pose review batch run` resumes the interrupted runs")

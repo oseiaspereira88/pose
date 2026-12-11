@@ -92,6 +92,8 @@ O agendador é provado com um despacho substituto que registra início e fim de 
 
 ### Delivered scope
 
+2026-12-11 (rodada 27, N2): o dreno não bloqueante rodava só logo após receber um fim; um despacho que terminava no limite enquanto o coordenador tratava e gravava o resultado anterior não era visto, e o próximo grupo começava. A admissão de cada grupo agora absorve antes todo despacho já terminado e reavalia o limite. TestALimitReachedDuringPublicationKeepsTheSlotEmpty (atraso depois do tratamento e da gravação, não antes do dreno); tirar a absorção na admissão reprova; os testes paralelos passam com -race.
+
 2026-12-11 (rodada 27, N1 high): parar uma passada paralela matava só o grupo do processo pose filho, e o adaptador de revisão, que roda num grupo próprio, continuava. Agora cada filho recebe SIGTERM no grupo (o delegate cancela o contexto e mata o grupo do adaptador) e, depois de batchChildGrace (20 s), o grupo de quem não terminou é morto. TestStoppingAPassLetsEachChildEndItsDescendants: um filho que limpa ao receber TERM deixa o marcador; um que ignora TERM é morto depois da graça; trocar o TERM por KILL reprova.
 
 2026-12-11 (rodada 26, rejulgamento por mérito): F07 um valor inválido ou ilegível de review.batch_parallel_groups vira hint com o problema e o recuo para um grupo (batchParallelismOf, TestAnInvalidParallelismSettingIsReported); F08 um ledger ilegível ainda para a passada, mas o hint nomeia o erro de leitura em vez de uma cota.
