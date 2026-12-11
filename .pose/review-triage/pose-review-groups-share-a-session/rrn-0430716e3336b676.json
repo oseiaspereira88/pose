@@ -78,7 +78,10 @@
     {
       "id": "G44Preflight",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/delegate.go:562 — Text preflight failure omits unstarted members named in JSON."
+      "text": "pose-mcp/internal/cli/delegate.go:562 — Text preflight failure omits unstarted members named in JSON.",
+      "disposition": "fix",
+      "reason": "fixed on dev/lint-gaps: - [done] Text preflight failure named only the error (rounds 11 N3216, 12 N3311, 27 G44Preflight): each unstarted member is named since round 26 (G43PreflightText). (owner:@pose-maintainers crit:low review:2027-01-31)",
+      "decided_at": "2026-12-11T17:36:37Z"
     },
     {
       "id": "G44Label",
