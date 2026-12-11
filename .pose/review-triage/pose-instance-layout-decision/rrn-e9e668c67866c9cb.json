@@ -48,7 +48,10 @@
     {
       "id": "N10Size",
       "severity": "low",
-      "text": ".pose/reports/2026-12-04-instance-layout-inventory.md:75 — The newly added review-triage row in 259c8a729 reports 876 KiB for 190 files; summing blobs at the sealed head gives 410 KiB for those 190 files, and rerunning the inventory script against the batch checkout likewise reports 410 KiB. The destination and directory coverage are fixed, but the size is not reproducible."
+      "text": ".pose/reports/2026-12-04-instance-layout-inventory.md:75 — The newly added review-triage row in 259c8a729 reports 876 KiB for 190 files; summing blobs at the sealed head gives 410 KiB for those 190 files, and rerunning the inventory script against the batch checkout likewise reports 410 KiB. The destination and directory coverage are fixed, but the size is not reproducible.",
+      "disposition": "fix",
+      "reason": "fixed on dev/lint-gaps: - [done] The review-triage inventory row reported 876 KiB (round 27 N10Size): the 190 files sum 410 KiB at 259c8a729 and at the current head, measured from the Git blobs as the script's lstat sizes do. (owner:@pose-maintainers crit:low review:2027-01-31)",
+      "decided_at": "2026-12-11T17:36:34Z"
     }
   ],
   "run": "rrn-e9e668c67866c9cb",
