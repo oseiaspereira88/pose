@@ -32,6 +32,12 @@ var repositoryVariables = []string{
 	"GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR",
 	"GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_NAMESPACE",
 	"GIT_PREFIX", "GIT_CONFIG", "GIT_CONFIG_PARAMETERS", "GIT_CONFIG_COUNT",
+	// Every repository-local variable git names (`git rev-parse
+	// --local-env-vars`): shallow and graft files and replace refs also
+	// designate metadata outside the fixture (batch round 26,
+	// RepoMetadataIsolation).
+	"GIT_IMPLICIT_WORK_TREE", "GIT_GRAFT_FILE", "GIT_SHALLOW_FILE",
+	"GIT_NO_REPLACE_OBJECTS", "GIT_REPLACE_REF_BASE",
 }
 
 // Isolate points GIT_CONFIG_GLOBAL at a config without automatic maintenance,

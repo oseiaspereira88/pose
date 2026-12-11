@@ -4,6 +4,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -88,5 +89,19 @@ func TestIsolateDropsAnInheritedRepository(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(bare, "HEAD")); err != nil {
 		t.Fatalf("the fixture repository was not created: %v", err)
+	}
+}
+
+// Batch round 26, RepoMetadataIsolation: every variable git itself calls
+// repository-local is dropped.
+func TestIsolationCoversEveryRepositoryLocalVariable(t *testing.T) {
+	out, err := exec.Command("git", "rev-parse", "--local-env-vars").Output()
+	if err != nil {
+		t.Skipf("git rev-parse --local-env-vars: %v", err)
+	}
+	for _, name := range strings.Fields(string(out)) {
+		if !slices.Contains(repositoryVariables, name) {
+			t.Errorf("RepoMetadataIsolation: %s is repository-local and not dropped", name)
+		}
 	}
 }
