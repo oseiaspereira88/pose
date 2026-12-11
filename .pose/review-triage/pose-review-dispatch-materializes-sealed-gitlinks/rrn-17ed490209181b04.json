@@ -91,7 +91,10 @@
     {
       "id": "GL15-DispatchDocs",
       "severity": "low",
-      "text": "docs-site/docs/cli.md:625 — Dispatch reference omits clean, pinned nested source prerequisites and Git floor."
+      "text": "docs-site/docs/cli.md:625 — Dispatch reference omits clean, pinned nested source prerequisites and Git floor.",
+      "disposition": "fix",
+      "reason": "fixed on dev/lint-gaps: - 2026-12-11 (rodada 27, GL15-OldGitRemedy/GL15-DispatchDocs): docs-site/docs/cli.md recomendava um clone completo como alternativa a atualizar o Git para a revisão delegada; o clone completo vale para o index, e o despacho exige um Git que honra GIT_NO_LAZY_FETCH em qualquer clone. A seção de pose delegate passa a nomear os pré-requisitos (Git 2.31, piso no-lazy-fetch, repositórios aninhados inic",
+      "decided_at": "2026-12-11T17:36:37Z"
     },
     {
       "id": "GL15-OldGitRemedy",
