@@ -49,3 +49,25 @@ func TestASetupEndedDuringTheBaselineNeverLaunchesTheReviewer(t *testing.T) {
 		t.Fatalf("the adapter started past the setup: status=%s failure=%q err=%v", r.Status, r.Failure, err)
 	}
 }
+
+// Batch round 27, GL15-SetupClock: a setup that ends during the checkout
+// verification takes no baseline snapshot.
+func TestASetupEndedDuringVerificationTakesNoBaseline(t *testing.T) {
+	f := provenanceRunFixture(t, "openai", "probe-model")
+	plan, err := f.store.PlanReviewDispatch(f.bundle.BundleID, "review", "fixture labelled notes", "fake", "probe")
+	if err != nil {
+		t.Fatal(err)
+	}
+	savedVerify, savedBaseline := duringSealedCheckoutVerification, duringBaselineSnapshot
+	defer func() { duringSealedCheckoutVerification, duringBaselineSnapshot = savedVerify, savedBaseline }()
+	duringSealedCheckoutVerification = func(stopSetup func()) { stopSetup() }
+	baseline := false
+	duringBaselineSnapshot = func(func()) { baseline = true }
+	r, _ := f.store.RunReviewDispatchContext(context.Background(), plan, time.Now)
+	if baseline {
+		t.Fatalf("GL15-SetupClock: the baseline was taken after the setup ended: %+v", r.Failure)
+	}
+	if r.Status != ReviewRunFailed || !strings.Contains(r.Failure, "setup ended") {
+		t.Fatalf("an ended setup was not refused: %s %q", r.Status, r.Failure)
+	}
+}

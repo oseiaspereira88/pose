@@ -859,8 +859,14 @@ func gitTreeInventory(listing []byte) (entries int64, depth int) {
 			continue
 		}
 		path := string(record[i+1:])
-		entries++
 		depth = max(depth, strings.Count(path, "/"))
+		// A tree record (ls-tree -t) is a directory: counted once, with
+		// the directories its paths imply, so a leafless one counts too.
+		if fields := bytes.Fields(record[:i]); len(fields) > 1 && string(fields[1]) == "tree" {
+			dirs[path] = true
+			continue
+		}
+		entries++
 		for dir := filepath.ToSlash(filepath.Dir(path)); dir != "." && dir != "/" && !dirs[dir]; dir = filepath.ToSlash(filepath.Dir(dir)) {
 			dirs[dir] = true
 		}

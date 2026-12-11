@@ -1235,7 +1235,8 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 		maxCommittedBytes: gitSnapshotCeilingBytes - committedWorktreeBytes,
 		// The cleanup's entry bound, less the checkout and a margin for
 		// what Git writes beside the tree (batch review F4).
-		maxEntries: reviewCleanupMaxEntries - ownership.committedEntries - 1024,
+		maxEntries:         reviewCleanupMaxEntries - ownership.committedEntries - 1024,
+		metadataMaxEntries: reviewCleanupMaxEntries,
 	}
 	gitlinkErr := gitlinks.materialize(s.Root, worktree, plan.SealedCommit, material.Payload.Subject.Entries)
 	ownership.inventoryBytes = gitSnapshotBudget(committedWorktreeBytes + gitlinks.committedBytes)
@@ -1268,6 +1269,13 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 	if err := verifyBundleMaterialization(worktree, material); err != nil {
 		return finish(ReviewRunFailed, err.Error())
 	}
+	// A setup whose clock ended during the verification takes no baseline:
+	// the work past the deadline stops at the next stage, not only before
+	// the launch (batch round 27, GL15-SetupClock).
+	if setupCtx.Err() != nil {
+		safety.ExecutionCause = executionCause(setupCtx)
+		return finish(ReviewRunFailed, "sealed checkout setup ended (its time bound or a cancellation) before the baseline snapshot")
+	}
 	// The baseline snapshot is part of the setup: the deadline checked below
 	// covers it, so the adapter never starts past the setup budget (batch
 	// round 15, gitlinks N3).
@@ -1275,6 +1283,10 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 	diskBefore, err := dispatchDiskSnapshot(worktree, gitlinks.committedBytes)
 	if err != nil {
 		return finish(ReviewRunFailed, err.Error())
+	}
+	if setupCtx.Err() != nil {
+		safety.ExecutionCause = executionCause(setupCtx)
+		return finish(ReviewRunFailed, "sealed checkout setup ended (its time bound or a cancellation) before the private stores were read")
 	}
 	storesBefore, err := gitlinkStoreControls(gitlinks.metadata)
 	if err != nil {

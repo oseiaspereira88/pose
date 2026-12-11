@@ -26,9 +26,14 @@ type reviewGitlinkSetup struct {
 	metadataOwned     os.FileInfo
 	maxCommittedBytes int64
 	maxEntries        int64
-	count             int
-	committedBytes    int64
-	entries           int64
+	// metadataMaxEntries bounds the private stores' entries, which their
+	// own cleanup removes under a separate entry ceiling (batch round 27,
+	// GL15-StoreEntries).
+	metadataMaxEntries int64
+	metadataEntries    int64
+	count              int
+	committedBytes     int64
+	entries            int64
 	// metadataBytes bounds what the private stores hold beside the blobs:
 	// each pin's commit object, its trees and Git's own files (batch review
 	// F5).
@@ -92,6 +97,15 @@ func reviewGitlinkRecord(record []byte) (pin, path string, size int64, err error
 	if len(fields) != 4 || strings.ContainsRune(path, 0) {
 		return "", "", 0, fmt.Errorf("invalid sealed tree record")
 	}
+	// A tree is listed (ls-tree -t) so a leafless subtree is charged too;
+	// its serialized bytes are bounded by its line of the listing (batch
+	// round 27, GL15-TreeBytes).
+	if fields[1] == "tree" {
+		if fields[0] != "040000" || fields[3] != "-" {
+			return "", "", 0, fmt.Errorf("invalid sealed tree record")
+		}
+		return "", path, 0, nil
+	}
 	if fields[0] != "160000" {
 		size, err := strconv.ParseInt(fields[3], 10, 64)
 		if fields[1] != "blob" || err != nil || size < 0 {
@@ -123,7 +137,7 @@ func (s *reviewGitlinkSetup) checkout(origin, worktree, path, pin, within string
 	}
 	// Charge the exact shallow tree before transferring its objects. This also
 	// witnesses the pin's availability in the selected local repository.
-	raw, err := s.git(gitTreeListingMaxBytes, "-C", source, "ls-tree", "-r", "-l", "-z", pin)
+	raw, err := s.git(gitTreeListingMaxBytes, "-C", source, "ls-tree", "-r", "-t", "-l", "-z", pin)
 	if err != nil {
 		return fmt.Errorf("read local tree for sealed gitlink %q: %w; %s", path, err, gitlinkLocalObjectRemedy(path))
 	}
@@ -171,6 +185,12 @@ func (s *reviewGitlinkSetup) checkout(origin, worktree, path, pin, within string
 	if s.committedBytes+treeBytes+s.metadataBytes+metadata > s.maxCommittedBytes {
 		return fmt.Errorf("sealed gitlink %q and its private store exceed the cleanup byte ceiling", path)
 	}
+	// A store fetched into one pack holds a fixed set of Git's files; it is
+	// charged before the transfer, against the stores' own ceiling.
+	if s.metadataMaxEntries > 0 && s.metadataEntries+reviewGitlinkStoreEntries > s.metadataMaxEntries {
+		return fmt.Errorf("sealed gitlink %q and its private store exceed the cleanup entry bound", path)
+	}
+	s.metadataEntries += reviewGitlinkStoreEntries
 	s.entries += entries + 2
 	s.metadataBytes += metadata
 	s.committedBytes += treeBytes
@@ -201,7 +221,7 @@ func (s *reviewGitlinkSetup) checkout(origin, worktree, path, pin, within string
 	if err := os.WriteFile(filepath.Join(target, ".git"), []byte("gitdir: "+filepath.ToSlash(marker)+"\n"), 0600); err != nil {
 		return err
 	}
-	if _, err := s.git(64<<10, "-C", target, "fetch", "-q", "--depth=1", "--no-tags", "--no-recurse-submodules", "--no-write-fetch-head", "--no-auto-maintenance", "--", source, pin); err != nil {
+	if _, err := s.git(64<<10, "-C", target, "-c", "fetch.unpackLimit=1", "-c", "transfer.unpackLimit=1", "fetch", "-q", "--depth=1", "--no-tags", "--no-recurse-submodules", "--no-write-fetch-head", "--no-auto-maintenance", "--", source, pin); err != nil {
 		return fmt.Errorf("fetch local objects for sealed gitlink %q: %w; %s", path, err, gitlinkLocalObjectRemedy(path))
 	}
 	if _, err := s.git(64<<10, "-C", target, "checkout", "-q", "--detach", pin, "--"); err != nil {
@@ -394,3 +414,8 @@ func digestControlTree(path, rel string, out map[string]string, budget *gitlinkC
 func gitlinkLocalObjectRemedy(path string) string {
 	return fmt.Sprintf("make the sealed pin present locally: in the origin, `git -C %q fetch` (or check the pin out once) so the commit, its tree and its nested pins are in that repository, then dispatch again", path)
 }
+
+// reviewGitlinkStoreEntries is the most entries one private store holds:
+// Git's own files and directories around a single pack, which the fetch
+// keeps (unpackLimit 1) instead of one file per object.
+const reviewGitlinkStoreEntries = 96
