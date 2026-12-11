@@ -28,7 +28,10 @@
     {
       "id": "ISB11Inputs",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/artifact_integrity.go:2219 — R3 external attribute state is checked at endpoints rather than captured in the governed view. The fingerprint detects persistent changes but does not establish stable rendering inputs throughout collection. Unchanged from round 10."
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2219 — R3 external attribute state is checked at endpoints rather than captured in the governed view. The fingerprint detects persistent changes but does not establish stable rendering inputs throughout collection. Unchanged from round 10.",
+      "disposition": "wait",
+      "reason": "binding rendering inputs or declining reuse when attribute sources sit outside the root is R9 of pose-index-legacy-patch-reads-are-bounded; L3 of this spec declares the endpoint observation meanwhile",
+      "decided_at": "2026-12-11T17:36:57Z"
     },
     {
       "id": "ISB11Memory",
