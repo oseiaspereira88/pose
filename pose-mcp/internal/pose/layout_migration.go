@@ -991,7 +991,10 @@ func planIgnoreRewrite(root string, moves []LayoutMove) ([]byte, []string, error
 					if strings.HasSuffix(rest, "/") {
 						extra += "/"
 					}
-					if !present[extra] {
+					// The cache ignores itself with its own wildcard rule; the
+					// project's ignore file gains no cache spelling (batch
+					// round 26, Cache11Ignore).
+					if !inInstanceCache(".pose/"+mapped) && !present[extra] {
 						present[extra] = true
 						out = append(out, extra)
 						changed = append(changed, line+" + "+extra)
@@ -1001,6 +1004,12 @@ func planIgnoreRewrite(root string, moves []LayoutMove) ([]byte, []string, error
 			continue
 		}
 		for _, move := range moves {
+			if move.From == best && inInstanceCache(move.To) {
+				// A path moved into the cache stays ignored by the cache's own
+				// rule: the project's rule is left as written.
+				out = append(out, line)
+				break
+			}
 			if move.From == best {
 				rewritten := prefix + move.To + strings.TrimPrefix(body, best)
 				out = append(out, rewritten)
@@ -1013,6 +1022,12 @@ func planIgnoreRewrite(root string, moves []LayoutMove) ([]byte, []string, error
 		return nil, nil, nil
 	}
 	return []byte(strings.Join(out, "\n")), changed, nil
+}
+
+// inInstanceCache reports a repository-relative path inside .pose/cache.
+func inInstanceCache(p string) bool {
+	p = strings.TrimSuffix(p, "/")
+	return p == ".pose/cache" || strings.HasPrefix(p, ".pose/cache/")
 }
 
 // ignoreGlobMayMatchMove reports a glob rule that matches a moved path, a

@@ -289,7 +289,8 @@ func digestConfined(files Files, root, rel string) (string, error) {
 var relocationWriteMu sync.Mutex
 
 // lockRelocationJournal holds the journal lock: an in-process mutex and an
-// operating-system lock on a file in the instance's cache, which the kernel
+// operating-system lock on a file in the instance's lock directory
+// (instanceLockDir), which the kernel
 // releases when its holder exits, so no age decides that a writer is gone and
 // a stalled writer never loses its lock to another (batch review round 3,
 // journal-lock-takeover). Where the platform has no file lock, a lock
@@ -304,8 +305,8 @@ func lockRelocationJournal(root string) (func(), error) {
 	return func() { release(); relocationWriteMu.Unlock() }, nil
 }
 
-// lockInstanceFile holds an operating-system lock on a file of the instance
-// cache, which the kernel releases when its holder exits, so no age decides
+// lockInstanceFile holds an operating-system lock on a file of the instance's
+// lock directory, which the kernel releases when its holder exits, so no age decides
 // that a writer is gone; where the platform has no file lock, a lock
 // directory is held and never taken over.
 //
@@ -390,7 +391,8 @@ func lockFileAt(path, name string) (func(), error) {
 
 // instanceLockDir is where the instance's writer locks live: the common Git
 // directory, shared by every worktree and outside the instance's families;
-// the cache only for a project that is not a Git repository.
+// for a project that is not a Git repository, .pose/.locks, beside the
+// instance and outside the disposable cache (batch round 26, Cache11Lock).
 func instanceLockDir(root string) (string, error) {
 	if out, err := RawHistoryGit(root, "rev-parse", "--path-format=absolute", "--git-common-dir").Output(); err == nil {
 		dir := filepath.Join(strings.TrimSpace(string(out)), "pose-locks")

@@ -118,8 +118,8 @@ var commandHelpCatalog = map[string]CommandHelp{
 		SummaryEN:       "Execute the deterministic validation matrix across all modules",
 		SummaryPtBR:     "Executa a matriz determinística de validação em todos os módulos",
 		Usage:           "pose validate [--strict|--tolerant] [--stack <s>] [--module <p>] [--report] [--json-out <path>] [--jobs <n>] [--verbose]",
-		DescriptionEN:   "Executes deterministic verification commands (tests, linters, typechecks, builds) declared in .pose/indexes/validation-matrix.json.",
-		DescriptionPtBR: "Executa comandos de verificação determinísticos (testes, linters, checagens de tipo, builds) declarados em .pose/indexes/validation-matrix.json.",
+		DescriptionEN:   "Executes deterministic verification commands (tests, linters, typechecks, builds) declared in the validation matrix (.pose/indexes/validation-matrix.json in layout 1, .pose/index/validation-matrix.json in layout 2).",
+		DescriptionPtBR: "Executa comandos de verificação determinísticos (testes, linters, checagens de tipo, builds) declarados na matriz de validação (.pose/indexes/validation-matrix.json no layout 1, .pose/index/validation-matrix.json no layout 2).",
 		Flags: []FlagHelp{
 			{"--strict", "Fail on any error or structural validation warning (default in CI)", "Falha em qualquer erro ou aviso estrutural de validação (padrão em CI)"},
 			{"--tolerant", "Allow non-blocking warnings while failing on required errors", "Permite avisos não-bloqueantes, falhando apenas em erros obrigatórios"},

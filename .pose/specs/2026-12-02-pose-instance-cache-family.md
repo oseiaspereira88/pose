@@ -19,7 +19,7 @@ delivers: capability:instance-cache-family
 
 ### Goal
 
-Gerações de índice, projeções regeneráveis, resultados de validação não canônicos, memos do runtime e o veredito reaproveitado ficam em `.pose/cache/`, ignorado pelo Git, e as entradas editáveis de `indexes/` vão para `governance/`.
+Os memos do runtime e o veredito reaproveitado ficam em `.pose/cache/`, ignorado pelo Git, e as entradas editáveis de `indexes/` vão para `governance/`. Como decidiu o ADR do layout, o histórico de gerações fica em `index/` e todos os resultados de validação em `delivery/`.
 
 ### Business value
 
@@ -58,13 +58,15 @@ O que não está nos requisitos abaixo.
 - created: pose-mcp/internal/cli/instance_cache_journey_test.go
 - modified: pose-mcp/internal/pose/layout_migration_test.go
 - created: pose-mcp/internal/pose/cache_family_round20_test.go
+- created: pose-mcp/internal/pose/layout_ignore_cache_test.go
+- created: pose-mcp/internal/pose/layout_two_governance_loading_test.go
 
 ### Delivery targets
 - capability:instance-cache-family module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/pose/instance_layout.go
 
 ## 5. Decisions
 - D1: A pasta se ignora a si mesma, como `review-private` já faz, em vez de o scaffold e o update editarem o `.gitignore` do projeto.
-- D2: O primeiro escritor é o registro do veredito reaproveitado; os demais (histórico de gerações, results não canônicos, memos) passam a usar `EnsureInstanceCache` quando migrarem para o layout 2.
+- D2: O primeiro escritor é o registro do veredito reaproveitado; os demais memos do runtime passam a usar `EnsureInstanceCache` quando migrarem para o layout 2. O histórico de gerações fica em `index/` e os resultados de validação em `delivery/`, como decidiu o ADR (rodada 26, Cache11Goal).
 
 ## 4. Tasks
 
@@ -78,8 +80,8 @@ O que não está nos requisitos abaixo.
 Teste da pasta fora do `git status`; a medição de `pose-closeout-verdict-reused-by-input-digest` (apagar o cache leva ao resultado do oráculo); a resolução das entradas editáveis para `governance/` no layout 2.
 
 ### Requirement trace
-- R1 [satisfied] test:TestTheInstanceCacheIsUntracked test:TestTheInstanceCacheIsOwnedAndWhollyIgnored
-- R2 [satisfied] test:TestInstancePathsFollowTheDeclaredLayout
+- R1 [satisfied] test:TestTheInstanceCacheIsUntracked test:TestTheInstanceCacheIsOwnedAndWhollyIgnored test:TestTheProjectIgnoreGainsNoCacheRule
+- R2 [satisfied] test:TestInstancePathsFollowTheDeclaredLayout test:TestLayoutTwoLoadsGovernanceInputsFromGovernance
 - R3 [satisfied] test:TestDeletingTheCacheChangesNoIndexOrCheck test:TestTheCacheCanGoAtAnyTime
 - R4 [satisfied] test:TestInstancePathsFollowTheDeclaredLayout test:TestDeliveryResultsAreNeverInTheCache
 
@@ -92,6 +94,7 @@ Teste da pasta fora do `git status`; a medição de `pose-closeout-verdict-reuse
 - 2026-12-08 — rodada 14 do lote, triada pelo mérito: corrigidos N3 (os locks de escrita do journal e das configurações saem do cache e vão para o diretório Git comum, então apagar o cache não desfaz um lock em uso; o cache só fica como fallback fora de um repositório Git) e N8 (uma retomada da migração termina mesmo que o cache, e um destino concluído nele, tenha sido apagado). Com os locks fora do cache, a jornada de R3 deixou de ter algo no cache: ela só passava por causa do lock das configurações, então agora prova apenas que apagar o cache não muda nada, e a prova de reuso vira follow-up (N4). O resto espera, com o motivo abaixo.
 - 2026-12-09 (rodada 20): corrigidos CacheTracked e CacheFallbackLock. Um cache com entradas rastreadas pelo Git é recusado com o comando para desrastreá-las (`TestACacheGitTracksIsRefused`). Fora do Git, as travas da instância ficam em `.locks` ao lado da instância, nunca no cache descartável (`TestNonGitLocksAreNotInTheCache`). As duas mutações reprovam. CacheMigrationPolicy e CacheDeliveryFamily repetem follow-ups já abertos (results_path fora de `.pose/results`; família checada no destino resolvido) e continuam como estão. CacheResumeWindow espera, porque a migração para o layout 2 não está habilitada.
 - 2026-12-09 (rodada 21, Cache6TrackingError): num projeto Git, uma falha do `git ls-files` recusa o cache com orientação em vez de tratá-lo como não rastreado; fora do Git nada é consultado (`TestAnUnreadableIndexDoesNotPassTheCache`; a mutação reprova). Cache6Migration e Cache6Family esperam: tratam de destinos do layout 2, cujos leitores continuam desligados em toda instância.
+- 2026-12-11 (rodada 26, rejulgamento dos follow-ups por mérito): corrigidos os cinco. Cache11Lock: comentários das travas dizem .pose/.locks fora do Git, não o cache. Cache11Help: a descrição de validate nomeia a matriz nos dois layouts. Cache11Goal: Goal e D2 alinhados ao ADR (gerações em index/, resultados em delivery/). Cache11Ignore: a migração não reescreve regra do projeto para destino no cache nem acrescenta grafia de cache; o cache se ignora sozinho (TestTheProjectIgnoreGainsNoCacheRule, duas mutações mortas). Cache11Trace: TestLayoutTwoLoadsGovernanceInputsFromGovernance carrega extension lock e module metadata de governance/ num layout 2 real.
 
 ## 7. Final Report
 
