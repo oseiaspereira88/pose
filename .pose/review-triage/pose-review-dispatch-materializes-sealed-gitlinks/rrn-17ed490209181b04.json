@@ -44,7 +44,10 @@
     {
       "id": "GL15-TreeBytes",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/review_dispatch_gitlinks.go:170 — Leaf listing cannot bound all serialized tree objects."
+      "text": "pose-mcp/internal/pose/review_dispatch_gitlinks.go:170 — Leaf listing cannot bound all serialized tree objects.",
+      "disposition": "fix",
+      "reason": "fixed on dev/lint-gaps: - [done] The private store's entries are charged before transfer against the stores' own cleanup ceiling, and the fetch keeps one pack so the charge bounds what a store holds; tree records are listed (ls-tree -t), so a leafless subtree is charged in bytes, entries and depth (rounds 7 N4/N5, 8 N5/N6, 9 private-store-leafless-tree-budget and private-store-entry-admission, 12 private-store-tree-bytes",
+      "decided_at": "2026-12-11T17:36:36Z"
     },
     {
       "id": "GL15-StoreEntries",
