@@ -9,6 +9,7 @@ remediates:
 priority: 3
 components: pose-mcp
 task_type: feature
+delivers: capability:review-batch-triage-file
 ---
 
 # Spec: Os scripts recorrentes de operação viram verbos do motor
@@ -50,6 +51,10 @@ Verbos finos sobre os comandos existentes. O R3 lê o registro do lote uma vez e
 - created: pose-mcp/internal/cli/review_batch_triage_file_test.go
 - created: pose-mcp/internal/cli/review_batch_close_waits_test.go
 - modified: docs-site/docs/cli.md
+
+
+### Delivery targets
+- capability:review-batch-triage-file module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/review_closeout.go
 
 ## 4. Tasks
 
