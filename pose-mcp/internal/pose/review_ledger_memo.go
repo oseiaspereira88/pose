@@ -91,6 +91,20 @@ func copyReviewRuns(runs []ReviewRun) []ReviewRun {
 // attribution stays per producer (batch review round 3 of
 // pose-review-scope-reads-its-own-transcripts, F3).
 func operationScopedValue[V any](files Files, key string, compute func() V) (V, error) {
+	return scopedValue(files, key, true, compute)
+}
+
+// viewScopedValue keeps one value per key for the read view that asks, not
+// for its coordinator: a judgement made from reads is reused only by the view
+// whose capture and audit hold those reads. Sharing a transcript verdict with
+// another scope would hand it a conclusion without its inputs (batch round
+// 27, inventory N803); the charge stays the coordinator's, so the second
+// verification reads again without drawing the allowance twice.
+func viewScopedValue[V any](files Files, key string, compute func() V) (V, error) {
+	return scopedValue(files, key, false, compute)
+}
+
+func scopedValue[V any](files Files, key string, coordinator bool, compute func() V) (V, error) {
 	view, _ := governanceReadViewFromFiles(files)
 	if view == nil || view.operation == nil {
 		ledgerMemoComputed(key)
@@ -107,7 +121,7 @@ func operationScopedValue[V any](files Files, key string, compute func() V) (V, 
 	// both read is admitted and verified once (batch round 26, inventory
 	// N702).
 	owner := view.operation
-	for owner.indexInputsFrom != nil {
+	for coordinator && owner.indexInputsFrom != nil {
 		owner = owner.indexInputsFrom
 	}
 	kept, _ := owner.ledgerMemo.LoadOrStore("operation\x00"+key, &ledgerMemoCell[V]{})

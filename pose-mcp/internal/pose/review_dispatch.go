@@ -364,16 +364,16 @@ func (s Store) reviewRunTranscriptLosses(all reviewRunsRead, match func(ReviewRu
 		if !match(run) {
 			continue
 		}
-		// The verdict is the operation's, computed once whichever producer
-		// asks first; every producer still observes the transcript through
-		// its own files, so the final audit attributes a change to each of
-		// them (batch review round 4, F1).
+		// The verdict is the view's: each scope verifies through its own
+		// files, so its capture holds the reads its conclusion rests on; the
+		// transcript is charged to the coordinator's allowance once (batch
+		// review round 4, F1; batch round 27, N803).
 		target := run.TranscriptPath
 		if moved, err := s.ResolveRelocatedPath(run.TranscriptPath); err == nil {
 			target = moved
 		}
 		_, _ = s.fsys().Lstat(filepath.Join(s.Root, filepath.FromSlash(target)))
-		read, err := operationScopedValue(s.fsys(), "review-run-transcript-verdict\x00"+filepath.Clean(s.Root)+"\x00"+run.RunID, func() reviewRunTranscriptRead {
+		read, err := viewScopedValue(s.fsys(), "review-run-transcript-verdict\x00"+filepath.Clean(s.Root)+"\x00"+run.RunID, func() reviewRunTranscriptRead {
 			// The file charged is the one verified, through the relocation
 			// journal (F2).
 			if why := budget.charge(s.fsys(), run.RunID, filepath.Join(s.Root, filepath.FromSlash(target))); why != "" {
@@ -2321,7 +2321,7 @@ func (s Store) reviewRunTranscriptIntact(run ReviewRun) string {
 	// the transcript through its own files, so the final audit attributes a
 	// change to it (spec R3; batch review round 5, transcript-verdict-bypass).
 	_, _ = s.fsys().Lstat(filepath.Join(s.Root, filepath.FromSlash(run.TranscriptPath)))
-	problem, err := operationScopedValue(s.fsys(), "transcript\x00"+filepath.Clean(s.Root)+"\x00"+run.TranscriptPath+"\x00"+run.TranscriptDigest, func() string {
+	problem, err := viewScopedValue(s.fsys(), "transcript\x00"+filepath.Clean(s.Root)+"\x00"+run.TranscriptPath+"\x00"+run.TranscriptDigest, func() string {
 		return s.checkReviewRunTranscript(run)
 	})
 	if err != nil {
