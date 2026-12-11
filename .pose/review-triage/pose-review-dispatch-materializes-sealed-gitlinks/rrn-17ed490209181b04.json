@@ -84,7 +84,10 @@
     {
       "id": "GL15-LaunchFixture",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/review_dispatch_setup_clock_test.go:23 — OnStart observes reservation rather than adapter launch."
+      "text": "pose-mcp/internal/pose/review_dispatch_setup_clock_test.go:23 — OnStart observes reservation rather than adapter launch.",
+      "disposition": "wait",
+      "reason": "asserting the adapter's own execution signal instead of the reservation is in the open fixtures entry of the spec, implemented before it closes",
+      "decided_at": "2026-12-11T17:36:58Z"
     },
     {
       "id": "GL15-InventoryFixture",
