@@ -67,6 +67,10 @@ Uma revisão única que aprove vários escopos; agrupamento automático sem um c
 - modified: pose-mcp/internal/pose/action_request.go
 - modified: pose-mcp/internal/cli/delegate_rounds_test.go
 - created: .pose/specs/2026-12-02-pose-review-groups-share-a-session.md
+- modified: POSE.md
+- modified: locales/pt-BR/POSE.md
+- modified: pose-mcp/internal/scaffold/dist/POSE.md
+- modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md
 
 ### Delivery targets
 - capability:review-groups-share-a-session module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/delegate.go
@@ -200,6 +204,7 @@ Teste de ponta a ponta com o agente falso de rodadas (sessão e resume), teste d
 - 2026-12-02 (rodada 1): a revisão do Codex (gpt-6.2-sol) pediu mudanças com 13 bloqueios e 1 follow-up; todos foram tratados (D4), inclusive o follow-up dos nomes reaproveitados. O lote de 2026-12-02 mostrou que cada bundle tem o checkout na cabeça do próprio change set: a R2 passou a dizer o que de fato se compartilha (validação e geração do índice), e o lote revisável virou a spec `pose-batch-review-checks-out-the-batch-head`.
 - 2026-12-02: no pose-dist, `pose review groups` propõe seis grupos para as 25 specs em andamento: desempenho de check e index (5), CI e matriz (3), entrega e lint (4), layout (6), configuração e paralelismo (3), integridade de revisão (3).
 - 2026-12-08 — medium RetryUnconfirmedCleanup da rodada 15 corrigido: uma continuação recusada cuja limpeza não foi confirmada não é relançada ao lado dos recursos que podem ter ficado (TestOnlyARefusedContinuationIsRetried, que reprova sem a correção).
+- 2026-12-11 (rodada 26, rejulgamento por mérito): G43PreflightText o texto nomeia cada membro não iniciado quando a verificação da cabeça do lote falha (asserção em TestBatchHeadGroupChecksEveryMemberFirst); G43CancelDisplay um membro cancelado antes de produzir run diz que o grupo foi interrompido; G43NameHint o hint diz que a sessão é da invocação e outro nome só identifica outro grupo; G43Manual o manual (en, pt-BR, dist) ganhou a seção de grupos de revisão. Ficam: G43Routing/G43Planning (roteamento e plano são chamadas locais do store sem contexto; o pai é conferido antes e depois, e levar o contexto exige mudar a API do planner), G43Affinity (custo cúbico só a partir de dezenas de escopos; o lote usa no máximo 3 por grupo), G43Unrelated (o hunk já publicado não é reescrito), G43L1-L8 (limitações aceitas na spec) e os fixtures G43Release/EscalationFixture/LaterRound/ProofFixture, que pedem um harness de contenção de checkout próprio.
 
 ## 7. Final Report
 

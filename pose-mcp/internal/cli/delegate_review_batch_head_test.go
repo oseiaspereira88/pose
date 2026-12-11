@@ -148,6 +148,14 @@ func TestBatchHeadGroupChecksEveryMemberFirst(t *testing.T) {
 	if err := json.Unmarshal([]byte(out), &doc); err != nil || doc.Schema != "pose.delegate.group/v1" || len(doc.Members) != 2 || doc.Members[1]["error"] == nil || doc.Members[0]["status"] != "not-started" {
 		t.Fatalf("the preflight failure is not a group document: %v %s", err, out)
 	}
+	// Text names each member not started too (batch round 26,
+	// G43PreflightText).
+	_, tout, terr := runPoseSplit(t, root, "delegate", "review", "--agent", "rounder", "--group", "b1", "--batch-head", "--reason", "batch", "spec:alpha", "spec:beta")
+	for _, m := range []string{"spec:alpha did not start", "spec:beta did not start"} {
+		if !strings.Contains(tout+terr, m) {
+			t.Fatalf("the text preflight failure does not name %q: %s %s", m, tout, terr)
+		}
+	}
 	runs, _ := posemodel.Store{Root: root}.ListReviewRuns("")
 	for _, r := range runs {
 		if r.Group == "b1" {

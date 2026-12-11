@@ -561,6 +561,12 @@ func delegateReviewGroup(root, purpose string, args []string, f delegateFlags, s
 	// round 9, batch-preflight-error-loses-group-results).
 	failedBeforeStart := func(failing string, err error) int {
 		if !f.jsonOut {
+			// Text names each member not started, as JSON does (batch
+			// round 26, G43PreflightText).
+			out := render(stdout, stderr)
+			for _, member := range f.positional {
+				out.Hint(tr("pose delegate review: "+escapeFindingText(member)+" did not start: the batch-head preflight failed", "pose delegate review: "+escapeFindingText(member)+" não começou: a verificação da cabeça do lote falhou"))
+			}
 			return delegateFail(stdout, stderr, f.jsonOut, purpose, 1, err)
 		}
 		for _, member := range f.positional {
@@ -654,6 +660,11 @@ func delegateReviewGroup(root, purpose string, args []string, f delegateFlags, s
 		// group's interruption (review round 23).
 		if last.RunID == "" && ctx.Err() != nil && c != 0 {
 			c = 130
+			// The text says it was the interruption, not only the
+			// member's own error (batch round 26, G43CancelDisplay).
+			if !f.jsonOut {
+				render(stdout, stderr).Failure(tr("pose delegate review: the group was interrupted while "+escapeFindingText(member)+" was being prepared; it produced no run", "pose delegate review: o grupo foi interrompido enquanto "+escapeFindingText(member)+" era preparado; nenhum run foi produzido"))
+			}
 		}
 		if c != 0 && code == 0 {
 			code = c
