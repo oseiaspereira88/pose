@@ -2910,8 +2910,11 @@ func boundedDiagnostic(text string) string {
 }
 
 // reviewTranscriptOperationBudget bounds the transcript bytes one read
-// operation verifies.
-const reviewTranscriptOperationBudget = 512 << 20
+// operation verifies. The instance's transcripts passed 512 MiB in batch
+// round 26 (2026-12-11), so a check left 14 runs unverified; the bound is
+// raised until the ledger is read per scope (spec 17,
+// pose-evidence-ledgers-keyed-by-scope), not per instance.
+const reviewTranscriptOperationBudget = 2 << 30
 
 // transcriptBudgetSpent is the answer of a transcript the operation's
 // inventory allowance no longer covers.

@@ -86,7 +86,7 @@ func TestAReplayDrawsFromTheOperationAllowance(t *testing.T) {
 // Batch round 24, N504: the exhaustion message states the effective
 // allowance.
 func TestTheExhaustionMessageStatesTheSharedAllowance(t *testing.T) {
-	if want := "768 MiB"; reviewInventoryAllowance>>20 != 768 || !strings.Contains(errReviewLedgerBudget.Error(), want) {
+	if want := "2304 MiB"; reviewInventoryAllowance>>20 != 2304 || !strings.Contains(errReviewLedgerBudget.Error(), want) {
 		t.Fatalf("N504: %q does not state %s", errReviewLedgerBudget, want)
 	}
 }
