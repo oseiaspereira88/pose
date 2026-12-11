@@ -69,11 +69,13 @@ func cmdDelegateHandoff(root string, args []string, stdout, stderr io.Writer) in
 	// A run already handed off is continued by that run's agent: repeating
 	// the command with --to auto or that agent returns the recorded
 	// continuation, and another agent is refused (F01).
+	recorded := false
 	if runs, rerr := store.ListReviewRuns(""); rerr == nil {
 		for _, r := range runs {
 			if r.HandsOffFrom != target {
 				continue
 			}
+			recorded = true
 			if agent != "auto" && agent != r.Adapter {
 				return delegateFail(stdout, stderr, f.jsonOut, "handoff", 1, fmt.Errorf(tr("run %s was already handed off to %s by run %s", "o run %s já foi repassado para %s pelo run %s"), target, r.Adapter, r.RunID))
 			}
@@ -90,6 +92,12 @@ func cmdDelegateHandoff(root string, args []string, stdout, stderr io.Writer) in
 			return delegateFail(stdout, stderr, f.jsonOut, "handoff", 1, err)
 		}
 		agent, route = chosen, record
+	} else if !recorded {
+		// A named agent is held to the floor and opt-in a routed one is,
+		// before a new continuation is dispatched (batch round 26, N32).
+		if err := handoffAgentReachesFloor(store, *latest, agent); err != nil {
+			return delegateFail(stdout, stderr, f.jsonOut, "handoff", 2, err)
+		}
 	}
 	plan, err := store.PlanReviewHandoff(target, agent)
 	if err != nil {
@@ -130,6 +138,24 @@ func cmdDelegateHandoff(root string, args []string, stdout, stderr io.Writer) in
 		}
 	}
 	return code
+}
+
+// handoffAgentReachesFloor refuses a named handoff agent that cannot reach
+// the floor the prior dispatch's opt-in and the plan require.
+func handoffAgentReachesFloor(store posemodel.Store, prior posemodel.ReviewRun, agent string) error {
+	policy, _, _, err := store.LoadDelegationPolicy()
+	if err != nil {
+		return err
+	}
+	bundle, err := store.LoadReviewBundle(prior.BundleID)
+	if err != nil {
+		return err
+	}
+	impl, _, err := store.RoutingImplementation(bundle, policy, prior.Lead)
+	if err != nil {
+		return err
+	}
+	return namedAgentReachesFloor(store.Root, bundle.Payload.Plan, prior.Independence, impl, policy, agent)
 }
 
 // routeHandoff routes a handoff among the agents of the stopped run's purpose,

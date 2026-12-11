@@ -226,5 +226,11 @@ func TestAHandoffKeepsTheDispatchOptIn(t *testing.T) {
 		if optIn != "" && code == 0 {
 			t.Fatalf("the handoff went below the dispatch's vendor opt-in: %s", out)
 		}
+		// Batch round 26, N32: a named agent is held to the same floor.
+		if optIn != "" {
+			if code, out, errOut := runPoseSplit(t, root, "delegate", "handoff", "stopped", "--to", "sibling"); code == 0 || !strings.Contains(out+errOut, "cannot reach the independence level vendor") {
+				t.Fatalf("N32: a named handoff went below the opt-in: %d %s %s", code, out, errOut)
+			}
+		}
 	}
 }
