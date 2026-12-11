@@ -18,7 +18,7 @@ func validationResultsBindingIn(files Files, root string) (string, bool) {
 		path := filepath.Join(root, filepath.FromSlash(policy.ResultsPath))
 		raw, readErr := files.ReadFile(path)
 		if readErr == nil {
-			results, err = ParseDeliveryValidationRun(raw, policy.ResultsPath)
+			results, err = ParseDeliveryValidationRunAt(root, raw, policy.ResultsPath)
 			if err != nil {
 				return "", false
 			}

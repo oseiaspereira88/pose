@@ -82,7 +82,7 @@ func loadDeliveryValidationResultsIn(files posemodel.Files, root, relative strin
 	if err != nil {
 		return nil, err
 	}
-	return posemodel.ParseDeliveryValidationRun(raw, relative)
+	return posemodel.ParseDeliveryValidationRunAt(root, raw, relative)
 }
 
 // loadSmokeResults reads the verified smoke documents of root; tests replace

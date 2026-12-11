@@ -14,10 +14,23 @@ const DeliveryValidationResultSchema = 1
 // time, provenance and scope provenance. relative is the path the results were read from. It is
 // the one reading of that file: the index is built with it and checked against it.
 func ParseDeliveryValidationRun(raw []byte, relative string) ([]DeliveryValidationResult, error) {
-	// The report is named in the layout-1 vocabulary the graph speaks, so a
-	// layout migration that moves the results file changes no binding and
-	// no result (spec pose-instance-layout-migrator, batch review F8).
-	relative = LayoutV1Path(relative)
+	return parseDeliveryValidationRun(raw, relative)
+}
+
+// ParseDeliveryValidationRunAt is ParseDeliveryValidationRun for the
+// instance at root: a layout-2 instance names the report in the layout-1
+// vocabulary the graph speaks, so a layout migration that moves the results
+// file changes no binding and no result (spec pose-instance-layout-migrator,
+// batch review F8); a layout-1 instance keeps the name it read, even a
+// layout-2-shaped one (batch round 26, N9ReportIdentity).
+func ParseDeliveryValidationRunAt(root string, raw []byte, relative string) ([]DeliveryValidationResult, error) {
+	if InstanceLayoutVersion(root) >= 2 {
+		relative = LayoutV1Path(relative)
+	}
+	return parseDeliveryValidationRun(raw, relative)
+}
+
+func parseDeliveryValidationRun(raw []byte, relative string) ([]DeliveryValidationResult, error) {
 	var run struct {
 		SchemaVersion      int               `json:"schema_version"`
 		GeneratedAt        string            `json:"generated_at"`

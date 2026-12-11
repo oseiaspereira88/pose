@@ -190,7 +190,7 @@ func (s Store) resultsFileDisagrees(graph DeliveryIntegrityGraph) string {
 	if err != nil {
 		return policy.ResultsPath + " could not be read: " + err.Error()
 	}
-	now, perr := ParseDeliveryValidationRun(raw, policy.ResultsPath)
+	now, perr := ParseDeliveryValidationRunAt(s.Root, raw, policy.ResultsPath)
 	if perr != nil {
 		return policy.ResultsPath + " is not a validation result this engine reads"
 	}
