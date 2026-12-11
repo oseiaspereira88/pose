@@ -13,7 +13,7 @@ surface: minimal # optional: minimal | standard | full (default) — minimal dro
 delivers:            # optional typed refs: surface:id, contract:id, capability:id, infrastructure:id, governance:id
 ---
 
-# Spec: Leituras de patch legadas limitadas e avisos por operação
+# Spec: Leituras de patch do índice fecham seus residuais
 
 ## 1. Intent
 
@@ -21,7 +21,7 @@ delivers:            # optional typed refs: surface:id, contract:id, capability:
 As leituras de patch de change sets legados (show/2) leem cada commit compartilhado uma vez por operação, ficam dentro da memória e do orçamento declarados, e os avisos de deriva pertencem à operação que os produziu.
 
 ### Business value
-A rodada 26 carregou achados das specs de orçamento do índice e de renderização: cada spec legada percorre o log de trailers inteiro e relê commits compartilhados, consumindo o orçamento compartilhado; filhos recursivos ficam num mapa antes do hash e podem passar de 64 MiB; a fila de avisos de deriva é global e duas operações sobrepostas podem zerar ou drenar a da outra; e a cobertura legada é de helpers, não de index e check --no-reuse. Esses achados foram adiados na rodada 26 com motivo próprio; esta spec os reúne para que não fiquem só como follow-ups.
+A rodada 26 carregou achados das specs de orçamento do índice e de renderização: cada spec legada percorre o log de trailers inteiro e relê commits compartilhados, consumindo o orçamento compartilhado; filhos recursivos ficam num mapa antes do hash e podem passar de 64 MiB; a fila de avisos de deriva é global e duas operações sobrepostas podem zerar ou drenar a da outra; e a cobertura legada é de helpers, não de index e check --no-reuse. Reúne também os follow-ups abertos de `pose-index-streamed-budget-follows-history` (rodadas 8, 10 e 14). Esses achados foram adiados na rodada 26 com motivo próprio; esta spec os reúne para que não fiquem só como follow-ups.
 
 ### Constraints
 Nenhum contrato público muda; os limites e prazos existentes continuam valendo.
@@ -35,6 +35,10 @@ Mudar a identidade publicada de um change set.
 - R2: A memória retida pelos filhos recursivos antes do hash fica dentro do limite declarado (ISB10Memory).
 - R3: Os avisos de deriva pertencem à operação que os produziu; uma operação sobreposta não zera nem drena os da outra (ISB10Drift, Patch10DriftScope).
 - R4: Um fixture publica uma geração show/2 e passa por pose index e pose check --no-reuse com deriva real e falha de stream (Patch10LegacyCoverage); o rastreio da R3 de pose-index-streamed-budget-follows-history passa pela seleção de produção e pelas flags (ISB10Trace).
+- R5: Um lote que falha bem abaixo do orçamento da operação encaixa os descendentes que cabem em vez de mandá-los à leitura individual; um teste com limites escalados cobre a recuperação perto do orçamento (ISB10Split; rodada 14 N1; rodada 10 N11).
+- R6: Uma comparação legada que encontra um patch com falha continua lendo os commits seguintes e reporta cada falha; o ADR, a ajuda (en e pt-BR) e a verificação de geração descrevem o mesmo comportamento, e `--quiet` não suprime a falha (ISB10Comparison; R2-N2; rodada 10 N8, N10).
+- R7: O prefixo de um lote rejeitado e o prefetch não usado não consomem a folga que a leitura individual precisa: a admissão reserva a linha de base individual (ISB10Budget; rodada 8 N3).
+- R8: Num worktree vinculado selado, os atributos que a renderização usa são resolvidos dentro da raiz da operação (rodada 14 N4).
 
 ## 3. Technical Plan
 
