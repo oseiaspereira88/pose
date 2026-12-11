@@ -1,0 +1,236 @@
+{
+  "run": {
+    "run_id": "rrn-d1e6b700a715d25d",
+    "proof_id": "rrp-a9eb0b1ba9ed378206d4745870230fe629bc40b3b0677e8ba9a1644ea4c417d0"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-0d1e2ac9dc814be1",
+  "bundle_id": "rvb-f2ebc3193a64f484",
+  "bundle_digest": "sha256:f2ebc3193a64f48424c400e3f8985e819c690462dfce40ccea0687218cc37a54",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-7b2031d2209868cd",
+      "rationale": "Reviewed R1, D1, the group-count call at review_batch.go:1101 and bounded scheduler; the prepared group count is the run's ceiling, not a prediction of remaining reviewer quota. No live provider quota was assumed or proved. The targeted rerun could not create a Go work directory; sealed results and source inspection are the evidence."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "review_batch_parallel.go:109-174 caps starts by available jobs, drains results and retains serialized settlement; sealed signal and limit tests are in the CLI shards."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "F1",
+      "rationale": "The settings-file JSON type contract is silently broadened."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "F1",
+      "rationale": "Quoted numeric JSON values bypass the former type rejection."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegation-surface-integration",
+      "rationale": "review_closeout.go:439-440 routes to run; review_batch.go:1434 feeds the same child dispatcher and settlement. Integration assessment exited 0 (70 contracts, 67 active; three unrelated HTTP consumer-observation gaps)."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-2",
+      "rationale": "The existing group-status, usage-limit and bounded child-output diagnostics are preserved; see review_batch_parallel.go:126,158-164,240-259."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "F1",
+      "rationale": "Valid existing numeric settings are compatible, but the existing rejection of malformed numeric strings is not preserved."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "F1",
+      "rationale": "Positive scheduling behavior is supported by the sealed tests, but the negative stored-value behavior is incorrect."
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegation-surface-integration",
+      "rationale": "The group dispatch remains a child CLI integration; docs-site has only the CLI reference change and no registered validation producer."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-7b2031d2209868cd",
+      "rationale": "R1 and D1 are implemented by registering the existing enum-or-int kind, reading the prepared group length at run entry and resolving max(groups,1), then applying the existing lower-only flag. Design assessment observed all ten subject entries and reported no structural deltas."
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/distributed-instructions-parity-integration",
+      "rationale": "Compared the English and Portuguese manuals, their scaffold mirrors and CLI reference: each describes the groups option, default and reduction; the dispatch and settlement language matches the existing scheduler. Independently compared the changed paragraph in each locale with its scaffold mirror; both are byte-for-byte equal."
+    },
+    {
+      "id": "operability",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-3",
+      "rationale": "The settings parser names the key and accepted alternatives; review_batch_parallel.go:61 names the actual ceiling and corrective command; status and limit reporting are unchanged. The stored numeric-string validation defect is covered by F1."
+    },
+    {
+      "id": "requirements",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-3",
+      "rationale": "R1 is traced to both named tests in review_batch_parallel_test.go:74-161, and the production call at review_batch.go:1101 passes len(b.Groups)."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-7b2031d2209868cd",
+      "rationale": "Examined the four attributed commits, ten sealed subject entries and spec artifacts. Artifact-check reconciled 11 declared and 11 observed paths (including the spec); the intended change is limited to registration/resolution, routing, tests and docs. The unintended settings-file extension is F1."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/sealed-checkout-child-evidence-integration",
+      "rationale": "The new option resolves to a positive slice length, not a command, path or external authority; existing confined settings read and subprocess argument handling remain unchanged; no secret or dependency introduced."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-7b2031d2209868cd",
+      "rationale": "The smallest sufficient alternative is a special case in the existing ceiling resolver plus its registry and call-site update, which is essentially this implementation. No extra scheduler, provider quota estimator, or new flag was added. A requirement to dynamically resize while a run is in progress would invalidate the fixed prepared-batch ceiling choice."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-batch-parallelism-follows-its-groups --strict",
+      "rationale": "Exit 0; 4 attributed commits, 11 claims and 11 observed paths; unrelated repository-wide orphan warnings."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-7b2031d2209868cd"
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component docs-site"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegation-surface-integration",
+      "rationale": "Exit 0; 70 contracts, 67 active, 3 unrelated HTTP consumer-observation gaps."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Exited 0; scan incomplete for two unrelated invalid spec documents; no new debt marker in subject diff."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded review completion."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded review completion."
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path docs-site"
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "Exit 0; 1 delivery target, 244 results, 0 findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed matrix result, not run here."
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "No registered validation producer for docs-site in sealed plan."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-3",
+      "rationale": "Sealed CLI matrix result, not run here."
+    }
+  ],
+  "evidence_refs": [
+    "F1",
+    "delegated-run:rrn-d1e6b700a715d25d",
+    "integration:pose-mcp/go/delegation-surface-integration",
+    "integration:pose-mcp/go/distributed-instructions-parity-integration",
+    "integration:pose-mcp/go/sealed-checkout-child-evidence-integration",
+    "structure:design-7b2031d2209868cd",
+    "unit:pose-mcp/go/test-cli-0",
+    "unit:pose-mcp/go/test-cli-2",
+    "unit:pose-mcp/go/test-cli-3"
+  ],
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/settings.go:137",
+      "action": "The public .pose/policy/settings.json contract previously required review.batch_parallel_groups to be a JSON integer (settingText explicitly rejects quoted integers at lines 409–421). Changing the kind to enum-or-int routes JSON strings through lines 422–436: a quoted numeric value such as \"3\" is accepted by ParseSettingValue at lines 361–372 and resolves to three dispatch slots instead of being rejected as invalid. R1 adds only the literal groups as a string alternative, not numeric strings. Preserve the distinction between allowed enum strings and JSON numbers and add stored-value regression coverage.",
+      "disposition": "open"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:f2ebc3193a64f48424c400e3f8985e819c690462dfce40ccea0687218cc37a54",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-d1e6b700a715d25d",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-11T09:08:45Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-f2ebc3193a64f484",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "603KqxD1Qo/t1VV9eIppoAbXsBCJswTdhbHVSSAKhCYxR1vCK/ifI8m3jkEAPqbUThc6tpMIyUIVZaaz8HYPDg=="
+  },
+  "attested_at": "2026-12-11T09:08:45Z",
+  "path": ".pose/review-attestations/rva-0d1e2ac9dc814be1.json"
+}

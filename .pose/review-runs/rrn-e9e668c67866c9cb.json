@@ -1,0 +1,971 @@
+{
+  "safety": {
+    "schema_version": 1,
+    "profile": "legacy-trusted",
+    "platform": "linux/amd64",
+    "capabilities": {
+      "automatic-expiry": "unavailable",
+      "bounded-capture": "available",
+      "cpu-limit": "unavailable",
+      "credential-filesystem-isolation": "unavailable",
+      "environment-allowlist": "available",
+      "escaped-descendant-termination": "environment-marked",
+      "filesystem-isolation": "unavailable",
+      "memory-limit": "unavailable",
+      "network-isolation": "unavailable",
+      "origin-isolation": "unavailable",
+      "parent-termination": "available",
+      "process-group-termination": "available",
+      "shared-git-isolation": "unavailable"
+    },
+    "limitations": [
+      "trusted local executable required; worktree is not a sandbox",
+      "outside writes, transient writes, shared Git and credential files are not isolated",
+      "no memory/CPU quota; the review run shim ends every process left in the run's subtree, including one in its own session",
+      "cleanup filesystem calls remain subject to operating-system I/O latency",
+      "legacy compatibility: HOME retained; other ambient credentials excluded"
+    ],
+    "stream_bytes": 8388608,
+    "output_bytes": 65536,
+    "retained_bytes": 16777216,
+    "timeout_ms": 3600000,
+    "max_runs_per_bundle": 3,
+    "retention": "retain-evidence; ttl=0; no automatic deletion",
+    "capture_complete": true,
+    "runtime_id": "pose-review-run-9f8c78d31f",
+    "operation": {
+      "schema_version": 1,
+      "operation": "review.dispatch.cleanup",
+      "scope": "spec:pose-instance-layout-decision",
+      "outcome": "completed",
+      "steps_run": [
+        {
+          "id": "cleanup",
+          "result": "done"
+        }
+      ],
+      "effects": [],
+      "resumable": false
+    }
+  },
+  "provenance": {
+    "execution_state": "started",
+    "planned_wire_digest": "sha256:59ad53223b07cb26373007a47f6496e54ab7b07da179790970ac5c30525b88b2",
+    "wire_bytes": 57480,
+    "wire_complete": true,
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "audience": "proj.pose-dist",
+    "worktree_digest": "sha256:6c034408b8247360be98fa37f9ba567c1fa7e8552a4c81c1e59dab04acb9d545",
+    "trust": "executor-attested",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5"
+    },
+    "reviewer": {
+      "principal": "agent:openai/gpt-6-luna",
+      "vendor": "openai",
+      "model": "gpt-6.2-sol"
+    },
+    "config_digest": "sha256:90adc3e4bfb18eed7ead2303c6c03017474557e3ac45e5de9df7f0a75af91021",
+    "command_template_digest": "sha256:ce057c35456cc9725c22011cb9961ee4e9451fb036484ff223cc7e2daacdc922",
+    "argv_digest": "sha256:7bb4092d83118693d0636d54731a240f613bddb4b69de6d949a5270af8d815d8",
+    "executable_digest": "sha256:2df5872e22d0da48d1a4bcc4791ce30ae7e00f9b9214b2dd261ba6d9baae590b",
+    "template_version": "review-brief/21",
+    "wire_digest": "sha256:59ad53223b07cb26373007a47f6496e54ab7b07da179790970ac5c30525b88b2",
+    "notes_digest": "sha256:3ec15bc9beed8befd245c1109409fc400656416e2d0cd0940c3a613b21024f9e",
+    "raw_transcript_digest": "sha256:02b3f5c446b3370e7a9b49892036995286954fc5037cca17a2ace3165d11a1c3",
+    "raw_output_digest": "sha256:ff9172fe77abac17eeb1993a3849c878dc7611065a4af90d01f7c81c030a7e0e",
+    "output_source": "file",
+    "output_complete": true
+  },
+  "session_digest": "sha256:bfe69bdb19e9e7d10058830b10b1a576d555d1a98b63f1cc56bb5c82e9c510de",
+  "tree_digest": "sha256:b88829af87c5beee61d1bbaa4ebf0a9470f00197c33199be434be12733a8e1df",
+  "brief_notes": "Convergence rule (from the project's review policy, not from the implementer):\n- This is a confirmation round (round 10; the policy confirms from round 10 on), and this rule replaces the ordinary one: state what became of each blocker of the previous round, and dispose as `blocker` only a high finding or a regression of the latest fixes, of any severity but low (say which change introduced it). Every other finding, and one raised and deferred before, is a `follow-up` with `action`, `owner` and `review_by`.\n",
+  "ledger_version": 1,
+  "attempt_id": "rat-9f8c78d31f4df6cd1db9c095f3cb53b7ac8748068bf498648ef9de8f2c4923d9",
+  "reason": "batch review 20261211T080425-1184400e",
+  "schema_version": 1,
+  "run_id": "rrn-e9e668c67866c9cb",
+  "scope": "spec:pose-instance-layout-decision",
+  "bundle_id": "rvb-f2d06909b56ba0d8",
+  "bundle_digest": "sha256:f2d06909b56ba0d8ca3c2a2497c6ec001ca44ab128efaad5ac9c22337c38d879",
+  "sealed_commit": "c03668e723bc56a79ba644049cf35c74899f8f69",
+  "checkout_basis": "batch-head",
+  "batch_commits": [
+    {
+      "commit": "9e906b5cfabf0588b368c42a2bc7601c0417114c",
+      "specs": [
+        "pose-close-orders-the-batch-records"
+      ],
+      "subject": "fix(pose): an owed close commit keeps its marker, and a confirmed transition is recorded before re-planning"
+    },
+    {
+      "commit": "b76365d35ead840f9308e655c321040f69f08960",
+      "specs": [
+        "pose-reviewer-independence-levels"
+      ],
+      "subject": "chore(pose): index pose-reviewer-independence-levels"
+    },
+    {
+      "commit": "fe2b1116d2c61b77556715e634aebfdc10574c70",
+      "specs": [
+        "pose-close-orders-the-batch-records"
+      ],
+      "subject": "fix(pose): a commit recovery of a done scope takes the write guard"
+    },
+    {
+      "commit": "79930af3ed4247400ce4f21424184c2458ebb4c2",
+      "specs": [
+        "pose-reviewer-independence-levels"
+      ],
+      "subject": "fix(pose): an agent available at the routing level is dispatched before a wait for another's reset"
+    },
+    {
+      "commit": "360405799ab2d2a34e7998e3d5ed60daad8ea313",
+      "specs": [
+        "pose-reviewer-independence-levels"
+      ],
+      "subject": "fix(pose): a governed kind's floor is resolved once, as planning resolves it"
+    },
+    {
+      "commit": "68d9c2fe80657592fc86153e8235677a027027d9",
+      "specs": [
+        "pose-review-approval-carries-over-other-scopes-changes"
+      ],
+      "subject": "docs(pose): declare what pose-review-approval-carries-over-other-scopes-changes delivers"
+    },
+    {
+      "commit": "00e44a8ca604f667cc543178ff1cb6a7652d4273",
+      "specs": [
+        "pose-review-batch-seals-only-closable-specs"
+      ],
+      "subject": "docs(pose): declare what pose-review-batch-seals-only-closable-specs delivers"
+    },
+    {
+      "commit": "adc1229f36ad728efc4244cae231e08804f7d712",
+      "specs": [
+        "pose-review-batch-parallelism-follows-its-groups"
+      ],
+      "subject": "docs(pose): declare what pose-review-batch-parallelism-follows-its-groups delivers"
+    },
+    {
+      "commit": "c829a75227e48c63936a6ab47d8cdb350edd4e32",
+      "specs": [
+        "pose-operator-scripts-become-verbs"
+      ],
+      "subject": "docs(pose): declare what pose-operator-scripts-become-verbs delivers"
+    },
+    {
+      "commit": "873119a0a15d2d18068d6a58f5635eeefeff4cb7",
+      "specs": [
+        "pose-spec-need-is-measured"
+      ],
+      "subject": "docs(pose): declare what pose-spec-need-is-measured delivers"
+    },
+    {
+      "commit": "9f470171a4ae77458fe9ff7d710c5c112e7de158",
+      "subject": "Merge remote-tracking branch 'origin/main' into dev/lint-gaps"
+    },
+    {
+      "commit": "38ff5768280cc8cf978472d6310b569befd0e4dc",
+      "specs": [
+        "pose-reviewer-independence-levels"
+      ],
+      "subject": "docs(pose): the brief states the required floor; the achieved level is the run's"
+    },
+    {
+      "commit": "c2d7fe41bfe8a03520e92ee8ff3026888db01a08",
+      "specs": [
+        "pose-inventory-reads-share-one-allowance"
+      ],
+      "subject": "fix(pose): a replayed file's bytes are admitted before they are read"
+    },
+    {
+      "commit": "36841e077352ff3ed2b22299e87c7e5341767093",
+      "specs": [
+        "pose-inventory-reads-share-one-allowance"
+      ],
+      "subject": "fix(pose): an attempt release draws its reads from one allowance"
+    },
+    {
+      "commit": "4e9b480ddd414b8810e58d8cf157d3724ca9ef2e",
+      "specs": [
+        "pose-review-batch-groups-fit-the-workers"
+      ],
+      "subject": "feat(pose): the most specs a review group holds is a setting"
+    },
+    {
+      "commit": "582be954062c66f8429c3b05f54cde7a26f25266",
+      "specs": [
+        "pose-review-batch-groups-fit-the-workers"
+      ],
+      "subject": "chore(pose): start pose-review-batch-groups-fit-the-workers"
+    },
+    {
+      "commit": "ff35c0094b1139dd9f6e78a7ee8257be2a5a2bff",
+      "subject": "chore(pose): review groups hold at most three specs"
+    },
+    {
+      "commit": "acc812c417fc051a7021a929c4a7c83be4d32eba",
+      "specs": [
+        "pose-reviewer-independence-levels"
+      ],
+      "subject": "chore(pose): index pose-reviewer-independence-levels"
+    },
+    {
+      "commit": "8f9840836ddc36a67a7ed023d439e6f475887ab8",
+      "specs": [
+        "pose-inventory-reads-share-one-allowance"
+      ],
+      "subject": "fix(pose): the scopes of a coordinator keep operation values in its memo"
+    },
+    {
+      "commit": "0ed94b9d73dc146c179c609f8014d74eb78b65cf",
+      "specs": [
+        "pose-instance-io-is-bound-to-the-checked-object"
+      ],
+      "subject": "fix(pose): a confined settings read joins an earlier capture only of the same object"
+    },
+    {
+      "commit": "faadd81542a9b45e6a2a0e3ffa1e11d61191328a",
+      "specs": [
+        "pose-instance-path-resolver"
+      ],
+      "subject": "fix(pose): validation classifies material by the declared layout"
+    },
+    {
+      "commit": "fe6a12b609a7b12b0002bd7641eab2301fef815c",
+      "specs": [
+        "pose-instance-layout-migrator"
+      ],
+      "subject": "fix(pose): a layout-1 instance records the validation report under the name it read"
+    },
+    {
+      "commit": "362ff2d865c28a53244f944edf55d3f0cb05f921",
+      "specs": [
+        "pose-instance-path-resolver"
+      ],
+      "subject": "fix(pose): a layout-1 report ref keeps its own namespace"
+    },
+    {
+      "commit": "a4f471f6a9382a25ad2fcdff2ecd9d12c33563f6",
+      "specs": [
+        "pose-instance-path-resolver"
+      ],
+      "subject": "test(pose): the literal ratchet counts the demo's Python layout reader"
+    },
+    {
+      "commit": "96378eeb64f75dc88d297cc3b5ff56c1c7ed8a7d",
+      "specs": [
+        "pose-index-batched-reads-keep-the-individual-allowance"
+      ],
+      "subject": "docs(pose): a completed batch's discarded bytes stay charged, within a bounded margin"
+    },
+    {
+      "commit": "ec03054d81b37fe77754da66b25b072d35d2e033",
+      "subject": "Merge remote-tracking branch 'origin/main' into dev/lint-gaps"
+    },
+    {
+      "commit": "a2fd2e64ba89d7ffbfbeb246004c2bfcdea1ad32",
+      "specs": [
+        "pose-patch-rendering-full-index"
+      ],
+      "subject": "fix(pose): artifact-check takes digest, rendering and identity from one publication read"
+    },
+    {
+      "commit": "0fe1c9bdea841a0de5c2012bbb8648f53bf1cf9b",
+      "specs": [
+        "pose-instance-layout-migrator"
+      ],
+      "subject": "fix(pose): the layout preview binds what apply publishes and reports what apply would refuse"
+    },
+    {
+      "commit": "33e3dda6d7a75c965f18a78537391d36ad885be0",
+      "specs": [
+        "pose-instance-path-resolver"
+      ],
+      "subject": "fix(pose): layout admission is held per operation"
+    },
+    {
+      "commit": "786ce63879e67d31f98c07c83d6ca8f85a5c474f",
+      "specs": [
+        "pose-instance-path-resolver"
+      ],
+      "subject": "chore(pose): index pose-instance-path-resolver"
+    },
+    {
+      "commit": "39739a162fea1b405e14dbd99358a1c2c025f05c",
+      "subject": "Merge remote-tracking branch 'origin/main' into dev/lint-gaps"
+    },
+    {
+      "commit": "d2978e128282fc6ea5471f4e2a8339575b4d88a4",
+      "specs": [
+        "pose-instance-layout-migrator"
+      ],
+      "subject": "chore(pose): index pose-instance-layout-migrator"
+    },
+    {
+      "commit": "798f508494030a366a01d25ffd704d58035ad804",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch validation at the batch head"
+    },
+    {
+      "commit": "1bc01397b87187a283d1a3a1d35ef6cde9d2d462",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): regenerate indexes after the batch validation"
+    },
+    {
+      "commit": "c03668e723bc56a79ba644049cf35c74899f8f69",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal the batch review bundles"
+    }
+  ],
+  "kind": "review",
+  "brief_digest": "sha256:c79b99cbde404d61a91454c51b313583ea62bd0c29f7596cd5eebc5fe22008ed",
+  "adapter": "sol-medium",
+  "vendor": "openai",
+  "model": "gpt-6.2-sol",
+  "started_at": "2026-12-11T08:41:02.4786512Z",
+  "ended_at": "2026-12-11T08:49:06.533055966Z",
+  "exit_code": 0,
+  "status": "completed",
+  "transcript_digest": "sha256:bacef9f5cab9a0e9b909f53c22cd630998616e3fe11aa3f0795e749f4c4cf4b9",
+  "transcript_path": ".pose/review-runs/rrn-e9e668c67866c9cb.transcript",
+  "output": "decision: changes-requested\n\n## Independent review — round 10\n\nThe previous blocker, `R9-Layout9TriageInventory`, is **fixed**. The inventory and ADR now include `review-triage`, consistent with the versioned path resolver.\n\nNo new high-severity defect or non-low regression was established. However, approval remains unavailable because the mandatory `knowledge-check --strict` fails with 18 overdue entries. The draft checker explicitly refused approval on that ground.\n\n### Findings\n\n| ID | Severity | Location | Finding |\n|---|---|---|---|\n| N10H | Low | Layout handoff:83 | Generation history placement contradicts the ADR. |\n| N10Q | Low | Layout handoff:149 | Roadmap sequence omits private-evidence placement. |\n| N10B | Low | Layout handoff:144 | Selected downgrade barrier is described as undecided. |\n| N10A | Low | Architecture handoff:72 | Separate modularization proposal exceeds the layout inventory scope. |\n| N10K | Low | Layout decision spec:111 | Mandatory strict knowledge check fails. |\n| N10J | Low | Layout handoff:105 | Journal description omits directory-marker semantics. |\n| N10T | Low | Layout handoff:128 | Historical verification timing contradicts the ADR. |\n| N10Size | Low | Layout inventory:75 | The newly added directory's reported size is not reproducible. |\n\nAll eight findings are follow-ups under the confirmation-round policy.\n\n### Verification\n\n- Artifact check and design assessment passed.\n- Sealed build, integration and unit evidence was used without rerunning the validation matrix.\n- All 37 tracked `.pose/` directories at the sealed subject head have inventory entries.\n- The inventory script independently reproduced 190 `review-triage` files, but measured **410 KiB**, rather than the reported 876 KiB.\n- Applied the documentation, knowledge-governance, security and backend Go review rules.\n- Recurrence check reported zero flagged keys.\n- The final draft check passed.\n- No repository changes or attestation were made. All started commands finished.\n\n```pose-draft\n{\n  \"schema\": \"pose.review.draft/v1\",\n  \"decision\": \"changes-requested\",\n  \"findings\": [\n    {\"id\":\"N10H\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\".pose/knowledge/2026-12-02-handoff-pose-instance-layout-and-migration.md\",\"line\":83,\"summary\":\"Generation history is sent to cache in prose, contrary to the table and ADR 76.\",\"action\":\"Align the prose with ADR section 2.\",\"owner\":\"@pose-maintainers\",\"review_by\":\"2027-01-01\"},\n    {\"id\":\"N10Q\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\".pose/knowledge/2026-12-02-handoff-pose-instance-layout-and-migration.md\",\"line\":149,\"summary\":\"The roadmap sequence omits review-private-placement (roadmap 18); tooling order is now aligned.\",\"action\":\"Include the private-placement prerequisite.\",\"owner\":\"@pose-maintainers\",\"review_by\":\"2027-01-01\"},\n    {\"id\":\"N10B\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\".pose/knowledge/2026-12-02-handoff-pose-instance-layout-and-migration.md\",\"line\":144,\"summary\":\"The handoff calls the barrier decision open although ADR 171–179 selects markers and defers implementation.\",\"action\":\"Reference the selected mechanism and distinguish implementation.\",\"owner\":\"@pose-maintainers\",\"review_by\":\"2027-01-01\"},\n    {\"id\":\"N10A\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\".pose/knowledge/2026-12-02-handoff-pose-dist-architecture-and-capability-map.md\",\"line\":72,\"summary\":\"The layout scope still includes a separate package migration and import-policy proposal.\",\"action\":\"Attribute the architecture proposal to its own scope; retain inventory linkage.\",\"owner\":\"@pose-maintainers\",\"review_by\":\"2027-01-01\"},\n    {\"id\":\"N10K\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\".pose/specs/2026-12-02-pose-instance-layout-decision.md\",\"line\":111,\"summary\":\"Mandatory strict knowledge check exits 1: 18 overdue, maximum 0; zero schema and reference failures. Both handoffs expire 2027-01-01.\",\"action\":\"Renew or retire overdue knowledge and rerun the strict check.\",\"owner\":\"@pose-maintainers\",\"review_by\":\"2027-01-01\"},\n    {\"id\":\"N10J\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\".pose/knowledge/2026-12-02-handoff-pose-instance-layout-and-migration.md\",\"line\":105,\"summary\":\"The journal description omits directory markers and seal-based verification (ADR 98–107).\",\"action\":\"Distinguish directory markers from file digest and seal verification.\",\"owner\":\"@pose-maintainers\",\"review_by\":\"2027-01-01\"},\n    {\"id\":\"N10T\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\".pose/knowledge/2026-12-02-handoff-pose-instance-layout-and-migration.md\",\"line\":128,\"summary\":\"Handoff still promises historical verification at publication, contradicting ADR 147–155, which separates movement checks from historical rehearsal.\",\"action\":\"Align the timing description with the ADR.\",\"owner\":\"@pose-maintainers\",\"review_by\":\"2027-01-01\"},\n    {\"id\":\"N10Size\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\".pose/reports/2026-12-04-instance-layout-inventory.md\",\"line\":75,\"summary\":\"The newly added review-triage row in 259c8a729 reports 876 KiB for 190 files; summing blobs at the sealed head gives 410 KiB for those 190 files, and rerunning the inventory script against the batch checkout likewise reports 410 KiB. The destination and directory coverage are fixed, but the size is not reproducible.\",\"action\":\"Regenerate the row with the inventory script and record the measurement revision.\",\"owner\":\"@pose-maintainers\",\"review_by\":\"2027-01-01\"}\n  ],\n  \"prior_findings\": [\n    {\"id\":\"R9-Layout9TriageInventory\",\"status\":\"fixed\",\"evidence\":\"259c8a729 diff adds inventory row 75 and ADR line 68; instance_layout.go:72 agrees; git ls-tree sealed head .pose/review-triage contains 190 files. The reproduced byte-count discrepancy is separate (N10Size).\"},\n    {\"id\":\"R1-handoff-generation-retention-conflict\",\"status\":\"not-fixed\",\"evidence\":\"layout handoff:78–83; ADR:76\"},\n    {\"id\":\"R2-N3\",\"status\":\"not-fixed\",\"evidence\":\"layout handoff:78–83; ADR:76\"},\n    {\"id\":\"R3-LayoutHandoffHistory\",\"status\":\"not-fixed\",\"evidence\":\"layout handoff:78–83; ADR:76\"},\n    {\"id\":\"R4-Layout4History\",\"status\":\"not-fixed\",\"evidence\":\"layout handoff:78–83; ADR:76\"},\n    {\"id\":\"R5-Round5History\",\"status\":\"not-fixed\",\"evidence\":\"layout handoff:78–83; ADR:76\"},\n    {\"id\":\"R6-N6History\",\"status\":\"not-fixed\",\"evidence\":\"layout handoff:78–83; ADR:76\"},\n    {\"id\":\"R8-N8History\",\"status\":\"not-fixed\",\"evidence\":\"layout handoff:78–83; ADR:76\"},\n    {\"id\":\"R9-Layout9History\",\"status\":\"not-fixed\",\"evidence\":\"layout handoff:78–83; ADR:76\"},\n    {\"id\":\"R1-roadmap-handoff-order-mismatch\",\"status\":\"partial\",\"evidence\":\"layout handoff:149–166; roadmap:18,34,42,50\"},\n    {\"id\":\"R2-N4\",\"status\":\"partial\",\"evidence\":\"layout handoff:149–166; roadmap:18,34,42,50\"},\n    {\"id\":\"R3-LayoutHandoffSequence\",\"status\":\"partial\",\"evidence\":\"layout handoff:149–166; roadmap:18,34,42,50\"},\n    {\"id\":\"R4-Layout4Sequence\",\"status\":\"partial\",\"evidence\":\"layout handoff:149–166; roadmap:18,34,42,50\"},\n    {\"id\":\"R5-Round5Sequence\",\"status\":\"partial\",\"evidence\":\"layout handoff:149–166; roadmap:18,34,42,50\"},\n    {\"id\":\"R6-N6Sequence\",\"status\":\"partial\",\"evidence\":\"layout handoff:149–166; roadmap:18,34,42,50\"},\n    {\"id\":\"R8-N8Sequence\",\"status\":\"partial\",\"evidence\":\"layout handoff:149–166; roadmap:18,34,42,50\"},\n    {\"id\":\"R9-Layout9Sequence\",\"status\":\"partial\",\"evidence\":\"layout handoff:149–166; roadmap:18,34,42,50\"},\n    {\"id\":\"R1-handoff-downgrade-decision-stale\",\"status\":\"not-fixed\",\"evidence\":\"layout handoff:140–145; ADR:171–179\"},\n    {\"id\":\"R2-N5\",\"status\":\"not-fixed\",\"evidence\":\"layout handoff:140–145; ADR:171–179\"},\n    {\"id\":\"R3-LayoutHandoffBarrier\",\"status\":\"not-fixed\",\"evidence\":\"layout handoff:140–145; ADR:171–179\"},\n    {\"id\":\"R4-Layout4HandoffBarrier\",\"status\":\"not-fixed\",\"evidence\":\"layout handoff:140–145; ADR:171–179\"},\n    {\"id\":\"R5-Round5HandoffBarrier\",\"status\":\"not-fixed\",\"evidence\":\"layout handoff:140–145; ADR:171–179\"},\n    {\"id\":\"R6-N6Barrier\",\"status\":\"not-fixed\",\"evidence\":\"layout handoff:140–145; ADR:171–179\"},\n    {\"id\":\"R8-N8Barrier\",\"status\":\"not-fixed\",\"evidence\":\"layout handoff:140–145; ADR:171–179\"},\n    {\"id\":\"R9-Layout9Barrier\",\"status\":\"not-fixed\",\"evidence\":\"layout handoff:140–145; ADR:171–179\"},\n    {\"id\":\"R1-architecture-handoff-scope\",\"status\":\"not-fixed\",\"evidence\":\"architecture handoff:72–105\"},\n    {\"id\":\"R2-N6\",\"status\":\"not-fixed\",\"evidence\":\"architecture handoff:72–105\"},\n    {\"id\":\"R3-LayoutArchitectureScope\",\"status\":\"not-fixed\",\"evidence\":\"architecture handoff:72–105\"},\n    {\"id\":\"R4-Layout4Architecture\",\"status\":\"not-fixed\",\"evidence\":\"architecture handoff:72–105\"},\n    {\"id\":\"R5-Round5Architecture\",\"status\":\"not-fixed\",\"evidence\":\"architecture handoff:72–105\"},\n    {\"id\":\"R6-N6Architecture\",\"status\":\"not-fixed\",\"evidence\":\"architecture handoff:72–105\"},\n    {\"id\":\"R8-N8Architecture\",\"status\":\"not-fixed\",\"evidence\":\"architecture handoff:72–105\"},\n    {\"id\":\"R9-Layout9Architecture\",\"status\":\"not-fixed\",\"evidence\":\"architecture handoff:72–105\"},\n    {\"id\":\"R1-knowledge-overdue-backlog\",\"status\":\"not-fixed\",\"evidence\":\"pose knowledge-check --strict: exit 1, overdue 18, maximum 0\"},\n    {\"id\":\"R2-N7\",\"status\":\"not-fixed\",\"evidence\":\"pose knowledge-check --strict: exit 1, overdue 18, maximum 0\"},\n    {\"id\":\"R3-LayoutKnowledgeBacklog\",\"status\":\"not-fixed\",\"evidence\":\"pose knowledge-check --strict: exit 1, overdue 18, maximum 0\"},\n    {\"id\":\"R4-Layout4Knowledge\",\"status\":\"not-fixed\",\"evidence\":\"pose knowledge-check --strict: exit 1, overdue 18, maximum 0\"},\n    {\"id\":\"R5-Round5Knowledge\",\"status\":\"not-fixed\",\"evidence\":\"pose knowledge-check --strict: exit 1, overdue 18, maximum 0\"},\n    {\"id\":\"R6-N6Knowledge\",\"status\":\"not-fixed\",\"evidence\":\"pose knowledge-check --strict: exit 1, overdue 18, maximum 0\"},\n    {\"id\":\"R8-N8Knowledge\",\"status\":\"not-fixed\",\"evidence\":\"pose knowledge-check --strict: exit 1, overdue 18, maximum 0\"},\n    {\"id\":\"R9-Layout9Knowledge\",\"status\":\"not-fixed\",\"evidence\":\"pose knowledge-check --strict: exit 1, overdue 18, maximum 0\"},\n    {\"id\":\"R2-N12\",\"status\":\"not-fixed\",\"evidence\":\"layout handoff:103–109; ADR:98–107\"},\n    {\"id\":\"R3-LayoutHandoffJournal\",\"status\":\"not-fixed\",\"evidence\":\"layout handoff:103–109; ADR:98–107\"},\n    {\"id\":\"R4-Layout4Journal\",\"status\":\"not-fixed\",\"evidence\":\"layout handoff:103–109; ADR:98–107\"},\n    {\"id\":\"R5-Round5Journal\",\"status\":\"not-fixed\",\"evidence\":\"layout handoff:103–109; ADR:98–107\"},\n    {\"id\":\"R6-N6Journal\",\"status\":\"not-fixed\",\"evidence\":\"layout handoff:103–109; ADR:98–107\"},\n    {\"id\":\"R8-N8Journal\",\"status\":\"not-fixed\",\"evidence\":\"layout handoff:103–109; ADR:98–107\"},\n    {\"id\":\"R9-Layout9Journal\",\"status\":\"not-fixed\",\"evidence\":\"layout handoff:103–109; ADR:98–107\"},\n    {\"id\":\"R9-Layout9HandoffTiming\",\"status\":\"not-fixed\",\"evidence\":\"layout handoff:126–129; ADR:147–155\"}\n  ],\n  \"sweep\": \"Read the sealed ADR, both handoffs, roadmap, spec and R2 inventory/script, compared previous and current head, checked all tracked .pose directories against inventory, cross-checked layout map and switch dependencies, reviewed rehearsal and sealed module evidence, ran plan assessments and strict checks. Reviewed all prior findings and J1–J5 without duplicating judged gaps. Regenerated the pose-dist inventory read-only and checked the review-triage count and bytes against sealed Git blobs.\",\n  \"criteria\": [\n    {\n      \"id\":\"assumption-integrity\",\n      \"disposition\":\"passed\",\n      \"evidence\":\"structure:design-c25abbd48ea37f84\",\n      \"rationale\":\"ADR 10–34 distinguishes measured baseline and existing generation/history contracts; 147–179 separates rehearsal and publication and names the unresolved switch gates. The consumer inventory and absent-destination barrier are already adjudicated; residual knowledge inconsistencies are recorded separately.\"\n    },\n    {\n      \"id\":\"backend-concurrency\",\n      \"disposition\":\"passed\",\n      \"evidence\":\"integration:pose-mcp/go/writer-coordination-and-atomic-publication-integration\",\n      \"rationale\":\"No runtime change in subject; ADR 139–155 requires resumable plan, conflict refusal and verified publication.\"\n    },\n    {\n      \"id\":\"backend-contracts\",\n      \"disposition\":\"passed\",\n      \"evidence\":\"integration:pose-mcp/go/common-domain-and-cli-mcp-handoff-integration\",\n      \"rationale\":\"ADR 110–123,139–155,184–189 defines historical lookup and a staged compatibility transition; no active API change.\"\n    },\n    {\n      \"id\":\"backend-input-errors\",\n      \"disposition\":\"passed\",\n      \"evidence\":\"integration:pose-mcp/go/typed-diagnostics-integration\",\n      \"rationale\":\"ADR 121–123,144–146 specifies conflict refusal and actionable errors; runtime evidence is regression evidence, not implementation of this decision.\"\n    },\n    {\n      \"id\":\"backend-integration-impact\",\n      \"disposition\":\"passed\",\n      \"evidence\":\"integration:pose-mcp/go/install-and-upgrade-journeys-integration\",\n      \"rationale\":\"Decision sequence isolates resolver before tooling and switch; no provider implementation change.\"\n    },\n    {\n      \"id\":\"backend-observability\",\n      \"disposition\":\"passed\",\n      \"evidence\":\"integration:pose-mcp/go/typed-diagnostics-integration\",\n      \"rationale\":\"ADR 139–155 provides dry-run digest, verification steps and conflict instructions.\"\n    },\n    {\n      \"id\":\"compatibility\",\n      \"disposition\":\"passed\",\n      \"evidence\":\"structure:design-c25abbd48ea37f84\",\n      \"rationale\":\"ADR 98–123 preserves sealed bytes and specifies lookup, and 139–189 stages migration and older-engine barriers; no immediate change to CLI/file/MCP behavior. Already judged absent-path marker gap remains a switch gate.\"\n    },\n    {\n      \"id\":\"correctness\",\n      \"disposition\":\"passed\",\n      \"evidence\":\"build:pose-mcp/go/build\",\n      \"rationale\":\"The scope declares a decision, not a runtime change; sealed module builds pass and ADR/inventory map agrees on the latest triage addition.\"\n    },\n    {\n      \"id\":\"design-causality\",\n      \"disposition\":\"passed\",\n      \"evidence\":\"structure:design-c25abbd48ea37f84\",\n      \"rationale\":\"ADR 18–34 relates scattered evidence to scope-wide scans and mixed authority to regeneration. R1/D1 chooses shared explicit/update migration; R3/D3 protects historical identity; R4/D2 preserves published generations while isolating cache.\",\n      \"mappings\":[\n        {\"delta\":\"SD-00e01534\",\"basis\":\"R1\",\"disposition\":\"mapped\",\"rationale\":\"Adds the ADR comparing three migration strategies and selecting one.\"},\n        {\"delta\":\"SD-15717aae\",\"basis\":\"R2\",\"disposition\":\"mapped\",\"rationale\":\"Digest transition e0b2494ad to 259c8a729 includes corrected knowledge destination and the review-triage inventory mapping; also clarifies the D1 publication/rehearsal boundary.\"},\n        {\"delta\":\"SD-30f2a5f9\",\"basis\":\"R3\",\"disposition\":\"mapped\",\"rationale\":\"Digest transition 1170c4b7a to 56d5cb86b clarifies directory journal markers vs file digests, preserves historical records; also refines index retention and update safeguards.\"}\n      ]\n    },\n    {\"id\":\"documentation\",\"disposition\":\"finding\",\"evidence\":\"N10H\"},\n    {\n      \"id\":\"operability\",\n      \"disposition\":\"passed\",\n      \"evidence\":\"structure:design-c25abbd48ea37f84\",\n      \"rationale\":\"ADR 139–155 explains preview/apply/resume, conflict instructions and readiness gates, with concrete falsifiers at 202–209.\"\n    },\n    {\n      \"id\":\"requirements\",\n      \"disposition\":\"passed\",\n      \"evidence\":\"integration:pose-mcp/go/migrate-dryrun-integration\",\n      \"rationale\":\"R1 three strategies, R2 inventory including triage, R3 versioned map and journal precedence, R4 cache/verified index split; remaining R2 and barrier gaps adjudicated, evidence is regression support not proof that layout 2 is active.\"\n    },\n    {\"id\":\"scope\",\"disposition\":\"finding\",\"evidence\":\"N10A\"},\n    {\n      \"id\":\"security\",\n      \"disposition\":\"passed\",\n      \"evidence\":\"structure:design-c25abbd48ea37f84\",\n      \"rationale\":\"ADR 69–70 keeps private evidence unmoved pending placement, 98–123 preserves sealed evidence and refuses conflicting resolution, and 144–179 makes activation contingent on checks and old-engine blocking. No active authority changes.\"\n    },\n    {\n      \"id\":\"solution-proportionality\",\n      \"disposition\":\"passed\",\n      \"evidence\":\"structure:design-c25abbd48ea37f84\",\n      \"rationale\":\"ADR 127–136 compares fresh-only (permanent dual readers), manual-only (forgotten instances), and a single migrator reused by update. Resolver first, no package extraction prerequisite; reject choice on historical verification regression or inconsistent checks (ADR 202–209).\"\n    }\n  ],\n  \"tools\": [\n    {\"id\":\"artifact-check\",\"disposition\":\"passed\",\"evidence\":\"command:pose artifact-check --spec pose-instance-layout-decision --strict\",\"rationale\":\"Exit 0; change set cs-e338d6e4b360, 7 claims, 12 observed, 1236 warnings reported across repository; no strict failure.\"},\n    {\"id\":\"assess-design\",\"disposition\":\"passed\",\"evidence\":\"structure:design-c25abbd48ea37f84\"},\n    {\"id\":\"assess-discover\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"command:pose assess discover --no-persist --component pose-mcp\",\"rationale\":\"Exit 0, one module, 144260 production LOC and 138166 test LOC; no persistence.\"},\n    {\"id\":\"assess-integrate\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/common-domain-and-cli-mcp-handoff-integration\",\"rationale\":\"Command exit 0; 70 evaluated, 67 active, 3 existing unobserved HTTP consumers.\"},\n    {\"id\":\"assess-tech-debt\",\"disposition\":\"passed\",\"evidence\":\"command:pose assess tech-debt --no-persist\",\"rationale\":\"Exit 0; two markers, one uncovered, scan incomplete for two unrelated specs; no subject code changes.\"},\n    {\"id\":\"closeout-check\",\"disposition\":\"deferred\",\"rationale\":\"Requires completed review.\"},\n    {\"id\":\"knowledge-check\",\"disposition\":\"failed\",\"evidence\":\"command:pose knowledge-check --strict\",\"rationale\":\"Exit 1, 18 overdue, zero allowed; prior repository-wide backlog (N10K).\"},\n    {\"id\":\"review-check\",\"disposition\":\"deferred\",\"rationale\":\"Requires completed review.\"},\n    {\"id\":\"suggest-review\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"command:pose suggest review --path pose-mcp\"},\n    {\"id\":\"validate\",\"disposition\":\"passed\",\"evidence\":\"build:pose-mcp/go/build\"},\n    {\"id\":\"validate\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"build:pose-mcp/go/build\"}\n  ]\n}\n```",
+  "policy_digest": "sha256:c5f11f9d08aaa34016593e9e2e99380072272a34bd5e00ed3cc1562b2e124fc8",
+  "purpose": "review",
+  "env_removed": [
+    "CLAUDECODE",
+    "CLAUDE_CODE_BRIDGE_SESSION_ID",
+    "CLAUDE_CODE_CHILD_SESSION",
+    "CLAUDE_CODE_ENTRYPOINT",
+    "CLAUDE_CODE_EXECPATH",
+    "CLAUDE_CODE_MESSAGING_SOCKET",
+    "CLAUDE_CODE_MESSAGING_TOKEN",
+    "CLAUDE_CODE_SESSION_ATTENDED",
+    "CLAUDE_CODE_SESSION_ID",
+    "CLAUDE_EFFORT",
+    "CLAUDE_PID"
+  ],
+  "events": "codex-jsonl",
+  "events_digest": "sha256:0bb14e9c13729e4b754633f6f584f96b6dd0780b1527fb23806f4032fd5b85df",
+  "routing": {
+    "requested": "sol-medium",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5",
+      "execution_digest": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+      "source": "declared"
+    },
+    "implementation_from": "bundle",
+    "step": "explicit"
+  },
+  "independence_achieved": "different-vendor",
+  "round": 10,
+  "brief_round": {
+    "number": 10,
+    "prior_run_id": "rrn-0dbcbbc978f230d9",
+    "prior_bundle_id": "rvb-8e50641e309a6faa",
+    "prior_head": "10f505097ada96f9e616549a3111b9197d77a869",
+    "prior_draft_digest": "sha256:763083953fa5e137c2af3e044a704a1366d5263ae518410dbb5f9bcf7654c2dc",
+    "open": [
+      {
+        "id": "R1-handoff-generation-retention-conflict",
+        "round": 1,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": ".pose/knowledge/2026-12-02-handoff-pose-instance-layout-and-migration.md",
+        "line": 83,
+        "summary": "The handoff says generation history moves to cache even though the preceding table and ADR section 2 leave it under index pending the switch decision.",
+        "carried": "not-fixed",
+        "source": "rrn-54e8a1d4c6887e9c",
+        "origin": "handoff-generation-retention-conflict"
+      },
+      {
+        "id": "R1-roadmap-handoff-order-mismatch",
+        "round": 1,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": ".pose/knowledge/2026-12-02-handoff-pose-instance-layout-and-migration.md",
+        "line": 149,
+        "summary": "The handoff claims to follow the roadmap but omits review-private-placement and puts the documentation and switch specs before evidence grouping and archival. The roadmap makes those latter specs part of instances-migrated, which precedes layout-documented.",
+        "carried": "partial",
+        "source": "rrn-54e8a1d4c6887e9c",
+        "origin": "roadmap-handoff-order-mismatch"
+      },
+      {
+        "id": "R1-handoff-downgrade-decision-stale",
+        "round": 1,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": ".pose/knowledge/2026-12-02-handoff-pose-instance-layout-and-migration.md",
+        "line": 144,
+        "summary": "The handoff still describes the old-engine barrier mechanism as undecided after commit 83fe453d0 records a decision in the ADR.",
+        "carried": "not-fixed",
+        "source": "rrn-54e8a1d4c6887e9c",
+        "origin": "handoff-downgrade-decision-stale"
+      },
+      {
+        "id": "R1-architecture-handoff-scope",
+        "round": 1,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": ".pose/knowledge/2026-12-02-handoff-pose-dist-architecture-and-capability-map.md",
+        "line": 25,
+        "summary": "The handoff includes a separate engine modularization plan and import policy beyond this layout decision's inventory needs. The spec already tracks attribution to a dedicated scope.",
+        "carried": "not-fixed",
+        "source": "rrn-54e8a1d4c6887e9c",
+        "origin": "architecture-handoff-scope"
+      },
+      {
+        "id": "R1-knowledge-overdue-backlog",
+        "round": 1,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": ".pose/specs/2026-12-02-pose-instance-layout-decision.md",
+        "line": 99,
+        "summary": "The known repository-wide backlog still blocks the mandatory knowledge check. This run measured 17 overdue entries, zero allowed, and no schema or reference failures. The two reviewed handoffs expire in January 2027.",
+        "carried": "not-fixed",
+        "source": "rrn-54e8a1d4c6887e9c",
+        "origin": "knowledge-overdue-backlog"
+      },
+      {
+        "id": "R2-N3",
+        "round": 2,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": ".pose/knowledge/2026-12-02-handoff-pose-instance-layout-and-migration.md",
+        "line": 83,
+        "summary": "The handoff sends generation history to cache while its table and ADR line 75 retain it under index until the switch decision.",
+        "carried": "not-fixed",
+        "source": "rrn-0942841a571d6e63",
+        "origin": "N3"
+      },
+      {
+        "id": "R2-N4",
+        "round": 2,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": ".pose/knowledge/2026-12-02-handoff-pose-instance-layout-and-migration.md",
+        "line": 149,
+        "summary": "The handoff omits private placement and puts documentation and switch ahead of evidence grouping and archive, contrary to the roadmap.",
+        "carried": "partial",
+        "source": "rrn-0942841a571d6e63",
+        "origin": "N4"
+      },
+      {
+        "id": "R2-N5",
+        "round": 2,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": ".pose/knowledge/2026-12-02-handoff-pose-instance-layout-and-migration.md",
+        "line": 144,
+        "summary": "The handoff describes the barrier design as open even though the ADR selects markers and leaves implementation to the switch.",
+        "carried": "not-fixed",
+        "source": "rrn-0942841a571d6e63",
+        "origin": "N5"
+      },
+      {
+        "id": "R2-N6",
+        "round": 2,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": ".pose/knowledge/2026-12-02-handoff-pose-dist-architecture-and-capability-map.md",
+        "line": 25,
+        "summary": "The layout scope carries an unrelated engine modularization proposal and import policy.",
+        "carried": "not-fixed",
+        "source": "rrn-0942841a571d6e63",
+        "origin": "N6"
+      },
+      {
+        "id": "R2-N7",
+        "round": 2,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": ".pose/specs/2026-12-02-pose-instance-layout-decision.md",
+        "line": 106,
+        "summary": "Strict knowledge checking fails with 17 overdue entries and zero allowed. Both reviewed handoffs expire on 2027-01-01.",
+        "carried": "not-fixed",
+        "source": "rrn-0942841a571d6e63",
+        "origin": "N7"
+      },
+      {
+        "id": "R2-N12",
+        "round": 2,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": ".pose/knowledge/2026-12-02-handoff-pose-instance-layout-and-migration.md",
+        "line": 105,
+        "summary": "The handoff describes a content digest for every journal entry. ADR lines 99–106 specify directory markers and seal-based verification of files inside them.",
+        "carried": "not-fixed",
+        "source": "rrn-0942841a571d6e63",
+        "origin": "N12"
+      },
+      {
+        "id": "R3-LayoutHandoffHistory",
+        "round": 3,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": ".pose/knowledge/2026-12-02-handoff-pose-instance-layout-and-migration.md",
+        "line": 83,
+        "summary": "Generation history placement differs from ADR section 2 and handoff table.",
+        "carried": "not-fixed",
+        "source": "rrn-c869e658aa172f34",
+        "origin": "LayoutHandoffHistory"
+      },
+      {
+        "id": "R3-LayoutHandoffSequence",
+        "round": 3,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": ".pose/knowledge/2026-12-02-handoff-pose-instance-layout-and-migration.md",
+        "line": 149,
+        "summary": "The purported roadmap sequence omits private placement and disagrees with milestone order.",
+        "carried": "partial",
+        "source": "rrn-c869e658aa172f34",
+        "origin": "LayoutHandoffSequence"
+      },
+      {
+        "id": "R3-LayoutHandoffBarrier",
+        "round": 3,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": ".pose/knowledge/2026-12-02-handoff-pose-instance-layout-and-migration.md",
+        "line": 144,
+        "summary": "Barrier design status is stale relative to ADR section 5.",
+        "carried": "not-fixed",
+        "source": "rrn-c869e658aa172f34",
+        "origin": "LayoutHandoffBarrier"
+      },
+      {
+        "id": "R3-LayoutArchitectureScope",
+        "round": 3,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": ".pose/knowledge/2026-12-02-handoff-pose-dist-architecture-and-capability-map.md",
+        "line": 72,
+        "summary": "Unrelated code modularization and import policy are attributed to layout decision.",
+        "carried": "not-fixed",
+        "source": "rrn-c869e658aa172f34",
+        "origin": "LayoutArchitectureScope"
+      },
+      {
+        "id": "R3-LayoutHandoffJournal",
+        "round": 3,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": ".pose/knowledge/2026-12-02-handoff-pose-instance-layout-and-migration.md",
+        "line": 105,
+        "summary": "Handoff omits the distinction between directory marker and file content digest.",
+        "carried": "not-fixed",
+        "source": "rrn-c869e658aa172f34",
+        "origin": "LayoutHandoffJournal"
+      },
+      {
+        "id": "R3-LayoutKnowledgeBacklog",
+        "round": 3,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": ".pose/specs/2026-12-02-pose-instance-layout-decision.md",
+        "line": 108,
+        "summary": "Mandatory strict knowledge check exits 1 with 17 overdue entries, maximum zero; reviewed handoffs themselves expire on 2027-01-01.",
+        "carried": "not-fixed",
+        "source": "rrn-c869e658aa172f34",
+        "origin": "LayoutKnowledgeBacklog"
+      },
+      {
+        "id": "R4-Layout4History",
+        "round": 4,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": ".pose/knowledge/2026-12-02-handoff-pose-instance-layout-and-migration.md",
+        "line": 83,
+        "summary": "Align generation retention paragraph with ADR and handoff table.",
+        "carried": "not-fixed",
+        "source": "rrn-2ea2e7184ee05ab9",
+        "origin": "Layout4History"
+      },
+      {
+        "id": "R4-Layout4Sequence",
+        "round": 4,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": ".pose/knowledge/2026-12-02-handoff-pose-instance-layout-and-migration.md",
+        "line": 149,
+        "summary": "Align handoff order with roadmap, including private placement.",
+        "carried": "partial",
+        "source": "rrn-2ea2e7184ee05ab9",
+        "origin": "Layout4Sequence"
+      },
+      {
+        "id": "R4-Layout4HandoffBarrier",
+        "round": 4,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": ".pose/knowledge/2026-12-02-handoff-pose-instance-layout-and-migration.md",
+        "line": 144,
+        "summary": "Point handoff at selected marker design and distinguish remaining implementation.",
+        "carried": "not-fixed",
+        "source": "rrn-2ea2e7184ee05ab9",
+        "origin": "Layout4HandoffBarrier"
+      },
+      {
+        "id": "R4-Layout4Architecture",
+        "round": 4,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": ".pose/knowledge/2026-12-02-handoff-pose-dist-architecture-and-capability-map.md",
+        "line": 72,
+        "summary": "Attribute unrelated modularization and import policy to separate scope; retain inventory linkage.",
+        "carried": "not-fixed",
+        "source": "rrn-2ea2e7184ee05ab9",
+        "origin": "Layout4Architecture"
+      },
+      {
+        "id": "R4-Layout4Knowledge",
+        "round": 4,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": ".pose/specs/2026-12-02-pose-instance-layout-decision.md",
+        "line": 108,
+        "summary": "Renew or retire overdue knowledge entries and rerun the strict gate. Current check: exit 1, 17 overdue, maximum 0, zero schema/reference failures; reviewed handoffs expire 2027-01-01.",
+        "carried": "not-fixed",
+        "source": "rrn-2ea2e7184ee05ab9",
+        "origin": "Layout4Knowledge"
+      },
+      {
+        "id": "R4-Layout4Journal",
+        "round": 4,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": ".pose/knowledge/2026-12-02-handoff-pose-instance-layout-and-migration.md",
+        "line": 105,
+        "summary": "Distinguish directory marker from file digest and seal verification.",
+        "carried": "not-fixed",
+        "source": "rrn-2ea2e7184ee05ab9",
+        "origin": "Layout4Journal"
+      },
+      {
+        "id": "R5-Round5History",
+        "round": 5,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": ".pose/knowledge/2026-12-02-handoff-pose-instance-layout-and-migration.md",
+        "line": 83,
+        "summary": "Generation history placement contradicts ADR; reconcile.",
+        "carried": "not-fixed",
+        "source": "rrn-b8a917ec1ec12b6f",
+        "origin": "Round5History"
+      },
+      {
+        "id": "R5-Round5Sequence",
+        "round": 5,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": ".pose/knowledge/2026-12-02-handoff-pose-instance-layout-and-migration.md",
+        "line": 149,
+        "summary": "Handoff omits private placement and misstates roadmap order.",
+        "carried": "partial",
+        "source": "rrn-b8a917ec1ec12b6f",
+        "origin": "Round5Sequence"
+      },
+      {
+        "id": "R5-Round5HandoffBarrier",
+        "round": 5,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": ".pose/knowledge/2026-12-02-handoff-pose-instance-layout-and-migration.md",
+        "line": 144,
+        "summary": "Handoff does not reflect selected marker design.",
+        "carried": "not-fixed",
+        "source": "rrn-b8a917ec1ec12b6f",
+        "origin": "Round5HandoffBarrier"
+      },
+      {
+        "id": "R5-Round5Architecture",
+        "round": 5,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": ".pose/knowledge/2026-12-02-handoff-pose-dist-architecture-and-capability-map.md",
+        "line": 72,
+        "summary": "Separate engine modularization proposal exceeds layout inventory scope.",
+        "carried": "not-fixed",
+        "source": "rrn-b8a917ec1ec12b6f",
+        "origin": "Round5Architecture"
+      },
+      {
+        "id": "R5-Round5Knowledge",
+        "round": 5,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": ".pose/specs/2026-12-02-pose-instance-layout-decision.md",
+        "line": 108,
+        "summary": "Repository-wide overdue knowledge remains a strict gate issue; renew or retire.",
+        "carried": "not-fixed",
+        "source": "rrn-b8a917ec1ec12b6f",
+        "origin": "Round5Knowledge"
+      },
+      {
+        "id": "R5-Round5Journal",
+        "round": 5,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": ".pose/knowledge/2026-12-02-handoff-pose-instance-layout-and-migration.md",
+        "line": 105,
+        "summary": "Handoff conflates directory marker and file digest; align seal verification.",
+        "carried": "not-fixed",
+        "source": "rrn-b8a917ec1ec12b6f",
+        "origin": "Round5Journal"
+      },
+      {
+        "id": "R6-N6History",
+        "round": 6,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": ".pose/knowledge/2026-12-02-handoff-pose-instance-layout-and-migration.md",
+        "line": 83,
+        "summary": "Generation history placement contradicts ADR section 2.",
+        "carried": "not-fixed",
+        "source": "rrn-13d83fe0043cf346",
+        "origin": "N6History"
+      },
+      {
+        "id": "R6-N6Sequence",
+        "round": 6,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": ".pose/knowledge/2026-12-02-handoff-pose-instance-layout-and-migration.md",
+        "line": 149,
+        "summary": "Handoff sequence omits private placement and conflicts with roadmap.",
+        "carried": "partial",
+        "source": "rrn-13d83fe0043cf346",
+        "origin": "N6Sequence"
+      },
+      {
+        "id": "R6-N6Barrier",
+        "round": 6,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": ".pose/knowledge/2026-12-02-handoff-pose-instance-layout-and-migration.md",
+        "line": 144,
+        "summary": "Handoff describes marker selection as open; ADR selects it.",
+        "carried": "not-fixed",
+        "source": "rrn-13d83fe0043cf346",
+        "origin": "N6Barrier"
+      },
+      {
+        "id": "R6-N6Architecture",
+        "round": 6,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": ".pose/knowledge/2026-12-02-handoff-pose-dist-architecture-and-capability-map.md",
+        "line": 72,
+        "summary": "Separate modularization design exceeds layout scope.",
+        "carried": "not-fixed",
+        "source": "rrn-13d83fe0043cf346",
+        "origin": "N6Architecture"
+      },
+      {
+        "id": "R6-N6Knowledge",
+        "round": 6,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": ".pose/specs/2026-12-02-pose-instance-layout-decision.md",
+        "line": 108,
+        "summary": "Strict knowledge gate fails with 17 overdue entries.",
+        "carried": "not-fixed",
+        "source": "rrn-13d83fe0043cf346",
+        "origin": "N6Knowledge"
+      },
+      {
+        "id": "R6-N6Journal",
+        "round": 6,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": ".pose/knowledge/2026-12-02-handoff-pose-instance-layout-and-migration.md",
+        "line": 105,
+        "summary": "Handoff does not distinguish directory marker from file digest and sealed content verification.",
+        "carried": "not-fixed",
+        "source": "rrn-13d83fe0043cf346",
+        "origin": "N6Journal"
+      },
+      {
+        "id": "R8-N8Knowledge",
+        "round": 8,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": ".pose/specs/2026-12-02-pose-instance-layout-decision.md",
+        "line": 109,
+        "summary": "Required strict knowledge check remains red: 17 overdue, zero allowed; the new handoffs themselves are current.",
+        "carried": "not-fixed",
+        "source": "rrn-05567d6418f201e6",
+        "origin": "N8Knowledge"
+      },
+      {
+        "id": "R8-N8History",
+        "round": 8,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": ".pose/knowledge/2026-12-02-handoff-pose-instance-layout-and-migration.md",
+        "line": 83,
+        "summary": "Generation history placement contradicts ADR and preceding table.",
+        "carried": "not-fixed",
+        "source": "rrn-05567d6418f201e6",
+        "origin": "N8History"
+      },
+      {
+        "id": "R8-N8Sequence",
+        "round": 8,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": ".pose/knowledge/2026-12-02-handoff-pose-instance-layout-and-migration.md",
+        "line": 149,
+        "summary": "Handoff sequence omits private placement and conflicts with roadmap.",
+        "carried": "partial",
+        "source": "rrn-05567d6418f201e6",
+        "origin": "N8Sequence"
+      },
+      {
+        "id": "R8-N8Barrier",
+        "round": 8,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": ".pose/knowledge/2026-12-02-handoff-pose-instance-layout-and-migration.md",
+        "line": 144,
+        "summary": "Handoff still describes selected marker design as undecided.",
+        "carried": "not-fixed",
+        "source": "rrn-05567d6418f201e6",
+        "origin": "N8Barrier"
+      },
+      {
+        "id": "R8-N8Architecture",
+        "round": 8,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": ".pose/knowledge/2026-12-02-handoff-pose-dist-architecture-and-capability-map.md",
+        "line": 72,
+        "summary": "Separate modularization proposal extends beyond layout inventory scope.",
+        "carried": "not-fixed",
+        "source": "rrn-05567d6418f201e6",
+        "origin": "N8Architecture"
+      },
+      {
+        "id": "R8-N8Journal",
+        "round": 8,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": ".pose/knowledge/2026-12-02-handoff-pose-instance-layout-and-migration.md",
+        "line": 105,
+        "summary": "Journal handoff fails to distinguish directory marker from file digest.",
+        "carried": "not-fixed",
+        "source": "rrn-05567d6418f201e6",
+        "origin": "N8Journal"
+      },
+      {
+        "id": "R9-Layout9TriageInventory",
+        "round": 9,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": ".pose/reports/2026-12-04-instance-layout-inventory.md",
+        "line": 74,
+        "summary": "R2 requires coverage of all directories. The sealed range head 10f505097 contains .pose/review-triage/ (git ls-tree 10f505097:.pose/review-triage), and instance_layout.go:72 maps it to evidence/review-triage, but neither the inventory rows 63-75 nor the ADR evidence list at line 68 names it. Regenerate the directory inventory and align the normative map with this existing family. This is a missing directory rather than the already-judged consumer-scan gaps.",
+        "source": "rrn-0dbcbbc978f230d9",
+        "origin": "Layout9TriageInventory"
+      },
+      {
+        "id": "R9-Layout9Knowledge",
+        "round": 9,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": ".pose/specs/2026-12-02-pose-instance-layout-decision.md",
+        "line": 110,
+        "summary": "Strict knowledge gate fails: 18 overdue entries, maximum 0, zero schema and reference errors. Both reviewed handoffs are current.",
+        "source": "rrn-0dbcbbc978f230d9",
+        "origin": "Layout9Knowledge"
+      },
+      {
+        "id": "R9-Layout9History",
+        "round": 9,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": ".pose/knowledge/2026-12-02-handoff-pose-instance-layout-and-migration.md",
+        "line": 83,
+        "summary": "Handoff contradicts its own table and the ADR on retaining generation history in index pending a switch decision.",
+        "source": "rrn-0dbcbbc978f230d9",
+        "origin": "Layout9History"
+      },
+      {
+        "id": "R9-Layout9Sequence",
+        "round": 9,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": ".pose/knowledge/2026-12-02-handoff-pose-instance-layout-and-migration.md",
+        "line": 149,
+        "summary": "Handoff sequence now matches tooling before switch but omits review-private-placement, a layout-decided prerequisite in roadmap line 18.",
+        "source": "rrn-0dbcbbc978f230d9",
+        "origin": "Layout9Sequence"
+      },
+      {
+        "id": "R9-Layout9Barrier",
+        "round": 9,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": ".pose/knowledge/2026-12-02-handoff-pose-instance-layout-and-migration.md",
+        "line": 144,
+        "summary": "Handoff calls the barrier decision open although ADR lines 171-179 select markers and defer implementation.",
+        "source": "rrn-0dbcbbc978f230d9",
+        "origin": "Layout9Barrier"
+      },
+      {
+        "id": "R9-Layout9Architecture",
+        "round": 9,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": ".pose/knowledge/2026-12-02-handoff-pose-dist-architecture-and-capability-map.md",
+        "line": 72,
+        "summary": "The claimed architecture handoff includes a separate Go package migration and import-policy design beyond the layout inventory scope.",
+        "source": "rrn-0dbcbbc978f230d9",
+        "origin": "Layout9Architecture"
+      },
+      {
+        "id": "R9-Layout9Journal",
+        "round": 9,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": ".pose/knowledge/2026-12-02-handoff-pose-instance-layout-and-migration.md",
+        "line": 105,
+        "summary": "Handoff describes a digest per relocation, whereas ADR lines 98-107 distinguish a directory marker from sealed-file content verification.",
+        "source": "rrn-0dbcbbc978f230d9",
+        "origin": "Layout9Journal"
+      },
+      {
+        "id": "R9-Layout9HandoffTiming",
+        "round": 9,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": ".pose/knowledge/2026-12-02-handoff-pose-instance-layout-and-migration.md",
+        "line": 128,
+        "summary": "Handoff still promises historical verification before publishing layout_version, contradicting the newly corrected ADR lines 147-155, which separate rehearsal from publication.",
+        "source": "rrn-0dbcbbc978f230d9",
+        "origin": "Layout9HandoffTiming"
+      }
+    ]
+  },
+  "thread": {
+    "round": 10,
+    "mode": "new",
+    "from": "rrn-ee80cbe77b3ff575",
+    "reason": "review group review-20261211-e5effc80ee56c963: routing.rounds is cold-session"
+  },
+  "group": "review-20261211-e5effc80ee56c963"
+}

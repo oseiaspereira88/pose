@@ -1,0 +1,510 @@
+{
+  "safety": {
+    "schema_version": 1,
+    "profile": "legacy-trusted",
+    "platform": "linux/amd64",
+    "capabilities": {
+      "automatic-expiry": "unavailable",
+      "bounded-capture": "available",
+      "cpu-limit": "unavailable",
+      "credential-filesystem-isolation": "unavailable",
+      "environment-allowlist": "available",
+      "escaped-descendant-termination": "environment-marked",
+      "filesystem-isolation": "unavailable",
+      "memory-limit": "unavailable",
+      "network-isolation": "unavailable",
+      "origin-isolation": "unavailable",
+      "parent-termination": "available",
+      "process-group-termination": "available",
+      "shared-git-isolation": "unavailable"
+    },
+    "limitations": [
+      "trusted local executable required; worktree is not a sandbox",
+      "outside writes, transient writes, shared Git and credential files are not isolated",
+      "no memory/CPU quota; the review run shim ends every process left in the run's subtree, including one in its own session",
+      "cleanup filesystem calls remain subject to operating-system I/O latency",
+      "legacy compatibility: HOME retained; other ambient credentials excluded"
+    ],
+    "stream_bytes": 8388608,
+    "output_bytes": 65536,
+    "retained_bytes": 16777216,
+    "timeout_ms": 3600000,
+    "max_runs_per_bundle": 3,
+    "retention": "retain-evidence; ttl=0; no automatic deletion",
+    "capture_complete": true,
+    "runtime_id": "pose-review-run-aa9ec19bd4",
+    "operation": {
+      "schema_version": 1,
+      "operation": "review.dispatch.cleanup",
+      "scope": "spec:pose-reviewer-independence-levels",
+      "outcome": "completed",
+      "steps_run": [
+        {
+          "id": "cleanup",
+          "result": "done"
+        }
+      ],
+      "effects": [],
+      "resumable": false
+    }
+  },
+  "provenance": {
+    "execution_state": "started",
+    "planned_wire_digest": "sha256:24d7fd405965e1f49b1b979820854fa4cbda265d2e69c27e93cff078bdf8865d",
+    "wire_bytes": 50808,
+    "wire_complete": true,
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "audience": "proj.pose-dist",
+    "worktree_digest": "sha256:6c034408b8247360be98fa37f9ba567c1fa7e8552a4c81c1e59dab04acb9d545",
+    "trust": "executor-attested",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5"
+    },
+    "reviewer": {
+      "principal": "agent:openai/gpt-6-luna",
+      "vendor": "openai",
+      "model": "gpt-6.2-sol"
+    },
+    "config_digest": "sha256:90adc3e4bfb18eed7ead2303c6c03017474557e3ac45e5de9df7f0a75af91021",
+    "command_template_digest": "sha256:ce057c35456cc9725c22011cb9961ee4e9451fb036484ff223cc7e2daacdc922",
+    "argv_digest": "sha256:40b221cdcfc5aaeb0cc8d3d8de04c470ecfb3a4342e5dd3153544b86cb3ed7f5",
+    "executable_digest": "sha256:2df5872e22d0da48d1a4bcc4791ce30ae7e00f9b9214b2dd261ba6d9baae590b",
+    "template_version": "review-brief/21",
+    "wire_digest": "sha256:24d7fd405965e1f49b1b979820854fa4cbda265d2e69c27e93cff078bdf8865d",
+    "notes_digest": "sha256:a321d7f14e62a01cc93f48ef6a1acdcf6734ac391d06700e277467e0a3993201",
+    "raw_transcript_digest": "sha256:10ca18a6736c0b5ef660cf7f769f7c5b25d022b95a3cee0b5a2ceecf2c9ce656",
+    "raw_output_digest": "sha256:ff872eedc41889dd5ceb4132db802d19d1a5ce1ce4600dce10948f9bdf1e5924",
+    "output_source": "file",
+    "output_complete": true
+  },
+  "session_digest": "sha256:4388efcfd235c9a4936ff1a2b9b4c19a786910edee850bcbe8f0d61a9ed4e224",
+  "tree_digest": "sha256:b88829af87c5beee61d1bbaa4ebf0a9470f00197c33199be434be12733a8e1df",
+  "brief_notes": "Convergence rule (from the project's review policy, not from the implementer):\n- A finding is disposed `blocker` only when it is high, or medium and breaks a stated requirement (cite its R-id) or a public contract (name it); every other finding, low ones always, is a `follow-up` with `action`, `owner` and `review_by`.\n- From round 10 on, a review only confirms (this is round 4).\n",
+  "ledger_version": 1,
+  "attempt_id": "rat-aa9ec19bd4099e3278d42aa68e4e8951cafa307c521db08b59b04d389d7bea8b",
+  "reason": "batch review 20261211T080425-1184400e",
+  "schema_version": 1,
+  "run_id": "rrn-8300438b2507e928",
+  "scope": "spec:pose-reviewer-independence-levels",
+  "bundle_id": "rvb-fd41decac65739d5",
+  "bundle_digest": "sha256:fd41decac65739d5f28715f20ea39bc173976447e46143ca48f337cef6f44f0d",
+  "sealed_commit": "c03668e723bc56a79ba644049cf35c74899f8f69",
+  "checkout_basis": "batch-head",
+  "batch_commits": [
+    {
+      "commit": "c2d7fe41bfe8a03520e92ee8ff3026888db01a08",
+      "specs": [
+        "pose-inventory-reads-share-one-allowance"
+      ],
+      "subject": "fix(pose): a replayed file's bytes are admitted before they are read"
+    },
+    {
+      "commit": "36841e077352ff3ed2b22299e87c7e5341767093",
+      "specs": [
+        "pose-inventory-reads-share-one-allowance"
+      ],
+      "subject": "fix(pose): an attempt release draws its reads from one allowance"
+    },
+    {
+      "commit": "4e9b480ddd414b8810e58d8cf157d3724ca9ef2e",
+      "specs": [
+        "pose-review-batch-groups-fit-the-workers"
+      ],
+      "subject": "feat(pose): the most specs a review group holds is a setting"
+    },
+    {
+      "commit": "582be954062c66f8429c3b05f54cde7a26f25266",
+      "specs": [
+        "pose-review-batch-groups-fit-the-workers"
+      ],
+      "subject": "chore(pose): start pose-review-batch-groups-fit-the-workers"
+    },
+    {
+      "commit": "ff35c0094b1139dd9f6e78a7ee8257be2a5a2bff",
+      "subject": "chore(pose): review groups hold at most three specs"
+    },
+    {
+      "commit": "8f9840836ddc36a67a7ed023d439e6f475887ab8",
+      "specs": [
+        "pose-inventory-reads-share-one-allowance"
+      ],
+      "subject": "fix(pose): the scopes of a coordinator keep operation values in its memo"
+    },
+    {
+      "commit": "0ed94b9d73dc146c179c609f8014d74eb78b65cf",
+      "specs": [
+        "pose-instance-io-is-bound-to-the-checked-object"
+      ],
+      "subject": "fix(pose): a confined settings read joins an earlier capture only of the same object"
+    },
+    {
+      "commit": "faadd81542a9b45e6a2a0e3ffa1e11d61191328a",
+      "specs": [
+        "pose-instance-path-resolver"
+      ],
+      "subject": "fix(pose): validation classifies material by the declared layout"
+    },
+    {
+      "commit": "fe6a12b609a7b12b0002bd7641eab2301fef815c",
+      "specs": [
+        "pose-instance-layout-migrator"
+      ],
+      "subject": "fix(pose): a layout-1 instance records the validation report under the name it read"
+    },
+    {
+      "commit": "362ff2d865c28a53244f944edf55d3f0cb05f921",
+      "specs": [
+        "pose-instance-path-resolver"
+      ],
+      "subject": "fix(pose): a layout-1 report ref keeps its own namespace"
+    },
+    {
+      "commit": "a4f471f6a9382a25ad2fcdff2ecd9d12c33563f6",
+      "specs": [
+        "pose-instance-path-resolver"
+      ],
+      "subject": "test(pose): the literal ratchet counts the demo's Python layout reader"
+    },
+    {
+      "commit": "96378eeb64f75dc88d297cc3b5ff56c1c7ed8a7d",
+      "specs": [
+        "pose-index-batched-reads-keep-the-individual-allowance"
+      ],
+      "subject": "docs(pose): a completed batch's discarded bytes stay charged, within a bounded margin"
+    },
+    {
+      "commit": "ec03054d81b37fe77754da66b25b072d35d2e033",
+      "subject": "Merge remote-tracking branch 'origin/main' into dev/lint-gaps"
+    },
+    {
+      "commit": "a2fd2e64ba89d7ffbfbeb246004c2bfcdea1ad32",
+      "specs": [
+        "pose-patch-rendering-full-index"
+      ],
+      "subject": "fix(pose): artifact-check takes digest, rendering and identity from one publication read"
+    },
+    {
+      "commit": "0fe1c9bdea841a0de5c2012bbb8648f53bf1cf9b",
+      "specs": [
+        "pose-instance-layout-migrator"
+      ],
+      "subject": "fix(pose): the layout preview binds what apply publishes and reports what apply would refuse"
+    },
+    {
+      "commit": "33e3dda6d7a75c965f18a78537391d36ad885be0",
+      "specs": [
+        "pose-instance-path-resolver"
+      ],
+      "subject": "fix(pose): layout admission is held per operation"
+    },
+    {
+      "commit": "786ce63879e67d31f98c07c83d6ca8f85a5c474f",
+      "specs": [
+        "pose-instance-path-resolver"
+      ],
+      "subject": "chore(pose): index pose-instance-path-resolver"
+    },
+    {
+      "commit": "39739a162fea1b405e14dbd99358a1c2c025f05c",
+      "subject": "Merge remote-tracking branch 'origin/main' into dev/lint-gaps"
+    },
+    {
+      "commit": "d2978e128282fc6ea5471f4e2a8339575b4d88a4",
+      "specs": [
+        "pose-instance-layout-migrator"
+      ],
+      "subject": "chore(pose): index pose-instance-layout-migrator"
+    },
+    {
+      "commit": "798f508494030a366a01d25ffd704d58035ad804",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch validation at the batch head"
+    },
+    {
+      "commit": "1bc01397b87187a283d1a3a1d35ef6cde9d2d462",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): regenerate indexes after the batch validation"
+    },
+    {
+      "commit": "c03668e723bc56a79ba644049cf35c74899f8f69",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal the batch review bundles"
+    }
+  ],
+  "kind": "review",
+  "brief_digest": "sha256:df0bfa8085345696919fceadfed9f3d279a37adfaab6374ca873670f814c71ac",
+  "adapter": "sol-medium",
+  "vendor": "openai",
+  "model": "gpt-6.2-sol",
+  "started_at": "2026-12-11T08:37:52.621505082Z",
+  "ended_at": "2026-12-11T08:46:05.59616996Z",
+  "exit_code": 0,
+  "status": "completed",
+  "transcript_digest": "sha256:dfe9a8a2322da41b12f30346f45a3a6eb8ab489a2a93375064b67fa8b23e4cb4",
+  "transcript_path": ".pose/review-runs/rrn-8300438b2507e928.transcript",
+  "output": "decision: changes-requested\n\nReviewed bundle rvb-fd41decac65739d5 at batch head c03668e723bc56a79ba644049cf35c74899f8f69. Of 18 prior findings, 16 are fixed, one is partial (R3-N38), and one is superseded by the amended requirement (R3-N39). Three medium blockers remain, plus one low documentation follow-up.\n\nThe required artifact, integration, surface and skills checks completed successfully. Surface-check found one delivery target and zero findings. Validation is answered by sealed evidence, not rerun; review-check and closeout-check are deferred. The recommended debt scan disclosed incomplete unrelated inputs; it is not evidence of a clean debt inventory. The checkout remains unmodified.\n\nRules applied: security, Go backend, documentation style and the POSE review workflow. The decision basis is the scope's spec and ADR, not the implementer's claims. Criterion conclusions, structural mappings, prior-finding evidence and exact defects follow.\n\n```pose-draft\n{\n  \"schema\": \"pose.review.draft/v1\",\n  \"decision\": \"changes-requested\",\n  \"prior_findings\": [\n    {\n      \"id\": \"R1-F4\",\n      \"status\": \"fixed\",\n      \"evidence\": \"delegate_handoff.go:439-477 retains a wait and tries available candidates first; reviewer_independence_routing_test.go:121-142,202-217 cover model/session fallback.\"\n    },\n    {\n      \"id\": \"R1-F7\",\n      \"status\": \"fixed\",\n      \"evidence\": \"delegate_handoff.go:374-385 now enumerates governed kinds; review_closeout.go:622-639 reports each configured agent's reachable level; routing test 172-186 exercises both. See N402 for a distinct combined-declaration gap.\"\n    },\n    {\n      \"id\": \"R1-F10\",\n      \"status\": \"fixed\",\n      \"evidence\": \"delegate_handoff.go:192-196 uses prior.Independence; review_dispatch.go:994-996 preserves it. delegate_handoff_test.go:207-239 covers auto and named handoff.\"\n    },\n    {\n      \"id\": \"R2-N1\",\n      \"status\": \"fixed\",\n      \"evidence\": \"delegate_handoff.go:419-434,463-469 removes wait for the availability retry; TestTheSessionTierRoutesAnAvailableAgentBeforeWaiting at reviewer_independence_routing_test.go:202-217.\"\n    },\n    {\n      \"id\": \"R2-N2\",\n      \"status\": \"fixed\",\n      \"evidence\": \"delegate_handoff.go:95-102 and 145-158 check a newly named handoff against the predecessor opt-in and plan; delegate_handoff_test.go:234-239 tests the refusal.\"\n    },\n    {\n      \"id\": \"R2-N3\",\n      \"status\": \"fixed\",\n      \"evidence\": \"reviewer_levels.go:98-117,139-147 and 275-280 include mapped legacy and implicit adopted floors; reviewer_levels_floor_test.go:25-39 tests the implicit case. N402 addresses consistency when declarations coexist.\"\n    },\n    {\n      \"id\": \"R2-N4\",\n      \"status\": \"fixed\",\n      \"evidence\": \"reviewer_levels.go:111-133 plus delegate_handoff.go:375-379 include profile-governed kinds without explicit level declarations; reviewer_levels_floor_test.go:25-39.\"\n    },\n    {\n      \"id\": \"R2-N5\",\n      \"status\": \"fixed\",\n      \"evidence\": \"reviewer_levels.go:206-215 combines plan independence with floor; reviewer_levels_floor_test.go:7-20 verifies session plus different-actor resolves to model.\"\n    },\n    {\n      \"id\": \"R2-N6\",\n      \"status\": \"fixed\",\n      \"evidence\": \"docs-site/docs/review-and-trust.md:61-65 now distinguishes vendor, model and session, consistent with reviewer_levels.go:220-228 and table lines 119-121.\"\n    },\n    {\n      \"id\": \"R3-N31\",\n      \"status\": \"fixed\",\n      \"evidence\": \"delegate_handoff.go:463-469 retries without wait, and reviewer_independence_routing_test.go:202-217 covers a limited vendor and available same-model agent.\"\n    },\n    {\n      \"id\": \"R3-N32\",\n      \"status\": \"fixed\",\n      \"evidence\": \"delegate_handoff.go:95-102,145-158 now enforces the same bounds for named new handoffs; delegate_handoff_test.go:234-239.\"\n    },\n    {\n      \"id\": \"R3-N33\",\n      \"status\": \"fixed\",\n      \"evidence\": \"reviewer_levels.go:111-147,275-280 resolves implicit and legacy mapped floors for governed kinds; reviewer_levels_floor_test.go:25-39.\"\n    },\n    {\n      \"id\": \"R3-N34\",\n      \"status\": \"fixed\",\n      \"evidence\": \"delegate_handoff.go:375-379 enumerates policy.GovernedReviewKinds; reviewer_levels.go:111-133 and reviewer_levels_floor_test.go:25-39 cover implicit adopted kind.\"\n    },\n    {\n      \"id\": \"R3-N35\",\n      \"status\": \"fixed\",\n      \"evidence\": \"reviewer_levels.go:206-215 and reviewer_levels_floor_test.go:7-20 enforce the stricter effective plan requirement, consistent with review_run_provenance.go:797-801.\"\n    },\n    {\n      \"id\": \"R3-N36\",\n      \"status\": \"fixed\",\n      \"evidence\": \"docs-site/docs/review-and-trust.md:61-65 correctly states model and vendor separately; table lines 119-121 agrees.\"\n    },\n    {\n      \"id\": \"R3-N37\",\n      \"status\": \"fixed\",\n      \"evidence\": \"delegate.go:406-438 now applies bounds on explicit opt-in regardless of signed proof; reviewer_independence_routing_test.go:191-198 tests legacy named refusal.\"\n    },\n    {\n      \"id\": \"R3-N38\",\n      \"status\": \"partial\",\n      \"evidence\": \"review_batch.go:443-449 rejects invalid enum and review_batch_test.go:1059-1064 protects the prior approved member; comparison with default still absent before lifecycle work. See N401.\"\n    },\n    {\n      \"id\": \"R3-N39\",\n      \"status\": \"superseded\",\n      \"evidence\": \"Spec R5 amended in 38ff57682 to require floor in pre-execution brief, achieved level only in attestation/closeout. review_brief.go:482-485 correctly renders floor separately. ADR wording remains N404.\"\n    }\n  ],\n  \"findings\": [\n    {\n      \"id\": \"N401\",\n      \"severity\": \"medium\",\n      \"disposition\": \"blocker\",\n      \"file\": \"pose-mcp/internal/cli/review_batch.go\",\n      \"line\": 446,\n      \"summary\": \"R2 (remaining R3-N38): batch run checks the enum but not whether it is weaker than review.independence_default. A valid weaker level reaches runReviewBatch, which can settle approvals or resume existing runs before any fresh group dispatch (1117-1125, 1175); only fresh groups forward the option at 1337-1338. Refuse weaker levels at entry, before lifecycle work, and cover a batch with no new dispatch.\"\n    },\n    {\n      \"id\": \"N402\",\n      \"severity\": \"medium\",\n      \"disposition\": \"blocker\",\n      \"file\": \"pose-mcp/internal/pose/reviewer_levels.go\",\n      \"line\": 111,\n      \"summary\": \"R1/R2/R6: PlannedReviewerFloor reports the explicit session floor even when the same scope kind still declares legacy different-actor. ReviewPlan retains that independence at review_plan.go:287,295, and PlanReviewerFloor at reviewer_levels.go:211-213 correctly resolves the actual plan to model. Settings and agents therefore report/permit session for a plan that requires model. Resolve this combination consistently or reject it explicitly; test the combined declarations.\"\n    },\n    {\n      \"id\": \"N403\",\n      \"severity\": \"medium\",\n      \"disposition\": \"blocker\",\n      \"file\": \"pose-mcp/internal/pose/review_plan.go\",\n      \"line\": 289,\n      \"summary\": \"R1/R3: review policy parsing accepts an explicit reviewer_floor without delegated_review configured (review_closeout.go:700-705,862-869), and settings/agents treat it as effective, but planning only seals it when delegated_review is true. Legacy review dispatch without an explicit opt-in follows the old routing path (delegate.go:398,409,437-439). A declared floor must be honored or the unsupported configuration refused; otherwise the new policy knob promises a constraint the runtime does not apply.\"\n    },\n    {\n      \"id\": \"N404\",\n      \"severity\": \"low\",\n      \"disposition\": \"follow-up\",\n      \"file\": \".pose/adr/2026-12-10-reviewer-independence-levels.md\",\n      \"line\": 40,\n      \"summary\": \"ADR decision 6 still promises achieved level in the brief, whereas amended R5 explicitly requires only the floor before execution. The template correctly follows amended R5. Align the ADR with the spec to avoid conflicting guidance.\",\n      \"action\": \"Update ADR decision 6 to distinguish required floor in the brief from achieved level after verification.\",\n      \"owner\": \"POSE maintainers\",\n      \"review_by\": \"2026-12-31\"\n    }\n  ],\n  \"sweep\": \"Swept the scoped policy parser, plan resolution/protected baseline, bundle and brief digest compatibility, settings and option validation, batch dispatch/resume/close paths, named/automatic routing and handoff fallback, signed run and session digest checks, verdict/assurance/closeout disclosure, scoped tests and English/PT-BR root/scaffold docs. Compared the amended R5 with ADR, prior findings and sealed evidence; excluded other specs at batch head. No repo writes or attestations.\",\n  \"criteria\": [\n    {\n      \"id\": \"assumption-integrity\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/delegated-run-provenance-integration\",\n      \"rationale\": \"Examined sealed identity/session capture in review_run_continuity.go:247-273 and run verification at review_run_provenance.go:797-807, plus routing configuration and setting checks. Signed execution is evidence of declared identity/session, not cognitive independence or independently verified vendor receipt. Provider availability is dynamic and fixtures establish routing logic, not live availability. N401-N403 identify unresolved consistency assumptions; no accepted limit was declared.\"\n    },\n    {\n      \"id\": \"backend-concurrency\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/parallel-gate-integration\",\n      \"rationale\": \"Availability maps are copied per tier and retries are synchronous; existing continuation locks and cancellation paths retained (review_dispatch.go:997-1014; delegate.go:467-484).\"\n    },\n    {\n      \"id\": \"backend-contracts\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"N401\"\n    },\n    {\n      \"id\": \"backend-input-errors\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"N401\"\n    },\n    {\n      \"id\": \"backend-integration-impact\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/delegation-surface-integration\"\n    },\n    {\n      \"id\": \"backend-observability\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/typed-diagnostics-integration\"\n    },\n    {\n      \"id\": \"compatibility\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"N401\"\n    },\n    {\n      \"id\": \"correctness\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"N402\"\n    },\n    {\n      \"id\": \"cross-component-integration\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/cli-mcp-operation-results-integration\"\n    },\n    {\n      \"id\": \"design-causality\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"structure:design-02e71326d805c1e9\",\n      \"rationale\": \"The ADR orders levels and chooses comparison to the sealing session only. Shared ranks, sealed plan fields, session digest proof, level-bounded routing and agent guidance address the mismatch of independent reviewer selection with verification; N402-N403 identify remaining inconsistencies, not a need for a new architecture.\",\n      \"mappings\": [\n        {\n          \"delta\": \"SD-6e77cb41\",\n          \"basis\": \"R7\",\n          \"disposition\": \"mapped\",\n          \"rationale\": \"The skill instructs agents to choose the allowed level and follow handoff rather than treating another vendor as mandatory.\"\n        },\n        {\n          \"delta\": \"SD-b37ed6be\",\n          \"basis\": \"R4\",\n          \"disposition\": \"mapped\",\n          \"rationale\": \"The ADR records the sealing-session comparison and rejected all-implementing-sessions alternative, the causal basis for the new level.\"\n        }\n      ]\n    },\n    {\n      \"id\": \"documentation\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"N404\"\n    },\n    {\n      \"id\": \"operability\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"N402\"\n    },\n    {\n      \"id\": \"requirements\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"N401\"\n    },\n    {\n      \"id\": \"scope\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"structure:design-02e71326d805c1e9\",\n      \"rationale\": \"Reviewed attributed subject files only, verified design assessment observed 41/41, and compared them to the spec artifact list; no unrelated feature in the scoped entries. Batch-head changes for other specs excluded.\"\n    },\n    {\n      \"id\": \"security\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"N403\"\n    },\n    {\n      \"id\": \"solution-proportionality\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"structure:design-02e71326d805c1e9\",\n      \"rationale\": \"Compared ADR alternatives: reusing existing run/session digests and three ranked values avoids new commit trailers, identity infrastructure or vendor-only gating. A single shared resolver across policy, routing and proof is smaller than parallel inconsistent resolvers; fix N402-N403. The choice would need reconsideration if sealing-session identity ceased to be trustworthy or policy required independence from every implementing session.\"\n    }\n  ],\n  \"tools\": [\n    {\n      \"id\": \"artifact-check\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:\\\"$POSE_REVIEW_CLI\\\" artifact-check --spec pose-reviewer-independence-levels --strict\",\n      \"rationale\": \"Exit 0; attributed change set cs-a56cf3cb4200, 42 claims, 46 observed; repo-wide orphan warnings are not scope failures.\"\n    },\n    {\n      \"id\": \"assess-design\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"structure:design-02e71326d805c1e9\"\n    },\n    {\n      \"id\": \"assess-discover\",\n      \"component\": \"docs-site\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:\\\"$POSE_REVIEW_CLI\\\" assess discover --no-persist --component docs-site\"\n    },\n    {\n      \"id\": \"assess-discover\",\n      \"component\": \"pose-mcp\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:\\\"$POSE_REVIEW_CLI\\\" assess discover --no-persist --component pose-mcp\"\n    },\n    {\n      \"id\": \"assess-integrate\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/delegation-surface-integration\",\n      \"rationale\": \"Command completed; 70 contracts evaluated, 67 active, three unobserved HTTP consumers outside the change.\"\n    },\n    {\n      \"id\": \"assess-tech-debt\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:\\\"$POSE_REVIEW_CLI\\\" assess tech-debt --no-persist\",\n      \"rationale\": \"Exited 0; scan disclosed two unreadable unrelated spec inputs and one uncovered marker. Not proof of completeness.\"\n    },\n    {\n      \"id\": \"closeout-check\",\n      \"disposition\": \"deferred\",\n      \"rationale\": \"Precondition review-complete; cannot pass before attestation.\"\n    },\n    {\n      \"id\": \"review-check\",\n      \"disposition\": \"deferred\",\n      \"rationale\": \"Precondition review-complete; cannot pass before attestation.\"\n    },\n    {\n      \"id\": \"skills-check\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:\\\"$POSE_REVIEW_CLI\\\" skills-check --strict\"\n    },\n    {\n      \"id\": \"suggest-review\",\n      \"component\": \"docs-site\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:\\\"$POSE_REVIEW_CLI\\\" suggest review --path docs-site\"\n    },\n    {\n      \"id\": \"suggest-review\",\n      \"component\": \"pose-mcp\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:\\\"$POSE_REVIEW_CLI\\\" suggest review --path pose-mcp\"\n    },\n    {\n      \"id\": \"surface-check\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"reachability:pose-mcp/go/review-assurance-disclosure-reachability\",\n      \"rationale\": \"surface-check --spec pose-reviewer-independence-levels --strict exited 0, one target, 244 results, zero findings.\"\n    },\n    {\n      \"id\": \"validate\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"build:pose-mcp/go/build\",\n      \"rationale\": \"Answered by sealed validation per rule n; not rerun.\"\n    },\n    {\n      \"id\": \"validate\",\n      \"component\": \"docs-site\",\n      \"disposition\": \"not-used\",\n      \"rationale\": \"Plan explicitly says validation matrix declares no check for docs-site; no producer.\"\n    },\n    {\n      \"id\": \"validate\",\n      \"component\": \"pose-mcp\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"unit:pose-mcp/go/test\",\n      \"rationale\": \"Answered by sealed build, unit, integration and e2e evidence per rule n; not rerun.\"\n    }\n  ]\n}\n```",
+  "policy_digest": "sha256:c5f11f9d08aaa34016593e9e2e99380072272a34bd5e00ed3cc1562b2e124fc8",
+  "purpose": "review",
+  "env_removed": [
+    "CLAUDECODE",
+    "CLAUDE_CODE_BRIDGE_SESSION_ID",
+    "CLAUDE_CODE_CHILD_SESSION",
+    "CLAUDE_CODE_ENTRYPOINT",
+    "CLAUDE_CODE_EXECPATH",
+    "CLAUDE_CODE_MESSAGING_SOCKET",
+    "CLAUDE_CODE_MESSAGING_TOKEN",
+    "CLAUDE_CODE_SESSION_ATTENDED",
+    "CLAUDE_CODE_SESSION_ID",
+    "CLAUDE_EFFORT",
+    "CLAUDE_PID"
+  ],
+  "events": "codex-jsonl",
+  "events_digest": "sha256:b0c6a0f0b6afd1184ff7e9ba0f8062274b2caa1945fc01544f373c50faeaea4d",
+  "routing": {
+    "requested": "sol-medium",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5",
+      "execution_digest": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+      "source": "declared"
+    },
+    "implementation_from": "bundle",
+    "step": "explicit"
+  },
+  "independence_achieved": "different-vendor",
+  "round": 4,
+  "brief_round": {
+    "number": 4,
+    "prior_run_id": "rrn-27729c12a51fdc0f",
+    "prior_bundle_id": "rvb-0ea3bfc49328458c",
+    "prior_head": "01353387811a9d1e21d75b51db9ce9db64698800",
+    "prior_draft_digest": "sha256:347896c877f07f9bf8f21bedbd5309a4caa93a2fabed6970d9bf6ab2ea09a10c",
+    "open": [
+      {
+        "id": "R1-F4",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/delegate_handoff.go",
+        "line": 407,
+        "summary": "R3/R6: a successful routing result can represent a wait (RouteDelegation lines 298-301). Returning it immediately prevents descent to an available weaker permitted tier. Prefer available candidates across permitted tiers before accepting a wait.",
+        "carried": "partial",
+        "source": "rrn-12c4b73bd7973d92",
+        "origin": "F4"
+      },
+      {
+        "id": "R1-F7",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/delegate_handoff.go",
+        "line": 344,
+        "summary": "R6: agents reports only explicitly declared floor keys, not effective legacy floors; bundle explain at review_closeout.go:622 lists level names but no per-agent reachability. Report the resolved floor and candidate levels.",
+        "carried": "partial",
+        "source": "rrn-12c4b73bd7973d92",
+        "origin": "F7"
+      },
+      {
+        "id": "R1-F10",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/delegate_handoff.go",
+        "line": 164,
+        "summary": "R2: handoff recomputes bounds with an empty opt-in rather than preserving the prior dispatch's stronger requested level. Carry the effective dispatch constraint through continuation and handoff.",
+        "carried": "partial",
+        "source": "rrn-12c4b73bd7973d92",
+        "origin": "F10"
+      },
+      {
+        "id": "R2-N1",
+        "round": 2,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/delegate_handoff.go",
+        "line": 421,
+        "summary": "R3/R6: The final session tier can still return a wait despite an available same-model reviewer. The inner RouteDelegation uses its default wait-before-same-model order (delegation_routing.go:298-305; delegation_policy.go:209-210); iterating cumulative candidate sets does not resolve this case. Prefer available candidates at each permitted tier before retaining a wait; cover session fallback.",
+        "carried": "not-fixed",
+        "source": "rrn-541dfdc1b9c0f49f",
+        "origin": "N1"
+      },
+      {
+        "id": "R2-N2",
+        "round": 2,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/delegate_handoff.go",
+        "line": 94,
+        "summary": "R2/R3: Explicit --to handoff is not checked against the predecessor's opt-in or sealed floor. Auto routing has the check, but the named path directly plans a handoff, and delegation_handoff.go:303-334 checks purpose/configuration only. Enforce a common level constraint on every continuation choice before dispatch.",
+        "carried": "not-fixed",
+        "source": "rrn-541dfdc1b9c0f49f",
+        "origin": "N2"
+      },
+      {
+        "id": "R2-N3",
+        "round": 2,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/reviewer_levels.go",
+        "line": 231,
+        "summary": "R1/R2: StrongestDeclaredReviewerFloor considers only reviewer_floor, excluding effective legacy different-actor/model floors. Settings therefore accepts session below a legacy model floor, contrary to the mapping and default contract. Reuse the effective floor resolution and test the legacy and implicit delegated cases.",
+        "carried": "not-fixed",
+        "source": "rrn-541dfdc1b9c0f49f",
+        "origin": "N3"
+      },
+      {
+        "id": "R2-N4",
+        "round": 2,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/delegate_handoff.go",
+        "line": 349,
+        "summary": "R6: The agent JSON floor map iterates only explicitly populated floor and legacy independence keys. A delegated scope with no level declaration is governed at model by review_plan.go:301-303, but has no entry here. Enumerate governed scope kinds and use the same effective resolver as planning.",
+        "carried": "not-fixed",
+        "source": "rrn-541dfdc1b9c0f49f",
+        "origin": "N4"
+      },
+      {
+        "id": "R2-N5",
+        "round": 2,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/reviewer_levels.go",
+        "line": 159,
+        "summary": "R3: PlanReviewerFloor prioritizes ReviewerFloor over a stronger legacy independence still present in the plan. A session floor combined with a different-actor overlay (review_plan.go:374) permits routing a same-model agent that verification rejects (review_run_provenance.go:797-801). Resolve the stricter effective requirement consistently in routing and verification.",
+        "carried": "not-fixed",
+        "source": "rrn-541dfdc1b9c0f49f",
+        "origin": "N5"
+      },
+      {
+        "id": "R2-N6",
+        "round": 2,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "docs-site/docs/review-and-trust.md",
+        "line": 63,
+        "summary": "R7: The adoption paragraph says another vendor or another model suffices at both vendor and model floors; the vendor floor actually requires another vendor. Distinguish the two floors and test that this operational explanation agrees with the level table.",
+        "carried": "not-fixed",
+        "source": "rrn-541dfdc1b9c0f49f",
+        "origin": "N6"
+      },
+      {
+        "id": "R3-N31",
+        "round": 3,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/delegate_handoff.go",
+        "line": 421,
+        "summary": "R3/R6: The legacy router still evaluates wait before same-model at the final session tier (delegation_routing.go:297-305, delegation_policy.go:209-210). The outer loop cannot discover an available same-model agent hidden behind that wait. Route available permitted candidates before retaining a wait; test the session tier.",
+        "source": "rrn-27729c12a51fdc0f",
+        "origin": "N31"
+      },
+      {
+        "id": "R3-N32",
+        "round": 3,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/delegate_handoff.go",
+        "line": 94,
+        "summary": "R2/R3: Named --to bypasses the level check used for auto handoff; PlanReviewHandoff only checks purpose and adapter configuration (delegation_handoff.go:303-334). Apply the same effective constraint before every new continuation dispatch.",
+        "source": "rrn-27729c12a51fdc0f",
+        "origin": "N32"
+      },
+      {
+        "id": "R3-N33",
+        "round": 3,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/reviewer_levels.go",
+        "line": 231,
+        "summary": "R1/R2: The settings floor scan ignores mapped legacy independence and the implicit model floor for adopted delegation. Resolve all governed scope kinds as planning does before accepting a default.",
+        "source": "rrn-27729c12a51fdc0f",
+        "origin": "N33"
+      },
+      {
+        "id": "R3-N34",
+        "round": 3,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/delegate_handoff.go",
+        "line": 349,
+        "summary": "R6: Agent JSON omits the effective model floor for governed adopted scopes without explicit floor or independence keys (review_plan.go:301-303). Report the resolved floors of all governed kinds.",
+        "source": "rrn-27729c12a51fdc0f",
+        "origin": "N34"
+      },
+      {
+        "id": "R3-N35",
+        "round": 3,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/reviewer_levels.go",
+        "line": 159,
+        "summary": "R3: PlanReviewerFloor returns session even when an applicable profile strengthens Independence to different-actor (review_plan.go:374). Routing and verification disagree: verification still requires model or vendor difference (review_run_provenance.go:797). Resolve the stricter effective requirement in one place.",
+        "source": "rrn-27729c12a51fdc0f",
+        "origin": "N35"
+      },
+      {
+        "id": "R3-N36",
+        "round": 3,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "docs-site/docs/review-and-trust.md",
+        "line": 63,
+        "summary": "R7: The adoption paragraph incorrectly equates vendor and model floors, permitting another model at the vendor floor. The level table and AgentReachesLevel distinguish them. Correct the paragraph and test semantic consistency.",
+        "source": "rrn-27729c12a51fdc0f",
+        "origin": "N36"
+      },
+      {
+        "id": "R3-N37",
+        "round": 3,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/delegate.go",
+        "line": 428,
+        "summary": "R2: Both named and automatic initial routing enforce --independence only when delegated proof is required (lines 410-415 and 427-435). In supported legacy delegation the explicit request is recorded but the requested level and weaker-than-default refusal are ignored. Validate and honor explicit opt-ins in every supported review dispatch or explicitly reject the option for unsupported modes.",
+        "source": "rrn-27729c12a51fdc0f",
+        "origin": "N37"
+      },
+      {
+        "id": "R3-N38",
+        "round": 3,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/review_batch.go",
+        "line": 439,
+        "summary": "R2: Batch run accepts the raw independence option without validating its enum or comparing it to the default; it forwards the flag only when launching a new group (lines 1261-1265). A run that has no new group to dispatch does not refuse a weaker or invalid option, and invalid input can reach batch lifecycle work before the subprocess rejects it. Validate the option before batch work.",
+        "source": "rrn-27729c12a51fdc0f",
+        "origin": "N38"
+      },
+      {
+        "id": "R3-N39",
+        "round": 3,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_brief.go",
+        "line": 484,
+        "summary": "R5: Template /21 discloses the required floor, not an achieved level. This is appropriate before a first reviewer runs, but even continuation/next-round brief rendering supplies only the floor. The spec traces R5 to a floor-line test rather than any achieved-level disclosure in the brief. Distinguish required floor from achieved prior-run level where available, and test the documented contract.",
+        "source": "rrn-27729c12a51fdc0f",
+        "origin": "N39"
+      }
+    ]
+  },
+  "thread": {
+    "round": 4,
+    "mode": "new",
+    "from": "rrn-17ed490209181b04",
+    "reason": "review group review-20261211-73ff7ead0fc975d7: routing.rounds is cold-session"
+  },
+  "group": "review-20261211-73ff7ead0fc975d7"
+}

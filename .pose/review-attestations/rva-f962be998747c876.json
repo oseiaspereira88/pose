@@ -1,0 +1,205 @@
+{
+  "run": {
+    "run_id": "rrn-1f098f37b11c5a32",
+    "proof_id": "rrp-eb93a7795be91b1f6beb7714b7b70c5d44d3da17d80759441b1e21b91cdb755c"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-f962be998747c876",
+  "bundle_id": "rvb-c76d6e066c3db34e",
+  "bundle_digest": "sha256:c76d6e066c3db34e872137b46f291acdcbc0588d869e9fa454b6123f3eb66c95",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "N5-ReasonCapacity"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-templates-are-immutable-integration",
+      "rationale": "Parser local state and immutable regexes; no new goroutines or persistent shared state; race-enabled template integration sealed."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-bundle-convergence",
+      "rationale": "Optional JSON fields and both plan digests include the list; older empty records retain encoding, existing template versions retained."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N5-ReasonCapacity"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-conclusion-rules-integration",
+      "rationale": "Collection, bundle copy and rendering use the sealed plan; assess integrate exits 0 and relevant sealed integration passes."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "N5-ReasonCapacity"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-templates-are-immutable-integration",
+      "rationale": "Reviewed omitempty fields, plan digests, earlier-template routing and preserved golden digests; no new CLI or MCP method."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N5-ReasonCapacity"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-f219292cfbc1363c",
+      "rationale": "R1/R2 and D1 address repeated triage by sealing the existing spec decisions and exposing them as data instead of adding a new conclusion field; immutable templates support R3. The remaining defect is a representation boundary rather than the choice of architecture. Design assessment observed 11/11 files and no material structural deltas."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "N5-ReasonCapacity"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N5-ReasonCapacity"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N5-ReasonCapacity"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-bundle-convergence",
+      "rationale": "The eleven subject files are confined to parsing, plan/bundle, rendering and tests; the J1/J2 non-goals remain separate."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-conclusion-rules-integration",
+      "rationale": "Follow-up text is data from scope specs, hashed in plan and bundle and rendered through quoteLedgerText; no additional external access or authorization grant, and the reviewer may dispute reasons. The brief rule is advisory, not a new authorization or conclusion gate; automatic matching is J1, expressly out of scope."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-f219292cfbc1363c",
+      "rationale": "The reuse of accepted-limit-shaped sealed data and versioned rendering is smaller than adding draft matching and triage-record ingestion; would reconsider if recurrent duplicates survive the brief or limits cannot represent the decisions. No new service or dependency."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" artifact-check --spec pose-review-brief-lists-judged-follow-ups --strict",
+      "rationale": "Exit 0; 12 claims, 12 observed, change set cs-544e1059f0e6. Repository-wide orphan warnings outside this scope."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-f219292cfbc1363c",
+      "rationale": "Exit 0; 11/11 files observed, no material structural deltas, matching sealed design input digest."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess discover --no-persist --component pose-mcp",
+      "rationale": "Exit 0; one component discovered, no persistence."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-bundle-convergence",
+      "rationale": "Exit 0; no persistence; citation is a sealed integration result."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess tech-debt --no-persist",
+      "rationale": "Exit 0; scan reported incomplete coverage of two unrelated specs; scoped new parser files contain no debt markers."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review and attestation."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review and attestation."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" suggest review --path pose-mcp",
+      "rationale": "Exit 0; Go backend, security and documentation-style rules selected."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-conclusion-rules-integration",
+      "rationale": "Exit 0; one target, 244 results, zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed passing component build and other validation results; not re-run."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed passing component build and other validation results; not re-run."
+    }
+  ],
+  "evidence_refs": [
+    "N5-ReasonCapacity",
+    "delegated-run:rrn-1f098f37b11c5a32",
+    "integration:pose-mcp/go/review-brief-conclusion-rules-integration",
+    "integration:pose-mcp/go/review-brief-templates-are-immutable-integration",
+    "integration:pose-mcp/go/review-bundle-convergence",
+    "structure:design-f219292cfbc1363c"
+  ],
+  "findings": [
+    {
+      "id": "N5-ReasonCapacity",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/judged_follow_ups.go:121",
+      "action": "R1/R2: a complete 1100-byte wait reason with a 300-byte description is silently omitted, although 95 bytes of description plus the five-byte separator and whole reason fit in 1200 bytes. The fixed 120-byte reserve limits reasons to 1075 bytes; flush drops the item at lines 60-63. If it is the only item, review_brief.go:660 falsely says no open follow-up states why it waits. Retain whole reasons when a shorter identifiable description fits, and explicitly report any genuinely unrepresentable item instead of asserting absence.",
+      "disposition": "open"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:c76d6e066c3db34e872137b46f291acdcbc0588d869e9fa454b6123f3eb66c95",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-1f098f37b11c5a32",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-11T09:24:29Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-c76d6e066c3db34e",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "2oHB1Lreccv+EgiSa5QMENbREhQEaYioeDD1eeM13rpcWgJGl8w3TskoppgNWxj9qHGmMKns3ffqGxeaYnEvDQ=="
+  },
+  "attested_at": "2026-12-11T09:24:29Z",
+  "path": ".pose/review-attestations/rva-f962be998747c876.json"
+}

@@ -1,0 +1,72 @@
+{
+  "batch": "20261211T080425-1184400e",
+  "follow_ups": [
+    {
+      "id": "N11Recovery",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:1961 — Carry R10-Patch10PublicationRecovery: both historical and batch-head descriptor hashes match their graph, yet 527 identical ordered legacy trailer lists now have different show/3 IDs, including 487 done specs. The current valid publication contains zero show/2 sets. Fail-closed reading protects the replacement generation, not the original baseline (R2/R4).",
+      "disposition": "wait",
+      "reason": "judged 2026-12-11: - [wont-do] Recover the show/2 identities re-derived as show/3 on 2026-12-07 (rounds 26 Patch10PublicationRecovery, 27 N11Recovery): measured, commit 2fca8f699 turned 538 show/2 sets into show/3 because the engine of the day took an unreadable publication as absent; c9d7ab339 (2026-12-08) makes such a read stop the index, and the current engine refuses that same publication. R4 held when measured",
+      "decided_at": "2026-12-11T17:36:35Z"
+    },
+    {
+      "id": "N11External",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2223 — Carry R10-Patch10ExternalBinding: outside-root attributes are sampled via host stat and only the immediate parent is fingerprinted; absent parent and file at both samples and the final publication interval remain unbound. D1's reuse assumption is not established throughout the operation.",
+      "disposition": "wait",
+      "reason": "judged 2026-12-11: - [covered: pose-index-legacy-patch-reads-are-bounded] Attribute sources outside the root are not bound for the whole operation (rounds 26 Patch10ExternalBinding, 27 N11External; round 26 wrongly cited limits L2/L3, which this spec does not declare): R9 there declines reuse instead. (owner:@pose-maintainers crit:medium review:2027-01-31)",
+      "decided_at": "2026-12-11T17:36:35Z"
+    },
+    {
+      "id": "N11Drift",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/index.go:62 — Carry R10-Patch10DriftScope: process-global drift queue is drained at entry and exit; concurrent roots or discarded attempts may misroute or lose warnings.",
+      "disposition": "wait",
+      "reason": "judged 2026-12-11: - [covered: pose-index-legacy-patch-reads-are-bounded] Diagnostics belong to the operation that produced them (rounds 10 N6, 14, 26 Patch10DriftScope, 27 N11Drift): R3 there. (owner:@pose-maintainers crit:low review:2027-01-31)",
+      "decided_at": "2026-12-11T17:36:35Z"
+    },
+    {
+      "id": "N11Fanout",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2312 — Carry R10-Patch10LegacyFanout: per-spec traversal and shared commit restreaming spend the bounded read allowance repeatedly.",
+      "disposition": "wait",
+      "reason": "judged 2026-12-11: - [covered: pose-index-legacy-patch-reads-are-bounded] Legacy comparisons read a shared commit once (rounds 10 N7, 14, 26 Patch10LegacyFanout, 27 N11Fanout): R1 there. (owner:@pose-maintainers crit:low review:2027-01-31)",
+      "decided_at": "2026-12-11T17:36:35Z"
+    },
+    {
+      "id": "N11Coverage",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/index_recorded_digests_test.go:136 — Carry R10-Patch10LegacyCoverage: cited test only checks helper reuse and abbreviated versus full index lines; helper warning test does not run either command on seeded show/2 drift or read failure.",
+      "disposition": "wait",
+      "reason": "judged 2026-12-11: - [covered: pose-index-legacy-patch-reads-are-bounded] Both no-reuse entry points exercised with a seeded show/2 publication, real drift and a failed read (rounds 10 N9, 14, 26 Patch10LegacyCoverage, 27 N11Coverage): R4 there. (owner:@pose-maintainers crit:low review:2027-01-31)",
+      "decided_at": "2026-12-11T17:36:36Z"
+    },
+    {
+      "id": "N11Recipe",
+      "severity": "low",
+      "text": ".pose/reports/2026-12-06-patch-rendering-identity-measure.md:11 — Carry R10-Patch10MeasureRecipe: checkout is not pinned and no-reuse consumes the normal index run's output; the recipe cannot independently establish R4.",
+      "disposition": "wait",
+      "reason": "already fixed in round 26 (Patch10MeasureRecipe): the measurement recipe pins the checkout and keeps the three outputs",
+      "decided_at": "2026-12-11T17:37:34Z"
+    },
+    {
+      "id": "N11DuplicateTrailers",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2321 — R3 comparison hashes each commit once even when POSE-Spec appears more than once in the same commit; parser preserves repetitions (internal/pose/spec_trailers.go:35-56) and original resolver streams each list element (artifact_integrity.go:370-398). Git show of 4435434dc's verified publication contains 16 legacy sets with repeated commits. The comparison can falsely report drift instead of reproducing the recorded rendering.",
+      "disposition": "fix",
+      "reason": "fixed on dev/lint-gaps: - [done] A repeated trailer and several matching records (round 27 N11DuplicateTrailers, N11RecordSelection): the comparison streams a repeated commit per repetition, and the reuse and the identity adoption take the same first valid record. (owner:@pose-maintainers crit:low review:2027-01-31)",
+      "decided_at": "2026-12-11T17:36:36Z"
+    },
+    {
+      "id": "N11RecordSelection",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2273 — R5 selection still diverges when a valid generation includes multiple matching trailer records: recordedTrailerPatches (1908-1930) overwrites the map with the last valid digest, while adoptPublishedIdentity (2273-2277) accepts the first known-rendering match, without validating digest syntax. A single publication read does not make the selection identical. Current graph has no duplicate matching lists; this is a pre-existing residual rather than a regression of a2fd2e64.",
+      "disposition": "fix",
+      "reason": "fixed on dev/lint-gaps: - [done] A repeated trailer and several matching records (round 27 N11DuplicateTrailers, N11RecordSelection): the comparison streams a repeated commit per repetition, and the reuse and the identity adoption take the same first valid record. (owner:@pose-maintainers crit:low review:2027-01-31)",
+      "decided_at": "2026-12-11T17:36:36Z"
+    }
+  ],
+  "run": "rrn-25f57113c5fe73d9",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-patch-rendering-full-index"
+}

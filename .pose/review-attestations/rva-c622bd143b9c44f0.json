@@ -1,0 +1,291 @@
+{
+  "run": {
+    "run_id": "rrn-e2c64e7ec1861be9",
+    "proof_id": "rrp-0966e33514ad1cf27a33e5afed852f4979413efa49ecef341c7bcf8b5eef1512"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-c622bd143b9c44f0",
+  "bundle_id": "rvb-cb3f103cc265ff04",
+  "bundle_digest": "sha256:cb3f103cc265ff04af741bb1965d1606442a7944bf4f39212678bcda2b56f43d",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "N12FilterPolicy"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "N12WaitAfterMismatch"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/git-and-dispatch-snapshot-integrity-integration"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N12ExitClassification"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/git-and-dispatch-snapshot-integrity-integration"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "N12UnsafeDiagnostic"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/git-and-dispatch-snapshot-integrity-integration",
+      "rationale": "Inspected WorktreeDivergenceFor, GitSnapshotError, dispatch entrypoint and status handling: exported signatures, CLI/MCP formats and staged/untracked contracts stay the same."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N12ExitClassification"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-7c5552f9a8356731",
+      "rationale": "R1's false positive came from clean normalization under ambient autocrlf; D1 instead compares checkout bytes under fixed options (git_snapshot_integrity.go:430–475) and excludes worktree-only status disagreements for regular blobs (736–769). This addresses the causal hash/status mismatch; the stream lifecycle and residual attribute assumptions are separately identified."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "N12ReadLimit"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N12WaitAfterMismatch"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N12FixtureCoverage"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-7c5552f9a8356731",
+      "rationale": "Compared the sealed subject entries against R1/D1 and the batch head; only the verifier and its two tests are subject entries, and no CLI surface is added."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "N12UnsafeDiagnostic"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-7c5552f9a8356731",
+      "rationale": "A single pinned hash is smaller but cannot distinguish byte materialization from normalized equality, and a raw blob hash alone loses project conversion. Trying two fixed Git checkout modes plus status reconciliation is a narrow D1 alternative to redesigning checkout; no new public abstractions or speculative options. This choice stops being sufficient if checkout provenance must be unique or filter/conversion policy must be identical at creation and verification; that broader change is tracked separately."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:$POSE_REVIEW_CLI artifact-check --spec pose-worktree-check-ignores-personal-autocrlf --strict",
+      "rationale": "Exit 0 under --strict; emitted repository-wide orphan warnings outside the sealed subject."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-7c5552f9a8356731",
+      "rationale": "Exit 0; observed all three subject entries, no structural deltas; digest matches sealed design evidence."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:$POSE_REVIEW_CLI assess discover --no-persist --component pose-mcp",
+      "rationale": "Exit 0; one component discovered, no persistence."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/git-and-dispatch-snapshot-integrity-integration",
+      "rationale": "Exit 0; 70 contracts evaluated, three repository HTTP consumer gaps unrelated to this change."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:$POSE_REVIEW_CLI assess tech-debt --no-persist",
+      "rationale": "Exit 0; two markers, one uncovered item; scan incomplete for two unrelated invalid specs. The three subject files were manually inspected and introduce no debt marker."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Precondition review-complete; not run before attestation."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Precondition review-complete; not run before attestation."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:$POSE_REVIEW_CLI suggest review --path pose-mcp",
+      "rationale": "Exit 0; backend-go, security and documentation-style rules selected."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/git-and-dispatch-snapshot-integrity-integration",
+      "rationale": "Exit 0; one delivery target, 244 results, zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed component evidence under rule (n); not rerun."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Sealed component evidence under rule (n); not rerun."
+    }
+  ],
+  "evidence_refs": [
+    "N12ExitClassification",
+    "N12FilterPolicy",
+    "N12FixtureCoverage",
+    "N12ReadLimit",
+    "N12UnsafeDiagnostic",
+    "N12WaitAfterMismatch",
+    "delegated-run:rrn-e2c64e7ec1861be9",
+    "integration:pose-mcp/go/git-and-dispatch-snapshot-integrity-integration",
+    "structure:design-7c5552f9a8356731"
+  ],
+  "findings": [
+    {
+      "id": "N12WaitAfterMismatch",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/git_snapshot_integrity.go:521",
+      "action": "Regression in 0ab5e0c55: the mismatch branch used to terminate the direct child before waiting. Closing stdout alone cannot stop a conversion that is no longer writing stdout; Wait (including its stderr-copy lifecycle) has no deadline. Verification can now remain blocked even after a known mismatch. Bound completion and terminate/join the producer on timeout while retaining genuine exit diagnostics.",
+      "disposition": "open"
+    },
+    {
+      "id": "N12UnsafeDiagnostic",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/git_snapshot_integrity.go:495",
+      "action": "Regression in 0ab5e0c55: raw external conversion stderr is incorporated into the returned error. review_dispatch.go:1265–1266,936–956,2067–2101 persists that error as the run Failure, separate from the redacted adapter capture. A 4 KiB bound does not make external diagnostic text safe to persist. Retain typed exit/path context and sanitize or withhold sensitive subprocess text before publication.",
+      "disposition": "open"
+    },
+    {
+      "id": "N12ExitClassification",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/git_snapshot_integrity.go:540",
+      "action": "Conservatively classify an ambiguous exit status and test it.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The latest fix 0ab5e0c55 unconditionally treats exit 141 after mismatch as an intentional closed-output stop. A command can return that status independently of closing stdout, so this does not establish the claimed distinction between a genuine conversion failure and deliberate stop. Distinguish a verified stop from an ambiguous failure and test the ambiguous exit case.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N12Clock",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/git_snapshot_integrity.go:464",
+      "action": "Thread the verification clock through the conversion read and reap lifecycle.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Inherited background context permits a conversion to stall before any output; prior deadline follow-up remains.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N12FixtureRead",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/worktree_autocrlf_test.go:85",
+      "action": "Check the read error and exact expected bytes.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The controlled autocrlf=true checkout fixture ignores read failures and skips rather than asserting conversion.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N12FixtureCoverage",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/worktree_autocrlf_test.go:41",
+      "action": "Use a fresh linked checkout, force a stat recheck, and independently assert materialized edit detection.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "R1 fixture does not check a fresh checkout with stat-cache miss; its real-edit check can be satisfied by status alone.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N12AttributeCoverage",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/worktree_autocrlf_test.go:21",
+      "action": "Isolate HOME/XDG/system attributes and assert a committed attribute conversion.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The fixtures do not isolate all default attribute sources or positively check committed project-declared conversion.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N12ReadLimit",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/git_snapshot_integrity.go:500",
+      "action": "Limit each read to min(buffer, remaining expected bytes plus one).",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The streaming comparison can read a full chunk beyond the promised raw length plus one, although memory is bounded.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N12FilterPolicy",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/git_snapshot_integrity.go:465",
+      "action": "Resolve attribute/filter provenance with the fixed-conversion-policy scope and validate LFS compatibility.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Personal and system attribute files are pinned but filter definitions and local info/attributes remain ambient; the spec's filter follow-up notes LFS compatibility.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N12NestedStatus",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/git_snapshot_integrity.go:361",
+      "action": "Extend the conversion-aware status reconciliation to selected nested worktrees without dropping staged/untracked signals.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Gitlink recursion still marks a nested worktree changed based on ambient status before the pinned materialization comparison. Thus reconciliation is limited to top-level regular paths.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:cb3f103cc265ff04af741bb1965d1606442a7944bf4f39212678bcda2b56f43d",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-e2c64e7ec1861be9",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-11T09:26:57Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-cb3f103cc265ff04",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "r7qNNYyWdKn0R7s8FMYRh2a2pFAo6+Ok+2hzQ1mC0z895SQntg4K8DcPkmU4ccnr7HlRW+J3eoj0R0u5z+lZCQ=="
+  },
+  "attested_at": "2026-12-11T09:26:57Z",
+  "path": ".pose/review-attestations/rva-c622bd143b9c44f0.json"
+}

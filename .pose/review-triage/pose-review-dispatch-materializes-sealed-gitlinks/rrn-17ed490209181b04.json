@@ -1,0 +1,120 @@
+{
+  "batch": "20261211T080425-1184400e",
+  "follow_ups": [
+    {
+      "id": "GL15-SetupClock",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_dispatch.go:1258 — Verification and baseline lack the setup context; final expiry check prevents launch but does not stop excess work.",
+      "disposition": "fix",
+      "reason": "fixed on dev/lint-gaps: - 2026-12-11 (rodada 27, GL15-SetupClock/TreeBytes/StoreEntries): a configuração confere o relógio depois da verificação e depois do baseline, então uma configuração expirada não tira o baseline nem lê os stores privados (TestASetupEndedDuringVerificationTakesNoBaseline). A listagem do pin inclui as árvores (ls-tree -t), então uma subárvore sem folhas conta em bytes, entradas e profundidade (TestA",
+      "decided_at": "2026-12-11T17:36:36Z"
+    },
+    {
+      "id": "GL15-GuardClock",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_dispatch.go:859 — Initial version probe is bounded on the caller clock, but not on the shared setup clock; legacy configuration probes also use a separate runner.",
+      "disposition": "wait",
+      "reason": "judged 2026-12-11: - [wont-do] GL15-GuardClock (round 27): the version probe in planning runs on its own ten-second bound and is remembered; the setup's own call runs on the setup clock (RequireGitNeverFetchesContext(setupCtx)), so a slow probe delays planning by at most ten seconds once per process. (owner:@pose-maintainers crit:low review:2027-01-31)",
+      "decided_at": "2026-12-11T17:36:36Z"
+    },
+    {
+      "id": "GL15-IndexScope",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:795 — On older Git, root index collection still checks unrelated nested repositories.",
+      "disposition": "wait",
+      "reason": "judged 2026-12-11: - [wont-do] GL15-IndexScope (round 27): only `pose index` still walks nested repositories, and only with a Git older than 2.44.1 or 2.45.0; it refuses (fails closed) and its remedy is to update Git, which dispatch requires anyway. (owner:@pose-maintainers crit:low review:2027-01-31)",
+      "decided_at": "2026-12-11T17:36:36Z"
+    },
+    {
+      "id": "GL15-StoreControls",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_dispatch_gitlinks.go:270 — Private administration integrity remains selective; the trusted-process model is not isolation, and the verifier does not authenticate every input.",
+      "disposition": "wait",
+      "reason": "judged 2026-12-11: - [wont-do] GL15-StoreControls (round 27): the private stores live in the operation's 0700 runtime directory and are compared before and after the adapter; authenticating every input against a process the operator runs as the same user is outside the trusted-process model the ADR declares. (owner:@pose-maintainers crit:low review:2027-01-31)",
+      "decided_at": "2026-12-11T17:36:36Z"
+    },
+    {
+      "id": "GL15-ControlClock",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_dispatch_gitlinks.go:345 — Control inventory deadline is cooperative only between entries; initial directory read and final file read lack cancellation.",
+      "disposition": "wait",
+      "reason": "kept open with a defined scope, implemented before the spec closes: - [open] The setup clock reaches inside each stage: snapshotGit and the control-store reads take the setup context, so the verification, the baseline and the control inventory stop when the clock ends, not at the next stage (rounds 8 N4, 9 checkout-verification-outside-deadline, 12 checkout-verification-budget, 27 GL15-SetupClock and GL15-ControlClock). Round 27 made each stage check the clock bef",
+      "decided_at": "2026-12-11T17:36:36Z"
+    },
+    {
+      "id": "GL15-TreeBytes",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_dispatch_gitlinks.go:170 — Leaf listing cannot bound all serialized tree objects.",
+      "disposition": "fix",
+      "reason": "fixed on dev/lint-gaps: - [done] The private store's entries are charged before transfer against the stores' own cleanup ceiling, and the fetch keeps one pack so the charge bounds what a store holds; tree records are listed (ls-tree -t), so a leafless subtree is charged in bytes, entries and depth (rounds 7 N4/N5, 8 N5/N6, 9 private-store-leafless-tree-budget and private-store-entry-admission, 12 private-store-tree-bytes",
+      "decided_at": "2026-12-11T17:36:36Z"
+    },
+    {
+      "id": "GL15-StoreEntries",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_dispatch_gitlinks.go:151 — Private metadata entries are not charged against the separate cleanup ceiling at admission.",
+      "disposition": "fix",
+      "reason": "fixed on dev/lint-gaps: - [done] The private store's entries are charged before transfer against the stores' own cleanup ceiling, and the fetch keeps one pack so the charge bounds what a store holds; tree records are listed (ls-tree -t), so a leafless subtree is charged in bytes, entries and depth (rounds 7 N4/N5, 8 N5/N6, 9 private-store-leafless-tree-budget and private-store-entry-admission, 12 private-store-tree-bytes",
+      "decided_at": "2026-12-11T17:36:36Z"
+    },
+    {
+      "id": "GL15-Duplicate",
+      "severity": "low",
+      "text": ".pose/specs/2026-11-20-pose-review-dispatch-materializes-sealed-gitlinks.md:115 — Repeated budget follow-ups obscure the backlog.",
+      "disposition": "wait",
+      "reason": "judged 2026-12-11: Consolidated on 2026-12-11 (batch round 27): one entry per theme, with the earlier rounds' references; the duplicates of rounds 7–12 are folded in (round 9 duplicate-gitlink-followups, round 12 duplicate-budget-followups, round 27 GL15-Duplicate).",
+      "decided_at": "2026-12-11T17:36:37Z"
+    },
+    {
+      "id": "GL15-IndexFixture",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/index_partial_clone_test.go:45 — Fixture reads raw objects but never asserts index command failure, remedy or generation preservation.",
+      "disposition": "wait",
+      "reason": "kept open with a defined scope, implemented before the spec closes: - [open] The fixtures reach the entry points: the partial-clone fixture runs through `pose index` and asserts the refusal, its remedy and the preserved generation; the launch fixture asserts the adapter's own execution signal, not the reservation; the inventory fixture covers a file whose size changes during the read; and tree/transfer failures carry stage-specific remediation (rounds 9 index-reme",
+      "decided_at": "2026-12-11T17:36:37Z"
+    },
+    {
+      "id": "GL15-Remedy",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_dispatch_gitlinks.go:265 — Sanitized Git failure lacks operation-specific local object remediation.",
+      "disposition": "wait",
+      "reason": "ls-tree, cat-file and fetch failures already carry gitlinkLocalObjectRemedy; the checkout step's remediation is part of the open fixtures entry, implemented before the spec closes",
+      "decided_at": "2026-12-11T17:36:58Z"
+    },
+    {
+      "id": "GL15-LaunchFixture",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_dispatch_setup_clock_test.go:23 — OnStart observes reservation rather than adapter launch.",
+      "disposition": "wait",
+      "reason": "asserting the adapter's own execution signal instead of the reservation is in the open fixtures entry of the spec, implemented before it closes",
+      "decided_at": "2026-12-11T17:36:58Z"
+    },
+    {
+      "id": "GL15-InventoryFixture",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/gitlink_control_inventory_test.go:16 — Static regular-file fixture cannot distinguish stat-size and actual read accounting.",
+      "disposition": "wait",
+      "reason": "a size-changing read with deterministic instrumentation is in the open fixtures entry of the spec, implemented before it closes",
+      "decided_at": "2026-12-11T17:36:58Z"
+    },
+    {
+      "id": "GL15-DispatchDocs",
+      "severity": "low",
+      "text": "docs-site/docs/cli.md:625 — Dispatch reference omits clean, pinned nested source prerequisites and Git floor.",
+      "disposition": "fix",
+      "reason": "fixed on dev/lint-gaps: - 2026-12-11 (rodada 27, GL15-OldGitRemedy/GL15-DispatchDocs): docs-site/docs/cli.md recomendava um clone completo como alternativa a atualizar o Git para a revisão delegada; o clone completo vale para o index, e o despacho exige um Git que honra GIT_NO_LAZY_FETCH em qualquer clone. A seção de pose delegate passa a nomear os pré-requisitos (Git 2.31, piso no-lazy-fetch, repositórios aninhados inic",
+      "decided_at": "2026-12-11T17:36:37Z"
+    },
+    {
+      "id": "GL15-OldGitRemedy",
+      "severity": "medium",
+      "text": "docs-site/docs/cli.md:171 — The CLI reference still recommends a full clone as an alternative to updating Git for delegated review; dispatch now requires a no-lazy-fetch Git even for full clones. This predates 4d05541fa.",
+      "disposition": "fix",
+      "reason": "fixed on dev/lint-gaps: - 2026-12-11 (rodada 27, GL15-OldGitRemedy/GL15-DispatchDocs): docs-site/docs/cli.md recomendava um clone completo como alternativa a atualizar o Git para a revisão delegada; o clone completo vale para o index, e o despacho exige um Git que honra GIT_NO_LAZY_FETCH em qualquer clone. A seção de pose delegate passa a nomear os pré-requisitos (Git 2.31, piso no-lazy-fetch, repositórios aninhados inic",
+      "decided_at": "2026-12-11T17:36:37Z"
+    }
+  ],
+  "run": "rrn-17ed490209181b04",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-dispatch-materializes-sealed-gitlinks"
+}

@@ -1,0 +1,284 @@
+{
+  "run": {
+    "run_id": "rrn-8e127f55810931ab",
+    "proof_id": "rrp-ef89117000ab1dec8fcfa0da8b836b602eaf0135afdfa4ce67d374daef63c49a"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-ff940890cf843555",
+  "bundle_id": "rvb-117c7de376d91347",
+  "bundle_digest": "sha256:117c7de376d91347f24824b70af2b13753420607c7a04ef06b2bb1e1e6c7acd5",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "N1",
+      "rationale": "Separate processes avoid global cwd races, but shared-worktree safety depends on verified dispatcher/adapter termination; this is not established by the sleep test. SIGKILL is noted only in final report, not an accepted limit."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "N1",
+      "rationale": "Direct child joins are added, but whole lifecycle not joined; N2 also shows an admission race."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "N3",
+      "rationale": "Setting and flags are additive but group record ordering contract is not preserved."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N4",
+      "rationale": "R1 early ceiling guard fixed; settings diagnostic still lost; N6 publication error is suppressed."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "N1",
+      "rationale": "Existing delegate adapter subprocess lifecycle not joined by batch cancellation."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "N5",
+      "rationale": "Quota hints misdiagnose ledger error; N4 and N6 are additional diagnostic gaps."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "N3",
+      "rationale": "CLI default and additive status fields are preserved; record commit sequence promised by R3 is not."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N2",
+      "rationale": "Quota stop can admit another group; N1 and N3 are additional correctness defects."
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/distributed-instructions-parity-integration",
+      "rationale": "The changed docs and scaffold expose the same setting and flags; no new external component protocol. Integration assessment finds only unrelated HTTP consumer gaps."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-02fdf2f132849278",
+      "rationale": "D1 and ADR identify sequential quota-saving default and earlier supported concurrent delegation; subprocesses avoid batchStep's process-global cwd, parent-owned settlement avoids concurrent Git commits, and D2 caps admission. These structural choices address the cause, though N1-N3 require corrections."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "N3",
+      "rationale": "POSE.md and its locale/scaffold copies promise group-by-group record commits and quota stopping; N2/N3 contradict those promises."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N5",
+      "rationale": "Ledger diagnostics and settings fallback are misleading or missing."
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N3",
+      "rationale": "R1 and serial R5 have code and test trace; R2 scheduler bounded; R3 and R4 are not satisfied (N1-N3)."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-02fdf2f132849278",
+      "rationale": "Attributed implementation and docs address R1-R5, D1-D2 without parallelizing members or automatically deriving quota. No unrelated batch specs reviewed."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "N1",
+      "rationale": "Argument-vector execution uses existing executable and worktree, but ownership/lifecycle assumptions are not enforced before recovery."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-02fdf2f132849278",
+      "rationale": "A goroutine-only wrapper around batchStep would race on the working directory. Bounded subprocesses and one coordinator are a small reuse of existing dispatch, not a new service or intra-group parallelism; default one retains old path. Choice becomes invalid if subprocess ownership and independent record attribution cannot be demonstrated (N1/N3)."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-batch-runs-groups-in-parallel --strict",
+      "rationale": "Third attempt exited 0 after two moving-ref refusals; verified cs-6a9529a2c706, 7 commits, 13 claims, 17 observed paths. Repository-wide warnings are not blocking under strict."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-02fdf2f132849278",
+      "rationale": "Observed all 12 subject entries, matching sealed input digest; no structural deltas."
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component docs-site",
+      "rationale": "Discovered docs-site; no production/test source detected."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Discovered pose-mcp; one TODO."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/spec-surface-integration",
+      "rationale": "Command exited 0: 70 contracts, 67 active, three unrelated unobserved HTTP consumers."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Exited 0; incomplete repo-wide scan of two unrelated historical specs; no new marker in reviewed paths."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review/attestation; POSE records it."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review/attestation; POSE records it."
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path docs-site",
+      "rationale": "Selected security and documentation-style."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected security, documentation-style, backend-go."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/spec-surface-integration",
+      "rationale": "Retry exited 0: 1 target, 244 results, 0 findings; provenance sha256:8dd547cf3321c4d1067fb0b3265353b6bb8fe16b72619aff152379b57fb53f3c."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed evidence; no matrix rerun."
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "The validation matrix declares no producer for docs-site."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "Sealed component evidence; no matrix rerun."
+    }
+  ],
+  "evidence_refs": [
+    "N1",
+    "N2",
+    "N3",
+    "N4",
+    "N5",
+    "delegated-run:rrn-8e127f55810931ab",
+    "integration:pose-mcp/go/distributed-instructions-parity-integration",
+    "structure:design-02fdf2f132849278"
+  ],
+  "findings": [
+    {
+      "id": "N1",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_parallel.go:225",
+      "action": "R3: cancellation kills only the direct pose child's process group and joins that process. The actual review adapter runs in another process group (review_dispatch.go:1436; review_dispatch_unix.go:21-25); on Linux the existing shim reacts to dispatcher death asynchronously (review_shim_linux.go:47-59,87-95), but this batch does not join that cleanup; other Unix ports have no such shim. A forced parent exit also leaves batch children alive. The batch lock may therefore be released before review work stops, while recovery at review_batch.go:1105-1107 assumes no children remain. The new sleep test does not exercise a real delegated adapter or recovery. Bind cancellation and recovery to verified termination of the actual dispatch lifecycle before releasing ownership.",
+      "disposition": "open"
+    },
+    {
+      "id": "N2",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_parallel.go:110",
+      "action": "R4: draining currently waiting sends is not synchronized with admission. A second dispatch can finish at its usage limit after the nonblocking drain at 144-151 but while the coordinator evaluates a prior result or saves status at 158-165; the next iteration starts another group without receiving that waiting result. The test only delays before the drain. Coordinate limit notification and admission and cover completion during result handling/publication.",
+      "disposition": "open"
+    },
+    {
+      "id": "N3",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:365",
+      "action": "R3 expressly requires record commits one group at a time in group order. All jobs have finished by settlement (1434-1445), and commitRecordsUnder inventories every dirty review record, including other groups' records, before the first member's named commit (1657,1773). A common batch trailer preserves overall ownership but not the required per-group record commit order. The real-process fixture checks only beta. Bind record commits to groups and verify two successful groups; the spec records no accepted limit permitting aggregation.",
+      "disposition": "open"
+    },
+    {
+      "id": "N4",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_parallel.go:56",
+      "action": "Surface the settings resolver diagnostic while enforcing the safe ceiling.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "An unreadable or invalid setting silently falls back to one: the resolver returns a diagnostic which is discarded. The default and malformed configuration are operationally indistinguishable.",
+      "review_by": "2027-01-11"
+    },
+    {
+      "id": "N5",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_parallel.go:276",
+      "action": "Preserve and report the ledger read error distinctly from a confirmed usage limit.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "Ledger read failure is treated as confirmed quota exhaustion; the hint at 160 misdiagnoses the condition. Conservatively halting is appropriate, but the reason must distinguish uncertainty from an observed limit.",
+      "review_by": "2027-01-11"
+    },
+    {
+      "id": "N6",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_parallel.go:163",
+      "action": "Preserve publication errors, stop admission if status cannot be saved, join active work and report the failure.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "An intermediate batch-record save error is silently ignored when another dispatch remains active. A later successful save masks the error while status may have shown a finished group as running.",
+      "review_by": "2027-01-11"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:117c7de376d91347f24824b70af2b13753420607c7a04ef06b2bb1e1e6c7acd5",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-8e127f55810931ab",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-11T09:09:36Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-117c7de376d91347",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "XVKXO8eNXrdhn8dK49r7Zykwqiithi4WT9jf+zWiaLLebrALf5x6Rz/qVfQ23OWaMSywWWNnSv+9ymkvyuS9CA=="
+  },
+  "attested_at": "2026-12-11T09:09:36Z",
+  "path": ".pose/review-attestations/rva-ff940890cf843555.json"
+}

@@ -1,0 +1,270 @@
+{
+  "run": {
+    "run_id": "rrn-8300438b2507e928",
+    "proof_id": "rrp-8ec7d2cb7517b1ff0f397d6453e66dac93be2c0921cf5470e0840381527b1a05"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-f3575a73285ada3a",
+  "bundle_id": "rvb-fd41decac65739d5",
+  "bundle_digest": "sha256:fd41decac65739d5f28715f20ea39bc173976447e46143ca48f337cef6f44f0d",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-provenance-integration",
+      "rationale": "Examined sealed identity/session capture in review_run_continuity.go:247-273 and run verification at review_run_provenance.go:797-807, plus routing configuration and setting checks. Signed execution is evidence of declared identity/session, not cognitive independence or independently verified vendor receipt. Provider availability is dynamic and fixtures establish routing logic, not live availability. N401-N403 identify unresolved consistency assumptions; no accepted limit was declared."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/parallel-gate-integration",
+      "rationale": "Availability maps are copied per tier and retries are synchronous; existing continuation locks and cancellation paths retained (review_dispatch.go:997-1014; delegate.go:467-484)."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "N401"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N401"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegation-surface-integration"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/typed-diagnostics-integration"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "N401"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N402"
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-02e71326d805c1e9",
+      "rationale": "The ADR orders levels and chooses comparison to the sealing session only. Shared ranks, sealed plan fields, session digest proof, level-bounded routing and agent guidance address the mismatch of independent reviewer selection with verification; N402-N403 identify remaining inconsistencies, not a need for a new architecture.",
+      "mappings": [
+        {
+          "delta": "SD-6e77cb41",
+          "basis": "R7",
+          "disposition": "mapped",
+          "rationale": "The skill instructs agents to choose the allowed level and follow handoff rather than treating another vendor as mandatory."
+        },
+        {
+          "delta": "SD-b37ed6be",
+          "basis": "R4",
+          "disposition": "mapped",
+          "rationale": "The ADR records the sealing-session comparison and rejected all-implementing-sessions alternative, the causal basis for the new level."
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "N404"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N402"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N401"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-02e71326d805c1e9",
+      "rationale": "Reviewed attributed subject files only, verified design assessment observed 41/41, and compared them to the spec artifact list; no unrelated feature in the scoped entries. Batch-head changes for other specs excluded."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "N403"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-02e71326d805c1e9",
+      "rationale": "Compared ADR alternatives: reusing existing run/session digests and three ranked values avoids new commit trailers, identity infrastructure or vendor-only gating. A single shared resolver across policy, routing and proof is smaller than parallel inconsistent resolvers; fix N402-N403. The choice would need reconsideration if sealing-session identity ceased to be trustworthy or policy required independence from every implementing session."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" artifact-check --spec pose-reviewer-independence-levels --strict",
+      "rationale": "Exit 0; attributed change set cs-a56cf3cb4200, 42 claims, 46 observed; repo-wide orphan warnings are not scope failures."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-02e71326d805c1e9"
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess discover --no-persist --component docs-site"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegation-surface-integration",
+      "rationale": "Command completed; 70 contracts evaluated, 67 active, three unobserved HTTP consumers outside the change."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess tech-debt --no-persist",
+      "rationale": "Exited 0; scan disclosed two unreadable unrelated spec inputs and one uncovered marker. Not proof of completeness."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Precondition review-complete; cannot pass before attestation."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Precondition review-complete; cannot pass before attestation."
+    },
+    {
+      "id": "skills-check",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" skills-check --strict"
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" suggest review --path docs-site"
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/review-assurance-disclosure-reachability",
+      "rationale": "surface-check --spec pose-reviewer-independence-levels --strict exited 0, one target, 244 results, zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Answered by sealed validation per rule n; not rerun."
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "Plan explicitly says validation matrix declares no check for docs-site; no producer."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Answered by sealed build, unit, integration and e2e evidence per rule n; not rerun."
+    }
+  ],
+  "evidence_refs": [
+    "N401",
+    "N402",
+    "N403",
+    "N404",
+    "delegated-run:rrn-8300438b2507e928",
+    "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+    "integration:pose-mcp/go/delegated-run-provenance-integration",
+    "integration:pose-mcp/go/delegation-surface-integration",
+    "integration:pose-mcp/go/parallel-gate-integration",
+    "integration:pose-mcp/go/typed-diagnostics-integration",
+    "structure:design-02e71326d805c1e9"
+  ],
+  "findings": [
+    {
+      "id": "N401",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:446",
+      "action": "R2 (remaining R3-N38): batch run checks the enum but not whether it is weaker than review.independence_default. A valid weaker level reaches runReviewBatch, which can settle approvals or resume existing runs before any fresh group dispatch (1117-1125, 1175); only fresh groups forward the option at 1337-1338. Refuse weaker levels at entry, before lifecycle work, and cover a batch with no new dispatch.",
+      "disposition": "open"
+    },
+    {
+      "id": "N402",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/reviewer_levels.go:111",
+      "action": "R1/R2/R6: PlannedReviewerFloor reports the explicit session floor even when the same scope kind still declares legacy different-actor. ReviewPlan retains that independence at review_plan.go:287,295, and PlanReviewerFloor at reviewer_levels.go:211-213 correctly resolves the actual plan to model. Settings and agents therefore report/permit session for a plan that requires model. Resolve this combination consistently or reject it explicitly; test the combined declarations.",
+      "disposition": "open"
+    },
+    {
+      "id": "N403",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_plan.go:289",
+      "action": "R1/R3: review policy parsing accepts an explicit reviewer_floor without delegated_review configured (review_closeout.go:700-705,862-869), and settings/agents treat it as effective, but planning only seals it when delegated_review is true. Legacy review dispatch without an explicit opt-in follows the old routing path (delegate.go:398,409,437-439). A declared floor must be honored or the unsupported configuration refused; otherwise the new policy knob promises a constraint the runtime does not apply.",
+      "disposition": "open"
+    },
+    {
+      "id": "N404",
+      "severity": "low",
+      "evidence": "file:.pose/adr/2026-12-10-reviewer-independence-levels.md:40",
+      "action": "Update ADR decision 6 to distinguish required floor in the brief from achieved level after verification.",
+      "disposition": "accepted-risk",
+      "owner": "POSE maintainers",
+      "rationale": "ADR decision 6 still promises achieved level in the brief, whereas amended R5 explicitly requires only the floor before execution. The template correctly follows amended R5. Align the ADR with the spec to avoid conflicting guidance.",
+      "review_by": "2026-12-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:fd41decac65739d5f28715f20ea39bc173976447e46143ca48f337cef6f44f0d",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-8300438b2507e928",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-11T09:26:09Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-fd41decac65739d5",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "TC7C0x/lc33VqeGs+K3st1PmvWf8/ici5hDNuweC5oBnH/SOgvLNPWHemzDhDdatOqXsV/A+EUuo/svCoDJDBQ=="
+  },
+  "attested_at": "2026-12-11T09:26:09Z",
+  "path": ".pose/review-attestations/rva-f3575a73285ada3a.json"
+}

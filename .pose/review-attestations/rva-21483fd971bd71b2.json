@@ -1,0 +1,392 @@
+{
+  "run": {
+    "run_id": "rrn-0430716e3336b676",
+    "proof_id": "rrp-ffe26d0f846c3ddc07cc4f3a6723d876eca422129bf8d93a4ad7e59c19a5150b"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-21483fd971bd71b2",
+  "bundle_id": "rvb-c17f4637cefbf065",
+  "bundle_digest": "sha256:c17f4637cefbf0650e25bceb0df5212e25f81262c6bbb411e032764432452b64",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "G44Refusal",
+      "rationale": "Session refusal remains unverified; the cleanup, attempt, and accepted L1-L4/L8 conditions were checked."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "G44Cleanup"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegation-surface-integration"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "G44Refusal"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-provenance-integration"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "G44Refusal"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-provenance-integration",
+      "rationale": "Group is optional on records, IDs retain historical verification, cross-scope wire section replay derives from records; L4 covers downgrade."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "G44Refusal"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-92082972cf6c27b4",
+      "rationale": "R1/D3/D31 correlation graph and strongest-pair placement propose groups; R3/D16/D27 in-process predecessor and R4/D28 derived wire section reuse existing round and proof machinery, with isolated bundle authority."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "G44Manual"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "G44CancelDisplay"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "G44Ceiling"
+    },
+    {
+      "id": "scope",
+      "disposition": "finding",
+      "evidence": "G44Scope"
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-provenance-integration",
+      "rationale": "Validated group slug, separate scope/bundle/run authority, transcript verification before reuse and cross-scope resume refusal; cleanup and failure classification gaps are reported."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-92082972cf6c27b4",
+      "rationale": "Compared D16 in-memory sequential loop with shared-session reservation or independent cold reviews. It meets the reuse objective without persistent session coordination, preserving per-run proof. Cross-process resumption would invalidate that simplification."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "failed",
+      "evidence": "command:pose artifact-check --spec pose-review-groups-share-a-session --strict",
+      "rationale": "Twice returned refs or HEAD moved; cannot confirm fresh attribution."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-92082972cf6c27b4",
+      "rationale": "Observed all 22 subject entries, zero structural deltas."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegation-surface-integration",
+      "rationale": "Command completed; three unobserved HTTP consumers are outside the scope."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "failed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Command returned 0 but reports incomplete scan of two unrelated spec files."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded review completion."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded review completion."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "failed",
+      "evidence": "integration:pose-mcp/go/delegation-surface-integration",
+      "rationale": "Sealed integration passed, but fresh strict surface-check failed with refs or HEAD moved."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed evidence only; rule (n)."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Sealed evidence only; rule (n)."
+    }
+  ],
+  "evidence_refs": [
+    "G44CancelDisplay",
+    "G44Ceiling",
+    "G44Cleanup",
+    "G44Manual",
+    "G44Refusal",
+    "G44Scope",
+    "delegated-run:rrn-0430716e3336b676",
+    "integration:pose-mcp/go/delegated-run-provenance-integration",
+    "integration:pose-mcp/go/delegation-surface-integration",
+    "structure:design-92082972cf6c27b4"
+  ],
+  "findings": [
+    {
+      "id": "G44Refusal",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/delegate.go:1703",
+      "action": "Classify refusal positively and preserve unrelated failures.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "R3: positive undrafted nonzero exit is ambiguous; provider and engine integrity errors can be relabeled refusal and a later success changes the member exit.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "G44Ceiling",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/delegate.go:642",
+      "action": "Choose cold before continuation where no fallback capacity remains.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "R3: an expired continuation can consume the final permitted attempt; review_attempt_ledger.go:380 denies the cold fallback.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "G44Cleanup",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_rounds.go:1094",
+      "action": "Require affirmative cleanup before continuation.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "A completed predecessor can have unconfirmed cleanup (review_dispatch.go:920-956); absence of its checkout path alone does not establish cleanup.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "G44Manual",
+      "severity": "low",
+      "evidence": "file:POSE.md:252",
+      "action": "Document the two forms and fallback rules.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Root and shipped locale manuals omit group invocation and single-process fallback rules.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "G44Release",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_groups_test.go:229",
+      "action": "Add combined contention/fallback/forced-stop release fixture.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Fallback, marker clearing and hard-stop release are exercised separately.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "G44EscFixture",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_groups_test.go:244",
+      "action": "Exercise in-flight cancellation before journal publication.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Escalation cancellation fixture starts cancelled rather than testing guarded preparation or journal lookup.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "G44CancelDisplay",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/delegate.go:917",
+      "action": "Render pre-dispatch interruption when no run exists.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "An empty cancelled dispatch renders generic failure while outer group adjusts only member exit to 130.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "G44LaterRound",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/delegate_review_group_test.go:353",
+      "action": "Cover both D28 boundaries.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Later-round fixture omits signed historical same-scope replay and later interrupted cross-scope standalone resume refusal.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "G44ProofFixture",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_run_provenance_test.go:522",
+      "action": "Exercise signed proof across unrelated transcript loss.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Record standing and foreign-transcript-loss display are tested separately, not signed issuance and replay together.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "G44Routing",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/delegate.go:760",
+      "action": "Pass context through routing.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Routing lacks the group cancellation context.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "G44Preflight",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/delegate.go:562",
+      "action": "Name each unstarted member in text.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Text preflight failure omits unstarted members named in JSON.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "G44Label",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_groups.go:109",
+      "action": "Clarify label versus session.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Hint implies changing group name is necessary for a separate session despite D16 invocation ownership.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "G44Scope",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/module_discovery.go:315",
+      "action": "Attribute formatting independently in future changes.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Formatting-only hunk from abc5b1327 is unrelated to R1, R3 or R4.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "G44Affinity",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_groups.go:232",
+      "action": "Cache scores or recompute only affected pairs.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Repeated singleton-to-group scoring can scale cubically for dense affinity.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "G44Planning",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/delegate.go:844",
+      "action": "Propagate cancellation through planning.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Dispatch planning lacks group cancellation context.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "G44L1",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_rounds.go:464",
+      "action": "Within L1: global witness or reservation loss cannot safely be scoped, so planning fails closed.",
+      "disposition": "within-limit",
+      "rationale": "Within L1: global witness or reservation loss cannot safely be scoped, so planning fails closed.",
+      "limit": "L1"
+    },
+    {
+      "id": "G44L2",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:2672",
+      "action": "Within L2: separate TMPDIR roots produce distinct checkout exclusion paths.",
+      "disposition": "within-limit",
+      "rationale": "Within L2: separate TMPDIR roots produce distinct checkout exclusion paths.",
+      "limit": "L2"
+    },
+    {
+      "id": "G44L3",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_rounds.go:1145",
+      "action": "Within L3: absent provenance makes failed launch ambiguous; counting it as launched conservatively avoids reuse.",
+      "disposition": "within-limit",
+      "rationale": "Within L3: absent provenance makes failed launch ambiguous; counting it as launched conservatively avoids reuse.",
+      "limit": "L3"
+    },
+    {
+      "id": "G44L4",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_run_provenance.go:560",
+      "action": "Within L4: pre-group engines cannot reproduce grouped brief bytes or all historic grouped IDs; rollback requires compatible reader or relocation.",
+      "disposition": "within-limit",
+      "rationale": "Within L4: pre-group engines cannot reproduce grouped brief bytes or all historic grouped IDs; rollback requires compatible reader or relocation.",
+      "limit": "L4"
+    },
+    {
+      "id": "G44L8",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_rounds.go:1069",
+      "action": "Within L8: an ordinary continuation after ledger observation and before group launch is outside the single-owner contract; serial successor is checked.",
+      "disposition": "within-limit",
+      "rationale": "Within L8: an ordinary continuation after ledger observation and before group launch is outside the single-owner contract; serial successor is checked.",
+      "limit": "L8"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:c17f4637cefbf0650e25bceb0df5212e25f81262c6bbb411e032764432452b64",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-0430716e3336b676",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-11T09:05:25Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-c17f4637cefbf065",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "bIIdRcjH8J6hencknWNw4RmURzk8Nr+3GaEGcsbd4REa5JHQaKpaydlcdKyweObcK7rfO9Mht6q54xTNEb4TAQ=="
+  },
+  "attested_at": "2026-12-11T09:05:25Z",
+  "path": ".pose/review-attestations/rva-21483fd971bd71b2.json"
+}

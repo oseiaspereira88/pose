@@ -1,0 +1,248 @@
+{
+  "run": {
+    "run_id": "rrn-af644fbc9c104174",
+    "proof_id": "rrp-1ddb18fc52398611e9a7e24d9a7a304e33f4080a9a553f00abdf86c39573a6c9"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-e2e55aaaca8eab8b",
+  "bundle_id": "rvb-3902a827041584ad",
+  "bundle_digest": "sha256:3902a827041584adffe0f490d8b44fda4763b4cca0ab3171fb6541e6fd37ca0f",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-d9a0ae98a2f690ca",
+      "rationale": "All 167 subject file digests match the sealed bundle. Layout 1 is default and layout 2 is supported but rollout is separately governed; the remaining shared-pin and filesystem identity assumptions are explicitly recorded J1-J14, not inferred as solved."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/writer-coordination-and-atomic-publication-integration",
+      "rationale": "Fresh admission does not republish refused layouts; examined mutex/map use and sequential lifetime regression. Known concurrent successful admission lifetime is J8, not claimed fixed."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "N2"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0",
+      "rationale": "Live declaration bounds and strict parsing at instance_layout.go:152-197; fresh R3 refusal at 222-258 and MCP guard at server.go:838."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "CLI and MCP entrypoints share resolver; integration assessment observed 67 active contracts, three unobserved HTTP consumers."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/typed-diagnostics-integration",
+      "rationale": "Checked bounded refusal messages and upgrade instruction; previously deferred referenced diagnostic remains as prior findings."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "N2"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/multi-repo-agent-context-integration",
+      "rationale": "Reviewed root selection, native/preview mapping, Git reads and MCP/CLI composition."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-d9a0ae98a2f690ca",
+      "rationale": "ADR instance-layout-by-purpose and D1-D3 address dispersed literals with a longest-prefix map, shrinking baseline and declaration admission. Design assessment read all 167 entries, no structural deltas."
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/distributed-instructions-parity-integration",
+      "rationale": "Reviewed ADR, requirement trace, scaffold parity, skills link handling and demo mapping; the demo parser limitation is already J2/J5/J13. Layout switching is separately scoped."
+    },
+    {
+      "id": "operability",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/typed-diagnostics-integration",
+      "rationale": "CLI install/version guards and update ordering give a bounded upgrade instruction; previous reference diagnostic follow-up is unresolved."
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-d9a0ae98a2f690ca",
+      "rationale": "All sealed subject entries match checkout. Resolver, CLI/MCP consumption, historical lookups and shrink tests serve R1-R4. Separate batch changes not judged."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/adversarial-corpus-integration",
+      "rationale": "Examined regular-file bounded parsing, project admission and reference guards, artifact confinement and output preflight; existing destination and root-binding issues J7-J10/J12 are not claimed fixed."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-d9a0ae98a2f690ca",
+      "rationale": "A shared map and gradual ratchet are less disruptive than a simultaneous rewrite of all callers; no new framework or dependency. Do not roll out layout 2 if operation-scoped root bindings and path identity cannot be ensured."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:$POSE_REVIEW_CLI artifact-check --spec pose-instance-path-resolver --strict",
+      "rationale": "Sequential retry exit 0; 167 claims, 172 observed paths; repository-wide warnings were reported. Initial Git-input consistency failure cleared."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-d9a0ae98a2f690ca",
+      "rationale": "Ran assess design --spec pose-instance-path-resolver --json; observed 167/167 files, no deltas."
+    },
+    {
+      "id": "assess-discover",
+      "component": "examples",
+      "disposition": "passed",
+      "evidence": "command:$POSE_REVIEW_CLI assess discover --no-persist --component examples"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:$POSE_REVIEW_CLI assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "Ran assess integrate --no-persist, exit 0; 70 contracts, 67 active, three unobserved HTTP consumers."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:$POSE_REVIEW_CLI assess tech-debt --no-persist",
+      "rationale": "Exit 0; one uncovered marker and incomplete scan of two unrelated specs."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Precondition review-complete; POSE records verified conclusion after this run."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Precondition review-complete; no attestation written in this review."
+    },
+    {
+      "id": "suggest-review",
+      "component": "examples",
+      "disposition": "passed",
+      "evidence": "command:$POSE_REVIEW_CLI suggest review --path examples"
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:$POSE_REVIEW_CLI suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "Sequential retry of surface-check --spec pose-instance-path-resolver --strict exit 0; 1 target, 244 results, 0 findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed validation evidence only; matrix not rerun."
+    },
+    {
+      "id": "validate",
+      "component": "examples",
+      "disposition": "not-used",
+      "rationale": "Plan declares no validation matrix producer for examples."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Sealed pose-mcp validation evidence only; matrix not rerun."
+    }
+  ],
+  "evidence_refs": [
+    "N1",
+    "N2",
+    "delegated-run:rrn-af644fbc9c104174",
+    "integration:pose-mcp/go/adversarial-corpus-integration",
+    "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+    "integration:pose-mcp/go/distributed-instructions-parity-integration",
+    "integration:pose-mcp/go/multi-repo-agent-context-integration",
+    "integration:pose-mcp/go/typed-diagnostics-integration",
+    "integration:pose-mcp/go/writer-coordination-and-atomic-publication-integration",
+    "structure:design-d9a0ae98a2f690ca",
+    "unit:pose-mcp/go/test-pose-0"
+  ],
+  "findings": [
+    {
+      "id": "N1",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/instance_layout_test.go:470",
+      "action": "Count normalized parsed Python string values, ignore comments and add equivalence and comment tests.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The newly added Python literal ratchet counts source text rather than parsed string values. Independent Python AST comparison confirmed that equivalent literal spellings can be absent from its count; quoted comment text also counts. This leaves R1 only partially enforced for the newly included reader. This is a coverage residual, not a regression of the earlier Go ratchet.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N2",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/spec_facts.go:173",
+      "action": "Compare exact report names in layout 1 and normalize only in layout 2; cover distinct report namespaces in the freshness check.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "R4: resultsFileDisagrees compares report paths through LayoutV1Path irrespective of the instance layout. In layout 1 the two namespaces can name different results; a result previously excluded from the selected report is now included in held, which changes the subsequent count/content freshness judgment (197-212). This is a separate residual consumer of unconditional normalization introduced by 1d6762196, not a regression of the latest report-ref fix.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:3902a827041584adffe0f490d8b44fda4763b4cca0ab3171fb6541e6fd37ca0f",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-af644fbc9c104174",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-11T09:12:05Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-3902a827041584ad",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "ZdD4Jp8T2mGsACrz4dYbgULNSPI9fp9ZBItSpC+rH6oVayjQX5PqqkDYgMLr4MvuWwRXv9HtEWDWagBSBab1Aw=="
+  },
+  "attested_at": "2026-12-11T09:12:05Z",
+  "path": ".pose/review-attestations/rva-e2e55aaaca8eab8b.json"
+}

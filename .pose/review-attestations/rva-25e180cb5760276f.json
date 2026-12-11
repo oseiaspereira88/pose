@@ -1,0 +1,216 @@
+{
+  "run": {
+    "run_id": "rrn-8e856d12a8f839cc",
+    "proof_id": "rrp-d9d47287684802c19d2c426e7976488867cb290ee28de8f13a6316caa3bdb4ef"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-25e180cb5760276f",
+  "bundle_id": "rvb-612b78ca1adbd6fc",
+  "bundle_digest": "sha256:612b78ca1adbd6fcb56d346f089ada8d4c52dc68264dec20f119242825c8ca14",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "RC-01"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "RC-03"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "RC-02"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "RC-03"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-approval-domain-preflight-integration"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "RC-03"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "RC-02"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "RC-01"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-147fbd3517c530c9",
+      "rationale": "D1 and D2 address interleaved commits by comparing scope blob segments and requiring independent history evidence; assessed three subject entries with no structural deltas. The choice is sound but the implementation's completeness is deficient (RC-01)."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "RC-04"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "RC-03"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "RC-01"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-147fbd3517c530c9",
+      "rationale": "Read spec R1/R2, D1/D2 and the three sealed subject changes. The implementation is confined to verification/provenance and one focused fixture; unrelated range changes are excluded."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "RC-02"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-147fbd3517c530c9",
+      "rationale": "Existing retention logic and attribution are a proportionate alternative to a new approval store or re-review of every shared-file change. No new schemas or commands are necessary. This choice depends on complete history, unchanged authority and bounded reads; RC-01 through RC-03 must be remedied."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-approval-carries-over-other-scopes-changes --strict"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-147fbd3517c530c9"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-approval-domain-preflight-integration"
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist"
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires a recorded review conclusion; this independent review must not attest."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires a recorded review conclusion; this independent review must not attest."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-approval-survives-routine-drift-integration"
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    }
+  ],
+  "evidence_refs": [
+    "RC-01",
+    "RC-02",
+    "RC-03",
+    "RC-04",
+    "delegated-run:rrn-8e856d12a8f839cc",
+    "integration:pose-mcp/go/review-approval-domain-preflight-integration",
+    "structure:design-147fbd3517c530c9"
+  ],
+  "findings": [
+    {
+      "id": "RC-01",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/pose/review_bundle.go:5044",
+      "action": "R2: the carry-over check does not establish complete path history. It queries only paths present in blob attribution (review_path_attribution.go:65-72 excludes renames), uses ordinary path-limited Git log history simplification, and does not establish ancestry or history completeness. Therefore it cannot prove that every commit touching every attributed subject path was eligible. Require complete history and coverage, or decline carry-over when either cannot be proved.",
+      "disposition": "open"
+    },
+    {
+      "id": "RC-02",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/pose/review_run_provenance.go:838",
+      "action": "R1: the new proof fallback waives every failure of ReviewRunStillGoverns rather than just the allowed scope drift. ReviewRunRecordStands does not recheck current source materialization or the live dispatch policy baseline (review_dispatch.go:2133-2142, 2242-2266). Those independent authority and integrity checks must continue to hold; limit the fallback to permitted subject changes and add negative regression coverage.",
+      "disposition": "open"
+    },
+    {
+      "id": "RC-03",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_bundle.go:5045",
+      "action": "The new history read uses an unbounded subprocess Output with no deadline and bypasses the governance read-view capture path. This breaks the documented bounded, operation-consistent governance read contract (POSE.md:391); use the existing bounded, context-aware captured history reader and propagate incomplete observations rather than treating them as complete.",
+      "disposition": "open"
+    },
+    {
+      "id": "RC-04",
+      "severity": "low",
+      "evidence": "file:POSE.md:1098",
+      "action": "Document the corrected carry-over conditions and refusal behavior in both manual and scaffold.",
+      "disposition": "accepted-risk",
+      "owner": "pose-maintainers",
+      "rationale": "Operational guidance does not describe the new carry-over exception to stale inputs removing machine assurance. Document the precise in-progress spec exception in the manual and its distributed scaffold after the gate is corrected.",
+      "review_by": "2027-01-11"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:612b78ca1adbd6fcb56d346f089ada8d4c52dc68264dec20f119242825c8ca14",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-8e856d12a8f839cc",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-11T09:23:38Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-612b78ca1adbd6fc",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "4k/b9iJ3hTTZ/pBCynrl64ak9ML1L7LJ6J4Ycm/OYsapQ9WOlUJryjtm3yk/bc+hW968U+Sgah9hj1S4s36mCw=="
+  },
+  "attested_at": "2026-12-11T09:23:38Z",
+  "path": ".pose/review-attestations/rva-25e180cb5760276f.json"
+}

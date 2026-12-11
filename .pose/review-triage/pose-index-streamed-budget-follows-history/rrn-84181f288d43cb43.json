@@ -1,0 +1,96 @@
+{
+  "batch": "20261211T080425-1184400e",
+  "follow_ups": [
+    {
+      "id": "ISB11Split",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/index_batched_reads.go:111 — R4 remains conditional on waste admission: smaller recoverable batches can be skipped below the operation budget. Independent arithmetic model recovered 12 of 64 15-MiB patches by batch; 52 fell back to individual reads. Unchanged from round 10.",
+      "disposition": "wait",
+      "reason": "judged 2026-12-11: - [covered: pose-index-legacy-patch-reads-are-bounded] Round 27 re-raised ISB11Split, ISB11Comparison, ISB11Budget, ISB11Memory, ISB11Drift and ISB11Flags unchanged from round 10; they are that spec's requirements, and ISB11Inputs is its R9. (owner:@pose-maintainers crit:low review:2027-01-31)",
+      "decided_at": "2026-12-11T17:36:33Z"
+    },
+    {
+      "id": "ISB11Comparison",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2311 — disputes L2: the exception for trusting publication is defensible, but not the complete re-verification claim. R3 legacy comparison stops at the first failed read and preserves the recorded digest. Structured unverified warning is now available but the remaining commits are not read. Unchanged from round 10.",
+      "disposition": "wait",
+      "reason": "the legacy comparison that stops at the first failed read is requirement R2 of the draft spec pose-index-legacy-patch-reads-are-bounded, which reads the rest and reports incomplete verification as such",
+      "decided_at": "2026-12-11T17:36:57Z"
+    },
+    {
+      "id": "ISB11Budget",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:616 — R2/R4 recovery has a residual cost: successful but discarded prefetch still draws from the shared 8 GiB allowance. The 512 MiB bound does not reserve the individual baseline near that ceiling. Unchanged from round 10.",
+      "disposition": "wait",
+      "reason": "reserving the individual baseline near the 8 GiB ceiling is a requirement of pose-index-legacy-patch-reads-are-bounded (bounded legacy reads), where the split, retries and fallback share one accounted allowance",
+      "decided_at": "2026-12-11T17:36:57Z"
+    },
+    {
+      "id": "ISB11Inputs",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2219 — R3 external attribute state is checked at endpoints rather than captured in the governed view. The fingerprint detects persistent changes but does not establish stable rendering inputs throughout collection. Unchanged from round 10.",
+      "disposition": "wait",
+      "reason": "binding rendering inputs or declining reuse when attribute sources sit outside the root is R9 of pose-index-legacy-patch-reads-are-bounded; L3 of this spec declares the endpoint observation meanwhile",
+      "decided_at": "2026-12-11T17:36:57Z"
+    },
+    {
+      "id": "ISB11Memory",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/index_batched_reads.go:140 — Successful recursive children accumulate in the same map; retained patch bodies can exceed the 64 MiB D2 per-read cap.",
+      "disposition": "wait",
+      "reason": "releasing split results in order, so retained bodies stay under the 64 MiB per-read cap, is covered by pose-index-legacy-patch-reads-are-bounded, which rewrites that split path",
+      "decided_at": "2026-12-11T17:36:57Z"
+    },
+    {
+      "id": "ISB11Overlap",
+      "severity": "low",
+      "text": ".pose/specs/2026-12-03-pose-index-streamed-budget-follows-history.md:66 — disputes L1: the whole-overlap wording is too strong. an ordinary collection can retain a digest chosen before a bypass holder starts. Holder lifetime itself is correctly reference counted.",
+      "disposition": "wait",
+      "reason": "judged 2026-12-11: - [done] ISB11Objects and ISB11Legacy (round 27): L4 states the object-availability invariant, and L5 the same-material assumption of the legacy rendering. ISB11Overlap: L1 already describes the selection at the start of the collection. (owner:@pose-maintainers crit:low review:2027-01-31)",
+      "decided_at": "2026-12-11T17:36:34Z"
+    },
+    {
+      "id": "ISB11Drift",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/index.go:62 — The drift buffer is process-wide, mutex-protected but not operation-owned; overlapping index and check may consume or clear another operation's warnings.",
+      "disposition": "wait",
+      "reason": "operation-scoped drift diagnostics are R10 of pose-index-legacy-patch-reads-are-bounded (typed drift warning carried by the operation, not a process-wide buffer)",
+      "decided_at": "2026-12-11T17:36:57Z"
+    },
+    {
+      "id": "ISB11Trace",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/index_recorded_digests_test.go:93 — The R3 trace calls a helper that no production path calls. It cannot detect a regression in the collector or flag wiring.",
+      "disposition": "fix",
+      "reason": "fixed on dev/lint-gaps: - [done] ISB11Trace (round 27): the R3 trace exercises the production readers (recordedTrailerPatches, recordedPatchDecisions with the bypass) and the flags' wiring (--no-reuse and --verify hold the bypass); the test-only wrapper is removed. (owner:@pose-maintainers crit:low review:2027-01-31)",
+      "decided_at": "2026-12-11T17:36:34Z"
+    },
+    {
+      "id": "ISB11Flags",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/help_catalog.go:678 — Combined --verify --no-reuse verifies the generation only, without rereading patches; help does not clarify precedence.",
+      "disposition": "wait",
+      "reason": "the precedence of --verify with --no-reuse is documented with the corrected comparison in pose-index-legacy-patch-reads-are-bounded, whose help text change both translations carry",
+      "decided_at": "2026-12-11T17:36:57Z"
+    },
+    {
+      "id": "ISB11Objects",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2187 — Full-clone reuse assumes historical objects remain readable; the shallow/promisor guard does not establish object availability.",
+      "disposition": "fix",
+      "reason": "limit L4 states the invariant that a full clone keeps the historical objects; an absent object makes the read fail visibly, never reuse",
+      "decided_at": "2026-12-11T17:36:57Z"
+    },
+    {
+      "id": "ISB11Legacy",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2046 — Legacy auto-abbreviation remains variable; preserving the recorded identity is intentional under the ADR, not proof that bytes are the same.",
+      "disposition": "fix",
+      "reason": "fixed in 239d0bcb9: limit L5 states D1's same-material assumption for the legacy show/2 rendering",
+      "decided_at": "2026-12-11T17:36:57Z"
+    }
+  ],
+  "run": "rrn-84181f288d43cb43",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-index-streamed-budget-follows-history"
+}

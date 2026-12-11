@@ -1,0 +1,187 @@
+{
+  "run": {
+    "run_id": "rrn-06c823f03886f946",
+    "proof_id": "rrp-e827862bd5d817b42c90a9ef7c68c9279dc9ac20d1c7e3348775504c1cc439bb"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-69848dde4355726d",
+  "bundle_id": "rvb-f2fe618e19246bcc",
+  "bundle_digest": "sha256:f2fe618e19246bccf9766135fe1e2371fc5d05cffdded1e092054af8a4749bac",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/test-git-isolation-integration",
+      "rationale": "Isolate is invoked in TestMain before m.Run, and the testgit tests that change process environment run serially; existing temp config lifetime and cleanup are retained."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/test-git-isolation-integration",
+      "rationale": "Internal helper signature and cleanup contract unchanged; no runtime API or file-format changes."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Unsetenv uses fixed valid names and Isolate returns errors; fixture execution failures are checked."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "N4-RequirementTrace",
+      "rationale": "The two carried blockers establish that not all Git fixture packages integrate startup isolation."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/test-git-isolation-integration",
+      "rationale": "The tests provide bounded fixture-local command errors and variable-name diagnostics; no environment values are logged by the new check."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Reviewed both subject files and TestMain consumers; no production CLI, MCP, or persisted contract is changed."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N4-RequirementTrace",
+      "rationale": "The helper correctly scrubs all reported Git-local variables, but R1 remains incomplete in usage and worktreeruntime (carried blockers)."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "N4-RequirementTrace",
+      "rationale": "The modified requirement trace asserts full satisfaction despite missing startup isolation."
+    },
+    {
+      "id": "operability",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/test-git-isolation-integration",
+      "rationale": "Reviewed returned setup errors, caller failure procedures, and focused tests; failure messages identify commands and expected fixture state."
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N4-RequirementTrace",
+      "rationale": "R1 applies to packages creating repositories, including the two missing startup hooks."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/test-git-isolation-integration",
+      "rationale": "Compared sealed subject paths with spec artifacts and verified batch-head file content matches scope head; all changed implementation is test-only."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "N4-RequirementTrace",
+      "rationale": "Reviewed Git environment selection and caller-repository integrity; the carried blockers still permit fixture Git commands outside fixture authority."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec test-git-ignores-an-inherited-repository --strict",
+      "rationale": "Ran strict artifact check; resolved cs-d8eb8b4b6be2 with 4 attributed commits and 3 claims. Repository-wide orphan warnings are not subject defects."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-ebc47892a4938aaf",
+      "rationale": "Observed exact two subject entries and no structural deltas; digest matches sealed structure result."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Discovered pose-mcp without persistence."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/test-git-isolation-integration",
+      "rationale": "70 evaluated contracts; three unobserved HTTP consumer references outside the reviewed subject."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "failed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Command completed but explicitly reported an incomplete scan of two unrelated legacy spec files; no debt marker added by this change."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded review."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected backend-go, security, documentation-style rules."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed batch validation, not rerun per rule (n)."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/test-git-isolation-integration",
+      "rationale": "Sealed module validation, not rerun per rule (n)."
+    }
+  ],
+  "evidence_refs": [
+    "N4-RequirementTrace",
+    "build:pose-mcp/go/build",
+    "delegated-run:rrn-06c823f03886f946",
+    "integration:pose-mcp/go/test-git-isolation-integration",
+    "unit:pose-mcp/go/test"
+  ],
+  "findings": [
+    {
+      "id": "N4-RequirementTrace",
+      "severity": "medium",
+      "evidence": "file:.pose/specs/2026-12-10-test-git-ignores-an-inherited-repository.md:46",
+      "action": "R1 is marked satisfied by the two testgit tests, but both operate in the testgit package and neither establishes startup isolation in usage or worktreeruntime. The currently unfulfilled package-wide R1 is independently evidenced by the two carried blockers; correct the requirement trace and demonstrate package startup isolation before marking R1 satisfied.",
+      "disposition": "open"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:f2fe618e19246bccf9766135fe1e2371fc5d05cffdded1e092054af8a4749bac",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-06c823f03886f946",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-11T09:27:46Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-f2fe618e19246bcc",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "6Fdc3sRzf/3C6O6uyVih7miHersw8vYGEhOwoSaRl22YLCpq8+d+4MDKuTGI6fdWOYbZbmdCwh5b0P4nrqwlCg=="
+  },
+  "attested_at": "2026-12-11T09:27:46Z",
+  "path": ".pose/review-attestations/rva-69848dde4355726d.json"
+}

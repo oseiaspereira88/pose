@@ -1,0 +1,24 @@
+{
+  "batch": "20261211T080425-1184400e",
+  "follow_ups": [
+    {
+      "id": "N1",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/instance_layout_test.go:470 — The newly added Python literal ratchet counts source text rather than parsed string values. Independent Python AST comparison confirmed that equivalent literal spellings can be absent from its count; quoted comment text also counts. This leaves R1 only partially enforced for the newly included reader. This is a coverage residual, not a regression of the earlier Go ratchet.",
+      "disposition": "fix",
+      "reason": "fixed on dev/lint-gaps: - 2026-12-11 (rodada 27, N1): a catraca contava literais do leitor Python por regex sobre o texto, perdendo grafias equivalentes (./.pose/b, .pose//c, strings triplas) e contando texto em comentário. Agora o python3 analisa o arquivo e conta os valores de string normalizados que nomeiam .pose ou um caminho sob ele. A linha de base desce em internal/cli/onboarding.go, que passou a nomear o destino",
+      "decided_at": "2026-12-11T17:36:35Z"
+    },
+    {
+      "id": "N2",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/spec_facts.go:173 — R4: resultsFileDisagrees compares report paths through LayoutV1Path irrespective of the instance layout. In layout 1 the two namespaces can name different results; a result previously excluded from the selected report is now included in held, which changes the subsequent count/content freshness judgment (197-212). This is a separate residual consumer of unconditional normalization introduced by 1d6762196, not a regression of the latest report-ref fix.",
+      "disposition": "fix",
+      "reason": "fixed on dev/lint-gaps: - 2026-12-11 (rodada 27, N2): resultsFileDisagrees normalizava os nomes de relatório pelo layout 1 em qualquer layout; no layout 1 as duas grafias são dois arquivos, e um resultado de outro relatório era contado contra o arquivo da política. Agora só o layout 2 normaliza. TestLayoutOneComparesReportNamesExactly; a mutação reprova.",
+      "decided_at": "2026-12-11T17:36:35Z"
+    }
+  ],
+  "run": "rrn-af644fbc9c104174",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-instance-path-resolver"
+}

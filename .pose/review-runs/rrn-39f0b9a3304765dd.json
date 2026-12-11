@@ -1,0 +1,343 @@
+{
+  "safety": {
+    "schema_version": 1,
+    "profile": "legacy-trusted",
+    "platform": "linux/amd64",
+    "capabilities": {
+      "automatic-expiry": "unavailable",
+      "bounded-capture": "available",
+      "cpu-limit": "unavailable",
+      "credential-filesystem-isolation": "unavailable",
+      "environment-allowlist": "available",
+      "escaped-descendant-termination": "environment-marked",
+      "filesystem-isolation": "unavailable",
+      "memory-limit": "unavailable",
+      "network-isolation": "unavailable",
+      "origin-isolation": "unavailable",
+      "parent-termination": "available",
+      "process-group-termination": "available",
+      "shared-git-isolation": "unavailable"
+    },
+    "limitations": [
+      "trusted local executable required; worktree is not a sandbox",
+      "outside writes, transient writes, shared Git and credential files are not isolated",
+      "no memory/CPU quota; the review run shim ends every process left in the run's subtree, including one in its own session",
+      "cleanup filesystem calls remain subject to operating-system I/O latency",
+      "legacy compatibility: HOME retained; other ambient credentials excluded"
+    ],
+    "stream_bytes": 8388608,
+    "output_bytes": 65536,
+    "retained_bytes": 16777216,
+    "timeout_ms": 3600000,
+    "max_runs_per_bundle": 3,
+    "retention": "retain-evidence; ttl=0; no automatic deletion",
+    "capture_complete": true,
+    "runtime_id": "pose-review-run-b5539d8d2a",
+    "operation": {
+      "schema_version": 1,
+      "operation": "review.dispatch.cleanup",
+      "scope": "spec:pose-review-batch-seals-only-closable-specs",
+      "outcome": "completed",
+      "steps_run": [
+        {
+          "id": "cleanup",
+          "result": "done"
+        }
+      ],
+      "effects": [],
+      "resumable": false
+    }
+  },
+  "provenance": {
+    "execution_state": "started",
+    "planned_wire_digest": "sha256:88bf9b16c8fbc97ee62847897cedef323d0728ba023f56c611819cf6eef41374",
+    "wire_bytes": 39677,
+    "wire_complete": true,
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "audience": "proj.pose-dist",
+    "worktree_digest": "sha256:6c034408b8247360be98fa37f9ba567c1fa7e8552a4c81c1e59dab04acb9d545",
+    "trust": "executor-attested",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5"
+    },
+    "reviewer": {
+      "principal": "agent:openai/gpt-6-luna",
+      "vendor": "openai",
+      "model": "gpt-6.2-sol"
+    },
+    "config_digest": "sha256:90adc3e4bfb18eed7ead2303c6c03017474557e3ac45e5de9df7f0a75af91021",
+    "command_template_digest": "sha256:ce057c35456cc9725c22011cb9961ee4e9451fb036484ff223cc7e2daacdc922",
+    "argv_digest": "sha256:7170e7f4f1e57bac4a6f63834c38e0280eea83dbd83f64369b33e38fc2df4431",
+    "executable_digest": "sha256:2df5872e22d0da48d1a4bcc4791ce30ae7e00f9b9214b2dd261ba6d9baae590b",
+    "template_version": "review-brief/21",
+    "wire_digest": "sha256:88bf9b16c8fbc97ee62847897cedef323d0728ba023f56c611819cf6eef41374",
+    "notes_digest": "sha256:11d96ed8a380f81ae5a7dce45ef4673a35fea469f1ac2d3693045c073cac9e06",
+    "raw_transcript_digest": "sha256:0479b7df128532a2858f64d03e3015a310b687a18ed96f72e15a8aeff7151f40",
+    "raw_output_digest": "sha256:dc1dedc0e33db147d5f4700024a8683b80fca4a9858783be9917fe860c25ee6b",
+    "output_source": "file",
+    "output_complete": true
+  },
+  "session_digest": "sha256:140763e228e3660744bc1b11997ba0816705877de0d12f19d57b65888e116905",
+  "tree_digest": "sha256:b88829af87c5beee61d1bbaa4ebf0a9470f00197c33199be434be12733a8e1df",
+  "brief_notes": "Convergence rule (from the project's review policy, not from the implementer):\n- A finding is disposed `blocker` only when it is high, or medium and breaks a stated requirement (cite its R-id) or a public contract (name it); every other finding, low ones always, is a `follow-up` with `action`, `owner` and `review_by`.\n- From round 10 on, a review only confirms (this is round 1).\n",
+  "ledger_version": 1,
+  "attempt_id": "rat-b5539d8d2aea84ff6c2e2b6a6250b9d7d1e494508f7402d9328446ca8fd0c251",
+  "reason": "batch review 20261211T080425-1184400e",
+  "schema_version": 1,
+  "run_id": "rrn-39f0b9a3304765dd",
+  "scope": "spec:pose-review-batch-seals-only-closable-specs",
+  "bundle_id": "rvb-06a58ed93b5c8bdb",
+  "bundle_digest": "sha256:06a58ed93b5c8bdb1d732004484f541b6081c72bd5ed762d64326ee2b3cc5e14",
+  "sealed_commit": "c03668e723bc56a79ba644049cf35c74899f8f69",
+  "checkout_basis": "batch-head",
+  "batch_commits": [
+    {
+      "commit": "b76365d35ead840f9308e655c321040f69f08960",
+      "specs": [
+        "pose-reviewer-independence-levels"
+      ],
+      "subject": "chore(pose): index pose-reviewer-independence-levels"
+    },
+    {
+      "commit": "adc1229f36ad728efc4244cae231e08804f7d712",
+      "specs": [
+        "pose-review-batch-parallelism-follows-its-groups"
+      ],
+      "subject": "docs(pose): declare what pose-review-batch-parallelism-follows-its-groups delivers"
+    },
+    {
+      "commit": "c829a75227e48c63936a6ab47d8cdb350edd4e32",
+      "specs": [
+        "pose-operator-scripts-become-verbs"
+      ],
+      "subject": "docs(pose): declare what pose-operator-scripts-become-verbs delivers"
+    },
+    {
+      "commit": "873119a0a15d2d18068d6a58f5635eeefeff4cb7",
+      "specs": [
+        "pose-spec-need-is-measured"
+      ],
+      "subject": "docs(pose): declare what pose-spec-need-is-measured delivers"
+    },
+    {
+      "commit": "9f470171a4ae77458fe9ff7d710c5c112e7de158",
+      "subject": "Merge remote-tracking branch 'origin/main' into dev/lint-gaps"
+    },
+    {
+      "commit": "38ff5768280cc8cf978472d6310b569befd0e4dc",
+      "specs": [
+        "pose-reviewer-independence-levels"
+      ],
+      "subject": "docs(pose): the brief states the required floor; the achieved level is the run's"
+    },
+    {
+      "commit": "c2d7fe41bfe8a03520e92ee8ff3026888db01a08",
+      "specs": [
+        "pose-inventory-reads-share-one-allowance"
+      ],
+      "subject": "fix(pose): a replayed file's bytes are admitted before they are read"
+    },
+    {
+      "commit": "36841e077352ff3ed2b22299e87c7e5341767093",
+      "specs": [
+        "pose-inventory-reads-share-one-allowance"
+      ],
+      "subject": "fix(pose): an attempt release draws its reads from one allowance"
+    },
+    {
+      "commit": "4e9b480ddd414b8810e58d8cf157d3724ca9ef2e",
+      "specs": [
+        "pose-review-batch-groups-fit-the-workers"
+      ],
+      "subject": "feat(pose): the most specs a review group holds is a setting"
+    },
+    {
+      "commit": "582be954062c66f8429c3b05f54cde7a26f25266",
+      "specs": [
+        "pose-review-batch-groups-fit-the-workers"
+      ],
+      "subject": "chore(pose): start pose-review-batch-groups-fit-the-workers"
+    },
+    {
+      "commit": "ff35c0094b1139dd9f6e78a7ee8257be2a5a2bff",
+      "subject": "chore(pose): review groups hold at most three specs"
+    },
+    {
+      "commit": "acc812c417fc051a7021a929c4a7c83be4d32eba",
+      "specs": [
+        "pose-reviewer-independence-levels"
+      ],
+      "subject": "chore(pose): index pose-reviewer-independence-levels"
+    },
+    {
+      "commit": "8f9840836ddc36a67a7ed023d439e6f475887ab8",
+      "specs": [
+        "pose-inventory-reads-share-one-allowance"
+      ],
+      "subject": "fix(pose): the scopes of a coordinator keep operation values in its memo"
+    },
+    {
+      "commit": "0ed94b9d73dc146c179c609f8014d74eb78b65cf",
+      "specs": [
+        "pose-instance-io-is-bound-to-the-checked-object"
+      ],
+      "subject": "fix(pose): a confined settings read joins an earlier capture only of the same object"
+    },
+    {
+      "commit": "faadd81542a9b45e6a2a0e3ffa1e11d61191328a",
+      "specs": [
+        "pose-instance-path-resolver"
+      ],
+      "subject": "fix(pose): validation classifies material by the declared layout"
+    },
+    {
+      "commit": "fe6a12b609a7b12b0002bd7641eab2301fef815c",
+      "specs": [
+        "pose-instance-layout-migrator"
+      ],
+      "subject": "fix(pose): a layout-1 instance records the validation report under the name it read"
+    },
+    {
+      "commit": "362ff2d865c28a53244f944edf55d3f0cb05f921",
+      "specs": [
+        "pose-instance-path-resolver"
+      ],
+      "subject": "fix(pose): a layout-1 report ref keeps its own namespace"
+    },
+    {
+      "commit": "a4f471f6a9382a25ad2fcdff2ecd9d12c33563f6",
+      "specs": [
+        "pose-instance-path-resolver"
+      ],
+      "subject": "test(pose): the literal ratchet counts the demo's Python layout reader"
+    },
+    {
+      "commit": "96378eeb64f75dc88d297cc3b5ff56c1c7ed8a7d",
+      "specs": [
+        "pose-index-batched-reads-keep-the-individual-allowance"
+      ],
+      "subject": "docs(pose): a completed batch's discarded bytes stay charged, within a bounded margin"
+    },
+    {
+      "commit": "ec03054d81b37fe77754da66b25b072d35d2e033",
+      "subject": "Merge remote-tracking branch 'origin/main' into dev/lint-gaps"
+    },
+    {
+      "commit": "a2fd2e64ba89d7ffbfbeb246004c2bfcdea1ad32",
+      "specs": [
+        "pose-patch-rendering-full-index"
+      ],
+      "subject": "fix(pose): artifact-check takes digest, rendering and identity from one publication read"
+    },
+    {
+      "commit": "0fe1c9bdea841a0de5c2012bbb8648f53bf1cf9b",
+      "specs": [
+        "pose-instance-layout-migrator"
+      ],
+      "subject": "fix(pose): the layout preview binds what apply publishes and reports what apply would refuse"
+    },
+    {
+      "commit": "33e3dda6d7a75c965f18a78537391d36ad885be0",
+      "specs": [
+        "pose-instance-path-resolver"
+      ],
+      "subject": "fix(pose): layout admission is held per operation"
+    },
+    {
+      "commit": "786ce63879e67d31f98c07c83d6ca8f85a5c474f",
+      "specs": [
+        "pose-instance-path-resolver"
+      ],
+      "subject": "chore(pose): index pose-instance-path-resolver"
+    },
+    {
+      "commit": "39739a162fea1b405e14dbd99358a1c2c025f05c",
+      "subject": "Merge remote-tracking branch 'origin/main' into dev/lint-gaps"
+    },
+    {
+      "commit": "d2978e128282fc6ea5471f4e2a8339575b4d88a4",
+      "specs": [
+        "pose-instance-layout-migrator"
+      ],
+      "subject": "chore(pose): index pose-instance-layout-migrator"
+    },
+    {
+      "commit": "798f508494030a366a01d25ffd704d58035ad804",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch validation at the batch head"
+    },
+    {
+      "commit": "1bc01397b87187a283d1a3a1d35ef6cde9d2d462",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): regenerate indexes after the batch validation"
+    },
+    {
+      "commit": "c03668e723bc56a79ba644049cf35c74899f8f69",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal the batch review bundles"
+    }
+  ],
+  "kind": "review",
+  "brief_digest": "sha256:22f274f1f3a8e7f53b1cc4b8beb21d8a23ff6a967f2a0226603e205d44a1cf48",
+  "adapter": "sol-medium",
+  "vendor": "openai",
+  "model": "gpt-6.2-sol",
+  "started_at": "2026-12-11T08:40:17.739555591Z",
+  "ended_at": "2026-12-11T08:50:30.920365636Z",
+  "exit_code": 0,
+  "status": "completed",
+  "transcript_digest": "sha256:6a8e3f5b22028359ccb83c0a372263e3e9467778b3323eba126a157618afc131",
+  "transcript_path": ".pose/review-runs/rrn-39f0b9a3304765dd.transcript",
+  "output": "decision: approved\n\n## Conclusion\n\nR1 and D1 are implemented as specified. Batch preparation applies the existing closeout requirement-trace gate before creating a new seal. A rejected scope is recorded as failed without a new bundle, while preparation continues for the remaining scopes.\n\nThe standalone seal command remains unchanged. **No blocking defects were found.** Two low-severity follow-ups are recommended.\n\n## Findings\n\n| ID | Severity | Location | Finding |\n|---|---|---|---|\n| N1 | Low | `pose-mcp/internal/cli/review_batch.go:810` | Parser diagnostic text is stored and rendered without the bounds and normalization used by lint diagnostics (`lintspec.go:1324–1336`). Normalize and bound the diagnostic while preserving its reason and remediation. |\n| N2 | Low | `pose-mcp/internal/cli/review_batch_trace_gate_test.go:18` | The regression checks the generic error prefix, but not the specific gate reason, remediation instructions, group exclusion, or continuation with an eligible companion. Extend the fixture to assert these behaviors. |\n\nBoth findings are non-blocking follow-ups, owned by POSE maintainers, with a review date of 2027-01-11.\n\n## Criteria\n\n| Criterion | Result | Evidence and judgment |\n|---|---|---|\n| assumption-integrity | Passed | R1/D1 and `closeout_plan.go:218–228`. Verified parity with the named trace gate, not a guarantee that all other closeout gates pass. |\n| backend-concurrency | Passed | `review_batch.go:428–441, 776–833`; existing writer lock and sequential iteration remain unchanged. |\n| backend-contracts | Passed | `review_batch.go:804–833`; existing failed state, bundle and reason fields are reused. |\n| backend-input-errors | Finding N1 | The shared gate rejects malformed, missing and orphan entries; diagnostic presentation needs bounds. |\n| backend-integration-impact | Passed | `closeout_plan.go:630–644`, `review_batch.go:809–813`; shared domain gate and existing seal path. |\n| backend-observability | Finding N1 | The reason is actionable, but parser-supplied diagnostic text needs normalization and bounds. |\n| compatibility | Passed | Existing CLI routing and batch record fields; no change to standalone sealing or MCP contracts. |\n| correctness | Passed | Sealed CLI unit results, new regression test and `review_batch_test.go:71–96`. Failed scopes stop before sealing and are excluded from grouping. |\n| design-causality | Passed | D1/R1; `review_batch.go:804–813`. The shared predicate addresses the cause of the wasted review rounds without duplicating validation policy. |\n| documentation | Passed | Scope spec, `docs-site/docs/cli.md:52`, root and distributed POSE.md contain no contradictory command or schema instructions. |\n| operability | Passed | `review_batch.go:810–811, 619–624`; the diagnostic identifies the missing declaration and corrective action. |\n| requirements | Passed | R1, `review_batch.go:804–833`, `TestABatchDoesNotSealASpecWithoutItsTrace`, sealed CLI unit results. N2 strengthens regression coverage. |\n| scope | Passed | Reviewed attributed implementation commit `be21dd817` and delivery declaration `00e44a8ca`. Unrelated changes in the wider range were excluded. |\n| security | Finding N1 | Existing spec identity, containment and authority boundaries remain intact; diagnostic text needs defensive handling. |\n| solution-proportionality | Passed | Calling the existing predicate before sealing is smaller than duplicating the parser or imposing a global seal gate. Broader requirements covering every reseal or closeout gate would warrant reconsideration. |\n\n## Verification\n\nApplied the POSE review workflow and the backend-Go, security and documentation-style rules.\n\n| Tool | Result |\n|---|---|\n| artifact-check | Passed — 3 claims, 3 observed |\n| surface-check | Passed — 1 target, 244 results, 0 findings |\n| assess-design | Passed — 2 subject files observed, no structural deltas |\n| assess-discover | Passed |\n| assess-integrate | Passed |\n| assess-tech-debt | Passed, with reported historical scan limitations outside this scope |\n| suggest-review | Passed |\n| validate | Passed by sealed evidence |\n| validate `[pose-mcp]` | Passed by sealed evidence |\n| review-check | Deferred until attestation |\n| closeout-check | Deferred until attestation |\n\nThe recurrence check reported no flagged keys. The negative trace fixture, shared parser tests and the adversarial corpus's `minimal-surface-skips-trace` case support the gate's intended behavior.\n\nAn independent targeted Go test attempt could not create its temporary build directory in the read-only sandbox. No independent test pass is claimed; validation relies on the sealed results.\n\nThe bundle and subject digests were confirmed. The dispatching engine's draft checker accepted the conclusion. The repository remains unchanged, and no attestation was recorded.\n\n```pose-draft\n{\n  \"schema\": \"pose.review.draft/v1\",\n  \"decision\": \"approved\",\n  \"findings\": [\n    {\n      \"id\": \"N1\",\n      \"severity\": \"low\",\n      \"disposition\": \"follow-up\",\n      \"file\": \"pose-mcp/internal/cli/review_batch.go\",\n      \"line\": 810,\n      \"summary\": \"The new failure reason includes parser-supplied malformed trace text without the bounds and normalization used by lint diagnostics; the batch text renderer writes the reason verbatim. Preserve the gate diagnostic while bounding and normalizing it.\",\n      \"action\": \"Bound and normalize trace diagnostics before persisting and displaying the scope reason; cover the diagnostic contract in a test.\",\n      \"owner\": \"POSE maintainers\",\n      \"review_by\": \"2027-01-11\"\n    },\n    {\n      \"id\": \"N2\",\n      \"severity\": \"low\",\n      \"disposition\": \"follow-up\",\n      \"file\": \"pose-mcp/internal/cli/review_batch_trace_gate_test.go\",\n      \"line\": 18,\n      \"summary\": \"The regression checks only the generic error prefix, not the gate's specific reason or the repair/reprepare instructions R1 promises. It also does not assert that the failed scope is excluded from groups while an eligible companion is sealed.\",\n      \"action\": \"Extend the fixture assertions to cover the concrete diagnostic, remediation, group exclusion, and successful preparation of an eligible companion.\",\n      \"owner\": \"POSE maintainers\",\n      \"review_by\": \"2027-01-11\"\n    }\n  ],\n  \"criteria\": [\n    {\n      \"id\": \"assumption-integrity\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"structure:design-917c0f955ad6b3d6\",\n      \"rationale\": \"Compared R1/D1, the trace gate and the closeout caller; this is trace-shape parity, not proof that every other closeout gate passes. Independent Go execution was denied by the read-only temp directory; sealed CLI shards supply execution evidence. N1 and N2 are bounded follow-ups.\"\n    },\n    {\n      \"id\": \"backend-concurrency\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/writer-coordination-and-atomic-publication-integration\",\n      \"rationale\": \"The new synchronous check runs in the existing batch writer lock, before grouping or dispatch; it introduces no new goroutine, process, shared state or cancellation path.\"\n    },\n    {\n      \"id\": \"backend-contracts\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/closeout-plan-integration\",\n      \"rationale\": \"The existing failed state, empty bundle and reason fields are reused; standalone seal signature and API remain untouched.\"\n    },\n    {\n      \"id\": \"backend-input-errors\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"N1\"\n    },\n    {\n      \"id\": \"backend-integration-impact\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/closeout-plan-integration\",\n      \"rationale\": \"The CLI calls the same domain trace parser and the batch existing seal path only after success.\"\n    },\n    {\n      \"id\": \"backend-observability\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"N1\"\n    },\n    {\n      \"id\": \"compatibility\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/closeout-plan-integration\",\n      \"rationale\": \"Reviewed the existing command routing, scope record and renderers; no new flag, file schema, or MCP contract. Failed scopes continue through the existing batch workflow.\"\n    },\n    {\n      \"id\": \"correctness\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"unit:pose-mcp/go/test-cli-0\",\n      \"rationale\": \"The negative fixture, existing positive batch fixture and gate parser tests together cover the changed behavior; the failed scope is appended but not grouped.\"\n    },\n    {\n      \"id\": \"design-causality\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"structure:design-917c0f955ad6b3d6\",\n      \"rationale\": \"R1/D1 move the existing trace gate to the point before paid review. review_batch.go:804-813 calls the same function as closeout_plan.go:221, eliminating duplicated validation policy; failure breaks only the scope switch. Design assessment observed both subject files and reported no structural deltas; no mapping is owed.\"\n    },\n    {\n      \"id\": \"documentation\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"structure:design-917c0f955ad6b3d6\",\n      \"rationale\": \"Examined the spec, docs-site/docs/cli.md:52 and root/distributed POSE.md. The command syntax and existing descriptions remain accurate; the scope spec and returned diagnostic describe the new admission condition.\"\n    },\n    {\n      \"id\": \"operability\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"unit:pose-mcp/go/test-cli-0\",\n      \"rationale\": \"The failed scope reports the parser reason, subsection to declare, and commit/reprepare action. Other scopes are not aborted and the normal finish action remains available.\"\n    },\n    {\n      \"id\": \"requirements\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"unit:pose-mcp/go/test-cli-0\",\n      \"rationale\": \"R1 is directly implemented at review_batch.go:804-833 and traced to TestABatchDoesNotSealASpecWithoutItsTrace; the additional assertions in N2 would strengthen regression coverage.\"\n    },\n    {\n      \"id\": \"scope\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"structure:design-917c0f955ad6b3d6\",\n      \"rationale\": \"Reviewed only the attributable be21dd817 implementation/test and the scope's delivery declaration, not other specs in the wide range. The sealed bundle and design assessment agree on the patch and tree digests and the exact subject entries.\"\n    },\n    {\n      \"id\": \"security\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"N1\"\n    },\n    {\n      \"id\": \"solution-proportionality\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"structure:design-917c0f955ad6b3d6\",\n      \"rationale\": \"A single domain-function call immediately before the seal is the smallest sufficient alternative to duplicating the parser or enforcing a global seal gate. Standalone draft seals remain possible; a broader guarantee for reseals or all close gates would invalidate this narrow placement.\"\n    }\n  ],\n  \"tools\": [\n    {\n      \"id\": \"artifact-check\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:\\\"$POSE_REVIEW_CLI\\\" artifact-check --spec pose-review-batch-seals-only-closable-specs --strict\"\n    },\n    {\n      \"id\": \"assess-design\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"structure:design-917c0f955ad6b3d6\"\n    },\n    {\n      \"id\": \"assess-discover\",\n      \"component\": \"pose-mcp\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:\\\"$POSE_REVIEW_CLI\\\" assess discover --no-persist --component pose-mcp\"\n    },\n    {\n      \"id\": \"assess-integrate\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/closeout-plan-integration\"\n    },\n    {\n      \"id\": \"assess-tech-debt\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:\\\"$POSE_REVIEW_CLI\\\" assess tech-debt --no-persist\"\n    },\n    {\n      \"id\": \"closeout-check\",\n      \"disposition\": \"deferred\",\n      \"rationale\": \"Precondition review-complete; can run only after POSE records the verified review.\"\n    },\n    {\n      \"id\": \"review-check\",\n      \"disposition\": \"deferred\",\n      \"rationale\": \"Precondition review-complete; can run only after POSE records the verified review.\"\n    },\n    {\n      \"id\": \"suggest-review\",\n      \"component\": \"pose-mcp\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:\\\"$POSE_REVIEW_CLI\\\" suggest review --path pose-mcp\"\n    },\n    {\n      \"id\": \"surface-check\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"reachability:pose-mcp/go/closeout-plan-reachability\"\n    },\n    {\n      \"id\": \"validate\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"unit:pose-mcp/go/test-cli-0\"\n    },\n    {\n      \"id\": \"validate\",\n      \"component\": \"pose-mcp\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"unit:pose-mcp/go/test-cli-0\"\n    }\n  ]\n}\n```",
+  "policy_digest": "sha256:c5f11f9d08aaa34016593e9e2e99380072272a34bd5e00ed3cc1562b2e124fc8",
+  "purpose": "review",
+  "env_removed": [
+    "CLAUDECODE",
+    "CLAUDE_CODE_BRIDGE_SESSION_ID",
+    "CLAUDE_CODE_CHILD_SESSION",
+    "CLAUDE_CODE_ENTRYPOINT",
+    "CLAUDE_CODE_EXECPATH",
+    "CLAUDE_CODE_MESSAGING_SOCKET",
+    "CLAUDE_CODE_MESSAGING_TOKEN",
+    "CLAUDE_CODE_SESSION_ATTENDED",
+    "CLAUDE_CODE_SESSION_ID",
+    "CLAUDE_EFFORT",
+    "CLAUDE_PID"
+  ],
+  "events": "codex-jsonl",
+  "events_digest": "sha256:3e3ec1c3027933259112e276bd58608297c7ee53e7394cf6398979a9a4a70dcf",
+  "routing": {
+    "requested": "sol-medium",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5",
+      "execution_digest": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+      "source": "declared"
+    },
+    "implementation_from": "bundle",
+    "step": "explicit"
+  },
+  "independence_achieved": "different-vendor",
+  "round": 1,
+  "brief_round": {
+    "number": 1
+  },
+  "thread": {
+    "round": 1,
+    "mode": "new",
+    "from": "rrn-2b331a66de3b09f3",
+    "reason": "review group review-20261211-71606966f20b61f1: routing.rounds is cold-session"
+  },
+  "group": "review-20261211-71606966f20b61f1"
+}

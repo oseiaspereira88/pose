@@ -1,0 +1,48 @@
+{
+  "batch": "20261211T080425-1184400e",
+  "follow_ups": [
+    {
+      "id": "Cache12Help",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/help_catalog.go:121 — Both validate descriptions still identify only the layout-1 matrix; the layout-2 path is governance/validation-matrix.json.",
+      "disposition": "fix",
+      "reason": "fixed on dev/lint-gaps: - 2026-12-11 (rodada 27, Cache12Help): a descrição de validate nas duas línguas dizia .pose/index/validation-matrix.json no layout 2; o resolver manda a matriz para .pose/governance/. Cache12Goal, Cache12Lock, Cache12Trace e Cache12Ignore já estavam resolvidos na rodada 26 (Cache11Goal, Cache11Lock, trace de R2 com TestLayoutTwoLoadsGovernanceInputsFromGovernance, e o rewrite que não grava destino",
+      "decided_at": "2026-12-11T17:36:34Z"
+    },
+    {
+      "id": "Cache12Ignore",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/layout_migration.go:896 — The root ignore rewrite still rewrites cache destinations, and the no-move branch at 880 adds their spelling, although the cache owns its own wildcard rule (R1).",
+      "disposition": "wait",
+      "reason": "already fixed in round 26: the root ignore rewrite no longer writes cache destinations; the cache keeps its own wildcard rule (R1)",
+      "decided_at": "2026-12-11T17:37:44Z"
+    },
+    {
+      "id": "Cache12Goal",
+      "severity": "low",
+      "text": ".pose/specs/2026-12-02-pose-instance-cache-family.md:22 — The Goal and D2 at line 67 still promise generation history and noncanonical results in cache; the ADR instead retains generations in index and all results in delivery.",
+      "disposition": "wait",
+      "reason": "already fixed in round 26 (Cache11Goal): the Goal and D2 keep generation history in index and every result in delivery, as the ADR says",
+      "decided_at": "2026-12-11T17:37:43Z"
+    },
+    {
+      "id": "Cache12Lock",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/relocation_journal.go:393 — The lock comment still describes cache as the non-Git fallback, but the implementation at 409 uses .pose/.locks.",
+      "disposition": "wait",
+      "reason": "already fixed in round 26 (Cache11Lock): the lock comment names .pose/.locks, the directory the implementation uses",
+      "decided_at": "2026-12-11T17:37:44Z"
+    },
+    {
+      "id": "Cache12Trace",
+      "severity": "low",
+      "text": ".pose/specs/2026-12-02-pose-instance-cache-family.md:82 — The R2 trace names a test which covers the matrix and index but omits module metadata and extension lock; the journey at line 76 checks only layout-1 resolver equality.",
+      "disposition": "wait",
+      "reason": "already fixed in round 26: the R2 trace cites TestLayoutTwoLoadsGovernanceInputsFromGovernance, which covers module metadata and the extension lock beside the matrix and index",
+      "decided_at": "2026-12-11T17:37:44Z"
+    }
+  ],
+  "run": "rrn-ee80cbe77b3ff575",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-instance-cache-family"
+}

@@ -1,0 +1,40 @@
+{
+  "batch": "20261211T080425-1184400e",
+  "follow_ups": [
+    {
+      "id": "N10-PublicationBinding",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/layout_migration.go:399 — R1 publication binding remains incomplete after 0fe1c9bde: two different .gitignore inputs that need no rewrite both produce nil at 1012-1014 and the same plan digest. Further, final comparison reads a new declaration at 403, but publication at 869 uses the project read at 588, and ignore publication recomputes its bytes at 866. Use one checked candidate for publication and explicitly bind the relevant inputs; add negative and resume tests.",
+      "disposition": "fix",
+      "reason": "fixed on dev/lint-gaps: - 2026-12-11 (rodada 27, N10-PublicationBinding, N10-PreviewResumeAdvice): o apply comparava o digest de uma leitura nova da declaração e depois publicava uma declaração derivada do project lido antes, e recalculava o .gitignore na escrita. Agora um único candidato (bytes finais do ignore, se precisa de escrita, declaração e digest) é lido uma vez, comparado com o plano e publicado como está; dois",
+      "decided_at": "2026-12-11T17:36:35Z"
+    },
+    {
+      "id": "N10-Args",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/migrate_dryrun.go:87 — Repeated or preview-only empty digest flags are accepted because an empty value also means absent.",
+      "disposition": "fix",
+      "reason": "fixed on dev/lint-gaps: - 2026-12-11 (rodada 27, N10-PublicationBinding, N10-PreviewResumeAdvice): o apply comparava o digest de uma leitura nova da declaração e depois publicava uma declaração derivada do project lido antes, e recalculava o .gitignore na escrita. Agora um único candidato (bytes finais do ignore, se precisa de escrita, declaração e digest) é lido uma vez, comparado com o plano e publicado como está; dois",
+      "decided_at": "2026-12-11T17:36:35Z"
+    },
+    {
+      "id": "N10-Advice",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/update_layout.go:75 — Fresh apply failure always advises same-digest resume even when the error explicitly requires a fresh preview.",
+      "disposition": "fix",
+      "reason": "fixed on dev/lint-gaps: - 2026-12-11 (rodada 27, N10-PublicationBinding, N10-PreviewResumeAdvice): o apply comparava o digest de uma leitura nova da declaração e depois publicava uma declaração derivada do project lido antes, e recalculava o .gitignore na escrita. Agora um único candidato (bytes finais do ignore, se precisa de escrita, declaração e digest) é lido uma vez, comparado com o plano e publicado como está; dois",
+      "decided_at": "2026-12-11T17:36:35Z"
+    },
+    {
+      "id": "N10-PreviewResumeAdvice",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/migrate_dryrun.go:136 — The newly reported valid pending checkpoint explicitly tells users to resume with its saved digest (layout_migration.go:384), but the CLI footer still tells them to apply the different digest of the partial-tree preview. It also emits that advice for plans with conflicts.",
+      "disposition": "fix",
+      "reason": "fixed on dev/lint-gaps: - 2026-12-11 (rodada 27, N10-PublicationBinding, N10-PreviewResumeAdvice): o apply comparava o digest de uma leitura nova da declaração e depois publicava uma declaração derivada do project lido antes, e recalculava o .gitignore na escrita. Agora um único candidato (bytes finais do ignore, se precisa de escrita, declaração e digest) é lido uma vez, comparado com o plano e publicado como está; dois",
+      "decided_at": "2026-12-11T17:36:35Z"
+    }
+  ],
+  "run": "rrn-94788b0146cf42a9",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-instance-layout-migrator"
+}
