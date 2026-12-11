@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"os/exec"
 	"fmt"
 	"io"
 	"io/fs"
@@ -162,6 +163,7 @@ func cmdClosePlan(root string, args []string, stdout, stderr io.Writer) int {
 	var marker closeCommitMarker
 	var baseline map[string]string
 	var baselineErr error
+	resumedMarker := false
 	commitNote, commitFailed := "", false
 	if commitClose {
 		hook.before = func(r string) {
@@ -176,6 +178,7 @@ func cmdClosePlan(root string, args []string, stdout, stderr io.Writer) int {
 			head, _ := batchGit(r, "rev-parse", "HEAD")
 			if m, ok := loadCloseCommitMarker(r, ref); ok && (m.Head == "" || m.Head == head) {
 				marker = m
+				resumedMarker = true
 				baseline = marker.invocationBaseline(now)
 				return
 			}
@@ -193,6 +196,19 @@ func cmdClosePlan(root string, args []string, stdout, stderr io.Writer) int {
 				result.Unconfirmed = append(result.Unconfirmed, posemodel.OperationUncertain{Step: "commit", Reason: baselineErr.Error()})
 				commitNote = "not committed: " + baselineErr.Error()
 				return
+			}
+			// The commit an earlier transition owes is read from the
+			// repository as well as from the marker: a close stopped after
+			// it transitioned, before its marker said so, still owes it
+			// (batch round 27, close-orders N802).
+			if !marker.Transitioned && closeTransitionUnpublished(r, ref) {
+				marker.Transitioned = true
+				// The stopped invocation recorded no outputs: what it left
+				// is measured against the state before it, which its
+				// marker kept.
+				if resumedMarker {
+					baseline = marker.DirtyBefore
+				}
 			}
 			commitNote = commitCloseout(r, ref, baseline, marker.Transitioned, result)
 			settleCloseCommitMarker(r, &marker, baseline, commitNote, result)
@@ -1177,11 +1193,41 @@ func settleCloseCommitMarker(root string, m *closeCommitMarker, baseline map[str
 		keep()
 	case !transitioned && result.Resumable:
 		keep()
+	case closeTransitionUnpublished(root, m.Ref):
+		// Retired only on a verified publication: a transition the
+		// repository still shows uncommitted keeps its marker, and the
+		// operation says so (N802).
+		m.Transitioned = true
+		result.Unconfirmed = append(result.Unconfirmed, posemodel.OperationUncertain{Step: "commit", Reason: "the spec is done in the worktree and not in history, and this close committed none of it: it was dirty before the close; commit it under POSE-Spec: " + strings.TrimPrefix(m.Ref, "spec:")})
+		keep()
 	default:
-		if path, err := closeCommitMarkerPath(root, m.Ref); err == nil {
-			_ = os.Remove(path)
+		path, err := closeCommitMarkerPath(root, m.Ref)
+		if err == nil {
+			err = os.Remove(path)
+		}
+		if err != nil && !errors.Is(err, os.ErrNotExist) {
+			result.Unconfirmed = append(result.Unconfirmed, posemodel.OperationUncertain{Step: "commit-marker", Reason: "the close commit marker could not be removed: " + err.Error()})
 		}
 	}
+}
+
+// closeTransitionUnpublished reports whether ref's spec is done in the
+// worktree while its file differs from HEAD: a transition whose commit is
+// still owed.
+func closeTransitionUnpublished(root, ref string) bool {
+	spec, err := cliGovernedStore(root).GetSpec(strings.TrimPrefix(ref, "spec:"))
+	if err != nil || spec.Status != "done" || spec.Path == "" {
+		return false
+	}
+	rel := spec.Path
+	if filepath.IsAbs(rel) {
+		if r, err := filepath.Rel(root, rel); err == nil {
+			rel = r
+		}
+	}
+	err = posemodel.RawHistoryGit(root, "diff", "--quiet", "HEAD", "--", filepath.ToSlash(rel)).Run()
+	var exit *exec.ExitError
+	return errors.As(err, &exit) && exit.ExitCode() == 1
 }
 
 // dirtyContents maps each dirty path of root to the digest of its content.

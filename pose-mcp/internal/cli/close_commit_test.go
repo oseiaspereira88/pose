@@ -218,3 +218,65 @@ func TestTheRecordsCommitTakesTheExemptRecords(t *testing.T) {
 		t.Fatalf("N804: the records commit holds %s", changed)
 	}
 }
+
+// Batch round 27, close-orders N802: a --commit close stopped after the spec
+// transitioned, before its marker recorded it, still owes the commit; the
+// next --commit publishes it and only then retires the marker.
+func TestAStoppedTransitionStillOwesItsCommit(t *testing.T) {
+	root := reviewBundleCLIFixture(t)
+	withCommitIdentity(t, root)
+	record := filepath.Join(root, ".pose/review-run-proofs/rrn-0123456789abcdef/rrp-00ff.json")
+	if err := os.MkdirAll(filepath.Dir(record), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(record, []byte("proof\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	head := gitLogLine(t, root, "HEAD", "%H")
+	// The marker a --commit invocation saves before it runs, then stops.
+	if err := saveCloseCommitMarker(root, closeCommitMarker{Ref: "spec:bundle", DirtyBefore: map[string]string{}, Head: head}); err != nil {
+		t.Fatal(err)
+	}
+	// The transition happens without the marker hearing of it.
+	if code, out := runPose(t, root, "close", "spec:bundle", "--apply", "--reviewer", "agent:closeout-reviewer", "--commit-records", "batch"); code != 0 || !strings.Contains(out, "closeout_plan.result=closed") {
+		t.Fatalf("close: %d %s", code, out)
+	}
+	if !closeTransitionUnpublished(root, "spec:bundle") {
+		t.Fatal("the fixture's transition is not pending")
+	}
+	if err := saveCloseCommitMarker(root, closeCommitMarker{Ref: "spec:bundle", DirtyBefore: map[string]string{}, Head: gitLogLine(t, root, "HEAD", "%H")}); err != nil {
+		t.Fatal(err)
+	}
+	code, out := runPose(t, root, "close", "spec:bundle", "--apply", "--commit")
+	if code != 0 || !strings.Contains(gitLogLine(t, root, "HEAD", "%s%n%b"), "chore(pose): close bundle") {
+		t.Fatalf("N802: the owed commit was not published: %d %s", code, out)
+	}
+	if _, ok := loadCloseCommitMarker(root, "spec:bundle"); ok {
+		t.Fatal("N802: the marker outlived a verified publication")
+	}
+}
+
+// N802: a transition a plain close made is not this --commit's to publish,
+// but the marker is not retired while it is unpublished, and the close says
+// why nothing was committed.
+func TestAnUnpublishedTransitionKeepsTheMarkerAndIsReported(t *testing.T) {
+	root := reviewBundleCLIFixture(t)
+	withCommitIdentity(t, root)
+	record := filepath.Join(root, ".pose/review-run-proofs/rrn-0123456789abcdef/rrp-00ff.json")
+	if err := os.MkdirAll(filepath.Dir(record), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(record, []byte("proof\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if code, out := runPose(t, root, "close", "spec:bundle", "--apply", "--reviewer", "agent:closeout-reviewer", "--commit-records", "batch"); code != 0 {
+		t.Fatalf("close: %d %s", code, out)
+	}
+	_, out := runPose(t, root, "close", "spec:bundle", "--apply", "--commit")
+	if !strings.Contains(out, "done in the worktree and not in history") {
+		t.Fatalf("N802: the unpublished transition was not reported: %s", out)
+	}
+	if _, ok := loadCloseCommitMarker(root, "spec:bundle"); !ok {
+		t.Fatal("N802: the marker was retired without a publication")
+	}
+}
