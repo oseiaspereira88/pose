@@ -9,6 +9,7 @@ remediates:
 priority: 2
 components: pose-mcp
 task_type: feature
+delivers: capability:review-approval-carry
 ---
 
 # Spec: A aprovação de uma spec em andamento sobrevive às mudanças de outras specs
@@ -43,6 +44,10 @@ Revisar, na spec aprovada, o efeito cruzado da mudança de outra spec no mesmo a
 - modified: pose-mcp/internal/pose/review_bundle.go
 - modified: pose-mcp/internal/pose/review_run_provenance.go
 - created: pose-mcp/internal/cli/review_approval_carry_test.go
+
+
+### Delivery targets
+- capability:review-approval-carry module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/review_closeout.go
 
 ## 4. Tasks
 
