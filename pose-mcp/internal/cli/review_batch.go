@@ -100,7 +100,9 @@ func runMadeNoToolCall(store posemodel.Store, run posemodel.ReviewRun) bool {
 		return false
 	}
 	for _, e := range events {
-		if e.Kind == posemodel.DelegationEventToolCall || e.Kind == posemodel.DelegationEventToolOutput {
+		// An error, among them an event the stream held that could not be
+		// read, is no evidence that no tool ran (batch round 27, N501).
+		if e.Kind == posemodel.DelegationEventToolCall || e.Kind == posemodel.DelegationEventToolOutput || e.Kind == posemodel.DelegationEventError {
 			return false
 		}
 	}

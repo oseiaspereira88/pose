@@ -48,6 +48,8 @@ Trocar de modelo ou de fornecedor depois das novas tentativas.
 - created: pose-mcp/internal/cli/review_batch_instant_test.go
 - modified: pose-mcp/internal/pose/review_run_continuity.go
 - modified: pose-mcp/internal/pose/review_run_engagement_test.go
+- modified: pose-mcp/internal/pose/delegation_events.go
+- created: pose-mcp/internal/pose/delegation_events_incomplete_test.go
 
 ### Delivery targets
 - capability:review-batch-unengaged-retry module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/review_batch.go
@@ -83,6 +85,7 @@ O lote devolve o membro cujo run não fez nenhuma chamada de ferramenta e o desp
 - 2026-12-10 (rodada 24): N1, N2 e N3. O início do run e a criação do batch são comparados como instantes. Antes, a string RFC3339Nano 05:00:00.1Z ordenava antes de 05:00:00Z. O mesmo vale para a escolha do run mais recente. O laço de passes é limitado por membro (cada passe extra segue um membro devolvido, e um membro volta no máximo batchUnengagedRetries vezes), não por um contador global. A falha de despacho de um grupo fica registrada até um passe em que o grupo rode, em vez de ser zerada a cada passe. N1 tem teste e mutante. N2 e N3 têm só a suíte de batch verde, sem teste dedicado: montar dois grupos com falha de preflight num passe e parada no seguinte ficou para o follow-up N3-Test.
 - 2026-12-11 (rodada 26, N402): a espera por um reset pendente devolvia sucesso mesmo com um grupo que falhou antes de qualquer membro rodar. O hold passa pelo mesmo relatório de falhas de grupo do fim do run (held/groupFailed), nos caminhos serial e paralelo. Sem teste dedicado: o fixture de reset pendente com falha de grupo não existe; a mudança reaproveita o bloco de falhas já coberto.
 - 2026-12-11 (rodada 26, N401): a classificação de run não engajado passa a recusar explicitamente events=plain, cujo stream só mostra a mensagem final. Medido: com o código atual, DelegationStreamFinal não extrai final de um stream plain e o normalizador não emite resposta, então o caso já não classificava; a mutação que remove a guarda sobrevive. A guarda fica como defesa para quando um final plain for passado ao normalizador. TestAPlainStreamIsNeverUnengaged documenta o comportamento.
+- 2026-12-11 (rodada 27, N501): a normalização pulava em silêncio um evento que não decodifica, e um run concluído com um evento de ferramenta ilegível e uma recusa válida podia ser reenfileirado como não engajado. Um stream estruturado com evento ilegível passa a publicar um evento de erro que diz que os eventos estão incompletos, e runMadeNoToolCall não infere ausência de ferramenta de eventos com erro. TestAnUnreadableEventMarksTheEventsIncomplete; tirar a marca reprova.
 
 ### Follow-ups
 - [open] Route a member that stays unengaged after the retries to another reviewer the policy allows (spec pose-review-batch-retries-an-unengaged-run, non-goal): waits because the routing of pose-reviewer-independence-levels (R3) descends a level only when an agent is unavailable, not when its run stays unengaged; treating the unengaged run as unavailable changes that spec's routing contract and goes there (corrected 2026-12-11: the instance policy does allow another model of the same vendor, so the earlier reason, a same-vendor refusal, was wrong — batch round 26, N403) (owner:@pose-maintainers crit:low review:2027-01-31)

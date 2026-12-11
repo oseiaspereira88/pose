@@ -507,8 +507,22 @@ func redactedDelegationEvents(format string, raw []byte, final string, secrets [
 	if err != nil {
 		return nil, err
 	}
+	// A structured stream with an event that does not decode is recorded
+	// as incomplete: the published events then never read as a run that
+	// called no tool (batch round 27, N501).
+	if format != "" && format != DelegationEventsPlain && !delegationStreamDecodes(raw) {
+		seq := 1
+		if n := len(events); n > 0 {
+			seq = events[n-1].Seq + 1
+		}
+		events = append(events, DelegationEvent{Version: DelegationEventSchemaVersion, Seq: seq, Kind: DelegationEventError, Text: DelegationEventsIncomplete})
+	}
 	return EncodeDelegationEvents(events), nil
 }
+
+// DelegationEventsIncomplete is the text of the error event recorded when a
+// structured stream held an event that could not be read.
+const DelegationEventsIncomplete = "an event of the stream could not be read; the events are incomplete"
 
 // A vendor can repeat a typed init for the same session. Canonicalize only
 // those records for identity recognition; raw provenance and redaction still
