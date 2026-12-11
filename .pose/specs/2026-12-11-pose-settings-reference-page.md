@@ -1,6 +1,6 @@
 ---
 slug: pose-settings-reference-page
-status: draft
+status: in-progress
 created_at: 2026-12-11
 completed_at:
 supersedes:
@@ -9,6 +9,7 @@ remediates:
 priority: 3
 components: pose-mcp
 task_type: feature
+delivers: capability:settings-reference
 ---
 
 # Spec: Página de referência das settings, gerada do registro do motor
@@ -44,15 +45,34 @@ Campo `Reference` em `SettingDefinition`, preenchido para as chaves atuais. Gera
 
 ### Artifacts
 - created: .pose/specs/2026-12-11-pose-settings-reference-page.md
+- modified: pose-mcp/internal/pose/settings.go
+- created: pose-mcp/internal/pose/settings_reference.go
+- created: pose-mcp/internal/pose/settings_reference_test.go
+- created: pose-mcp/internal/pose/settingsdoc/main.go
+- created: docs-site/docs/settings.md
+- modified: docs-site/mkdocs.yml
+- modified: docs-site/docs/cli.md
+- modified: POSE.md
+- modified: locales/pt-BR/POSE.md
+- modified: pose-mcp/internal/scaffold/dist/POSE.md
+- modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md
+- modified: pose-mcp/internal/cli/help_catalog.go
+- created: pose-mcp/internal/cli/settings_reference_pointers_test.go
+- created: .pose/starts/pose-settings-reference-page.json
+
+### Delivery targets
+- capability:settings-reference module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/settings_cmd.go
 
 ## 4. Tasks
 
-- [ ] Texto de referência por chave (R1)
-- [ ] Gerador e página (R2)
-- [ ] Teste de drift e de cobertura (R3)
-- [ ] Ponteiros no help, na CLI e no manual (R4)
+- [x] Texto de referência por chave (R1)
+- [x] Gerador e página (R2)
+- [x] Teste de drift e de cobertura (R3)
+- [x] Ponteiros no help, na CLI e no manual (R4)
 
 ## 5. Decisions
+- D1: O texto de referência fica em `SettingDefinition.Reference`, ao lado da descrição de uma linha, e a página é renderizada por `SettingsReferencePage` no pacote do registro; o gerador (`go generate ./internal/pose`) só grava o resultado. Assim o teste de drift compara com a mesma função, sem rodar o gerador.
+- D2: Os ponteiros do manual e do help usam a URL publicada (`https://docs.harne8.com/POSE/settings/`), porque uma instância instalada não tem o docs-site; a tabela da CLI no docs-site usa o link relativo.
 - D1: A página é gerada, não escrita à mão, porque as chaves mudam com o motor e uma página à mão já ficou para trás (o help só cita `gates.*`).
 
 ## 6. Validation
@@ -60,9 +80,17 @@ Campo `Reference` em `SettingDefinition`, preenchido para as chaves atuais. Gera
 ### Strategy
 O teste de drift compara a página com a saída do gerador. O teste de cobertura falha com uma definição sem referência. Uma mutação que remove a seção de uma chave reprova o primeiro.
 
+### Requirement trace
+- R1 [satisfied] test:TestTheSettingsPageFollowsTheRegistry
+- R2 [satisfied] test:TestTheSettingsPageFollowsTheRegistry
+- R3 [satisfied] test:TestTheSettingsPageFollowsTheRegistry
+- R4 [satisfied] test:TestTheSettingsPointersReachThePage
+
 ## 7. Final Report
 
 ### Delivered scope
+A página `docs-site/docs/settings.md`, gerada do registro, com uma seção por chave; o teste que reprova a página atrasada e a definição sem texto; os ponteiros no help de `pose settings`, na tabela da CLI e no POSE.md.
 
 ### Execution log
 - 2026-12-11: spec aberta a pedido do usuário, depois da pergunta sobre o paralelismo acima do número de grupos mostrar que o comportamento das settings só se lia no código.
+- 2026-12-11: Reference text per key, the generated page, its drift test and the pointers committed with pose commit.

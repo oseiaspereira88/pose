@@ -636,8 +636,8 @@ var commandHelpCatalog = map[string]CommandHelp{
 		SummaryEN:       "List, read and change the project settings, including the gate mode",
 		SummaryPtBR:     "Lista, lê e altera as configurações do projeto, incluindo o modo de gates",
 		Usage:           "pose settings [list] [--json] | pose settings get <key> [--json] | pose settings set <key> <value> [--apply] [--json] | pose settings unset <key> [--apply] [--json]",
-		DescriptionEN:   "Settings live in .pose/policy/settings.json and are validated against the engine's registry. gates.mode deferred lets in-progress specs wait for a batch review and closeout; gates.batch_ceiling says how many may wait before pose check reports the batch closeout due.",
-		DescriptionPtBR: "As configurações ficam em .pose/policy/settings.json e são validadas contra o registro do motor. gates.mode deferred deixa specs in-progress aguardarem uma revisão e um fechamento em lote; gates.batch_ceiling diz quantas podem aguardar antes de o pose check avisar que o fechamento em lote venceu.",
+		DescriptionEN:   "Settings live in .pose/policy/settings.json and are validated against the engine's registry. gates.mode deferred lets in-progress specs wait for a batch review and closeout; gates.batch_ceiling says how many may wait before pose check reports the batch closeout due. Every key, its values, limits and interactions: https://docs.harne8.com/POSE/settings/ (generated from the registry).",
+		DescriptionPtBR: "As configurações ficam em .pose/policy/settings.json e são validadas contra o registro do motor. gates.mode deferred deixa specs in-progress aguardarem uma revisão e um fechamento em lote; gates.batch_ceiling diz quantas podem aguardar antes de o pose check avisar que o fechamento em lote venceu. Cada chave, com valores, limites e interações: https://docs.harne8.com/POSE/settings/ (gerada do registro).",
 		Flags: []FlagHelp{
 			{"--apply", "Write the change; without it set and unset only preview", "Grava a mudança; sem ele set e unset só mostram a prévia"},
 			{"--json", "Output structured JSON", "Emite JSON estruturado"},

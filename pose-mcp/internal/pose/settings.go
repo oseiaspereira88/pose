@@ -98,56 +98,144 @@ type SettingDefinition struct {
 	Min           int      `json:"min,omitempty"`
 	Prefix        string   `json:"prefix,omitempty"`
 	DescriptionEN string   `json:"description"`
+	// Reference is the settings page's text for the key: the values, the
+	// limits, the interactions and when to change it (spec
+	// pose-settings-reference-page R1).
+	Reference string `json:"-"`
 }
 
 var settingDefinitions = []SettingDefinition{
 	{
 		Key: SettingGatesMode, Kind: SettingKindEnum, Default: GateModeFull, Allowed: []string{GateModeFull, GateModeDeferred},
 		DescriptionEN: "full runs every gate per spec; deferred lets in-progress specs wait for a batch review and closeout",
+		Reference: `Values: ` + "`" + `full` + "`" + ` or ` + "`" + `deferred` + "`" + `.
+
+` + "`" + `full` + "`" + ` runs every gate when each spec closes: its own review, validation and closeout. ` + "`" + `deferred` + "`" + ` lets a spec stay ` + "`" + `in-progress` + "`" + ` after its work is done and wait for a batch review and closeout of several specs together (` + "`" + `pose review batch` + "`" + `). In deferred mode ` + "`" + `pose start` + "`" + ` also accepts a spec whose dependencies are still in progress; ` + "`" + `pose close` + "`" + ` still requires them done.
+
+Interactions: ` + "`" + `gates.batch_ceiling` + "`" + `, ` + "`" + `review.deferred_mode` + "`" + ` and ` + "`" + `review.batch_grouping` + "`" + ` apply only in deferred mode. ` + "`" + `pose check` + "`" + ` reports how many specs wait.
+
+When to change: choose ` + "`" + `deferred` + "`" + ` when specs are small and frequent and one review of several is cheaper than one per spec; keep ` + "`" + `full` + "`" + ` when each spec must be closed before the next starts.`,
 	},
 	{
 		Key: SettingGatesBatchCeiling, Kind: SettingKindInt, Default: "5", Min: 1,
 		DescriptionEN: "in deferred mode, how many in-progress specs may wait before the batch closeout is due",
+		Reference: `Values: an integer, at least 1.
+
+In deferred mode, how many ` + "`" + `in-progress` + "`" + ` specs may wait. Above it, ` + "`" + `pose check` + "`" + ` and ` + "`" + `pose settings` + "`" + ` say that the batch closeout is due; nothing is refused. With ` + "`" + `review.batch_grouping` + "`" + ` ` + "`" + `accumulate` + "`" + `, the review groups take at most this many specs, oldest first.
+
+Interactions: ignored in ` + "`" + `full` + "`" + ` mode.
+
+When to change: raise it when batch reviews are run less often than specs are finished; lower it to be told sooner.`,
 	},
 	{
 		Key: SettingMachineJobs, Kind: SettingKindEnumOrInt, Default: MachineJobsAuto, Allowed: []string{MachineJobsAuto, MachineJobsAll}, Min: 1,
 		DescriptionEN: "how much of the machine pose validate uses: auto keeps half the cores (at most 8), all uses every core the memory allows and falls back to at most 4, and never below 1, when no memory budget can be established, a number fixes it (pose check also takes a number); --jobs and POSE_CHECK_WORKERS still win",
+		Reference: `Values: ` + "`" + `auto` + "`" + `, ` + "`" + `all` + "`" + `, or an integer of at least 1.
+
+How many parallel workers ` + "`" + `pose validate` + "`" + ` (and ` + "`" + `pose check` + "`" + `, for a number) uses. ` + "`" + `auto` + "`" + ` keeps half the cores, at most 8. ` + "`" + `all` + "`" + ` uses every core the available memory allows; when no memory budget can be read, it falls back to at most 4. A number fixes it. The result is never below 1.
+
+Interactions: ` + "`" + `--jobs` + "`" + ` on the command line and the ` + "`" + `POSE_CHECK_WORKERS` + "`" + ` environment variable win over the setting. An unreadable value is treated as ` + "`" + `auto` + "`" + `, and ` + "`" + `pose check` + "`" + ` reports it.
+
+When to change: ` + "`" + `all` + "`" + ` on a dedicated machine with memory to spare; a small number on a shared machine, or when the validation's own processes compete for memory.`,
 	},
 	{
 		Key: SettingReviewDeferredMode, Kind: SettingKindEnum, Default: ReviewModeAuto, Allowed: []string{ReviewModeAuto, ReviewModeBatch, ReviewModePerSpec},
 		DescriptionEN: "in deferred mode, how the waiting specs are reviewed: batch at the batch head (pose delegate review --batch-head), per-spec at each spec's own head, or auto: the engine proposes one and the agent asks the person to accept it before dispatching",
+		Reference: `Values: ` + "`" + `auto` + "`" + `, ` + "`" + `batch` + "`" + ` or ` + "`" + `per-spec` + "`" + `.
+
+In deferred mode, how the waiting specs are reviewed. ` + "`" + `batch` + "`" + ` reviews them together at the batch head (` + "`" + `pose delegate review --batch-head` + "`" + `, ` + "`" + `pose review batch` + "`" + `). ` + "`" + `per-spec` + "`" + ` reviews each at its own head. ` + "`" + `auto` + "`" + ` proposes ` + "`" + `batch` + "`" + ` when two or more specs wait (they share the batch head's validation) and ` + "`" + `per-spec` + "`" + ` when one waits; the agent asks the person to accept the proposal before dispatching.
+
+Interactions: ignored in ` + "`" + `full` + "`" + ` mode. With ` + "`" + `batch` + "`" + `, the groups come from ` + "`" + `review.batch_grouping` + "`" + `.
+
+When to change: set ` + "`" + `batch` + "`" + ` or ` + "`" + `per-spec` + "`" + ` to stop the agent from asking each time.`,
 	},
 	{
 		Key: SettingReviewBatchGrouping, Kind: SettingKindEnum, Default: BatchGroupingAuto, Allowed: []string{BatchGroupingAuto, BatchGroupingAccumulate},
 		DescriptionEN: "in a batch review, how the waiting specs are grouped: accumulation reviews what accumulated up to the ceiling, in groups of at most review.batch_group_max_members in order; auto takes the groups of pose review groups, judged by the agent",
+		Reference: `Values: ` + "`" + `auto` + "`" + ` or ` + "`" + `accumulate` + "`" + `.
+
+In a batch review, how the waiting specs are grouped. ` + "`" + `accumulate` + "`" + ` takes the specs in accumulation order (oldest first, by creation date), up to ` + "`" + `gates.batch_ceiling` + "`" + `, in groups of at most ` + "`" + `review.batch_group_max_members` + "`" + `. ` + "`" + `auto` + "`" + ` takes the groups ` + "`" + `pose review groups` + "`" + ` proposes, which join specs that touch the same paths; the agent judges them.
+
+Interactions: ` + "`" + `review.batch_group_max_members` + "`" + ` bounds both. When ` + "`" + `review.batch_parallel_groups` + "`" + ` allows more workers than there are groups, ` + "`" + `pose review batch prepare` + "`" + ` splits the largest group in two until the groups fit the workers, and says so.
+
+When to change: ` + "`" + `accumulate` + "`" + ` for a predictable order; ` + "`" + `auto` + "`" + ` when related specs should be reviewed in the same session.`,
 	},
 	{
 		Key: SettingActivityActor, Kind: SettingKindEnumOrPrefixed, Default: ActivityActorAgentOrGitName, Allowed: []string{ActivityActorAgentOrGitName}, Prefix: ActivityActorPseudonym,
 		DescriptionEN: "who an activity event names: agent-or-git-name names the executing agent, or else the Git user name, never an email; pseudonym:<id> names that id",
+		Reference: `Values: ` + "`" + `agent-or-git-name` + "`" + `, or ` + "`" + `pseudonym:<id>` + "`" + `.
+
+Who an activity event names. ` + "`" + `agent-or-git-name` + "`" + ` names the executing agent when one is detected, or else the Git user name; never an email. ` + "`" + `pseudonym:<id>` + "`" + ` names that id in every event.
+
+Interactions: the events go to the local journal (` + "`" + `pose activity ls` + "`" + `) and to the consumers in ` + "`" + `activity.sinks` + "`" + `.
+
+When to change: set a pseudonym when events leave the machine and the Git name should not.`,
 	},
 	{
 		Key: SettingActivitySinks, Kind: SettingKindActivitySinks, Default: "[]",
 		DescriptionEN: "the consumers the activity journal is delivered to: a JSON array of {name, url, token_env, kinds}; url is https (http only to localhost), token_env names a variable " + ActivityTokenEnvPrefix + "<NAME>, whose token is sent only to the origin the machine sets in <token_env>" + ActivityTokenOriginSuffix,
+		Reference: `Values: a JSON array of ` + "`" + `{name, url, token_env, kinds}` + "`" + `; empty by default.
+
+The consumers the activity journal is delivered to. ` + "`" + `url` + "`" + ` is ` + "`" + `https` + "`" + ` (plain ` + "`" + `http` + "`" + ` only to localhost). ` + "`" + `token_env` + "`" + ` names an environment variable that starts with ` + "`" + `POSE_ACTIVITY_TOKEN_` + "`" + `; its token is sent only to the origin the machine sets in the variable of the same name ending in ` + "`" + `_ORIGIN` + "`" + `, so a settings file cannot send a token elsewhere. ` + "`" + `kinds` + "`" + ` limits the event kinds delivered.
+
+Interactions: the events name the actor ` + "`" + `activity.actor` + "`" + ` resolves.
+
+When to change: add a sink to report activity to a board or service; leave it empty to keep the journal local.`,
 	},
 	{
 		Key: SettingWorkContractSurfaces, Kind: SettingKindGlobs, Default: "[]",
 		DescriptionEN: "the instance's contract surfaces: a JSON array of path globs (`**` spans directories); pose suggest --changes recommends a spec for a change that touches one, beside the providers the pose assess integrate detectors find, and pose check warns about commits since the last release tag that touch one without a POSE-Spec line",
+		Reference: `Values: a JSON array of path globs; ` + "`" + `**` + "`" + ` spans directories. Empty by default.
+
+The instance's contract surfaces. ` + "`" + `pose suggest --changes` + "`" + ` recommends a spec for a change that touches one, beside the providers the ` + "`" + `pose assess integrate` + "`" + ` detectors find in the file content. ` + "`" + `pose check` + "`" + ` warns about commits since the last release tag that touch one without a ` + "`" + `POSE-Spec:` + "`" + ` line.
+
+Interactions: none with other settings.
+
+When to change: list the schemas, public APIs and command catalogs whose change is a contract change in this project.`,
 	},
 	{
 		Key: SettingReviewIndependence, Kind: SettingKindEnum, Default: ReviewerLevelVendor, Allowed: []string{ReviewerLevelVendor, ReviewerLevelModel, ReviewerLevelSession},
 		DescriptionEN: "the reviewer independence a delegated review tries first: vendor (another vendor), model (another model of the same vendor) or session (the same model in a session other than the sealing one); routing descends one level at a time to the review.json floor, never below it, and a value below a declared floor is refused; --independence raises it for one dispatch",
+		Reference: `Values: ` + "`" + `vendor` + "`" + `, ` + "`" + `model` + "`" + ` or ` + "`" + `session` + "`" + `.
+
+The reviewer independence a delegated review tries first: another vendor, another model of the same vendor, or the same model in a session other than the sealing one. Routing descends one level at a time, as far as the floor ` + "`" + `review.json` + "`" + ` declares and never below it. A value below a declared floor is refused.
+
+Interactions: ` + "`" + `--independence` + "`" + ` raises it for one dispatch. The level reached is recorded in each run.
+
+When to change: ` + "`" + `model` + "`" + ` when no reviewer of another vendor is available; ` + "`" + `vendor` + "`" + ` to always try one first.`,
 	},
 	{
 		Key: SettingReviewBatchParallelGroups, Kind: SettingKindEnumOrInt, Default: "1", Allowed: []string{ReviewBatchParallelPerGroup}, Min: 1,
 		DescriptionEN: "how many groups pose review batch run dispatches at once, or groups for one per group of the batch; conclusions, record commits and closes still happen one group at a time, in group order; --parallel lowers it for one run, never above it",
+		Reference: `Values: an integer of at least 1, or ` + "`" + `groups` + "`" + `.
+
+How many groups ` + "`" + `pose review batch run` + "`" + ` dispatches at once. ` + "`" + `groups` + "`" + ` dispatches one per group of the batch. A number above the number of groups dispatches every group at once and ends; it is not an error. Conclusions, record commits and closes still happen one group at a time, in group order.
+
+Interactions: ` + "`" + `--parallel` + "`" + ` lowers it for one run, never above it. When it allows more workers than there are groups, ` + "`" + `pose review batch prepare` + "`" + ` splits the largest group until they fit (see ` + "`" + `review.batch_group_max_members` + "`" + `). An unreadable value is 1.
+
+When to change: raise it when the reviewer's usage limits allow several sessions at once; the largest group then sets how long a round takes.`,
 	},
 	{
 		Key: SettingReviewBatchGroupMaxMembers, Kind: SettingKindInt, Default: "6", Min: 1,
 		DescriptionEN: "the most specs one review group holds, in pose review groups and in both kinds of review.batch_grouping; a group's members are reviewed one after another in one session, so the largest group sets how long a batch round takes",
+		Reference: `Values: an integer, at least 1.
+
+The most specs one review group holds, in ` + "`" + `pose review groups` + "`" + ` and in both kinds of ` + "`" + `review.batch_grouping` + "`" + `. A group's members are reviewed one after another in one session.
+
+Interactions: with ` + "`" + `review.batch_parallel_groups` + "`" + `, smaller groups finish a round sooner when there are workers to run them. An unreadable value is the default.
+
+When to change: lower it when one long session is slower than several short ones, or when long sessions are refused; raise it to keep related specs together.`,
 	},
 	{
 		Key: SettingMaxParallelSpecs, Kind: SettingKindInt, Default: "1", Min: 1,
 		DescriptionEN: "how many independent specs pose specs parallel-plan puts in one batch to implement at once",
+		Reference: `Values: an integer, at least 1.
+
+How many independent specs ` + "`" + `pose specs parallel-plan` + "`" + ` puts in one batch to implement at once. Specs that depend on each other, or declare overlapping paths, never share a batch.
+
+Interactions: none with other settings. An unreadable value is 1.
+
+When to change: raise it when several agents or worktrees implement at the same time.`,
 	},
 }
 
