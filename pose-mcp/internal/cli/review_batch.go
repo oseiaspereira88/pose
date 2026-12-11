@@ -376,6 +376,7 @@ func cmdReviewBatch(root string, args []string, stdout, stderr io.Writer) int {
 		"       pose review batch run [--agent <name>] [--independence vendor|model|session] [--note-file <path>] [--parallel <n>] [--now] [--json]\n" +
 		"       pose review batch status [--json]\n" +
 		"       pose review batch triage <spec slug> <follow-up> fix|wait --reason <why> [--json]\n" +
+		"       pose review batch triage --from <file> [--json]\n" +
 		"       pose review batch finish [--abandon] [--json]"
 	if len(args) == 0 {
 		return usageError(stderr, usage)
@@ -1735,6 +1736,12 @@ func unapprovedState(decision string, v posemodel.ReviewBundleVerification) (str
 // is closed only when the close says it committed (batch round 14, runs F07);
 // otherwise it stays approved, and the next run tries again (F08).
 func closeApproved(wt string, s *reviewBatchScope) {
+	// A close whose dependencies are not done stops at its context step:
+	// it is not run (spec pose-operator-scripts-become-verbs R4).
+	if waits := closeWaitsOn(wt, s.Slug); len(waits) > 0 {
+		s.Reason = "approved; the close waits for its dependencies: " + strings.Join(waits, ", ") + "; a later run closes it once they are done"
+		return
+	}
 	// The close owns what the worktree holds only from a marker it leaves,
 	// at a clean worktree, before it runs: a stopped close is recovered only
 	// while HEAD is still where the marker says (batch round 20, BR307).
@@ -2480,4 +2487,29 @@ func cleanForValidation(wt string) error {
 		return err
 	}
 	return nil
+}
+
+// closeWaitsOn names the dependencies of spec slug that are not done in wt.
+// A qualified or unreadable dependency is left to the close to judge.
+func closeWaitsOn(wt, slug string) []string {
+	store := cliGovernedStore(wt)
+	sp, err := store.GetSpec(slug)
+	if err != nil {
+		return nil
+	}
+	waits := []string{}
+	for _, dep := range sp.DependsOn {
+		dep = strings.TrimSpace(dep)
+		if dep == "" || strings.Contains(dep, ":") {
+			continue
+		}
+		d, err := store.GetSpec(dep)
+		if err != nil {
+			continue
+		}
+		if d.Status != "done" {
+			waits = append(waits, dep+" ("+d.Status+")")
+		}
+	}
+	return waits
 }

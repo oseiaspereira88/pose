@@ -223,7 +223,20 @@ func adoptCommittedTriage(wt, batchID string, s *reviewBatchScope) {
 
 // triageReviewBatch records one decision (R2) and moves an approved scope on
 // once every follow-up has one (R3).
+// triageDecision is one follow-up decision of a triage.
+type triageDecision struct {
+	Slug, ID, Disposition, Reason string
+}
+
 func triageReviewBatch(root, slug, id, disposition, reason string) (*reviewBatch, error) {
+	return triageReviewBatchAll(root, []triageDecision{{slug, id, disposition, reason}})
+}
+
+// triageReviewBatchAll records decisions in one pass over the batch: every
+// decision is checked before any is recorded, each scope's record is
+// written and committed once, and the approvals they settle are closed
+// after all are recorded (spec pose-operator-scripts-become-verbs R3).
+func triageReviewBatchAll(root string, decisions []triageDecision) (*reviewBatch, error) {
 	b, err := loadOpenBatch(root)
 	if err != nil {
 		return nil, err
@@ -231,28 +244,45 @@ func triageReviewBatch(root, slug, id, disposition, reason string) (*reviewBatch
 	if b == nil {
 		return nil, errors.New("no review batch is open; `pose review batch prepare` opens one")
 	}
-	s := b.scope(slug)
-	if s == nil {
-		return b, fmt.Errorf("%s is not a scope of batch %s", slug, b.ID)
+	if len(decisions) == 0 {
+		return b, errors.New("no decision to record")
 	}
-	var f *batchFollowUp
-	for i := range s.Triage {
-		if s.Triage[i].ID == id {
-			f = &s.Triage[i]
-		}
+	type target struct {
+		s *reviewBatchScope
+		f *batchFollowUp
 	}
-	if f == nil {
-		known := []string{}
-		for _, t := range s.Triage {
-			known = append(known, t.ID)
+	targets := make([]target, len(decisions))
+	for n, d := range decisions {
+		s := b.scope(d.Slug)
+		if s == nil {
+			return b, fmt.Errorf("%s is not a scope of batch %s", d.Slug, b.ID)
 		}
-		if len(known) == 0 {
-			return b, fmt.Errorf("%s has no follow-up to triage", slug)
+		var f *batchFollowUp
+		for i := range s.Triage {
+			if s.Triage[i].ID == d.ID {
+				f = &s.Triage[i]
+			}
 		}
-		return b, fmt.Errorf("%s has no follow-up %s; its follow-ups are %s", slug, id, strings.Join(known, ", "))
-	}
-	if s.State == batchClosed {
-		return b, fmt.Errorf("%s is already closed: a follow-up worth fixing now goes into a spec that remediates it", slug)
+		if f == nil {
+			known := []string{}
+			for _, t := range s.Triage {
+				known = append(known, t.ID)
+			}
+			if len(known) == 0 {
+				return b, fmt.Errorf("%s has no follow-up to triage", d.Slug)
+			}
+			return b, fmt.Errorf("%s has no follow-up %s; its follow-ups are %s", d.Slug, d.ID, strings.Join(known, ", "))
+		}
+		if s.State == batchClosed {
+			return b, fmt.Errorf("%s is already closed: a follow-up worth fixing now goes into a spec that remediates it", d.Slug)
+		}
+		if d.Disposition != triageFix && d.Disposition != triageWait {
+			return b, fmt.Errorf("%s %s: the disposition is fix or wait, not %q", d.Slug, d.ID, d.Disposition)
+		}
+		if strings.TrimSpace(d.Reason) == "" {
+			return b, fmt.Errorf("%s %s: a decision says why the follow-up is fixed now or why it waits", d.Slug, d.ID)
+		}
+		targets[n] = target{s, f}
 	}
 	// The record is written on the batch's own branch, still holding the
 	// prepared head (triage F09).
@@ -264,35 +294,82 @@ func triageReviewBatch(root, slug, id, disposition, reason string) (*reviewBatch
 			return b, fmt.Errorf("%s no longer holds the prepared head %s; nothing was recorded", b.Branch, b.Head)
 		}
 	}
-	// Decisions already committed are kept when this copy of the batch is
-	// older than the record (triage F03).
-	adoptCommittedTriage(b.Worktree, b.ID, s)
-	f.Disposition, f.Reason, f.DecidedAt = disposition, strings.TrimSpace(reason), time.Now().UTC().Format(time.RFC3339)
-	rel, err := writeTriageRecord(b.Worktree, b, s)
-	if err != nil {
-		return b, err
+	order := []*reviewBatchScope{}
+	ids := map[*reviewBatchScope][]string{}
+	for n, t := range targets {
+		if _, seen := ids[t.s]; !seen {
+			// Decisions already committed are kept when this copy of the
+			// batch is older than the record (triage F03).
+			adoptCommittedTriage(b.Worktree, b.ID, t.s)
+			order = append(order, t.s)
+		}
+		d := decisions[n]
+		t.f.Disposition, t.f.Reason, t.f.DecidedAt = d.Disposition, strings.TrimSpace(d.Reason), time.Now().UTC().Format(time.RFC3339)
+		ids[t.s] = append(ids[t.s], d.ID)
 	}
-	if _, err := commitPaths(b.Worktree, []string{rel}, "chore(pose): record the triage of spec:"+slug+" follow-up "+id, b.Trailer); err != nil {
+	for _, s := range order {
+		rel, err := writeTriageRecord(b.Worktree, b, s)
+		if err != nil {
+			return b, err
+		}
+		if _, err := commitPaths(b.Worktree, []string{rel}, "chore(pose): record the triage of spec:"+s.Slug+" follow-up "+strings.Join(ids[s], ", "), b.Trailer); err != nil {
+			return b, err
+		}
+	}
+	if err := saveBatch(root, b); err != nil {
 		return b, err
 	}
 	// An approval sent back by a fix comes back once no fix is chosen
-	// (triage F05).
-	if s.State == batchApproved || (s.Approved && s.State == batchChangesRequested) {
-		settleApproval(b.Worktree, s)
+	// (triage F05); its close runs after every decision is recorded.
+	for _, s := range order {
+		if s.State == batchApproved || (s.Approved && s.State == batchChangesRequested) {
+			settleApproval(b.Worktree, s)
+			if err := saveBatch(root, b); err != nil {
+				return b, err
+			}
+		}
 	}
-	return b, saveBatch(root, b)
+	return b, nil
+}
+
+// readTriageFile reads decisions from path: one per line, tab-separated
+// spec slug, follow-up, fix|wait and reason; blank lines and lines starting
+// with # are skipped.
+func readTriageFile(path string) ([]triageDecision, error) {
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+	out := []triageDecision{}
+	for n, line := range strings.Split(strings.ReplaceAll(string(raw), "\r\n", "\n"), "\n") {
+		if strings.TrimSpace(line) == "" || strings.HasPrefix(strings.TrimSpace(line), "#") {
+			continue
+		}
+		fields := strings.SplitN(line, "\t", 4)
+		if len(fields) != 4 {
+			return nil, fmt.Errorf("%s:%d: expected spec slug, follow-up, fix|wait and reason separated by tabs", path, n+1)
+		}
+		out = append(out, triageDecision{strings.TrimPrefix(strings.TrimSpace(fields[0]), "spec:"), strings.TrimSpace(fields[1]), strings.TrimSpace(fields[2]), fields[3]})
+	}
+	return out, nil
 }
 
 // cmdReviewBatchTriage parses `pose review batch triage <slug> <follow-up>
 // fix|wait --reason <why> [--json]`.
 func cmdReviewBatchTriage(root string, args []string, stdout, stderr io.Writer) int {
-	const usage = "Usage: pose review batch triage <spec slug> <follow-up> fix|wait --reason <why> [--json]"
+	const usage = "Usage: pose review batch triage <spec slug> <follow-up> fix|wait --reason <why> [--json]\n       pose review batch triage --from <file> [--json]"
 	positional := []string{}
-	reason, asJSON := "", false
+	reason, from, asJSON := "", "", false
 	for i := 0; i < len(args); i++ {
 		switch args[i] {
 		case "--json":
 			asJSON = true
+		case "--from":
+			if i+1 >= len(args) || strings.HasPrefix(args[i+1], "--") {
+				return usageError(stderr, usage)
+			}
+			from = args[i+1]
+			i++
 		case "--reason":
 			// An option is not a reason (batch round 15, triage F04).
 			if i+1 >= len(args) || strings.HasPrefix(args[i+1], "--") {
@@ -306,6 +383,23 @@ func cmdReviewBatchTriage(root string, args []string, stdout, stderr io.Writer) 
 			}
 			positional = append(positional, args[i])
 		}
+	}
+	if from != "" {
+		if len(positional) > 0 || reason != "" {
+			return usageError(stderr, usage)
+		}
+		decisions, err := readTriageFile(from)
+		if err != nil {
+			render(io.Discard, stderr).Failure("pose review batch triage: " + err.Error())
+			return 2
+		}
+		var b *reviewBatch
+		release, err := lockBatches(root)
+		if err == nil {
+			defer release()
+			b, err = triageReviewBatchAll(root, decisions)
+		}
+		return reportBatch(stdout, stderr, "triage", b, err, asJSON)
 	}
 	if len(positional) != 3 || (positional[2] != triageFix && positional[2] != triageWait) {
 		return usageError(stderr, usage)
