@@ -39,6 +39,8 @@ Mudar a identidade publicada de um change set.
 - R6: Uma comparação legada que encontra um patch com falha continua lendo os commits seguintes e reporta cada falha; o ADR, a ajuda (en e pt-BR) e a verificação de geração descrevem o mesmo comportamento, e `--quiet` não suprime a falha (ISB10Comparison; R2-N2; rodada 10 N8, N10).
 - R7: O prefixo de um lote rejeitado e o prefetch não usado não consomem a folga que a leitura individual precisa: a admissão reserva a linha de base individual (ISB10Budget; rodada 8 N3).
 - R8: Num worktree vinculado selado, os atributos que a renderização usa são resolvidos dentro da raiz da operação (rodada 14 N4).
+- R9: Uma fonte de atributos fora da raiz (pessoal, do sistema, diretório comum de um worktree vinculado) que a operação não prende do começo à publicação recusa o reuso de digests show/3, inclusive quando o arquivo e o diretório pai estão ausentes nas duas amostras (rodada 27 N11External de `pose-patch-rendering-full-index`).
+- R10: O resultado do `pose index` e do `pose check` registra cada deriva de renderização como aviso tipado (spec, causa), além do texto (rodada 10 N8 de `pose-patch-rendering-full-index`).
 
 ## 3. Technical Plan
 
