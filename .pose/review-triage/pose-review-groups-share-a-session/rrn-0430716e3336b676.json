@@ -1,0 +1,111 @@
+{
+  "batch": "20261211T080425-1184400e",
+  "follow_ups": [
+    {
+      "id": "G44Refusal",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/delegate.go:1703 — R3: positive undrafted nonzero exit is ambiguous; provider and engine integrity errors can be relabeled refusal and a later success changes the member exit.",
+      "disposition": "fix",
+      "reason": "fixed on dev/lint-gaps: - 2026-12-11 (rodada 27, G44Refusal, G44Cleanup): um run continuado que falhou sem draft era tomado como recusa pelo que faltava, então um erro de provedor ou do motor podia virar recusa e disparar a nova sessão. A recusa agora precisa de uma resposta: uma mensagem nos eventos estruturados, sem evento de erro ou de limite de uso; num stream simples, a saída não vazia. A limpeza do run anterior só",
+      "decided_at": "2026-12-11T17:36:37Z"
+    },
+    {
+      "id": "G44Ceiling",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/delegate.go:642 — R3: an expired continuation can consume the final permitted attempt; review_attempt_ledger.go:380 denies the cold fallback."
+    },
+    {
+      "id": "G44Cleanup",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_rounds.go:1094 — A completed predecessor can have unconfirmed cleanup (review_dispatch.go:920-956); absence of its checkout path alone does not establish cleanup."
+    },
+    {
+      "id": "G44Manual",
+      "severity": "low",
+      "text": "POSE.md:252 — Root and shipped locale manuals omit group invocation and single-process fallback rules."
+    },
+    {
+      "id": "G44Release",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_groups_test.go:229 — Fallback, marker clearing and hard-stop release are exercised separately."
+    },
+    {
+      "id": "G44EscFixture",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_groups_test.go:244 — Escalation cancellation fixture starts cancelled rather than testing guarded preparation or journal lookup."
+    },
+    {
+      "id": "G44CancelDisplay",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/delegate.go:917 — An empty cancelled dispatch renders generic failure while outer group adjusts only member exit to 130."
+    },
+    {
+      "id": "G44LaterRound",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/delegate_review_group_test.go:353 — Later-round fixture omits signed historical same-scope replay and later interrupted cross-scope standalone resume refusal."
+    },
+    {
+      "id": "G44ProofFixture",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_run_provenance_test.go:522 — Record standing and foreign-transcript-loss display are tested separately, not signed issuance and replay together."
+    },
+    {
+      "id": "G44Routing",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/delegate.go:760 — Routing lacks the group cancellation context."
+    },
+    {
+      "id": "G44Preflight",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/delegate.go:562 — Text preflight failure omits unstarted members named in JSON."
+    },
+    {
+      "id": "G44Label",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_groups.go:109 — Hint implies changing group name is necessary for a separate session despite D16 invocation ownership."
+    },
+    {
+      "id": "G44Scope",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/module_discovery.go:315 — Formatting-only hunk from abc5b1327 is unrelated to R1, R3 or R4."
+    },
+    {
+      "id": "G44Affinity",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_groups.go:232 — Repeated singleton-to-group scoring can scale cubically for dense affinity."
+    },
+    {
+      "id": "G44Planning",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/delegate.go:844 — Dispatch planning lacks group cancellation context."
+    },
+    {
+      "id": "G44L1",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_rounds.go:464 — (cites limit L1) Within L1: global witness or reservation loss cannot safely be scoped, so planning fails closed."
+    },
+    {
+      "id": "G44L2",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_dispatch.go:2672 — (cites limit L2) Within L2: separate TMPDIR roots produce distinct checkout exclusion paths."
+    },
+    {
+      "id": "G44L3",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_rounds.go:1145 — (cites limit L3) Within L3: absent provenance makes failed launch ambiguous; counting it as launched conservatively avoids reuse."
+    },
+    {
+      "id": "G44L4",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_run_provenance.go:560 — (cites limit L4) Within L4: pre-group engines cannot reproduce grouped brief bytes or all historic grouped IDs; rollback requires compatible reader or relocation."
+    },
+    {
+      "id": "G44L8",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_rounds.go:1069 — (cites limit L8) Within L8: an ordinary continuation after ledger observation and before group launch is outside the single-owner contract; serial successor is checked."
+    }
+  ],
+  "run": "rrn-0430716e3336b676",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-groups-share-a-session"
+}
