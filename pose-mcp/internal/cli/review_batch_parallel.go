@@ -53,7 +53,19 @@ var batchDispatchChild = batchChildStep
 // review.batch_parallel_groups, which --parallel may lower but never raise
 // (spec pose-review-batch-runs-groups-in-parallel R1, D2).
 func batchParallelism(root string, groups int) (int, error) {
-	ceiling, _ := posemodel.ReviewBatchParallelGroups(root, groups)
+	n, _, err := batchParallelismOf(root, groups)
+	return n, err
+}
+
+// batchParallelismOf is batchParallelism with the problem of an unreadable
+// or invalid setting, which falls back to one group (batch round 26, F07).
+func batchParallelismOf(root string, groups int) (int, string, error) {
+	ceiling, problem := posemodel.ReviewBatchParallelGroups(root, groups)
+	n, err := batchParallelismWithin(ceiling)
+	return n, problem, err
+}
+
+func batchParallelismWithin(ceiling int) (int, error) {
 	if reviewBatchParallel == 0 {
 		return ceiling, nil
 	}
@@ -155,9 +167,15 @@ func dispatchGroupsInParallel(root, wt string, b *reviewBatch, jobs []batchGroup
 			job.code, job.out, job.errOut = r.code, r.out, r.errOut
 			name := b.Groups[job.group].Name
 			b.Running = slices.DeleteFunc(b.Running, func(n string) bool { return n == name })
-			if !limitReached && dispatchReachedLimit(wt, r.out) {
-				limitReached = true
-				progress.Hint("pose review batch: " + name + " reached the usage limit; no other group starts")
+			if !limitReached {
+				if limited, unreadable := dispatchReachedLimit(wt, r.out); limited {
+					limitReached = true
+					if unreadable != nil {
+						progress.Hint("pose review batch: the review ledger could not be read after " + name + " (" + unreadable.Error() + "); no other group starts until it can rule out a usage limit")
+					} else {
+						progress.Hint("pose review batch: " + name + " reached the usage limit; no other group starts")
+					}
+				}
 			}
 		}
 		if err := saveBatch(root, b); err != nil && running == 0 {
@@ -262,12 +280,16 @@ func batchChildStep(exe, dir string, args ...string) (int, string, string) {
 // dispatchReachedLimit tells whether a group's dispatch stopped at the
 // agent's usage limit: a member it did not start for the limit, or a run it
 // reported whose interruption is the limit.
-func dispatchReachedLimit(wt, out string) bool {
+//
+// An unreadable ledger cannot rule a limit out: it stops the pass too, and
+// the read error is returned so the hint names it rather than a quota
+// (batch round 26, F08).
+func dispatchReachedLimit(wt, out string) (bool, error) {
 	reported := parseGroupDispatch(out)
 	var runs []posemodel.ReviewRun
 	for _, m := range reported.Members {
 		if strings.Contains(m.Reason, "usage limit") {
-			return true
+			return true, nil
 		}
 		if m.Result.Run == "" {
 			continue
@@ -275,16 +297,15 @@ func dispatchReachedLimit(wt, out string) bool {
 		if runs == nil {
 			ledger, err := batchLedger(wt)
 			if err != nil {
-				// An unreadable ledger cannot rule a limit out.
-				return true
+				return true, err
 			}
 			runs = ledger
 		}
 		for _, run := range runs {
 			if run.RunID == m.Result.Run && run.Interruption != nil && run.Interruption.Cause == "usage-limit" {
-				return true
+				return true, nil
 			}
 		}
 	}
-	return false
+	return false, nil
 }

@@ -1141,7 +1141,7 @@ func runReviewBatch(root, agent, noteFile string, now bool, stderr io.Writer) (*
 	wt := b.Worktree
 	// An explicit parallelism above the ceiling is refused before the run
 	// closes, resumes or dispatches anything (batch round 26, F06).
-	parallel, err := batchParallelism(root, len(b.Groups))
+	parallel, parallelProblem, err := batchParallelismOf(root, len(b.Groups))
 	if err != nil {
 		return b, err
 	}
@@ -1149,6 +1149,9 @@ func runReviewBatch(root, agent, noteFile string, now bool, stderr io.Writer) (*
 	// the batch lock that run held.
 	b.Running = nil
 	progress := render(io.Discard, stderr)
+	if parallelProblem != "" {
+		progress.Hint("pose review batch: " + parallelProblem + "; one group at a time")
+	}
 	limited := func(s *reviewBatchScope) bool {
 		if s.ResetAt == "" || now {
 			return false

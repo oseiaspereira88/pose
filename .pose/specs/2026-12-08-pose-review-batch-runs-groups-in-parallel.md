@@ -57,6 +57,7 @@ Paralelizar membros dentro de um grupo (um grupo é uma sessão do agente). Esco
 - modified: docs-site/docs/cli.md
 - modified: pose-mcp/internal/pose/engine_reads_raw_history_test.go
 - modified: pose-mcp/internal/cli/review_batch_test.go
+- created: pose-mcp/internal/cli/review_batch_parallel_setting_problem_test.go
 
 ### Delivery targets
 - capability:review-batch-parallel-groups module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/review_closeout.go
@@ -87,6 +88,8 @@ O agendador é provado com um despacho substituto que registra início e fim de 
 ## 7. Final Report
 
 ### Delivered scope
+
+2026-12-11 (rodada 26, rejulgamento por mérito): F07 um valor inválido ou ilegível de review.batch_parallel_groups vira hint com o problema e o recuo para um grupo (batchParallelismOf, TestAnInvalidParallelismSettingIsReported); F08 um ledger ilegível ainda para a passada, mas o hint nomeia o erro de leitura em vez de uma cota.
 
 2026-12-11 (rodada 26): F03 — a passada recebe todos os despachos já terminados antes de preencher uma vaga, então um limite já alcançado impede o próximo grupo (TestALimitAlreadyReachedKeepsTheFreedSlotEmpty, mutação morta). F06 — --parallel acima do teto é recusado antes de qualquer close ou retomada (TestAParallelismAboveTheCeilingIsRefusedBeforeAnyStep, mutação de reordenação morta). F04 — o run serial grava parallel=1 e o grupo em andamento (mesmo teste). F02 e N34 de pose-review-resumes-an-unengaged-session — uma passada parada por limite não dispara a recursão dos nudges; os nudges esperam o próximo run. F05 reclassificado como follow-up: os registros de outro grupo entram num commit cuja mensagem nomeia o grupo assentado, mas todos levam o trailer do lote e nenhum é perdido; não quebra R3.
 
