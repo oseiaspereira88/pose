@@ -1,0 +1,24 @@
+{
+  "batch": "20261211T022630-f3655640",
+  "follow_ups": [
+    {
+      "id": "F07",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch_parallel.go:51 — An unreadable or invalid stored setting falls back safely to one group but discards the problem returned by ReviewBatchParallelGroups, so operators cannot distinguish the default from a malformed configured ceiling.",
+      "disposition": "wait",
+      "reason": "low: kept as a follow-up on merit; it neither breaks a requirement nor a contract (convergence rule)",
+      "decided_at": "2026-12-11T05:14:27Z"
+    },
+    {
+      "id": "F08",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch_parallel.go:166 — A ledger read error is treated as a confirmed usage limit, so the scheduler announces that the group reached the quota without surfacing the actual read failure or a reset. Conservative stopping is appropriate, but the diagnostic is misleading.",
+      "disposition": "wait",
+      "reason": "low: kept as a follow-up on merit; it neither breaks a requirement nor a contract (convergence rule)",
+      "decided_at": "2026-12-11T05:14:27Z"
+    }
+  ],
+  "run": "rrn-05786d98fc799d4e",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-batch-runs-groups-in-parallel"
+}
