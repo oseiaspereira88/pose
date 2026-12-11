@@ -1,0 +1,51 @@
+{
+  "batch": "20261211T080425-1184400e",
+  "follow_ups": [
+    {
+      "id": "N12ExitClassification",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/git_snapshot_integrity.go:540 — The latest fix 0ab5e0c55 unconditionally treats exit 141 after mismatch as an intentional closed-output stop. A command can return that status independently of closing stdout, so this does not establish the claimed distinction between a genuine conversion failure and deliberate stop. Distinguish a verified stop from an ambiguous failure and test the ambiguous exit case.",
+      "disposition": "wait",
+      "reason": "judged 2026-12-11: - [wont-do] N12ExitClassification (round 27): exit 141 after a mismatch is taken for the closed-output stop. Git itself exits 141 on a broken pipe, and the file has already differed, so the verdict, changed, is the same either way; only the diagnostic would differ. (owner:@pose-maintainers crit:low review:2027-01-31)",
+      "decided_at": "2026-12-11T17:36:38Z"
+    },
+    {
+      "id": "N12Clock",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/git_snapshot_integrity.go:464 — Inherited background context permits a conversion to stall before any output; prior deadline follow-up remains."
+    },
+    {
+      "id": "N12FixtureRead",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/worktree_autocrlf_test.go:85 — The controlled autocrlf=true checkout fixture ignores read failures and skips rather than asserting conversion."
+    },
+    {
+      "id": "N12FixtureCoverage",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/worktree_autocrlf_test.go:41 — R1 fixture does not check a fresh checkout with stat-cache miss; its real-edit check can be satisfied by status alone."
+    },
+    {
+      "id": "N12AttributeCoverage",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/worktree_autocrlf_test.go:21 — The fixtures do not isolate all default attribute sources or positively check committed project-declared conversion."
+    },
+    {
+      "id": "N12ReadLimit",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/git_snapshot_integrity.go:500 — The streaming comparison can read a full chunk beyond the promised raw length plus one, although memory is bounded."
+    },
+    {
+      "id": "N12FilterPolicy",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/git_snapshot_integrity.go:465 — Personal and system attribute files are pinned but filter definitions and local info/attributes remain ambient; the spec's filter follow-up notes LFS compatibility."
+    },
+    {
+      "id": "N12NestedStatus",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/git_snapshot_integrity.go:361 — Gitlink recursion still marks a nested worktree changed based on ambient status before the pinned materialization comparison. Thus reconciliation is limited to top-level regular paths."
+    }
+  ],
+  "run": "rrn-e2c64e7ec1861be9",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-worktree-check-ignores-personal-autocrlf"
+}
