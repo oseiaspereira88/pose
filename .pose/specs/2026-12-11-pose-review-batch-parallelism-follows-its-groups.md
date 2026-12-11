@@ -9,6 +9,7 @@ remediates:
 priority: 3
 components: pose-mcp
 task_type: feature
+delivers: capability:review-batch-parallelism-follows-groups
 ---
 
 # Spec: O paralelismo do lote pode seguir o número de grupos
@@ -49,6 +50,10 @@ Limitar o paralelismo pela cota do revisor. O motor já para de despachar ao pri
 - modified: pose-mcp/internal/scaffold/dist/POSE.md
 - modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md
 - modified: docs-site/docs/cli.md
+
+
+### Delivery targets
+- capability:review-batch-parallelism-follows-groups module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/review_closeout.go
 
 ## 4. Tasks
 
