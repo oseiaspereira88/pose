@@ -1,0 +1,36 @@
+{
+  "batch": "20261211T022630-f3655640",
+  "follow_ups": [
+    {
+      "id": "Cache11Help",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/help_catalog.go:121 — Both validate descriptions still name only the layout-1 matrix, despite the resolver's layout-2 governance path.",
+      "disposition": "wait",
+      "reason": "help text; corrected after the close in a commit that names the spec, without its trailer",
+      "decided_at": "2026-12-11T04:43:55Z"
+    },
+    {
+      "id": "Cache11Ignore",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/layout_migration.go:954 — Root ignore rewriting still adds or rewrites cache destinations despite the cache-local wildcard; the no-move branch at 938 does likewise. R1 intends cache creation to leave project ignore rules alone."
+    },
+    {
+      "id": "Cache11Goal",
+      "severity": "low",
+      "text": ".pose/specs/2026-12-02-pose-instance-cache-family.md:22 — Goal and D2 (line 67) still place generation history and noncanonical results in cache despite the ADR's retention of generations under index and all results under delivery."
+    },
+    {
+      "id": "Cache11Lock",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/relocation_journal.go:393 — The lock-directory comment still says non-Git locks use cache; the implementation uses .pose/.locks, outside cache."
+    },
+    {
+      "id": "Cache11Trace",
+      "severity": "low",
+      "text": ".pose/specs/2026-12-02-pose-instance-cache-family.md:82 — The R2 requirement trace cites TestInstancePathsFollowTheDeclaredLayout, which checks the matrix and index generation but omits module metadata and extension lock. The extension-lock journey at instance_cache_journey_test.go:76 compares two resolver paths on a fresh layout-1 instance, not actual layout-2 loading."
+    }
+  ],
+  "run": "rrn-ddb9980dbb850194",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-instance-cache-family"
+}
