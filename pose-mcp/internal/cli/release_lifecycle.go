@@ -319,7 +319,7 @@ func cmdReleasePrepare(root string, args []string, stdout, stderr io.Writer) int
 		// rollback says so instead of passing as complete (batch round 22,
 		// N401).
 		if failed := retractRecorded(retracts); len(failed) > 0 {
-			fmt.Fprintf(stderr, "pose release: the rollback is incomplete: %d relocation journal entr%s could not be retracted (%s); remove them from the journal before preparing again\n", len(failed), map[bool]string{true: "y", false: "ies"}[len(failed) == 1], strings.Join(failed, "; "))
+			render(io.Discard, stderr).Failure(fmt.Sprintf("pose release: the rollback is incomplete: %d relocation journal entr%s could not be retracted (%s); remove them from the journal before preparing again", len(failed), map[bool]string{true: "y", false: "ies"}[len(failed) == 1], strings.Join(failed, "; ")))
 		}
 		for _, f := range fragments {
 			from := filepath.Join(archiveDir, f.Path)
