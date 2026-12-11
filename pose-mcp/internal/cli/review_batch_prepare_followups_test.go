@@ -1,0 +1,45 @@
+package cli
+
+import (
+	"strings"
+	"testing"
+)
+
+// Batch round 26, N804: a seal without the implementing execution refuses
+// the preparation before any review.
+func TestABatchSealedOutsideTheImplementingSessionIsRefused(t *testing.T) {
+	root := batchInstance(t, "")
+	t.Setenv("CODEX_THREAD_ID", "")
+	code, doc, out := runBatch(t, root, "prepare", "--trailer", "batchspec", "--lead", "openai/implementation-model")
+	if code == 0 || !strings.Contains(doc.Error, "sealed without the implementing execution") {
+		t.Fatalf("R5: a seal without the implementing execution was prepared: %d %s", code, out)
+	}
+}
+
+// Batch round 26, N805: an option of another verb is refused, not ignored.
+func TestABatchVerbRefusesAnotherVerbsOption(t *testing.T) {
+	root := t.TempDir()
+	for _, args := range [][]string{
+		{"review", "batch", "prepare", "--trailer", "x", "--lead", "a/b", "--abandon"},
+		{"review", "batch", "finish", "--supersede-interrupted"},
+		{"review", "batch", "status", "--now"},
+	} {
+		if code, _, errOut := runPoseSplit(t, root, args...); code == 0 || !strings.Contains(errOut, "is not an option of") {
+			t.Fatalf("%v was accepted: %d %s", args, code, errOut)
+		}
+	}
+}
+
+// Batch round 26, N803: a groups proposal that cannot be read says why every
+// scope is reviewed alone.
+func TestAnUnreadableGroupsProposalIsExplained(t *testing.T) {
+	if g, note := proposedBatchGroups(2, "", "boom"); g != nil || !strings.Contains(note, "exited 2 (boom)") {
+		t.Fatalf("a failed groups command was not explained: %v %q", g, note)
+	}
+	if g, note := proposedBatchGroups(0, "{", ""); g != nil || !strings.Contains(note, "no readable proposal") {
+		t.Fatalf("an undecodable proposal was not explained: %v %q", g, note)
+	}
+	if g, note := proposedBatchGroups(0, `{"groups":[{"name":"g","members":["a"]}]}`, ""); len(g) != 1 || note != "" {
+		t.Fatalf("a proposal was not read: %v %q", g, note)
+	}
+}

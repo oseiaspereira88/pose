@@ -30,7 +30,7 @@ loss. The order is part of using POSE correctly, so it belongs to the engine.
 
 ## Decision
 
-1. **`pose review batch` owns the batch lifecycle**, recorded in `.pose/review-batches/<id>.json`:
+1. **`pose review batch` owns the batch lifecycle**, recorded in the common Git directory under `pose-batches/<id>.json`, shared by every worktree of the repository (originally drafted as `.pose/review-batches/<id>.json`; batch round 26, N802):
    - `prepare` validates once at the current HEAD, indexes, seals every in-progress scope still to
      review, skips scopes already approved, closed or held by a resumable interrupted run, and
      proposes groups; it commits each step with the batch's records, in the order the closeout

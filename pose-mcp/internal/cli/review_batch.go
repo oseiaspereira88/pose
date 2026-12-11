@@ -134,6 +134,28 @@ type reviewBatch struct {
 	// pose-review-batch-runs-groups-in-parallel R5).
 	Parallel int      `json:"parallel,omitempty"`
 	Running  []string `json:"running,omitempty"`
+	// GroupsNote says why every scope was reviewed alone when the proposed
+	// groups could not be read (batch round 26, N803).
+	GroupsNote string `json:"groups_note,omitempty"`
+}
+
+// proposedBatchGroups reads `pose review groups --json`; when it fails or
+// cannot be decoded, no group is proposed and the note says why.
+func proposedBatchGroups(code int, out, errOut string) ([]reviewBatchGroup, string) {
+	if code != 0 {
+		why := strings.TrimSpace(errOut)
+		if len(why) > 300 {
+			why = why[:300] + "..."
+		}
+		return nil, fmt.Sprintf("pose review groups exited %d (%s); each scope is reviewed alone", code, why)
+	}
+	var proposed struct {
+		Groups []reviewBatchGroup `json:"groups"`
+	}
+	if err := json.Unmarshal([]byte(out), &proposed); err != nil {
+		return nil, "pose review groups printed no readable proposal (" + err.Error() + "); each scope is reviewed alone"
+	}
+	return proposed.Groups, ""
 }
 
 func (b *reviewBatch) scope(slug string) *reviewBatchScope {
@@ -406,6 +428,28 @@ func cmdReviewBatch(root string, args []string, stdout, stderr io.Writer) int {
 	default:
 		return usageError(stderr, usage)
 	}
+	// Each verb takes only its own options: one meant for another verb is
+	// refused, not ignored (batch round 26, N805).
+	allowed := map[string][]string{
+		"prepare": {"--json", "--supersede-interrupted", "--trailer", "--lead"},
+		"run":     {"--json", "--now", "--agent", "--note-file", "--independence", "--parallel"},
+		"status":  {"--json"},
+		"finish":  {"--json", "--abandon"},
+	}[args[0]]
+	given := []string{}
+	for k := range flags {
+		given = append(given, k)
+	}
+	for k := range opts {
+		given = append(given, k)
+	}
+	sort.Strings(given)
+	for _, k := range given {
+		if !slices.Contains(allowed, k) {
+			render(io.Discard, stderr).Failure("pose review batch " + args[0] + ": " + k + " is not an option of " + args[0])
+			return usageError(stderr, usage)
+		}
+	}
 	if v, ok := opts["--parallel"]; ok {
 		n, perr := strconv.Atoi(v)
 		if args[0] != "run" || perr != nil || n < 1 {
@@ -511,6 +555,9 @@ func renderBatch(out interface{ Field(string, string) }, b *reviewBatch) {
 	out.Field("review_batch.branch", b.Branch)
 	if b.Head != "" {
 		out.Field("review_batch.head", b.Head)
+	}
+	if b.GroupsNote != "" {
+		out.Field("review_batch.groups_note", b.GroupsNote)
 	}
 	// The parallelism in use and the groups under way (spec
 	// pose-review-batch-runs-groups-in-parallel R5).
@@ -849,15 +896,11 @@ func prepareReviewBatch(root, trailer, lead string, supersede bool, stderr io.Wr
 		return b, err
 	}
 	// The proposed groups, restricted to what was sealed; the rest alone.
-	code, out, _ := batchStep(wt, "review", "groups", "--json")
-	var proposed struct {
-		Groups []reviewBatchGroup `json:"groups"`
-	}
-	if code == 0 {
-		_ = json.Unmarshal([]byte(out), &proposed)
-	}
+	code, out, errOut := batchStep(wt, "review", "groups", "--json")
+	proposed, note := proposedBatchGroups(code, out, errOut)
+	b.GroupsNote = note
 	placed := map[string]bool{}
-	for _, g := range proposed.Groups {
+	for _, g := range proposed {
 		members := []string{}
 		for _, m := range g.Members {
 			if sealed[m] && !placed[m] {
