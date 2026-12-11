@@ -420,7 +420,18 @@ func settingText(def SettingDefinition, raw json.RawMessage) (string, error) {
 		}
 		text = n.String()
 	case SettingKindEnumOrInt:
-		if err := json.Unmarshal(raw, &text); err != nil {
+		if err := json.Unmarshal(raw, &text); err == nil {
+			// A string is one of the words; a number is a JSON number, never
+			// a string holding one, as for an int setting (batch round 27,
+			// F1).
+			word := false
+			for _, allowed := range def.Allowed {
+				word = word || text == allowed
+			}
+			if !word {
+				return "", fmt.Errorf("pose: %s in %s must be one of %s or a JSON number, not the string %q", def.Key, SettingsPolicyFile, strings.Join(def.Allowed, ", "), boundedSettingText(text))
+			}
+		} else {
 			var n json.Number
 			dec := json.NewDecoder(bytes.NewReader(raw))
 			dec.UseNumber()
