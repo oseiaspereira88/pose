@@ -210,6 +210,7 @@ O que não está nos requisitos abaixo.
 - created: pose-mcp/internal/pose/administrative_path_at_test.go
 - created: pose-mcp/internal/pose/report_ref_layout_test.go
 - created: pose-mcp/internal/pose/layout_admission_lifetime_test.go
+- created: pose-mcp/internal/pose/results_report_namespace_test.go
 
 ### Delivery targets
 - capability:instance-path-resolver module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/pose/instance_layout.go
@@ -262,6 +263,7 @@ Os testes são `TestALayoutOneGraphKeepsRecordedPaths`, `TestALayoutOneTreeAnswe
 - 2026-12-11 (rodada 26, Round9ReportIdentity): validateReviewEvidenceRef comparava o prefixo do relatório no vocabulário do layout 1 em qualquer layout, então numa instância de layout 1 um nome no formato do layout 2 era tratado como o diretório de relatórios. A comparação só mapeia numa instância de layout 2; em layout 1 compara o nome como escrito e o junta sob o diretório de relatórios, como antes do resolver. TestALayoutOneReportRefKeepsItsNamespace, mutação morta.
 - 2026-12-11 (rodada 26, Round9LiteralCoverage): o R1 exige uma contagem de literais por arquivo que não cresce, mas a varredura só via Go em internal e cmd, e o leitor Python declarado (examples/demo/capture.py) ficava fora. Agora ele entra na varredura com baseline 3. Uma mutação que acrescenta um literal reprova TestPosePathLiteralsOnlyShrink.
 - 2026-12-11 (rodada 26): Round9AdmissionLifetime — a admissão apagava e fixava o memo da raiz mesmo ao recusar, e uma operação já admitida passava a ler o layout recusado; agora a declaração é lida sem tocar o memo (freshLayoutVersion) e só uma admissão aceita fixa o memo. Round9ReferencedAdmission — uma referência reaproveitava a admissão fixada por outra operação; agora lê a declaração na hora, sem mexer no memo fixado. TestAdmissionIsHeldPerOperation falha sem a correção.
+- 2026-12-11 (rodada 27, N2): resultsFileDisagrees normalizava os nomes de relatório pelo layout 1 em qualquer layout; no layout 1 as duas grafias são dois arquivos, e um resultado de outro relatório era contado contra o arquivo da política. Agora só o layout 2 normaliza. TestLayoutOneComparesReportNamesExactly; a mutação reprova.
 
 ## 7. Final Report
 

@@ -168,9 +168,16 @@ func (s Store) resultsFileDisagrees(graph DeliveryIntegrityGraph) string {
 		return "the delivery policy could not be loaded, so the results file it names is unknown: " + err.Error()
 	}
 	held := []DeliveryValidationResult{}
+	// In layout 2 a report recorded under either spelling names the same
+	// file; in layout 1 the two spellings are two files, compared exactly
+	// (batch round 27 of pose-instance-path-resolver, N2).
+	sameReport := func(a, b string) bool { return a == b }
+	if InstanceLayoutVersion(s.Root) >= LayoutVersion2 {
+		sameReport = func(a, b string) bool { return LayoutV1Path(a) == LayoutV1Path(b) }
+	}
 	for _, r := range graph.ValidationResults {
 		// A result with no report was not read from a results file (a fixture, an older index).
-		if r.Report != "" && (policy.ResultsPath == "" || LayoutV1Path(r.Report) == LayoutV1Path(policy.ResultsPath)) {
+		if r.Report != "" && (policy.ResultsPath == "" || sameReport(r.Report, policy.ResultsPath)) {
 			held = append(held, r)
 		}
 	}
