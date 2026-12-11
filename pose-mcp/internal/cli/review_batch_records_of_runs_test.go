@@ -1,0 +1,77 @@
+package cli
+
+import (
+	"os"
+	"path/filepath"
+	"slices"
+	"testing"
+
+	posemodel "github.com/harne8/pose-mcp/internal/pose"
+)
+
+// Batch round 27, parallel N3: a member's record commit takes its runs'
+// records only, so another group's records wait for their own group's
+// commit, in group order.
+func TestAMembersRecordsAreItsRunsOnly(t *testing.T) {
+	dir := t.TempDir()
+	files := map[string]string{
+		".pose/review-runs/rrn-aaaaaaaaaaaaaaaa.json":          "{}",
+		".pose/review-run-ledger/rrn-aaaaaaaaaaaaaaaa.json":    "{}",
+		".pose/review-continuations/rrn-cccccccccccccccc.json": "{}",
+		".pose/review-attempts/0aa0/000001.json":               "{}",
+		".pose/review-attempts/0aa0/000001.result.json":        `{"run":"rrn-aaaaaaaaaaaaaaaa"}`,
+		".pose/review-attestations/rva-1111111111111111.json":  `{"run_id":"rrn-aaaaaaaaaaaaaaaa"}`,
+		".pose/review-bundles/rvb-aaaa000000000000.json":       "{}",
+		".pose/review-runs/rrn-bbbbbbbbbbbbbbbb.json":          "{}",
+		".pose/review-attempts/0bb0/000001.json":               "{}",
+		".pose/review-attempts/0bb0/000001.result.json":        `{"run":"rrn-bbbbbbbbbbbbbbbb"}`,
+		".pose/review-attestations/rva-2222222222222222.json":  `{"run_id":"rrn-bbbbbbbbbbbbbbbb"}`,
+	}
+	records := []string{}
+	for p, body := range files {
+		full := filepath.Join(dir, filepath.FromSlash(p))
+		if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(full, []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		records = append(records, p)
+	}
+	slices.Sort(records)
+	run := posemodel.ReviewRun{RunID: "rrn-aaaaaaaaaaaaaaaa", BundleID: "rvb-aaaa000000000000", Resumes: "rrn-cccccccccccccccc"}
+	got := recordsOfRuns(dir, records, []posemodel.ReviewRun{run})
+	want := []string{
+		".pose/review-attempts/0aa0/000001.json",
+		".pose/review-attempts/0aa0/000001.result.json",
+		".pose/review-attestations/rva-1111111111111111.json",
+		".pose/review-bundles/rvb-aaaa000000000000.json",
+		".pose/review-continuations/rrn-cccccccccccccccc.json",
+		".pose/review-run-ledger/rrn-aaaaaaaaaaaaaaaa.json",
+		".pose/review-runs/rrn-aaaaaaaaaaaaaaaa.json",
+	}
+	if !slices.Equal(got, want) {
+		t.Fatalf("N3: the member's records are %v, want %v", got, want)
+	}
+}
+
+// N3: the member's commit holds its run's records and leaves another
+// group's for that group's commit.
+func TestAMembersRecordCommitLeavesTheOtherGroups(t *testing.T) {
+	root := commitFixtureRepo(t)
+	for _, p := range []string{".pose/review-runs/rrn-aaaaaaaaaaaaaaaa.json", ".pose/review-runs/rrn-bbbbbbbbbbbbbbbb.json"} {
+		full := filepath.Join(root, filepath.FromSlash(p))
+		if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(full, []byte("{}\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := commitRecordsUnder(root, "record a", "batch", posemodel.ReviewRun{RunID: "rrn-aaaaaaaaaaaaaaaa"}); err != nil {
+		t.Fatal(err)
+	}
+	if got := fixtureGit(t, root, "show", "--name-only", "--format=", "HEAD"); got != ".pose/review-runs/rrn-aaaaaaaaaaaaaaaa.json" {
+		t.Fatalf("N3: the member's commit holds %q", got)
+	}
+}

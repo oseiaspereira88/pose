@@ -395,13 +395,75 @@ func lockBatches(root string) (func(), error) {
 }
 
 // commitRecordsUnder commits the worktree's review records under one trailer.
-func commitRecordsUnder(dir, subject, slug string) (string, error) {
+func commitRecordsUnder(dir, subject, slug string, of ...posemodel.ReviewRun) (string, error) {
 	paths, err := worktreeChanges(dir)
 	if err != nil {
 		return "", err
 	}
 	records, _ := splitReviewRecords(dir, paths)
+	// A member's records are its runs': in a parallel pass the other
+	// groups' records are committed in their own group's turn, so the
+	// record commits follow the group order (batch round 27, parallel N3).
+	if len(of) > 0 {
+		records = recordsOfRuns(dir, records, of)
+	}
 	return commitPaths(dir, records, subject, slug)
+}
+
+// recordsOfRuns keeps the records that belong to the runs: named by a run,
+// its bundle or its attempt, or holding a run's id (an attestation, an
+// attempt's result); an attempt's directory goes whole when one of its
+// files does.
+func recordsOfRuns(dir string, records []string, runs []posemodel.ReviewRun) []string {
+	names := []string{}
+	for _, r := range runs {
+		// A resume's records include its continuation, named by the run
+		// it continues.
+		for _, n := range []string{r.RunID, r.BundleID, r.Resumes, r.HandsOffFrom} {
+			if n != "" {
+				names = append(names, n)
+			}
+		}
+	}
+	mentions := func(p string) bool {
+		for _, n := range names {
+			if strings.Contains(p, n) {
+				return true
+			}
+		}
+		raw, err := os.ReadFile(filepath.Join(dir, filepath.FromSlash(p)))
+		if err != nil || len(raw) > 4<<20 {
+			return false
+		}
+		for _, r := range runs {
+			if r.RunID != "" && bytes.Contains(raw, []byte(r.RunID)) {
+				return true
+			}
+		}
+		return false
+	}
+	attempts := posemodel.InstanceRel(dir, "review-attempts/")
+	ownAttempt := map[string]bool{}
+	for _, p := range records {
+		if rest, ok := strings.CutPrefix(p, attempts); ok && mentions(p) {
+			id, _, _ := strings.Cut(rest, "/")
+			ownAttempt[id] = true
+		}
+	}
+	out := []string{}
+	for _, p := range records {
+		if rest, ok := strings.CutPrefix(p, attempts); ok {
+			id, _, _ := strings.Cut(rest, "/")
+			if ownAttempt[id] {
+				out = append(out, p)
+			}
+			continue
+		}
+		if mentions(p) {
+			out = append(out, p)
+		}
+	}
+	return out
 }
 
 func cmdReviewBatch(root string, args []string, stdout, stderr io.Writer) int {
@@ -1519,6 +1581,11 @@ func runReviewBatch(root, agent, noteFile string, now bool, stderr io.Writer) (*
 				}
 				stopped = stopped || stop
 			}
+			// What no member's runs name is committed after every group's
+			// own records, in one commit.
+			if _, err := commitRecordsUnder(wt, "chore(pose): record the batch review pass", b.Trailer); err != nil {
+				return b, err
+			}
 			// A limit any group reached keeps the groups not yet started
 			// waiting (R4).
 			stopped = stopped || limitReached
@@ -1555,6 +1622,9 @@ func runReviewBatch(root, agent, noteFile string, now bool, stderr io.Writer) (*
 				b.Running = nil
 				stop, err := settleGroup(g, pending, code, out, errOut)
 				if err != nil {
+					return b, err
+				}
+				if _, err := commitRecordsUnder(wt, "chore(pose): record the batch review of group "+g.Name, b.Trailer); err != nil {
 					return b, err
 				}
 				if stop {
@@ -1728,7 +1798,7 @@ func settleScopeRun(wt string, b *reviewBatch, s *reviewBatchScope, group, note,
 	if run.Status != "completed" {
 		// A stopped run's records are the batch's too: the resume reads
 		// them, and finish refuses a worktree that still holds them.
-		if _, err := commitRecordsUnder(wt, "chore(pose): record the stopped batch review of "+ref, b.Trailer); err != nil {
+		if _, err := commitRecordsUnder(wt, "chore(pose): record the stopped batch review of "+ref, b.Trailer, *run); err != nil {
 			return err
 		}
 		// An unengaged run is resumed once in its session with a nudge; a
@@ -1813,14 +1883,14 @@ func settleScopeRun(wt string, b *reviewBatch, s *reviewBatchScope, group, note,
 	// either: its decision and follow-ups are unknown (batch round 20,
 	// BR309).
 	if code == 0 && json.Unmarshal([]byte(out), &concluded) != nil {
-		if _, err := commitRecordsUnder(wt, "chore(pose): record the batch review of "+ref, b.Trailer); err != nil {
+		if _, err := commitRecordsUnder(wt, "chore(pose): record the batch review of "+ref, b.Trailer, *run); err != nil {
 			return err
 		}
 		s.State, s.Reason, s.FollowUpsUnknown = batchFailed, "the conclusion was recorded but its document could not be read", true
 		return nil
 	}
 	if code == 0 && concluded.FollowUpsUnread != "" {
-		if _, err := commitRecordsUnder(wt, "chore(pose): record the batch review of "+ref, b.Trailer); err != nil {
+		if _, err := commitRecordsUnder(wt, "chore(pose): record the batch review of "+ref, b.Trailer, *run); err != nil {
 			return err
 		}
 		s.State, s.Reason, s.FollowUpsUnknown = batchFailed, "the conclusion's follow-ups could not be read: "+concluded.FollowUpsUnread, true
@@ -1829,7 +1899,7 @@ func settleScopeRun(wt string, b *reviewBatch, s *reviewBatchScope, group, note,
 	if code != 0 {
 		// A refused conclusion is a record too: left in the worktree it
 		// stops the next close as a change no step produced (round 21).
-		if _, err := commitRecordsUnder(wt, "chore(pose): record the refused conclusion of "+ref, b.Trailer); err != nil {
+		if _, err := commitRecordsUnder(wt, "chore(pose): record the refused conclusion of "+ref, b.Trailer, *run); err != nil {
 			return err
 		}
 		var c posemodel.ReviewConclusion
@@ -1850,7 +1920,7 @@ func settleScopeRun(wt string, b *reviewBatch, s *reviewBatchScope, group, note,
 		s.State, s.Reason = batchFailed, "conclusion not recorded: "+reason
 		return nil
 	}
-	if _, err := commitRecordsUnder(wt, "chore(pose): record the batch review of "+ref, b.Trailer); err != nil {
+	if _, err := commitRecordsUnder(wt, "chore(pose): record the batch review of "+ref, b.Trailer, *run); err != nil {
 		return err
 	}
 	// An approval that cannot be verified is a failure to read, not a

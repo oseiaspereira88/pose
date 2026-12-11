@@ -61,6 +61,7 @@ Paralelizar membros dentro de um grupo (um grupo é uma sessão do agente). Esco
 - modified: pose-mcp/internal/cli/proc_unix.go
 - modified: pose-mcp/internal/cli/proc_windows.go
 - created: pose-mcp/internal/cli/review_batch_parallel_stop_unix_test.go
+- created: pose-mcp/internal/cli/review_batch_records_of_runs_test.go
 
 ### Delivery targets
 - capability:review-batch-parallel-groups module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/review_closeout.go
@@ -91,6 +92,8 @@ O agendador é provado com um despacho substituto que registra início e fim de 
 ## 7. Final Report
 
 ### Delivered scope
+
+2026-12-11 (rodada 27, N3): depois de um passe paralelo, o primeiro membro assentado varria para o seu commit os registros de todos os grupos, e R3 pede commits de registros um grupo por vez, na ordem dos grupos. O commit de registros de um membro passa a levar só os registros dos seus runs: nomeados pelo run, pelo bundle, pelo run que ele continua, ou que citam o run no conteúdo (atestado, resultado de tentativa, com o diretório da tentativa inteiro). O que nenhum run nomeia vai num commit único depois dos grupos, ou depois de cada grupo no modo serial. TestAMembersRecordsAreItsRunsOnly e TestAMembersRecordCommitLeavesTheOtherGroups; tirar o filtro ou a leitura do conteúdo reprova.
 
 2026-12-11 (rodada 27, N2): o dreno não bloqueante rodava só logo após receber um fim; um despacho que terminava no limite enquanto o coordenador tratava e gravava o resultado anterior não era visto, e o próximo grupo começava. A admissão de cada grupo agora absorve antes todo despacho já terminado e reavalia o limite. TestALimitReachedDuringPublicationKeepsTheSlotEmpty (atraso depois do tratamento e da gravação, não antes do dreno); tirar a absorção na admissão reprova; os testes paralelos passam com -race.
 
