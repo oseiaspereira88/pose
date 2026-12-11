@@ -1601,6 +1601,15 @@ func (v *governanceReadView) captureConfined(name, producer string, raw []byte, 
 			v.markUnknownLocked(producer, "input bytes changed between captures")
 			return fmt.Errorf("pose: %s changed while it was read", v.displayPath(path))
 		}
+		// Equal bytes are not enough: the earlier capture must be of the
+		// object the confined descriptor read, by its stat witness; then
+		// that capture has the confined provenance too (batch round 26,
+		// Round7-settings-capture).
+		if cached.witness == nil || info == nil || !sameInventoryRecord(cached.witness, info) {
+			v.markUnknownLocked(producer, "a confined read is not of the object captured earlier")
+			return fmt.Errorf("pose: %s changed while it was read", v.displayPath(path))
+		}
+		cached.confined = true
 		return nil
 	}
 	resolved, rootReal, err := v.resolveForReadLocked(path, producer)
