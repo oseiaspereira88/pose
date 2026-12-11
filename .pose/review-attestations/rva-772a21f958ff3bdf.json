@@ -1,0 +1,272 @@
+{
+  "run": {
+    "run_id": "rrn-c8d58a52c34a8ebe",
+    "proof_id": "rrp-b843eb475642f8bc4ce2527f71387ea5b2c122762776bbe4876c6d4cadff3577"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-772a21f958ff3bdf",
+  "bundle_id": "rvb-1578a9ac3bb7a7e6",
+  "bundle_digest": "sha256:1578a9ac3bb7a7e6a27e4b6f9447b1f40079d5161beb571b7e1d4e64b6f69851",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "approved",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "Layout11SnapshotPins",
+      "rationale": "Verified the triage byte count and measured baseline description. The inventory revisions remain unpinned. The rehearsal shows before/after parity, including existing failures. Switch gates still owe deployment evidence and reader readiness."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/writer-coordination-and-atomic-publication-integration",
+      "rationale": "The sealed diff changes governance text. ADR 139–155 requires resumable execution and guarded publication. This is baseline coordination evidence."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/migrate-dryrun-integration",
+      "rationale": "ADR 139–155 documents preview, digest-bound apply and the migration gate. The sealed subject contains no runtime contract edits."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/typed-diagnostics-integration",
+      "rationale": "ADR 121–123 and 144–146 specify hard refusals for conflicts and invalid plans. This is baseline diagnostic evidence."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/multi-repo-agent-context-integration",
+      "rationale": "ADR 184–198 preserves per-project layout selection and assigns consumer updates to the rollout specs."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/typed-diagnostics-integration",
+      "rationale": "ADR 139–155 calls for preview, actionable refusals and verification before publication. This is baseline diagnostic evidence."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "Layout11LegacyGuidance"
+    },
+    {
+      "id": "correctness",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/migrate-dryrun-integration",
+      "rationale": "Verified preview and publication boundaries against ADR 139–155 and the separate before/after rehearsal report. The sealed integration result is runtime baseline evidence."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-c077e50b31b7ebdd",
+      "rationale": "ADR 18–34 identifies mixed ownership and path-bound sealed records. Purpose-based families separate authority. The journal preserves historical identity across moves, and routing both entry points to one migrator addresses indefinite layout divergence.",
+      "mappings": [
+        {
+          "delta": "SD-00e01534",
+          "basis": "R3",
+          "disposition": "mapped",
+          "rationale": "The observed added ADR snapshot at f55e74da3 defines the versioned map and puts journal resolution before the canonical layout fallback for recorded paths."
+        },
+        {
+          "delta": "SD-15717aae",
+          "basis": "R2",
+          "disposition": "mapped",
+          "rationale": "259c8a729 added review-triage to the evidence-family map, matching the corresponding inventory row."
+        },
+        {
+          "delta": "SD-30f2a5f9",
+          "basis": "R3",
+          "disposition": "mapped",
+          "rationale": "56d5cb86b clarified the relocation and proof checks around publishing the versioned layout. The sealed ADR distinguishes per-move publication checks from the earlier historical rehearsal."
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "Layout11ArchiveStep"
+    },
+    {
+      "id": "operability",
+      "disposition": "passed",
+      "evidence": "structure:design-c077e50b31b7ebdd",
+      "rationale": "ADR 139–155 and the roadmap describe how to preview, apply or resume, what stops automated migration, and what must pass before publication or adoption."
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "Layout11SnapshotPins",
+      "rationale": "ADR 127–136 covers R1, 57–123 covers R3, and 38–78 covers R4. The inventory gives R2 a three-instance measurement, with consumer gaps carried by switch R10 and reproducibility still owing the snapshot pins."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-c077e50b31b7ebdd",
+      "rationale": "Reviewed the four sealed subject entries and the attributed inventory and switch changes. They make a governance decision without implementing the rollout. The architecture handoff attributes Go modularization to its own spec."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "structure:design-c077e50b31b7ebdd",
+      "rationale": "ADR 69–70 keeps private families in place, and 98–123 requires seal checks and hard refusal for conflicting or digest-invalid relocations. ADR 156–179 and switch R7/R9 identify the legacy writer barrier and its rollout ownership."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-c077e50b31b7ebdd",
+      "rationale": "Compared the three alternatives at ADR 127–136. Explicit-only migration is the smallest option for operator-controlled moves, but it leaves coverage voluntary. Reusing one migrator for update buys broad adoption with one integration path. The ADR introduces no second journal, leaves retention and private placement to dedicated scopes, and rejects the choice if historical verification or normalized check results regress."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-instance-layout-decision --strict",
+      "rationale": "Exit 0 for cs-b1ce5cbdf5b9. The repository-wide orphan diagnostics were warnings."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-c077e50b31b7ebdd"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/multi-repo-agent-context-integration",
+      "rationale": "Ran the no-persist assessment. It exited 0 and emitted repository-wide unobserved-consumer warnings outside this governance change. The citation is sealed integration baseline evidence."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Exited 0 and marked two unrelated spec reads incomplete."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review and recorded attestation."
+    },
+    {
+      "id": "knowledge-check",
+      "disposition": "passed",
+      "evidence": "command:pose knowledge-check --strict"
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review and recorded attestation."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Answered by sealed evidence under rule (n)."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Answered by sealed pose-mcp evidence under rule (n)."
+    }
+  ],
+  "evidence_refs": [
+    "Layout11ArchiveStep",
+    "Layout11LegacyGuidance",
+    "Layout11SnapshotPins",
+    "delegated-run:rrn-c8d58a52c34a8ebe",
+    "integration:pose-mcp/go/migrate-dryrun-integration",
+    "integration:pose-mcp/go/multi-repo-agent-context-integration",
+    "integration:pose-mcp/go/typed-diagnostics-integration",
+    "integration:pose-mcp/go/writer-coordination-and-atomic-publication-integration",
+    "structure:design-c077e50b31b7ebdd"
+  ],
+  "findings": [
+    {
+      "id": "Layout11ArchiveStep",
+      "severity": "low",
+      "evidence": "file:.pose/knowledge/2026-12-02-handoff-pose-instance-layout-and-migration.md:136",
+      "action": "Describe layout migration and spec archiving as separate operations that share the relocation journal.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The handoff says layout migration archives done specs in the same run. The roadmap puts default archiving after the switch, under a separate spec whose R1 triggers archiving at close.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Layout11LegacyGuidance",
+      "severity": "low",
+      "evidence": "file:.pose/adr/2026-12-02-instance-layout-by-purpose.md:187",
+      "action": "Distinguish the diagnostics of layout-aware readers from the refusal the switch can enforce on legacy writers.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The compatibility section promises that an engine unaware of layout_version refuses with update advice. Section 5 records that shipped engines ignore the field and that only some commands refuse on schema checks. Path markers can also produce ordinary filesystem errors.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Layout11JournalLog",
+      "severity": "low",
+      "evidence": "file:.pose/specs/2026-12-02-pose-instance-layout-decision.md:108",
+      "action": "Correct the closeout note to identify the object checked by the seal.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Commit a45c52bc5 describes directory digests verified by the citing seal in its follow-up closeout. ADR section 4 says the journal records a directory marker and the citing seal checks the referenced file's content.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Layout11SnapshotPins",
+      "severity": "low",
+      "evidence": "file:.pose/reports/2026-12-04-instance-layout-inventory.md:3",
+      "action": "Record the surveyed revisions, fresh-install build and any row-specific baseline when regenerating the inventory for switch R10.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The inventory recipe omits the engine and instance revisions and the fresh-install build used for its measurements. The triage row now matches the subject commit, while the rest of the table is a dated snapshot. The recipe cannot reconstruct that mixed baseline.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Layout11ReadmeGate",
+      "severity": "low",
+      "evidence": "file:.pose/roadmaps/pose-instance-layout.md:36",
+      "action": "Name the instance README explicitly in the layout-switched exit gate.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The latest roadmap wording describes the three deferred docs-and-scaffold requirements as path rewrites and the missing-path gate. R1 is the new instance README, which neither this text nor the layout-switched exit gate names.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:1578a9ac3bb7a7e6a27e4b6f9447b1f40079d5161beb571b7e1d4e64b6f69851",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-c8d58a52c34a8ebe",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-11T23:52:08Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-1578a9ac3bb7a7e6",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "DdBjTVEbH3WBiQJo4bhcDzLAbyeuR3QQTwqJ/AlyGsFn/1jYo4DV7uCeXXCCBPSmrCnJlrqhtHLRRHB8/3LEAQ=="
+  },
+  "attested_at": "2026-12-11T23:52:08Z",
+  "path": ".pose/review-attestations/rva-772a21f958ff3bdf.json"
+}
