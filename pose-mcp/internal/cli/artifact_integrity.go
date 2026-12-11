@@ -1098,22 +1098,31 @@ func cmdArtifactCheck(root string, args []string, stdout, stderr io.Writer) int 
 			return 1
 		}
 		var recordedDigest []byte
+		recordedRendering := ""
 		// The guard is read once, and again before the report: a reuse its
 		// state no longer backs is not reported (batch round 24, N1).
 		guardState, guardSafe := patchReuseState(nil, root)
+		// The publication is read once: the digest, its rendering and the
+		// identity adopted below come from the same capture, so a
+		// publication that changes between reads cannot pair a show/2
+		// digest with a show/3 label (batch round 26,
+		// Patch10PublicationReadParity).
+		publishedSets, perr := publishedChangeSetsChecked(nil, root)
+		if perr != nil {
+			render(stdout, stderr).Failure("pose artifact-check: " + perr.Error())
+			return 1
+		}
 		if len(specTrailers[spec]) > 0 {
-			published, perr := publishedChangeSetsChecked(nil, root)
-			if perr != nil {
-				render(stdout, stderr).Failure("pose artifact-check: " + perr.Error())
-				return 1
-			}
 			own := map[string][]string{spec: specTrailers[spec]}
-			recorded := recordedTrailerPatches(published, own)
+			recorded := recordedTrailerPatches(publishedSets, own)
 			reuse := len(recorded) > 0 && guardSafe
-			digests, _ := recordedPatchDecisions(nil, root, trailerOrder, recorded, map[string]bool{spec: true}, reuse, patchDigestReuseDisabled.Load())
-			recordedDigest = digests[spec]
+			digests, renderingOf := recordedPatchDecisions(nil, root, trailerOrder, recorded, map[string]bool{spec: true}, reuse, patchDigestReuseDisabled.Load())
+			recordedDigest, recordedRendering = digests[spec], renderingOf[spec]
 		}
 		set, err := resolveGitChangeSetWithPatchDigest(nil, root, spec, "", "", specTrailers[spec], recordedDigest)
+		if err == nil && recordedDigest != nil && recordedRendering != "" {
+			set.DiffRendering = recordedRendering
+		}
 		if err != nil && len(specTrailers[spec]) > 0 {
 			render(stdout, stderr).Failure("pose artifact-check: the trailer change set of " + spec + " could not be read: " + err.Error())
 			return 1
@@ -1136,17 +1145,9 @@ func cmdArtifactCheck(root string, args []string, stdout, stderr io.Writer) int 
 			// show/2 set keeps its identity and digest even where the guard
 			// refuses reuse; a show/3 set the guard refuses is read fresh
 			// (batch round 23, R7Parity).
-			{
-				// A publication that cannot be read stops the check, as it
-				// stops index: its identities are unknown (batch round 15,
-				// patch-rendering N6).
-				publishedSets, perr := publishedChangeSetsChecked(nil, root)
-				if perr != nil {
-					render(stdout, stderr).Failure("pose artifact-check: " + perr.Error())
-					return 1
-				}
-				matchedPublished = adoptPublishedIdentity(&set, publishedSets, spec, safe)
-			}
+			// A publication that cannot be read stopped the check above, as it
+			// stops index (batch round 15, patch-rendering N6).
+			matchedPublished = adoptPublishedIdentity(&set, publishedSets, spec, safe)
 			if matchedPublished {
 				kept := []posemodel.ChangeSet{set}
 				for _, existing := range sets {
