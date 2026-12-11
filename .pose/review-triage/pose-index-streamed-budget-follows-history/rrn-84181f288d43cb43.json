@@ -45,7 +45,10 @@
     {
       "id": "ISB11Trace",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/index_recorded_digests_test.go:93 — The R3 trace calls a helper that no production path calls. It cannot detect a regression in the collector or flag wiring."
+      "text": "pose-mcp/internal/cli/index_recorded_digests_test.go:93 — The R3 trace calls a helper that no production path calls. It cannot detect a regression in the collector or flag wiring.",
+      "disposition": "fix",
+      "reason": "fixed on dev/lint-gaps: - [done] ISB11Trace (round 27): the R3 trace exercises the production readers (recordedTrailerPatches, recordedPatchDecisions with the bypass) and the flags' wiring (--no-reuse and --verify hold the bypass); the test-only wrapper is removed. (owner:@pose-maintainers crit:low review:2027-01-31)",
+      "decided_at": "2026-12-11T17:36:34Z"
     },
     {
       "id": "ISB11Flags",
