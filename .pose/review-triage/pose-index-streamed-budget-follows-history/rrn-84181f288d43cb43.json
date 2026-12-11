@@ -12,7 +12,10 @@
     {
       "id": "ISB11Comparison",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/artifact_integrity.go:2311 — disputes L2: the exception for trusting publication is defensible, but not the complete re-verification claim. R3 legacy comparison stops at the first failed read and preserves the recorded digest. Structured unverified warning is now available but the remaining commits are not read. Unchanged from round 10."
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2311 — disputes L2: the exception for trusting publication is defensible, but not the complete re-verification claim. R3 legacy comparison stops at the first failed read and preserves the recorded digest. Structured unverified warning is now available but the remaining commits are not read. Unchanged from round 10.",
+      "disposition": "wait",
+      "reason": "the legacy comparison that stops at the first failed read is requirement R2 of the draft spec pose-index-legacy-patch-reads-are-bounded, which reads the rest and reports incomplete verification as such",
+      "decided_at": "2026-12-11T17:36:57Z"
     },
     {
       "id": "ISB11Budget",
