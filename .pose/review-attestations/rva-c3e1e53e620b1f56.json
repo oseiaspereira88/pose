@@ -1,0 +1,305 @@
+{
+  "run": {
+    "run_id": "rrn-c17bdda7c03100b1",
+    "proof_id": "rrp-9cd1f53e7b54e006afcd4221467f6cc8c5947933b4628b8d5bd3bb4f433d65ee"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-c3e1e53e620b1f56",
+  "bundle_id": "rvb-fc60b0f74634080c",
+  "bundle_digest": "sha256:fc60b0f74634080cea504b1afbc1de48b2d0127b2843fcd50a3ebb9df4c71aa2",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "N702",
+      "rationale": "The immediate retry is tested; durable marker survival across an intermediate refusal and successful publication is not. J1–J10 are previously judged, not verified fixes."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "N701"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "N704"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N702"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "N703"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "N702"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "N704"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N705"
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "finding",
+      "evidence": "N703"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-9c2eab6d999cca17",
+      "rationale": "ADR engine-runs-the-review-batch decision 3 and D1 explain the causal order: batch trailer first preserves evidence attribution; transition before own spec trailer. close_commit.go:185–200, closeout_plan.go:402–436 implement that ordering for ordinary runs. Bundle structure is observed with no material deltas listed; recovery defects are independently reported."
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/quickstart-real-lifecycle-integration",
+      "rationale": "CLI docs row 51, quickstart lines 278–294, demo and governed-loop scripts show opt-in flags and separate trailer. Bash syntax and demo hash match the pin; docs reflect intended successful path."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N702"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N705"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/closeout-plan-integration",
+      "rationale": "Spec R1–R3, declared artifacts and bundle subject inspected. Changes to close, batch publication, tests and operational examples are within this scope; unrelated batch-head changes excluded."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "N701"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-9c2eab6d999cca17",
+      "rationale": "Compared ADR alternative of documenting commands: explicit opt-in sequencing under an existing write guard is smaller than a general Git transaction service and avoids reliance on operator command ordering. No new external service needed. Recovery needs a producer-bound durable inventory; if shared writer/HEAD assumptions cannot hold, the marker-only approach is insufficient (N701–N706)."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-close-orders-the-batch-records --strict",
+      "rationale": "Exit 0; range and change set matched, 24 claims/29 observed, 1200 repository-wide findings reported (orphan warnings); no strict failure."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-9c2eab6d999cca17",
+      "rationale": "Exit 0; 23/23 files observed, no material deltas; input digest matches sealed design."
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component docs-site",
+      "rationale": "Completed with no persistence."
+    },
+    {
+      "id": "assess-discover",
+      "component": "examples",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component examples",
+      "rationale": "Completed with no persistence."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Completed with no persistence."
+    },
+    {
+      "id": "assess-discover",
+      "component": "tests",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component tests",
+      "rationale": "Completed with no persistence."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/closeout-plan-integration",
+      "rationale": "Ran --no-persist: 70 contracts, 67 active, 3 unrelated HTTP endpoints without observed consumers."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Exited zero, 2 markers, one uncovered; scan incomplete for two unrelated invalid specs."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed attestation."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed attestation."
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path docs-site",
+      "rationale": "Resolved applicable rules."
+    },
+    {
+      "id": "suggest-review",
+      "component": "examples",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path examples",
+      "rationale": "Resolved applicable rules."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Resolved applicable rules."
+    },
+    {
+      "id": "suggest-review",
+      "component": "tests",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path tests",
+      "rationale": "Resolved applicable rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/closeout-plan-reachability",
+      "rationale": "Strict check exited 0: 1 target, 244 results, 0 findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed passing result; not rerun per rule (n)."
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "Validation matrix declares no producer for this component."
+    },
+    {
+      "id": "validate",
+      "component": "examples",
+      "disposition": "not-used",
+      "rationale": "Validation matrix declares no producer for this component."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Sealed passing component result; not rerun per rule (n)."
+    },
+    {
+      "id": "validate",
+      "component": "tests",
+      "disposition": "not-used",
+      "rationale": "Validation matrix declares no producer for this component."
+    }
+  ],
+  "evidence_refs": [
+    "N701",
+    "N702",
+    "N703",
+    "N704",
+    "N705",
+    "delegated-run:rrn-c17bdda7c03100b1",
+    "integration:pose-mcp/go/closeout-plan-integration",
+    "integration:pose-mcp/go/quickstart-real-lifecycle-integration",
+    "structure:design-9c2eab6d999cca17"
+  ],
+  "findings": [
+    {
+      "id": "N701",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/closeout_plan.go:394",
+      "action": "R3: The lifecycle-done fast path invokes the mutable before/after hooks outside WithCloseoutWriteGuard. Terminal recovery can publish a Git commit and update its marker while a governed writer is active. Take the same guard for --commit recovery; keep the fast path only for genuinely read-only calls.",
+      "disposition": "open"
+    },
+    {
+      "id": "N702",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/closeout_plan.go:1092",
+      "action": "disputes J4: R3: A failed close publication is not reliably recoverable. On a blocked/conflicting retry commitCloseout returns 'nothing committed', not 'not committed'; settleCloseCommitMarker removes the owed transition marker. Standalone close has no batch fallback, and subsequent verification cannot recover the commit. Preserve pending state until publication is verified and report marker save failures (lines 171, 1089).",
+      "disposition": "open"
+    },
+    {
+      "id": "N703",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:1814",
+      "action": "R3: Reindex runs before inspecting the dirty boundary and then accepts every dirty descendant of index directories, not just generated index files. Unchanged dirty entries left by close can enter the spec trailer. Require a clean boundary or a verified producer inventory and reject unrelated paths before indexing.",
+      "disposition": "open"
+    },
+    {
+      "id": "N704",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/closeout_plan.go:1150",
+      "action": "R3: The commit output whitelist omits policy-selected validation results paths outside the default results directory. The producer uses policy.ResultsPath (lines 625–641); delivery_surface.go:174–192 permits a project-local non-cache path in layout 1 and a relocated delivery-family path in layout 2. The close can succeed yet leave its generated validation result uncommitted. Include the exact resolved results path in the output inventory, not a broader directory.",
+      "disposition": "open"
+    },
+    {
+      "id": "N705",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/closeout_plan.go:717",
+      "action": "R3: After the transition callback confirms the lifecycle mutation (704–711), re-planning can fail before confirm records spec-closed at 725. The marker then never records an owed transition, although the spec is already done; a standalone retry returns already-satisfied and publishes nothing. Record the observed lifecycle effect durably before the subsequent fallible read, while distinguishing verification from publication.",
+      "disposition": "open"
+    },
+    {
+      "id": "N706",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:1783",
+      "action": "R3: The already-satisfied fallback discards the error from stepChanges and commits every non-checkpoint dirty path under the spec trailer. A marker anchored only to unchanged HEAD does not establish that the paths were generated by the close; if the inventory fails, an empty commit selection can even mark the scope closed. Require a verified recovered output inventory and propagate inventory failure.",
+      "disposition": "open"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:fc60b0f74634080cea504b1afbc1de48b2d0127b2843fcd50a3ebb9df4c71aa2",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-c17bdda7c03100b1",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-11T03:39:38Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-fc60b0f74634080c",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "/DKuqNuxW9BOyr/oVbZXSdUfLqsO8BeNIHK2kVZRne2tBIaEKgssXgEB5R937RrEvWcaZDDY36417bBlUGNKAA=="
+  },
+  "attested_at": "2026-12-11T03:39:38Z",
+  "path": ".pose/review-attestations/rva-c3e1e53e620b1f56.json"
+}
