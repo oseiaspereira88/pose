@@ -716,6 +716,12 @@ func applyClosePlanGuarded(root string, store posemodel.Store, ref, mode, digest
 		record(next.ID, nil)
 		replanned, replanErr := store.PlanCloseout(ref)
 		if replanErr != nil {
+			// A transition the callback confirmed took effect, whatever the
+			// re-planning read: the effect is recorded so the commit it owes
+			// is kept (batch round 26, close-orders N705).
+			if next.ID == posemodel.CloseoutStepTransition {
+				result.Effects = append(result.Effects, posemodel.OperationEffect{Step: next.ID, Effect: closeStepEffect(next.ID), Ref: stepRef})
+			}
 			return fail(next.ID, "plan-unavailable", replanErr, true)
 		}
 		if after, ok := replanned.NextCloseoutStep(); ok && after.ID == next.ID && after.State == next.State && next.ID != posemodel.CloseoutStepJudgment && next.ID != posemodel.CloseoutStepIndex {
@@ -1083,12 +1089,22 @@ func settleCloseCommitMarker(root string, m *closeCommitMarker, note string, res
 			transitioned = true
 		}
 	}
+	// A transition whose commit is not published keeps its marker, on the
+	// call that transitioned and on any retry that committed nothing: the
+	// commit stays owed until one publishes it (batch round 26,
+	// close-orders N702). A marker that cannot be saved is reported.
+	unpublished := strings.HasPrefix(note, "not committed") || strings.HasPrefix(note, "nothing committed")
+	keep := func() {
+		if err := saveCloseCommitMarker(root, *m); err != nil {
+			result.Unconfirmed = append(result.Unconfirmed, posemodel.OperationUncertain{Step: "commit-marker", Reason: "the close commit marker could not be saved: " + err.Error()})
+		}
+	}
 	switch {
-	case transitioned && strings.HasPrefix(note, "not committed"):
+	case transitioned && unpublished:
 		m.Transitioned = true
-		_ = saveCloseCommitMarker(root, *m)
+		keep()
 	case !transitioned && result.Resumable:
-		_ = saveCloseCommitMarker(root, *m)
+		keep()
 	default:
 		if path, err := closeCommitMarkerPath(root, m.Ref); err == nil {
 			_ = os.Remove(path)
