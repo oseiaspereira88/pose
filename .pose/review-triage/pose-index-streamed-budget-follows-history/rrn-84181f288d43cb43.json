@@ -20,7 +20,10 @@
     {
       "id": "ISB11Budget",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/artifact_integrity.go:616 — R2/R4 recovery has a residual cost: successful but discarded prefetch still draws from the shared 8 GiB allowance. The 512 MiB bound does not reserve the individual baseline near that ceiling. Unchanged from round 10."
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:616 — R2/R4 recovery has a residual cost: successful but discarded prefetch still draws from the shared 8 GiB allowance. The 512 MiB bound does not reserve the individual baseline near that ceiling. Unchanged from round 10.",
+      "disposition": "wait",
+      "reason": "reserving the individual baseline near the 8 GiB ceiling is a requirement of pose-index-legacy-patch-reads-are-bounded (bounded legacy reads), where the split, retries and fallback share one accounted allowance",
+      "decided_at": "2026-12-11T17:36:57Z"
     },
     {
       "id": "ISB11Inputs",
