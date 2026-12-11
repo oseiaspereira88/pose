@@ -27,10 +27,13 @@ func TestReviewGroupThreadContinuesOnlyAContinuableSession(t *testing.T) {
 		reason string
 	}{
 		"not completed": {func(p *DispatchPlan) { p.group.Prior.Status = ReviewRunFailed }, "did not complete"},
-		"same bundle":   {func(p *DispatchPlan) { p.Bundle.BundleID = "rvb-a" }, "is this bundle"},
-		"other vendor":  {func(p *DispatchPlan) { p.Config.Vendor = "anthropic" }, "vendor changed"},
-		"other agent":   {func(p *DispatchPlan) { p.Adapter = "other" }, "agent changed"},
-		"no session":    {func(p *DispatchPlan) {}, "cannot be resumed"},
+		"cleanup unconfirmed": {func(p *DispatchPlan) {
+			p.group.Prior.Safety = &ReviewExecutionSafety{SchemaVersion: 1, CaptureComplete: true, Operation: OperationResult{Outcome: OutcomeFailed}}
+		}, "cleanup of run rrn-prior was not confirmed"},
+		"same bundle":  {func(p *DispatchPlan) { p.Bundle.BundleID = "rvb-a" }, "is this bundle"},
+		"other vendor": {func(p *DispatchPlan) { p.Config.Vendor = "anthropic" }, "vendor changed"},
+		"other agent":  {func(p *DispatchPlan) { p.Adapter = "other" }, "agent changed"},
+		"no session":   {func(p *DispatchPlan) {}, "cannot be resumed"},
 	} {
 		plan := base()
 		tc.edit(&plan)

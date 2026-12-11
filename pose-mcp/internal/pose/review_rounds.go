@@ -1093,6 +1093,11 @@ func (s Store) planGroupThread(plan *DispatchPlan) error {
 		thread.Reason += ": the previous member reviewed this same scope"
 	case prior.Status != ReviewRunCompleted:
 		thread.Reason += ": the previous member's run " + prior.RunID + " did not complete"
+	// A completed run whose cleanup was not confirmed may leave its
+	// process beside the session: it is not continued (batch round 26,
+	// G43Cleanup).
+	case prior.Safety != nil && prior.Safety.Operation.Outcome != OutcomeCompleted:
+		thread.Reason += ": the cleanup of run " + prior.RunID + " was not confirmed"
 	case continuedBy != "":
 		thread.Reason += ": the session of run " + prior.RunID + " was continued since by run " + continuedBy
 	case prior.BundleID == plan.Bundle.BundleID:
