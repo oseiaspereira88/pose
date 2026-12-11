@@ -42,11 +42,11 @@ O `testgit.Isolate`, que os pacotes `pose`, `cli` e `mcpserver` já chamam no `T
 ## 6. Validation
 
 ### Strategy
-`TestIsolateDropsAnInheritedRepository` define `GIT_DIR` apontando para um repositório, chama `Isolate` e cria um repositório bare de fixture. O repositório herdado continua com `core.bare=false`.
+`TestIsolateDropsAnInheritedRepository` define `GIT_DIR` apontando para um repositório, chama `Isolate` e cria um repositório bare de fixture. O repositório herdado continua com `core.bare=false`. `TestEveryPackageThatRunsGitIsIsolated` percorre os pacotes do módulo e recusa um cujos testes iniciam Git sem um `TestMain` que chame `Isolate`: o isolamento na partida de cada pacote é a parte da R1 que os testes do próprio `testgit` não estabelecem (rodada 27, N4-RequirementTrace).
 
 ### Requirement trace
 
-- R1 [satisfied] test:TestIsolateDropsAnInheritedRepository test:TestIsolationCoversEveryRepositoryLocalVariable
+- R1 [satisfied] test:TestIsolateDropsAnInheritedRepository test:TestIsolationCoversEveryRepositoryLocalVariable test:TestEveryPackageThatRunsGitIsIsolated
 
 ## 7. Final Report
 
