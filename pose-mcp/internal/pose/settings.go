@@ -231,9 +231,14 @@ func readSettingsRaw(files Files, root string) ([]byte, bool, error) {
 		raw, exists, err := readSettingsConfined(root)
 		if err != nil || !exists {
 			if !exists && err == nil {
-				// The absence is observed through the view, as before.
+				// The absence is observed through the view, as before; an
+				// observation that fails for any other reason is an error,
+				// never default settings (batch round 26,
+				// Round7-settings-error).
 				if _, lerr := files.Lstat(path); lerr == nil {
 					return nil, false, fmt.Errorf("pose: %s changed while it was read", SettingsPolicyFile)
+				} else if !errors.Is(lerr, fs.ErrNotExist) {
+					return nil, false, fmt.Errorf("pose: read %s: %w", SettingsPolicyFile, lerr)
 				}
 			}
 			return nil, false, err

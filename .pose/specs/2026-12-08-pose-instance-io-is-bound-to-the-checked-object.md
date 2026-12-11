@@ -55,6 +55,7 @@ O que não está nos requisitos abaixo.
 - modified: pose-mcp/internal/pose/review_dispatch.go
 - modified: pose-mcp/internal/cli/specs_parallel.go
 - created: pose-mcp/internal/cli/specs_worktree_parent_test.go
+- created: pose-mcp/internal/pose/settings_observation_error_test.go
 
 ### Delivery targets
 - capability:instance-io-bound-to-checked-object module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
@@ -99,3 +100,4 @@ Ainda não implementada.
 
 As mutações reprovam.
 - 2026-12-10 (rodada 24, N1): pela read view governada sobre o disco, as settings são lidas uma vez, pelo descritor confinado, e esses bytes viram a captura da view (`captureConfined` com o próprio descritor como witness). Antes a view abria o pathname por conta própria e só comparava bytes com uma leitura confinada separada. Uma captura já existente precisa ter os mesmos bytes. A ausência continua observada pela view. O teste exige captura confinada com o witness do arquivo lido, e o mutante que volta ao pathname reprova.
+- 2026-12-11 (rodada 26, Round7-settings-error): no ramo de view governada, uma observação do arquivo de settings que falhava por outro motivo que ausência era tratada como arquivo ausente, e o contrato público de LoadProjectSettingsIn devolvia os padrões. Agora o erro é propagado. TestASettingsObservationErrorIsNotAbsence, mutação morta.
