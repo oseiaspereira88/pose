@@ -1,6 +1,6 @@
 ---
 slug: pose-review-batch-groups-fit-the-workers
-status: draft
+status: in-progress
 created_at: 2026-12-11
 completed_at:
 supersedes:
