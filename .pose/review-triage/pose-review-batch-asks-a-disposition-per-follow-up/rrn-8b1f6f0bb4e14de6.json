@@ -12,7 +12,10 @@
     {
       "id": "N903",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/review_batch_test.go:675 — The legacy regression only checks undecided() on a constructed scope. TestFinishHoldsTheTriageGate uses modern Triage or FollowUpsUnknown, not the legacy FollowUps-only shape. There is no public CLI regression establishing the supported legacy hold for status/run/finish."
+      "text": "pose-mcp/internal/cli/review_batch_test.go:675 — The legacy regression only checks undecided() on a constructed scope. TestFinishHoldsTheTriageGate uses modern Triage or FollowUpsUnknown, not the legacy FollowUps-only shape. There is no public CLI regression establishing the supported legacy hold for status/run/finish.",
+      "disposition": "fix",
+      "reason": "fixed on dev/lint-gaps: 2026-12-11 (rodada 27, N903): o caso legado (só FollowUps, sem Triage) era testado só em undecided() sobre um escopo construído. TestFinishHoldsTheTriageGate ganha esse caso pelos comandos públicos: finish recusa e --abandon desiste. A mutação do ramo legado de undecided() reprova.",
+      "decided_at": "2026-12-11T17:36:36Z"
     }
   ],
   "run": "rrn-8b1f6f0bb4e14de6",
