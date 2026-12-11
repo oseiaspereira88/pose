@@ -208,6 +208,7 @@ O que não está nos requisitos abaixo.
 - modified: pose-mcp/internal/pose/spec_transfer_reconcile_test.go
 - modified: pose-mcp/internal/cli/validate_carry.go
 - created: pose-mcp/internal/pose/administrative_path_at_test.go
+- created: pose-mcp/internal/pose/report_ref_layout_test.go
 
 ### Delivery targets
 - capability:instance-path-resolver module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/pose/instance_layout.go
@@ -257,6 +258,7 @@ Testes do mapeamento por versão e da recusa; a trava de literais; a suíte comp
 Os testes são `TestALayoutOneGraphKeepsRecordedPaths`, `TestALayoutOneTreeAnswersForTheExactRecordedName` e `TestHistoricalLookupFollowsTheTreeDeclaration`, e as três mutações reprovam.
 - 2026-12-10 (rodada 24): N1, N2 e N3. A classificação administrativa do material (`MaterialSetDigestIn`) e a classe de sujeito de revisão só mapeiam um caminho com forma de layout 2 de volta ao layout 1 numa instância de layout 2. Uma instância de layout 1 classifica pela própria grafia, como antes do resolver, então digests de material e escopos de evidência não mudam. Na busca exata do layout 1, a ausência do nome exato é ausência: a grafia traduzida não é tentada no lugar dele. O teste exige que exista um caminho classificado diferente nos dois layouts. Os três mutantes reprovam; o primeiro teste do N3 era tautológico e o mutante sobreviveu, por isso foi refeito.
 - 2026-12-11 (rodada 26, Round9MaterialIdentity): as duas checagens de limpeza do validate e o carryExclusions usavam IsAdministrativePath, cujo padrão é o layout 2. Agora usam IsAdministrativePathAt(root, …), que segue o layout declarado; uma instância de layout 1 mantém a classificação anterior ao resolver. TestAdministrativePathAtFollowsTheDeclaredLayout, mutação morta.
+- 2026-12-11 (rodada 26, Round9ReportIdentity): validateReviewEvidenceRef comparava o prefixo do relatório no vocabulário do layout 1 em qualquer layout, então numa instância de layout 1 um nome no formato do layout 2 era tratado como o diretório de relatórios. A comparação só mapeia numa instância de layout 2; em layout 1 compara o nome como escrito e o junta sob o diretório de relatórios, como antes do resolver. TestALayoutOneReportRefKeepsItsNamespace, mutação morta.
 
 ## 7. Final Report
 

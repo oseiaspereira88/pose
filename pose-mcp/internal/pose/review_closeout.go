@@ -2665,10 +2665,16 @@ func validateReviewEvidenceRef(files Files, root, ref string) error {
 	if !filepath.IsLocal(rel) {
 		return fmt.Errorf("review evidence path escapes project root: %q", ref)
 	}
-	// Recorded refs speak the layout-1 vocabulary; compare in it (spec
-	// pose-instance-path-resolver).
-	if !strings.HasPrefix(LayoutV1Path(filepath.ToSlash(rel)), LayoutV1Path(InstanceRel(root, "reports/"))) {
-		rel = filepath.Join(".pose", "reports", rel)
+	// A layout-2 instance compares in the layout-1 vocabulary recorded refs
+	// speak (spec pose-instance-path-resolver); a layout-1 instance compares
+	// the name as written, so a layout-2-shaped namespace stays distinct
+	// there (batch round 26, Round9ReportIdentity).
+	name, reports := filepath.ToSlash(rel), ".pose/reports/"
+	if InstanceLayoutVersion(root) >= LayoutVersion2 {
+		name, reports = LayoutV1Path(name), LayoutV1Path(InstanceRel(root, "reports/"))
+	}
+	if !strings.HasPrefix(name, reports) {
+		rel = filepath.Join(filepath.FromSlash(InstanceRel(root, "reports")), rel)
 	}
 	path := filepath.Join(root, rel)
 	if err := validateProjectPathIn(files, root, rel); err != nil {
