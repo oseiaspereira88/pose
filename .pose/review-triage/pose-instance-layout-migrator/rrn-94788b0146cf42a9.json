@@ -12,7 +12,10 @@
     {
       "id": "N10-Args",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/migrate_dryrun.go:87 — Repeated or preview-only empty digest flags are accepted because an empty value also means absent."
+      "text": "pose-mcp/internal/cli/migrate_dryrun.go:87 — Repeated or preview-only empty digest flags are accepted because an empty value also means absent.",
+      "disposition": "fix",
+      "reason": "fixed on dev/lint-gaps: - 2026-12-11 (rodada 27, N10-PublicationBinding, N10-PreviewResumeAdvice): o apply comparava o digest de uma leitura nova da declaração e depois publicava uma declaração derivada do project lido antes, e recalculava o .gitignore na escrita. Agora um único candidato (bytes finais do ignore, se precisa de escrita, declaração e digest) é lido uma vez, comparado com o plano e publicado como está; dois",
+      "decided_at": "2026-12-11T17:36:35Z"
     },
     {
       "id": "N10-Advice",
