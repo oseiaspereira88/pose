@@ -93,11 +93,11 @@ func TestArtifactCheckKeepsThePublishedIdentityAndTheCurrentMaterial(t *testing.
 // identity as the index does, with the digest it was made of.
 func TestArtifactCheckAdoptsThePublishedIdentityAsTheIndexDoes(t *testing.T) {
 	commits := []string{"a1", "b2"}
-	legacy := posemodel.ChangeSet{ID: "cs-legacy", Spec: "alpha", Selector: "trailer", Commits: commits, DiffRendering: patchRenderingLegacy, DiffDigest: "sha256:recorded"}
+	legacy := posemodel.ChangeSet{ID: "cs-legacy", Spec: "alpha", Selector: "trailer", Commits: commits, DiffRendering: patchRenderingLegacy, DiffDigest: "sha256:" + strings.Repeat("1", 64)}
 	current := legacy
-	current.ID, current.DiffRendering, current.DiffDigest = "cs-current", patchRenderingVersion, "sha256:recorded3"
+	current.ID, current.DiffRendering, current.DiffDigest = "cs-current", patchRenderingVersion, "sha256:"+strings.Repeat("3", 64)
 	fresh := func() posemodel.ChangeSet {
-		return posemodel.ChangeSet{ID: "cs-fresh", Spec: "alpha", Selector: "trailer", Commits: commits, DiffRendering: patchRenderingVersion, DiffDigest: "sha256:fresh"}
+		return posemodel.ChangeSet{ID: "cs-fresh", Spec: "alpha", Selector: "trailer", Commits: commits, DiffRendering: patchRenderingVersion, DiffDigest: "sha256:" + strings.Repeat("f", 64)}
 	}
 	// The guard refuses reuse: a show/2 set keeps its identity and digest.
 	set := fresh()

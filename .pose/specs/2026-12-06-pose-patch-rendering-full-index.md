@@ -58,6 +58,8 @@ O que não está nos requisitos abaixo.
 - created: pose-mcp/internal/cli/index_unreadable_publication_test.go
 - created: pose-mcp/internal/cli/descriptor_tracked_test.go
 - created: pose-mcp/internal/cli/patch_reuse_state_test.go
+- created: pose-mcp/internal/cli/legacy_trailer_repeat_test.go
+- created: pose-mcp/internal/cli/patch_record_selection_test.go
 
 ### Delivery targets
 - capability:patch-rendering-full-index module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/artifact_integrity.go
@@ -110,6 +112,7 @@ A renderização show/3, o reuso pela renderização gravada e a reverificação
 - 2026-12-10: a impressão do guard (N1) era montada com `fmt.Fprintf` num Builder, o que a guarda de pontos de impressão conta e acusou como crescimento (verify_push, `TestDirectPrintSitesOnlyShrink`). Ela passa a ser montada com `WriteString`.
 - 2026-12-11 (rodada 26, Patch10PublicationReadParity): artifact-check lia a publicação duas vezes, uma para o digest e outra para adotar a identidade, e descartava a renderização da decisão. Uma publicação trocada entre as leituras podia deixar um digest show/2 rotulado show/3. Agora há uma leitura só; a renderização da decisão rotula o conjunto, como no index (artifact_integrity.go, laço de specs), e a adoção usa a mesma captura. Sem teste da transição concorrente, que exige um gancho entre as leituras que já não existem; os testes de artifact-check e de renderização passam.
 - 2026-12-11 (rodada 26, rejulgamento por mérito): Patch10MeasureRecipe a receita faz checkout do commit medido e cada execução parte do índice publicado, com as três versões guardadas para comparar. Os demais follow-ups da rodada 26 desta spec são carregados de rodadas anteriores e já têm disposição: Patch10PublicationRecovery e Patch10ExternalBinding (L2/L3), Patch10DriftScope (dono da fila de avisos por operação, junto de ISB10Drift), Patch10LegacyFanout e Patch10LegacyCoverage (vão para a mesma spec de fan-out legado).
+- 2026-12-11 (rodada 27, N11DuplicateTrailers, N11RecordSelection): a comparação show/2 transmitia uma vez um commit cuja mensagem repete o trailer da spec, enquanto o caminho por spec que gravou o digest o transmite uma vez por repetição; agora segue a multiplicidade. Com vários registros publicados que casam, o reaproveitamento ficava com o último e a adoção de identidade com o primeiro, sem validar a sintaxe do digest; agora ambos tomam o primeiro registro com digest sha256 bem formado, e a adoção não pula para um registro posterior quando o primeiro é recusado. O fixture de R7Parity usava digests malformados que o índice nunca reaproveitaria. TestTheLegacyComparisonKeepsARepeatedTrailer e TestBothConsumersTakeTheSameRecord; as mutações reprovam.
 
 ### Follow-ups
 - [open] Carry diagnostics with the operation and publish those from its final attempt (batch review round 10, N6). (owner:@pose-maintainers crit:low review:2027-01-31)

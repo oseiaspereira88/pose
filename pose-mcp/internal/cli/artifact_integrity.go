@@ -1931,8 +1931,12 @@ func recordedTrailerPatches(recorded []posemodel.ChangeSet, specTrailers map[str
 		if !knownPatchRendering(set.DiffRendering) {
 			continue
 		}
-		raw, err := hex.DecodeString(strings.TrimPrefix(set.DiffDigest, "sha256:"))
-		if same && err == nil && len(raw) == sha256.Size && strings.HasPrefix(set.DiffDigest, "sha256:") {
+		// The first valid record of a spec is the one both this and
+		// adoptPublishedIdentity take (batch round 27, N11RecordSelection).
+		if _, taken := out[set.Spec]; taken {
+			continue
+		}
+		if raw, ok := recordedDiffDigest(set); same && ok {
 			out[set.Spec] = recordedPatch{digest: raw, rendering: set.DiffRendering}
 		}
 	}
@@ -2277,14 +2281,33 @@ func gitExitedOne(err error) bool {
 // 23, R7Parity). The identity comes with the patch digest it was made of,
 // never with the digest rendered now (R7Tuple).
 func adoptPublishedIdentity(set *posemodel.ChangeSet, published []posemodel.ChangeSet, spec string, safe bool) bool {
+	// The first valid matching record is the one recordedTrailerPatches
+	// takes; a later one is never preferred because the first is refused
+	// reuse (batch round 27, N11RecordSelection).
 	for _, p := range published {
-		if p.Spec == spec && p.Selector == set.Selector && knownPatchRendering(p.DiffRendering) && slices.Equal(p.Commits, set.Commits) &&
-			(safe || p.DiffRendering == patchRenderingLegacy) {
-			set.ID, set.DiffRendering, set.DiffDigest = p.ID, p.DiffRendering, p.DiffDigest
-			return true
+		if p.Spec != spec || p.Selector != set.Selector || !knownPatchRendering(p.DiffRendering) || !slices.Equal(p.Commits, set.Commits) {
+			continue
 		}
+		if _, ok := recordedDiffDigest(p); !ok {
+			continue
+		}
+		if !safe && p.DiffRendering != patchRenderingLegacy {
+			return false
+		}
+		set.ID, set.DiffRendering, set.DiffDigest = p.ID, p.DiffRendering, p.DiffDigest
+		return true
 	}
 	return false
+}
+
+// recordedDiffDigest is a recorded set's patch digest, when it is a
+// well-formed sha256 digest.
+func recordedDiffDigest(set posemodel.ChangeSet) ([]byte, bool) {
+	if !strings.HasPrefix(set.DiffDigest, "sha256:") {
+		return nil, false
+	}
+	raw, err := hex.DecodeString(strings.TrimPrefix(set.DiffDigest, "sha256:"))
+	return raw, err == nil && len(raw) == sha256.Size
 }
 
 // recordedPatchDecisions chooses the published digests a collection keeps.
@@ -2319,13 +2342,15 @@ func recordedPatchDecisions(files posemodel.Files, root string, trailerOrder []p
 func legacyTrailerPatchDigest(files posemodel.Files, root string, order []posemodel.SpecTrailerLogEntry, spec string) ([]byte, error) {
 	stream := changeSetGitStream(files, root)
 	h := sha256.New()
+	// A commit whose message repeats the spec's trailer is streamed once per
+	// repetition, as resolving the change set alone streams each element of
+	// its list (batch round 27, N11DuplicateTrailers).
 	for _, entry := range order {
 		for _, s := range entry.Specs {
 			if s == spec {
 				if err := stream(trailerPatchStreamLimit, h, patchShowArgsFor(patchRenderingLegacy, "--format=", entry.SHA, "--")...); err != nil {
 					return nil, err
 				}
-				break
 			}
 		}
 	}
