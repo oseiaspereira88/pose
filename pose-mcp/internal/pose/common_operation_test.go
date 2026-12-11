@@ -281,6 +281,12 @@ func TestAPanicInAnInProcessCommandIsAFailedRunNotACrash(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), "panic: boom") {
 		t.Fatalf("a panic must become an error carrying its message: %v", err)
 	}
+	// Other in-process runs of the package give their slots back
+	// asynchronously; wait for them as the abandon test does (validate
+	// 2026-12-11 saw one still held here).
+	for deadline := time.Now().Add(5 * time.Second); len(inProcessSlots) != 0 && time.Now().Before(deadline); {
+		time.Sleep(10 * time.Millisecond)
+	}
 	if len(inProcessSlots) != 0 {
 		t.Fatalf("the slot of a panicked run was not given back: %d held", len(inProcessSlots))
 	}

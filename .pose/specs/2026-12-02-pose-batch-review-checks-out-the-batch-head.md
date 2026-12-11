@@ -46,6 +46,7 @@ Despacho automático das revisões (`pose-flow-automated-dispatch`). Mudar a ide
 O checkout do lote é escolhido pelo run (`Store.WithBatchHead`, `batchHeadCheckout`), não selado no bundle (D1). As conferências que comparavam o commit do run com o do bundle passam por `runCheckoutMatches`, que aceita um descendente para um run em lote; as entradas que commits posteriores mudaram saem da comparação de materialização (`materialEntriesFor`). A seção do brief (`reviewBatchSection`) é derivada só dos campos gravados no run, e o verificador a reconstrói igual; a retomada e o handoff a levam adiante. As configurações entram no registro de `settings.go`, e o estado do modo adiado propõe o modo de revisão.
 
 ### Artifacts
+- modified: pose-mcp/internal/pose/common_operation_test.go
 - created: pose-mcp/internal/pose/review_batch_head.go
 - created: pose-mcp/internal/cli/delegate_review_batch_head_test.go
 - modified: pose-mcp/internal/pose/review_dispatch.go
@@ -98,6 +99,7 @@ Teste de ponta a ponta com o agente falso de rodadas num repositório em que o H
 - R5 [deferred-integration: medido na revisão em lote das specs em andamento, que usa este caminho]
 
 ### Execution log
+- 2026-12-11: o `pose validate` reprovou `TestAPanicInAnInProcessCommandIsAFailedRunNotACrash` uma vez: o teste contava os slots globais de execução em processo sem esperar que outros runs do pacote devolvessem os seus. Ele passa a esperar, como o teste de abandono vizinho. A mutação que não devolve o slot continua reprovando o teste.
 - 2026-12-04 (rodada 1): 11 bloqueios e 3 follow-ups, todos tratados em D4, exceto a R5, que é o próprio lote.
 - 2026-12-04: implementação e testes; os testes de recusa e de réplica reprovam sem a correção.
 
