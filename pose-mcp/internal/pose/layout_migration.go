@@ -62,11 +62,16 @@ type LayoutPlan struct {
 	Stays         []string     `json:"stays"`
 	Unknown       []string     `json:"unknown"`
 	Conflicts     []string     `json:"conflicts"`
-	Digest        string       `json:"digest"`
+	// Publication is the digest of the ignore rewrite and the layout-2
+	// declaration the apply publishes: the approval binds them as it binds
+	// the moves (batch round 26, N9PublicationInputs).
+	Publication string `json:"publication,omitempty"`
+	Digest      string `json:"digest"`
 }
 
-// layoutPlanSchema 2 binds each move's input fingerprint.
-const layoutPlanSchema = 2
+// layoutPlanSchema 2 binds each move's input fingerprint; 3 binds the
+// publication inputs too (batch round 26, N9PublicationInputs).
+const layoutPlanSchema = 3
 
 // layoutRootFixed stay at the root of .pose/ in every layout. review-private
 // and private-evidence stay where they are until pose-review-private-placement
@@ -357,19 +362,57 @@ func (s Store) PlanLayoutMigration() (LayoutPlan, error) {
 	// The publication preflights run for a plan with no move too: the apply
 	// rewrites the ignore rules and declares layout 2 whatever it moved
 	// (batch round 24, N7-PreviewEmpty).
-	if _, _, err := planIgnoreRewrite(s.Root, plan.Moves); err != nil {
-		plan.Conflicts = append(plan.Conflicts, "ignore rules: "+err.Error())
+	if publication, err := layoutPublicationDigest(s.Root, plan.Moves); err != nil {
+		plan.Conflicts = append(plan.Conflicts, err.Error())
+	} else {
+		plan.Publication = publication
 	}
-	if project, err := readProjectDocument(s.Root); err != nil {
-		plan.Conflicts = append(plan.Conflicts, "declaration: "+err.Error())
-	} else if _, err := layoutDeclarationCandidate(project); err != nil {
-		plan.Conflicts = append(plan.Conflicts, "declaration: "+err.Error())
+	// The checkpoint is checked as apply checks it: a directory that is
+	// not the instance's, or a checkpoint apply cannot resume, is a
+	// conflict here too, and a checkpoint it can resume is named, since
+	// apply resumes it and not this plan (batch round 26,
+	// N9CheckpointPreview).
+	if err := confineCheckpointDir(s.Root); err != nil {
+		plan.Conflicts = append(plan.Conflicts, "checkpoint: "+err.Error())
+	} else if raw, err := readLayoutProgress(s.Root); err == nil {
+		var progress layoutProgress
+		if jerr := json.Unmarshal(raw, &progress); jerr != nil {
+			plan.Conflicts = append(plan.Conflicts, "checkpoint: it is not valid: "+jerr.Error())
+		} else if verr := validateLayoutProgress(progress, progress.PlanDigest); verr != nil {
+			plan.Conflicts = append(plan.Conflicts, "checkpoint: it cannot be resumed: "+verr.Error())
+		} else {
+			plan.Conflicts = append(plan.Conflicts, "checkpoint: an interrupted migration of plan "+progress.PlanDigest+" is in progress; apply resumes it with that digest")
+		}
+	} else if !errors.Is(err, fs.ErrNotExist) {
+		plan.Conflicts = append(plan.Conflicts, "checkpoint: it cannot be read: "+err.Error())
 	}
 	sort.Strings(plan.Stays)
 	sort.Strings(plan.Unknown)
 	sort.Strings(plan.Conflicts)
 	plan.Digest = layoutPlanDigest(plan)
 	return plan, nil
+}
+
+// layoutPublicationDigest is the digest of what the apply publishes besides
+// the moves: the rewritten ignore rules and the layout-2 declaration.
+func layoutPublicationDigest(root string, moves []LayoutMove) (string, error) {
+	content, _, err := planIgnoreRewrite(root, moves)
+	if err != nil {
+		return "", errors.New("ignore rules: " + err.Error())
+	}
+	project, err := readProjectDocument(root)
+	if err != nil {
+		return "", errors.New("declaration: " + err.Error())
+	}
+	declaration, err := layoutDeclarationCandidate(project)
+	if err != nil {
+		return "", errors.New("declaration: " + err.Error())
+	}
+	h := sha256.New()
+	_, _ = fmt.Fprintf(h, "%d\x00", len(content))
+	h.Write(content)
+	h.Write(declaration)
+	return "sha256:" + hex.EncodeToString(h.Sum(nil)), nil
 }
 
 func layoutPlanDigest(plan LayoutPlan) string {
@@ -810,6 +853,14 @@ func (s Store) applyLayoutMigration(planDigest string) (LayoutPlan, error) {
 	if late := lateLegacyEntries(s.Root, plan); len(late) > 0 {
 		return plan, fmt.Errorf("pose: %s appeared after the plan was made and would be left behind by layout 2; move it into the layout-2 place by hand, or remove it, and apply again", strings.Join(late, ", "))
 	}
+	// What is published is what the plan approved: ignore rules and a
+	// declaration changed since the preview stop the publication, and the
+	// checkpoint keeps the moves (batch round 26, N9PublicationInputs).
+	if publication, err := layoutPublicationDigest(s.Root, plan.Moves); err != nil {
+		return plan, err
+	} else if publication != plan.Publication {
+		return plan, fmt.Errorf("pose: .gitignore or .pose/project.json changed since the preview (publication %s, now %s); restore them and apply again", plan.Publication, publication)
+	}
 	// The project's ignore rules follow the moves before the layout is
 	// published (F4).
 	if _, err := rewriteIgnoredLayoutPaths(s.Root, plan.Moves); err != nil {
@@ -1101,7 +1152,11 @@ func preflightLayoutRecords(root, journal string, moves []LayoutMove) error {
 			return fmt.Errorf("pose: the journal record of %s would exceed %d bytes", move.From, relocationEntryMaxBytes)
 		}
 		for _, prior := range existing {
-			if prior.From == entry.From && (prior.To != entry.To || prior.Digest != entry.Digest || prior.Kind != entry.Kind) {
+			// A record of the same pair by another operation is refused too:
+			// the final verification accepts only layout-migration records,
+			// so the preview lists it now (batch round 26,
+			// N9ExistingOperation).
+			if prior.From == entry.From && (prior.To != entry.To || prior.Digest != entry.Digest || prior.Kind != entry.Kind || prior.Operation != entry.Operation) {
 				return fmt.Errorf("%w: %s already has a journal record to %s; resolve it before migrating", ErrRelocationConflict, entry.From, prior.To)
 			}
 			// A record of another source to this destination is refused by

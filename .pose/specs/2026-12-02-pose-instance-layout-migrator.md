@@ -75,6 +75,7 @@ O que não está nos requisitos abaixo.
 - modified: pose-mcp/internal/pose/spec_facts.go
 - modified: pose-mcp/internal/cli/surface_check.go
 - created: pose-mcp/internal/pose/delivery_validation_report_identity_test.go
+- created: pose-mcp/internal/pose/layout_migration_preview_binds_test.go
 
 ### Delivery targets
 - capability:instance-layout-migrator module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/migrate_dryrun.go
@@ -135,6 +136,7 @@ Os testes são `TestTheFingerprintLeavesOutByPlaceNotByName` e `TestThePreviewLi
 - 2026-12-10: `layoutFamilyOf` passa a ler a família pelo nome base, aceitando a entrada relativa à instância ou sob o diretório da declaração. Não soletra mais o `.pose/` que fazia crescer a baseline de literais (`TestPosePathLiteralsOnlyShrink`, pego pela suíte completa). Um filho chamado `relocations` dentro de `transfers/` continua sem família.
 - 2026-12-10 (rodada 25, N8-ProjectRead, medium que quebra o contrato do leitor de declaração): `readProjectDocument` passa a ler `.pose/project.json` com `readLayoutDeclaration`, que só aceita arquivo regular de até 1 MiB, sem seguir link, em vez do `os.ReadFile` sem limite. Coberto em layout_migration_project_read_test.go.
 - 2026-12-11 (rodada 26, N9ReportIdentity): ParseDeliveryValidationRun sempre mapeava o caminho para o layout 1. Agora ParseDeliveryValidationRunAt só faz isso numa instância de layout 2; index_inputs, spec_facts e surface-check passam a raiz. TestALayoutOneReportKeepsItsName, mutação morta.
+- 2026-12-11 (rodada 26): N9PublicationInputs — o plano (schema 3) passa a ter o digest da reescrita do .gitignore e da declaração de layout 2 (Publication), que entra no digest aprovado; a publicação recalcula esse valor e para se ele mudou, com o checkpoint preservando os movimentos. N9CheckpointPreview — o preview checa o checkpoint como o apply: um diretório que não é da instância, um checkpoint inválido ou não retomável, ou uma migração interrompida em andamento viram conflitos. N9ExistingOperation — um registro do mesmo par feito por outra operação é conflito no preview, como seria na verificação final. TestThePlanBindsItsPublicationInputs, TestThePreviewReportsACheckpointApplyRefuses e TestThePreviewRefusesARecordOfAnotherOperation, mutações mortas.
 
 ## 7. Final Report
 
