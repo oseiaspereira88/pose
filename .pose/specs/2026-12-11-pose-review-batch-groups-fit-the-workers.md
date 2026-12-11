@@ -9,6 +9,7 @@ remediates:
 priority: 3
 components: pose-mcp
 task_type: feature
+delivers: capability:review-batch-group-max-members
 ---
 
 # Spec: Os grupos do lote cabem nos revisores disponíveis
@@ -43,11 +44,19 @@ Setting no registro e leitura em `ProposeReviewGroups` e no agrupamento por acum
 
 ### Artifacts
 - created: .pose/specs/2026-12-11-pose-review-batch-groups-fit-the-workers.md
+- modified: pose-mcp/internal/pose/settings.go
+- modified: pose-mcp/internal/pose/review_groups.go
+- modified: pose-mcp/internal/cli/review_groups.go
+- modified: pose-mcp/internal/pose/review_batch_head_test.go
+- created: pose-mcp/internal/pose/review_group_max_members_test.go
+
+### Delivery targets
+- capability:review-batch-group-max-members module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/review_groups.go
 
 ## 4. Tasks
 
 - [x] Medir o tempo por grupo da rodada 26
-- [ ] Setting do tamanho máximo (R1)
+- [x] Setting do tamanho máximo (R1)
 - [ ] Divisão dos grupos maiores pelo paralelismo (R2)
 - [ ] Registro e status da divisão (R3)
 
@@ -65,5 +74,6 @@ Fixture com grupos de 6, 5 e 1 membros e 8 revisores: a preparação produz grup
 ### Delivered scope
 
 ### Execution log
+- 2026-12-11: R1 entregue: `review.batch_group_max_members` (padrão 6) limita `pose review groups` (ProposeReviewGroupsOf) e a acumulação; TestTheGroupSizeFollowsTheSetting, duas mutações mortas. O usuário adotou 3 na instância pose-dist, por preferir esperar uns 30 minutos pela revisão do lote inteiro (em torno de 8 minutos por spec).
 - 2026-12-11: medição da rodada 26 (8 grupos, 8 revisores, 27 specs): cerca de 8 minutos por spec em todos os grupos (7 a 9). O grupo de 6 levou 47 minutos, os de 5 levaram 39 e 35, e o de 1 levou 9. O run inteiro levou 1h14, ou seja, uns 27 minutos além do grupo mais longo, gastos em preparar os grupos e liquidar os resultados. Com as 27 specs repartidas em 8 grupos de até 4, o grupo mais longo cairia para uns 31 minutos; a duração cresce de forma linear com o tamanho do grupo, o que confirma o R2.
 - 2026-12-11: spec aberta a pedido do usuário, ao ver que o tamanho do grupo limita o paralelismo das revisões.

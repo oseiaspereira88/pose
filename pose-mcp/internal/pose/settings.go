@@ -73,7 +73,10 @@ const (
 	// SettingReviewBatchParallelGroups bounds how many groups a review
 	// batch dispatches at once (spec pose-review-batch-runs-groups-in-parallel R1).
 	SettingReviewBatchParallelGroups = "review.batch_parallel_groups"
-	SettingActivityActor             = "activity.actor"
+	// SettingReviewBatchGroupMaxMembers bounds a review group's size (spec
+	// pose-review-batch-groups-fit-the-workers R1).
+	SettingReviewBatchGroupMaxMembers = "review.batch_group_max_members"
+	SettingActivityActor              = "activity.actor"
 	// SettingReviewIndependence is the reviewer independence level routing
 	// tries first (spec pose-reviewer-independence-levels R2).
 	SettingReviewIndependence = "review.independence_default"
@@ -116,7 +119,7 @@ var settingDefinitions = []SettingDefinition{
 	},
 	{
 		Key: SettingReviewBatchGrouping, Kind: SettingKindEnum, Default: BatchGroupingAuto, Allowed: []string{BatchGroupingAuto, BatchGroupingAccumulate},
-		DescriptionEN: "in a batch review, how the waiting specs are grouped: accumulation reviews what accumulated up to the ceiling, in groups of at most six in order; auto takes the groups of pose review groups, judged by the agent",
+		DescriptionEN: "in a batch review, how the waiting specs are grouped: accumulation reviews what accumulated up to the ceiling, in groups of at most review.batch_group_max_members in order; auto takes the groups of pose review groups, judged by the agent",
 	},
 	{
 		Key: SettingActivityActor, Kind: SettingKindEnumOrPrefixed, Default: ActivityActorAgentOrGitName, Allowed: []string{ActivityActorAgentOrGitName}, Prefix: ActivityActorPseudonym,
@@ -133,6 +136,10 @@ var settingDefinitions = []SettingDefinition{
 	{
 		Key: SettingReviewBatchParallelGroups, Kind: SettingKindEnumOrInt, Default: "1", Allowed: []string{ReviewBatchParallelPerGroup}, Min: 1,
 		DescriptionEN: "how many groups pose review batch run dispatches at once, or groups for one per group of the batch; conclusions, record commits and closes still happen one group at a time, in group order; --parallel lowers it for one run, never above it",
+	},
+	{
+		Key: SettingReviewBatchGroupMaxMembers, Kind: SettingKindInt, Default: "6", Min: 1,
+		DescriptionEN: "the most specs one review group holds, in pose review groups and in both kinds of review.batch_grouping; a group's members are reviewed one after another in one session, so the largest group sets how long a batch round takes",
 	},
 	{
 		Key: SettingMaxParallelSpecs, Kind: SettingKindInt, Default: "1", Min: 1,
@@ -672,14 +679,17 @@ type DeferredReviewMode struct {
 }
 
 // accumulationGroups cuts the specs, in accumulation order, up to ceiling,
-// into groups of at most ReviewGroupMaxMembers.
-func accumulationGroups(ordered []string, ceiling int) [][]string {
+// into groups of at most maxMembers.
+func accumulationGroups(ordered []string, ceiling, maxMembers int) [][]string {
+	if maxMembers < 1 {
+		maxMembers = ReviewGroupMaxMembers
+	}
 	if ceiling > 0 && len(ordered) > ceiling {
 		ordered = ordered[:ceiling]
 	}
 	groups := [][]string{}
 	for len(ordered) > 0 {
-		n := min(ReviewGroupMaxMembers, len(ordered))
+		n := min(maxMembers, len(ordered))
 		groups = append(groups, append([]string(nil), ordered[:n]...))
 		ordered = ordered[n:]
 	}
@@ -760,9 +770,32 @@ func (s Store) DeferredGates(settings ProjectSettings) (DeferredGatesStatus, err
 	}
 	status.Review = proposeDeferredReviewMode(reviewMode.Value, grouping.Value, len(status.Waiting))
 	if status.Review.Mode == ReviewModeBatch && grouping.Value == BatchGroupingAccumulate {
-		status.Review.Groups = accumulationGroups(ordered, status.Ceiling)
+		status.Review.Groups = accumulationGroups(ordered, status.Ceiling, groupMaxMembers(settings))
 	}
 	return status, nil
+}
+
+// ReviewBatchGroupMaxMembers resolves review.batch_group_max_members for
+// root; an unreadable or invalid value is the default (spec
+// pose-review-batch-groups-fit-the-workers R1).
+func ReviewBatchGroupMaxMembers(root string) int {
+	settings, err := LoadProjectSettings(root)
+	if err != nil {
+		return ReviewGroupMaxMembers
+	}
+	return groupMaxMembers(settings)
+}
+
+func groupMaxMembers(settings ProjectSettings) int {
+	value, err := settings.Resolve(SettingReviewBatchGroupMaxMembers)
+	if err != nil {
+		return ReviewGroupMaxMembers
+	}
+	n, err := strconv.Atoi(strings.TrimSpace(value.Value))
+	if err != nil || n < 1 {
+		return ReviewGroupMaxMembers
+	}
+	return n
 }
 
 // MachineJobs resolves machine.jobs for root: the mode (auto or all) or, when

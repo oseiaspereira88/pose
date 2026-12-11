@@ -25,19 +25,29 @@ type ReviewGroupProposal struct {
 	Commands []string `json:"commands"`
 }
 
-// ReviewGroupMaxMembers bounds a proposed group, so one session's context
-// stays on a few related subjects.
+// ReviewGroupMaxMembers is the default bound of a proposed group, so one
+// session's context stays on a few related subjects; the setting
+// review.batch_group_max_members replaces it (spec
+// pose-review-batch-groups-fit-the-workers R1).
 const ReviewGroupMaxMembers = 6
 
-// ProposeReviewGroups groups the in-progress specs given by correlation: a
+// ProposeReviewGroups groups the specs with the default bound.
+func ProposeReviewGroups(specs []Spec, claims []ArtifactClaim, prefix string, localProject ...string) ([]ReviewGroupProposal, []string) {
+	return ProposeReviewGroupsOf(ReviewGroupMaxMembers, specs, claims, prefix, localProject...)
+}
+
+// ProposeReviewGroupsOf groups the in-progress specs given by correlation: a
 // depends_on between two of them, or declared artifacts they share (Jaccard
 // similarity of at least one quarter, ignoring paths that more than a third
-// of the specs declare). Components larger than ReviewGroupMaxMembers are
+// of the specs declare). Components larger than maxMembers are
 // split in slug order; every spec is in exactly one group (spec
 // pose-review-groups-share-a-session R1).
 // A spec whose slug is not a valid slug is left out and returned in invalid,
 // since its slug goes into a command line (review round 2, N1).
-func ProposeReviewGroups(specs []Spec, claims []ArtifactClaim, prefix string, localProject ...string) ([]ReviewGroupProposal, []string) {
+func ProposeReviewGroupsOf(maxMembers int, specs []Spec, claims []ArtifactClaim, prefix string, localProject ...string) ([]ReviewGroupProposal, []string) {
+	if maxMembers < 1 {
+		maxMembers = ReviewGroupMaxMembers
+	}
 	local := ""
 	if len(localProject) > 0 {
 		local = localProject[0]
@@ -193,9 +203,9 @@ func ProposeReviewGroups(specs []Spec, claims []ArtifactClaim, prefix string, lo
 			}
 			chunk := []string{seed}
 			assigned[seed] = true
-			for i := 0; i < len(chunk) && len(chunk) < ReviewGroupMaxMembers; i++ {
+			for i := 0; i < len(chunk) && len(chunk) < maxMembers; i++ {
 				for _, next := range adjacent[chunk[i]] {
-					if !assigned[next] && len(chunk) < ReviewGroupMaxMembers {
+					if !assigned[next] && len(chunk) < maxMembers {
 						assigned[next] = true
 						chunk = append(chunk, next)
 					}
@@ -236,7 +246,7 @@ func ProposeReviewGroups(specs []Spec, claims []ArtifactClaim, prefix string, lo
 				continue
 			}
 			for j, other := range out {
-				if j == i || len(other.Members) == 0 || len(other.Members) >= ReviewGroupMaxMembers {
+				if j == i || len(other.Members) == 0 || len(other.Members) >= maxMembers {
 					continue
 				}
 				for _, m := range other.Members {

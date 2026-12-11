@@ -77,7 +77,7 @@ func cmdReviewGroups(root string, args []string, stdout, stderr io.Writer) int {
 	if idErr != nil {
 		return reviewGroupsFailure(stdout, stderr, jsonOut, fmt.Errorf("the project identity cannot be resolved: %w", idErr))
 	}
-	groups, invalid := posemodel.ProposeReviewGroups(kept, claims, "review-"+time.Now().UTC().Format("20060102"), local)
+	groups, invalid := posemodel.ProposeReviewGroupsOf(posemodel.ReviewBatchGroupMaxMembers(root), kept, claims, "review-"+time.Now().UTC().Format("20060102"), local)
 	for _, slug := range invalid {
 		problems = append(problems, "spec "+slug+": the slug is not valid and cannot name a command")
 	}

@@ -43,7 +43,7 @@ func TestBatchSectionEncodesRepositoryText(t *testing.T) {
 // groups of at most six.
 func TestAccumulationGroupsFollowTheCeiling(t *testing.T) {
 	specs := []string{"a", "b", "c", "d", "e", "f", "g", "h", "i"}
-	groups := accumulationGroups(specs, 8)
+	groups := accumulationGroups(specs, 8, ReviewGroupMaxMembers)
 	if len(groups) != 2 || len(groups[0]) != 6 || strings.Join(groups[1], ",") != "g,h" {
 		t.Fatalf("%v", groups)
 	}
