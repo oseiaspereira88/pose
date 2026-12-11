@@ -14,8 +14,8 @@
       "severity": "low",
       "text": "pose-mcp/internal/pose/layout_migration.go:896 — The root ignore rewrite still rewrites cache destinations, and the no-move branch at 880 adds their spelling, although the cache owns its own wildcard rule (R1).",
       "disposition": "wait",
-      "reason": "already fixed in round 26: the ignore rules cover the cache family's directories in both layouts; re-raised from a stale read (1b1c82307)",
-      "decided_at": "2026-12-11T17:37:34Z"
+      "reason": "already fixed in round 26: the root ignore rewrite no longer writes cache destinations; the cache keeps its own wildcard rule (R1)",
+      "decided_at": "2026-12-11T17:37:44Z"
     },
     {
       "id": "Cache12Goal",
