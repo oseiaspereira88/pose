@@ -1,0 +1,219 @@
+{
+  "run": {
+    "run_id": "rrn-24535820088d2b2d",
+    "proof_id": "rrp-4a063d80573855eb9c72ed1cd44153657d75e7fab33178aad701fb0ee461fdc8"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-17d28749c1b3b71f",
+  "bundle_id": "rvb-1854060db4bd33a6",
+  "bundle_digest": "sha256:1854060db4bd33a687e81b86facb8f0fe1a4934cc00627aa254d109d444cbbbf",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-d3e2f5faa8526df8",
+      "rationale": "Read spec R1-R6, D1 and ADR; normal single-writer path is supported by lock and sealed tests. J1-J12 are judged follow-ups, not accepted limits; HEAD stability alone is insufficient to attribute close output, as CloseRecoveryInventory5 records."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "CloseRecoveryInventory5"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "FinishCheckpointAdmission5"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "FinishCheckpointAdmission5"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/closeout-plan-integration",
+      "rationale": "Sealed closeout integration passes; assess integrate reports only three HTTP consumer gaps outside the changed CLI orchestration."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "ResetAdvice5"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "FinishCheckpointAdmission5"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "CloseRecoveryInventory5"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-d3e2f5faa8526df8",
+      "rationale": "D1 ADR assigns orchestration and ordering to the engine rather than optional scripts; batch lock, per-member settlement and immediate close implement that design. Recovery needs a verified inventory (CloseRecoveryInventory5), not solely HEAD."
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/closeout-plan-integration",
+      "rationale": "Compared spec R1-R6 and D1 with POSE.md and docs-site/docs/cli.md: default group dispatch, resume and --now, status, conclusion and close are documented; separately adjudicated parallel option is outside this scope."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "ResetAdvice5"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "CloseRecoveryInventory5"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-d3e2f5faa8526df8",
+      "rationale": "Inspected the eight subject files and attributed commits including 54685e8fb; changes concern batch lifecycle, ledger, close sequencing, and tests; separate batch-head scope changes excluded."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "CloseRecoveryInventory5"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-d3e2f5faa8526df8",
+      "rationale": "Reusing native delegate/conclude/close and persisting a small batch record avoids a separate scheduler or clone. Documentation alone cannot enforce order. A marker is reasonable but must record the actually produced close inventory; if exact recovery cannot be established, refuse rather than infer ownership."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-batch-runs-and-closes --strict",
+      "rationale": "Exit 0; repository-wide orphan warnings are outside this subject."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-d3e2f5faa8526df8",
+      "rationale": "Exit 0; subject has eight entries, no structural deltas reported."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Exit 0, no persistence; discovered pose-mcp."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/closeout-plan-integration",
+      "rationale": "Exit 0; 67 of 70 contracts active; three unobserved HTTP consumers outside this change."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Exit 0; two markers, one uncovered, scan incomplete due to two unrelated historical specs. Not a clean global debt assessment."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Precondition review-complete; POSE records attestation after this draft."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Precondition review-complete; POSE records attestation after this draft."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/closeout-plan-reachability",
+      "rationale": "Exit 0; one target, 244 results, zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed passing pose-mcp result; matrix not rerun per rule (n)."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Sealed passing pose-mcp result; matrix not rerun per rule (n)."
+    }
+  ],
+  "evidence_refs": [
+    "CloseRecoveryInventory5",
+    "FinishCheckpointAdmission5",
+    "ResetAdvice5",
+    "delegated-run:rrn-24535820088d2b2d",
+    "integration:pose-mcp/go/closeout-plan-integration",
+    "structure:design-d3e2f5faa8526df8"
+  ],
+  "findings": [
+    {
+      "id": "CloseRecoveryInventory5",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:1783",
+      "action": "R4 and D1: R4-N1 remains. The already-satisfied close recovery uses a HEAD-only batch marker and commits all stepChanges, ignoring inventory errors. The marker does not establish ownership or bytes of the outstanding close outputs; a retry can attribute unrelated work to this spec. Recover only the verified close output inventory, and separately recognize an existing committed close.",
+      "disposition": "open"
+    },
+    {
+      "id": "FinishCheckpointAdmission5",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:1972",
+      "action": "Public CLI finish dirty-worktree refusal contract: checkpoint cleanup mutates the worktree before branch, prepared-head and origin preflight at 1982-1999. In discardCloseCheckpoints (2377-2386), worktreeChanges includes staged and unstaged changes; absence from HEAD is not evidence of an untracked checkpoint, and any cat-file failure is treated as absence. This can discard local edits even when finish refuses. Verify all finish admission conditions before cleanup, distinguish actual untracked engine checkpoints from staged or unknown changes and propagate inventory errors.",
+      "disposition": "open"
+    },
+    {
+      "id": "ResetAdvice5",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:570",
+      "action": "Include not-started members with future quota reset in next-action guidance and test the before-reset status.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "R5: R4-N2 remains; status reports reset_at for a not-started member but recommends running remaining groups rather than waiting or using --now despite the run's reset hold.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:1854060db4bd33a687e81b86facb8f0fe1a4934cc00627aa254d109d444cbbbf",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-24535820088d2b2d",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-11T03:42:41Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-1854060db4bd33a6",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "cEBaTrg/2QZGhHCcWmqpvRiJcj/NjXPjyxMK4BfRIpCLngU1bVFV9+mi4uBTy0QYrYlBmGbrjBU8JBhLwiDeBg=="
+  },
+  "attested_at": "2026-12-11T03:42:41Z",
+  "path": ".pose/review-attestations/rva-17d28749c1b3b71f.json"
+}
