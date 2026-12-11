@@ -20,7 +20,10 @@
     {
       "id": "N10-Advice",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/update_layout.go:75 — Fresh apply failure always advises same-digest resume even when the error explicitly requires a fresh preview."
+      "text": "pose-mcp/internal/cli/update_layout.go:75 — Fresh apply failure always advises same-digest resume even when the error explicitly requires a fresh preview.",
+      "disposition": "fix",
+      "reason": "fixed on dev/lint-gaps: - 2026-12-11 (rodada 27, N10-PublicationBinding, N10-PreviewResumeAdvice): o apply comparava o digest de uma leitura nova da declaração e depois publicava uma declaração derivada do project lido antes, e recalculava o .gitignore na escrita. Agora um único candidato (bytes finais do ignore, se precisa de escrita, declaração e digest) é lido uma vez, comparado com o plano e publicado como está; dois",
+      "decided_at": "2026-12-11T17:36:35Z"
     },
     {
       "id": "N10-PreviewResumeAdvice",
