@@ -1,0 +1,258 @@
+{
+  "run": {
+    "run_id": "rrn-c84dc716bdb0608f",
+    "proof_id": "rrp-d0aecc661b59606d04e2e249bf1faf6c72ae3319be5a84468fae20cd2e1aaac6"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-8986271f1386fc76",
+  "bundle_id": "rvb-b0835357ab48ad1b",
+  "bundle_digest": "sha256:b0835357ab48ad1be78983df4463ff88ba16e5f821fc2a9e76acb60bde0ba37f",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "Resolver11FreshReferenceResult",
+      "rationale": "The selected CLI and MCP guards read the declaration fresh. Referenced admission assumes its successful check determines subsequent path selection. The memo can invalidate that assumption."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "Resolver11FreshReferenceResult",
+      "rationale": "Reference admission and the resolver use separate reads with distinct cache lifetimes."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "Resolver11FreshReferenceResult",
+      "rationale": "A qualified reference can resolve policy and artifacts in a family different from the one just admitted."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "Resolver11DeclarationReadReason",
+      "rationale": "Selected-root declaration read errors lose their cause."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "Resolver11FreshReferenceResult",
+      "rationale": "The referenced-root handoff from the guard to the artifact resolver drops the admitted version."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "Resolver11ReferenceDiagnostic",
+      "rationale": "The reference state omits the reason and upgrade instruction."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "Resolver11FreshReferenceResult",
+      "rationale": "The selected layout should govern both old and new instance path spellings throughout a referenced lookup."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "Resolver11FreshReferenceResult",
+      "rationale": "The resolver can return a path from a stale namespace after fresh admission."
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "finding",
+      "evidence": "Resolver11FreshReferenceResult",
+      "rationale": "The CLI and MCP consume the shared qualified artifact resolver, which can read the wrong layout after admission."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-ea4ab6a22a119bc9",
+      "rationale": "The instance-layout-by-purpose ADR and spec D1–D3 address scattered paths and mixed authority by centralizing longest-prefix mapping, separating fixed bootstrap metadata from mapped families, and checking the declaration before CLI and MCP work. The design scan covered 169 subject entries and reported no structural deltas."
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "structure:design-ea4ab6a22a119bc9",
+      "rationale": "The spec and ADR explain the fixed declaration, default version, and family mapping. The demo and install fixtures exercise the corresponding report and project locations. The admission and diagnostic defects are recorded under their own criteria."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "Resolver11ReferenceDiagnostic",
+      "rationale": "A direct unsupported-version refusal names the upgrade command. A qualified-reference refusal loses that instruction."
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "Resolver11PythonBytes",
+      "rationale": "R1's Python per-file ratchet misses filesystem byte paths. The referenced-admission finding also affects D3 and R3."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-ea4ab6a22a119bc9",
+      "rationale": "The sealed subject and design assessment cover 169 implementation paths in the declared resolver conversion. Strict artifact-check exited zero. I compared the batch checkout with the subject and checked sealed content for paths with later edits."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "Resolver11FreshReferenceResult",
+      "rationale": "Reviewed declaration bounds, reference authorization ordering, and cache and relocation confinement boundaries. An admitted reference can still read the wrong policy family through the older memo."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-ea4ab6a22a119bc9",
+      "rationale": "Compared the shared prefix table and incremental literal baseline with per-reader conditionals and an all-at-once rewrite. Two supported versions and the ADR's overlapping prefixes justify one table and centralized admission. Operation-local version binding is needed if a process can cross a declaration change. Removing legacy layout support would invalidate the two-version mapping requirement."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-instance-path-resolver --strict",
+      "rationale": "Strict check exited zero and reconciled cs-b3a24d8eac31. It also reported repository-wide orphan warnings."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-ea4ab6a22a119bc9"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/qualified-artifact-resolution-integration",
+      "rationale": "The command evaluated 70 contracts, with 67 active and three HTTP routes without repository consumer references."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "The scan reported two unreadable historical specs and one uncovered marker. Scan coverage was incomplete."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "The plan requires a completed review before closeout verification."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "The plan requires a completed review before attestation verification."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/spec-surface-integration",
+      "rationale": "Strict surface check evaluated one delivery target and returned zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test"
+    },
+    {
+      "id": "validate",
+      "component": "examples",
+      "disposition": "not-used",
+      "rationale": "The sealed plan declares no validation matrix producer for examples."
+    },
+    {
+      "id": "assess-discover",
+      "component": "examples",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component examples"
+    },
+    {
+      "id": "suggest-review",
+      "component": "examples",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path examples"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    }
+  ],
+  "evidence_refs": [
+    "Resolver11DeclarationReadReason",
+    "Resolver11FreshReferenceResult",
+    "Resolver11PythonBytes",
+    "Resolver11ReferenceDiagnostic",
+    "delegated-run:rrn-c84dc716bdb0608f",
+    "structure:design-ea4ab6a22a119bc9"
+  ],
+  "findings": [
+    {
+      "id": "Resolver11FreshReferenceResult",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/instance_layout.go:246",
+      "action": "disputes J9: this is a regression of the latest fix in 33e3dda6d. Referenced admission now discards the fresh version and no longer refreshes the unpinned memo. A referenced root whose cached supported declaration differs from the fresh one passes admission, then artifact_ref.go:192 can read policy through the cached layout. This includes an unpinned entry in its 250 ms lifetime, which previously refreshed on reference admission. The engine accepts both layouts, so postponing the fresh-install default does not guarantee the reader sees one layout. Carry the fresh result through reference reads and test a warm referenced root.",
+      "disposition": "open"
+    },
+    {
+      "id": "Resolver11PythonBytes",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/instance_layout_test.go:640",
+      "action": "This is a regression of the latest fix in 0b1abef9a. Python filesystem APIs accept bytes paths, but the new AST counter filters them out. An independent Python check counted a byte-string project declaration path once with the previous matcher and zero times with the new matcher. Count both supported literal path types.",
+      "disposition": "open"
+    },
+    {
+      "id": "Resolver11DeclarationReadReason",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/instance_layout.go:213",
+      "action": "Preserve a bounded diagnostic that distinguishes declaration I/O and file shape failures from invalid version syntax.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The selected-project guard reduces unreadable, oversized and nonregular declarations to the same error as an invalid integer at line 251. The resulting diagnostic says the file declares an invalid version even when the engine could not read a declaration.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Resolver11ReferenceDiagnostic",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/artifact_ref.go:175",
+      "action": "Return bounded refusal context alongside unavailable-project.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The referenced-root guard discards the update instruction and returns the same state as a missing project. This carries the unresolved diagnostic from R3-ResolverReferenceDiagnostic, R7-N4 and R8-ReferenceLayoutDiagnostic.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:b0835357ab48ad1be78983df4463ff88ba16e5f821fc2a9e76acb60bde0ba37f",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-c84dc716bdb0608f",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-11T23:53:48Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-b0835357ab48ad1b",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "0jZbQP9Z0Azzgxn3RF+/jLlqw6f3hvuB/4XmiFoPfrGJXCdhYHpatV6wIUPkcr1Jvxv7EiYv3TM9vOU5QaIqBA=="
+  },
+  "attested_at": "2026-12-11T23:53:48Z",
+  "path": ".pose/review-attestations/rva-8986271f1386fc76.json"
+}
