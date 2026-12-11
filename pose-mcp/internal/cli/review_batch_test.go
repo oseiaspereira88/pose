@@ -980,3 +980,55 @@ func TestACloseCheckpointIsNoStepsChange(t *testing.T) {
 		t.Fatalf("the checkpoint was left for the validation: %v %v", paths, err)
 	}
 }
+
+// Batch round 26, CloseRecoveryInventory5 and close-orders N706: the
+// recovery of a stopped close commits only what a close writes; a change
+// anywhere else commits nothing and leaves the scope approved.
+func TestAStoppedCloseRecoveryCommitsOnlyTheClosesOutputs(t *testing.T) {
+	root := batchInstance(t, "")
+	hook := filepath.Join(root, ".git", "hooks", "commit-msg")
+	if err := os.MkdirAll(filepath.Dir(hook), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(hook, []byte("#!/bin/sh\ngrep -q 'chore(pose): close' \"$1\" && exit 1\nexit 0\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if code, _, out := runBatch(t, root, "prepare", "--trailer", "batchspec", "--lead", "openai/implementation-model"); code != 0 {
+		t.Fatalf("prepare: %s", out)
+	}
+	_, doc, out := runBatch(t, root, "run", "--agent", "approver")
+	if doc.Batch.scope("beta").State != batchApproved {
+		t.Fatalf("the fixture's close commit was not refused: %s", out)
+	}
+	os.Remove(hook)
+	// The close transitioned the spec and stopped before its commit: the
+	// next close finds it already satisfied and the recovery commits it.
+	wt := doc.Batch.Worktree
+	specPath := filepath.Join(wt, ".pose", "specs", "beta", "spec.md")
+	raw, err := os.ReadFile(specPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	done := strings.Replace(strings.Replace(string(raw), "status: in-progress", "status: done", 1), "completed_at:\n", "completed_at: 2026-12-11\n", 1)
+	if err := os.WriteFile(specPath, []byte(done), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	groupGit(t, wt, "add", "-A")
+	groupGit(t, wt, "commit", "-q", "-m", "chore(pose): close spec:beta", "-m", "POSE-Spec: beta")
+	marker, err := closingMarkerPath(wt, "beta")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(marker, []byte(groupGit(t, wt, "rev-parse", "HEAD")+"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	writeCloseoutCLIFile(t, wt, "pose-mcp/foreign.go", "package posemcp\n")
+	_, doc, out = runBatch(t, root, "run", "--agent", "approver")
+	beta := doc.Batch.scope("beta")
+	if strings.Contains(groupGit(t, wt, "log", "--name-only", "--format=", "-3"), "foreign.go") {
+		t.Fatalf("a change no close writes was committed: %s", beta.Reason)
+	}
+	if beta.State == batchClosed || !strings.Contains(beta.Reason, "no close writes") {
+		t.Fatalf("the foreign change was not named and the scope left approved: %+v", beta)
+	}
+}

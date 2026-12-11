@@ -1790,7 +1790,34 @@ func closeApproved(wt string, s *reviewBatchScope) {
 			s.Reason = "approved; the spec is closed but HEAD moved since its close began: nothing was committed; inspect " + wt
 			return
 		}
-		changed, _ := stepChanges(wt)
+		// Only what a close writes is committed, and only from a complete
+		// inventory: an unreadable worktree or a path outside the close's
+		// outputs commits nothing (batch round 26, CloseRecoveryInventory5,
+		// close-orders N706).
+		changed, err := stepChanges(wt)
+		if err != nil {
+			s.Reason = "approved; the spec is closed but the worktree could not be listed: " + err.Error() + "; nothing was committed"
+			return
+		}
+		outputs := closeoutOutputs(wt)
+		foreign := []string{}
+		for _, p := range changed {
+			if !closeoutOutput(outputs, p) {
+				foreign = append(foreign, p)
+			}
+		}
+		if len(foreign) > 0 {
+			s.Reason = "approved; the spec is closed but the worktree holds changes no close writes: " + strings.Join(foreign, ", ") + "; nothing was committed; inspect " + wt
+			return
+		}
+		if len(changed) == 0 {
+			// Nothing left to commit is closed only when the history already
+			// holds the transition.
+			if done, derr := cliGovernedStore(wt).GetSpec(s.Slug); derr != nil || done.Status != "done" {
+				s.Reason = "approved; the close reported already satisfied but the spec is not done in the history and nothing is left to commit; `pose review batch run` tries it again"
+				return
+			}
+		}
 		if _, err := commitPaths(wt, changed, "chore(pose): close spec:"+s.Slug, s.Slug); err != nil {
 			s.Reason = "approved; the spec is closed but its closeout was not committed: " + err.Error() + "; `pose review batch run` tries it again"
 			return
