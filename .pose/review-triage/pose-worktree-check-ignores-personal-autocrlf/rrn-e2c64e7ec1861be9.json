@@ -44,7 +44,10 @@
     {
       "id": "N12ReadLimit",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/git_snapshot_integrity.go:500 — The streaming comparison can read a full chunk beyond the promised raw length plus one, although memory is bounded."
+      "text": "pose-mcp/internal/pose/git_snapshot_integrity.go:500 — The streaming comparison can read a full chunk beyond the promised raw length plus one, although memory is bounded.",
+      "disposition": "fix",
+      "reason": "fixed on dev/lint-gaps: - [done] Each read stops one byte past the expected length (round 27 N12ReadLimit, fixed in round 26 as Autocrlf11ReadLimit). (owner:@pose-maintainers crit:low review:2027-01-31)",
+      "decided_at": "2026-12-11T17:36:38Z"
     },
     {
       "id": "N12FilterPolicy",
