@@ -20,7 +20,10 @@
     {
       "id": "N6",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/review_batch_parallel.go:163 — An intermediate batch-record save error is silently ignored when another dispatch remains active. A later successful save masks the error while status may have shown a finished group as running."
+      "text": "pose-mcp/internal/cli/review_batch_parallel.go:163 — An intermediate batch-record save error is silently ignored when another dispatch remains active. A later successful save masks the error while status may have shown a finished group as running.",
+      "disposition": "fix",
+      "reason": "fixed on dev/lint-gaps: 2026-12-11 (rodada 27, N6): uma falha ao gravar o registro do lote enquanto outro despacho rodava era ignorada, e uma gravação posterior bem-sucedida a escondia. Agora a primeira falha para a admissão, os despachos em curso terminam e o passe devolve o erro. N4 (diagnóstico da configuração) e N5 (ledger ilegível distinto de limite) já estavam resolvidos na rodada 26. TestAFailedIntermediateSaveIsR",
+      "decided_at": "2026-12-11T17:36:36Z"
     }
   ],
   "run": "rrn-8e127f55810931ab",
