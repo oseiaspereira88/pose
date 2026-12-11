@@ -896,3 +896,33 @@ func resolvesInto(root, rel, dir string) bool {
 		probe = parent
 	}
 }
+
+// UndeclaredDeliveryClaims lists the paths the spec's ### Artifacts claims
+// inside a delivery root while the spec declares no delivery, the condition
+// the seal refuses as undeclared-delivery, so lint can say it before the
+// seal does (spec pose-engine-diagnoses-operating-pitfalls R2). Each entry
+// is "<path> (delivery root <root>)".
+func UndeclaredDeliveryClaims(spec Spec, policy DeliveryPolicy) []string {
+	if !policy.Enabled || len(spec.Delivers) > 0 {
+		return nil
+	}
+	if targets, found, err := ParseDeliveryTargets(spec); err != nil || found || len(targets) > 0 {
+		return nil
+	}
+	claims, _, err := ParseArtifactClaims(spec, ArtifactPolicy{})
+	if err != nil {
+		return nil
+	}
+	out := []string{}
+	for _, claim := range claims {
+		for _, p := range []string{claim.Path, claim.NewPath} {
+			if p == "" {
+				continue
+			}
+			if root, ok := matchingDeliveryRoot(p, policy.Roots); ok {
+				out = append(out, p+" (delivery root "+root.Path+")")
+			}
+		}
+	}
+	return out
+}

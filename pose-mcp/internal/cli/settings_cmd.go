@@ -125,6 +125,16 @@ func cmdSettings(root string, args []string, stdout, stderr io.Writer) int {
 				return 1
 			}
 		}
+		// A policy change moves the contract digest an open batch's runs
+		// were dispatched under: an interrupted run can no longer resume
+		// (spec pose-engine-diagnoses-operating-pitfalls R6).
+		if b, berr := loadOpenBatch(root); berr == nil && b != nil {
+			warning := fmt.Sprintf(tr("review batch %s is open: the settings are part of the policy its runs were dispatched under, so an interrupted run cannot resume after this change; change it after `pose review batch finish`", "o lote de revisão %s está aberto: as settings fazem parte da policy sob a qual os runs dele foram despachados, então um run interrompido não pode ser retomado depois desta mudança; mude depois do `pose review batch finish`"), b.ID)
+			result["warning"] = warning
+			if !asJSON {
+				out.Hint(warning)
+			}
+		}
 		if asJSON {
 			return writeSettingsJSON(out, result)
 		}

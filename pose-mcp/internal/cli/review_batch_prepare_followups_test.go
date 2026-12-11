@@ -11,8 +11,16 @@ func TestABatchSealedOutsideTheImplementingSessionIsRefused(t *testing.T) {
 	root := batchInstance(t, "")
 	t.Setenv("CODEX_THREAD_ID", "")
 	code, doc, out := runBatch(t, root, "prepare", "--trailer", "batchspec", "--lead", "openai/implementation-model")
-	if code == 0 || !strings.Contains(doc.Error, "sealed without the implementing execution") {
+	if code == 0 || !strings.Contains(doc.Error, "the seals would name no implementation execution") {
 		t.Fatalf("R5: a seal without the implementing execution was prepared: %d %s", code, out)
+	}
+	// Spec pose-engine-diagnoses-operating-pitfalls R1: nothing was
+	// validated or opened first.
+	if strings.Contains(out, "validate") || doc.Batch.ID != "" {
+		t.Fatalf("the preparation started before the refusal: %s", out)
+	}
+	if b, err := loadOpenBatch(root); err != nil || b != nil {
+		t.Fatalf("a batch was opened: %v %v", b, err)
 	}
 }
 

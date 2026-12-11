@@ -397,6 +397,20 @@ func lockBatches(root string) (func(), error) {
 	return release, nil
 }
 
+// sealingExecutionPresent refuses a preparation whose seals would name no
+// implementation execution: the agent session's reference is not in the
+// environment.
+func sealingExecutionPresent(root, lead string) error {
+	identity, _, err := cliGovernedStore(root).SealingIdentity(lead)
+	if err != nil {
+		return err
+	}
+	if identity.Vendor == posemodel.ImplementationUnknown || identity.ExecutionDigest == "" {
+		return fmt.Errorf("the seals would name no implementation execution: no %s session reference (CLAUDE_CODE_SESSION_ID, CODEX_THREAD_ID or CODEX_SESSION_ID) is in this environment, so no approval could close; prepare the batch from the implementing agent's session, without unsetting its variables in that shell", identity.Vendor)
+	}
+	return nil
+}
+
 // commitRecordsUnder commits the worktree's review records under one trailer.
 func commitRecordsUnder(dir, subject, slug string, of ...posemodel.ReviewRun) (string, error) {
 	paths, err := worktreeChanges(dir)
@@ -785,6 +799,12 @@ func prepareReviewBatch(root, trailer, lead string, supersede bool, stderr io.Wr
 			return open, errPreparing(open)
 		}
 		return open, errors.New("batch " + open.ID + " is still open: `pose review batch run` continues it, `pose review batch finish` ends it")
+	}
+	// The seals need the implementing execution; without it every approval
+	// is refused after the whole validation ran, so the preparation stops
+	// before it starts (spec pose-engine-diagnoses-operating-pitfalls R1).
+	if err := sealingExecutionPresent(root, lead); err != nil {
+		return nil, err
 	}
 	origin, err := batchGit(root, "symbolic-ref", "--short", "HEAD")
 	if err != nil {

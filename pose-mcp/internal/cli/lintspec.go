@@ -863,6 +863,17 @@ func lintOneSpecWith(r *cliout.Renderer, fields bool, specPath string, requiredO
 		} else if deliveryPolicy.Enabled {
 			catalog := lintCatalogFor(root)
 			if full, err := catalog.getSpec(slug); err == nil {
+				if specStatus == "in-progress" {
+					if undeclared := posepkg.UndeclaredDeliveryClaims(*full, deliveryPolicy); len(undeclared) > 0 {
+						shown := undeclared
+						if len(shown) > 3 {
+							shown = append(append([]string{}, shown[:3]...), fmt.Sprintf("%d more", len(undeclared)-3))
+						}
+						lint.finding(cliout.StateWarning, "delivery", fmt.Sprintf(cliText(locale,
+							"claims inside a delivery root with no delivery declaration: %s; the seal refuses this as undeclared-delivery: declare `delivers:` and `### Delivery targets`, or move the claim",
+							"claims numa raiz de entrega sem declaração de entrega: %s; o selo recusa isso como undeclared-delivery: declare `delivers:` e `### Delivery targets`, ou mova a claim"), strings.Join(shown, ", ")))
+					}
+				}
 				targets, found, parseErr := posepkg.ParseDeliveryTargets(*full)
 				if parseErr == nil && (found || len(full.Delivers) > 0) && specStatus == "done" {
 					statuses := catalog.statuses()

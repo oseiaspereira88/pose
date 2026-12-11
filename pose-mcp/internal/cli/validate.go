@@ -123,7 +123,10 @@ func (e *validationEntry) execute(parent context.Context, matrix validationMatri
 		cmd.Stdout = io.MultiWriter(capture, limiter, packages)
 		cmd.Stderr = io.MultiWriter(capture, limiter)
 	}
-	cmd.Env = os.Environ()
+	// Git and the tools a check runs answer in the C locale: a check that
+	// reads their output would otherwise fail under another locale (spec
+	// pose-engine-diagnoses-operating-pitfalls R3). A check's own env wins.
+	cmd.Env = append(os.Environ(), "LC_ALL=C", "LANGUAGE=C")
 	for key, value := range check.Env {
 		cmd.Env = append(cmd.Env, key+"="+value)
 	}
@@ -1386,6 +1389,9 @@ func cmdValidateWithStore(store posemodel.Store, args []string, stdout, stderr i
 	executed := 0
 	r := render(stdout, stderr)
 	r.SetVerbose(verbose)
+	for _, warning := range foreignProjectEnv(store.Root, os.Getenv) {
+		r.Hint(warning)
+	}
 	// The counter needs the whole plan up front, so the checks a module runs are
 	// resolved by one helper called twice: counting here, executing below. A
 	// second copy of the filter logic would drift from this one.
@@ -1778,6 +1784,11 @@ func cmdValidateWithStore(store posemodel.Store, args []string, stdout, stderr i
 		}
 		fmt.Fprintf(stdout, "plan: %s (%d isolated check(s); approval required before Harness execution)\n", target, len(plan.Checks))
 	}
+	// A run recorded somewhere else is not the evidence a close reads (spec
+	// pose-engine-diagnoses-operating-pitfalls R5).
+	if hint := validationEvidenceHint(configuredDeliveryResultsPath(root), jsonOut, autoReport, locale); hint != "" {
+		r.Hint(hint)
+	}
 	if autoReport {
 		if reportTask == "" {
 			reportTask = "validate-native"
@@ -2044,4 +2055,48 @@ func resolveOutputPath(root, out string) string {
 		return ""
 	}
 	return posemodel.ResolveInstanceRef(root, out)
+}
+
+// foreignProjectEnv names the project variables of the environment that
+// point to another project than root: the checks inherit them and resolve
+// that project instead (spec pose-engine-diagnoses-operating-pitfalls R3).
+func foreignProjectEnv(root string, getenv func(string) string) []string {
+	out := []string{}
+	const fix = "; the checks inherit it: unset it for this run"
+	if v := getenv("POSE_PROJECT_ROOT"); v != "" && !sameCLIProjectRoot(v, root) {
+		out = append(out, "POSE_PROJECT_ROOT points to "+v+", not to this project"+fix)
+	}
+	roots, err := posemodel.ParseRootsJSON(getenv("POSE_PROJECT_ROOTS"))
+	if err != nil {
+		out = append(out, "POSE_PROJECT_ROOTS does not read: "+err.Error()+fix)
+	} else if len(roots) > 0 {
+		this := ""
+		for id, path := range roots {
+			if sameCLIProjectRoot(path, root) {
+				this = id
+			}
+		}
+		if this == "" {
+			out = append(out, "POSE_PROJECT_ROOTS names no root at this project"+fix)
+		}
+		if id := getenv("POSE_DEFAULT_PROJECT_ID"); id != "" && this != "" && id != this {
+			out = append(out, "POSE_DEFAULT_PROJECT_ID is "+id+", and this project is "+this+fix)
+		}
+	}
+	return out
+}
+
+// validationEvidenceHint says when a run's recorded results are not the
+// closeout evidence: written to another file than results_path, or only as a
+// report.
+func validationEvidenceHint(resultsPath, jsonOut string, report bool, locale cliLocale) string {
+	if resultsPath == "" || (jsonOut == "" && !report) {
+		return ""
+	}
+	if jsonOut != "" && normalizeValidationOutputPath(jsonOut) == resultsPath {
+		return ""
+	}
+	return fmt.Sprintf(cliText(locale,
+		"these results are not the closeout evidence: pose close and the review seal read %s; record it with `pose validate --json-out %s`",
+		"estes resultados não são a evidência do fechamento: o pose close e o selo da revisão leem %s; grave-a com `pose validate --json-out %s`"), resultsPath, resultsPath)
 }
