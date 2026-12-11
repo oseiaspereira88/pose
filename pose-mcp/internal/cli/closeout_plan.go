@@ -1150,12 +1150,20 @@ func closeoutOutputs(root string) []string {
 	for _, d := range []string{"specs", "state", "indexes", "results", "reports", "assessments", "reviews", "review-attestations", "review-bundles", "roadmaps", "changelogs", "closeout-plans"} {
 		out = append(out, strings.TrimSuffix(posemodel.InstanceRel(root, d), "/")+"/")
 	}
+	// The validation results the close writes live where the policy says,
+	// which may be outside the default results directory: that exact path
+	// is an output too, not its directory (batch round 26, N704).
+	if policy, err := posemodel.LoadDeliveryPolicy(root); err == nil && policy.ResultsPath != "" {
+		out = append(out, filepath.ToSlash(filepath.Clean(policy.ResultsPath)))
+	}
 	return append(out, generatedIndexCopies(root)...)
 }
 
 func closeoutOutput(outputs []string, p string) bool {
 	for _, o := range outputs {
-		if strings.HasPrefix(p, o) {
+		// A directory output ends with "/" and holds what is under it; any
+		// other output is that exact path.
+		if strings.HasSuffix(o, "/") && strings.HasPrefix(p, o) || p == o {
 			return true
 		}
 	}
