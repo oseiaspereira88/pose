@@ -60,7 +60,10 @@
     {
       "id": "N11RecordSelection",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/artifact_integrity.go:2273 — R5 selection still diverges when a valid generation includes multiple matching trailer records: recordedTrailerPatches (1908-1930) overwrites the map with the last valid digest, while adoptPublishedIdentity (2273-2277) accepts the first known-rendering match, without validating digest syntax. A single publication read does not make the selection identical. Current graph has no duplicate matching lists; this is a pre-existing residual rather than a regression of a2fd2e64."
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2273 — R5 selection still diverges when a valid generation includes multiple matching trailer records: recordedTrailerPatches (1908-1930) overwrites the map with the last valid digest, while adoptPublishedIdentity (2273-2277) accepts the first known-rendering match, without validating digest syntax. A single publication read does not make the selection identical. Current graph has no duplicate matching lists; this is a pre-existing residual rather than a regression of a2fd2e64.",
+      "disposition": "fix",
+      "reason": "fixed on dev/lint-gaps: - [done] A repeated trailer and several matching records (round 27 N11DuplicateTrailers, N11RecordSelection): the comparison streams a repeated commit per repetition, and the reuse and the identity adoption take the same first valid record. (owner:@pose-maintainers crit:low review:2027-01-31)",
+      "decided_at": "2026-12-11T17:36:36Z"
     }
   ],
   "run": "rrn-25f57113c5fe73d9",
