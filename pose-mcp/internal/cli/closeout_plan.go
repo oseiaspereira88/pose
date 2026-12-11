@@ -198,7 +198,14 @@ func cmdClosePlan(root string, args []string, stdout, stderr io.Writer) int {
 			settleCloseCommitMarker(r, &marker, baseline, commitNote, result)
 		}
 	}
-	result := applyClosePlanWith(root, store, ref, mode, digest, reviewer, skipEvidence, hook)
+	// Without --commit or --commit-records nothing is published: no hook is
+	// passed, so a terminal verification stays read-only and takes no
+	// writer lease (batch round 27, N809).
+	var publish *closeCommitHook
+	if commitClose || commitRecords != "" {
+		publish = hook
+	}
+	result := applyClosePlanWith(root, store, ref, mode, digest, reviewer, skipEvidence, publish)
 	if recordsCommit != "" && !jsonOutput {
 		out.Field("closeout_plan.records_committed", fmt.Sprintf("%d review record(s) in %s under POSE-Spec: %s", recordsCount, recordsCommit, commitRecords))
 	}
