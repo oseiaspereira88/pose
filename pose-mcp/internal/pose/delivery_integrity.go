@@ -356,6 +356,50 @@ func BuildDeliveryIntegrityWithReleasesIn(files Files, specs []Spec, claims []Ar
 // archivals and the later removals (spec pose-delivery-later-removal) that
 // can satisfy the existence of a declared artifact.
 func BuildDeliveryIntegrityWithHistoryIn(files Files, specs []Spec, claims []ArtifactClaim, changeSets []ChangeSet, tracked []string, policy ArtifactPolicy, archived []ArchivedFragment, removals []ArtifactRemoval) DeliveryIntegrityGraph {
+	return BuildDeliveryIntegrityWithJournalIn(files, specs, claims, changeSets, tracked, policy, archived, removals, nil)
+}
+
+// LoadRelocationsIn reads the relocation journal at root through files; a
+// journal that cannot be read resolves nothing, so a moved artifact is then
+// reported missing, never assumed present.
+func LoadRelocationsIn(files Files, root string) []RelocationEntry {
+	entries, err := Store{Root: root, FS: files}.ReadRelocations()
+	if err != nil {
+		return nil
+	}
+	return entries
+}
+
+// relocatedDestination follows path's chain in the journal to a tracked
+// destination. A source the journal moves to two places, or a chain longer
+// than the journal, resolves nothing.
+func relocatedDestination(relocations []RelocationEntry, path string, tracked func(string) bool) (string, bool) {
+	bySource := map[string]string{}
+	ambiguous := map[string]bool{}
+	for _, e := range relocations {
+		if to, seen := bySource[e.From]; seen && to != e.To {
+			ambiguous[e.From] = true
+		}
+		bySource[e.From] = e.To
+	}
+	for hops := 0; hops <= len(relocations); hops++ {
+		to, ok := bySource[path]
+		if !ok || ambiguous[path] {
+			return "", false
+		}
+		if tracked(to) {
+			return to, true
+		}
+		path = to
+	}
+	return "", false
+}
+
+// BuildDeliveryIntegrityWithJournalIn is BuildDeliveryIntegrityWithHistoryIn
+// with the relocation journal: a declared artifact the engine moved (a
+// knowledge archive, a layout move) exists where the journal says it went
+// (spec pose-instance-relocation-journal R4).
+func BuildDeliveryIntegrityWithJournalIn(files Files, specs []Spec, claims []ArtifactClaim, changeSets []ChangeSet, tracked []string, policy ArtifactPolicy, archived []ArchivedFragment, removals []ArtifactRemoval, relocations []RelocationEntry) DeliveryIntegrityGraph {
 	// The graph speaks the layout-1 vocabulary claims are written in: tracked
 	// and observed paths of a layout-2 instance are mapped back, so a claim
 	// matches in both layouts and the published graph does not depend on
@@ -451,6 +495,12 @@ func BuildDeliveryIntegrityWithHistoryIn(files Files, specs []Spec, claims []Art
 				}
 				if note != "" {
 					message += "; " + note
+				}
+				// A file the engine moved is where its journal entry says
+				// (spec pose-instance-relocation-journal R4).
+				if to, ok := relocatedDestination(relocations, claim.Path, func(p string) bool { return trackedSet[p] || normalizedTrackedSet[normalizeSpecPath(p)] }); ok {
+					graph.Edges = append(graph.Edges, DeliveryIntegrityEdge{From: "artifact:" + claim.Path, To: "artifact:" + to, Type: "relocated-to"})
+					continue
 				}
 				// A later spec that removed the file, after this spec's
 				// change to it, is where it went (spec

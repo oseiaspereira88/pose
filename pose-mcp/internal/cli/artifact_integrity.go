@@ -1026,7 +1026,7 @@ func buildCurrentDeliveryGraphIn(files posemodel.Files, root string) (posemodel.
 	if err != nil {
 		return posemodel.DeliveryIntegrityGraph{}, err
 	}
-	graph := posemodel.BuildDeliveryIntegrityWithHistoryIn(files, specs, claims, sets, tracked, policy, posemodel.LoadArchivedFragmentsIn(files, root), artifactRemovalsIn(files, root, claims, sets, tracked, gaps))
+	graph := posemodel.BuildDeliveryIntegrityWithJournalIn(files, specs, claims, sets, tracked, policy, posemodel.LoadArchivedFragmentsIn(files, root), artifactRemovalsIn(files, root, claims, sets, tracked, gaps), posemodel.LoadRelocationsIn(files, root))
 	return extendCurrentDeliveryGraphIn(files, root, graph)
 }
 
@@ -1200,7 +1200,7 @@ func cmdArtifactCheck(root string, args []string, stdout, stderr io.Writer) int 
 		return 1
 	}
 	removals = artifactRemovals(root, allClaims, allSets, tracked, gaps, sets...)
-	graph := posemodel.BuildDeliveryIntegrityWithHistoryIn(posemodel.NativeFiles(), []posemodel.Spec{*full}, claims, sets, tracked, policy, posemodel.LoadArchivedFragments(root), removals)
+	graph := posemodel.BuildDeliveryIntegrityWithJournalIn(posemodel.NativeFiles(), []posemodel.Spec{*full}, claims, sets, tracked, policy, posemodel.LoadArchivedFragments(root), removals, posemodel.LoadRelocationsIn(posemodel.NativeFiles(), root))
 	for _, claim := range claims {
 		if claim.Action == "none" {
 			continue

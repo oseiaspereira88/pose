@@ -237,7 +237,7 @@ func cmdSurfaceCheck(root string, args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "pose surface-check: %v\n", err)
 		return 1
 	}
-	base := posemodel.BuildDeliveryIntegrityWithHistoryIn(posemodel.NativeFiles(), baseSpecs, claims, sets, tracked, artifactPolicy, posemodel.LoadArchivedFragments(root), artifactRemovals(root, claims, sets, tracked, gaps))
+	base := posemodel.BuildDeliveryIntegrityWithJournalIn(posemodel.NativeFiles(), baseSpecs, claims, sets, tracked, artifactPolicy, posemodel.LoadArchivedFragments(root), artifactRemovals(root, claims, sets, tracked, gaps), posemodel.LoadRelocationsIn(posemodel.NativeFiles(), root))
 	profiles, err := loadDeliveryProfiles(root)
 	if err != nil {
 		fmt.Fprintf(stderr, "pose surface-check: %v\n", err)
