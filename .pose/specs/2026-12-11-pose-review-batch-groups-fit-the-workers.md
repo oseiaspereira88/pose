@@ -1,0 +1,68 @@
+---
+slug: pose-review-batch-groups-fit-the-workers
+status: draft
+created_at: 2026-12-11
+completed_at:
+supersedes:
+depends_on: pose-review-batch-parallelism-follows-its-groups
+remediates:
+priority: 3
+components: pose-mcp
+task_type: feature
+---
+
+# Spec: Os grupos do lote cabem nos revisores disponíveis
+
+## 1. Intent
+
+### Goal
+
+O tamanho máximo de um grupo de revisão passa a ser a setting `review.batch_group_max_members`, e não uma constante. Quando o paralelismo disponível é maior que o número de grupos, a divisão parte os grupos maiores, para que nenhum revisor fique ocioso enquanto um grupo longo segue sozinho.
+
+### Business value
+
+Os membros de um grupo são revisados um depois do outro, na mesma sessão, então o grupo maior dita a duração da rodada. Na rodada 26, os 8 grupos tinham 1, 2, 2, 3, 3, 5, 5 e 6 specs: o grupo de 6 leva umas seis revisões seguidas enquanto o de 1 termina logo. O limite de 6 é a constante `ReviewGroupMaxMembers` e não se ajusta. O usuário pediu os dois itens em 2026-12-11.
+
+### Constraints
+
+O agrupamento existe para que specs relacionadas dividam o contexto de uma sessão. Partir um grupo custa a releitura desse contexto, então só se parte quando há revisor ocioso para receber a parte. O padrão continua 6, e sem paralelismo nada muda. As duas formas de agrupar (`auto` e `accumulate`) respeitam o mesmo máximo.
+
+### Non-goals
+
+Mudar o critério de correlação que junta as specs. Paralelizar os membros dentro de um grupo.
+
+## 2. Requirements
+
+- R1: `review.batch_group_max_members` (inteiro, mínimo 1, padrão 6) limita o tamanho dos grupos em `pose review groups` e nas duas formas de `review.batch_grouping`; `ReviewGroupMaxMembers` deixa de ser o limite.
+- R2: Quando o paralelismo resolvido do run é maior que o número de grupos, a preparação parte o maior grupo em duas partes até que o número de grupos alcance o paralelismo ou nenhum grupo tenha mais de um membro; os membros de cada parte mantêm a ordem e as ligações que os juntaram.
+- R3: A divisão final, com o motivo de cada parte (`split to fit N workers`), aparece no registro do lote e em `pose review batch status`.
+
+## 3. Technical Plan
+
+Setting no registro e leitura em `ProposeReviewGroups` e no agrupamento por acumulação. A divisão do R2 roda na preparação, depois do agrupamento, com o paralelismo resolvido por `batchParallelism`; com o valor `groups` ela não se aplica, porque o paralelismo já segue os grupos. Antes de implementar o R2, medir na rodada 26 o tempo de cada grupo para confirmar quanto um grupo grande atrasa.
+
+### Artifacts
+- created: .pose/specs/2026-12-11-pose-review-batch-groups-fit-the-workers.md
+
+## 4. Tasks
+
+- [ ] Medir o tempo por grupo da rodada 26
+- [ ] Setting do tamanho máximo (R1)
+- [ ] Divisão dos grupos maiores pelo paralelismo (R2)
+- [ ] Registro e status da divisão (R3)
+
+## 5. Decisions
+- D1: A parte vai para o maior grupo primeiro, porque é ele que determina a duração da rodada.
+- D2: Com `review.batch_parallel_groups=groups` não há divisão: o paralelismo acompanha os grupos e não existe revisor ocioso a ocupar.
+
+## 6. Validation
+
+### Strategy
+Fixture com grupos de 6, 5 e 1 membros e 8 revisores: a preparação produz grupos menores, em ordem, e o maior não passa do necessário. Com um revisor, a divisão é a de hoje. Mutações que ignoram a setting ou desligam a divisão reprovam os testes.
+
+## 7. Final Report
+
+### Delivered scope
+
+### Execution log
+- 2026-12-11: spec aberta a pedido do usuário, ao ver que o tamanho do grupo limita o paralelismo das revisões.
