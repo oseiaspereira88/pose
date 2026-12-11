@@ -9,6 +9,7 @@ remediates:
 priority: 2
 components: pose-mcp
 task_type: feature
+delivers: capability:spec-need-criteria
 ---
 
 # Spec: A necessidade de spec é medida a partir da mudança
@@ -53,6 +54,10 @@ R1 entrega já o texto do manual. R2 a R4 estendem `pose suggest` e `pose check`
 - modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/AGENTS.md
 - modified: pose-mcp/internal/scaffold/dist/POSE.md
 - modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md
+
+
+### Delivery targets
+- capability:spec-need-criteria module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/suggest.go
 
 ## 4. Tasks
 
