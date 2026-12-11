@@ -36,7 +36,10 @@
     {
       "id": "ISB11Memory",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/index_batched_reads.go:140 — Successful recursive children accumulate in the same map; retained patch bodies can exceed the 64 MiB D2 per-read cap."
+      "text": "pose-mcp/internal/cli/index_batched_reads.go:140 — Successful recursive children accumulate in the same map; retained patch bodies can exceed the 64 MiB D2 per-read cap.",
+      "disposition": "wait",
+      "reason": "releasing split results in order, so retained bodies stay under the 64 MiB per-read cap, is covered by pose-index-legacy-patch-reads-are-bounded, which rewrites that split path",
+      "decided_at": "2026-12-11T17:36:57Z"
     },
     {
       "id": "ISB11Overlap",
