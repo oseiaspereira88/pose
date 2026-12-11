@@ -19,6 +19,15 @@ import (
 // checked and before it is opened.
 var betweenInstanceDirCheckAndOpen func(comp string)
 
+// InterleaveInstanceDirCheck installs f between each component's check and
+// its opening, so a consumer in another package can be tested against a swap
+// (batch round 26, Round7-consumer-coverage); it returns the function that
+// removes it.
+func InterleaveInstanceDirCheck(f func(comp string)) (restore func()) {
+	betweenInstanceDirCheckAndOpen = f
+	return func() { betweenInstanceDirCheckAndOpen = nil }
+}
+
 // OpenInstanceDir opens rel, a slash path under the project root, one
 // component at a time and without following a link at any of them, and
 // returns the confined handle every later read, staging file and rename of

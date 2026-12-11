@@ -57,6 +57,8 @@ O que não está nos requisitos abaixo.
 - created: pose-mcp/internal/cli/specs_worktree_parent_test.go
 - created: pose-mcp/internal/pose/settings_observation_error_test.go
 - created: pose-mcp/internal/pose/settings_capture_identity_test.go
+- created: pose-mcp/internal/pose/instance_io_consumers_unix_test.go
+- created: pose-mcp/internal/cli/closeout_verdict_cache_swap_unix_test.go
 
 ### Delivery targets
 - capability:instance-io-bound-to-checked-object module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
@@ -81,7 +83,7 @@ Testes de corrida determinísticos (troca injetada entre verificação e uso) pa
 - R1 [satisfied] test:TestInstanceIOActsOnTheCheckedObject test:TestTheInstanceCacheHandleIsTheCheckedDirectory
 - R2 [satisfied] test:TestInstanceIOActsOnTheCheckedObject test:TestTheReadViewOpensWithoutWaitingOnAFIFO
 - R3 [satisfied] test:TestATranscriptBehindALinkIsNotVerified test:TestSettingsThroughTheReadViewUseTheConfinedRead test:TestTheCacheIgnoreRuleLandsInTheCheckedDirectory test:TestASpecWorktreeWhoseParentWasSwappedIsReported
-- R4 [satisfied] test:TestInstanceIOActsOnTheCheckedObject test:TestASpecWorktreeWhoseParentWasSwappedIsReported test:TestAParentMadeForTheFirstWorktreeIsStillChecked
+- R4 [satisfied] test:TestInstanceIOActsOnTheCheckedObject test:TestConsumersRefuseADirectorySwappedAfterItsCheck test:TestTheVerdictCacheRefusesASwappedDirectory test:TestASpecWorktreeWhoseParentWasSwappedIsReported test:TestAParentMadeForTheFirstWorktreeIsStillChecked
 
 ## 7. Final Report
 
@@ -103,3 +105,4 @@ As mutações reprovam.
 - 2026-12-10 (rodada 24, N1): pela read view governada sobre o disco, as settings são lidas uma vez, pelo descritor confinado, e esses bytes viram a captura da view (`captureConfined` com o próprio descritor como witness). Antes a view abria o pathname por conta própria e só comparava bytes com uma leitura confinada separada. Uma captura já existente precisa ter os mesmos bytes. A ausência continua observada pela view. O teste exige captura confinada com o witness do arquivo lido, e o mutante que volta ao pathname reprova.
 - 2026-12-11 (rodada 26, Round7-settings-error): no ramo de view governada, uma observação do arquivo de settings que falhava por outro motivo que ausência era tratada como arquivo ausente, e o contrato público de LoadProjectSettingsIn devolvia os padrões. Agora o erro é propagado. TestASettingsObservationErrorIsNotAbsence, mutação morta.
 - 2026-12-11 (rodada 26, Round7-settings-capture): uma captura existente era aceita só por bytes iguais. Agora o stat do descritor confinado precisa ser do mesmo objeto da captura (dispositivo/inode, tamanho, mtime, modo); então a captura ganha a proveniência confinada. TestAConfinedCaptureOfAnotherObjectIsRefused, mutação morta.
+- 2026-12-11 (rodada 26, rejulgamento por mérito): Round7-consumer-coverage settings governadas, verificação de transcript e cache de veredito (leitura e publicação) ganharam testes de corrida no próprio consumidor, com a troca injetada entre a verificação e a abertura por InterleaveInstanceDirCheck; a troca aponta para uma cópia (um link para o próprio diretório verificado é esse diretório). Desligar a conferência de identidade reprova os dois testes.
