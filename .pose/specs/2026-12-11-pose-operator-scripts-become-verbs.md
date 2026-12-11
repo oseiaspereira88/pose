@@ -39,6 +39,9 @@ Orquestrar o lote inteiro num verbo só. CI remoto.
 - R3: `pose review batch triage --from <arquivo>` aplica as disposições de um arquivo (slug, follow-up, disposição, motivo, separados por tab) numa única leitura do lote, validando todas antes de gravar qualquer uma, com um commit por spec, e só depois fecha as aprovações que elas liberam.
 - R4: O lote não roda `pose close` numa spec aprovada cujas dependências não estão concluídas: diz por quais ela espera, e um run posterior a fecha quando estiverem; essa aprovação não impede o finish do lote.
 - R5: Medir se um close depende do índice regenerado pelo close anterior; se não depender, regenerar o índice uma vez depois de uma série de closes.
+- R6: `pose fixes start [--name <lane>]` abre (ou retoma) uma faixa de correção: um worktree num branch próprio, atualizado com o `origin/main` antes de qualquer edição, fora do checkout de quem está revisando ou fechando um lote.
+- R7: `pose fixes commit` é o `pose commit` da R2 dentro da faixa: os caminhos são relativos ao módulo ou ao repositório, e uma spec fechada recebe o commit sem trailer.
+- R8: `pose fixes publish` junta o `origin/main` na faixa, avança o checkout de publicação por fast-forward só quando nenhum lote está rodando nele (diz qual está, e não avança), reconstrói o binário e roda a sequência da R1 a partir dele.
 
 ## 3. Technical Plan
 
