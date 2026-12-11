@@ -1,0 +1,367 @@
+{
+  "run": {
+    "run_id": "rrn-04f457c929cac253",
+    "proof_id": "rrp-f719d188d660517894db6fc765a727147a6d0a1028dbf46dc56ae0c230e0bac6"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-e5dab3b633a8b56e",
+  "bundle_id": "rvb-9199f616d6d1474a",
+  "bundle_digest": "sha256:9199f616d6d1474ae9b33feeae1b408b9abe6617357e8a1627d89aadec5cf8e8",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "N11HistoricalGateBasis",
+      "rationale": "The rehearsal report at lines 23–41 records equal outcomes and existing failures. The working spec mentions L-harne8, and the dispatched bundle seals zero accepted limits."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "N11RenameDestinationRace",
+      "rationale": "The focused lease, interruption and lock-handoff tests passed. The lease coordinates governed writers and does not prevent the destination-preservation race with outside writers."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "N11FreshPublication",
+      "rationale": "The fresh CLI apply admits an input change hidden by output normalization at layout_migration.go:417–443 and :637–649."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N11StandalonePreviewBound",
+      "rationale": "A standalone fingerprint allocates before the bounded preflight, and a flag token can be accepted as a digest value."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/common-domain-and-cli-mcp-handoff-integration",
+      "rationale": "Inspected CLI-to-store, store-to-journal and reader boundaries. The integration assessment completed with three unrelated HTTP consumer gaps."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "N11PendingUpdatePreview",
+      "rationale": "The dry-run can promise resumption before confirming the checkpoint is usable."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/migrate-dryrun-integration",
+      "rationale": "I checked v7 dispatch, the default layout-1 readiness gate, normalized validation report identity, and the journal reader's relocated-path resolution. The new layout command is additive, and the focused report identity test passed at the batch head."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N11FreshPublication",
+      "rationale": "The latest fix conflates fresh input changes with expected post-publication recovery states. The rewritten-size boundary also leaves an interruption case unresolved."
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integrity-index-compaction-integration",
+      "rationale": "Inspected CLI, governance lease, journal, resolver, and validation report consumers. Surface check reported one target and zero findings. The two-copy rehearsal remains separately qualified under R4."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-e42a8c02fcd4fe08",
+      "rationale": "I matched both ADR deltas by before and after blob digest. Directory renames and journal resolution preserve original sealed records. The readiness gate keeps standard builds on layout 1 while the old-engine barrier is pending.",
+      "mappings": [
+        {
+          "delta": "SD-20709cda",
+          "basis": "R2",
+          "disposition": "mapped",
+          "rationale": "Commit e0b2494ad defines the declaration the migrator publishes after verification and assigns the old-engine schema and path barriers to the separately gated switch."
+        },
+        {
+          "delta": "SD-d7bd0d2e",
+          "basis": "R4",
+          "disposition": "mapped",
+          "rationale": "Commit 1170c4b7a places the entire results family under delivery/results, retaining old result references with one journaled directory rename and no retention classification."
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "N11StaleExistingRecordFollowUp",
+      "rationale": "Help, the CLI reference and scaffold list the gated command and digest-based resume. Open spec follow-ups describe work already present."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N11PendingUpdatePreview",
+      "rationale": "The corrected fresh-plan and preview-footer paths are actionable. The update dry-run still advertises resumption for invalid checkpoint contents."
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N11FreshPublication",
+      "rationale": "R1 fails on fresh input binding. The focused tests cover ordinary R2 and R3 paths. R2 has an output-bound edge case, and R4 has only equal before/after outcomes with historical failures."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-e42a8c02fcd4fe08",
+      "rationale": "I compared the attributed paths and ADR deltas to R1–R4 and D1–D4. The guarded CLI and update composition, validation-report identity and relocated-path readers support those outcomes. Old-engine rollout remains assigned to the switch spec."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "N11FreshPublication",
+      "rationale": "The proposed migration approval does not distinguish a fresh change from an already-applied rewrite. The move also has a separate destination-preservation risk when an external writer changes the tree."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-e42a8c02fcd4fe08",
+      "rationale": "I compared the ADR alternatives with the implementation. Explicit-only migration would omit R3. A single migrator shared by CLI and update is sufficient for that requirement. Renames and a relocation journal avoid rewriting sealed records, and retaining all results avoids speculative reachability and retention machinery. The choice would need revisiting if an adopted instance could no longer preserve old references through the journal or could not keep auto-apply unambiguous."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:$POSE_REVIEW_CLI artifact-check --spec pose-instance-layout-migrator --strict",
+      "rationale": "Strict check exited zero, matched cs-c670e0aad9a3, and reported 33 claims and 38 observed entries. It also emitted repository-wide provenance warnings."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-e42a8c02fcd4fe08",
+      "rationale": "Observed both governance deltas and matched the before and after blob digests."
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:$POSE_REVIEW_CLI assess discover --no-persist --component docs-site",
+      "rationale": "Discovered the documentation component."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:$POSE_REVIEW_CLI assess discover --no-persist --component pose-mcp",
+      "rationale": "Discovered the Go component."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/common-domain-and-cli-mcp-handoff-integration",
+      "rationale": "The no-persist assessment completed with 70 contracts and three unrelated HTTP consumer gaps."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:$POSE_REVIEW_CLI assess tech-debt --no-persist",
+      "rationale": "The command exited successfully and reported an incomplete repository-wide scan due to two unrelated spec files."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires a recorded review conclusion."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires a recorded review conclusion."
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:$POSE_REVIEW_CLI suggest review --path docs-site",
+      "rationale": "Selected documentation and security rules."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:$POSE_REVIEW_CLI suggest review --path pose-mcp",
+      "rationale": "Selected Go, documentation and security rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/migrate-dryrun-reachability",
+      "rationale": "Strict surface check reported one target and zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "The sealed batch contains a passing build for the delivery component."
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "The validation matrix declares no docs-site check and the plan records no producer for this component."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0",
+      "rationale": "The bundle seals a passing pose-mcp unit result."
+    }
+  ],
+  "evidence_refs": [
+    "N11FreshPublication",
+    "N11HistoricalGateBasis",
+    "N11PendingUpdatePreview",
+    "N11RenameDestinationRace",
+    "N11StaleExistingRecordFollowUp",
+    "N11StandalonePreviewBound",
+    "delegated-run:rrn-04f457c929cac253",
+    "integration:pose-mcp/go/common-domain-and-cli-mcp-handoff-integration",
+    "integration:pose-mcp/go/delivery-integrity-index-compaction-integration",
+    "integration:pose-mcp/go/migrate-dryrun-integration",
+    "structure:design-e42a8c02fcd4fe08"
+  ],
+  "findings": [
+    {
+      "id": "N11FreshPublication",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/layout_migration.go:439",
+      "action": "R1 regression introduced by 3efb62914 and retained by c702f34e3. The publication digest hashes only the final .gitignore bytes. If the approved preview requires rewriting a legacy rule and someone edits it to the final rule before the first apply, fresh planning computes the same digest and no checkpoint exists to establish that the migration wrote the change. Before 3efb62914 the rewritten and unchanged cases had different digests. Bind the original inputs at fresh admission and separately validate legal recovery states against the checkpoint.",
+      "disposition": "open"
+    },
+    {
+      "id": "N11IgnoreOutputBound",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/layout_migration.go:1062",
+      "action": "Bound the generated ignore candidate before any move and cover actual apply interruption between the two publications.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The .gitignore input is capped at 1 MiB at line 992, but rewriting a near-limit file can grow it past that bound. Publication writes the oversized candidate at line 906. If interrupted before the declaration is published, the next apply fails to read its own approved output at line 992, breaking R2.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N11PendingUpdatePreview",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/update_layout.go:25",
+      "action": "Share checkpoint validation with update preview and test a decodable checkpoint whose plan is invalid.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The update dry-run branch says it would resume any pending checkpoint with a nonempty digest. PendingLayoutMigration only decodes JSON and returns plan_digest at layout_migration.go:508–512. The real apply rejects invalid checkpoint schema, plan or ordering at lines 629–635.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N11StandalonePreviewBound",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/layout_migration.go:141",
+      "action": "Stream standalone fingerprints with the existing content bound and verify the oversize path returns an error before allocation.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The read-only preview loads the entire standalone file into memory before running the journal size preflight at lines 360–364. Very large inputs can exhaust memory before the later preflight refuses them.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N11DigestFlagValue",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/migrate_dryrun.go:89",
+      "action": "Reject option tokens and malformed plan digests before calling apply.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The digest parser accepts an option token such as --dry-run as the value in `migrate layout --apply --plan-digest --dry-run`. The command enters apply and reports readiness or a plan mismatch instead of a usage error.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N11RenameDestinationRace",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/layout_migration.go:755",
+      "action": "Use a confined no-replace move primitive and verify that a destination appearing after admission is preserved.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Move destination absence is checked separately from os.Rename. The writer lease only coordinates governed writers. A concurrent filesystem change at the destination can be overwritten before any final verification can detect the loss.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N11StaleFingerprintFollowUp",
+      "severity": "low",
+      "evidence": "file:.pose/specs/2026-12-02-pose-instance-layout-migrator.md:163",
+      "action": "Close the obsolete follow-up and track a performance measurement separately if needed.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "disputes J1: directory fingerprints already stream and hash each regular file at layout_migration.go:187–191. The follow-up says the work must wait for a cost measurement, but it was implemented in 0dacdf145.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N11StalePreflightFollowUp",
+      "severity": "low",
+      "evidence": "file:.pose/specs/2026-12-02-pose-instance-layout-migrator.md:164",
+      "action": "Record what is implemented and retain only the unresolved preflight bounds.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "disputes J2: the proposed second pass already runs before the first move at layout_migration.go:663–689. Journal entries, bounded standalone content and publication candidates are checked there. Remaining output bounds have distinct failure modes.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N11StaleCleanlinessFollowUp",
+      "severity": "low",
+      "evidence": "file:.pose/specs/2026-12-02-pose-instance-layout-migrator.md:165",
+      "action": "Close the fresh-apply follow-up or narrow it to resumption and update-wide coordination.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "disputes J3: fresh update apply checks the instance and .gitignore inside the migration's writer lease at update_layout.go:74 and :90–96 and layout_migration.go:602–608. The lack of an update-wide lease does not defer that specific check.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N11StaleGlobFollowUp",
+      "severity": "low",
+      "evidence": "file:.pose/specs/2026-12-02-pose-instance-layout-migrator.md:168",
+      "action": "Record the implemented refusal and separately prioritize any desired glob translation.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "disputes J5: the anchored example already takes the refusal path. The leading slash is removed and the matching glob is rejected at layout_migration.go:1008–1012 before the first move. The recorded follow-up already allowed refusal.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N11StaleExistingRecordFollowUp",
+      "severity": "low",
+      "evidence": "file:.pose/specs/2026-12-02-pose-instance-layout-migrator.md:180",
+      "action": "Close the obsolete follow-up with the preflight regression test as evidence.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "disputes J16: layout_migration.go:1209–1215 already rejects an existing same-pair record from a different operation, and TestThePreviewRefusesARecordOfAnotherOperation passed.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N11HistoricalGateBasis",
+      "severity": "medium",
+      "evidence": "file:.pose/specs/2026-12-02-pose-instance-layout-migrator.md:174",
+      "action": "Provide the green rehearsal evidence or seal a requirement-level exception that explicitly covers the observed results.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "disputes J11: application being disabled in normal builds does not defer R4's own evidence obligation. The ADR at lines 147–155 treats the two-copy rehearsal as a prerequisite separate from publication. The rehearsal report at lines 29–30 shows equal counts and Harne8 index/check failures, and this bundle seals no accepted limit for that result.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:9199f616d6d1474ae9b33feeae1b408b9abe6617357e8a1627d89aadec5cf8e8",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-04f457c929cac253",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-11T23:55:32Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-9199f616d6d1474a",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "ioJYdWOVowUYp+Ts+v920jHsPhjvbpC3EMBXVvhlkGVymAAHom7HVzob5HC+pB4JZHqaOkkfg2oWfFz4o/gmAA=="
+  },
+  "attested_at": "2026-12-11T23:55:32Z",
+  "path": ".pose/review-attestations/rva-e5dab3b633a8b56e.json"
+}
