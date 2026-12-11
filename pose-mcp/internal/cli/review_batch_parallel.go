@@ -1,12 +1,17 @@
 package cli
 
 import (
+	"context"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
+	"os/signal"
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
+	"syscall"
 
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
 )
@@ -77,10 +82,32 @@ func dispatchGroupsInParallel(root, wt string, b *reviewBatch, jobs []batchGroup
 	}
 	b.Parallel = parallel
 	b.Running = nil
+	// A signal to this process stops the children it started before the
+	// batch lock is released: nothing more starts, every child's process
+	// group is ended, and the pass waits for them (batch round 26, F01).
+	ctx, stopSignals := batchSignalContext()
+	defer stopSignals()
+	// Closed before stopSignals cancels ctx on return: an ordinary end of
+	// the pass is never taken for a signal.
+	ended := make(chan struct{})
+	defer close(ended)
+	batchChildren.reset()
+	go func() {
+		select {
+		case <-ended:
+		case <-ctx.Done():
+			select {
+			case <-ended:
+			default:
+				batchChildren.stopAll()
+			}
+		}
+	}()
+	signalled := func() bool { return ctx.Err() != nil }
 	results := make(chan batchDispatchResult)
 	next, running, limitReached := 0, 0, false
 	for next < len(jobs) || running > 0 {
-		for !limitReached && running < parallel && next < len(jobs) {
+		for !limitReached && !signalled() && running < parallel && next < len(jobs) {
 			job := &jobs[next]
 			g := b.Groups[job.group]
 			job.started = true
@@ -124,7 +151,68 @@ func dispatchGroupsInParallel(root, wt string, b *reviewBatch, jobs []batchGroup
 		}
 	}
 	b.Running = nil
+	if signalled() {
+		if err := saveBatch(root, b); err != nil {
+			return true, err
+		}
+		return true, errBatchSignalled
+	}
 	return limitReached, saveBatch(root, b)
+}
+
+// errBatchSignalled is returned when a signal stopped a parallel pass.
+var errBatchSignalled = errors.New("a signal stopped the parallel dispatch: its children were stopped before the batch was released; `pose review batch run` resumes the interrupted runs")
+
+// batchSignalContext is cancelled when this process is asked to stop.
+var batchSignalContext = func() (context.Context, context.CancelFunc) {
+	return signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+}
+
+// batchChildRegistry holds the children a parallel pass started.
+type batchChildRegistry struct {
+	mu      sync.Mutex
+	stopped bool
+	cmds    map[*exec.Cmd]struct{}
+}
+
+var batchChildren = &batchChildRegistry{cmds: map[*exec.Cmd]struct{}{}}
+
+// start starts cmd in its own process group, unless the pass was stopped.
+func (r *batchChildRegistry) start(cmd *exec.Cmd) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.stopped {
+		return errBatchSignalled
+	}
+	setProcessGroup(cmd)
+	if err := cmd.Start(); err != nil {
+		return err
+	}
+	r.cmds[cmd] = struct{}{}
+	return nil
+}
+
+func (r *batchChildRegistry) done(cmd *exec.Cmd) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	delete(r.cmds, cmd)
+}
+
+// stopAll ends the process group of every running child.
+func (r *batchChildRegistry) stopAll() {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.stopped = true
+	for cmd := range r.cmds {
+		_ = killProcessGroup(cmd)
+	}
+}
+
+// reset readies the registry for another pass.
+func (r *batchChildRegistry) reset() {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.stopped = false
 }
 
 // batchChildStep runs one pose command as its own process in dir.
@@ -133,7 +221,11 @@ func batchChildStep(exe, dir string, args ...string) (int, string, string) {
 	cmd.Dir = dir
 	out, errOut := &batchCapture{limit: batchStepOutputLimit}, &batchCapture{limit: batchStepOutputLimit}
 	cmd.Stdout, cmd.Stderr = out, errOut
-	err := cmd.Run()
+	err := batchChildren.start(cmd)
+	if err == nil {
+		err = cmd.Wait()
+		batchChildren.done(cmd)
+	}
 	code := 0
 	if err != nil {
 		code = 1

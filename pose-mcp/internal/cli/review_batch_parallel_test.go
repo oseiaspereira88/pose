@@ -1,7 +1,11 @@
 package cli
 
 import (
+	"context"
+	"errors"
 	"os"
+	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 	"testing"
@@ -178,5 +182,38 @@ func TestAParallelBatchRunSettlesAsTheSerialOne(t *testing.T) {
 	}
 	if log := batchLog(t, doc.Batch.Worktree, 3); log[1] != "chore(pose): close beta|beta" || log[2] != "chore(pose): record the batch review of spec:beta|batchspec" {
 		t.Fatalf("R3: the records and the close were committed as %q", log)
+	}
+}
+
+// Batch round 26, F01: a signal stops the children of a parallel pass
+// before it returns, and nothing more starts.
+func TestASignalStopsTheParallelChildren(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("process groups are a unix facility")
+	}
+	script := filepath.Join(t.TempDir(), "child.sh")
+	if err := os.WriteFile(script, []byte("#!/bin/sh\nexec sleep 30\n"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	oldExe, oldCtx := batchChildExecutable, batchSignalContext
+	t.Cleanup(func() { batchChildExecutable, batchSignalContext = oldExe, oldCtx })
+	batchChildExecutable = func() (string, error) { return script, nil }
+	ctx, cancel := context.WithCancel(context.Background())
+	batchSignalContext = func() (context.Context, context.CancelFunc) { return ctx, cancel }
+	root, b, jobs := scheduleBatch(t, "g1", "g2", "g3")
+	time.AfterFunc(300*time.Millisecond, cancel)
+	start := time.Now()
+	limited, err := dispatchGroupsInParallel(root, root, b, jobs, 2, &hints{})
+	if !errors.Is(err, errBatchSignalled) || !limited {
+		t.Fatalf("F01: the signal was not reported: %v %v", limited, err)
+	}
+	if took := time.Since(start); took > 10*time.Second {
+		t.Fatalf("F01: the pass waited %s for children a signal should have stopped", took)
+	}
+	if jobs[2].started {
+		t.Fatal("F01: a group started after the signal")
+	}
+	if len(b.Running) != 0 {
+		t.Fatalf("F01: the record still names groups under way: %v", b.Running)
 	}
 }
