@@ -1,0 +1,282 @@
+{
+  "run": {
+    "run_id": "rrn-c469709f3939e687",
+    "proof_id": "rrp-9a72cca0ddd16d075175c5b2f62e7dce54c6b15a4c39d9b6194cf3383f5a4e5d"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-86ea1f83aa9767a8",
+  "bundle_id": "rvb-d7ea88afeba970b4",
+  "bundle_digest": "sha256:d7ea88afeba970b4708cc8aaa5fc95c438df7b0682dd2cdb72928cb28f61fdfa",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "Patch10ExternalBinding",
+      "rationale": "Verified full index rendering and generation digest matching; external metadata snapshots do not establish uninterrupted stable attributes."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "Patch10PublicationReadParity",
+      "rationale": "Two separate native reads of a publication no longer make one selection."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "Patch10PublicationReadParity",
+      "rationale": "The JSON change-set digest/rendering tuple can be inconsistent."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/index-generation-integrity-integration",
+      "rationale": "Descriptor reader fails on corrupt or missing tracked publication, propagates Git probe errors; tests at descriptor_tracked_test.go:25-58 and index_unreadable_publication_test.go:19-59."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "Patch10PublicationRecovery",
+      "rationale": "Current publication does not preserve prior identities for dependent review evidence."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "Patch10DriftScope",
+      "rationale": "Index JSON warnings are now recorded, but diagnostics still cross operation boundaries."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "Patch10PublicationRecovery",
+      "rationale": "Explicit-range and file shape remain unchanged, but published trailer identities moved."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "Patch10PublicationReadParity",
+      "rationale": "R1 full-index and descriptor negative tests are sound in the normal path; R5 tuple selection has a regression."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-c79ea86e135e3d96",
+      "rationale": "Examined D1/ADR: full object names remove auto-abbreviation growth from new patch digests; recorded known renderings preserve old identity instead of migrating closed history. D2 correctly distinguishes verifying files from rereading patches. Remaining implementation defects are reported separately.",
+      "mappings": [
+        {
+          "delta": "SD-6d3ea549",
+          "basis": "R1",
+          "disposition": "mapped",
+          "rationale": "The ADR documents and justifies the new full-object rendering required by R1; its recorded-rendering compatibility decision also supports R2–R3."
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "Patch10MeasureRecipe",
+      "rationale": "Report claims independent R4 results but recipe does not reproduce them independently."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "Patch10PublicationRecovery",
+      "rationale": "Unreadable index failures now diagnose and recommend restore, but restoring from a head with a mismatched committed alias does not recover the previously published identities."
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "Patch10PublicationRecovery",
+      "rationale": "R2 and R4 remain unfulfilled at the historical baseline; R5 race and R3 command coverage also remain."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-c79ea86e135e3d96",
+      "rationale": "Examined spec artifact list, subject files and ADR; changes concern versioned trailer rendering, published identity and diagnostics, not explicit ranges or unrelated batch changes."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "Patch10ExternalBinding",
+      "rationale": "Git commands retain bounded raw-history reads and disable external diff/text conversion, but reuse authority for external attributes isn't fully bound."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-c79ea86e135e3d96",
+      "rationale": "Examined ADR alternatives: fixed abbreviation still grows on collisions, wholesale migration changes closed identities, and leaving old rendering retains size drift. Versioning plus retaining recorded tuples is narrower; invalidate it if equivalent rendering inputs cannot be established. The fix should use one decision rather than duplicate reads, without speculative extensibility."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" artifact-check --spec pose-patch-rendering-full-index --strict",
+      "rationale": "Exit 0; cs-ebf3504b1f85, 20 commits; repository-wide orphan warnings outside this scope."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-c79ea86e135e3d96",
+      "rationale": "Exit 0; 12/12 subject entries and one governance-contract delta."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess discover --no-persist --component pose-mcp",
+      "rationale": "Exit 0; one component."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/index-generation-integrity-integration",
+      "rationale": "Exit 0; 70 contracts evaluated, 67 active; three pre-existing HTTP consumer observations outside the subject."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess tech-debt --no-persist",
+      "rationale": "Exit 0; two debt markers, one uncovered; incomplete scan for two unrelated invalid specs; no new marker established in subject."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Review-complete precondition requires recorded attestation."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Review-complete precondition requires recorded attestation."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" suggest review --path pose-mcp",
+      "rationale": "Exit 0; backend-go, security and documentation-style rules selected."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/index-generation-integrity-integration",
+      "rationale": "Exit 0; one target, 244 results, zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed validation evidence; matrix not rerun under rule (n)."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "Sealed component validation evidence; matrix not rerun under rule (n)."
+    }
+  ],
+  "evidence_refs": [
+    "Patch10DriftScope",
+    "Patch10ExternalBinding",
+    "Patch10MeasureRecipe",
+    "Patch10PublicationReadParity",
+    "Patch10PublicationRecovery",
+    "delegated-run:rrn-c469709f3939e687",
+    "integration:pose-mcp/go/index-generation-integrity-integration",
+    "structure:design-c79ea86e135e3d96"
+  ],
+  "findings": [
+    {
+      "id": "Patch10PublicationReadParity",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:1107",
+      "action": "Regression of 8073d7800 (fix for R8-N2): artifact-check now chooses a digest from one native publication read (1099-1108), discards renderingOf, resolves a tuple labeled show/3 (441), and reads the publication again (1137-1142). If a concurrent publication replaces the matching legacy set between these reads, adoption can miss and the returned tuple can have a show/2 digest labeled show/3. The later graph collection does not replace or validate sets[0] (1174-1189). R5 requires one consistent index decision; carry the selected rendering/identity and digest from the same captured publication and test the publication transition.",
+      "disposition": "open"
+    },
+    {
+      "id": "Patch10PublicationRecovery",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:1950",
+      "action": "Establish recovery of the trusted published baseline, reconcile the affected tuples without modifying closed history, and independently compare pinned generations.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Carry R2-N1: the reader now fails closed on unreadable generations, but the scope's R2/R4 baseline has not been recovered. Git show of the descriptor and delivery-integrity.json at 4435434dc and dafd21a0 confirms both aliases match their descriptor SHA-256, yet 527 unchanged ordered show/2 trailer lists have new show/3 IDs; 487 of those specs are currently done. The earlier 1ab86aa6d mismatch and 2fca8f699 regeneration reproduce the previously documented 538 losses. Reading only the latest valid generation preserves the replacement IDs, not the historical ones.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Patch10ExternalBinding",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:2223",
+      "action": "Bind external rendering inputs to the operation or decline digest reuse when that binding cannot be established; cover absent parent and real captured publication.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Carry R8-N1/R3-N5/R7-R7ExternalBinding: fingerprinting a candidate and its immediate parent helps where the parent exists, but both may be absent at the beginning and end and external inputs are still outside captured reads. Equality of these metadata samples does not establish unchanged state across collection and publication. The native fixture exercises an existing parent, not the operation's full lifecycle.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Patch10DriftScope",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:2323",
+      "action": "Collect diagnostics per operation and emit only the successful attempt's diagnostics.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Carry the diagnostic-scope findings: a shared queue is reset and drained by index/check; overlapping operations and discarded capture attempts can misattribute or drop warnings.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Patch10LegacyFanout",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:2305",
+      "action": "Reuse bounded ordered fanout or bound and document extra comparison work.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Carry the legacy fanout findings: each legacy spec traverses the whole trailer log and streams shared commits repeatedly, consuming the bounded shared read allowance.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Patch10LegacyCoverage",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/index_recorded_digests_test.go:136",
+      "action": "Add command-level fixtures for both entry points with actual drift and failed reads.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Carry the R3 coverage findings: helper tests cover rendering and warning construction; no seeded show/2 publication is exercised through index and check --no-reuse for actual drift and a failed patch stream.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Patch10MeasureRecipe",
+      "severity": "low",
+      "evidence": "file:.pose/reports/2026-12-06-patch-rendering-identity-measure.md:11",
+      "action": "Pin two independent clones to the stated revision and compare both outputs to an immutable baseline.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Carry the R4 reproduction findings: the recipe omits checkout of the stated commit and the second run consumes the output of the first; it does not independently prove either command preserves the original publication.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:d7ea88afeba970b4708cc8aaa5fc95c438df7b0682dd2cdb72928cb28f61fdfa",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-c469709f3939e687",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-11T03:54:10Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-d7ea88afeba970b4",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "yh8Yy9C5Rl9Dp6EmdVHhiMAA0+4dXtqqH0zA2JKuQhuhUIDWkYW5ssq7P557CL3oZhltWTal2DEIxSQhjjQIDw=="
+  },
+  "attested_at": "2026-12-11T03:54:10Z",
+  "path": ".pose/review-attestations/rva-86ea1f83aa9767a8.json"
+}
