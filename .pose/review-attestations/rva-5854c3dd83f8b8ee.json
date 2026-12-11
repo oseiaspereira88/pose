@@ -1,0 +1,296 @@
+{
+  "run": {
+    "run_id": "rrn-bbaae13e71261a4c",
+    "proof_id": "rrp-454e246aa5823695101c19b1573b5ddbcbd2c602f9978ec481e0a23ac9312671"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-5854c3dd83f8b8ee",
+  "bundle_id": "rvb-36f95b2694ad9262",
+  "bundle_digest": "sha256:36f95b2694ad92623057582c3289fa9adb010d66e9a876a111bd13a951f35566",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-provenance-integration",
+      "rationale": "The seal and run both hash the captured session identifier. Session capture depends on the configured adapter and host, and I did not exercise a live provider. D1 accepts comparison to the sealing session alone. The spec declares no accepted limits."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/parallel-gate-integration",
+      "rationale": "The dispatcher reroutes after a wait and checks cancellation before launch. Batch workers read the invocation's opt-in after the command sets it."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "N502"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N501"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "N502"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "N503"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "N502"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N504"
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/distributed-instructions-parity-integration",
+      "rationale": "I compared the CLI behavior with the docs site and scaffold guidance and inspected the CLI-to-domain delegation path."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-4503951a0e012165",
+      "rationale": "The floor is sealed with the plan, the run supplies signed provenance, and both sides hash the session identifier with the same helper. D1 limits the comparison to the sealing session.",
+      "mappings": [
+        {
+          "delta": "SD-6e77cb41",
+          "basis": "R7",
+          "disposition": "mapped",
+          "rationale": "The delegation skill adds choosing a level and explains the default, floor, and permitted fallback."
+        },
+        {
+          "delta": "SD-d63e50ac",
+          "basis": "R4",
+          "disposition": "mapped",
+          "rationale": "The ADR records the decision to compare only with the sealing session and the rejected per-commit alternative."
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "N505"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N507"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N506"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-4503951a0e012165",
+      "rationale": "The attributed paths implement policy, routing, proof, disclosure, tests and distributed documentation for the declared capability."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-provenance-integration",
+      "rationale": "I traced the protected baseline and signed run verification. The canonical run digest covers the reviewer session digest, and verification refuses a session-level approval when either digest is missing or they match. The routing finding concerns launch of a run whose proof will be refused."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-4503951a0e012165",
+      "rationale": "A preference-only routing change would leave approval unable to prove session separation. Three ranked values, signed run data and one sealed-session comparison avoid per-commit identity tracking. Revisit D1 if policy must distinguish every implementing session."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-reviewer-independence-levels --strict",
+      "rationale": "The strict command exited zero and resolved change set cs-0e6b61175141. It emitted repository-wide provenance warnings."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-4503951a0e012165"
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component docs-site"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/common-domain-and-cli-mcp-handoff-integration",
+      "rationale": "The live assessment evaluated 70 contracts. Its three unobserved HTTP consumers are outside the changed paths."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "The command completed and flagged that its scan could not read two out-of-scope specs. The review checked the changed paths directly."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "The plan requires a completed review and recorded attestation."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "The plan requires a completed review and recorded attestation."
+    },
+    {
+      "id": "skills-check",
+      "disposition": "passed",
+      "evidence": "command:pose skills-check --strict"
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path docs-site"
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/review-assurance-disclosure-reachability",
+      "rationale": "The live strict surface check found one target and zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "The validation matrix declares no check for docs-site."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    }
+  ],
+  "evidence_refs": [
+    "N501",
+    "N502",
+    "N503",
+    "N504",
+    "N505",
+    "N506",
+    "N507",
+    "delegated-run:rrn-bbaae13e71261a4c",
+    "integration:pose-mcp/go/delegated-run-provenance-integration",
+    "integration:pose-mcp/go/distributed-instructions-parity-integration",
+    "integration:pose-mcp/go/parallel-gate-integration",
+    "structure:design-4503951a0e012165"
+  ],
+  "findings": [
+    {
+      "id": "N501",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:566",
+      "action": "R2: An explicit empty --independence value bypasses enum validation and runs the batch as if the option were omitted. The parser preserves the key at line 496, but the check at line 566 tests the value for nonemptiness. Detect option presence and refuse the empty operand before any batch lifecycle work.",
+      "disposition": "open"
+    },
+    {
+      "id": "N502",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_closeout.go:874",
+      "action": "The public pose adopt delegated-review --off contract breaks for policies that use reviewer_floor. Retirement flips delegated_review to false and keeps reviewer_floor (delegated_review_adoption.go:64–70), so pre-publication validation refuses the proposed policy (cli/adopt.go:264–268). Make retirement produce a valid policy while preserving the protected baseline for review of the change.",
+      "disposition": "open"
+    },
+    {
+      "id": "N503",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_closeout.go:626",
+      "action": "R6: Read-only pose review bundle --explain uses a prepared bundle, which has no Implementation. Every configured agent therefore prints unknown even for the current sealed subject with a known implementation. The test at reviewer_independence_routing_test.go:193–195 accepts the label without checking its value. Use the governing sealed identity when available and test the actual reported levels.",
+      "disposition": "open"
+    },
+    {
+      "id": "N504",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/reviewer_levels.go:236",
+      "action": "R3/R4: For the session tier, routing admits a same-model agent even when the sealed bundle already lacks a sealing-session digest. The launched review cannot prove session independence and verification must refuse it at reviewer_levels.go:185–187. Exclude candidates whose only permitted level is already impossible to prove, and return the sealing-session remedy before launch.",
+      "disposition": "open"
+    },
+    {
+      "id": "N505",
+      "severity": "medium",
+      "evidence": "file:POSE.md:893",
+      "action": "R7: The adoption section says adopted delegation always requires a different actor, contradicting the session floor described at line 920. The shipped English scaffold and both Portuguese manuals repeat the contradiction, and the categorical guard at reviewer_levels_test.go:155 misses these phrases. Qualify the adoption guidance by floor and cover these forms in the docs test.",
+      "disposition": "open"
+    },
+    {
+      "id": "N506",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/delegate.go:379",
+      "action": "R2: With no reviewer adapter, delegation returns before comparing --independence to the project default. A below-default value can enter the no-agent workflow and open a maintainer request at lines 787–806 instead of being refused as invalid. Validate the explicit override before routing or escalation.",
+      "disposition": "open"
+    },
+    {
+      "id": "N507",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/delegate_handoff.go:192",
+      "action": "R2/R6: Handoff uses the fresh-dispatch validator on the predecessor's already accepted opt-in. If the project default rises from model to vendor after the run starts, both automatic and named handoff reject the stored model opt-in, even when an eligible vendor replacement is available. Preserve the predecessor's accepted floor and allow the current default to guide candidate preference without revalidating that historical input.",
+      "disposition": "open"
+    },
+    {
+      "id": "N508",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/delegate.go:409",
+      "action": "R1/R3: A legacy policy declaring different-actor without adopted delegated proof or an explicit CLI override reports a model floor, but automatic dispatch bypasses level routing and can take the legacy same-model fallback. Apply the mapped floor to routing independently of whether signed delegated-run proof is adopted.",
+      "disposition": "open"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:36f95b2694ad92623057582c3289fa9adb010d66e9a876a111bd13a951f35566",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-bbaae13e71261a4c",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-11T23:45:07Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-36f95b2694ad9262",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "RvAub6prVA3L7pj+JuFTWQalZg2T5qffjSp3yXh6R2puChZP40YsZsGPTp0ygRgTSEvkV0ONKhpq12T7esnIBQ=="
+  },
+  "attested_at": "2026-12-11T23:45:07Z",
+  "path": ".pose/review-attestations/rva-5854c3dd83f8b8ee.json"
+}
