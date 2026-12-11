@@ -385,13 +385,17 @@ type closeCommitHook struct {
 }
 
 func applyClosePlanWith(root string, store posemodel.Store, ref, mode, digest, reviewer string, skipEvidence bool, hook *closeCommitHook) posemodel.OperationResult {
+	// Only a call with no commit hook is read-only: a --commit recovery
+	// publishes a commit and updates its marker, so it takes the write guard
+	// even over a scope already done (batch round 26, close-orders N701).
+	readOnly := hook == nil
 	if hook == nil {
 		hook = &closeCommitHook{before: func(string) {}, after: func(string, *posemodel.OperationResult) {}}
 	}
 	// Completed scopes are verification-only. A valid terminal read can return
 	// before taking a writer lease because this path executes no operation step
 	// and publishes no checkpoint or lifecycle transition.
-	if plan, err := store.PlanCloseout(ref); err == nil && plan.LifecycleDone && hook.records == nil {
+	if plan, err := store.PlanCloseout(ref); err == nil && plan.LifecycleDone && readOnly {
 		hook.before(root)
 		result := applyClosePlanGuarded(root, store, ref, mode, digest, reviewer, skipEvidence)
 		hook.after(root, &result)

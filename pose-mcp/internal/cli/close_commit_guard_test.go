@@ -1,0 +1,35 @@
+package cli
+
+import (
+	"testing"
+
+	posemodel "github.com/harne8/pose-mcp/internal/pose"
+)
+
+// Batch round 26, close-orders N701: a --commit close of a scope already
+// done runs its hooks inside the write guard, so it waits for a governed
+// writer instead of publishing beside it.
+func TestACommitRecoveryOfADoneScopeTakesTheWriteGuard(t *testing.T) {
+	root := batchInstance(t, "")
+	if code, _, out := runBatch(t, root, "prepare", "--trailer", "batchspec", "--lead", "openai/implementation-model"); code != 0 {
+		t.Fatalf("prepare: %s", out)
+	}
+	_, doc, out := runBatch(t, root, "run", "--agent", "approver")
+	if doc.Batch.scope("beta").State != batchClosed {
+		t.Fatalf("the fixture did not close beta: %s", out)
+	}
+	wt := doc.Batch.Worktree
+	store := cliGovernedStore(wt)
+	if plan, err := store.PlanCloseout("spec:beta"); err != nil || !plan.LifecycleDone {
+		t.Fatalf("beta is not done: %+v %v", plan, err)
+	}
+	ran := false
+	hook := &closeCommitHook{before: func(string) { ran = true }, after: func(string, *posemodel.OperationResult) {}}
+	_ = posemodel.WithGovernanceWriteGuard("test.hold", []posemodel.Store{store}, func([]posemodel.Store) error {
+		applyClosePlanWith(wt, store, "spec:beta", "apply", "", "", false, hook)
+		return nil
+	})
+	if ran {
+		t.Fatal("N701: a commit recovery ran its hooks beside a governed writer")
+	}
+}
