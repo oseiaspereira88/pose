@@ -102,7 +102,10 @@
     {
       "id": "G44Affinity",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/review_groups.go:232 — Repeated singleton-to-group scoring can scale cubically for dense affinity."
+      "text": "pose-mcp/internal/pose/review_groups.go:232 — Repeated singleton-to-group scoring can scale cubically for dense affinity.",
+      "disposition": "wait",
+      "reason": "judged 2026-12-11: - [wont-do] Affinity placement recomputes singleton-to-group scores after each merge (round 12 N3319, 27 G44Affinity): cubic only in dense affinity over the in-progress specs: 150 specs with 8 overlapping claims each propose in 6 ms (measured 2026-12-11); not worth a cache. (owner:@pose-maintainers crit:low review:2027-01-31)",
+      "decided_at": "2026-12-11T17:36:37Z"
     },
     {
       "id": "G44Planning",
