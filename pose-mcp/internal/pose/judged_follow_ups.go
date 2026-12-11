@@ -28,6 +28,10 @@ var judgedFollowUpOwnershipRE = regexp.MustCompile(`\s*\(owner:[^)]*\)\s*$`)
 // judgedFollowUpMaxText bounds the text of one listed follow-up.
 const judgedFollowUpMaxText = 1200
 
+// judgedFollowUpMinHead is the least of a long follow-up's head kept before
+// its reason.
+const judgedFollowUpMinHead = 120
+
 // ParseJudgedFollowUps reads the open follow-ups of a spec body's Final
 // Report `### Follow-ups` section that say why they wait, numbered J1, J2, …
 // in the order they are written. It reads them as the follow-up reader
@@ -53,7 +57,11 @@ func ParseJudgedFollowUps(body string) []ReviewJudgedFollowUp {
 		if loc == nil || !judgedFollowUpReasonHasWords(text[loc[1]:]) {
 			return
 		}
-		out = append(out, ReviewJudgedFollowUp{ID: fmt.Sprintf("J%d", len(out)+1), Text: boundJudgedText(text, loc[0])})
+		bounded, whole := boundJudgedText(text, loc[0])
+		if !whole {
+			return
+		}
+		out = append(out, ReviewJudgedFollowUp{ID: fmt.Sprintf("J%d", len(out)+1), Text: bounded})
 	}
 	for _, raw := range strings.Split(body, "\n") {
 		line := strings.TrimRight(raw, "\r")
@@ -92,9 +100,9 @@ func ParseJudgedFollowUps(body string) []ReviewJudgedFollowUp {
 // boundJudgedText bounds a follow-up to judgedFollowUpMaxText bytes and keeps
 // its reason, which starts at reason: a long description is cut before it,
 // never the reason itself (batch round 23, JReason).
-func boundJudgedText(text string, reason int) string {
+func boundJudgedText(text string, reason int) (string, bool) {
 	if len(text) <= judgedFollowUpMaxText {
-		return text
+		return text, true
 	}
 	cut := func(s string, n int) string {
 		if len(s) <= n {
@@ -105,22 +113,19 @@ func boundJudgedText(text string, reason int) string {
 		}
 		return s[:n]
 	}
-	// The reason keeps all the room the head does not need: a reason that
-	// fits the budget is never cut, and a long one leaves the head at least
-	// a quarter of it (batch round 24, N2Reason).
-	headMin := reason
-	if headMin > judgedFollowUpMaxText/4 {
-		headMin = judgedFollowUpMaxText / 4
-	}
-	why := cut(text[reason:], judgedFollowUpMaxText-headMin-len(" … "))
-	if len(why) < len(text[reason:]) {
-		why += "…"
+	// The reason is never cut: it keeps all the room but a short head, and
+	// one that does not fit whole is not listed as judged, so a reviewer
+	// may report the item again (batch round 26, R4Reason).
+	headMin := min(reason, judgedFollowUpMinHead)
+	why := text[reason:]
+	if len(why) > judgedFollowUpMaxText-headMin-len(" … ") {
+		return "", false
 	}
 	head := cut(text[:reason], judgedFollowUpMaxText-len(why)-len(" … "))
 	if len(head) < reason {
 		head = strings.TrimSpace(head) + " … "
 	}
-	return head + why
+	return head + why, true
 }
 
 // judgedFollowUpReasonHasWords reports whether the text after a wait marker

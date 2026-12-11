@@ -53,6 +53,7 @@ Reclassificar automaticamente um achado repetido na conclusão.
 - modified: pose-mcp/internal/pose/review_brief_test.go
 - modified: pose-mcp/internal/pose/review_brief_conclusion_rules_test.go
 - modified: pose-mcp/internal/pose/review_validate_sealed_test.go
+- created: pose-mcp/internal/pose/judged_follow_ups_reason_test.go
 
 ### Delivery targets
 - capability:review-brief-judged-follow-ups module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/pose/review_brief.go
@@ -85,6 +86,7 @@ O plano e o bundle selam os follow-ups abertos que dizem por que esperam (`Parse
 - 2026-12-09: pedido do usuário depois da rodada 21, em que quase todos os 65 bloqueios repetiam adiamentos com motivo da rodada 20. Testes do parser, do selo e do brief; as mutações do parser, do plano, do bundle e da seção reprovam; o golden da /19 foi gravado sem reescrever as versões publicadas.
 - 2026-12-10 (rodada 23): JParser — o leitor do brief passou a remover comentários HTML, juntar bullets quebrados em várias linhas e ler só o `### Follow-ups` do Final Report, como `followups_parse.go`. JReason — o corte de 1200 bytes preserva o motivo: corta a descrição antes dele. JRead — uma leitura que falha nas specs do escopo agora vira erro do plano, em vez de lista vazia. `TestJudgedFollowUpsReadLikeTheFollowUpReader` cobre os dois primeiros, e as mutações do comentário, da junção e do motivo reprovam.
 - 2026-12-10 (rodada 24): N2Empty e N2Reason. Um marcador de espera sem palavra depois dele não torna o item julgado. O motivo ocupa todo o espaço que a descrição não precisa: um motivo que cabe em 1200 bytes não é cortado, e a descrição longa fica com pelo menos um quarto. Os goldens dos briefs não mudaram. Os dois mutantes reprovam o teste.
+- 2026-12-11 (rodada 26, R4Reason): com uma descrição longa, a reserva da cabeça (um quarto do orçamento) cortava o fim de um motivo de 1000 bytes que cabia nos 1200, e um motivo maior que o orçamento era cortado e ainda listado como julgado. Agora a cabeça guarda só 120 bytes e o motivo nunca é cortado; o que não cabe inteiro não é listado, e o revisor pode reportar o item de novo. TestAJudgedReasonIsListedWholeOrNotAtAll, duas mutações mortas.
 
 ### Follow-ups
 - [open] Classify in the conclusion a finding whose summary repeats a judged follow-up without `disputes <id>:` (spec pose-review-brief-lists-judged-follow-ups, non-goal): waits because the brief rule is the first step and round 22 is briefed with /18; measure how often round 23 re-raises before adding engine-side matching (owner:@pose-maintainers crit:low review:2027-01-31)
