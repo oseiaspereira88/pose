@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
-  "input_digest": "sha256:d713a68a54ed4b112370c931347a38445209659900cd1e6b1426eccad8b6cd99",
-  "provenance_digest": "sha256:3712d96e9a854793c6e38b3b6648fc6ea3654705d46a0ecba66949bbb5cf2108",
+  "input_digest": "sha256:a036b00c24e59fa174f927ad5a5c8ae349e7c78912c8cf10edd719a2dfbd9767",
+  "provenance_digest": "sha256:f924f25bca6a051567bb4bba6dc4b31d9dbc27140d1b39451620fa3732808d52",
   "implied_edges": [
     "changes"
   ],
@@ -55844,14 +55844,6 @@
       }
     },
     {
-      "id": "change-set:cs-880eb736f7d7",
-      "type": "change-set",
-      "attributes": {
-        "diff_digest": "sha256:544ec5f8270990ba3a6fb940600cf194abc6fd56f293d3103cd8f4669b6addac",
-        "selector": "trailers:pose-lint-spec-reads-what-its-gates-read"
-      }
-    },
-    {
       "id": "change-set:cs-88adf5bc3267",
       "type": "change-set",
       "attributes": {
@@ -56793,6 +56785,14 @@
       "attributes": {
         "diff_digest": "sha256:13cf29167792a002468acd841fe6972a31acdb166e480fafd503f7b0b583be47",
         "selector": "range:1d29b3a..dbd41e3"
+      }
+    },
+    {
+      "id": "change-set:cs-af03349c7bb9",
+      "type": "change-set",
+      "attributes": {
+        "diff_digest": "sha256:1361bb9c2b875290d6334ef5ca60713f8d32fb03e1724a46d63158e78cc85a72",
+        "selector": "trailers:pose-lint-spec-reads-what-its-gates-read"
       }
     },
     {
@@ -57993,14 +57993,6 @@
       "attributes": {
         "diff_digest": "sha256:6eea79c7d856f307f0c9aa7b39bc4e86e846b2b9b0ac65c2a456b3176b89da11",
         "selector": "range:fec7d6e~1..fec7d6e"
-      }
-    },
-    {
-      "id": "change-set:cs-e256a1a26667",
-      "type": "change-set",
-      "attributes": {
-        "diff_digest": "sha256:d28b377324590df8d26545b4fe485a31732c92c8d11a5c4e8ce3c7051835f6e6",
-        "selector": "trailers:pose-activity-sink-delivery"
       }
     },
     {
@@ -66341,7 +66333,7 @@
       "id": "spec:pose-lint-spec-reads-what-its-gates-read",
       "type": "spec",
       "attributes": {
-        "status": "in-progress"
+        "status": "done"
       }
     },
     {
@@ -80896,11 +80888,6 @@
       "type": "implemented-by"
     },
     {
-      "from": "artifact:.pose/specs/2026-12-08-pose-activity-sink-delivery.md",
-      "to": "delivery:capability:activity-sink-delivery",
-      "type": "implemented-by"
-    },
-    {
       "from": "artifact:.pose/specs/2026-12-08-pose-dispatch-git-guard-is-scoped.md",
       "to": "delivery:capability:dispatch-git-guard-scoped",
       "type": "implemented-by"
@@ -81288,11 +81275,6 @@
     {
       "from": "artifact:.pose/starts/pose-action-waiver-and-supersession-authority.json",
       "to": "delivery:capability:action-waiver-and-supersession-authority",
-      "type": "implemented-by"
-    },
-    {
-      "from": "artifact:.pose/starts/pose-activity-sink-delivery.json",
-      "to": "delivery:capability:activity-sink-delivery",
       "type": "implemented-by"
     },
     {
@@ -83018,11 +83000,6 @@
     {
       "from": "artifact:POSE.md",
       "to": "delivery:capability:activity-journal",
-      "type": "implemented-by"
-    },
-    {
-      "from": "artifact:POSE.md",
-      "to": "delivery:capability:activity-sink-delivery",
       "type": "implemented-by"
     },
     {
@@ -86932,11 +86909,6 @@
     },
     {
       "from": "artifact:locales/pt-BR/POSE.md",
-      "to": "delivery:capability:activity-sink-delivery",
-      "type": "implemented-by"
-    },
-    {
-      "from": "artifact:locales/pt-BR/POSE.md",
       "to": "delivery:capability:adopt-request-shows-what-it-sets",
       "type": "implemented-by"
     },
@@ -88028,16 +88000,6 @@
     {
       "from": "artifact:pose-mcp/internal/cli/activity.go",
       "to": "delivery:capability:activity-journal",
-      "type": "implemented-by"
-    },
-    {
-      "from": "artifact:pose-mcp/internal/cli/activity.go",
-      "to": "delivery:capability:activity-sink-delivery",
-      "type": "implemented-by"
-    },
-    {
-      "from": "artifact:pose-mcp/internal/cli/activity_flush_test.go",
-      "to": "delivery:capability:activity-sink-delivery",
       "type": "implemented-by"
     },
     {
@@ -91498,11 +91460,6 @@
     {
       "from": "artifact:pose-mcp/internal/cli/help_catalog.go",
       "to": "delivery:capability:activity-journal",
-      "type": "implemented-by"
-    },
-    {
-      "from": "artifact:pose-mcp/internal/cli/help_catalog.go",
-      "to": "delivery:capability:activity-sink-delivery",
       "type": "implemented-by"
     },
     {
@@ -96817,11 +96774,6 @@
     },
     {
       "from": "artifact:pose-mcp/internal/cli/usage.go",
-      "to": "delivery:capability:activity-sink-delivery",
-      "type": "implemented-by"
-    },
-    {
-      "from": "artifact:pose-mcp/internal/cli/usage.go",
       "to": "delivery:capability:cli-mcp-operation-results",
       "type": "implemented-by"
     },
@@ -97556,11 +97508,6 @@
       "type": "implemented-by"
     },
     {
-      "from": "artifact:pose-mcp/internal/mcpserver/activity_delivery_round23_test.go",
-      "to": "delivery:capability:activity-sink-delivery",
-      "type": "implemented-by"
-    },
-    {
       "from": "artifact:pose-mcp/internal/mcpserver/catalog.go",
       "to": "delivery:capability:delegated-review-action-fulfillment",
       "type": "implemented-by"
@@ -97963,11 +97910,6 @@
     {
       "from": "artifact:pose-mcp/internal/mcpserver/server.go",
       "to": "delivery:capability:action-waiver-and-supersession-authority",
-      "type": "implemented-by"
-    },
-    {
-      "from": "artifact:pose-mcp/internal/mcpserver/server.go",
-      "to": "delivery:capability:activity-sink-delivery",
       "type": "implemented-by"
     },
     {
@@ -99096,28 +99038,8 @@
       "type": "implemented-by"
     },
     {
-      "from": "artifact:pose-mcp/internal/pose/activity.go",
-      "to": "delivery:capability:activity-sink-delivery",
-      "type": "implemented-by"
-    },
-    {
       "from": "artifact:pose-mcp/internal/pose/activity_actor_round24_test.go",
       "to": "delivery:capability:activity-journal",
-      "type": "implemented-by"
-    },
-    {
-      "from": "artifact:pose-mcp/internal/pose/activity_delivery.go",
-      "to": "delivery:capability:activity-sink-delivery",
-      "type": "implemented-by"
-    },
-    {
-      "from": "artifact:pose-mcp/internal/pose/activity_delivery_round21_test.go",
-      "to": "delivery:capability:activity-sink-delivery",
-      "type": "implemented-by"
-    },
-    {
-      "from": "artifact:pose-mcp/internal/pose/activity_delivery_test.go",
-      "to": "delivery:capability:activity-sink-delivery",
       "type": "implemented-by"
     },
     {
@@ -99143,16 +99065,6 @@
     {
       "from": "artifact:pose-mcp/internal/pose/activity_open_windows.go",
       "to": "delivery:capability:activity-journal",
-      "type": "implemented-by"
-    },
-    {
-      "from": "artifact:pose-mcp/internal/pose/activity_sink_round19_test.go",
-      "to": "delivery:capability:activity-sink-delivery",
-      "type": "implemented-by"
-    },
-    {
-      "from": "artifact:pose-mcp/internal/pose/activity_sink_round20_unix_test.go",
-      "to": "delivery:capability:activity-sink-delivery",
       "type": "implemented-by"
     },
     {
@@ -107432,11 +107344,6 @@
     },
     {
       "from": "artifact:pose-mcp/internal/pose/settings.go",
-      "to": "delivery:capability:activity-sink-delivery",
-      "type": "implemented-by"
-    },
-    {
-      "from": "artifact:pose-mcp/internal/pose/settings.go",
       "to": "delivery:capability:instance-io-bound-to-checked-object",
       "type": "implemented-by"
     },
@@ -109207,11 +109114,6 @@
     },
     {
       "from": "artifact:pose-mcp/internal/scaffold/dist/POSE.md",
-      "to": "delivery:capability:activity-sink-delivery",
-      "type": "implemented-by"
-    },
-    {
-      "from": "artifact:pose-mcp/internal/scaffold/dist/POSE.md",
       "to": "delivery:capability:adopt-request-shows-what-it-sets",
       "type": "implemented-by"
     },
@@ -110508,11 +110410,6 @@
     {
       "from": "artifact:pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md",
       "to": "delivery:capability:activity-journal",
-      "type": "implemented-by"
-    },
-    {
-      "from": "artifact:pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md",
-      "to": "delivery:capability:activity-sink-delivery",
       "type": "implemented-by"
     },
     {
@@ -114281,11 +114178,6 @@
       "type": "composes"
     },
     {
-      "from": "delivery:capability:instance-relocation-journal",
-      "to": "validation-set:cf62b73b2f38838b",
-      "type": "validated-by"
-    },
-    {
       "from": "delivery:capability:integrated-agency-and-runtime-pilot",
       "to": "entrypoint:pose-mcp/cmd/pose/main.go",
       "type": "composes"
@@ -114974,11 +114866,6 @@
       "from": "delivery:capability:review-batch-follow-up-disposition",
       "to": "entrypoint:pose-mcp/internal/cli/review_closeout.go",
       "type": "composes"
-    },
-    {
-      "from": "delivery:capability:review-batch-follow-up-disposition",
-      "to": "validation-set:cf62b73b2f38838b",
-      "type": "validated-by"
     },
     {
       "from": "delivery:capability:review-batch-parallel-groups",
@@ -118427,11 +118314,6 @@
     },
     {
       "from": "entrypoint:pose-mcp/internal/pose/release_lifecycle.go",
-      "to": "validation-set:cf62b73b2f38838b",
-      "type": "validated-by"
-    },
-    {
-      "from": "entrypoint:pose-mcp/internal/pose/relocation_journal.go",
       "to": "validation-set:cf62b73b2f38838b",
       "type": "validated-by"
     },
@@ -123224,11 +123106,6 @@
       "from": "spec:pose-activity-sink-delivery",
       "to": "delivery:capability:activity-sink-delivery",
       "type": "delivers"
-    },
-    {
-      "from": "spec:pose-activity-sink-delivery",
-      "to": "change-set:cs-e256a1a26667",
-      "type": "observed-by"
     },
     {
       "from": "spec:pose-adaptive-assessment-freshness",
@@ -144927,7 +144804,7 @@
     },
     {
       "from": "spec:pose-lint-spec-reads-what-its-gates-read",
-      "to": "change-set:cs-880eb736f7d7",
+      "to": "change-set:cs-af03349c7bb9",
       "type": "observed-by"
     },
     {
@@ -222703,7 +222580,7 @@
       ],
       "diff_digest": "sha256:dc9f0b1fa1022ea2958b5ba466ff68627b055da993c08eb374b4035ff95f243b",
       "diff_rendering": "show/3",
-      "material_digest": "sha256:8d7582959ccd1f5c47930592bdcd8ea8f2284e471726d43e8d9b18466a94db9c",
+      "material_digest": "sha256:1eccb64eae14b885e780c1e9207844a7cfbc2f86721ba9662fb258e8ada53926",
       "material_inputs": {
         "names": [
           ".pose/indexes/delivery-integrity.json",
@@ -264176,7 +264053,7 @@
       ],
       "diff_digest": "sha256:1de39401b412a68ddedd1c81cd45b18296c526e6fcfd961e515a0dd9536344ac",
       "diff_rendering": "show/3",
-      "material_digest": "sha256:b3e950aa345f80140b8d83d02191202dd02b39d8db0f92c58f39302a2804e785",
+      "material_digest": "sha256:56e76716c71484517a4fd41831657087fbc703c6688b42d1613ba56b6f03dd79",
       "material_inputs": {
         "names": [
           ".pose/indexes/delivery-integrity.json",
@@ -275220,7 +275097,7 @@
       ],
       "diff_digest": "sha256:21568ca352e1bcac1a69869084a9a3575d6553c1399b94cc2c6ba9956522e6e4",
       "diff_rendering": "show/3",
-      "material_digest": "sha256:da6f9da875b4b26d221ddb6c5b67bba0dd4103704fb3d5e5764c308ae379fff5",
+      "material_digest": "sha256:654eaa69815bc369f0e7bd8b095652ddd28785eb4377ea8ca8c3d11e19c87dc5",
       "material_inputs": {
         "names": [
           ".agents/skills/pose-delegate/SKILL.md",
@@ -286530,104 +286407,6 @@
           ".pose/changelogs/v7.0.0/pose-update-configuration-review.md",
           ".pose/changelogs/v7.0.0/pose-v7-legacy-cleanup-plan.md",
           ".pose/changelogs/v7.0.0/pose-validation-check-additions-are-not-material.md"
-        ]
-      }
-    },
-    {
-      "id": "cs-880eb736f7d7",
-      "spec": "pose-lint-spec-reads-what-its-gates-read",
-      "selector": "trailers:pose-lint-spec-reads-what-its-gates-read",
-      "base": "868566f39bc022642e9f0a2cd595554414b7d622^",
-      "head": "3685ee9c3a5206fa4f2ed16fbef25f42d0d0dfcf",
-      "resolved_base": "1c4b96e75fdca77cbf6396e5c94a34fcda680231",
-      "resolved_head": "3685ee9c3a5206fa4f2ed16fbef25f42d0d0dfcf",
-      "commits": [
-        "868566f39bc022642e9f0a2cd595554414b7d622",
-        "969660a554a1c1ab47aa96bdd5a3458de950204d",
-        "c05ea8549f58cc2179ebe016e0899e6d605b09d7",
-        "7cef31f38b11660a2b4ba1246bb4b18f601b7165",
-        "a8d8d9bcf51a8095c3357f28cb0ad0de27c075bf",
-        "dec228427921c171464a1f0c24b84175742cb770",
-        "3685ee9c3a5206fa4f2ed16fbef25f42d0d0dfcf"
-      ],
-      "paths": [
-        {
-          "action": "created",
-          "path": ".pose/specs/2026-12-08-pose-lint-spec-reads-what-its-gates-read.md"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/indexes/delivery-integrity.json"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/indexes/generation.json"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/indexes/roadmaps.json"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/indexes/spec-graph.json"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/specs/2026-12-02-pose-instance-relocation-journal.md"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/specs/2026-12-02-pose-settings-and-deferred-gates-mode.md"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/specs/2026-12-08-pose-dispatch-git-guard-is-scoped.md"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/specs/2026-12-08-pose-review-batch-asks-a-disposition-per-follow-up.md"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/lint_delivery_profiles_test.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/lintspec.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/pose/cache_lifetime_test.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/pose/test_catalog.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/pose/test_catalog_test.go"
-        }
-      ],
-      "diff_digest": "sha256:544ec5f8270990ba3a6fb940600cf194abc6fd56f293d3103cd8f4669b6addac",
-      "diff_rendering": "show/3",
-      "material_digest": "sha256:7c286ec35056ad6ae6976ccac36c78ea4c5abbc492a4601488ef3f4540cb33c7",
-      "material_inputs": {
-        "names": [
-          ".pose/indexes/delivery-integrity.json",
-          ".pose/indexes/generation.json",
-          ".pose/indexes/roadmaps.json",
-          ".pose/indexes/spec-graph.json",
-          ".pose/indexes/validation-matrix.json",
-          ".pose/specs/2026-12-02-pose-instance-relocation-journal.md",
-          ".pose/specs/2026-12-02-pose-settings-and-deferred-gates-mode.md",
-          ".pose/specs/2026-12-08-pose-dispatch-git-guard-is-scoped.md",
-          ".pose/specs/2026-12-08-pose-lint-spec-reads-what-its-gates-read.md",
-          ".pose/specs/2026-12-08-pose-review-batch-asks-a-disposition-per-follow-up.md",
-          "pose-mcp/internal/cli/lint_delivery_profiles_test.go",
-          "pose-mcp/internal/cli/lintspec.go",
-          "pose-mcp/internal/pose/cache_lifetime_test.go",
-          "pose-mcp/internal/pose/test_catalog.go",
-          "pose-mcp/internal/pose/test_catalog_test.go"
         ]
       }
     },
@@ -309775,6 +309554,105 @@
       "diff_digest": "sha256:13cf29167792a002468acd841fe6972a31acdb166e480fafd503f7b0b583be47"
     },
     {
+      "id": "cs-af03349c7bb9",
+      "spec": "pose-lint-spec-reads-what-its-gates-read",
+      "selector": "trailers:pose-lint-spec-reads-what-its-gates-read",
+      "base": "868566f39bc022642e9f0a2cd595554414b7d622^",
+      "head": "b60430bc218d46345d851faee3b99ea7630be37a",
+      "resolved_base": "1c4b96e75fdca77cbf6396e5c94a34fcda680231",
+      "resolved_head": "b60430bc218d46345d851faee3b99ea7630be37a",
+      "commits": [
+        "868566f39bc022642e9f0a2cd595554414b7d622",
+        "969660a554a1c1ab47aa96bdd5a3458de950204d",
+        "c05ea8549f58cc2179ebe016e0899e6d605b09d7",
+        "7cef31f38b11660a2b4ba1246bb4b18f601b7165",
+        "a8d8d9bcf51a8095c3357f28cb0ad0de27c075bf",
+        "dec228427921c171464a1f0c24b84175742cb770",
+        "3685ee9c3a5206fa4f2ed16fbef25f42d0d0dfcf",
+        "b60430bc218d46345d851faee3b99ea7630be37a"
+      ],
+      "paths": [
+        {
+          "action": "created",
+          "path": ".pose/specs/2026-12-08-pose-lint-spec-reads-what-its-gates-read.md"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/indexes/delivery-integrity.json"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/indexes/generation.json"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/indexes/roadmaps.json"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/indexes/spec-graph.json"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/specs/2026-12-02-pose-instance-relocation-journal.md"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/specs/2026-12-02-pose-settings-and-deferred-gates-mode.md"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/specs/2026-12-08-pose-dispatch-git-guard-is-scoped.md"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/specs/2026-12-08-pose-review-batch-asks-a-disposition-per-follow-up.md"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/lint_delivery_profiles_test.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/lintspec.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/cache_lifetime_test.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/test_catalog.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/test_catalog_test.go"
+        }
+      ],
+      "diff_digest": "sha256:1361bb9c2b875290d6334ef5ca60713f8d32fb03e1724a46d63158e78cc85a72",
+      "diff_rendering": "show/3",
+      "material_digest": "sha256:4b800cf175533713e4157063a4a007c25ca77240c043b12acabc6c7f44819bbc",
+      "material_inputs": {
+        "names": [
+          ".pose/indexes/delivery-integrity.json",
+          ".pose/indexes/generation.json",
+          ".pose/indexes/roadmaps.json",
+          ".pose/indexes/spec-graph.json",
+          ".pose/indexes/validation-matrix.json",
+          ".pose/specs/2026-12-02-pose-instance-relocation-journal.md",
+          ".pose/specs/2026-12-02-pose-settings-and-deferred-gates-mode.md",
+          ".pose/specs/2026-12-08-pose-dispatch-git-guard-is-scoped.md",
+          ".pose/specs/2026-12-08-pose-lint-spec-reads-what-its-gates-read.md",
+          ".pose/specs/2026-12-08-pose-review-batch-asks-a-disposition-per-follow-up.md",
+          "pose-mcp/internal/cli/lint_delivery_profiles_test.go",
+          "pose-mcp/internal/cli/lintspec.go",
+          "pose-mcp/internal/pose/cache_lifetime_test.go",
+          "pose-mcp/internal/pose/test_catalog.go",
+          "pose-mcp/internal/pose/test_catalog_test.go"
+        ]
+      }
+    },
+    {
       "id": "cs-af5079e87d8e",
       "spec": "pose-dist-records-its-own-contract-adoption",
       "selector": "trailers:pose-dist-records-its-own-contract-adoption",
@@ -315269,7 +315147,7 @@
       ],
       "diff_digest": "sha256:3637ebbc096dcaee8b6254ad7fc2a3983f6611f6b6803ccfb4880a3254e673e9",
       "diff_rendering": "show/3",
-      "material_digest": "sha256:0c91eb5c3c294e51785e9b1b653218f336b2eb602af9707f27101c74260d3c80",
+      "material_digest": "sha256:c2360b99edcf7300a1e29a611d5fb25a1ab9e94e749da7ada06f5082ba378f18",
       "material_inputs": {
         "names": [
           ".pose/indexes/delivery-integrity.json",
@@ -341952,166 +341830,6 @@
         }
       ],
       "diff_digest": "sha256:6eea79c7d856f307f0c9aa7b39bc4e86e846b2b9b0ac65c2a456b3176b89da11"
-    },
-    {
-      "id": "cs-e256a1a26667",
-      "spec": "pose-activity-sink-delivery",
-      "selector": "trailers:pose-activity-sink-delivery",
-      "base": "4f4af791e8447ab987b9a68f4174279b32bf34fb^",
-      "head": "c6e566447092338da8ea9f2a7015e88254e89f1d",
-      "resolved_base": "9d3d8b31846eeb8d951c05cd76fc08f974d7cef1",
-      "resolved_head": "c6e566447092338da8ea9f2a7015e88254e89f1d",
-      "commits": [
-        "4f4af791e8447ab987b9a68f4174279b32bf34fb",
-        "09d20fb0dc26b516ed9cbdd44fd2b20d893b458d",
-        "03fd63676b3272d4524a8991ba6cc6149e262ad3",
-        "d3affde5dda12a02a13a8af33b52d8acb9d31464",
-        "440f57cd166d435d20b63bf6739ffa0539d3efeb",
-        "2c2d5864e4f210f76e438ee4988ada0c017c36f0",
-        "7a9a31b0a9b5ae823ea37d75034edfecf87b6ccc",
-        "baadabfb34a98f8a1ac97b838ab59a2c5a124513",
-        "716a6f1555198aacc1d657c6cb2bb13a5705faf7",
-        "919fe79afce0fa12ab49d2f0c8f26aad6724d60f",
-        "487b5e5fd26279961ce8060a63c64cc6d73d2f70",
-        "94ca358e69c665d380f51a0806577a3d1c7e00ea",
-        "7967843bb4b4f2fe541df90ae791126418da15e7",
-        "c6e566447092338da8ea9f2a7015e88254e89f1d"
-      ],
-      "paths": [
-        {
-          "action": "created",
-          "path": ".pose/specs/2026-12-08-pose-activity-sink-delivery.md"
-        },
-        {
-          "action": "created",
-          "path": ".pose/starts/pose-activity-sink-delivery.json"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/cli/activity_flush_test.go"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/mcpserver/activity_delivery_round23_test.go"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/pose/activity_delivery.go"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/pose/activity_delivery_round21_test.go"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/pose/activity_delivery_test.go"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/pose/activity_sink_round19_test.go"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/pose/activity_sink_round20_unix_test.go"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/indexes/delivery-integrity.json"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/indexes/generation.json"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/indexes/roadmaps.json"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/indexes/spec-graph.json"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/specs/2026-12-08-pose-index-batched-reads-keep-the-individual-allowance.md"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/specs/2026-12-08-pose-inventory-reads-share-one-allowance.md"
-        },
-        {
-          "action": "modified",
-          "path": "POSE.md"
-        },
-        {
-          "action": "modified",
-          "path": "locales/pt-BR/POSE.md"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/activity.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/help_catalog.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/usage.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/mcpserver/server.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/pose/activity.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/pose/settings.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/scaffold/dist/POSE.md"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md"
-        }
-      ],
-      "diff_digest": "sha256:d28b377324590df8d26545b4fe485a31732c92c8d11a5c4e8ce3c7051835f6e6",
-      "diff_rendering": "show/3",
-      "material_digest": "sha256:1e2e4deccfa333817c7448b152e4bcc6cbe25839ee51409ed82afceeff05411d",
-      "material_inputs": {
-        "names": [
-          ".pose/indexes/delivery-integrity.json",
-          ".pose/indexes/generation.json",
-          ".pose/indexes/roadmaps.json",
-          ".pose/indexes/spec-graph.json",
-          ".pose/indexes/validation-matrix.json",
-          ".pose/specs/2026-12-08-pose-activity-sink-delivery.md",
-          ".pose/specs/2026-12-08-pose-index-batched-reads-keep-the-individual-allowance.md",
-          ".pose/specs/2026-12-08-pose-inventory-reads-share-one-allowance.md",
-          ".pose/starts/pose-activity-sink-delivery.json",
-          "POSE.md",
-          "locales/pt-BR/POSE.md",
-          "pose-mcp/internal/cli/activity.go",
-          "pose-mcp/internal/cli/activity_flush_test.go",
-          "pose-mcp/internal/cli/help_catalog.go",
-          "pose-mcp/internal/cli/usage.go",
-          "pose-mcp/internal/mcpserver/activity_delivery_round23_test.go",
-          "pose-mcp/internal/mcpserver/server.go",
-          "pose-mcp/internal/pose/activity.go",
-          "pose-mcp/internal/pose/activity_delivery.go",
-          "pose-mcp/internal/pose/activity_delivery_round21_test.go",
-          "pose-mcp/internal/pose/activity_delivery_test.go",
-          "pose-mcp/internal/pose/activity_sink_round19_test.go",
-          "pose-mcp/internal/pose/activity_sink_round20_unix_test.go",
-          "pose-mcp/internal/pose/settings.go",
-          "pose-mcp/internal/scaffold/dist/POSE.md",
-          "pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md"
-        ]
-      }
     },
     {
       "id": "cs-e25bec04dfdd",
@@ -378255,6 +377973,15 @@
       "remediation": "correct the action or record the exact attributed revisions"
     },
     {
+      "id": "dif-02ab6b1fab1a",
+      "code": "action-mismatch",
+      "severity": "error",
+      "spec": "pose-activity-sink-delivery",
+      "path": "pose-mcp/internal/pose/activity_delivery.go",
+      "message": "declared artifact action is absent from the attributed Git change sets",
+      "remediation": "no Git change sets are attributed to spec pose-activity-sink-delivery (ensure commits carry 'POSE-Spec: pose-activity-sink-delivery' trailer or generate report with pose report)"
+    },
+    {
       "id": "dif-02b4827a7f00",
       "code": "action-mismatch",
       "severity": "error",
@@ -378517,6 +378244,15 @@
       "path": "capability:residual-triage-and-risk-acceptance",
       "message": "delivery target has no structured artifact provenance",
       "remediation": "declare and reconcile exact artifacts before asserting delivery"
+    },
+    {
+      "id": "dif-10d839cbd7f8",
+      "code": "action-mismatch",
+      "severity": "error",
+      "spec": "pose-activity-sink-delivery",
+      "path": "pose-mcp/internal/pose/activity_sink_round19_test.go",
+      "message": "declared artifact action is absent from the attributed Git change sets",
+      "remediation": "no Git change sets are attributed to spec pose-activity-sink-delivery (ensure commits carry 'POSE-Spec: pose-activity-sink-delivery' trailer or generate report with pose report)"
     },
     {
       "id": "dif-11f31eaa41cd",
@@ -378845,6 +378581,15 @@
       "remediation": "correct the exact path or commit the artifact before closeout"
     },
     {
+      "id": "dif-21be737174b1",
+      "code": "action-mismatch",
+      "severity": "error",
+      "spec": "pose-activity-sink-delivery",
+      "path": "pose-mcp/internal/mcpserver/activity_delivery_round23_test.go",
+      "message": "declared artifact action is absent from the attributed Git change sets",
+      "remediation": "no Git change sets are attributed to spec pose-activity-sink-delivery (ensure commits carry 'POSE-Spec: pose-activity-sink-delivery' trailer or generate report with pose report)"
+    },
+    {
       "id": "dif-220b12b57bd5",
       "code": "action-mismatch",
       "severity": "error",
@@ -378861,6 +378606,15 @@
       "path": "pose-mcp/internal/mcpserver/proportional_next_action_test.go",
       "message": "declared artifact action is absent from the attributed Git change sets",
       "remediation": "no Git change sets are attributed to spec pose-proportional-next-action (ensure commits carry 'POSE-Spec: pose-proportional-next-action' trailer or generate report with pose report)"
+    },
+    {
+      "id": "dif-2356d4f557d2",
+      "code": "unconnected-artifact",
+      "severity": "error",
+      "spec": "pose-activity-sink-delivery",
+      "path": "capability:activity-sink-delivery",
+      "message": "delivery target has no structured artifact provenance",
+      "remediation": "declare and reconcile exact artifacts before asserting delivery"
     },
     {
       "id": "dif-236d8ac552a6",
@@ -379074,6 +378828,16 @@
       "remediation": "no Git change sets are attributed to spec pose-release-shared-sufficiency-contract (ensure commits carry 'POSE-Spec: pose-release-shared-sufficiency-contract' trailer or generate report with pose report)"
     },
     {
+      "id": "dif-2e2e8d5bbae7",
+      "code": "stale-evidence",
+      "severity": "error",
+      "spec": "pose-instance-relocation-journal",
+      "path": "capability:instance-relocation-journal",
+      "change_set": "pose-mcp/go/abm-atomic-start-integration",
+      "message": "passed integration evidence is bound to a different scoped provenance digest",
+      "remediation": "rerun the registered validation check for this delivery scope"
+    },
+    {
       "id": "dif-2e5500b3e7e4",
       "code": "undeclared",
       "severity": "error",
@@ -379109,6 +378873,15 @@
       "path": "pose-mcp/internal/pose/spec_catalogue_test.go",
       "message": "declared current artifact is not tracked at the selected head",
       "remediation": "correct the exact path or commit the artifact before closeout"
+    },
+    {
+      "id": "dif-2f7ed0f60137",
+      "code": "action-mismatch",
+      "severity": "error",
+      "spec": "pose-activity-sink-delivery",
+      "path": "pose-mcp/internal/pose/activity_delivery_round21_test.go",
+      "message": "declared artifact action is absent from the attributed Git change sets",
+      "remediation": "no Git change sets are attributed to spec pose-activity-sink-delivery (ensure commits carry 'POSE-Spec: pose-activity-sink-delivery' trailer or generate report with pose report)"
     },
     {
       "id": "dif-2faa346af503",
@@ -379269,6 +379042,15 @@
       "remediation": "backfill an explicit claim or add an exact reviewed exclusion"
     },
     {
+      "id": "dif-3b6f49c7c584",
+      "code": "action-mismatch",
+      "severity": "error",
+      "spec": "pose-activity-sink-delivery",
+      "path": "POSE.md",
+      "message": "declared artifact action is absent from the attributed Git change sets",
+      "remediation": "no Git change sets are attributed to spec pose-activity-sink-delivery (ensure commits carry 'POSE-Spec: pose-activity-sink-delivery' trailer or generate report with pose report)"
+    },
+    {
       "id": "dif-3bcddee25d8e",
       "code": "unconnected-artifact",
       "severity": "error",
@@ -379349,6 +379131,16 @@
       "remediation": "no Git change sets are attributed to spec pose-condition-response-and-work-metrics (ensure commits carry 'POSE-Spec: pose-condition-response-and-work-metrics' trailer or generate report with pose report)"
     },
     {
+      "id": "dif-419802ab4967",
+      "code": "stale-evidence",
+      "severity": "error",
+      "spec": "pose-review-batch-asks-a-disposition-per-follow-up",
+      "path": "capability:review-batch-follow-up-disposition",
+      "change_set": "pose-mcp/go/abm-atomic-start-integration",
+      "message": "passed integration evidence is bound to a different scoped provenance digest",
+      "remediation": "rerun the registered validation check for this delivery scope"
+    },
+    {
       "id": "dif-41ab2ce764ed",
       "code": "existence",
       "severity": "error",
@@ -379374,6 +379166,15 @@
       "change_set": "cs-3cdf716fb989",
       "message": "changed delivery root pose-mcp/internal/mcpserver has no delivery declaration",
       "remediation": "declare a typed delivery target or narrow the attributed change set"
+    },
+    {
+      "id": "dif-428714bc28db",
+      "code": "action-mismatch",
+      "severity": "error",
+      "spec": "pose-activity-sink-delivery",
+      "path": "pose-mcp/internal/pose/activity_delivery_test.go",
+      "message": "declared artifact action is absent from the attributed Git change sets",
+      "remediation": "no Git change sets are attributed to spec pose-activity-sink-delivery (ensure commits carry 'POSE-Spec: pose-activity-sink-delivery' trailer or generate report with pose report)"
     },
     {
       "id": "dif-42d67bcc6b6e",
@@ -379418,6 +379219,15 @@
       "change_set": "cs-3cdf716fb989",
       "message": "changed delivery root pose-mcp/internal/mcpserver has no delivery declaration",
       "remediation": "declare a typed delivery target or narrow the attributed change set"
+    },
+    {
+      "id": "dif-44c6980b06aa",
+      "code": "action-mismatch",
+      "severity": "error",
+      "spec": "pose-activity-sink-delivery",
+      "path": "pose-mcp/internal/cli/help_catalog.go",
+      "message": "declared artifact action is absent from the attributed Git change sets",
+      "remediation": "no Git change sets are attributed to spec pose-activity-sink-delivery (ensure commits carry 'POSE-Spec: pose-activity-sink-delivery' trailer or generate report with pose report)"
     },
     {
       "id": "dif-457a3d571813",
@@ -379495,6 +379305,15 @@
       "spec": "pose-release-signing",
       "message": "spec has no structured Artifacts section",
       "remediation": "add a machine-parseable ### Artifacts section"
+    },
+    {
+      "id": "dif-4863890a4643",
+      "code": "action-mismatch",
+      "severity": "error",
+      "spec": "pose-activity-sink-delivery",
+      "path": "pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md",
+      "message": "declared artifact action is absent from the attributed Git change sets",
+      "remediation": "no Git change sets are attributed to spec pose-activity-sink-delivery (ensure commits carry 'POSE-Spec: pose-activity-sink-delivery' trailer or generate report with pose report)"
     },
     {
       "id": "dif-48a5a11015a1",
@@ -379823,6 +379642,15 @@
       "path": "pose-mcp/internal/cli/brownfield_kits_test.go",
       "message": "governed tracked path has no spec provenance claim",
       "remediation": "backfill an explicit claim or add an exact reviewed exclusion"
+    },
+    {
+      "id": "dif-5b41ac54a02b",
+      "code": "action-mismatch",
+      "severity": "error",
+      "spec": "pose-activity-sink-delivery",
+      "path": "pose-mcp/internal/pose/activity_sink_round20_unix_test.go",
+      "message": "declared artifact action is absent from the attributed Git change sets",
+      "remediation": "no Git change sets are attributed to spec pose-activity-sink-delivery (ensure commits carry 'POSE-Spec: pose-activity-sink-delivery' trailer or generate report with pose report)"
     },
     {
       "id": "dif-5c2dec682a39",
@@ -380177,6 +380005,15 @@
       "remediation": "backfill an explicit claim or add an exact reviewed exclusion"
     },
     {
+      "id": "dif-6a173eb85e49",
+      "code": "action-mismatch",
+      "severity": "error",
+      "spec": "pose-activity-sink-delivery",
+      "path": ".pose/specs/2026-12-08-pose-activity-sink-delivery.md",
+      "message": "declared artifact action is absent from the attributed Git change sets",
+      "remediation": "no Git change sets are attributed to spec pose-activity-sink-delivery (ensure commits carry 'POSE-Spec: pose-activity-sink-delivery' trailer or generate report with pose report)"
+    },
+    {
       "id": "dif-6ad29a9fcd04",
       "code": "action-mismatch",
       "severity": "error",
@@ -380204,6 +380041,15 @@
       "remediation": "no Git change sets are attributed to spec pose-planning-and-release-narrative-reconciliation (ensure commits carry 'POSE-Spec: pose-planning-and-release-narrative-reconciliation' trailer or generate report with pose report)"
     },
     {
+      "id": "dif-6b59543ff84b",
+      "code": "action-mismatch",
+      "severity": "error",
+      "spec": "pose-activity-sink-delivery",
+      "path": "pose-mcp/internal/mcpserver/server.go",
+      "message": "declared artifact action is absent from the attributed Git change sets",
+      "remediation": "no Git change sets are attributed to spec pose-activity-sink-delivery (ensure commits carry 'POSE-Spec: pose-activity-sink-delivery' trailer or generate report with pose report)"
+    },
+    {
       "id": "dif-6bc7f24712f2",
       "code": "legacy-narrative",
       "severity": "info",
@@ -380219,6 +380065,15 @@
       "path": ".pose/adr/2026-10-14-release-temporal-evidence-and-attempt-lineage.md",
       "message": "declared artifact action is absent from the attributed Git change sets",
       "remediation": "no Git change sets are attributed to spec pose-release-publication-evidence-replay (ensure commits carry 'POSE-Spec: pose-release-publication-evidence-replay' trailer or generate report with pose report)"
+    },
+    {
+      "id": "dif-6c8dba61c28d",
+      "code": "action-mismatch",
+      "severity": "error",
+      "spec": "pose-activity-sink-delivery",
+      "path": "pose-mcp/internal/cli/activity.go",
+      "message": "declared artifact action is absent from the attributed Git change sets",
+      "remediation": "no Git change sets are attributed to spec pose-activity-sink-delivery (ensure commits carry 'POSE-Spec: pose-activity-sink-delivery' trailer or generate report with pose report)"
     },
     {
       "id": "dif-6ca9ad096a4b",
@@ -380389,6 +380244,15 @@
       "remediation": "add a machine-parseable ### Artifacts section"
     },
     {
+      "id": "dif-731b8aa3abb5",
+      "code": "action-mismatch",
+      "severity": "error",
+      "spec": "pose-activity-sink-delivery",
+      "path": "pose-mcp/internal/pose/activity.go",
+      "message": "declared artifact action is absent from the attributed Git change sets",
+      "remediation": "no Git change sets are attributed to spec pose-activity-sink-delivery (ensure commits carry 'POSE-Spec: pose-activity-sink-delivery' trailer or generate report with pose report)"
+    },
+    {
       "id": "dif-733a4d8bb358",
       "code": "legacy-narrative",
       "severity": "info",
@@ -380474,6 +380338,15 @@
       "path": "pose-mcp/internal/mcpserver/docs_tool_test.go",
       "message": "governed tracked path has no spec provenance claim",
       "remediation": "backfill an explicit claim or add an exact reviewed exclusion"
+    },
+    {
+      "id": "dif-76ce8d7ed579",
+      "code": "action-mismatch",
+      "severity": "error",
+      "spec": "pose-activity-sink-delivery",
+      "path": "pose-mcp/internal/cli/activity_flush_test.go",
+      "message": "declared artifact action is absent from the attributed Git change sets",
+      "remediation": "no Git change sets are attributed to spec pose-activity-sink-delivery (ensure commits carry 'POSE-Spec: pose-activity-sink-delivery' trailer or generate report with pose report)"
     },
     {
       "id": "dif-77583f8c4d5f",
@@ -380777,12 +380650,30 @@
       "remediation": "correct the exact path or commit the artifact before closeout"
     },
     {
+      "id": "dif-87fc3abdbd20",
+      "code": "action-mismatch",
+      "severity": "error",
+      "spec": "pose-activity-sink-delivery",
+      "path": "pose-mcp/internal/cli/usage.go",
+      "message": "declared artifact action is absent from the attributed Git change sets",
+      "remediation": "no Git change sets are attributed to spec pose-activity-sink-delivery (ensure commits carry 'POSE-Spec: pose-activity-sink-delivery' trailer or generate report with pose report)"
+    },
+    {
       "id": "dif-88bc7a35d847",
       "code": "legacy-narrative",
       "severity": "info",
       "spec": "pose-release-compatibility-matrix",
       "message": "spec has no structured Artifacts section",
       "remediation": "add a machine-parseable ### Artifacts section"
+    },
+    {
+      "id": "dif-88e313fa654d",
+      "code": "action-mismatch",
+      "severity": "error",
+      "spec": "pose-activity-sink-delivery",
+      "path": ".pose/starts/pose-activity-sink-delivery.json",
+      "message": "declared artifact action is absent from the attributed Git change sets",
+      "remediation": "no Git change sets are attributed to spec pose-activity-sink-delivery (ensure commits carry 'POSE-Spec: pose-activity-sink-delivery' trailer or generate report with pose report)"
     },
     {
       "id": "dif-88eb8feeee16",
@@ -380882,6 +380773,15 @@
       "path": "pose-mcp/internal/mcpserver/followup_routing_parity_test.go",
       "message": "declared current artifact is not tracked at the selected head",
       "remediation": "correct the exact path or commit the artifact before closeout"
+    },
+    {
+      "id": "dif-8eb081066e02",
+      "code": "action-mismatch",
+      "severity": "error",
+      "spec": "pose-activity-sink-delivery",
+      "path": "pose-mcp/internal/pose/settings.go",
+      "message": "declared artifact action is absent from the attributed Git change sets",
+      "remediation": "no Git change sets are attributed to spec pose-activity-sink-delivery (ensure commits carry 'POSE-Spec: pose-activity-sink-delivery' trailer or generate report with pose report)"
     },
     {
       "id": "dif-8ef056d9ffd2",
@@ -381120,6 +381020,15 @@
       "change_set": "cs-5ba3b2d3828c",
       "message": "changed delivery root pose-mcp/internal/cli has no delivery declaration",
       "remediation": "declare a typed delivery target or narrow the attributed change set"
+    },
+    {
+      "id": "dif-9b05b94d4874",
+      "code": "action-mismatch",
+      "severity": "error",
+      "spec": "pose-activity-sink-delivery",
+      "path": "pose-mcp/internal/scaffold/dist/POSE.md",
+      "message": "declared artifact action is absent from the attributed Git change sets",
+      "remediation": "no Git change sets are attributed to spec pose-activity-sink-delivery (ensure commits carry 'POSE-Spec: pose-activity-sink-delivery' trailer or generate report with pose report)"
     },
     {
       "id": "dif-9b4e15a36ce3",
@@ -381727,6 +381636,15 @@
       "path": ".pose/indexes/validation-matrix.json",
       "message": "declared artifact action is absent from the attributed Git change sets",
       "remediation": "correct the action or record the exact attributed revisions"
+    },
+    {
+      "id": "dif-b1f2747a8678",
+      "code": "unconsumed-capability",
+      "severity": "error",
+      "spec": "pose-instance-relocation-journal",
+      "path": "capability:instance-relocation-journal",
+      "message": "required current evidence is missing: integration",
+      "remediation": "run registered checks with the required evidenceClass against the current provenance digest"
     },
     {
       "id": "dif-b2b975951bfb",
@@ -382351,6 +382269,15 @@
       "remediation": "no Git change sets are attributed to spec pose-followup-metadata-and-routing-integrity (ensure commits carry 'POSE-Spec: pose-followup-metadata-and-routing-integrity' trailer or generate report with pose report)"
     },
     {
+      "id": "dif-ced587acc252",
+      "code": "action-mismatch",
+      "severity": "error",
+      "spec": "pose-activity-sink-delivery",
+      "path": "locales/pt-BR/POSE.md",
+      "message": "declared artifact action is absent from the attributed Git change sets",
+      "remediation": "no Git change sets are attributed to spec pose-activity-sink-delivery (ensure commits carry 'POSE-Spec: pose-activity-sink-delivery' trailer or generate report with pose report)"
+    },
+    {
       "id": "dif-cf72ba3fafcd",
       "code": "stale-evidence",
       "severity": "error",
@@ -382430,6 +382357,15 @@
       "path": "pose-mcp/internal/pose/assessment_agnostic_test.go",
       "message": "declared artifact action is absent from the attributed Git change sets",
       "remediation": "no Git change sets are attributed to spec pose-debt-marker-lexical-precision (ensure commits carry 'POSE-Spec: pose-debt-marker-lexical-precision' trailer or generate report with pose report)"
+    },
+    {
+      "id": "dif-d4d10ef45a2a",
+      "code": "unconsumed-capability",
+      "severity": "error",
+      "spec": "pose-review-batch-asks-a-disposition-per-follow-up",
+      "path": "capability:review-batch-follow-up-disposition",
+      "message": "required current evidence is missing: integration",
+      "remediation": "run registered checks with the required evidenceClass against the current provenance digest"
     },
     {
       "id": "dif-d523be099607",
@@ -392363,25 +392299,6 @@
     ],
     "capability:activity-sink-delivery": [
       "spec:pose-activity-sink-delivery",
-      "artifact:.pose/specs/2026-12-08-pose-activity-sink-delivery.md",
-      "artifact:.pose/starts/pose-activity-sink-delivery.json",
-      "artifact:pose-mcp/internal/cli/activity_flush_test.go",
-      "artifact:pose-mcp/internal/mcpserver/activity_delivery_round23_test.go",
-      "artifact:pose-mcp/internal/pose/activity_delivery.go",
-      "artifact:pose-mcp/internal/pose/activity_delivery_round21_test.go",
-      "artifact:pose-mcp/internal/pose/activity_delivery_test.go",
-      "artifact:pose-mcp/internal/pose/activity_sink_round19_test.go",
-      "artifact:pose-mcp/internal/pose/activity_sink_round20_unix_test.go",
-      "artifact:POSE.md",
-      "artifact:locales/pt-BR/POSE.md",
-      "artifact:pose-mcp/internal/cli/activity.go",
-      "artifact:pose-mcp/internal/cli/help_catalog.go",
-      "artifact:pose-mcp/internal/cli/usage.go",
-      "artifact:pose-mcp/internal/mcpserver/server.go",
-      "artifact:pose-mcp/internal/pose/activity.go",
-      "artifact:pose-mcp/internal/pose/settings.go",
-      "artifact:pose-mcp/internal/scaffold/dist/POSE.md",
-      "artifact:pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md",
       "delivery:capability:activity-sink-delivery",
       "entrypoint:pose-mcp/cmd/pose/main.go",
       "validation-set:cf62b73b2f38838b"
@@ -395980,8 +395897,7 @@
       "artifact:pose-mcp/internal/pose/review_dispatch.go",
       "artifact:pose-mcp/internal/pose/review_release_archive_test.go",
       "delivery:capability:instance-relocation-journal",
-      "entrypoint:pose-mcp/internal/pose/relocation_journal.go",
-      "validation-set:cf62b73b2f38838b"
+      "entrypoint:pose-mcp/internal/pose/relocation_journal.go"
     ],
     "capability:integrated-agency-and-runtime-pilot": [
       "spec:pose-integrated-agency-and-runtime-pilot",
@@ -397384,8 +397300,7 @@
       "artifact:pose-mcp/internal/scaffold/dist/locales/pt-BR/.agents/skills/pose-delegate/SKILL.md",
       "artifact:pose-mcp/internal/scaffold/dist/locales/pt-BR/.pose/workflows/review.md",
       "delivery:capability:review-batch-follow-up-disposition",
-      "entrypoint:pose-mcp/internal/cli/review_closeout.go",
-      "validation-set:cf62b73b2f38838b"
+      "entrypoint:pose-mcp/internal/cli/review_closeout.go"
     ],
     "capability:review-batch-parallel-groups": [
       "spec:pose-review-batch-runs-groups-in-parallel",
