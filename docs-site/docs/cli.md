@@ -168,7 +168,7 @@ as current, but named so a reviewer can tell carried-forward evidence apart.
 | `pose assess design --spec S [--json] [--max-files N] [--max-bytes N]` | Bounded structural delta projection from the canonical review subject; no complexity score and no writes |
 | `pose usage [--since-days N] [--tool NAME] [--surface cli\|mcp] [--json]` | Automatic local tool calls, outcomes, finding lifecycle and latency by CLI/MCP surface |
 | `pose usage adjudicate --tool NAME --finding ID --verdict valid\|wont-fix\|false-positive --reason TEXT --by ALIAS` | Append a reviewed finding verdict to `.pose/usage/verdicts.jsonl` |
-| `pose index` | Regenerate all indexes (repo-map, spec-graph, roadmaps…). POSE never fetches a missing Git object: in a partial clone whose history it cannot read, it stops and says to fetch the history without the clone's filter (`git -c remote.origin.partialclonefilter= fetch --refetch origin`) or to use a clone made without `--filter`; with a Git that would fetch missing objects anyway — older than 2.44.1, or 2.45.0 — a delegated review refuses a partial origin or partial submodule repository: update to 2.44.1, 2.45.1, 2.46 or later, or review from a full clone |
+| `pose index` | Regenerate all indexes (repo-map, spec-graph, roadmaps…). POSE never fetches a missing Git object: in a partial clone whose history it cannot read, it stops and says to fetch the history without the clone's filter (`git -c remote.origin.partialclonefilter= fetch --refetch origin`) or to use a clone made without `--filter`; with a Git that would fetch missing objects anyway — older than 2.44.1, or 2.45.0 — the index refuses a partial origin or partial submodule repository: update to 2.44.1, 2.45.1, 2.46 or later, or index from a full clone. A delegated review needs such a Git even from a full clone (see `pose delegate`) |
 | `pose report --task "..." [--outcome pass\|fail\|partial\|skipped\|unknown] [--spec S] [--since ref] [--change-from A --change-to B] [--validate-output P] [--git-stage] [...]` | Versionable report + history JSONL; `pose report --help` lists the supported flags |
 | `pose public-claims [--strict\|--tolerant] [--json]` | Check that every surface a project declares (site, README, docs) claims the current candidate version, and report separately whether that candidate was prepared and which version has retained publication evidence, from `.pose/public/claims.json` (opt-in; start from `.pose/templates/public-claims.json`) |
 
@@ -594,6 +594,12 @@ detected. `pose review dispatch`, `resume` and `status` were removed;
 `pose delegate` replaces them. The returned review remains subject to the
 bundle's criteria, identity requirements and verification gates; dispatch
 does not itself approve or close the spec.
+A dispatch needs Git 2.31 or later, and a Git that never fetches a missing
+object (`GIT_NO_LAZY_FETCH`: 2.44.1, 2.45.1, or 2.46 and later) whatever the
+clone; each nested repository a bundle seals must be initialized in the
+origin with its pin, tree and nested pins present locally, and is checked out
+at that pin, never fetched — see "Sealed gitlinks in a dispatch" in
+`POSE.md`.
 
 A review group, `pose delegate review --group <name> <scope>...`, reviews
 its members in order in one process. From the second member on, each round
