@@ -12,7 +12,10 @@
     {
       "id": "N11External",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/artifact_integrity.go:2223 — Carry R10-Patch10ExternalBinding: outside-root attributes are sampled via host stat and only the immediate parent is fingerprinted; absent parent and file at both samples and the final publication interval remain unbound. D1's reuse assumption is not established throughout the operation."
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2223 — Carry R10-Patch10ExternalBinding: outside-root attributes are sampled via host stat and only the immediate parent is fingerprinted; absent parent and file at both samples and the final publication interval remain unbound. D1's reuse assumption is not established throughout the operation.",
+      "disposition": "wait",
+      "reason": "judged 2026-12-11: - [covered: pose-index-legacy-patch-reads-are-bounded] Attribute sources outside the root are not bound for the whole operation (rounds 26 Patch10ExternalBinding, 27 N11External; round 26 wrongly cited limits L2/L3, which this spec does not declare): R9 there declines reuse instead. (owner:@pose-maintainers crit:medium review:2027-01-31)",
+      "decided_at": "2026-12-11T17:36:35Z"
     },
     {
       "id": "N11Drift",
