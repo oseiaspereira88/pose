@@ -60,7 +60,10 @@
     {
       "id": "N12NestedStatus",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/git_snapshot_integrity.go:361 — Gitlink recursion still marks a nested worktree changed based on ambient status before the pinned materialization comparison. Thus reconciliation is limited to top-level regular paths."
+      "text": "pose-mcp/internal/pose/git_snapshot_integrity.go:361 — Gitlink recursion still marks a nested worktree changed based on ambient status before the pinned materialization comparison. Thus reconciliation is limited to top-level regular paths.",
+      "disposition": "wait",
+      "reason": "the conversion-aware status reconciliation of nested worktrees is R3/R4 of pose-worktree-conversion-policy-is-fixed, which compares every tracked file against the fixed policy's bytes",
+      "decided_at": "2026-12-11T17:36:58Z"
     }
   ],
   "run": "rrn-e2c64e7ec1861be9",
