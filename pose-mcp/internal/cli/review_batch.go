@@ -1056,6 +1056,12 @@ func runReviewBatch(root, agent, noteFile string, now bool, stderr io.Writer) (*
 		return b, errPreparing(b)
 	}
 	wt := b.Worktree
+	// An explicit parallelism above the ceiling is refused before the run
+	// closes, resumes or dispatches anything (batch round 26, F06).
+	parallel, err := batchParallelism(root, len(b.Groups))
+	if err != nil {
+		return b, err
+	}
 	// Groups a run left under way are not under way any more: this run holds
 	// the batch lock that run held.
 	b.Running = nil
@@ -1328,13 +1334,10 @@ func runReviewBatch(root, agent, noteFile string, now bool, stderr io.Writer) (*
 		}
 		return stop, nil
 	}
-	parallel, err := batchParallelism(root, len(b.Groups))
-	if err != nil {
-		return b, err
-	}
 	// The passes are bounded per member, not globally: each further pass
 	// follows one that sent a member back, and a member is sent back at most
 	// batchUnengagedRetries times, so the loop ends (batch round 24, N2).
+	stoppedAny := false
 	for {
 		retriesBefore := unengagedCount(b)
 		stopped := false
@@ -1404,7 +1407,14 @@ func runReviewBatch(root, agent, noteFile string, now bool, stderr io.Writer) (*
 					continue
 				}
 				progress.Hint("pose review batch: reviewing group " + g.Name + " (" + strings.Join(pending, ", ") + ")")
+				// The record says what runs, as a parallel pass does (batch
+				// round 26, F04).
+				b.Parallel, b.Running = 1, []string{g.Name}
+				if err := saveBatch(root, b); err != nil {
+					return b, err
+				}
 				code, out, errOut := batchStep(wt, args...)
+				b.Running = nil
 				stop, err := settleGroup(g, pending, code, out, errOut)
 				if err != nil {
 					return b, err
@@ -1415,7 +1425,11 @@ func runReviewBatch(root, agent, noteFile string, now bool, stderr io.Writer) (*
 				}
 			}
 		}
-		if stopped || unengagedCount(b) == retriesBefore {
+		if stopped {
+			stoppedAny = true
+			break
+		}
+		if unengagedCount(b) == retriesBefore {
 			break
 		}
 	}
@@ -1439,7 +1453,12 @@ func runReviewBatch(root, agent, noteFile string, now bool, stderr io.Writer) (*
 	// Members waiting for a nudge are resumed in their sessions by another
 	// pass; each is nudged once per session, so the passes end (spec
 	// pose-review-resumes-an-unengaged-session R2).
+	// A pass a usage limit stopped nudges nothing more: the nudges wait for
+	// the next run (batch round 26, F02 and resumes N34).
 	for i := range b.Scopes {
+		if stoppedAny {
+			break
+		}
 		if b.Scopes[i].State == batchInterrupted && b.Scopes[i].Nudge {
 			return runReviewBatch(root, agent, noteFile, now, stderr)
 		}

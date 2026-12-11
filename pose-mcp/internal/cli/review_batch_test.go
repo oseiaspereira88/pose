@@ -1032,3 +1032,36 @@ func TestAStoppedCloseRecoveryCommitsOnlyTheClosesOutputs(t *testing.T) {
 		t.Fatalf("the foreign change was not named and the scope left approved: %+v", beta)
 	}
 }
+
+// Batch round 26, F06 and F04: a --parallel above the ceiling is refused
+// before the run closes anything, and a serial run records one at a time.
+func TestAParallelismAboveTheCeilingIsRefusedBeforeAnyStep(t *testing.T) {
+	root := batchInstance(t, "")
+	hook := filepath.Join(root, ".git", "hooks", "commit-msg")
+	if err := os.MkdirAll(filepath.Dir(hook), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(hook, []byte("#!/bin/sh\ngrep -q 'chore(pose): close' \"$1\" && exit 1\nexit 0\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if code, _, out := runBatch(t, root, "prepare", "--trailer", "batchspec", "--lead", "openai/implementation-model"); code != 0 {
+		t.Fatalf("prepare: %s", out)
+	}
+	_, doc, out := runBatch(t, root, "run", "--agent", "approver")
+	if doc.Batch.scope("beta").State != batchApproved {
+		t.Fatalf("the fixture's close commit was not refused: %s", out)
+	}
+	if doc.Batch.Parallel != 1 {
+		t.Fatalf("F04: a serial run did not record its parallelism: %d", doc.Batch.Parallel)
+	}
+	os.Remove(hook)
+	t.Cleanup(func() { reviewBatchParallel = 0 })
+	code, doc, out := runBatch(t, root, "run", "--agent", "approver", "--parallel", "5")
+	if code == 0 || !strings.Contains(out, "ceiling") {
+		t.Fatalf("F06: --parallel above the ceiling was not refused: %d %s", code, out)
+	}
+	_, doc, _ = runBatch(t, root, "status")
+	if doc.Batch.scope("beta").State != batchApproved {
+		t.Fatalf("F06: the refused run closed beta first: %+v", doc.Batch.scope("beta"))
+	}
+}

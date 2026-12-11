@@ -217,3 +217,39 @@ func TestASignalStopsTheParallelChildren(t *testing.T) {
 		t.Fatalf("F01: the record still names groups under way: %v", b.Running)
 	}
 }
+
+// Batch round 26, F03: a limit a dispatch reached while another one's end
+// was being received keeps the next group from starting.
+func TestALimitAlreadyReachedKeepsTheFreedSlotEmpty(t *testing.T) {
+	oldDispatch, oldHook := batchDispatchChild, batchAfterReceive
+	t.Cleanup(func() { batchDispatchChild, batchAfterReceive = oldDispatch, oldHook })
+	var mu sync.Mutex
+	started := []string{}
+	batchDispatchChild = func(_, _ string, args ...string) (int, string, string) {
+		group := args[3]
+		mu.Lock()
+		started = append(started, group)
+		mu.Unlock()
+		if group == "g2" {
+			time.Sleep(50 * time.Millisecond)
+			return 0, `{"members":[{"scope":"spec:x","status":"not-started","reason":"the agent reached its usage limit on 2099-01-01T00:00:00Z"}]}`, ""
+		}
+		return 0, `{"members":[]}`, ""
+	}
+	// g1 ends at once; while its end is handled g2 ends at the limit.
+	first := true
+	batchAfterReceive = func() {
+		if first {
+			first = false
+			time.Sleep(300 * time.Millisecond)
+		}
+	}
+	root, b, jobs := scheduleBatch(t, "g1", "g2", "g3")
+	limited, err := dispatchGroupsInParallel(root, root, b, jobs, 2, &hints{})
+	if err != nil || !limited {
+		t.Fatalf("F03: the limit was not reported: %v %v", err, limited)
+	}
+	if jobs[2].started {
+		t.Fatalf("F03: a group started after a limit already reached: %v", started)
+	}
+}

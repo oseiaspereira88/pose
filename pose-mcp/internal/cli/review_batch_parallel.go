@@ -136,15 +136,29 @@ func dispatchGroupsInParallel(root, wt string, b *reviewBatch, jobs []batchGroup
 		if running == 0 {
 			break
 		}
-		r := <-results
-		running--
-		job := &jobs[r.job]
-		job.code, job.out, job.errOut = r.code, r.out, r.errOut
-		name := b.Groups[job.group].Name
-		b.Running = slices.DeleteFunc(b.Running, func(n string) bool { return n == name })
-		if !limitReached && dispatchReachedLimit(wt, r.out) {
-			limitReached = true
-			progress.Hint("pose review batch: " + name + " reached the usage limit; no other group starts")
+		// Every dispatch that already ended is received before a slot is
+		// refilled: a limit one of them reached keeps the next group from
+		// starting (batch round 26, F03).
+		ready := []batchDispatchResult{<-results}
+		batchAfterReceive()
+		for drained := false; !drained; {
+			select {
+			case r := <-results:
+				ready = append(ready, r)
+			default:
+				drained = true
+			}
+		}
+		for _, r := range ready {
+			running--
+			job := &jobs[r.job]
+			job.code, job.out, job.errOut = r.code, r.out, r.errOut
+			name := b.Groups[job.group].Name
+			b.Running = slices.DeleteFunc(b.Running, func(n string) bool { return n == name })
+			if !limitReached && dispatchReachedLimit(wt, r.out) {
+				limitReached = true
+				progress.Hint("pose review batch: " + name + " reached the usage limit; no other group starts")
+			}
 		}
 		if err := saveBatch(root, b); err != nil && running == 0 {
 			return limitReached, err
@@ -159,6 +173,10 @@ func dispatchGroupsInParallel(root, wt string, b *reviewBatch, jobs []batchGroup
 	}
 	return limitReached, saveBatch(root, b)
 }
+
+// batchAfterReceive runs after a pass receives a dispatch's end; tests
+// stand in for a dispatcher busy while other dispatches end.
+var batchAfterReceive = func() {}
 
 // errBatchSignalled is returned when a signal stopped a parallel pass.
 var errBatchSignalled = errors.New("a signal stopped the parallel dispatch: its children were stopped before the batch was released; `pose review batch run` resumes the interrupted runs")
