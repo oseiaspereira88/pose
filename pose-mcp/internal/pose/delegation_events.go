@@ -205,13 +205,23 @@ func codexEvents(transcript []byte, field func(any) string) []DelegationEvent {
 		case "turn.started":
 			out = append(out, DelegationEvent{Kind: DelegationEventTurn})
 		case "item.started":
-			if itemType == "command_execution" {
+			switch itemType {
+			case "command_execution":
 				out = append(out, DelegationEvent{Kind: DelegationEventToolCall, Tool: "shell", Text: unwrapShell(field(item["command"])), Call: callID(item["id"])})
+			case "mcp_tool_call":
+				// An MCP tool is a tool call like a shell command: a turn
+				// that used one is engaged (batch round 27, N43).
+				out = append(out, DelegationEvent{Kind: DelegationEventToolCall, Tool: "mcp:" + str(item["server"]) + "/" + str(item["tool"]), Call: callID(item["id"])})
 			}
 		case "item.completed":
 			switch itemType {
 			case "agent_message":
-				out = append(out, DelegationEvent{Kind: DelegationEventMessage, Text: field(item["text"])})
+				// An empty message is no answer (batch round 27, N44).
+				if strings.TrimSpace(str(item["text"])) != "" {
+					out = append(out, DelegationEvent{Kind: DelegationEventMessage, Text: field(item["text"])})
+				}
+			case "mcp_tool_call":
+				out = append(out, DelegationEvent{Kind: DelegationEventToolOutput, Tool: "mcp:" + str(item["server"]) + "/" + str(item["tool"]), Call: callID(item["id"]), tail: true})
 			case "command_execution":
 				out = append(out, DelegationEvent{Kind: DelegationEventToolOutput, Tool: "shell", ExitCode: exitCodeOf(item["exit_code"]), Text: field(item["aggregated_output"]), tail: true, Call: callID(item["id"])})
 			case "file_change":

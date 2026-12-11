@@ -61,6 +61,7 @@ Recording the reviewer's own explanation of the refusal.
 - modified: pose-mcp/internal/pose/delegation_events.go
 - created: pose-mcp/internal/pose/review_run_engagement_test.go
 - modified: pose-mcp/internal/pose/delegation_events_test.go
+- created: pose-mcp/internal/pose/review_run_engagement_round27_test.go
 
 ### Delivery targets
 - capability:review-unengaged-session-resume module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/review_batch.go
@@ -100,6 +101,7 @@ resume's input opens with the nudge.
 - 2026-12-10 (rodada 25, N2 e N3, mediums que quebram D2 e R1): `PlanReviewResume` passa a recusar, com `ErrNudgedSessionExhausted`, um run interrompido como unengaged ou no-final cuja sessão já recebeu o nudge, também no `delegate resume` manual. O lote trata essa recusa como uma nova sessão. No stream do Codex, um `agent_message` seguido de uma execução de ferramenta deixa de ser o final, de modo que a sessão que termina sem resposta cai em no-final. Coberto em review_batch_nudge_test.go e delegation_events_test.go, com mutações.
 - 2026-12-11 (rodada 26): N31 — uma resposta que só menciona pose-draft era tomada por rascunho; agora o reconhecimento é o do ParseReviewDraft (bloco ou tentativa de bloco). N33 — a classificação normalizava os eventos sem a resposta final estruturada que o run grava, e uma resposta Claude só em result não contava como resposta. TestAMentionOfTheDraftIsNoDraftAndAResultIsAnAnswer, duas mutações mortas. N34 corrigido em 9bc52705c (pose-review-batch-runs-groups-in-parallel, F02).
 - 2026-12-11 (rodada 26, rejulgamento por mérito): N32 quando a interrupção não é retomável, o motivo diz que a sessão não podia ser retomada, em vez de after a nudge.
+- 2026-12-11 (rodada 27, N41, N43, N44): o leitor de eventos do Codex ignorava mcp_tool_call, então um turno que só usou ferramentas MCP parecia não engajado; início e fim da chamada viram tool call e tool output. Uma agent_message vazia não conta mais como resposta, nem no leitor nem na classificação. A classificação lê como resposta final a saída capturada pelo run quando há uma, que é a que o dispatch publica. TestEngagementReadsMCPToolsEmptyMessagesAndTheCapturedOutput; tirar os dois casos MCP reprova (N43), ignorar a saída capturada reprova (N41).
 
 ### Follow-ups
 - [open] Nudge-R2-Group-Fixture: a recovery fixture in which an unsaved unengaged run is recovered, nudged and refused again, asserting its done group dispatches it once more: waits because the reopen is the same helper the abandoned-run requeue uses and the batch nudge suite covers the dispatch path (batch review round 24, Nudge-R2-Group). (owner:@pose-maintainers crit:low review:2027-01-31)

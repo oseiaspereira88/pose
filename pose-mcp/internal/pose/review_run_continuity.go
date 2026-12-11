@@ -965,15 +965,22 @@ func unengagedReviewRun(plan DispatchPlan, transcript []byte, output string) boo
 	}
 	// The events are read with the structured final answer the run records,
 	// so a result-only answer counts as one (batch round 26, N33).
+	// The final answer is the output the run captured, which the dispatch
+	// publishes in place of the stream's own when there is one (batch round
+	// 27, N41); an empty message or answer is no answer (N44).
+	final := output
+	if strings.TrimSpace(final) == "" {
+		final = DelegationStreamFinal(plan.Config.Events, transcript)
+	}
 	answered := false
-	for _, e := range NormalizeDelegationEvents(plan.Config.Events, transcript, DelegationStreamFinal(plan.Config.Events, transcript)) {
+	for _, e := range NormalizeDelegationEvents(plan.Config.Events, transcript, final) {
 		switch e.Kind {
 		case DelegationEventToolCall, DelegationEventToolOutput, DelegationEventError, DelegationEventUsageLimit:
 			// A tool that ran, or an error, is not an answer from the
 			// brief alone.
 			return false
 		case DelegationEventFinal, DelegationEventMessage:
-			answered = true
+			answered = answered || strings.TrimSpace(e.Text) != ""
 		}
 	}
 	return answered
