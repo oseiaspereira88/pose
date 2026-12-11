@@ -20,7 +20,10 @@
     {
       "id": "GL15-IndexScope",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/artifact_integrity.go:795 — On older Git, root index collection still checks unrelated nested repositories."
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:795 — On older Git, root index collection still checks unrelated nested repositories.",
+      "disposition": "wait",
+      "reason": "judged 2026-12-11: - [wont-do] GL15-IndexScope (round 27): only `pose index` still walks nested repositories, and only with a Git older than 2.44.1 or 2.45.0; it refuses (fails closed) and its remedy is to update Git, which dispatch requires anyway. (owner:@pose-maintainers crit:low review:2027-01-31)",
+      "decided_at": "2026-12-11T17:36:36Z"
     },
     {
       "id": "GL15-StoreControls",
