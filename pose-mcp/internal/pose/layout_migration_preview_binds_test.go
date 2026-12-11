@@ -87,3 +87,27 @@ func TestThePreviewRefusesARecordOfAnotherOperation(t *testing.T) {
 	}
 	t.Fatalf("N9ExistingOperation: a record of another operation passed the preview: %v", again.Conflicts)
 }
+
+// Batch round 27, N10-PublicationResume: once the ignore rewrite ran, the
+// publication digest an interrupted apply resumes with is the one approved.
+func TestTheIgnoreRewriteKeepsThePublicationDigest(t *testing.T) {
+	root := layoutFixture(t)
+	if err := os.WriteFile(filepath.Join(root, ".gitignore"), []byte("/.pose/review-runs/\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	plan, err := (Store{Root: root}).PlanLayoutMigration()
+	if err != nil || plan.Publication == "" {
+		t.Fatalf("%+v %v", plan, err)
+	}
+	changed, err := rewriteIgnoredLayoutPaths(root, plan.Moves)
+	if err != nil || len(changed) == 0 {
+		t.Fatalf("fixture: the rewrite changed nothing: %v %v", changed, err)
+	}
+	again, err := layoutPublicationDigest(root, plan.Moves)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if again != plan.Publication {
+		t.Fatalf("N10-PublicationResume: the digest after the rewrite is %s, approved %s", again, plan.Publication)
+	}
+}

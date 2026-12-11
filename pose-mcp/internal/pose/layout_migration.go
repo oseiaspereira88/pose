@@ -400,6 +400,17 @@ func layoutPublicationDigest(root string, moves []LayoutMove) (string, error) {
 	if err != nil {
 		return "", errors.New("ignore rules: " + err.Error())
 	}
+	// The digest binds the ignore file's final bytes, whether or not they
+	// still need a write: a resumed apply whose rewrite already ran finds
+	// the same digest (batch round 27, N10-PublicationResume).
+	if content == nil {
+		path := filepath.Join(root, ".gitignore")
+		if info, lerr := os.Lstat(path); lerr == nil && info.Mode().IsRegular() {
+			if content, err = ReadRegularFileBounded(path, info, 1<<20); err != nil {
+				return "", errors.New("ignore rules: " + err.Error())
+			}
+		}
+	}
 	project, err := readProjectDocument(root)
 	if err != nil {
 		return "", errors.New("declaration: " + err.Error())
