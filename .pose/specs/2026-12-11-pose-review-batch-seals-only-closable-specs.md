@@ -9,6 +9,7 @@ remediates:
 priority: 2
 components: pose-mcp
 task_type: feature
+delivers: capability:review-batch-closable-seal
 ---
 
 # Spec: O lote só sela para revisão uma spec que poderia fechar
@@ -41,6 +42,10 @@ Recusar o selo fora do lote (`pose review bundle --seal`), que serve também a r
 - created: .pose/specs/2026-12-11-pose-review-batch-seals-only-closable-specs.md
 - modified: pose-mcp/internal/cli/review_batch.go
 - created: pose-mcp/internal/cli/review_batch_trace_gate_test.go
+
+
+### Delivery targets
+- capability:review-batch-closable-seal module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/review_closeout.go
 
 ## 4. Tasks
 
