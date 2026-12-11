@@ -328,6 +328,7 @@ func cmdCheckWithLocaleIn(files pose.Files, root string, args []string, stdout, 
 	phase("checkReadyTransitions", checker.checkReadyTransitions)
 	phase("checkCapabilities", checker.checkCapabilities)
 	phase("checkSettings", checker.checkSettings)
+	phase("checkSpecTrailers", checker.checkSpecTrailers)
 	phase("checkStaleInstance", func() {
 		if stale := staleInstanceEngineIn(checker.fsys(), checker.root); stale != "" {
 			checker.issue(cliout.StateWarning, checker.message("instance: last updated by POSE "+stale+", older than this engine "+version.ReleaseBase()+"; run pose update", "instância: atualizada pela última vez pelo POSE "+stale+", mais antigo que este motor "+version.ReleaseBase()+"; rode pose update"))
@@ -1870,4 +1871,45 @@ func nestedDestination(a, b string) bool {
 // during it, and no clock it pinned is later (batch round 19, N1001).
 func verdictRecordable(began, ended time.Time, closure pose.ReadClosure) bool {
 	return !ended.Before(began) && !ended.Before(closure.JudgedAt)
+}
+
+// checkSpecTrailers reads the commits since the last release tag (spec
+// pose-spec-need-is-measured R4): one that touches a declared contract
+// surface with no POSE-Spec line is a warning, listed; one carrying the
+// trailer of a spec already done in its parent is an error from the rule's
+// adoption on, and the earlier ones are counted in one warning.
+func (checker *nativeChecker) checkSpecTrailers() {
+	untrailed, closed, base, err := pose.Store{Root: checker.root, FS: checker.fsys()}.SpecTrailerAudit()
+	if err != nil {
+		checker.issue(cliout.StateWarning, checker.message("spec trailers: "+err.Error(), "trailers de spec: "+err.Error()))
+		return
+	}
+	short := func(sha string) string {
+		if len(sha) > 12 {
+			return sha[:12]
+		}
+		return sha
+	}
+	for _, c := range untrailed {
+		paths := strings.Join(c.Paths, ", ")
+		checker.issue(cliout.StateWarning, checker.message(
+			"spec trailers: commit "+short(c.Commit)+" ("+escapeFindingText(c.Subject)+") since "+base+" touches a contract surface with no POSE-Spec line: "+escapeFindingText(paths),
+			"trailers de spec: o commit "+short(c.Commit)+" ("+escapeFindingText(c.Subject)+") desde "+base+" toca uma superfície de contrato sem linha POSE-Spec: "+escapeFindingText(paths)))
+	}
+	earlier := 0
+	for _, c := range closed {
+		if !pose.AfterSpecTrailerRule(c.Date) {
+			earlier++
+			continue
+		}
+		checker.issue(cliout.StateError, checker.message(
+			"spec trailers: commit "+short(c.Commit)+" ("+escapeFindingText(c.Subject)+") carries the trailer of spec "+c.Spec+", already done before it; a closed spec takes no later commit",
+			"trailers de spec: o commit "+short(c.Commit)+" ("+escapeFindingText(c.Subject)+") carrega o trailer da spec "+c.Spec+", já concluída antes dele; spec fechada não recebe commit posterior"))
+	}
+	if earlier > 0 {
+		n := strconv.Itoa(earlier)
+		checker.issue(cliout.StateWarning, checker.message(
+			"spec trailers: "+n+" commit(s) since "+base+" from before "+pose.SpecTrailerRuleAdoptedAt+" carry the trailer of a spec already done before them; they predate the rule",
+			"trailers de spec: "+n+" commit(s) desde "+base+" anteriores a "+pose.SpecTrailerRuleAdoptedAt+" carregam o trailer de uma spec já concluída antes deles; são anteriores à regra"))
+	}
 }

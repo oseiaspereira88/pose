@@ -28,7 +28,7 @@ Fluxo POSE para correção cirúrgica de defeito.
 3. Isolar causa raiz; mapear impacto colateral.
 4. Implementar fix mínimo coeso (sem refactor paralelo).
 5. Adicionar/ajustar teste de regressão.
-6. Quando a correção for governada por uma spec, comitar as alterações no Git com o trailer `POSE-Spec: <slug>` na mensagem do commit antes de rodar `pose artifact-check` e `pose close`.
+6. Quando a correção for governada por uma spec, comitar as alterações no Git com o trailer `POSE-Spec: <slug>` na mensagem do commit antes de rodar `pose artifact-check` e `pose close`. Antes de abrir uma spec nova, rode `pose suggest --changes` e siga o nível: `reuse:<slug>` usa o trailer dessa spec e um registro no execution log, `closed:<slug>` dispensa spec nova e o trailer dela, `spec` ou qualquer pergunta de julgamento respondida com sim abre uma.
 7. Rodar validação determinística do módulo:
    ```bash
    pose validate --tolerant --module <path-afetado> --report

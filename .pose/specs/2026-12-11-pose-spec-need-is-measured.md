@@ -54,7 +54,35 @@ R1 entrega já o texto do manual. R2 a R4 estendem `pose suggest` e `pose check`
 - modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/AGENTS.md
 - modified: pose-mcp/internal/scaffold/dist/POSE.md
 - modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md
-
+- created: pose-mcp/internal/pose/spec_need.go
+- created: pose-mcp/internal/pose/spec_need_test.go
+- modified: pose-mcp/internal/pose/settings.go
+- modified: pose-mcp/internal/cli/suggest.go
+- created: pose-mcp/internal/cli/suggest_changes_test.go
+- modified: pose-mcp/internal/cli/check.go
+- modified: pose-mcp/internal/cli/help_catalog.go
+- modified: pose-mcp/internal/scaffold/dist/.agents/skills/pose-bugfix/SKILL.md
+- modified: pose-mcp/internal/scaffold/dist/.agents/skills/pose-feature/SKILL.md
+- modified: pose-mcp/internal/scaffold/dist/.pose/workflows/bugfix.md
+- modified: pose-mcp/internal/scaffold/dist/.pose/workflows/feature.md
+- modified: pose-mcp/internal/scaffold/dist/.pose/workflows/refactor.md
+- modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/.agents/skills/pose-bugfix/SKILL.md
+- modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/.agents/skills/pose-feature/SKILL.md
+- modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/.pose/workflows/bugfix.md
+- modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/.pose/workflows/feature.md
+- modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/.pose/workflows/refactor.md
+- modified: docs-site/docs/cli.md
+- modified: .pose/policy/settings.json
+- modified: .agents/skills/pose-bugfix/SKILL.md
+- modified: .agents/skills/pose-feature/SKILL.md
+- modified: .pose/workflows/bugfix.md
+- modified: .pose/workflows/feature.md
+- modified: .pose/workflows/refactor.md
+- modified: locales/pt-BR/.agents/skills/pose-bugfix/SKILL.md
+- modified: locales/pt-BR/.agents/skills/pose-feature/SKILL.md
+- modified: locales/pt-BR/.pose/workflows/bugfix.md
+- modified: locales/pt-BR/.pose/workflows/feature.md
+- modified: locales/pt-BR/.pose/workflows/refactor.md
 
 ### Delivery targets
 - capability:spec-need-criteria module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/suggest.go
@@ -62,15 +90,17 @@ R1 entrega já o texto do manual. R2 a R4 estendem `pose suggest` e `pose check`
 ## 4. Tasks
 
 - [x] Critérios no manual (R1)
-- [ ] Leitor caminho → specs e `pose suggest --changes` (R2)
-- [ ] Setting e superfícies de contrato do pose-dist (R3)
-- [ ] Aviso no `pose check` e verificação do trailer de spec fechada (R4)
-- [ ] Skills e workflows (R5)
+- [x] Leitor caminho → specs e `pose suggest --changes` (R2)
+- [x] Setting e superfícies de contrato do pose-dist (R3)
+- [x] Aviso no `pose check` e verificação do trailer de spec fechada (R4)
+- [x] Skills e workflows (R5)
 
 ## 5. Decisions
 - D1: O nível sai de fatos (caminhos, claims, superfícies), não da descrição: uma descrição não se verifica, e a mesma demanda seria classificada de jeitos diferentes por agentes diferentes.
 - D2: Arquitetura, segurança e contradição com requisito fechado ficam como perguntas: não se decidem a partir de caminhos.
 - D3: O aviso de contrato é advisory, pelas razões nas restrições.
+- D5: O motor não recusava trailer de spec fechada: medido em 2026-12-11 sobre o histórico desde v7.4.1, 136 commits carregavam o trailer de uma spec já concluída no pai e o `pose check` passava. O R4 cria a verificação. Erro retroativo deixaria a main vermelha por commits anteriores à regra, então o erro vale para commits com data de committer a partir de 2026-12-11 (`SpecTrailerRuleAdoptedAt`) e os anteriores somam um único aviso. Um commit só de saídas derivadas (`IsDerivedRegeneration`: o índice que o closeout regenera depois de fechar, que leva o trailer da spec por desenho) não é mudança posterior da spec e fica isento. O commit que fecha a spec leva o trailer dela e não conta: o pai ainda a tem em andamento.
+- D6: Uma superfície de contrato tocada dá `spec` mesmo quando uma spec em andamento declara os caminhos; a saída lista essas specs como candidatas, porque a spec que o contrato exige pode ser ela.
 - D4: A rota de mudança trivial sai do R4 do rascunho `pose-proportional-next-action` e vem para cá, recortada; o rascunho mantém as demais rotas.
 
 ## 6. Validation
@@ -80,11 +110,17 @@ R1: os testes de paridade EN/pt-BR e de cópia distribuída. R2 a R4: fixtures c
 
 ### Requirement trace
 - R1 [satisfied] test:TestManualLocaleParity test:TestEmbeddedDistMatchesPoseDist
+- R2 [satisfied] test:TestSpecNeedLevels test:TestChangedPathsReadsTheTreeAndARange test:TestSuggestChangesReportsTheLevel
+- R3 [satisfied] test:TestSpecNeedLevels test:TestSurfaceGlobs
+- R4 [satisfied] test:TestSpecTrailerAudit test:TestCheckAuditsSpecTrailersSinceTheTag
+- R5 [satisfied] test:TestManualLocaleParity test:TestEmbeddedDistMatchesPoseDist
 
 ## 7. Final Report
 
 ### Delivered scope
-2026-12-11: o manual passa a dizer quando uma mudança precisa de spec (R1).
+2026-12-11: o manual passa a dizer quando uma mudança precisa de spec (R1). `pose suggest --changes [<range>]` mede os caminhos tocados contra as claims das specs em andamento e fechadas e contra as superfícies de contrato, e recomenda o nível (R2); a setting `work.contract_surfaces` (tipo `globs`) e os detectores de `pose assess integrate` definem as superfícies, e o pose-dist declara schemas, catálogo de ajuda, registro de settings e catálogo de ferramentas MCP (R3); o `pose check` avisa sobre commits sem trailer que tocam uma superfície declarada desde a última tag e reprova trailer de spec já fechada a partir da adoção (R4, D5); skills e workflows de feature, bugfix e refactor mandam rodar `pose suggest --changes` antes de abrir spec (R5).
 
 ### Execution log
 - 2026-12-11: spec aberta a pedido do usuário, depois de revisar a proposta inicial. A revisão trocou a classificação pela descrição da demanda (que não se verifica) pela medição dos caminhos tocados, separou o que é julgamento (pergunta) do que é fato (nível), tornou advisory o aviso de contrato para não induzir specs cosméticas, e acrescentou a regra de que o trailer de uma spec fechada não entra em commit posterior.
+- 2026-12-11: R2–R5 implementados. Medição no histórico real: desde v7.4.1 nenhum commit toca as superfícies declaradas sem trailer, e 136 commits anteriores à regra carregam o trailer de spec já fechada (D5); depois da isenção de saídas derivadas, nenhum a partir da adoção. Mutações do nível, dos detectores proto e MCP, dos não rastreados, da isenção, da leitura do pai, do `**`, da recusa de opção como intervalo, das perguntas e da severidade do erro reprovam os testes.
+- 2026-12-11: suggest --changes, the trailer audit in check and work.contract_surfaces committed.

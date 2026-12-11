@@ -24,11 +24,19 @@ func cmdSuggest(root string, args []string, stdout, stderr io.Writer) int {
 
 func cmdSuggestIn(files posepkg.Files, root string, args []string, stdout, stderr io.Writer) int {
 	task, domain, pathHint := "", "", ""
-	jsonOut := false
+	jsonOut, changes, changeRange := false, false, ""
 	for i := 0; i < len(args); i++ {
 		switch args[i] {
 		case "--json":
 			jsonOut = true
+		case "--changes":
+			// The range is optional: the next argument is it when it is
+			// not a flag (spec pose-spec-need-is-measured R2).
+			changes = true
+			if i+1 < len(args) && !strings.HasPrefix(args[i+1], "-") {
+				i++
+				changeRange = args[i]
+			}
 		case "--domain", "--path":
 			if i+1 >= len(args) {
 				return usageError(stderr, "pose suggest: value required")
@@ -41,10 +49,16 @@ func cmdSuggestIn(files posepkg.Files, root string, args []string, stdout, stder
 			}
 		default:
 			if strings.HasPrefix(args[i], "-") || task != "" {
-				return usageError(stderr, "Usage: pose suggest [type] [--domain d] [--path p] [--json]")
+				return usageError(stderr, "Usage: pose suggest [type] [--domain d] [--path p] [--json] | pose suggest --changes [<range>] [--json]")
 			}
 			task = args[i]
 		}
+	}
+	if changes {
+		if task != "" || domain != "" || pathHint != "" {
+			return usageError(stderr, "Usage: pose suggest --changes [<range>] [--json]")
+		}
+		return cmdSuggestChanges(root, changeRange, jsonOut, stdout, stderr)
 	}
 	if pathHint != "" && !confinedRelativePath(pathHint) {
 		return usageError(stderr, "pose suggest: --path must remain inside project")
@@ -618,4 +632,79 @@ func taskFieldSpellingError(t map[string]any) error {
 		}
 	}
 	return nil
+}
+
+// cmdSuggestChanges measures whether the touched paths need a spec (spec
+// pose-spec-need-is-measured R2).
+func cmdSuggestChanges(root, changeRange string, jsonOut bool, stdout, stderr io.Writer) int {
+	r := render(stdout, stderr)
+	paths, err := posepkg.ChangedPaths(root, changeRange)
+	if err != nil {
+		r.Failure("pose suggest --changes: " + err.Error())
+		return 1
+	}
+	source := "working tree against HEAD"
+	if changeRange != "" {
+		source = "commits " + changeRange
+	}
+	need, err := posepkg.Store{Root: root}.SpecNeedFor(source, paths)
+	if err != nil {
+		r.Failure("pose suggest --changes: " + err.Error())
+		return 1
+	}
+	if jsonOut {
+		return writeJSON(stdout, struct {
+			Schema string `json:"schema"`
+			posepkg.SpecNeed
+		}{"pose.suggest.changes/v1", need})
+	}
+	locale := cliLocaleValue()
+	r.Section(cliText(locale, "Spec need — ", "Necessidade de spec — ") + escapeFindingText(source))
+	if len(need.Paths) == 0 {
+		r.Hint(cliText(locale, "no touched path", "nenhum caminho tocado"))
+	}
+	for _, p := range need.Paths {
+		parts := []string{}
+		if len(p.InProgress) > 0 {
+			parts = append(parts, cliText(locale, "in progress: ", "em andamento: ")+strings.Join(p.InProgress, ", "))
+		}
+		if len(p.Closed) > 0 {
+			parts = append(parts, cliText(locale, "closed: ", "fechada: ")+strings.Join(p.Closed, ", "))
+		}
+		if p.Contract != "" {
+			parts = append(parts, cliText(locale, "contract surface (", "superfície de contrato (")+p.Contract+")")
+		}
+		if len(parts) == 0 {
+			parts = append(parts, cliText(locale, "no spec declares it", "nenhuma spec o declara"))
+		}
+		r.Field(escapeFindingText(p.Path), escapeFindingText(strings.Join(parts, "; ")))
+	}
+	level := need.Level
+	if need.Spec != "" {
+		level += ":" + need.Spec
+	}
+	r.ContractLine("suggest.changes.level=" + level)
+	switch need.Level {
+	case posepkg.SpecNeedSpec:
+		r.Hint(cliText(locale, "a contract surface is touched: the change needs a spec", "uma superfície de contrato foi tocada: a mudança precisa de spec"))
+		if len(need.Candidates) > 0 {
+			r.Hint(cliText(locale, "an in-progress spec that declares these paths may be it: ", "uma spec em andamento que declara esses caminhos pode ser ela: ") + strings.Join(need.Candidates, ", "))
+		}
+	case posepkg.SpecNeedReuse:
+		r.Hint(cliText(locale, "reuse spec "+need.Spec+": commit with its POSE-Spec trailer and record the change in its execution log", "reaproveite a spec "+need.Spec+": commit com o trailer POSE-Spec dela e registro no execution log"))
+	case posepkg.SpecNeedClosed:
+		r.Hint(cliText(locale, "only closed specs declare these paths: no new spec and none of their trailers", "só specs fechadas declaram esses caminhos: sem spec nova e sem o trailer delas"))
+	case posepkg.SpecNeedChoose:
+		r.Hint(cliText(locale, "more than one in-progress spec declares these paths; choose one: ", "mais de uma spec em andamento declara esses caminhos; escolha uma: ") + strings.Join(need.Candidates, ", "))
+	case posepkg.SpecNeedNone:
+		r.Hint(cliText(locale, "no spec declares these paths", "nenhuma spec declara esses caminhos"))
+	}
+	if len(need.Questions) > 0 {
+		pt := []string{"A mudança adiciona ou altera um requisito?", "Ela muda um contrato público ou uma decisão arquitetural?", "Ela tem impacto de segurança ou contradiz um requisito de spec fechada?"}
+		r.Hint(cliText(locale, "any yes below needs a spec:", "qualquer sim abaixo exige spec:"))
+		for i, q := range need.Questions {
+			r.Hint("  " + cliText(locale, q, pt[i]))
+		}
+	}
+	return 0
 }

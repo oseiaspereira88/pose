@@ -724,15 +724,17 @@ var commandHelpCatalog = map[string]CommandHelp{
 		Name:            "suggest",
 		SummaryEN:       "Suggest relevant skills, workflows, and rules for a task",
 		SummaryPtBR:     "Sugere skills, workflows e regras relevantes para uma tarefa",
-		Usage:           "pose suggest [<task-type>] [--domain <d>] [--path <dir>] [--json]",
+		Usage:           "pose suggest [<task-type>] [--domain <d>] [--path <dir>] [--json] | pose suggest --changes [<range>] [--json]",
 		DescriptionEN:   "Evaluates task intent and affected directories to recommend the exact minimal skill and domain rule extension without cognitive overload.",
 		DescriptionPtBR: "Avalia a intenção da tarefa e diretórios afetados para recomendar a skill e extensão de regra exata sem sobrecarga cognitiva.",
 		Flags: []FlagHelp{
 			{"--domain <name>", "Filter suggestions to a specific engineering domain", "Filtra sugestões para um domínio específico de engenharia"},
 			{"--path <dir>", "Analyze module stack at the given directory path", "Analisa a stack do módulo no caminho de diretório informado"},
 			{"--json", "Output suggestions in structured JSON format", "Emite as sugestões em formato JSON estruturado"},
+			{"--changes [<range>]", "Measure whether the touched paths (the working tree against HEAD, or the commits of the range) need a spec: the in-progress and closed specs that declare each one, the contract surfaces (work.contract_surfaces and the assess integrate detectors), and a level: spec, reuse:<slug>, closed:<slug>, none or choose", "Mede se os caminhos tocados (o working tree contra HEAD, ou os commits do intervalo) exigem spec: as specs em andamento e fechadas que declaram cada um, as superfícies de contrato (work.contract_surfaces e os detectores de assess integrate) e um nível: spec, reuse:<slug>, closed:<slug>, none ou choose"},
 		},
 		Examples: []string{
+			"pose suggest --changes",
 			"pose suggest feature --path pose-mcp",
 			"pose suggest bugfix",
 		},

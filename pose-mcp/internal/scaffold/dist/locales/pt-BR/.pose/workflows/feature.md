@@ -20,7 +20,7 @@ Entregar uma feature em produção com escopo claro, implementação incremental
 5. Declarar ações exatas em `### Artifacts` e reconciliar com `pose artifact-check`.
 6. Planejar entregas em passos pequenos e reversíveis.
 7. Implementar incrementalmente, validando cada etapa.
-8. Commitar no repositório dono da spec de autoridade, com o trailer `POSE-Spec: <slug>` na mensagem do commit (ex: `POSE-Spec: <slug>`) para atribuir as modificações aos `### Artifacts` declarados na spec.
+8. Commitar no repositório dono da spec de autoridade, com o trailer `POSE-Spec: <slug>` na mensagem do commit (ex: `POSE-Spec: <slug>`) para atribuir as modificações aos `### Artifacts` declarados na spec. Antes de abrir uma spec nova, rode `pose suggest --changes` e siga o nível: `reuse:<slug>` usa o trailer dessa spec e um registro no execution log, `closed:<slug>` dispensa spec nova e o trailer dela, `spec` ou qualquer pergunta de julgamento respondida com sim abre uma.
 9. Reconciliar e verificar as alterações com `pose artifact-check --spec <slug> --strict`.
 10. Quando houver `delivers`, gerar resultado estruturado e exigir `pose surface-check --spec <slug> --strict`.
 11. Rodar checks determinísticos aplicáveis (`test`, `lint`, `typecheck`, `build`).

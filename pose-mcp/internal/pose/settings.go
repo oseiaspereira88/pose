@@ -130,6 +130,10 @@ var settingDefinitions = []SettingDefinition{
 		DescriptionEN: "the consumers the activity journal is delivered to: a JSON array of {name, url, token_env, kinds}; url is https (http only to localhost), token_env names a variable " + ActivityTokenEnvPrefix + "<NAME>, whose token is sent only to the origin the machine sets in <token_env>" + ActivityTokenOriginSuffix,
 	},
 	{
+		Key: SettingWorkContractSurfaces, Kind: SettingKindGlobs, Default: "[]",
+		DescriptionEN: "the instance's contract surfaces: a JSON array of path globs (`**` spans directories); pose suggest --changes recommends a spec for a change that touches one, beside the providers the pose assess integrate detectors find, and pose check warns about commits since the last release tag that touch one without a POSE-Spec line",
+	},
+	{
 		Key: SettingReviewIndependence, Kind: SettingKindEnum, Default: ReviewerLevelVendor, Allowed: []string{ReviewerLevelVendor, ReviewerLevelModel, ReviewerLevelSession},
 		DescriptionEN: "the reviewer independence a delegated review tries first: vendor (another vendor), model (another model of the same vendor) or session (the same model in a session other than the sealing one); routing descends one level at a time to the review.json floor, never below it, and a value below a declared floor is refused; --independence raises it for one dispatch",
 	},
@@ -382,6 +386,13 @@ func ParseSettingValue(def SettingDefinition, text string) (json.RawMessage, err
 			return raw, nil
 		}
 		return nil, fmt.Errorf("pose: %s must be one of %s or %s<id> (letters, digits, dots, dashes, underscores), not %q", def.Key, strings.Join(def.Allowed, ", "), def.Prefix, boundedSettingText(text))
+	case SettingKindGlobs:
+		globs, err := ParseSurfaceGlobs(text)
+		if err != nil {
+			return nil, fmt.Errorf("pose: %s: %w", def.Key, err)
+		}
+		raw, _ := json.Marshal(globs)
+		return raw, nil
 	case SettingKindActivitySinks:
 		sinks, err := ParseActivitySinks(text)
 		if err != nil {
@@ -400,7 +411,7 @@ func settingText(def SettingDefinition, raw json.RawMessage) (string, error) {
 		if err := json.Unmarshal(raw, &text); err != nil {
 			return "", fmt.Errorf("pose: %s in %s is not a string", def.Key, SettingsPolicyFile)
 		}
-	case SettingKindActivitySinks:
+	case SettingKindActivitySinks, SettingKindGlobs:
 		// The stored value is the array itself, never a string holding one.
 		if trimmed := bytes.TrimSpace(raw); len(trimmed) == 0 || trimmed[0] != '[' {
 			return "", fmt.Errorf("pose: %s in %s is not a JSON array", def.Key, SettingsPolicyFile)

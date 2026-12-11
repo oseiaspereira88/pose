@@ -161,6 +161,7 @@ as current, but named so a reviewer can tell carried-forward evidence apart.
 | Command | Purpose |
 |---|---|
 | `pose suggest [<type>] [--domain d] [--path p] [--json]` | Canonical trail: workflow + skill + rules |
+| `pose suggest --changes [<range>] [--json]` | Whether the touched paths need a spec: the specs that declare them, contract surfaces, and a level (spec, reuse, closed, none, choose) |
 | `pose stats [workflows\|tasks\|contexts] [--since-days N]` | Outcome aggregation from history |
 | `pose stats governance [--since-days N] [--maturity-days N] [--min-sample N] [--waits] [--rework]` | Separate governance preparation, judgment, intervention, freshness and coverage dimensions, plus request waits (age, attributed wait, known blocking) and rework causes; no quality score |
 | `pose migrate v7 --dry-run [--json]` | Read-only inventory of legacy representations a future major would convert, keep or refuse, with removal criteria; writes nothing |

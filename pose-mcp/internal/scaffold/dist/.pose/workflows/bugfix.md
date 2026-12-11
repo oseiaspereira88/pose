@@ -21,7 +21,7 @@ Fix the root cause with the smallest possible impact, regression coverage, and o
 6. Add or adjust a regression test when applicable.
 7. Run relevant deterministic checks (`test`, `lint`, `typecheck`, `build`).
 8. Validate that the defect is gone and adjacent behavior is preserved.
-9. When governed by a spec, commit changes to Git with a `POSE-Spec: <slug>` trailer in the commit message before running `pose artifact-check` and `pose close`.
+9. When governed by a spec, commit changes to Git with a `POSE-Spec: <slug>` trailer in the commit message before running `pose artifact-check` and `pose close`. Before opening a new spec, run `pose suggest --changes` and follow its level: `reuse:<slug>` takes that spec's trailer and an execution-log entry, `closed:<slug>` takes no new spec and none of its trailer, `spec` or any judgment question answered yes opens one.
 10. **Create a decision log** in `.pose/knowledge/` when the root cause reveals systemic debt or a trade-off with future impact (`pose new-knowledge decision-log <slug>`).
 11. Record residual risks and post-fix monitoring.
 12. When Contributor Mode is active and the defect stems from the POSE engine, tooling, or missing stack rules, stage a sanitized reproduction via `pose contribute stage --type bug`.
