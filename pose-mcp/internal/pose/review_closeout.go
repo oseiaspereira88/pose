@@ -867,6 +867,13 @@ func (s Store) parseReviewPolicy(raw []byte) (ReviewPolicy, error) {
 			return ReviewPolicy{}, fmt.Errorf("pose: invalid reviewer floor %q for %s (use vendor, model or session)", level, scope)
 		}
 	}
+	// A floor is what a delegated review approves at: declared without
+	// delegated review, no dispatch would apply it, so it is refused rather
+	// than reported as a constraint the runtime does not enforce (batch
+	// round 27, N403).
+	if len(p.ReviewerFloor) > 0 && !p.DelegatedReview {
+		return ReviewPolicy{}, fmt.Errorf("pose: reviewer_floor needs delegated_review: true; a floor applies only to a delegated review")
+	}
 	return p, nil
 }
 

@@ -90,18 +90,26 @@ func delegatedRunProofApplies(delegatedReview bool, plan ReviewBundlePlan, revie
 // declared, different-actor the model level); "" when neither is declared
 // (batch round 24, F2).
 func (p ReviewPolicy) EffectiveReviewerFloor(kind string) string {
-	if floor := p.ReviewerFloor[kind]; floor != "" {
-		return floor
-	}
 	// Only a declared independence maps: an absent key is no declaration,
 	// so adopted delegation's model floor applies (batch round 26, N34).
+	implied := ""
 	switch p.ReviewerIndependence[kind] {
 	case "same-actor-separate-execution":
-		return ReviewerLevelSession
+		implied = ReviewerLevelSession
 	case "different-actor":
-		return ReviewerLevelModel
+		implied = ReviewerLevelModel
 	}
-	return ""
+	floor := p.ReviewerFloor[kind]
+	if floor == "" {
+		return implied
+	}
+	// A declared floor weaker than what the kind's independence requires
+	// does not lower it: settings and agents report the floor planning
+	// enforces (batch round 27, N402).
+	if implied != "" {
+		return StrongerReviewerLevel(floor, implied)
+	}
+	return floor
 }
 
 // PlannedReviewerFloor is the floor a plan of kind gets, as planning

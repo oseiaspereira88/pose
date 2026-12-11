@@ -67,12 +67,22 @@ func TestTheIndependenceDefaultIsRefusedBelowTheFloor(t *testing.T) {
 		t.Fatal(err)
 	}
 	doc["reviewer_floor"] = map[string]string{"spec": posemodel.ReviewerLevelModel}
+	// A floor applies to a delegated review only (batch round 27, N403).
+	doc["delegated_review"] = true
+	doc["authority_audience"] = "fixture-audience"
+	doc["authority_project"] = "proj.fixture"
+	t.Setenv("POSE_ISSUER_HOME", filepath.Join(t.TempDir(), "issuers"))
+	key, err := posemodel.CreateIssuerKey("", "floor-fixture", time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	doc["trusted_attestation_issuers"] = []string{key.Pin()}
 	raw, _ = json.MarshalIndent(doc, "", "  ")
 	if err := os.WriteFile(path, append(raw, '\n'), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if code, out := runPose(t, root, "settings", "set", posemodel.SettingReviewIndependence, posemodel.ReviewerLevelSession); code == 0 {
-		t.Fatalf("a default below the floor was accepted: %s", out)
+	if code, out := runPose(t, root, "settings", "set", posemodel.SettingReviewIndependence, posemodel.ReviewerLevelSession); code == 0 || !strings.Contains(out, "floor") || strings.Contains(out, "cannot be read") {
+		t.Fatalf("a default below the floor was not refused for the floor: %s", out)
 	}
 	if code, out := runPose(t, root, "settings", "set", posemodel.SettingReviewIndependence, posemodel.ReviewerLevelModel); code != 0 {
 		t.Fatalf("a default at the floor was refused: %d %s", code, out)

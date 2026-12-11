@@ -1063,6 +1063,14 @@ func TestAParallelismAboveTheCeilingIsRefusedBeforeAnyStep(t *testing.T) {
 	if _, doc, _ := runBatch(t, root, "status"); doc.Batch.scope("beta").State != batchApproved {
 		t.Fatalf("N38: the refused run closed beta: %+v", doc.Batch.scope("beta"))
 	}
+	// Batch round 27, N401: a level weaker than the default is refused at
+	// entry, though the run would dispatch no new group.
+	if code, _, out := runPoseSplit(t, root, "review", "batch", "run", "--agent", "approver", "--independence", "session"); code == 0 || !strings.Contains(out, "weaker than the project's default vendor") {
+		t.Fatalf("N401: a weaker --independence was accepted: %d %s", code, out)
+	}
+	if _, doc, _ := runBatch(t, root, "status"); doc.Batch.scope("beta").State != batchApproved {
+		t.Fatalf("N401: the refused run closed beta: %+v", doc.Batch.scope("beta"))
+	}
 	code, doc, out := runBatch(t, root, "run", "--agent", "approver", "--parallel", "5")
 	if code == 0 || !strings.Contains(out, "ceiling") {
 		t.Fatalf("F06: --parallel above the ceiling was not refused: %d %s", code, out)

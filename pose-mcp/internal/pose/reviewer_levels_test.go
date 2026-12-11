@@ -237,9 +237,44 @@ func TestAReviewerFloorOfAnUnknownScopeIsRefused(t *testing.T) {
 		t.Fatal(err)
 	}
 	policy.ReviewerFloor = map[string]string{"specs": ReviewerLevelModel}
+	policy.DelegatedReview = true
+	policy.AuthorityAudience = "fixture-audience"
+	policy.AuthorityProject = "proj.fixture"
+	t.Setenv("POSE_ISSUER_HOME", filepath.Join(t.TempDir(), "issuers"))
+	key, err := CreateIssuerKey("", "floor-fixture", time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	policy.TrustedAttestationIssuers = []string{key.Pin()}
 	raw, _ := json.Marshal(policy)
 	writeReviewFixture(t, store.Root, ".pose/policy/review.json", string(raw))
 	if _, _, err := store.loadReviewPolicy(); err == nil || !strings.Contains(err.Error(), "reviewer_floor") {
 		t.Fatalf("an unknown scope kind was accepted: %v", err)
+	}
+}
+
+// Batch round 27, N402: a declared session floor beside a different-actor
+// independence reports the model floor planning enforces; N403: a floor
+// without delegated review is refused.
+func TestAFloorIsReportedAsPlanningEnforcesIt(t *testing.T) {
+	p := ReviewPolicy{DelegatedReview: true, ReviewerFloor: map[string]string{"spec": ReviewerLevelSession}, ReviewerIndependence: map[string]string{"spec": "different-actor"}}
+	if got := p.PlannedReviewerFloor("spec"); got != ReviewerLevelModel {
+		t.Fatalf("N402: a session floor beside different-actor reported %q, want model", got)
+	}
+	p.ReviewerIndependence = nil
+	if got := p.PlannedReviewerFloor("spec"); got != ReviewerLevelSession {
+		t.Fatalf("a session floor alone reported %q", got)
+	}
+	store := progressiveReviewFixture(t, "low", "internal", "api/server.go")
+	policy, _, err := store.loadReviewPolicy()
+	if err != nil {
+		t.Fatal(err)
+	}
+	policy.ReviewerFloor = map[string]string{"spec": ReviewerLevelModel}
+	policy.DelegatedReview = false
+	raw, _ := json.Marshal(policy)
+	writeReviewFixture(t, store.Root, ".pose/policy/review.json", string(raw))
+	if _, _, err := store.loadReviewPolicy(); err == nil || !strings.Contains(err.Error(), "needs delegated_review") {
+		t.Fatalf("N403: a floor without delegated review was accepted: %v", err)
 	}
 }

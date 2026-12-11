@@ -491,6 +491,20 @@ func cmdReviewBatch(root string, args []string, stdout, stderr io.Writer) int {
 				render(stdout, stderr).Failure("pose review batch run: --independence takes vendor, model or session")
 				return 2
 			}
+			// A level weaker than the project's default is refused here too,
+			// before any approval is settled or run resumed, as the dispatch
+			// refuses it (batch round 27, N401).
+			if reviewBatchIndependence != "" {
+				def, derr := posemodel.ReviewerIndependenceDefault(root)
+				if derr != nil {
+					render(stdout, stderr).Failure("pose review batch run: " + derr.Error())
+					return 2
+				}
+				if posemodel.ReviewerLevelBelow(reviewBatchIndependence, def) {
+					render(stdout, stderr).Failure("pose review batch run: --independence " + reviewBatchIndependence + " is weaker than the project's default " + def + "; it only raises the level")
+					return 2
+				}
+			}
 			reviewBatchParallel, _ = strconv.Atoi(opts["--parallel"])
 			b, err = runReviewBatch(root, opts["--agent"], opts["--note-file"], flags["--now"], stderr)
 		case "status":
