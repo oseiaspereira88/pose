@@ -1,0 +1,51 @@
+{
+  "batch": "20261211T080425-1184400e",
+  "follow_ups": [
+    {
+      "id": "Scaffold10Inventory",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/install_layout_ready_test.go:93 — R3 checks seven legacy paths, not the full legacy inventory; legacy setup and install errors are ignored at 103-109.",
+      "disposition": "fix",
+      "reason": "fixed on dev/lint-gaps: - 2026-12-11 (rodada 27, Scaffold10Summary, Scaffold10Inventory, Scaffold10Derived, Scaffold10TestName): no layout 2 a declaração antecipada publica a identidade e o resumo não dizia, porque a escrita seguinte a encontrava feita; agora a linha sai quando a declaração a publica. A spec de onboarding é nomeada pelo caminho do layout ativo (.pose/project/specs/). O teste de install pronto confere tod",
+      "decided_at": "2026-12-11T17:36:34Z"
+    },
+    {
+      "id": "Scaffold10Journey",
+      "severity": "low",
+      "text": "tests/journeys/install-and-upgrade.sh:194 — Second-update assertions still monitor only layout-1 specs/actions and configuration-review output; sealed journey is standard binary."
+    },
+    {
+      "id": "Scaffold10Summary",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/install.go:311 — Early layout-2 declaration skips identity publication output; onboarding output at 323 uses the legacy producer reference."
+    },
+    {
+      "id": "Scaffold10Derived",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/git_snapshot_integrity.go:654 — Candidate classification normalizes the transfer lock twice; active status filter at 209-211 uses the active layout."
+    },
+    {
+      "id": "Scaffold10Name",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/install.go:180 — Only project ID is reconciled after locking; the project name used at 350 can remain stale."
+    },
+    {
+      "id": "Scaffold10Roadmap",
+      "severity": "low",
+      "text": ".pose/roadmaps/pose-instance-layout.md:36 — Tooling exit says manuals are ready behind the readiness lock, but L1 defers R1/R2/R4; D-batch still names the retired milestone."
+    },
+    {
+      "id": "Scaffold10Rollout",
+      "severity": "medium",
+      "text": ".pose/specs/2026-12-02-pose-instance-layout-docs-and-scaffold.md:72 — (cites limit L1) R1/R2/R4 and standard-binary layout 2 remain deferred; this is within L1 because readiness remains disabled and layout-switched retains the rollout gate."
+    },
+    {
+      "id": "Scaffold10TestName",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/install_round20_test.go:73 — The test name says the declaration staging entry is removed, and the comment at 13-15 also describes removal, but current policy preserves all such entries and the test only verifies the name classifier."
+    }
+  ],
+  "run": "rrn-b9c0ddd081a1e461",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-instance-layout-docs-and-scaffold"
+}
