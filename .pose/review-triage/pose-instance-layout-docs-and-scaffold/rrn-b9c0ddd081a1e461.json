@@ -28,7 +28,10 @@
     {
       "id": "Scaffold10Derived",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/git_snapshot_integrity.go:654 — Candidate classification normalizes the transfer lock twice; active status filter at 209-211 uses the active layout."
+      "text": "pose-mcp/internal/pose/git_snapshot_integrity.go:654 — Candidate classification normalizes the transfer lock twice; active status filter at 209-211 uses the active layout.",
+      "disposition": "fix",
+      "reason": "fixed on dev/lint-gaps: - 2026-12-11 (rodada 27, Scaffold10Summary, Scaffold10Inventory, Scaffold10Derived, Scaffold10TestName): no layout 2 a declaração antecipada publica a identidade e o resumo não dizia, porque a escrita seguinte a encontrava feita; agora a linha sai quando a declaração a publica. A spec de onboarding é nomeada pelo caminho do layout ativo (.pose/project/specs/). O teste de install pronto confere tod",
+      "decided_at": "2026-12-11T17:36:35Z"
     },
     {
       "id": "Scaffold10Name",
