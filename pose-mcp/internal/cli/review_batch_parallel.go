@@ -47,8 +47,8 @@ var batchDispatchChild = batchChildStep
 // batchParallelism resolves how many groups this run dispatches at once:
 // review.batch_parallel_groups, which --parallel may lower but never raise
 // (spec pose-review-batch-runs-groups-in-parallel R1, D2).
-func batchParallelism(root string) (int, error) {
-	ceiling, _ := posemodel.ReviewBatchParallelGroups(root)
+func batchParallelism(root string, groups int) (int, error) {
+	ceiling, _ := posemodel.ReviewBatchParallelGroups(root, groups)
 	if reviewBatchParallel == 0 {
 		return ceiling, nil
 	}

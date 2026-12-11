@@ -40,6 +40,10 @@ var settingPrefixedIdentifier = regexp.MustCompile(`^[A-Za-z0-9._-]{1,64}$`)
 const (
 	MachineJobsAuto = "auto"
 	MachineJobsAll  = "all"
+	// ReviewBatchParallelPerGroup sets review.batch_parallel_groups to the
+	// number of groups the batch was divided into (spec
+	// pose-review-batch-parallelism-follows-its-groups).
+	ReviewBatchParallelPerGroup = "groups"
 )
 
 // Gate modes.
@@ -127,8 +131,8 @@ var settingDefinitions = []SettingDefinition{
 		DescriptionEN: "the reviewer independence a delegated review tries first: vendor (another vendor), model (another model of the same vendor) or session (the same model in a session other than the sealing one); routing descends one level at a time to the review.json floor, never below it, and a value below a declared floor is refused; --independence raises it for one dispatch",
 	},
 	{
-		Key: SettingReviewBatchParallelGroups, Kind: SettingKindInt, Default: "1", Min: 1,
-		DescriptionEN: "how many groups pose review batch run dispatches at once; conclusions, record commits and closes still happen one group at a time, in group order; --parallel lowers it for one run, never above it",
+		Key: SettingReviewBatchParallelGroups, Kind: SettingKindEnumOrInt, Default: "1", Allowed: []string{ReviewBatchParallelPerGroup}, Min: 1,
+		DescriptionEN: "how many groups pose review batch run dispatches at once, or groups for one per group of the batch; conclusions, record commits and closes still happen one group at a time, in group order; --parallel lowers it for one run, never above it",
 	},
 	{
 		Key: SettingMaxParallelSpecs, Kind: SettingKindInt, Default: "1", Min: 1,

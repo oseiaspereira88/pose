@@ -116,22 +116,41 @@ func TestTheBatchParallelismIsBoundedByTheSetting(t *testing.T) {
 	root := newGitRepo(t)
 	t.Cleanup(func() { reviewBatchParallel = 0 })
 	reviewBatchParallel = 0
-	if n, err := batchParallelism(root); err != nil || n != 1 {
+	if n, err := batchParallelism(root, 5); err != nil || n != 1 {
 		t.Fatalf("the default is not one group: %d %v", n, err)
 	}
 	if code, out, errOut := runPoseSplit(t, root, "settings", "set", "review.batch_parallel_groups", "3", "--apply"); code != 0 {
 		t.Fatalf("settings set: %s %s", out, errOut)
 	}
-	if n, err := batchParallelism(root); err != nil || n != 3 {
+	if n, err := batchParallelism(root, 5); err != nil || n != 3 {
 		t.Fatalf("the setting was not read: %d %v", n, err)
 	}
 	reviewBatchParallel = 2
-	if n, err := batchParallelism(root); err != nil || n != 2 {
+	if n, err := batchParallelism(root, 5); err != nil || n != 2 {
 		t.Fatalf("--parallel did not lower the setting: %d %v", n, err)
 	}
 	reviewBatchParallel = 4
-	if _, err := batchParallelism(root); err == nil || !strings.Contains(err.Error(), "ceiling of 3") {
+	if _, err := batchParallelism(root, 5); err == nil || !strings.Contains(err.Error(), "ceiling of 3") {
 		t.Fatalf("--parallel above the ceiling was not refused: %v", err)
+	}
+	// Spec pose-review-batch-parallelism-follows-its-groups R1: groups is
+	// one dispatch per group of the batch.
+	reviewBatchParallel = 0
+	if code, out, errOut := runPoseSplit(t, root, "settings", "set", "review.batch_parallel_groups", "groups", "--apply"); code != 0 {
+		t.Fatalf("R1: groups was refused: %s %s", out, errOut)
+	}
+	if n, err := batchParallelism(root, 7); err != nil || n != 7 {
+		t.Fatalf("R1: groups did not follow the batch's groups: %d %v", n, err)
+	}
+	if n, err := batchParallelism(root, 0); err != nil || n != 1 {
+		t.Fatalf("R1: a batch without groups dispatches one at a time: %d %v", n, err)
+	}
+	reviewBatchParallel = 3
+	if n, err := batchParallelism(root, 7); err != nil || n != 3 {
+		t.Fatalf("R1: --parallel did not lower groups: %d %v", n, err)
+	}
+	if code, _, _ := runPoseSplit(t, root, "settings", "set", "review.batch_parallel_groups", "all", "--apply"); code == 0 {
+		t.Fatal("R1: a word other than groups was accepted")
 	}
 }
 

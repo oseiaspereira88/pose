@@ -1327,7 +1327,7 @@ func runReviewBatch(root, agent, noteFile string, now bool, stderr io.Writer) (*
 		}
 		return stop, nil
 	}
-	parallel, err := batchParallelism(root)
+	parallel, err := batchParallelism(root, len(b.Groups))
 	if err != nil {
 		return b, err
 	}

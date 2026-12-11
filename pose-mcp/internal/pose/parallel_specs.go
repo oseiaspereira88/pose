@@ -433,7 +433,10 @@ func sameStatuses(a, b map[string]string) bool {
 // ReviewBatchParallelGroups resolves review.batch_parallel_groups, 1 when
 // unreadable, with why a stored value was set aside (spec
 // pose-review-batch-runs-groups-in-parallel R1).
-func ReviewBatchParallelGroups(root string) (n int, problem string) {
+//
+// groups is the number of groups the batch holds: the value groups resolves
+// to it (at least one).
+func ReviewBatchParallelGroups(root string, groups int) (n int, problem string) {
 	settings, err := LoadProjectSettings(root)
 	if err != nil {
 		return 1, "the settings file cannot be read: " + err.Error()
@@ -441,6 +444,9 @@ func ReviewBatchParallelGroups(root string) (n int, problem string) {
 	value, err := settings.Resolve(SettingReviewBatchParallelGroups)
 	if err != nil {
 		return 1, err.Error()
+	}
+	if strings.TrimSpace(value.Value) == ReviewBatchParallelPerGroup {
+		return max(groups, 1), ""
 	}
 	n, err = strconv.Atoi(strings.TrimSpace(value.Value))
 	if err != nil || n < 1 {
