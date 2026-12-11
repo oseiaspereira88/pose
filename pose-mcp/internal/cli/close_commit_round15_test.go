@@ -98,3 +98,23 @@ func TestNoRecordIsCommittedForAnUnknownSpec(t *testing.T) {
 		t.Fatalf("records were committed for an unknown spec: %d %s", code, out)
 	}
 }
+
+// Batch round 27, N806: a path staged with content other than the working
+// tree's is refused before the index changes; its staged content stays.
+func TestACommitRefusesToOverwriteStagedContent(t *testing.T) {
+	root := commitFixtureRepo(t)
+	path := filepath.Join(root, "record")
+	if err := os.WriteFile(path, []byte("staged\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	fixtureGit(t, root, "add", "record")
+	if err := os.WriteFile(path, []byte("worktree\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := commitPaths(root, []string{"record"}, "refused", "batch"); err == nil || !strings.Contains(err.Error(), "staged with content other") {
+		t.Fatalf("N806: staged content was overwritten: %v", err)
+	}
+	if got := fixtureGit(t, root, "show", ":record"); got != "staged" {
+		t.Fatalf("N806: the staged content is now %q", got)
+	}
+}

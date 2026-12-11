@@ -149,6 +149,20 @@ func commitPaths(root string, paths []string, subject, slug string) (string, err
 			}
 		}
 	}
+	// A path staged with content other than the working tree's would lose
+	// that staged content to the add: the call refuses before touching the
+	// index (batch round 27, N806).
+	if len(stagedBefore) > 0 {
+		out, err := git(append([]string{"diff", "--name-only", "-z", "--relative", "--"}, paths...)...).Output()
+		if err != nil {
+			return "", fmt.Errorf("git diff: %w", err)
+		}
+		for _, p := range strings.Split(string(out), "\x00") {
+			if p != "" && stagedBefore[p] {
+				return "", fmt.Errorf("%s is staged with content other than the working tree's; commit or unstage it first", p)
+			}
+		}
+	}
 	unstage := func() {
 		fresh := []string{}
 		for _, p := range paths {
