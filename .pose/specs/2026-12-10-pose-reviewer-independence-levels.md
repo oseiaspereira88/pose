@@ -105,6 +105,7 @@ Comparing against every implementing session (ADR alternative, rejected).
 - modified: pose-mcp/internal/pose/review_brief_conclusion_rules_test.go
 - modified: pose-mcp/internal/pose/testdata/review_brief_template_digests.json
 - modified: pose-mcp/internal/cli/review_batch_test.go
+- created: pose-mcp/internal/pose/reviewer_levels_floor_test.go
 
 ### Delivery targets
 - capability:reviewer-independence-levels module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/pose/reviewer_levels.go
@@ -180,5 +181,6 @@ TestReviewBriefIsRenderedFromTheBundleDeterministically requires the floor line 
 - 2026-12-11 (rodada 26, N38): o batch run aceitava qualquer valor de --independence e só o repassava a grupos novos. Agora um nível desconhecido é recusado antes de qualquer close, retomada ou despacho, como no pose delegate review. Coberto em TestAParallelismAboveTheCeilingIsRefusedBeforeAnyStep, mutação morta. A comparação com o padrão segue com o roteamento do despacho.
 - 2026-12-11 (rodada 26, N32): pose delegate handoff --to <agente> só checava propósito e adapter; o --to auto respeitava o piso e o opt-in do despacho anterior. Agora um agente nomeado, numa continuação nova, passa pela mesma verificação (namedAgentReachesFloor com o opt-in do run anterior). TestAHandoffKeepsTheDispatchOptIn ganhou o caso, mutação morta.
 - 2026-12-11 (rodada 26, N37): o roteamento nomeado e o automático só aplicavam o --independence quando a prova delegada era exigida; na delegação legada o pedido era gravado e não cumprido. Agora um opt-in explícito vale sempre. TestAnExplicitIndependenceIsEnforcedWithoutDelegatedProof, mutação morta; TestAHandoffKeepsTheDispatchOptIn passa a detectar a implementação (openai) para que o agente parado alcance o opt-in.
+- 2026-12-11 (rodada 26, N35): PlanReviewerFloor devolvia session quando um piso declarado dizia session, mesmo com um perfil exigindo different-actor; o roteamento aceitava um agente que a verificação recusaria. O piso efetivo passa a ser o mais forte entre o declarado e o que a independência exige. TestADifferentActorPlanFloorIsAtLeastModel.
 
 ### Follow-ups

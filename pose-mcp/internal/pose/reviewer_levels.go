@@ -152,16 +152,19 @@ func AgentCanReachFloor(plan ReviewBundlePlan, implVendor, implModel, vendor, mo
 	return AgentReachesLevel(PlanReviewerFloor(plan), implVendor, implModel, vendor, model)
 }
 
-// PlanReviewerFloor is the plan's effective floor: its declared floor; model
-// for a plan that requires a different actor without one; session otherwise.
+// PlanReviewerFloor is the plan's effective floor, the stricter of its
+// declared floor and what its independence requires: a plan requiring a
+// different actor needs at least model, even when a declared floor says
+// session, as verification reads it (batch round 26, N35).
 func PlanReviewerFloor(plan ReviewBundlePlan) string {
-	switch {
-	case plan.ReviewerFloor != "":
-		return plan.ReviewerFloor
-	case plan.Independence == "different-actor":
-		return ReviewerLevelModel
+	floor := plan.ReviewerFloor
+	if floor == "" {
+		floor = ReviewerLevelSession
 	}
-	return ReviewerLevelSession
+	if plan.Independence == "different-actor" {
+		floor = StrongerReviewerLevel(floor, ReviewerLevelModel)
+	}
+	return floor
 }
 
 // AgentReachesLevel reports whether an agent of vendor/model can reach level
