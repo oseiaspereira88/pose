@@ -1847,6 +1847,25 @@ func finishReviewBatch(root string, abandon bool) (*reviewBatch, error) {
 	if b.State == batchPreparing && !abandon {
 		return b, errPreparing(b)
 	}
+	// A preparation that stopped holds nothing worth keeping, whatever its
+	// worktree holds: abandoning it removes the worktree, uncommitted seals
+	// included, and its branch (batch round 26, a preparation stopped by a
+	// refused seal).
+	if b.State == batchPreparing && abandon {
+		if _, serr := os.Lstat(b.Worktree); serr == nil {
+			if _, err := batchGit(root, "worktree", "remove", "--force", b.Worktree); err != nil {
+				return b, err
+			}
+		}
+		_, _ = batchGit(root, "worktree", "prune")
+		if _, err := batchGit(root, "rev-parse", "--verify", "--quiet", "refs/heads/"+b.Branch); err == nil {
+			if _, err := batchGit(root, "branch", "-D", b.Branch); err != nil {
+				return b, err
+			}
+		}
+		b.State = "finished"
+		return b, saveBatch(root, b)
+	}
 	// A finish that merged and removed the worktree, then stopped, is
 	// completed here rather than refused for the worktree it removed (batch
 	// round 14, prepares F06).

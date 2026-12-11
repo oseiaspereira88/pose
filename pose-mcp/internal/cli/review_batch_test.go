@@ -949,8 +949,14 @@ func TestAStoppedPrepareIsNotRun(t *testing.T) {
 			t.Fatalf("BP201: %v ran over a preparing batch: %d %s", args, code, out)
 		}
 	}
+	// Batch round 26: a seal the stopped preparation left uncommitted does
+	// not hold the abandon back.
+	writeCloseoutCLIFile(t, b.Worktree, ".pose/review-bundles/rvb-left.json", "{}\n")
 	if code, _, out := runBatch(t, root, "finish", "--abandon"); code != 0 {
 		t.Fatalf("BP201: finish --abandon refused a preparing batch: %s", out)
+	}
+	if _, err := os.Stat(b.Worktree); !os.IsNotExist(err) || strings.Contains(groupGit(t, root, "branch", "--list"), b.Branch) {
+		t.Fatal("the abandoned preparation left its worktree or branch")
 	}
 }
 
