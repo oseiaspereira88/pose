@@ -104,6 +104,7 @@ Comparing against every implementing session (ADR alternative, rejected).
 - modified: pose-mcp/internal/pose/review_validate_sealed_test.go
 - modified: pose-mcp/internal/pose/review_brief_conclusion_rules_test.go
 - modified: pose-mcp/internal/pose/testdata/review_brief_template_digests.json
+- modified: pose-mcp/internal/cli/review_batch_test.go
 
 ### Delivery targets
 - capability:reviewer-independence-levels module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/pose/reviewer_levels.go
@@ -176,5 +177,6 @@ TestReviewBriefIsRenderedFromTheBundleDeterministically requires the floor line 
 - 2026-12-10 (rodada 24): F7, F8 e F10. O run registra o `--independence` do dispatch; continuação e handoff roteado ficam sob ele (o teste com um agente do mesmo vendor: sem opt-in o handoff vai para ele, com opt-in vendor é recusado; o mutante que passa "" reprova). `delegate agents` reporta o piso efetivo, inclusive o legado, e `review bundle --explain` lista o nível que cada agente alcança. O docs-site deixou de dizer que delegação sempre exige outro ator, e o teste de docs reprova o texto antigo.
 - 2026-12-10 (rodada 24, F5): o template `review-brief/21` acrescenta `- reviewer floor: <nível>` ao cabeçalho. Assim, um piso vendor e um piso model não se leem mais iguais no brief. O `/20` continua renderizando como foi publicado (o golden do `/20` não mudou e o do `/21` foi registrado). Mutante sem a linha: reprova. Com isso o R5 fica completo (atestação, closeout e brief).
 - 2026-12-10 (rodada 24, regressão local): `TestOnlyTheSigningGateIsReadFromLivePolicy` lê o corpo de `validateBundleAttestationWith` atrás das leituras ao vivo da política. O predicado compartilhado escondia `policy.DelegatedReview` dentro de outra função. Agora recebe o booleano do ponto de chamada, onde a leitura ao vivo fica visível. O validate pegou isso antes do push.
+- 2026-12-11 (rodada 26, N38): o batch run aceitava qualquer valor de --independence e só o repassava a grupos novos. Agora um nível desconhecido é recusado antes de qualquer close, retomada ou despacho, como no pose delegate review. Coberto em TestAParallelismAboveTheCeilingIsRefusedBeforeAnyStep, mutação morta. A comparação com o padrão segue com o roteamento do despacho.
 
 ### Follow-ups

@@ -1056,6 +1056,13 @@ func TestAParallelismAboveTheCeilingIsRefusedBeforeAnyStep(t *testing.T) {
 	}
 	os.Remove(hook)
 	t.Cleanup(func() { reviewBatchParallel = 0 })
+	// Batch round 26, N38: an unknown level is refused before any step.
+	if code, _, out := runPoseSplit(t, root, "review", "batch", "run", "--agent", "approver", "--independence", "vendr"); code == 0 || !strings.Contains(out, "takes vendor, model or session") {
+		t.Fatalf("N38: an unknown --independence was accepted: %d %s", code, out)
+	}
+	if _, doc, _ := runBatch(t, root, "status"); doc.Batch.scope("beta").State != batchApproved {
+		t.Fatalf("N38: the refused run closed beta: %+v", doc.Batch.scope("beta"))
+	}
 	code, doc, out := runBatch(t, root, "run", "--agent", "approver", "--parallel", "5")
 	if code == 0 || !strings.Contains(out, "ceiling") {
 		t.Fatalf("F06: --parallel above the ceiling was not refused: %d %s", code, out)
