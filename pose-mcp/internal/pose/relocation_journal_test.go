@@ -331,8 +331,10 @@ func TestTheJournalIsConfinedBeforeItIsCreated(t *testing.T) {
 		t.Fatal(err)
 	}
 	dir := filepath.Join(root, ".pose", "linked", "relocations")
-	if _, err := publishRelocationEntry(root, dir, RelocationEntry{SchemaVersion: relocationEntrySchema, From: ".pose/a", To: ".pose/b", Digest: RelocationDirectoryDigest, Kind: "directory", Operation: "m", At: "2026-12-08T00:00:00Z", Commit: "abc"}); err == nil {
-		t.Fatal("a journal through a linked ancestor was written")
+	if _, err := publishRelocationEntry(root, dir, RelocationEntry{SchemaVersion: relocationEntrySchema, From: ".pose/a", To: ".pose/b", Digest: RelocationDirectoryDigest, Kind: "directory", Operation: "m", At: "2026-12-08T00:00:00Z", Commit: strings.Repeat("a", 40)}); err == nil || !strings.Contains(err.Error(), "not inside the project") {
+		// A valid entry, so the refusal is the confinement's, not the
+		// entry's validation (batch round 26, R8ConfinementFixture).
+		t.Fatalf("a journal through a linked ancestor was not refused by its confinement: %v", err)
 	}
 	if _, err := os.Stat(filepath.Join(outside, "relocations")); !os.IsNotExist(err) {
 		t.Fatal("the journal directory was created outside the project")

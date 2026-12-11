@@ -57,6 +57,7 @@ O que não está nos requisitos abaixo.
 - modified: pose-mcp/internal/pose/review_release_archive_test.go
 - created: pose-mcp/internal/pose/relocation_journal_round20_test.go
 - created: pose-mcp/internal/cli/spec_format_round20_test.go
+- created: pose-mcp/internal/pose/relocation_journal_capacity_test.go
 
 ### Delivery targets
 - capability:instance-relocation-journal module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/pose/relocation_journal.go
@@ -101,6 +102,7 @@ Testes de resolução (direta, em cadeia, conteúdo adulterado, caminho nunca mo
 
 As mutações de N1, N2, N3, N4 e N8 reprovam.
 - 2026-12-10 (rodada 23): N501 — na resolução de um caminho gravável, os saltos da cadeia de movimentos deixaram de ser presos a um só digest. O resultado da validação, reescrito entre duas relocações, agora resolve até o fim da cadeia, e a leitura presa ao conteúdo continua recusando dois conteúdos. `TestAWritablePathRewrittenBetweenMovesResolves` cobre o caso, e a mutação reprova.
+- 2026-12-11 (rodada 26, rejulgamento por mérito): R8Capacity o escritor recusa uma entrada que levaria a listagem além do teto do leitor, e o leitor lista em blocos e para ao passar dele (TestTheJournalStaysWithinTheReadersCeiling, mutação morta); R8ConfinementFixture o teste do ancestral ligado usa um commit válido e exige a recusa do confinamento; R8Backlog os follow-ups de spec-format (já entregue) e de capacidade passam a done.
 
 ## 7. Final Report
 
@@ -117,11 +119,11 @@ Os testes do journal e a suíte. Revisão e fechamento aguardam o lote.
 Seguem o journal: a leitura do assunto de um bundle de revisão, a conferência de transcripts e o caminho de resultados da política de entrega (este sem prender o conteúdo ao digest do movimento, porque cada validação o reescreve). Fragmentos de changelog pendentes nunca seguem o journal: só o ledger de arquivamento da release os resolve. Os demais leitores entram pelo resolvedor de caminhos do layout.
 
 ### Follow-ups
-- [open] spec-format records the move before it renames, or undoes the rename when the record fails, and exits non-zero on an item error (batch round 14, spec-move-left-unrecorded): waits because it changes spec-format's publication order and its retry contract, which deserve their own test plan. (owner:@pose-maintainers crit:low review:2027-01-31)
+- [done] spec-format records the move before it renames, or undoes the rename when the record fails, and exits non-zero on an item error (batch round 14, spec-move-left-unrecorded). Shipped: spec_format.go records with RecordRelocationUndoable, undoes the move when the record fails and reports the item error (batch round 26, R8Backlog). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] release prepare publishes its journal entries with the notes and manifest, so a rollback removes them too (batch round 14, release-rollback-leaves-records): waits because it is a change to the release transaction, not to the journal. (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] A folder-to-flat-to-folder round trip resolves a sealed reference to the intermediate path by checking the live destination before reporting a cycle (batch round 14, legitimate-reverse-move-reported-as-cycle): waits because no layout move takes that round trip; it needs a cycle rule that keeps refusing real cycles. (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] Equivalent moves made on two branches from the same head merge without an add/add conflict (batch round 14, equivalent-moves-at-shared-head-conflict): waits because the entry name would have to drop its timestamp, which changes the journal's naming contract. (owner:@pose-maintainers crit:low review:2027-01-31)
-- [open] The journal enforces its capacity before publishing and bounds the directory enumeration (batch round 14, a low the reviewer accepted). (owner:@pose-maintainers crit:low review:2027-01-31)
+- [done] The journal enforces its capacity before publishing and bounds the directory enumeration (batch round 14, a low the reviewer accepted). The writer refuses an entry that would take the listing past the reader's ceiling, and the reader lists in chunks and stops past it (batch round 26, R8Capacity, TestTheJournalStaysWithinTheReadersCeiling). (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] Report an incomplete rollback when retracting journal entries fails and keep the recovery state (batch round 22, N401): waits because a rollback runs only after a failed release preparation, which the maintainer repeats from a clean tree (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] Recover a multi-file spec migration as one item when a companion move fails after the spec moved (batch round 22, N402): waits because spec-format exits non-zero on the item error and the remaining files are reported, so nothing is silently left behind (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] Tell a later legitimate move after a round trip from a conflicting one when content changed (batch round 22, N406): waits because the supported round trip is the unchanged-content one; a changed artifact is a new artifact for the journal (owner:@pose-maintainers crit:low review:2027-01-31)

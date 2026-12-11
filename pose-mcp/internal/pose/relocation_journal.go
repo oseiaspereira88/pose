@@ -90,7 +90,7 @@ func (e *InheritedDestinationMissing) Unwrap() error { return fs.ErrNotExist }
 var ErrRelocationDestinationMissing = errors.New("pose: the relocation journal moved this path to a destination that no longer exists")
 
 // relocationJournalMaxEntries bounds one enumeration of the journal.
-const relocationJournalMaxEntries = 100000
+var relocationJournalMaxEntries = 100000
 
 var relocationDigestPattern = regexp.MustCompile(`^sha256:[0-9a-f]{64}$`)
 var relocationCommitPattern = regexp.MustCompile(`^([0-9a-f]{40}|[0-9a-f]{64})$`)
@@ -469,7 +469,7 @@ func publishRelocationEntryCreated(root, dir string, entry RelocationEntry) (Rel
 		return RelocationEntry{}, false, err
 	}
 	defer unlock()
-	existing, err := readRelocationsIn(NativeFiles(), dir)
+	existing, listed, err := readRelocationsListed(NativeFiles(), dir)
 	if err != nil {
 		return RelocationEntry{}, false, err
 	}
@@ -485,6 +485,12 @@ func publishRelocationEntryCreated(root, dir string, entry RelocationEntry) (Rel
 	}
 	if same != nil {
 		return *same, false, nil
+	}
+	// A new entry, and the temporary file that publishes it, stay within
+	// what a reader enumerates: the writer never leaves a journal no reader
+	// accepts (batch round 26, R8Capacity).
+	if listed+2 > relocationJournalMaxEntries {
+		return RelocationEntry{}, false, fmt.Errorf("pose: the relocation journal holds %d entries, at its ceiling of %d", listed, relocationJournalMaxEntries)
 	}
 	body, _ := json.MarshalIndent(entry, "", "  ")
 	if int64(len(body))+1 > relocationEntryMaxBytes {
@@ -607,15 +613,54 @@ func confineRelocationDir(files Files, root, dir string) error {
 }
 
 func readRelocationsIn(files Files, dir string) ([]RelocationEntry, error) {
-	entries, err := files.ReadDir(dir)
-	if errors.Is(err, fs.ErrNotExist) {
-		return nil, nil
-	}
+	out, _, err := readRelocationsListed(files, dir)
+	return out, err
+}
+
+// readJournalDirBounded lists dir in chunks and stops past limit entries, so an
+// oversized journal is refused before its whole listing is held (batch
+// round 26, R8Capacity).
+func readJournalDirBounded(files Files, dir string, limit int) ([]fs.DirEntry, error) {
+	f, err := files.Open(dir)
 	if err != nil {
 		return nil, err
 	}
-	if len(entries) > relocationJournalMaxEntries {
-		return nil, fmt.Errorf("pose: the relocation journal holds more than %d entries", relocationJournalMaxEntries)
+	defer f.Close()
+	rd, ok := f.(fs.ReadDirFile)
+	if !ok {
+		entries, err := files.ReadDir(dir)
+		if err == nil && len(entries) > limit {
+			return nil, fmt.Errorf("pose: the relocation journal holds more than %d entries", limit)
+		}
+		return entries, err
+	}
+	var entries []fs.DirEntry
+	for {
+		chunk, err := rd.ReadDir(1024)
+		entries = append(entries, chunk...)
+		if len(entries) > limit {
+			return nil, fmt.Errorf("pose: the relocation journal holds more than %d entries", limit)
+		}
+		if errors.Is(err, io.EOF) || (err == nil && len(chunk) == 0) {
+			break
+		}
+		if err != nil {
+			return nil, err
+		}
+	}
+	sort.Slice(entries, func(i, j int) bool { return entries[i].Name() < entries[j].Name() })
+	return entries, nil
+}
+
+// readRelocationsListed is readRelocationsIn with the number of directory
+// entries listed, which the writer keeps below the reader's ceiling.
+func readRelocationsListed(files Files, dir string) ([]RelocationEntry, int, error) {
+	entries, err := readJournalDirBounded(files, dir, relocationJournalMaxEntries)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, 0, nil
+	}
+	if err != nil {
+		return nil, 0, err
 	}
 	out := []RelocationEntry{}
 	for _, e := range entries {
@@ -624,18 +669,18 @@ func readRelocationsIn(files Files, dir string) ([]RelocationEntry, error) {
 		}
 		raw, err := readRelocationEntryBounded(files, filepath.Join(dir, e.Name()), relocationEntryMaxBytes)
 		if err != nil {
-			return nil, fmt.Errorf("pose: relocation entry %s cannot be read: %w", e.Name(), err)
+			return nil, 0, fmt.Errorf("pose: relocation entry %s cannot be read: %w", e.Name(), err)
 		}
 		var entry RelocationEntry
 		if err := DecodeStrictJSON(raw, &entry); err != nil {
-			return nil, fmt.Errorf("pose: relocation entry %s is not valid: %w", e.Name(), err)
+			return nil, 0, fmt.Errorf("pose: relocation entry %s is not valid: %w", e.Name(), err)
 		}
 		if err := validateRelocationEntry(entry); err != nil {
-			return nil, fmt.Errorf("pose: relocation entry %s is not valid: %w", e.Name(), err)
+			return nil, 0, fmt.Errorf("pose: relocation entry %s is not valid: %w", e.Name(), err)
 		}
 		// The file name is bound to the move it holds.
 		if e.Name() != relocationEntryName(entry) && e.Name() != legacyRelocationEntryName(entry) {
-			return nil, fmt.Errorf("pose: relocation entry %s is not named by its move", e.Name())
+			return nil, 0, fmt.Errorf("pose: relocation entry %s is not named by its move", e.Name())
 		}
 		out = append(out, entry)
 	}
@@ -645,7 +690,7 @@ func readRelocationsIn(files Files, dir string) ([]RelocationEntry, error) {
 		}
 		return out[i].To < out[j].To
 	})
-	return out, nil
+	return out, len(entries), nil
 }
 
 // ResolveRelocatedPath returns where a project-relative path recorded before
