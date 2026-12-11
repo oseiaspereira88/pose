@@ -491,6 +491,11 @@ func streamEquals(cmd *exec.Cmd, want []byte) (bool, error) {
 	if err := cmd.Start(); err != nil {
 		return false, err
 	}
+	// A conversion that stalls, before or during its output, is killed at
+	// its deadline: the read below then ends and the wait returns (batch
+	// round 27, N12Clock).
+	stalled := time.AfterFunc(materializedConversionTimeout, func() { _ = cmd.Process.Kill() })
+	defer stalled.Stop()
 	// The conversion's own stderr is external text: it is not carried into
 	// an error a run may persist; its exit and size are (batch round 27,
 	// N12UnsafeDiagnostic).
@@ -554,6 +559,9 @@ func streamEquals(cmd *exec.Cmd, want []byte) (bool, error) {
 // materializedMismatchGrace is how long a conversion found to differ has to
 // end after its output is closed.
 var materializedMismatchGrace = 5 * time.Second
+
+// materializedConversionTimeout bounds one conversion's whole run.
+var materializedConversionTimeout = gitTreeListingTimeout
 
 // stoppedByClosedOutput reports whether a command ended because its output
 // was closed: killed by SIGPIPE, or exiting with the shell's 141 for it.

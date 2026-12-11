@@ -37,14 +37,28 @@ func TestStreamEqualsStopsAtTheFirstDifference(t *testing.T) {
 }
 
 // Batch round 26, Autocrlf11StreamError: a command that fails on its own
-// after output that already differed is a snapshot failure with its stderr,
+// after output that already differed is a snapshot failure naming its stderr's
+// size, never its text (round 27, N12UnsafeDiagnostic),
 // not an inequality; a command stopped by the closed output is not one.
 func TestStreamEqualsReportsTheCommandsOwnFailure(t *testing.T) {
 	same, err := streamEquals(exec.Command("sh", "-c", "printf 'abx'; sleep 0.2; echo conversion failed >&2; exit 128"), []byte("abc"))
-	if same || !errors.Is(err, ErrGitUnknown) || !strings.Contains(err.Error(), "conversion failed") {
+	if same || !errors.Is(err, ErrGitUnknown) || !strings.Contains(err.Error(), "wrote 18 bytes to stderr") || strings.Contains(err.Error(), "conversion failed") {
 		t.Fatalf("Autocrlf11StreamError: a failed conversion after differing output: %v %v", same, err)
 	}
 	if same, err := streamEquals(exec.Command("sh", "-c", "printf 'ab'; exit 3"), []byte("ab")); same || err == nil {
 		t.Fatalf("Autocrlf11StreamError: a failed command with matching output: %v %v", same, err)
+	}
+}
+
+// Batch round 27, N12Clock: a conversion that stalls before any output is
+// killed at its deadline and is a failure, not a hang.
+func TestAStalledConversionEndsAtItsDeadline(t *testing.T) {
+	saved := materializedConversionTimeout
+	t.Cleanup(func() { materializedConversionTimeout = saved })
+	materializedConversionTimeout = 200 * time.Millisecond
+	start := time.Now()
+	_, err := streamEquals(exec.Command("sh", "-c", "exec sleep 30"), []byte("x"))
+	if err == nil || time.Since(start) > 10*time.Second {
+		t.Fatalf("N12Clock: a stalled conversion was not ended: %v after %s", err, time.Since(start))
 	}
 }

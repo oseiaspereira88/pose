@@ -111,6 +111,55 @@ func TestWorktreeDivergenceIgnoresAutocrlfTrueCheckout(t *testing.T) {
 	if paths, err := WorktreeDivergenceFor(tree, head, nil, nil); err != nil || len(paths) != 1 {
 		t.Fatalf("a changed file was not found under autocrlf=true: %v %v", paths, err)
 	}
+	// The materialized comparison finds the edit on its own, not only
+	// through status (batch round 27, N12FixtureCoverage).
+	if paths, err := gitMaterializedChangesFor(tree, head, nil); err != nil || len(paths) != 1 || paths[0] != "notes.txt" {
+		t.Fatalf("N12FixtureCoverage: the materialized comparison missed the edit: %v %v", paths, err)
+	}
+}
+
+// Batch round 27, N12AttributeCoverage: with every ambient attribute source
+// isolated, a conversion the project commits (.gitattributes eol=crlf) is
+// the checkout the comparison expects, and an LF rewrite is a change.
+func TestCommittedAttributeConversionIsTheCheckout(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, "xdg"))
+	root, head, _ := autocrlfFixture(t, ".gitattributes", []byte("*.txt eol=crlf\n"))
+	if err := os.WriteFile(filepath.Join(root, "notes.txt"), []byte("one\ntwo\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	add := exec.Command("git", "-C", root, "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", "commit", "-q", "-m", "notes")
+	if out, err := exec.Command("git", "-C", root, "add", "notes.txt").CombinedOutput(); err != nil {
+		t.Fatalf("%v %s", err, out)
+	}
+	if out, err := add.CombinedOutput(); err != nil {
+		t.Fatalf("%v %s", err, out)
+	}
+	head = strings.TrimSpace(func() string {
+		out, _ := exec.Command("git", "-C", root, "rev-parse", "HEAD").Output()
+		return string(out)
+	}())
+	tree := filepath.Join(t.TempDir(), "checkout")
+	if out, err := exec.Command("git", "-C", root, "worktree", "add", "-q", "--detach", tree, head).CombinedOutput(); err != nil {
+		t.Fatalf("%v %s", err, out)
+	}
+	raw, err := os.ReadFile(filepath.Join(tree, "notes.txt"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(raw) != "one\r\ntwo\r\n" {
+		t.Fatalf("the committed eol=crlf did not convert the checkout: %q", raw)
+	}
+	if paths, err := gitMaterializedChangesFor(tree, head, nil); err != nil || len(paths) != 0 {
+		t.Fatalf("N12AttributeCoverage: the project's own conversion diverged: %v %v", paths, err)
+	}
+	if err := os.WriteFile(filepath.Join(tree, "notes.txt"), []byte("one\nthree\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if paths, err := gitMaterializedChangesFor(tree, head, nil); err != nil || len(paths) != 1 {
+		t.Fatalf("N12AttributeCoverage: an edit was not found: %v %v", paths, err)
+	}
 }
 
 // autocrlfFixture is a repository whose person-level Git configuration the
