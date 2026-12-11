@@ -64,6 +64,7 @@ O que não está nos requisitos abaixo.
 - modified: pose-mcp/internal/pose/read_closure.go
 - modified: pose-mcp/internal/cli/maintenance.go
 - created: pose-mcp/internal/cli/install_round20_test.go
+- created: pose-mcp/internal/cli/install_declared_name_test.go
 
 ### Delivery targets
 - capability:fresh-install-declares-instance-layout module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/install.go
@@ -77,7 +78,7 @@ O que não está nos requisitos abaixo.
 - D3: Classificadores de caminhos vindos do Git (`closeoutProducedPath`, a trava de transferência de autoridade) comparam no vocabulário do layout 1, via `LayoutV1Path`.
 - D4: A documentação distribuída (POSE.md, templates, skills) continua citando o layout 1 nesta etapa: as referências resolvem nos dois layouts pela fronteira de I/O e pelos verificadores de link. A troca para o layout 2 (R2) acontece na mesma release que liga a prontidão.
 
-- D-batch (revisão em lote de 2026-12-04, run rrn-fe6193c88d72fb60): esta spec entrega a declaração do layout numa instalação nova e o motor que a respeita; o binário padrão só declara o layout 2 quando a trava de prontidão é ligada, na virada (`pose-instance-layout-switch` R1). O README da instância, a troca dos caminhos nos manuais, templates e skills e o gate de caminhos inexistentes (R1, R2, R4) entram na virada, e o marco `layout-documented` do roadmap passou a incluir `pose-instance-layout-switch`, de modo que só fecha depois dela. A declaração do `project.json` é criada inteira e só se ausente, e uma declaração existente é validada antes de seguir (F6); uma instalação é nova enquanto `.pose/` não tem `project.json` nem `schema-version`, mesmo que o diretório exista (F7); a exceção de saída gerada do fechamento e a trava de transferência valem só na grafia do layout ativo (F8).
+- D-batch (revisão em lote de 2026-12-04, run rrn-fe6193c88d72fb60): esta spec entrega a declaração do layout numa instalação nova e o motor que a respeita; o binário padrão só declara o layout 2 quando a trava de prontidão é ligada, na virada (`pose-instance-layout-switch` R1). O README da instância, a troca dos caminhos nos manuais, templates e skills e o gate de caminhos inexistentes (R1, R2, R4) entram na virada, no marco `layout-switched` do roadmap, que fecha só depois de `pose-instance-layout-switch` (o marco `layout-documented` foi retirado; rodada 26, N9RoadmapWording). A declaração do `project.json` é criada inteira e só se ausente, e uma declaração existente é validada antes de seguir (F6); uma instalação é nova enquanto `.pose/` não tem `project.json` nem `schema-version`, mesmo que o diretório exista (F7); a exceção de saída gerada do fechamento e a trava de transferência valem só na grafia do layout ativo (F8).
 
 ## 4. Tasks
 
@@ -108,6 +109,7 @@ Instalação nova com um binário de prontidão (`-ldflags -X ...layoutV2Readine
 - 2026-12-09 (rodada 21, Scaffold4StagingOwnership): o install remove só o nome exato `.project.json.<decimal>.tmp`, que o publicador da declaração reserva; um nome mais longo que só começa assim é mantido (`TestOnlyTheDeclarationsExactStagingNameIsRemoved`; a mutação reprova). Scaffold4HardLink repete o adiamento ScaffoldHardLinkContract da rodada 20 e continua como follow-up.
 - 2026-12-10 (rodada 23, Round6Staging): o nome de staging da declaração (`.project.json.<decimal>.tmp`) sai de `CreateTemp` e não prova de quem é o arquivo. Por isso a instalação nunca o remove. O arquivo não conta como conteúdo da instância, que continua fresca como exige o N8 da rodada 14, e a instalação avisa nomeando o caminho para a pessoa removê-lo. O `TestAReadyEngineInstallsLayoutTwo` exige que o arquivo fique e seja nomeado, e a mutação que volta a removê-lo reprova.
 - 2026-12-10 (follow-ups Scaffold7-doctor e Scaffold7-residue-remediation da rodada 24): o `doctor` passa a nomear o arquivo não semeado como o layout ativo o escreve (`ResolveInstanceRef`), não pela grafia legada. O aviso sobre um staging de declaração interrompida deixou de dizer "remova se não for seu", já que a posse é desconhecida, e manda verificar o que o escreveu. O comentário que dizia que o resíduo é removido foi corrigido para mantido e nomeado.
+- 2026-12-11 (rodada 26, rejulgamento por mérito): N9WinningName sob a trava de instalação o nome também vem da declaração vencedora quando o operador não deu --project-name (TestInstallTakesTheDeclaredProjectName, mutação morta); N9RoadmapWording o exit gate de layout-tooling diz que manuais, templates, skills e o gate de caminhos ficam para layout-switched, e o D-batch não cita mais o marco retirado. Ficam para a virada (L1, pose-instance-layout-switch): N9Rollout, N9Summary, N9DerivedCandidate, N9UpgradeJourney e N9ReadyInventory, que exercitam a instalação em layout 2, ainda atrás da trava.
 
 ## 7. Final Report
 

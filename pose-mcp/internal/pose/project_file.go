@@ -72,6 +72,13 @@ func declaredProjectName(files Files, root string) string {
 	return strings.TrimPrefix(id, "proj.")
 }
 
+// DeclaredProjectNameIn is declaredProjectName for a caller outside the
+// package: the install reconciles the name with a declaration another
+// install wrote while it waited (batch round 26, N9WinningName).
+func DeclaredProjectNameIn(files Files, root string) string {
+	return declaredProjectName(files, root)
+}
+
 var plainProjectName = regexp.MustCompile(`^[\p{L}\p{N}][\p{L}\p{N} .-]*$`)
 
 // ReadProjectFile reads and writes the filesystem directly; ReadProjectFileIn takes the

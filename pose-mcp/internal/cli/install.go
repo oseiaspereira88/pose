@@ -114,6 +114,7 @@ func cmdInstallIn(files posemodel.Files, args []string, stdout, stderr io.Writer
 		return 2
 	}
 	explicitProjectID := projectID != ""
+	explicitProjectName := projectName != ""
 	if projectName == "" || projectID == "" {
 		// An already-installed target's declared identity is recovered from
 		// its own AGENTS.md/.mcp.json before ever falling back to the
@@ -184,6 +185,14 @@ func cmdInstallIn(files posemodel.Files, args []string, stdout, stderr io.Writer
 			}
 			projectID = declared
 			log("project id:   %s (declared by the instance)", "id do projeto:   %s (declarado pela instância)", projectID)
+		}
+		// The name the docs carry is the winning declaration's too, unless
+		// the operator named the project.
+		if !explicitProjectName {
+			if declared := posemodel.DeclaredProjectNameIn(files, target); declared != "" && declared != projectName {
+				projectName = declared
+				log("project name: %s (declared by the instance)", "nome do projeto: %s (declarado pela instância)", projectName)
+			}
 		}
 	}
 	preExistingFailure := false
