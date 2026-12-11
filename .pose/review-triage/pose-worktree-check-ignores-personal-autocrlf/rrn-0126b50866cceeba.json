@@ -1,0 +1,56 @@
+{
+  "batch": "20261211T022630-f3655640",
+  "follow_ups": [
+    {
+      "id": "Autocrlf11Clock",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/git_snapshot_integrity.go:463 — The per-file comparison has no caller-controlled deadline, including the blocking stdout read. Killing and waiting the direct Git child on mismatch does not establish completion of external filter subprocesses.",
+      "disposition": "wait",
+      "reason": "low: kept as a follow-up on merit; it neither breaks a requirement nor a contract (convergence rule)",
+      "decided_at": "2026-12-11T05:14:27Z"
+    },
+    {
+      "id": "Autocrlf11FixtureRead",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/worktree_autocrlf_test.go:85 — The controlled CRLF checkout fixture ignores ReadFile errors and skips if conversion is missing.",
+      "disposition": "wait",
+      "reason": "low: kept as a follow-up on merit; it neither breaks a requirement nor a contract (convergence rule)",
+      "decided_at": "2026-12-11T05:14:27Z"
+    },
+    {
+      "id": "Autocrlf11FixtureCoverage",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/worktree_autocrlf_test.go:41 — The R1 positive fixture checks the committing worktree without forcing a stat miss; its negative assertion can be satisfied by ordinary status alone.",
+      "disposition": "wait",
+      "reason": "low: kept as a follow-up on merit; it neither breaks a requirement nor a contract (convergence rule)",
+      "decided_at": "2026-12-11T05:14:27Z"
+    },
+    {
+      "id": "Autocrlf11AttributeCoverage",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/worktree_autocrlf_test.go:21 — Fixtures do not isolate all default attribute sources or assert project-declared attribute conversion.",
+      "disposition": "wait",
+      "reason": "low: kept as a follow-up on merit; it neither breaks a requirement nor a contract (convergence rule)",
+      "decided_at": "2026-12-11T05:14:27Z"
+    },
+    {
+      "id": "Autocrlf11ReadLimit",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/git_snapshot_integrity.go:490 — The streamed reader can consume up to a full 32 KiB chunk beyond the expected length, contrary to the documented len(want)+1 bound, although memory remains bounded.",
+      "disposition": "wait",
+      "reason": "low: kept as a follow-up on merit; it neither breaks a requirement nor a contract (convergence rule)",
+      "decided_at": "2026-12-11T05:14:27Z"
+    },
+    {
+      "id": "Autocrlf11FilterPolicy",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/git_snapshot_integrity.go:464 — D1's fixed attribute selection does not pin external filter definitions or local info/attributes; the spec explicitly defers filter isolation to preserve LFS. The broader project-only assumption is therefore unresolved.",
+      "disposition": "wait",
+      "reason": "low: kept as a follow-up on merit; it neither breaks a requirement nor a contract (convergence rule)",
+      "decided_at": "2026-12-11T05:14:27Z"
+    }
+  ],
+  "run": "rrn-0126b50866cceeba",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-worktree-check-ignores-personal-autocrlf"
+}
