@@ -830,7 +830,15 @@ func (s Store) runProofContextConflict(run ReviewRun) string {
 		if draft, err := ParseReviewDraft(run.Output); err == nil && draft != nil && !reviewDecisionApproves(draft.Decision) {
 			return s.ReviewRunRecordStands(run)
 		}
-		return s.ReviewRunStillGoverns(run)
+		why := s.ReviewRunStillGoverns(run)
+		// An approving run of a scope in progress whose approval carries to
+		// the bundle the scope prepares now still proves it: only what other
+		// scopes changed moved (spec
+		// pose-review-approval-carries-over-other-scopes-changes R1).
+		if why != "" && s.runApprovalCarries(run) {
+			return s.ReviewRunRecordStands(run)
+		}
+		return why
 	}
 	if why := s.reviewRunTranscriptIntact(run); why != "" {
 		return why
@@ -1018,4 +1026,26 @@ func briefedRoundDraft(live ReviewRound, briefed *ReviewBriefRound, output strin
 	}
 	round := *pinnedReviewRound(*briefed)
 	return round, ValidateRoundDraft(round, output)
+}
+
+// runApprovalCarries tells whether the bundle an approving run reviewed
+// still stands for its scope in progress: the bundle the scope prepares now
+// has no blockers and differs only by what other scopes changed.
+func (s Store) runApprovalCarries(run ReviewRun) bool {
+	ref, err := ParseScopeRef(run.Scope)
+	if err != nil || ref.Kind != "spec" {
+		return false
+	}
+	if done, err := s.scopeLifecycleDone(ref); err != nil || done {
+		return false
+	}
+	bundle, err := s.LoadReviewBundle(run.BundleID)
+	if err != nil {
+		return false
+	}
+	prepared, err := s.PrepareReviewBundle(run.Scope)
+	if err != nil || len(prepared.Blockers) > 0 {
+		return false
+	}
+	return s.approvalCarriesHere(bundle, prepared)
 }

@@ -3685,6 +3685,21 @@ func (s Store) computeReviewVerification(scope string) (ReviewBundleVerification
 					return verification, nil
 				}
 			}
+			// An approval of a scope in progress is carried when only what
+			// other scopes changed moved: the scope's own commits, its
+			// semantic sections, plan and change sets are what was approved
+			// (spec pose-review-approval-carries-over-other-scopes-changes R1).
+			if done, doneErr := s.scopeLifecycleDone(scopeRef); doneErr == nil && !done && len(prepared.Blockers) == 0 {
+				if bundle, att, lost, children := s.retainedCompletedReviewWithHistory(scopeRef, scope, policy); len(lost) == 0 && len(children) == 0 && bundle != nil && att != nil && att.Decision == "approved" && s.approvalCarriesHere(*bundle, prepared) && s.retainedApprovalStands(bundle, prepared.Payload.FederatedManifest) {
+					verification.Bundle, verification.Attestation = bundle, att
+					verification.Fresh, verification.Approved = true, true
+					verification.State = "ready-to-close"
+					verification.NextAction = "apply the guarded lifecycle transition for " + scope
+					verification.Blockers = []string{}
+					verification.Warnings = uniqueSorted(append(verification.Warnings, "approval of bundle "+bundle.BundleID+" carried: only changes outside this scope's own commits moved since it was sealed"))
+					return verification, nil
+				}
+			}
 			verification.State = "superseded"
 			verification.Blockers = append(verification.Blockers, "current semantic inputs are not represented by a sealed bundle")
 		}
@@ -4988,4 +5003,70 @@ func classlessValidateBlockers(tools []ReviewPlanTool, dispositions []ReviewTool
 		}
 	}
 	return out
+}
+
+// approvalCarries tells whether an approved bundle still stands for the
+// prepared one of the same scope: the scope's own commits changed the same
+// blobs (its attribution), and its semantic projection, plan, change sets and
+// basis are the same. What other scopes' commits changed in shared files, the
+// tree and the evidence may differ; the prepared bundle's own gates judge the
+// evidence (spec pose-review-approval-carries-over-other-scopes-changes R1, R2).
+func approvalCarries(approved, prepared ReviewBundle) bool {
+	a, p := approved.Payload, prepared.Payload
+	if a.Scope.Ref != p.Scope.Ref || len(a.Subject.Attribution) == 0 || len(p.Subject.Attribution) == 0 {
+		return false
+	}
+	same := func(x, y any) bool {
+		rx, ex := json.Marshal(x)
+		ry, ey := json.Marshal(y)
+		return ex == nil && ey == nil && bytes.Equal(rx, ry)
+	}
+	return same(a.Subject.Attribution, p.Subject.Attribution) && same(a.Scope, p.Scope) && same(a.Plan, p.Plan) && same(a.Subject.ChangeSets, p.Subject.ChangeSets) && same(a.Basis, p.Basis)
+}
+
+// approvalCarriesHere is approvalCarries, and every commit since the approved
+// bundle's head that touched one of the scope's attributed paths names
+// another spec and not this one: a commit of the scope itself, attributed or
+// not yet indexed, sends it back to review (R2).
+func (s Store) approvalCarriesHere(approved, prepared ReviewBundle) bool {
+	if !approvalCarries(approved, prepared) {
+		return false
+	}
+	ref, err := ParseScopeRef(approved.Payload.Scope.Ref)
+	head := approved.Payload.Subject.Head
+	if err != nil || ref.Kind != "spec" || !isGitRevision(head) {
+		return false
+	}
+	paths := make([]string, 0, len(approved.Payload.Subject.Attribution))
+	for _, a := range approved.Payload.Subject.Attribution {
+		paths = append(paths, a.Path)
+	}
+	cmd := RawHistoryGit(s.Root, append([]string{"--literal-pathspecs", "log", head + "..HEAD", "--format=%H%x00%B%x00", "--"}, paths...)...)
+	out, err := cmd.Output()
+	if err != nil {
+		return false
+	}
+	fields := strings.Split(string(out), "\x00")
+	for i := 0; i+1 < len(fields); i += 2 {
+		if strings.TrimSpace(fields[i]) == "" {
+			continue
+		}
+		others := false
+		for _, line := range strings.Split(fields[i+1], "\n") {
+			line = strings.TrimSpace(line)
+			slug, ok := strings.CutPrefix(line, "POSE-Spec:")
+			if !ok {
+				continue
+			}
+			if slug = strings.TrimSpace(slug); slug == ref.Slug {
+				return false
+			} else if slug != "" {
+				others = true
+			}
+		}
+		if !others {
+			return false
+		}
+	}
+	return true
 }
