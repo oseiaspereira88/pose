@@ -102,6 +102,8 @@ Lote de fixture com um scope aprovado com dois follow-ups baixos (o fixture acei
 
 ### Delivered scope
 
+2026-12-11 (rodada 27, N903): o caso legado (só FollowUps, sem Triage) era testado só em undecided() sobre um escopo construído. TestFinishHoldsTheTriageGate ganha esse caso pelos comandos públicos: finish recusa e --abandon desiste. A mutação do ramo legado de undecided() reprova.
+
 2026-12-11 (rodada 27, N902): os quatro leitores do registro de triagem usavam os.ReadFile sem limite e seguindo links. Agora readTriageRecord lê um arquivo regular, sem seguir o link final, até 4 MiB; um registro ilegível ou grande demais conta como nenhuma decisão, a leitura conservadora em que todo follow-up continua indeciso. TestATriageRecordIsReadAsABoundedRegularFile; a mutação reprova.
 
 2026-12-11 (rodada 27, N901): uma aprovação vigente com follow-ups que nenhum batch decidiu (por exemplo depois de finish --abandon) virava skipped com só uma contagem; status e run não listavam os achados nem aceitavam triagem, e a sugestão de editar a spec e fechar direto arriscava invalidar a aprovação. O prepare passa a trazê-la para o batch como aprovada, com o run aprovador e os follow-ups não decididos como triagem; status os lista, triage os decide, e run fecha a aprovação quando cada um tem decisão. TestAPrepareDoesNotCloseAnApprovalWithUndecidedFollowUps cobre o caminho abandon -> prepare -> status -> triage -> run; desligar o transporte reprova.

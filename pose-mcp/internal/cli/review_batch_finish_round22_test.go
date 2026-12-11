@@ -16,6 +16,10 @@ func TestFinishHoldsTheTriageGate(t *testing.T) {
 	}{
 		{"undecided, worktree gone", true, func(s *reviewBatchScope) { s.Triage = []batchFollowUp{{ID: "F1", Text: "t"}} }},
 		{"unread follow-ups", false, func(s *reviewBatchScope) { s.State, s.FollowUpsUnknown = batchFailed, true }},
+		// Batch round 27, N903: a batch an earlier engine recorded holds
+		// its follow-ups as FollowUps only, with no Triage; the gate holds
+		// it too, through the public commands.
+		{"legacy follow-ups only", false, func(s *reviewBatchScope) { s.Triage, s.FollowUps = nil, []string{"F1 legacy follow-up"} }},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			root := batchInstance(t, "")
