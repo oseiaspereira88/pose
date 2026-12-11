@@ -20,7 +20,10 @@
     {
       "id": "G44Cleanup",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/review_rounds.go:1094 — A completed predecessor can have unconfirmed cleanup (review_dispatch.go:920-956); absence of its checkout path alone does not establish cleanup."
+      "text": "pose-mcp/internal/pose/review_rounds.go:1094 — A completed predecessor can have unconfirmed cleanup (review_dispatch.go:920-956); absence of its checkout path alone does not establish cleanup.",
+      "disposition": "fix",
+      "reason": "fixed on dev/lint-gaps: - [done] A predecessor's cleanup was taken as confirmed when unrecorded (round 27 G44Cleanup): confirmation is now affirmative. (owner:@pose-maintainers crit:low review:2027-01-31)",
+      "decided_at": "2026-12-11T17:36:37Z"
     },
     {
       "id": "G44Manual",
