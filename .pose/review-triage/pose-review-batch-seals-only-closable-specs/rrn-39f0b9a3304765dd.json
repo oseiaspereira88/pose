@@ -12,7 +12,10 @@
     {
       "id": "N2",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/review_batch_trace_gate_test.go:18 — The regression checks only the generic error prefix, not the gate's specific reason or the repair/reprepare instructions R1 promises. It also does not assert that the failed scope is excluded from groups while an eligible companion is sealed."
+      "text": "pose-mcp/internal/cli/review_batch_trace_gate_test.go:18 — The regression checks only the generic error prefix, not the gate's specific reason or the repair/reprepare instructions R1 promises. It also does not assert that the failed scope is excluded from groups while an eligible companion is sealed.",
+      "disposition": "fix",
+      "reason": "fixed in 8460d178a on dev/lint-gaps (bounded trace blockers; R1 test asserts the blocker, repair, group exclusion and the sealed companion); reviewed next round",
+      "decided_at": "2026-12-11T17:35:49Z"
     }
   ],
   "run": "rrn-39f0b9a3304765dd",
