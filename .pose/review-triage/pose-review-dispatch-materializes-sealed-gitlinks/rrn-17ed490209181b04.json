@@ -68,7 +68,10 @@
     {
       "id": "GL15-IndexFixture",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/index_partial_clone_test.go:45 — Fixture reads raw objects but never asserts index command failure, remedy or generation preservation."
+      "text": "pose-mcp/internal/cli/index_partial_clone_test.go:45 — Fixture reads raw objects but never asserts index command failure, remedy or generation preservation.",
+      "disposition": "wait",
+      "reason": "kept open with a defined scope, implemented before the spec closes: - [open] The fixtures reach the entry points: the partial-clone fixture runs through `pose index` and asserts the refusal, its remedy and the preserved generation; the launch fixture asserts the adapter's own execution signal, not the reservation; the inventory fixture covers a file whose size changes during the read; and tree/transfer failures carry stage-specific remediation (rounds 9 index-reme",
+      "decided_at": "2026-12-11T17:36:37Z"
     },
     {
       "id": "GL15-Remedy",
