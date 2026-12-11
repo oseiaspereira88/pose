@@ -44,7 +44,10 @@
     {
       "id": "G44EscFixture",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/review_groups_test.go:244 — Escalation cancellation fixture starts cancelled rather than testing guarded preparation or journal lookup."
+      "text": "pose-mcp/internal/pose/review_groups_test.go:244 — Escalation cancellation fixture starts cancelled rather than testing guarded preparation or journal lookup.",
+      "disposition": "fix",
+      "reason": "fixed on dev/lint-gaps: - [done] The escalation lock wait ignored the group context (rounds 8 N30E, 9 cancelled-escalation-lock-wait, 11 N3204 and N3208, 12 N3305 and N3306, 27 G44EscFixture): the wait ends with the context, the context is checked again under the lock, and TestAnEscalationLockWaitEndsWithTheContext cancels during the wait. (owner:@pose-maintainers crit:low review:2027-01-31)",
+      "decided_at": "2026-12-11T17:36:37Z"
     },
     {
       "id": "G44CancelDisplay",
