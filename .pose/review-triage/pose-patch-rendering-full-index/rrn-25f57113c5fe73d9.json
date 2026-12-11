@@ -52,7 +52,10 @@
     {
       "id": "N11DuplicateTrailers",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/artifact_integrity.go:2321 — R3 comparison hashes each commit once even when POSE-Spec appears more than once in the same commit; parser preserves repetitions (internal/pose/spec_trailers.go:35-56) and original resolver streams each list element (artifact_integrity.go:370-398). Git show of 4435434dc's verified publication contains 16 legacy sets with repeated commits. The comparison can falsely report drift instead of reproducing the recorded rendering."
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2321 — R3 comparison hashes each commit once even when POSE-Spec appears more than once in the same commit; parser preserves repetitions (internal/pose/spec_trailers.go:35-56) and original resolver streams each list element (artifact_integrity.go:370-398). Git show of 4435434dc's verified publication contains 16 legacy sets with repeated commits. The comparison can falsely report drift instead of reproducing the recorded rendering.",
+      "disposition": "fix",
+      "reason": "fixed on dev/lint-gaps: - [done] A repeated trailer and several matching records (round 27 N11DuplicateTrailers, N11RecordSelection): the comparison streams a repeated commit per repetition, and the reuse and the identity adoption take the same first valid record. (owner:@pose-maintainers crit:low review:2027-01-31)",
+      "decided_at": "2026-12-11T17:36:36Z"
     },
     {
       "id": "N11RecordSelection",
