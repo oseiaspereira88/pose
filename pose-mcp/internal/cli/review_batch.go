@@ -1179,6 +1179,30 @@ func runReviewBatch(root, agent, noteFile string, now bool, stderr io.Writer) (*
 	// member ran; a later pass in which the group runs clears it, and a
 	// group never revisited keeps it (batch round 23, F2; round 24, N3).
 	groupFailures := map[string]string{}
+	// A group that failed before any member ran fails the command, however
+	// the run ends (a pending reset included: batch round 26, N402); the
+	// members keep their own diagnostics (GroupDiagnostics).
+	groupFailed := func() error {
+		if len(groupFailures) == 0 {
+			return nil
+		}
+		names := make([]string, 0, len(groupFailures))
+		for name := range groupFailures {
+			names = append(names, name)
+		}
+		sort.Strings(names)
+		failures := make([]string, 0, len(names))
+		for _, name := range names {
+			failures = append(failures, groupFailures[name])
+		}
+		return fmt.Errorf("the group dispatch failed before any member ran: %s", strings.Join(failures, "; "))
+	}
+	held := func() (*reviewBatch, error) {
+		if err := saveBatch(root, b); err != nil {
+			return b, err
+		}
+		return b, groupFailed()
+	}
 	// prepareGroup decides what a group dispatches: the members still to
 	// review, sealed at the batch head. Its outcome is groupStepSkip (nothing to
 	// dispatch), groupStepHold (the batch stops here, the record saved),
@@ -1358,7 +1382,7 @@ func runReviewBatch(root, agent, noteFile string, now bool, stderr io.Writer) (*
 					return b, err
 				}
 				if step == groupStepHold {
-					return b, saveBatch(root, b)
+					return held()
 				}
 				if step == groupStepHalt {
 					return b, nil
@@ -1400,7 +1424,7 @@ func runReviewBatch(root, agent, noteFile string, now bool, stderr io.Writer) (*
 				}
 				switch step {
 				case groupStepHold:
-					return b, saveBatch(root, b)
+					return held()
 				case groupStepHalt:
 					return b, nil
 				case groupStepSkip:
@@ -1436,19 +1460,8 @@ func runReviewBatch(root, agent, noteFile string, now bool, stderr io.Writer) (*
 	if err := saveBatch(root, b); err != nil {
 		return b, err
 	}
-	// A group that failed before any member ran fails the command; the
-	// members keep their own diagnostics (GroupDiagnostics).
-	if len(groupFailures) > 0 {
-		names := make([]string, 0, len(groupFailures))
-		for name := range groupFailures {
-			names = append(names, name)
-		}
-		sort.Strings(names)
-		failures := make([]string, 0, len(names))
-		for _, name := range names {
-			failures = append(failures, groupFailures[name])
-		}
-		return b, fmt.Errorf("the group dispatch failed before any member ran: %s", strings.Join(failures, "; "))
+	if err := groupFailed(); err != nil {
+		return b, err
 	}
 	// Members waiting for a nudge are resumed in their sessions by another
 	// pass; each is nudged once per session, so the passes end (spec
