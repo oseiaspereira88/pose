@@ -225,6 +225,25 @@ func commitReviewRecords(store posemodel.Store, root, ref, slug string) (string,
 		return "", nil, err
 	}
 	records, others := splitReviewRecords(root, paths)
+	// A new bundle or attestation is exempt from what keeps the close, as
+	// its own output, yet it is a review record the batch publishes: the
+	// records are inventoried from the worktree as well (batch round 27,
+	// N804).
+	changes, err := worktreeChanges(root)
+	if err != nil {
+		return "", nil, err
+	}
+	seen := map[string]bool{}
+	for _, p := range records {
+		seen[p] = true
+	}
+	for _, p := range changes {
+		if !seen[p] && isReviewRecordPath(root, p) {
+			seen[p] = true
+			records = append(records, p)
+		}
+	}
+	sort.Strings(records)
 	if len(others) > 0 {
 		return "", nil, fmt.Errorf("--commit-records commits only review records, and the close is also kept by %s; commit or discard those first", strings.Join(others, ", "))
 	}

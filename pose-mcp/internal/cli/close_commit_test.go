@@ -194,3 +194,27 @@ func TestARecordInHistoryIsNotCommittedAsANewOne(t *testing.T) {
 		}
 	}
 }
+
+// Batch round 27, N804: a new bundle, exempt from what keeps the close
+// as the close's own output, is still a record --commit-records publishes.
+func TestTheRecordsCommitTakesTheExemptRecords(t *testing.T) {
+	root := reviewBundleCLIFixture(t)
+	withCommitIdentity(t, root)
+	for _, name := range []string{".pose/review-run-proofs/rrn-0123456789abcdef/rrp-00ff.json", ".pose/review-bundles/rvb-0123456789abcdef.json"} {
+		path := filepath.Join(root, name)
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte("{}\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	_, out := runPose(t, root, "close", "spec:bundle", "--apply", "--reviewer", "agent:closeout-reviewer", "--commit-records", "batch")
+	if !strings.Contains(out, "2 review record(s)") {
+		t.Fatalf("N804: the records commit did not take the exempt bundle: %s", out)
+	}
+	changed, _ := exec.Command("git", "-C", root, "show", "--name-only", "--format=", "HEAD").Output()
+	if !strings.Contains(string(changed), "rvb-0123456789abcdef.json") {
+		t.Fatalf("N804: the records commit holds %s", changed)
+	}
+}
