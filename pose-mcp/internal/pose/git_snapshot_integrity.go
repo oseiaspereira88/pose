@@ -491,8 +491,15 @@ func streamEquals(cmd *exec.Cmd, want []byte) (bool, error) {
 	if err := cmd.Start(); err != nil {
 		return false, err
 	}
+	// The conversion's own stderr is external text: it is not carried into
+	// an error a run may persist; its exit and size are (batch round 27,
+	// N12UnsafeDiagnostic).
 	failed := func(err error) error {
-		return &GitSnapshotError{Operation: "materialized-bytes", Cause: fmt.Errorf("%w: %s", err, strings.TrimSpace(stderr.String()))}
+		detail := ""
+		if n := stderr.buf.Len(); n > 0 {
+			detail = fmt.Sprintf(" (the conversion wrote %d bytes to stderr, not kept)", n)
+		}
+		return &GitSnapshotError{Operation: "materialized-bytes", Cause: fmt.Errorf("%w%s", err, detail)}
 	}
 	buf := make([]byte, 32<<10)
 	off, same := 0, true
@@ -521,8 +528,20 @@ func streamEquals(cmd *exec.Cmd, want []byte) (bool, error) {
 		// pipe, which is this stop and no failure; any other exit is the
 		// command's own.
 		_ = out.Close()
-		if err := cmd.Wait(); err != nil && !stoppedByClosedOutput(err) {
-			return false, failed(err)
+		// A conversion that no longer writes its output is not stopped by
+		// the closed pipe: its end is awaited for a bounded time, then it
+		// is killed and the mismatch stands (batch round 27,
+		// N12WaitAfterMismatch).
+		done := make(chan error, 1)
+		go func() { done <- cmd.Wait() }()
+		select {
+		case err := <-done:
+			if err != nil && !stoppedByClosedOutput(err) {
+				return false, failed(err)
+			}
+		case <-time.After(materializedMismatchGrace):
+			_ = cmd.Process.Kill()
+			<-done
 		}
 		return false, nil
 	}
@@ -531,6 +550,10 @@ func streamEquals(cmd *exec.Cmd, want []byte) (bool, error) {
 	}
 	return off == len(want), nil
 }
+
+// materializedMismatchGrace is how long a conversion found to differ has to
+// end after its output is closed.
+var materializedMismatchGrace = 5 * time.Second
 
 // stoppedByClosedOutput reports whether a command ended because its output
 // was closed: killed by SIGPIPE, or exiting with the shell's 141 for it.
