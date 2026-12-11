@@ -25,7 +25,7 @@ O número de grupos muda a cada rodada, conforme a divisão do lote. Um teto fix
 
 ### Constraints
 
-`--parallel <n>` continua só reduzindo o teto. Um lote sem grupos despacha um por vez. Nenhuma outra palavra é aceita.
+`--parallel <n>` continua só reduzindo o teto. Um teto acima do número de grupos despacha todos e termina, sem falha. Um lote sem grupos despacha um por vez. Nenhuma outra palavra é aceita.
 
 ### Non-goals
 
@@ -64,7 +64,7 @@ Limitar o paralelismo pela cota do revisor. O motor já para de despachar ao pri
 O teste da setting cobre `groups` com 7 grupos, com nenhum grupo, reduzido por `--parallel` e uma palavra recusada. A mutação que ignora o número de grupos reprova o teste.
 
 ### Requirement trace
-- R1 [satisfied] test:TestTheBatchParallelismIsBoundedByTheSetting
+- R1 [satisfied] test:TestTheBatchParallelismIsBoundedByTheSetting test:TestBatchGroupsAreDispatchedUpToTheParallelism
 
 ## 7. Final Report
 
@@ -72,4 +72,5 @@ O teste da setting cobre `groups` com 7 grupos, com nenhum grupo, reduzido por `
 2026-12-11: `review.batch_parallel_groups` aceita `groups`.
 
 ### Execution log
+- 2026-12-11: caso de teto maior que os grupos (8 vagas, 3 grupos) coberto, a pedido do usuário.
 - 2026-12-11: spec aberta a pedido do usuário, junto com a subida do teto de 4 para 8 na rodada 26.
