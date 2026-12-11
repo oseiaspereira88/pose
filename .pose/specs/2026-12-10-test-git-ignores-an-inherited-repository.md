@@ -35,6 +35,9 @@ Mudar o comportamento do binário `pose` fora dos testes.
 - modified: pose-mcp/internal/testgit/testgit_test.go
 
 O `testgit.Isolate`, que os pacotes `pose`, `cli` e `mcpserver` já chamam no `TestMain`, passa a remover essas variáveis.
+- created: pose-mcp/internal/usage/main_test.go
+- created: pose-mcp/internal/worktreeruntime/main_test.go
+- created: pose-mcp/internal/testgit/coverage_test.go
 
 ## 6. Validation
 
@@ -51,5 +54,6 @@ O `testgit.Isolate`, que os pacotes `pose`, `cli` e `mcpserver` já chamam no `T
 - 2026-12-10: medido no clone do lote: o config mudou às 08:35:28 UTC, dez segundos depois de um `git bisect run`. O clone foi restaurado à mão (`core.bare=false`, seção `[user]` removida).
 - 2026-12-10 (rodada 24, F1 high): o pacote `testgit` ganhou um `TestMain` que remove as `repositoryVariables` antes de qualquer teste. As próprias fixtures dele rodavam git antes do `Isolate` e sem ele. Prova: rodando o pacote com `GIT_DIR` apontado para um repositório externo, sem o `TestMain` o repositório externo ganha o commit `probe` da fixture de manutenção; com ele, fica sem commits.
 - 2026-12-11 (rodada 26, RepoMetadataIsolation): `GIT_SHALLOW_FILE`, `GIT_GRAFT_FILE`, `GIT_IMPLICIT_WORK_TREE` e as variáveis de replace refs também apontam o git para metadados fora do fixture. A lista passa a cobrir tudo o que `git rev-parse --local-env-vars` nomeia; `TestIsolationCoversEveryRepositoryLocalVariable` compara com o próprio git (mutação morta).
+- 2026-12-11 (rodada 26, rejulgamento por mérito): IsolationCoverage internal/usage e internal/worktreeruntime rodavam git init sem testgit.Isolate (sob git bisect run, reinicializariam o clone); ambos ganharam TestMain com Isolate, e TestEveryPackageThatRunsGitIsIsolated recusa um pacote cujos testes iniciam git sem esse TestMain (reprovou com usage sem o hook antes de passar).
 
 ### Follow-ups
