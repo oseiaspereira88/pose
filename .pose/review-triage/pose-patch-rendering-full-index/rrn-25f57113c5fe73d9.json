@@ -20,7 +20,10 @@
     {
       "id": "N11Drift",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/index.go:62 — Carry R10-Patch10DriftScope: process-global drift queue is drained at entry and exit; concurrent roots or discarded attempts may misroute or lose warnings."
+      "text": "pose-mcp/internal/cli/index.go:62 — Carry R10-Patch10DriftScope: process-global drift queue is drained at entry and exit; concurrent roots or discarded attempts may misroute or lose warnings.",
+      "disposition": "wait",
+      "reason": "judged 2026-12-11: - [covered: pose-index-legacy-patch-reads-are-bounded] Diagnostics belong to the operation that produced them (rounds 10 N6, 14, 26 Patch10DriftScope, 27 N11Drift): R3 there. (owner:@pose-maintainers crit:low review:2027-01-31)",
+      "decided_at": "2026-12-11T17:36:35Z"
     },
     {
       "id": "N11Fanout",
