@@ -116,7 +116,10 @@
     {
       "id": "G44Planning",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/delegate.go:844 — Dispatch planning lacks group cancellation context."
+      "text": "pose-mcp/internal/cli/delegate.go:844 — Dispatch planning lacks group cancellation context.",
+      "disposition": "wait",
+      "reason": "dispatch planning reads local records under their own bounds; cancellation reaches the group at dispatch, so planning without the group context costs at most its bounded reads (9da2e50b4)",
+      "decided_at": "2026-12-11T17:36:58Z"
     },
     {
       "id": "G44L1",
