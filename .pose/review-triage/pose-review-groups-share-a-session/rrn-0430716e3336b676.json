@@ -86,7 +86,10 @@
     {
       "id": "G44Label",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/review_groups.go:109 — Hint implies changing group name is necessary for a separate session despite D16 invocation ownership."
+      "text": "pose-mcp/internal/cli/review_groups.go:109 — Hint implies changing group name is necessary for a separate session despite D16 invocation ownership.",
+      "disposition": "fix",
+      "reason": "fixed on dev/lint-gaps: - [done] The proposal hint implied a new group name for a new session, and told operators to validate after each member (rounds 5, 11 N3217, 12 N3312, 27 G44Label): the hint says sessions belong to the invocation and offers --batch-head. (owner:@pose-maintainers crit:low review:2027-01-31)",
+      "decided_at": "2026-12-11T17:36:37Z"
     },
     {
       "id": "G44Scope",
