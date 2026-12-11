@@ -1,0 +1,307 @@
+{
+  "run": {
+    "run_id": "rrn-69d756966199170d",
+    "proof_id": "rrp-70a78752508013222d7963490c38bedc56ba4ded3f135eb3c7aeba805a868069"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-d06cf4a263755b04",
+  "bundle_id": "rvb-c7d21e0842e0c52f",
+  "bundle_digest": "sha256:c7d21e0842e0c52f48ffa155eccfe44cd6d2716be6de5b0286ca0d053992aea2",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-1268ca5fd2ce7b93",
+      "rationale": "The batch lock and branch check support the single-writer assumption. The carry regression loses decisions even in sequential use. Legacy reconstruction and internal linked parents remain previously judged follow-ups, outside the normal lifecycle tested here."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/writer-coordination-and-atomic-publication-integration",
+      "rationale": "CLI mutators share lockBatches and the writer publishes by rename. Sequential cross-batch record loss is covered under correctness."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "Triage10Carry",
+      "rationale": "A successful write replaces the canonical run record with an incomplete inventory."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "Triage10ReadLimit",
+      "rationale": "Publication accepts data that later reads reject."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "Triage10Carry",
+      "rationale": "Prepare and triage publication disagree about the contents of the same run record."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "Triage10ReadLimit",
+      "rationale": "Oversize decisions are reported as recorded on write and later silently discarded by readers."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "Triage10ReadLimit",
+      "rationale": "The new reader cap can discard data accepted by the writer or by an earlier engine."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "Triage10Carry",
+      "rationale": "The second batch overwrites a valid earlier disposition on an ordinary lifecycle path."
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/distributed-instructions-parity-integration",
+      "rationale": "The source/scaffold pairs are byte-identical in both locales. Integration assessment identified no changed HTTP or MCP endpoint."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-1268ca5fd2ce7b93",
+      "rationale": "D1 applies implementer judgment via an explicit per-finding decision. D2 uses a separate instance record because editing the approved spec would alter the subject. R6 accounts for both governance deltas. The carry regression is in how that record is rewritten.",
+      "mappings": [
+        {
+          "delta": "SD-4ff1fafa",
+          "basis": "R6",
+          "disposition": "mapped",
+          "rationale": "The workflow adds per-follow-up triage and explains what a wait reason must establish."
+        },
+        {
+          "delta": "SD-c1955519",
+          "basis": "R6",
+          "disposition": "mapped",
+          "rationale": "The delegation skill adds the triage command and explains how decisions gate approval close and finish."
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "Triage10Docs",
+      "rationale": "Operational CLI documentation misstates the approval gate and the supported scopes."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "Triage10MixedFix",
+      "rationale": "The operator has no triage next action for the unfinished sibling."
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "Triage10Carry",
+      "rationale": "R2 and R3 require remembered per-finding dispositions across the supported path."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-1268ca5fd2ce7b93",
+      "rationale": "Examined the attributed implementation and governance paths against R1-R6. Triage, record handling, close gating, and related guidance are in scope. The recorded review-conclusion format is preserved."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/writer-coordination-and-atomic-publication-integration",
+      "rationale": "The branch and prepared-head checks gate publication and the rooted writer contains writes. Same-instance linked parent concerns remain J3 and J5."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-1268ca5fd2ce7b93",
+      "rationale": "A per-run review record plus the existing batch state machine is sufficient. A spec edit would invalidate approval under D2, and a second store is unnecessary. The chosen design depends on preserving every verified decision when rewriting the per-run record."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-batch-asks-a-disposition-per-follow-up --strict",
+      "rationale": "Strict check exited 0 for cs-61f71fc3a47d and emitted repository provenance warnings."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-1268ca5fd2ce7b93",
+      "rationale": "Current design digest and two governance changes match the sealed structure result."
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component docs-site",
+      "rationale": "Assessed the documentation component."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Assessed the Go component."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "The current scan completed, with three unrelated HTTP consumer observations."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Scan completed and explicitly marked two unrelated spec inputs unread."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "The plan requires a completed review before closeout-check."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "The plan requires a completed review before review-check."
+    },
+    {
+      "id": "skills-check",
+      "disposition": "passed",
+      "evidence": "command:pose skills-check --strict",
+      "rationale": "24 skills checked with no errors or warnings."
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path docs-site",
+      "rationale": "Selected the security and documentation rules."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected the Go, security and documentation rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/spec-surface-reachability",
+      "rationale": "The dispatch engine checked one target and reported zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Answered by sealed validation."
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "The validation matrix declares no check for docs-site."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Answered by sealed pose-mcp validation."
+    }
+  ],
+  "evidence_refs": [
+    "Triage10Carry",
+    "Triage10Docs",
+    "Triage10MixedFix",
+    "Triage10ReadLimit",
+    "delegated-run:rrn-69d756966199170d",
+    "integration:pose-mcp/go/distributed-instructions-parity-integration",
+    "integration:pose-mcp/go/writer-coordination-and-atomic-publication-integration",
+    "structure:design-1268ca5fd2ce7b93"
+  ],
+  "findings": [
+    {
+      "id": "Triage10Carry",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:1124",
+      "action": "R2/R3 regression introduced by ebb4e72b0. If a batch records F1=wait and abandons with F2 undecided, the next prepare omits F1 from Triage. Deciding F2 replaces the same scope/run JSON with just F2 (review_batch_triage.go:156-169, 356-362), dropping F1's disposition, reason and timestamp from the canonical record. A subsequent prepare can ask for F1 again if close did not complete. Carry the full inventory with prior decision metadata and test partial triage across abandonment.",
+      "disposition": "open"
+    },
+    {
+      "id": "Triage10ReadLimit",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_triage.go:169",
+      "action": "R2/R3 regression introduced by 36127ea84. The writer accepts and commits a record larger than the new 4 MiB read limit at lines 520-536. A successful set of decisions can then disappear on recovery or a later prepare, including a recorded fix. Apply a compatible bound before publishing and test the write/read boundary.",
+      "disposition": "open"
+    },
+    {
+      "id": "Triage10MixedFix",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:923",
+      "action": "Carry unfinished triage even when the same approval has a recorded fix, and test fix plus undecided across abandonment.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "After recording one fix and abandoning with a sibling still undecided, prepare takes the fixes branch before carrying any undecided findings. It skips the member, so status, triage and finish cannot account for the sibling (R1/R5). This branch predates the latest carry fix.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Triage10Reason",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_triage.go:132",
+      "action": "Constrain the check to classification-only reasons and test a reason that gives a specific dependency alongside classification.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The wait check rejects any match for phrases like 'not a blocker', even when the reason also names a concrete dependency or scheduled rollout. The workflow promises to refuse reasons that only restate classification.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Triage10Docs",
+      "severity": "low",
+      "evidence": "file:docs-site/docs/cli.md:52",
+      "action": "Document the close gate, carried approvals and triage on changes-requested scopes in the CLI table.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The CLI reference says prepare skips approved scopes and run closes each approval immediately (lines 52-53), and says triage is for approved scopes (line 54). Runtime carries approvals with undecided findings, holds close for triage, and accepts follow-ups of scopes with changes requested.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Triage10Context",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:1127",
+      "action": "Carry the verified finding summary and location using the same representation as fresh triage, and assert both in the carry fixture.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Carried triage uses the attested action in place of the finding summary and omits the location. Normal triage shows the summary and location (review_batch.go:1898-1905 in the batch checkout). An action such as 'rename it' leaves status and run without the original detail needed to make a decision.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:c7d21e0842e0c52f48ffa155eccfe44cd6d2716be6de5b0286ca0d053992aea2",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-69d756966199170d",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-11T23:46:53Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-c7d21e0842e0c52f",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "rCu2Ca/ulnLdSccO6AnFuWsEVp1MwIS5mMOiswCbmzxXuRSXhHdei3yQ7Bgfxn+wIXjW1Z8Nv6VPHdN/LyQvAg=="
+  },
+  "attested_at": "2026-12-11T23:46:53Z",
+  "path": ".pose/review-attestations/rva-d06cf4a263755b04.json"
+}
