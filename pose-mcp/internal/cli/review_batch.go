@@ -122,6 +122,9 @@ type reviewBatchGroup struct {
 	Name    string   `json:"name"`
 	Members []string `json:"members"`
 	Done    bool     `json:"done"`
+	// Reason says why the group is a part of a larger one (spec
+	// pose-review-batch-groups-fit-the-workers R3).
+	Reason string `json:"reason,omitempty"`
 }
 
 type reviewBatch struct {
@@ -654,6 +657,11 @@ func renderBatch(out interface{ Field(string, string) }, b *reviewBatch) {
 	if len(b.Running) > 0 {
 		out.Field("review_batch.running", strings.Join(b.Running, ", "))
 	}
+	for _, g := range b.Groups {
+		if g.Reason != "" {
+			out.Field("review_batch.group."+g.Name, strings.Join(g.Members, ", ")+" — "+g.Reason)
+		}
+	}
 	for _, s := range b.Scopes {
 		line := s.State
 		if s.Group != "" {
@@ -993,24 +1001,7 @@ func prepareReviewBatch(root, trailer, lead string, supersede bool, stderr io.Wr
 	code, out, errOut := batchStep(wt, "review", "groups", "--json")
 	proposed, note := proposedBatchGroups(code, out, errOut)
 	b.GroupsNote = note
-	placed := map[string]bool{}
-	for _, g := range proposed {
-		members := []string{}
-		for _, m := range g.Members {
-			if sealed[m] && !placed[m] {
-				members = append(members, m)
-				placed[m] = true
-			}
-		}
-		if len(members) > 0 {
-			b.Groups = append(b.Groups, reviewBatchGroup{Name: g.Name, Members: members})
-		}
-	}
-	for _, s := range b.Scopes {
-		if s.State == batchSealed && !placed[s.Slug] {
-			b.Groups = append(b.Groups, reviewBatchGroup{Name: batchGroupName("solo", id, s.Slug), Members: []string{s.Slug}})
-		}
-	}
+	b.Groups = append(b.Groups, preparedBatchGroups(root, id, proposed, b.Scopes, sealed)...)
 	for _, g := range b.Groups {
 		for _, m := range g.Members {
 			b.scope(m).Group = g.Name
@@ -2855,4 +2846,79 @@ func boundTraceBlockers(blockers []string) string {
 		shown = append(shown, b)
 	}
 	return strings.Join(shown, "; ")
+}
+
+// preparedBatchGroups are the proposed groups restricted to the sealed
+// scopes, each other sealed scope alone, fitted to the workers: with more
+// workers than groups the largest groups are split so each worker has a
+// group (spec pose-review-batch-groups-fit-the-workers R2); with
+// review.batch_parallel_groups=groups the parallelism already follows the
+// groups (D2).
+func preparedBatchGroups(root, id string, proposed []reviewBatchGroup, scopes []reviewBatchScope, sealed map[string]bool) []reviewBatchGroup {
+	groups := []reviewBatchGroup{}
+	placed := map[string]bool{}
+	for _, g := range proposed {
+		members := []string{}
+		for _, m := range g.Members {
+			if sealed[m] && !placed[m] {
+				members = append(members, m)
+				placed[m] = true
+			}
+		}
+		if len(members) > 0 {
+			groups = append(groups, reviewBatchGroup{Name: g.Name, Members: members})
+		}
+	}
+	for _, s := range scopes {
+		if s.State == batchSealed && !placed[s.Slug] {
+			groups = append(groups, reviewBatchGroup{Name: batchGroupName("solo", id, s.Slug), Members: []string{s.Slug}})
+		}
+	}
+	return fitBatchGroups(root, groups)
+}
+
+// fitBatchGroups splits the groups to the parallelism the run resolves.
+func fitBatchGroups(root string, groups []reviewBatchGroup) []reviewBatchGroup {
+	workers, _, err := batchParallelismOf(root, len(groups))
+	if err != nil {
+		return groups
+	}
+	return splitGroupsToFit(groups, workers)
+}
+
+// splitGroupsToFit splits the largest group in two, its members in order,
+// until there are as many groups as workers or no group has more than one
+// member (spec pose-review-batch-groups-fit-the-workers R2, D1). Each part
+// keeps the group's name with a suffix and says why it was split.
+func splitGroupsToFit(groups []reviewBatchGroup, workers int) []reviewBatchGroup {
+	out := append([]reviewBatchGroup(nil), groups...)
+	for len(out) < workers {
+		largest := -1
+		for i, g := range out {
+			if len(g.Members) > 1 && (largest < 0 || len(g.Members) > len(out[largest].Members)) {
+				largest = i
+			}
+		}
+		if largest < 0 {
+			break
+		}
+		g := out[largest]
+		half := (len(g.Members) + 1) / 2
+		reason := fmt.Sprintf("split to fit %d workers", workers)
+		first := reviewBatchGroup{Name: splitGroupName(g.Name, "a"), Members: append([]string(nil), g.Members[:half]...), Reason: reason}
+		second := reviewBatchGroup{Name: splitGroupName(g.Name, "b"), Members: append([]string(nil), g.Members[half:]...), Reason: reason}
+		out = append(out[:largest], append([]reviewBatchGroup{first, second}, out[largest+1:]...)...)
+	}
+	return out
+}
+
+// splitGroupName names a part of group: the name with a suffix, shortened
+// to stay a valid group name.
+func splitGroupName(group, part string) string {
+	name := group + "-" + part
+	if posemodel.ValidateReviewGroupName(name) == nil {
+		return name
+	}
+	sum := sha256.Sum256([]byte(group))
+	return "split-" + hex.EncodeToString(sum[:])[:12] + "-" + part
 }

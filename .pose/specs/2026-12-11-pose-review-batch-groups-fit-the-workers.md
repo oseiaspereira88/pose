@@ -49,6 +49,8 @@ Setting no registro e leitura em `ProposeReviewGroups` e no agrupamento por acum
 - modified: pose-mcp/internal/cli/review_groups.go
 - modified: pose-mcp/internal/pose/review_batch_head_test.go
 - created: pose-mcp/internal/pose/review_group_max_members_test.go
+- modified: pose-mcp/internal/cli/review_batch.go
+- created: pose-mcp/internal/cli/review_batch_groups_fit_test.go
 
 ### Delivery targets
 - capability:review-batch-group-max-members module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/review_groups.go
@@ -57,8 +59,8 @@ Setting no registro e leitura em `ProposeReviewGroups` e no agrupamento por acum
 
 - [x] Medir o tempo por grupo da rodada 26
 - [x] Setting do tamanho máximo (R1)
-- [ ] Divisão dos grupos maiores pelo paralelismo (R2)
-- [ ] Registro e status da divisão (R3)
+- [x] Divisão dos grupos maiores pelo paralelismo (R2)
+- [x] Registro e status da divisão (R3)
 
 ## 5. Decisions
 - D1: A parte vai para o maior grupo primeiro, porque é ele que determina a duração da rodada.
@@ -69,11 +71,19 @@ Setting no registro e leitura em `ProposeReviewGroups` e no agrupamento por acum
 ### Strategy
 Fixture com grupos de 6, 5 e 1 membros e 8 revisores: a preparação produz grupos menores, em ordem, e o maior não passa do necessário. Com um revisor, a divisão é a de hoje. Mutações que ignoram a setting ou desligam a divisão reprovam os testes.
 
+### Requirement trace
+- R1 [satisfied] test:TestTheGroupSizeFollowsTheSetting
+- R2 [satisfied] test:TestGroupsAreSplitToFitTheWorkers test:TestBatchGroupsFitTheResolvedParallelism
+- R3 [satisfied] test:TestGroupsAreSplitToFitTheWorkers test:TestBatchGroupsFitTheResolvedParallelism
+
 ## 7. Final Report
 
 ### Delivered scope
+2026-12-11: `review.batch_group_max_members` limita os grupos (R1); a preparação do lote parte o maior grupo em dois, em ordem, até os grupos alcançarem o paralelismo resolvido ou nenhum ter mais de um membro, e não parte nada com `groups` (R2, D1, D2); cada parte registra `split to fit N workers` no lote e aparece em `pose review batch status` como `review_batch.group.<nome>` (R3).
 
 ### Execution log
+- 2026-12-11: R2 e R3 entregues: `preparedBatchGroups` reúne o agrupamento da preparação e chama `fitBatchGroups` com `batchParallelismOf`; `splitGroupsToFit` parte o maior grupo (metade para cima na primeira parte) e nomeia as partes `<grupo>-a`/`-b` (encurtadas por hash quando o nome passaria de 64). A ligação que juntou os membros fica na ordem de cada parte; o lote não guarda as ligações, então a divisão é pela ordem. Mutações da escolha do maior grupo, do ajuste na preparação e da exibição reprovam os testes.
 - 2026-12-11: R1 entregue: `review.batch_group_max_members` (padrão 6) limita `pose review groups` (ProposeReviewGroupsOf) e a acumulação; TestTheGroupSizeFollowsTheSetting, duas mutações mortas. O usuário adotou 3 na instância pose-dist, por preferir esperar uns 30 minutos pela revisão do lote inteiro (em torno de 8 minutos por spec).
 - 2026-12-11: medição da rodada 26 (8 grupos, 8 revisores, 27 specs): cerca de 8 minutos por spec em todos os grupos (7 a 9). O grupo de 6 levou 47 minutos, os de 5 levaram 39 e 35, e o de 1 levou 9. O run inteiro levou 1h14, ou seja, uns 27 minutos além do grupo mais longo, gastos em preparar os grupos e liquidar os resultados. Com as 27 specs repartidas em 8 grupos de até 4, o grupo mais longo cairia para uns 31 minutos; a duração cresce de forma linear com o tamanho do grupo, o que confirma o R2.
 - 2026-12-11: spec aberta a pedido do usuário, ao ver que o tamanho do grupo limita o paralelismo das revisões.
+- 2026-12-11: prepare splits the largest group until the groups fit the workers, and names why.
