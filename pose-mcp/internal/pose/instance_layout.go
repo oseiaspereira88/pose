@@ -202,18 +202,35 @@ func ForgetInstanceLayoutVersion(root string) {
 	layoutVersions.Delete(filepath.Clean(root))
 }
 
+// freshLayoutVersion reads root's declaration as it is now, without
+// touching the remembered version.
+func freshLayoutVersion(root string) layoutVersionMemo {
+	memo := layoutVersionMemo{version: LayoutVersion1, checked: time.Now()}
+	raw, err := readLayoutDeclaration(filepath.Join(root, ".pose", "project.json"))
+	switch {
+	case errors.Is(err, fs.ErrNotExist):
+	case err != nil:
+		memo.version, memo.exists = layoutVersionInvalid, true
+	default:
+		memo.exists, memo.digest = true, sha256.Sum256(raw)
+		memo.version = parseLayoutVersion(raw)
+	}
+	return memo
+}
+
 // CheckInstanceLayoutVersion refuses a layout this engine does not know.
 func CheckInstanceLayoutVersion(root string) error {
 	// Admission reads the declaration as it is now, never a remembered one,
-	// and pins what it admitted for the operation (P2-N1).
-	ForgetInstanceLayoutVersion(root)
-	v := InstanceLayoutVersion(root)
-	if v, ok := layoutVersions.Load(filepath.Clean(root)); ok {
-		memo := v.(layoutVersionMemo)
-		memo.pinned = true
-		layoutVersions.Store(filepath.Clean(root), memo)
+	// and pins what it admitted for the operation (P2-N1). A refused
+	// declaration replaces nothing: an operation already admitted keeps the
+	// layout it was admitted with (batch round 26, Round9AdmissionLifetime).
+	memo := freshLayoutVersion(root)
+	if err := layoutVersionSupported(memo.version); err != nil {
+		return err
 	}
-	return layoutVersionSupported(v)
+	memo.pinned = true
+	layoutVersions.Store(filepath.Clean(root), memo)
+	return nil
 }
 
 // CheckReferencedInstanceLayoutVersion is the admission of a root an
@@ -222,11 +239,10 @@ func CheckInstanceLayoutVersion(root string) error {
 // root, which its own operations admit (batch round 16 of
 // pose-instance-path-resolver, P2-N5).
 func CheckReferencedInstanceLayoutVersion(root string) error {
-	if v, ok := layoutVersions.Load(filepath.Clean(root)); ok && v.(layoutVersionMemo).pinned {
-		return layoutVersionSupported(v.(layoutVersionMemo).version)
-	}
-	ForgetInstanceLayoutVersion(root)
-	return layoutVersionSupported(InstanceLayoutVersion(root))
+	// Read fresh for this operation even where another admitted the root:
+	// an earlier admission does not answer for this one (batch round 26,
+	// Round9ReferencedAdmission). A pinned memo is left alone.
+	return layoutVersionSupported(freshLayoutVersion(root).version)
 }
 
 func layoutVersionSupported(v int) error {
