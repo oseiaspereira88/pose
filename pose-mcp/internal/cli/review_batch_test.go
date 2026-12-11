@@ -968,4 +968,7 @@ func TestACloseCheckpointIsNoStepsChange(t *testing.T) {
 	if err := requireCleanStep(root, "a step"); err != nil {
 		t.Fatalf("a stopped close's checkpoint held the next step: %v", err)
 	}
+	if commit, err := commitStepUnder(root, "a step", "batchspec", nil); err != nil || commit != "" {
+		t.Fatalf("a stopped close's checkpoint was held against or committed by the step: %q %v", commit, err)
+	}
 }

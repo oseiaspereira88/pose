@@ -321,7 +321,10 @@ func batchStepOutputs(dir string, names ...string) []string {
 
 // commitStepUnder commits what a step produced under one trailer.
 func commitStepUnder(dir, subject, slug string, outputs []string) (string, error) {
-	paths, err := worktreeChanges(dir)
+	// A closeout checkpoint a close left is neither committed nor held
+	// against the step (batch round 26: the validation after a stopped close
+	// was refused over it).
+	paths, err := stepChanges(dir)
 	if err != nil || len(paths) == 0 {
 		return "", err
 	}
