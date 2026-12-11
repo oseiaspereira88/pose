@@ -259,7 +259,7 @@ func carryExclusions(root, base, head, resultsPath string) []string {
 	}
 	for _, file := range strings.Split(string(out), "\x00") {
 		file = filepath.ToSlash(file)
-		if file == "" || !posemodel.IsAdministrativePath(file) {
+		if file == "" || !posemodel.IsAdministrativePathAt(root, file) {
 			continue
 		}
 		entry, err := posemodel.RawGit("-C", root, "ls-tree", "-z", head, "--", file).Output()

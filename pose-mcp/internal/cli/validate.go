@@ -1963,7 +1963,7 @@ func materialWorktreeClean(root string) bool {
 			}
 		}
 		for _, p := range paths {
-			if !posemodel.IsAdministrativePath(p) {
+			if !posemodel.IsAdministrativePathAt(root, p) {
 				return false
 			}
 			administrative = append(administrative, p)
@@ -1995,7 +1995,7 @@ func materialTrackedUnchanged(root string) bool {
 			}
 		}
 		for _, p := range paths {
-			if !posemodel.IsAdministrativePath(p) {
+			if !posemodel.IsAdministrativePathAt(root, p) {
 				return false
 			}
 			administrative = append(administrative, p)

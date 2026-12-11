@@ -38,6 +38,13 @@ func IsAdministrativePath(p string) bool {
 	return isAdministrativePathIn(2, p)
 }
 
+// IsAdministrativePathAt classifies p for the instance at root, by the
+// layout it declares: a layout-1 tree keeps the classification it had
+// before the resolver (batch round 26, Round9MaterialIdentity).
+func IsAdministrativePathAt(root, p string) bool {
+	return isAdministrativePathIn(InstanceLayoutVersion(root), p)
+}
+
 // isAdministrativePathIn is IsAdministrativePath for an instance of layout:
 // the lists name layout-1 paths, and only a layout-2 instance maps its paths
 // back to them; a layout-1 tree is classified by its own spelling, so a
