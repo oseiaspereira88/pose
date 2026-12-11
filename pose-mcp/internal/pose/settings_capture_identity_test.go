@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 )
 
 // Batch round 26, Round7-settings-capture: a confined read whose bytes equal
@@ -25,6 +26,16 @@ func TestAConfinedCaptureOfAnotherObjectIsRefused(t *testing.T) {
 	other := filepath.Join(root, "other.json")
 	if err := os.WriteFile(other, raw, 0o644); err != nil {
 		t.Fatal(err)
+	}
+	// Without a native file identity (non-Unix) the witness is the size,
+	// time and mode (D1): the other object is made to differ in time, the
+	// guarantee that platform gives (batch round 27 of
+	// pose-instance-io-is-bound-to-the-checked-object, N3).
+	if _, native := inventoryFileID(first); !native {
+		later := first.ModTime().Add(2 * time.Second)
+		if err := os.Chtimes(other, later, later); err != nil {
+			t.Fatal(err)
+		}
 	}
 	second, err := os.Lstat(other)
 	if err != nil {
