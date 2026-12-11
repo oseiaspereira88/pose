@@ -20,7 +20,10 @@
     {
       "id": "Scaffold10Summary",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/install.go:311 — Early layout-2 declaration skips identity publication output; onboarding output at 323 uses the legacy producer reference."
+      "text": "pose-mcp/internal/cli/install.go:311 — Early layout-2 declaration skips identity publication output; onboarding output at 323 uses the legacy producer reference.",
+      "disposition": "fix",
+      "reason": "fixed on dev/lint-gaps: - 2026-12-11 (rodada 27, Scaffold10Summary, Scaffold10Inventory, Scaffold10Derived, Scaffold10TestName): no layout 2 a declaração antecipada publica a identidade e o resumo não dizia, porque a escrita seguinte a encontrava feita; agora a linha sai quando a declaração a publica. A spec de onboarding é nomeada pelo caminho do layout ativo (.pose/project/specs/). O teste de install pronto confere tod",
+      "decided_at": "2026-12-11T17:36:35Z"
     },
     {
       "id": "Scaffold10Derived",
