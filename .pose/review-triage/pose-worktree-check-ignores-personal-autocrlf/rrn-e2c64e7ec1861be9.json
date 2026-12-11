@@ -12,7 +12,10 @@
     {
       "id": "N12Clock",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/git_snapshot_integrity.go:464 — Inherited background context permits a conversion to stall before any output; prior deadline follow-up remains."
+      "text": "pose-mcp/internal/pose/git_snapshot_integrity.go:464 — Inherited background context permits a conversion to stall before any output; prior deadline follow-up remains.",
+      "disposition": "fix",
+      "reason": "fixed on dev/lint-gaps: - 2026-12-11 (rodada 27, N12Clock/FixtureCoverage/AttributeCoverage): streamEquals mata a conversão no prazo (materializedConversionTimeout), então uma que trava antes de escrever falha em vez de pendurar a verificação (TestAStalledConversionEndsAtItsDeadline; a mutação reprova). O fixture de autocrlf=true afirma a edição pela comparação materializada sozinha, e TestCommittedAttributeConversionIsT",
+      "decided_at": "2026-12-11T17:36:38Z"
     },
     {
       "id": "N12FixtureRead",
