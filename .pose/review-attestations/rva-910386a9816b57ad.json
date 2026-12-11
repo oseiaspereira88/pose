@@ -1,0 +1,221 @@
+{
+  "run": {
+    "run_id": "rrn-d61b8063a7083c45",
+    "proof_id": "rrp-a6be4fbd83a305be00970e384c37234ba1a485e217f08e0674b7e74efff07a10"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-910386a9816b57ad",
+  "bundle_id": "rvb-d76eed0a0a32e9c7",
+  "bundle_digest": "sha256:d76eed0a0a32e9c7691907eabd447176600edb01c1d500e45fb6558a2a81e835",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "approved",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-templates-are-immutable-integration",
+      "rationale": "Verified unchanged /1–/17 digests by comparing the pre-change JSON, and examined the deterministic /18 fixtures, classless preflight rule and sealed validation. Reviewer interpretation across real sessions is not guaranteed by golden tests; no declared accepted limit. Two low follow-ups distinguish trace accuracy and classful missing-result guidance from verified behavior."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-templates-are-immutable-integration",
+      "rationale": "The version predicates and string assembly are pure/read-only; no goroutine, cancellation, lock or shared mutation added. The immutable-template integration runs under -race."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-templates-are-immutable-integration",
+      "rationale": "Versioned rendering preserves previous digests and prior-template matching at review_brief.go:327–340; the new template is selected only for subsequent dispatch. Draft schema and external APIs unchanged."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-conclusion-rules-integration",
+      "rationale": "Rule (n) names disposition, class, ref and component citation errors separately; classless check matches classlessValidateBlockers. Preflight still rejects unsupported answers."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-conclusion-rules-integration",
+      "rationale": "Reviewed renderer-to-preflight and brief version matching integration; no provider, MCP payload or consumer schema changed. The native integration assessment's three unobserved HTTP consumers are outside this renderer-only change."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-conclusion-rules-integration",
+      "rationale": "The new draft-check step ties its reason families to their rules and gives corrective action without new logging or sensitive context."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-templates-are-immutable-integration",
+      "rationale": "Compared the base and current digest JSON: no old entry changed. /18 is retained by earlier-template matching; adjudication/smoke text is unchanged, with corrected fixture coverage. CLI, file, MCP schemas are unchanged."
+    },
+    {
+      "id": "correctness",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-conclusion-rules-integration",
+      "rationale": "Reviewed version conditional, R1/R2/R4 wording, existing preflight contract, source-derived assertion and golden fixtures; sealed build, race integration and unit evidence pass."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-4ccfb64d787b5307",
+      "rationale": "R1/R4 specify distinguishing fixable citation/disposition from absence; review_brief.go:245 separates the two and states classless pass rule, and :775 maps reason families to rules for R2. D1 requires new text version: :279 and :837 retain historical branches. R3 pins fixed renders rather than introducing a new gate; no structural facts were listed in the sealed brief. The executed assess-design observed 13/13 files and no structural deltas, matching its sealed digest."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "N7-BR18-TraceR4"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N7-BR18-ClassfulAbsence"
+    },
+    {
+      "id": "requirements",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-conclusion-rules-integration",
+      "rationale": "R1/R2/R4 assertions and preflight tie in review_validate_sealed_test.go:20–44 and review_brief_preflight_tie_test.go:21–29,120–142; R3 separately covered by sealed immutable-template integration and whole-empty-branch unit tests."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-4ccfb64d787b5307",
+      "rationale": "Reviewed the eight attributed commits and subject entries against R1–R4/D1; changes limited to versioned text, rendering tests, golden data, manuals and governing records. Later /19–/21 changes belong to other scopes. Strict artifact and surface checks returned exit 0, with zero surface findings."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-conclusion-rules-integration",
+      "rationale": "Inspected the changed rendering and existing sealed evidence/preflight boundary; no new paths, external execution, credentials, privilege or authority changes. Preflight rejects unsupported citations; the change does not loosen acceptance and notes remain separate."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-4ccfb64d787b5307",
+      "rationale": "A text edit in /17 would violate the immutable brief contract; a new /18 branch is the smallest sufficient change (D1). No new schema, policy, validator or generic template system is needed; if diagnostics cannot distinguish absent eligible evidence, a separate preflight contract change and new template are needed, not rewriting /18."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" artifact-check --spec pose-review-brief-18-names-the-refusal-cause --strict",
+      "rationale": "Exit 0; attributed change set cs-7637da5cfff8, 13 claims / 14 observations. Repository-wide orphan warnings do not fail this scope."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-4ccfb64d787b5307",
+      "rationale": "Exit 0; matching sealed input digest, 13/13 files observed, zero structural deltas."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess discover --no-persist --component pose-mcp",
+      "rationale": "Exit 0, one Go component discovered, no persistence."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-conclusion-rules-integration",
+      "rationale": "Exit 0; 70 contracts, 67 active; three unobserved HTTP consumers are outside this renderer-only scope."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess tech-debt --no-persist",
+      "rationale": "Exit 0; report explicitly incomplete for two unrelated historical specs, one uncovered marker repository-wide; changed code introduces no debt marker."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Review-complete precondition; POSE must record and independently verify the conclusion before checking closeout."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Review-complete precondition; no attestation exists for this run yet."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" suggest review --path pose-mcp",
+      "rationale": "Exit 0; selected backend-go, security and documentation-style."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-templates-are-immutable-integration",
+      "rationale": "Exit 0: one target, 244 results, zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-templates-are-immutable-integration"
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-templates-are-immutable-integration"
+    }
+  ],
+  "evidence_refs": [
+    "N7-BR18-ClassfulAbsence",
+    "N7-BR18-TraceR4",
+    "delegated-run:rrn-d61b8063a7083c45",
+    "integration:pose-mcp/go/review-brief-conclusion-rules-integration",
+    "integration:pose-mcp/go/review-brief-templates-are-immutable-integration",
+    "structure:design-4ccfb64d787b5307"
+  ],
+  "findings": [
+    {
+      "id": "N7-BR18-TraceR4",
+      "severity": "low",
+      "evidence": "file:.pose/specs/2026-12-08-pose-review-brief-18-names-the-refusal-cause.md:82",
+      "action": "Correct the R4 trace to reference the tests that assert the passing sealed component result and the preflight tie.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "R4's trace points to TestTheCurrentBriefNamesMissingProducerCoverage, which renders /17 and tests the missing-producer annotation, not the classless check:validate rule. R4 is actually covered by TestTheBriefAnswersValidateWithTheSealedEvidence and TestEveryMessageThePreflightCanRefuseWithIsStatedByTheBriefOrExempt; the defect is trace precision, not runtime behavior.",
+      "review_by": "2026-12-18"
+    },
+    {
+      "id": "N7-BR18-ClassfulAbsence",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_brief.go:245",
+      "action": "In a new brief version, coordinate an explicit missing-eligible-result reason for class-declaring validate tools with preflight and cover the absence path; never change /18 bytes.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "Rule (n) accurately describes the classless check:validate absence diagnostic, but a class-declaring tool with no eligible sealed pass receives citation/class diagnostics from reviewToolEvidenceBlocker (review_closeout.go:2037–2062), not the explicit no-passing-result diagnostic (review_bundle.go:4983–5002 applies only to classless tools). The guidance can leave a reviewer repeatedly trying citations when none exists. The gate still refuses unsupported approval; the requested text distinction is implemented.",
+      "review_by": "2026-12-18"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:d76eed0a0a32e9c7691907eabd447176600edb01c1d500e45fb6558a2a81e835",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-d61b8063a7083c45",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-11T03:57:59Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-d76eed0a0a32e9c7",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "PXaHUtEYDmN7pgIpfTHmpU8aN4/yBnJ8iaRiFFS5IJXy7MsJKZpA3THM2vof0AlB4jEEOtqkkXK5ZdN4pwliCA=="
+  },
+  "attested_at": "2026-12-11T03:57:59Z",
+  "path": ".pose/review-attestations/rva-910386a9816b57ad.json"
+}
