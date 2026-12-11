@@ -1,0 +1,492 @@
+{
+  "safety": {
+    "schema_version": 1,
+    "profile": "legacy-trusted",
+    "platform": "linux/amd64",
+    "capabilities": {
+      "automatic-expiry": "unavailable",
+      "bounded-capture": "available",
+      "cpu-limit": "unavailable",
+      "credential-filesystem-isolation": "unavailable",
+      "environment-allowlist": "available",
+      "escaped-descendant-termination": "environment-marked",
+      "filesystem-isolation": "unavailable",
+      "memory-limit": "unavailable",
+      "network-isolation": "unavailable",
+      "origin-isolation": "unavailable",
+      "parent-termination": "available",
+      "process-group-termination": "available",
+      "shared-git-isolation": "unavailable"
+    },
+    "limitations": [
+      "trusted local executable required; worktree is not a sandbox",
+      "outside writes, transient writes, shared Git and credential files are not isolated",
+      "no memory/CPU quota; the review run shim ends every process left in the run's subtree, including one in its own session",
+      "cleanup filesystem calls remain subject to operating-system I/O latency",
+      "legacy compatibility: HOME retained; other ambient credentials excluded"
+    ],
+    "stream_bytes": 8388608,
+    "output_bytes": 65536,
+    "retained_bytes": 16777216,
+    "timeout_ms": 3600000,
+    "max_runs_per_bundle": 3,
+    "retention": "retain-evidence; ttl=0; no automatic deletion",
+    "capture_complete": true,
+    "runtime_id": "pose-review-run-521bc6bced",
+    "operation": {
+      "schema_version": 1,
+      "operation": "review.dispatch.cleanup",
+      "scope": "spec:pose-review-batch-retries-an-unengaged-run",
+      "outcome": "completed",
+      "steps_run": [
+        {
+          "id": "cleanup",
+          "result": "done"
+        }
+      ],
+      "effects": [],
+      "resumable": false
+    }
+  },
+  "provenance": {
+    "execution_state": "started",
+    "planned_wire_digest": "sha256:a2295b6f0b4228e9aa5b96506c4de5c54a187ac2de6fbc37913ed175ad33f2fb",
+    "wire_bytes": 48010,
+    "wire_complete": true,
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "audience": "proj.pose-dist",
+    "worktree_digest": "sha256:6c034408b8247360be98fa37f9ba567c1fa7e8552a4c81c1e59dab04acb9d545",
+    "trust": "executor-attested",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5"
+    },
+    "reviewer": {
+      "principal": "agent:openai/gpt-6-luna",
+      "vendor": "openai",
+      "model": "gpt-6.2-sol"
+    },
+    "config_digest": "sha256:90adc3e4bfb18eed7ead2303c6c03017474557e3ac45e5de9df7f0a75af91021",
+    "command_template_digest": "sha256:ce057c35456cc9725c22011cb9961ee4e9451fb036484ff223cc7e2daacdc922",
+    "argv_digest": "sha256:cad9eae942c538bb115cfeca7c79bee34a83ca844ff48c057d2582b3c0b83063",
+    "executable_digest": "sha256:2df5872e22d0da48d1a4bcc4791ce30ae7e00f9b9214b2dd261ba6d9baae590b",
+    "template_version": "review-brief/21",
+    "wire_digest": "sha256:a2295b6f0b4228e9aa5b96506c4de5c54a187ac2de6fbc37913ed175ad33f2fb",
+    "notes_digest": "sha256:9b7b5b232b50d925862f1ed9ead62bcb980f875499d893b181b4fda02ab551af",
+    "raw_transcript_digest": "sha256:eceeb0a37346c04a9fcf7a660f76f8221327bc9ae44092f6c2abc7771a10455c",
+    "raw_output_digest": "sha256:3d07e6d08e7548d164ca076459196765ee9f6a1fdf7f53380eb29ac670c009bf",
+    "output_source": "file",
+    "output_complete": true
+  },
+  "session_digest": "sha256:b96506a5332a9c763f89e01de257044ab99a47ace603d55e44cba5c37f3a7335",
+  "tree_digest": "sha256:b88829af87c5beee61d1bbaa4ebf0a9470f00197c33199be434be12733a8e1df",
+  "brief_notes": "Convergence rule (from the project's review policy, not from the implementer):\n- A finding is disposed `blocker` only when it is high, or medium and breaks a stated requirement (cite its R-id) or a public contract (name it); every other finding, low ones always, is a `follow-up` with `action`, `owner` and `review_by`.\n- From round 10 on, a review only confirms (this is round 5).\n",
+  "ledger_version": 1,
+  "attempt_id": "rat-521bc6bced1ba63f3187d3f5cf9720d4e9cfcb9759e233ab60c8a8a738adb5ac",
+  "reason": "batch review 20261211T080425-1184400e",
+  "schema_version": 1,
+  "run_id": "rrn-2b331a66de3b09f3",
+  "scope": "spec:pose-review-batch-retries-an-unengaged-run",
+  "bundle_id": "rvb-94361b3b17a39626",
+  "bundle_digest": "sha256:94361b3b17a396269eee7ea641f9475cdb756f523642e0746ce4f5970c65ca0d",
+  "sealed_commit": "c03668e723bc56a79ba644049cf35c74899f8f69",
+  "checkout_basis": "batch-head",
+  "batch_commits": [
+    {
+      "commit": "0a26f4ef8a892a76694f082e7abc325f9b3437ed",
+      "specs": [
+        "pose-operator-scripts-become-verbs"
+      ],
+      "subject": "chore(pose): index pose-operator-scripts-become-verbs"
+    },
+    {
+      "commit": "48a6e0886bfbf0e2d905289135c4c798a8e29556",
+      "subject": "Merge remote-tracking branch 'origin/main' into dev/lint-gaps"
+    },
+    {
+      "commit": "261fd93e654b2c1c03fc016386dac40e33299c58",
+      "specs": [
+        "pose-close-orders-the-batch-records"
+      ],
+      "subject": "fix(pose): the policy's validation results path is a close output"
+    },
+    {
+      "commit": "9c887196e36ef239747cb625d539d668dce10142",
+      "specs": [
+        "pose-instance-io-is-bound-to-the-checked-object"
+      ],
+      "subject": "fix(pose): a failed settings observation is an error, never default settings"
+    },
+    {
+      "commit": "259c8a7292a4a9baee49807207bf240e022df63e",
+      "specs": [
+        "pose-instance-layout-decision"
+      ],
+      "subject": "docs(pose): the layout inventory and its ADR name the review-triage family"
+    },
+    {
+      "commit": "9e906b5cfabf0588b368c42a2bc7601c0417114c",
+      "specs": [
+        "pose-close-orders-the-batch-records"
+      ],
+      "subject": "fix(pose): an owed close commit keeps its marker, and a confirmed transition is recorded before re-planning"
+    },
+    {
+      "commit": "b76365d35ead840f9308e655c321040f69f08960",
+      "specs": [
+        "pose-reviewer-independence-levels"
+      ],
+      "subject": "chore(pose): index pose-reviewer-independence-levels"
+    },
+    {
+      "commit": "fe2b1116d2c61b77556715e634aebfdc10574c70",
+      "specs": [
+        "pose-close-orders-the-batch-records"
+      ],
+      "subject": "fix(pose): a commit recovery of a done scope takes the write guard"
+    },
+    {
+      "commit": "79930af3ed4247400ce4f21424184c2458ebb4c2",
+      "specs": [
+        "pose-reviewer-independence-levels"
+      ],
+      "subject": "fix(pose): an agent available at the routing level is dispatched before a wait for another's reset"
+    },
+    {
+      "commit": "360405799ab2d2a34e7998e3d5ed60daad8ea313",
+      "specs": [
+        "pose-reviewer-independence-levels"
+      ],
+      "subject": "fix(pose): a governed kind's floor is resolved once, as planning resolves it"
+    },
+    {
+      "commit": "68d9c2fe80657592fc86153e8235677a027027d9",
+      "specs": [
+        "pose-review-approval-carries-over-other-scopes-changes"
+      ],
+      "subject": "docs(pose): declare what pose-review-approval-carries-over-other-scopes-changes delivers"
+    },
+    {
+      "commit": "00e44a8ca604f667cc543178ff1cb6a7652d4273",
+      "specs": [
+        "pose-review-batch-seals-only-closable-specs"
+      ],
+      "subject": "docs(pose): declare what pose-review-batch-seals-only-closable-specs delivers"
+    },
+    {
+      "commit": "adc1229f36ad728efc4244cae231e08804f7d712",
+      "specs": [
+        "pose-review-batch-parallelism-follows-its-groups"
+      ],
+      "subject": "docs(pose): declare what pose-review-batch-parallelism-follows-its-groups delivers"
+    },
+    {
+      "commit": "c829a75227e48c63936a6ab47d8cdb350edd4e32",
+      "specs": [
+        "pose-operator-scripts-become-verbs"
+      ],
+      "subject": "docs(pose): declare what pose-operator-scripts-become-verbs delivers"
+    },
+    {
+      "commit": "873119a0a15d2d18068d6a58f5635eeefeff4cb7",
+      "specs": [
+        "pose-spec-need-is-measured"
+      ],
+      "subject": "docs(pose): declare what pose-spec-need-is-measured delivers"
+    },
+    {
+      "commit": "9f470171a4ae77458fe9ff7d710c5c112e7de158",
+      "subject": "Merge remote-tracking branch 'origin/main' into dev/lint-gaps"
+    },
+    {
+      "commit": "38ff5768280cc8cf978472d6310b569befd0e4dc",
+      "specs": [
+        "pose-reviewer-independence-levels"
+      ],
+      "subject": "docs(pose): the brief states the required floor; the achieved level is the run's"
+    },
+    {
+      "commit": "c2d7fe41bfe8a03520e92ee8ff3026888db01a08",
+      "specs": [
+        "pose-inventory-reads-share-one-allowance"
+      ],
+      "subject": "fix(pose): a replayed file's bytes are admitted before they are read"
+    },
+    {
+      "commit": "36841e077352ff3ed2b22299e87c7e5341767093",
+      "specs": [
+        "pose-inventory-reads-share-one-allowance"
+      ],
+      "subject": "fix(pose): an attempt release draws its reads from one allowance"
+    },
+    {
+      "commit": "4e9b480ddd414b8810e58d8cf157d3724ca9ef2e",
+      "specs": [
+        "pose-review-batch-groups-fit-the-workers"
+      ],
+      "subject": "feat(pose): the most specs a review group holds is a setting"
+    },
+    {
+      "commit": "582be954062c66f8429c3b05f54cde7a26f25266",
+      "specs": [
+        "pose-review-batch-groups-fit-the-workers"
+      ],
+      "subject": "chore(pose): start pose-review-batch-groups-fit-the-workers"
+    },
+    {
+      "commit": "ff35c0094b1139dd9f6e78a7ee8257be2a5a2bff",
+      "subject": "chore(pose): review groups hold at most three specs"
+    },
+    {
+      "commit": "acc812c417fc051a7021a929c4a7c83be4d32eba",
+      "specs": [
+        "pose-reviewer-independence-levels"
+      ],
+      "subject": "chore(pose): index pose-reviewer-independence-levels"
+    },
+    {
+      "commit": "8f9840836ddc36a67a7ed023d439e6f475887ab8",
+      "specs": [
+        "pose-inventory-reads-share-one-allowance"
+      ],
+      "subject": "fix(pose): the scopes of a coordinator keep operation values in its memo"
+    },
+    {
+      "commit": "0ed94b9d73dc146c179c609f8014d74eb78b65cf",
+      "specs": [
+        "pose-instance-io-is-bound-to-the-checked-object"
+      ],
+      "subject": "fix(pose): a confined settings read joins an earlier capture only of the same object"
+    },
+    {
+      "commit": "faadd81542a9b45e6a2a0e3ffa1e11d61191328a",
+      "specs": [
+        "pose-instance-path-resolver"
+      ],
+      "subject": "fix(pose): validation classifies material by the declared layout"
+    },
+    {
+      "commit": "fe6a12b609a7b12b0002bd7641eab2301fef815c",
+      "specs": [
+        "pose-instance-layout-migrator"
+      ],
+      "subject": "fix(pose): a layout-1 instance records the validation report under the name it read"
+    },
+    {
+      "commit": "362ff2d865c28a53244f944edf55d3f0cb05f921",
+      "specs": [
+        "pose-instance-path-resolver"
+      ],
+      "subject": "fix(pose): a layout-1 report ref keeps its own namespace"
+    },
+    {
+      "commit": "a4f471f6a9382a25ad2fcdff2ecd9d12c33563f6",
+      "specs": [
+        "pose-instance-path-resolver"
+      ],
+      "subject": "test(pose): the literal ratchet counts the demo's Python layout reader"
+    },
+    {
+      "commit": "96378eeb64f75dc88d297cc3b5ff56c1c7ed8a7d",
+      "specs": [
+        "pose-index-batched-reads-keep-the-individual-allowance"
+      ],
+      "subject": "docs(pose): a completed batch's discarded bytes stay charged, within a bounded margin"
+    },
+    {
+      "commit": "ec03054d81b37fe77754da66b25b072d35d2e033",
+      "subject": "Merge remote-tracking branch 'origin/main' into dev/lint-gaps"
+    },
+    {
+      "commit": "a2fd2e64ba89d7ffbfbeb246004c2bfcdea1ad32",
+      "specs": [
+        "pose-patch-rendering-full-index"
+      ],
+      "subject": "fix(pose): artifact-check takes digest, rendering and identity from one publication read"
+    },
+    {
+      "commit": "0fe1c9bdea841a0de5c2012bbb8648f53bf1cf9b",
+      "specs": [
+        "pose-instance-layout-migrator"
+      ],
+      "subject": "fix(pose): the layout preview binds what apply publishes and reports what apply would refuse"
+    },
+    {
+      "commit": "33e3dda6d7a75c965f18a78537391d36ad885be0",
+      "specs": [
+        "pose-instance-path-resolver"
+      ],
+      "subject": "fix(pose): layout admission is held per operation"
+    },
+    {
+      "commit": "786ce63879e67d31f98c07c83d6ca8f85a5c474f",
+      "specs": [
+        "pose-instance-path-resolver"
+      ],
+      "subject": "chore(pose): index pose-instance-path-resolver"
+    },
+    {
+      "commit": "39739a162fea1b405e14dbd99358a1c2c025f05c",
+      "subject": "Merge remote-tracking branch 'origin/main' into dev/lint-gaps"
+    },
+    {
+      "commit": "d2978e128282fc6ea5471f4e2a8339575b4d88a4",
+      "specs": [
+        "pose-instance-layout-migrator"
+      ],
+      "subject": "chore(pose): index pose-instance-layout-migrator"
+    },
+    {
+      "commit": "798f508494030a366a01d25ffd704d58035ad804",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch validation at the batch head"
+    },
+    {
+      "commit": "1bc01397b87187a283d1a3a1d35ef6cde9d2d462",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): regenerate indexes after the batch validation"
+    },
+    {
+      "commit": "c03668e723bc56a79ba644049cf35c74899f8f69",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal the batch review bundles"
+    }
+  ],
+  "kind": "review",
+  "brief_digest": "sha256:a999b8e6625acc2f221202d280be02878aa152442e43a140811e36cdebc087c7",
+  "adapter": "sol-medium",
+  "vendor": "openai",
+  "model": "gpt-6.2-sol",
+  "started_at": "2026-12-11T08:26:58.520926194Z",
+  "ended_at": "2026-12-11T08:39:43.871712121Z",
+  "exit_code": 0,
+  "status": "completed",
+  "transcript_digest": "sha256:fc838846359958f7c820e5dfe29fcbf7fc235ac536392e7c7f2e5c893b6e0c3c",
+  "transcript_path": ".pose/review-runs/rrn-2b331a66de3b09f3.transcript",
+  "output": "decision: changes-requested\n\n## Independent review — round 5\n\nThe ordinary bounded retry works, and the pending-reset exit fix is correct. Three prior medium blockers remain open, and I found another R2 violation. I do not recommend closing this scope.\n\n### Prior findings\n\n| Finding | Severity | Status | Evidence and required correction |\n|---|---|---|---|\n| R3-N4 | Medium | Not fixed | `pose-mcp/internal/cli/review_batch.go:1271–1295`: recovery can settle a run and skip dispatch without clearing its retained group failure. Clear the failure when recovery establishes the group ran. |\n| R3-N5 | Medium | Not fixed | `pose-mcp/internal/cli/review_batch.go:1280–1281,1427–1429,1468–1469`: a recovered interrupted run exits successfully without reconciling failures. Use the shared failure reconciliation. |\n| R3-N6 | Low | Not fixed | `pose-mcp/internal/cli/review_batch_unengaged_test.go:71–83`: the recovered-run fixture still permits four calls and does not assert the recovered run ID. Tighten the fixture to three calls and identify the recovered run. |\n| R4-N401 | Medium | Not fixed | `pose-mcp/internal/cli/review_batch.go:97–107,1764`: the guard was added to the **nudge** classifier, not the batch's completed-run classifier. `review_dispatch.go:1577,1628–1632` supplies the run output as the final event; `delegation_events.go:106–119` appends it even for plain. An engaged plain adapter can still be dispatched again. Check the recorded format in the actual batch classifier and test that route. |\n| R4-N402 | Medium | **Fixed** | `pose-mcp/internal/cli/review_batch.go:1225–1245,1424–1426,1466–1467`: both hold branches call the checkpoint-and-reconcile helper. |\n| R4-N403 | Low | Not fixed | `.pose/specs/2026-12-10-pose-review-batch-retries-an-unengaged-run.md:88`: J1's categorical rationale is unchanged. The engine's agent listing confirms model-level same-vendor selection is supported. Correct the rationale while keeping alternative routing out of scope. |\n\nThese findings retain their original identifiers; I have not filed duplicates or reopened the already-judged J2 test follow-up.\n\n### New finding\n\n**N501 — Medium, blocker — R2 — `pose-mcp/internal/cli/review_batch.go:98`.** A readable, digest-bound normalized event file can have lost a malformed source event. `delegation_events.go:182–194` deliberately skips invalid JSON; the dispatcher normalizes the remaining events and includes the final response. A malformed tool event followed by a valid refusal can therefore produce a readable stream with no tool call and be retried. The raw-stream completeness guard is only on the nudge path. Preserve/check completeness and exercise the completed-run batch path with a malformed event.\n\n### Verification and criterion assessment\n\n- Verified the batch head and that the six subject paths are unchanged from the subject head.\n- Focused Go tests passed: `TestAnUnengagedRunIsDispatchedAgain`, `TestARecoveredUnengagedRunIsDispatchedAgain`, `TestRunInstantsCompareAsTimes`, `TestAPlainStreamIsNeverUnengaged`, `TestEngagementIsReadOnlyFromAWholeStream`, and the normalization/digest/vendor-parity tests. These are fixture tests, not a live provider trial.\n- Artifact check identified the correct change set and reported global orphan warnings. Strict surface check found **0 findings** for one target. Design assessment observed 6/6 files with no structural deltas. Integration assessment reported three unrelated HTTP consumer-observation gaps; tech-debt assessment reported an incomplete global scan of two unrelated specs. No new debt markers were found in the attributed changes.\n- Applied the review workflow, Go backend, security and documentation rules. No interface schema migration or new authority is introduced; no separate ADR or alternative provider routing is owed. Recurrence check flagged zero keys.\n- Accepted the sealed passing validation matrix evidence without rerunning the matrix. Review-check and closeout-check are deferred to their completion precondition.\n\nAll fifteen criteria and eleven tools are answered below. Findings are supported by source inspection and the focused tests; passing criteria cite sealed evidence. No repository change or attestation was made.\n\n```pose-draft\n{\n  \"schema\": \"pose.review.draft/v1\",\n  \"decision\": \"changes-requested\",\n  \"findings\": [\n    {\n      \"id\": \"N501\",\n      \"severity\": \"medium\",\n      \"disposition\": \"blocker\",\n      \"file\": \"pose-mcp/internal/cli/review_batch.go\",\n      \"line\": 98,\n      \"summary\": \"R2: a syntactically unreadable vendor event can disappear during normalization, leaving an intact but incomplete normalized stream. delegation_events.go:182-194 silently skips JSON decode failures (explicitly covered by TestDelegationEventsArePlainAndBounded); review_dispatch.go:1628-1632 publishes the remaining stream, with the final answer. Thus a completed structured run with an unreadable tool event and a refusal can be requeued by line 1764 despite the spec's unreadable-events constraint. The guard in review_run_continuity.go:963 applies only to nudge classification, not this completed-run path. Preserve or check decoding completeness before inferring no tool call; test the actual batch path with a malformed event plus a valid final refusal.\"\n    }\n  ],\n  \"prior_findings\": [\n    {\n      \"id\": \"R3-N4\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"pose-mcp/internal/cli/review_batch.go:1271-1295 recovers and skips a group without clearing its retained failure; deletion is still only at 1397.\"\n    },\n    {\n      \"id\": \"R3-N5\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"pose-mcp/internal/cli/review_batch.go:1280-1281 returns groupStepHalt with nil; 1427-1429 and 1468-1469 return success without groupFailed().\"\n    },\n    {\n      \"id\": \"R3-N6\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"pose-mcp/internal/cli/review_batch_unengaged_test.go:71-83 discards the recovered-run result and permits four invocations; comparator test is separate. Targeted go test passed but cannot reject that regression.\"\n    },\n    {\n      \"id\": \"R4-N401\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"pose-mcp/internal/cli/review_batch.go:97-107 and 1764 still accept any nonempty final-only stream. review_dispatch.go:1577,1628-1632 passes run.Output to redactedDelegationEvents, and delegation_events.go:106-119,490-500 appends it even for plain. The new guard at review_run_continuity.go:955 and test at review_run_engagement_test.go:65 cover only session nudging.\"\n    },\n    {\n      \"id\": \"R4-N402\",\n      \"status\": \"fixed\",\n      \"evidence\": \"pose-mcp/internal/cli/review_batch.go:1225-1245 defines groupFailed/held; both parallel hold (1424-1426) and serial hold (1466-1467) call held(), which saves and propagates accumulated errors. Distinct halt case remains R3-N5.\"\n    },\n    {\n      \"id\": \"R4-N403\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \".pose/specs/2026-12-10-pose-review-batch-retries-an-unengaged-run.md:88 still claims same-vendor refusal. The dispatch engine's delegate agents --json --lead anthropic/claude-opus-5-5 reports Claude Sonnet as model level and routing descends to the floor; this brief requires model. Alternative routing remains out of scope; the existing dispute is not duplicated.\"\n    }\n  ],\n  \"sweep\": \"Inspected all six subject paths and all eight POSE-Spec commits, verified no later changes to subject entries, followed event format/capture/normalization/ledger and conclude boundaries, replay ordering, run-ID exclusion, per-member cap, serial and parallel prepare/settle/exits, cancellation and reset holds, JSON compatibility, authority and redaction, fixture coverage, spec R1/R2/D1/D2 and follow-up rationale. Ran targeted Go tests for batch retry/recovery/instants/engagement and producer events. Reviewed sealed build, integration, unit, reachability and design evidence.\",\n  \"criteria\": [\n    {\n      \"id\": \"assumption-integrity\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"N501\",\n      \"rationale\": \"The ordinary no-tool fixture and three-attempt cap are verified; absence in a readable normalized file does not demonstrate completeness of its source (N501, R4-N401). D2's about-4% estimate assumes independent refusals and is not measured by tests; it is motivation rather than a guarantee.\"\n    },\n    {\n      \"id\": \"backend-concurrency\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/writer-coordination-and-atomic-publication-integration\",\n      \"rationale\": \"Batch lock (review_batch.go:350-431) and prepare/dispatch/join/settle ordering (1408-1447) serialize mutations; the per-member cap bounds passes. Recovery exit-status defects are separately accounted for under R3-N4 and R3-N5.\"\n    },\n    {\n      \"id\": \"backend-contracts\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"N501\",\n      \"rationale\": \"R2 batch CLI no-redispatch behavior for unreadable events is not preserved; accumulated group exit statuses also remain incorrect in R3-N4 and R3-N5.\"\n    },\n    {\n      \"id\": \"backend-input-errors\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"N501\",\n      \"rationale\": \"Digest/read errors and empty event streams are fail-closed, but malformed source events are discarded before the decision, violating R2.\"\n    },\n    {\n      \"id\": \"backend-integration-impact\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"N501\",\n      \"rationale\": \"The normalizer intentionally omits invalid records; the new batch consumer assumes it is a completeness oracle.\"\n    },\n    {\n      \"id\": \"backend-observability\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"N501\",\n      \"rationale\": \"False unengaged classifications generate the misleading reason at review_batch.go:1767 instead of an unknown evidence/failure diagnostic. R3-N4/N5 also misreport aggregate failures.\"\n    },\n    {\n      \"id\": \"compatibility\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"N501\",\n      \"rationale\": \"The additive omitempty unengaged_runs field and dispatch arguments are compatible in shape. The public batch CLI behavior for unknown events is not, and prior R3-N4/N5 still break its exit-status contract.\"\n    },\n    {\n      \"id\": \"correctness\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"N501\",\n      \"rationale\": \"Targeted go test passed ordinary refusal, engaged, recovered and timestamp cases; the unreadable-source case is not tested at the batch boundary, and R4-N401 remains.\"\n    },\n    {\n      \"id\": \"design-causality\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"N501\",\n      \"rationale\": \"D1 correctly avoids vendor wording and token counts and D2 limits exposure. The implementation assumes normalization is lossless for engagement, which the existing parser and plain adapter disprove; no-tool absence requires trustworthy observation. The design can be preserved by making the predicate conservative.\"\n    },\n    {\n      \"id\": \"documentation\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"N501\",\n      \"rationale\": \"R2 is marked satisfied by the happy/engaged fixture even though the unreadable case is not covered (N501); previous R4-N403's J1 rationale is still inaccurate. The spec does describe the additive field and bounded pass behavior.\"\n    },\n    {\n      \"id\": \"operability\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"N501\",\n      \"rationale\": \"Misclassification at review_batch.go:1764-1770 reports no call instead of unknown; prior group failures can also be lost or stale as R3-N4/N5 show.\"\n    },\n    {\n      \"id\": \"requirements\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"N501\",\n      \"rationale\": \"R1's ordinary retry cap is exercised by TestAnUnengagedRunIsDispatchedAgain; R2 is violated by unreadable source events. Recovered-run count coverage remains weak (R3-N6).\"\n    },\n    {\n      \"id\": \"scope\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"structure:design-1f68240c11446cfa\",\n      \"rationale\": \"I inspected all eight attributed commits, the six subject paths and the spec. The selected change is confined to batch retry, recovery, timestamp ordering and tests. No alternative model/vendor routing was introduced by this spec.\"\n    },\n    {\n      \"id\": \"security\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/delegated-output-redaction-diagnostics-integration\",\n      \"rationale\": \"ReadDelegationEvents checks a bounded regular file, bound digest and version; no new authority, credential, dependency, shell expansion or path is introduced. The retry does not bypass the conclusion/verification checks. Incomplete semantic evidence is a functional defect (N501), not approval authority.\"\n    },\n    {\n      \"id\": \"solution-proportionality\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"structure:design-1f68240c11446cfa\",\n      \"rationale\": \"Compared with a whole-batch retry or provider failover, a per-member two-retry counter, run-ID history and another pass are the smallest sufficient coordination mechanism; the design deliberately excludes model selection and new schemas. It would cease to suffice if completeness cannot be established from event capture; a conservative shared engagement predicate is needed, not a global retry framework.\"\n    }\n  ],\n  \"tools\": [\n    {\n      \"id\": \"artifact-check\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:\\\"$POSE_REVIEW_CLI\\\" artifact-check --spec pose-review-batch-retries-an-unengaged-run --strict\",\n      \"rationale\": \"Matched cs-22bc18fef193, 8 attributed commits, 7 claims and 10 observed paths (including generated indexes). Global orphan warnings outside scope are not findings on the six subject entries.\"\n    },\n    {\n      \"id\": \"assess-design\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"structure:design-1f68240c11446cfa\",\n      \"rationale\": \"Observed 6/6 subject files; input digest matches sealed design-1f68240c11446cfa; deltas is empty, so no structural mappings are owed.\"\n    },\n    {\n      \"id\": \"assess-discover\",\n      \"component\": \"pose-mcp\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:\\\"$POSE_REVIEW_CLI\\\" assess discover --no-persist --component pose-mcp\",\n      \"rationale\": \"Read-only discovery returned the pose-mcp component.\"\n    },\n    {\n      \"id\": \"assess-integrate\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/delegation-surface-integration\",\n      \"rationale\": \"70 contracts evaluated, 67 active; three unrelated HTTP consumer-observation gaps. Reviewed changed event/CLI boundary separately.\"\n    },\n    {\n      \"id\": \"assess-tech-debt\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:\\\"$POSE_REVIEW_CLI\\\" assess tech-debt --no-persist\",\n      \"rationale\": \"Exit 0 without persistence. Two markers and one uncovered item globally; scan flags two unreadable unrelated specs. Checked the attributed changes separately; no new debt markers.\"\n    },\n    {\n      \"id\": \"closeout-check\",\n      \"disposition\": \"deferred\",\n      \"rationale\": \"Precondition review-complete is not met; requires a recorded conclusion.\"\n    },\n    {\n      \"id\": \"review-check\",\n      \"disposition\": \"deferred\",\n      \"rationale\": \"Precondition review-complete is not met; requires attestation.\"\n    },\n    {\n      \"id\": \"suggest-review\",\n      \"component\": \"pose-mcp\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:\\\"$POSE_REVIEW_CLI\\\" suggest review --path pose-mcp\",\n      \"rationale\": \"Applied Go backend, security and documentation rules.\"\n    },\n    {\n      \"id\": \"surface-check\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/delegation-surface-integration\",\n      \"rationale\": \"Strict check returned 1 target, 244 results and 0 findings.\"\n    },\n    {\n      \"id\": \"validate\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"build:pose-mcp/go/build\",\n      \"rationale\": \"Rule (n): sealed passing build, e2e, integration and unit results; matrix not rerun.\"\n    },\n    {\n      \"id\": \"validate\",\n      \"component\": \"pose-mcp\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"unit:pose-mcp/go/test-cli-0\",\n      \"rationale\": \"Rule (n): sealed module test and other matrix results pass; matrix not rerun.\"\n    }\n  ]\n}\n```",
+  "policy_digest": "sha256:c5f11f9d08aaa34016593e9e2e99380072272a34bd5e00ed3cc1562b2e124fc8",
+  "purpose": "review",
+  "env_removed": [
+    "CLAUDECODE",
+    "CLAUDE_CODE_BRIDGE_SESSION_ID",
+    "CLAUDE_CODE_CHILD_SESSION",
+    "CLAUDE_CODE_ENTRYPOINT",
+    "CLAUDE_CODE_EXECPATH",
+    "CLAUDE_CODE_MESSAGING_SOCKET",
+    "CLAUDE_CODE_MESSAGING_TOKEN",
+    "CLAUDE_CODE_SESSION_ATTENDED",
+    "CLAUDE_CODE_SESSION_ID",
+    "CLAUDE_EFFORT",
+    "CLAUDE_PID"
+  ],
+  "events": "codex-jsonl",
+  "events_digest": "sha256:8903e38a4db6f7099a98ce334daf3a0fcc169cd3918db7c5dce8afad052be985",
+  "routing": {
+    "requested": "sol-medium",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5",
+      "execution_digest": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+      "source": "declared"
+    },
+    "implementation_from": "bundle",
+    "step": "explicit"
+  },
+  "independence_achieved": "different-vendor",
+  "round": 5,
+  "brief_round": {
+    "number": 5,
+    "prior_run_id": "rrn-2a48251115077fee",
+    "prior_bundle_id": "rvb-b9e21aa8bf831d23",
+    "prior_head": "8fcd1dda1f1944e287f4ecdb7e94f93f85de9a41",
+    "prior_draft_digest": "sha256:56a48ef066ae89a9545ef4c5f2b712c9632f173e2561189a14e5a7c465e9f2fe",
+    "open": [
+      {
+        "id": "R3-N4",
+        "round": 3,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/review_batch.go",
+        "line": 1095,
+        "summary": "Public pose review batch run exit-status contract: a failed dispatch with no reported member can nonetheless leave a completed run in the ledger (the recovery path explicitly handles unreported runs). If another member triggers a subsequent pass, recovery settles that run and pending becomes empty; the branch marks the group done and skips deletion of its previous failure, so line 1222 reports a failed group that actually ran. Reconcile groupFailures when recovery settles the group as well as when dispatch reports a run.",
+        "carried": "not-fixed",
+        "source": "rrn-13c2ff97cef2e2b2",
+        "origin": "N4"
+      },
+      {
+        "id": "R3-N5",
+        "round": 3,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/review_batch.go",
+        "line": 1083,
+        "summary": "Public pose review batch run exit-status contract: recovery of an interrupted run on an extra pass returns nil directly, bypassing the accumulated groupFailures check. A dispatch with no reported run can leave an interrupted ledger record; if a different group requeues a member and another group fails preflight in that pass, recovery of the interrupted record on the next pass returns success despite the recorded preflight failure. Route recovery stops through the same final error reconciliation as dispatch stops.",
+        "carried": "not-fixed",
+        "source": "rrn-13c2ff97cef2e2b2",
+        "origin": "N5"
+      },
+      {
+        "id": "R3-N6",
+        "round": 3,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/review_batch_unengaged_test.go",
+        "line": 82,
+        "summary": "The recovered-run regression still permits four calls although R1 permits only three, and never asserts which recovered run ID was counted. The direct instant comparator test establishes ordering but cannot detect a future bypass of that comparator at the recovery site.",
+        "carried": "not-fixed",
+        "source": "rrn-13c2ff97cef2e2b2",
+        "origin": "N6"
+      },
+      {
+        "id": "R4-N401",
+        "round": 4,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/review_batch.go",
+        "line": 95,
+        "summary": "R2: a readable normalized stream is not necessarily evidence that no tool was used. Explicit events=plain is supported (delegation_policy.go:578), and its normalizer emits only the final message (delegation_events.go:66-68,106-119); review_dispatch.go:1611-1616,2024-2028 publishes those events. An engaged plain adapter whose conclusion is refused is therefore classified unengaged and dispatched twice more. Treat formats without tool-call observability as unknown, and test that such a run is not requeued.",
+        "source": "rrn-2a48251115077fee",
+        "origin": "N401"
+      },
+      {
+        "id": "R4-N402",
+        "round": 4,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/review_batch.go",
+        "line": 1103,
+        "summary": "Public pose review batch run exit-status contract: the pending-reset hold bypasses groupFailures independently of the interrupted-run return in R3-N5. When a prior pass records a failed group, another member requeues, and a recovered nonresumable usage-limit run sets batchNotStarted with a future ResetAt (1403-1406), this branch returns a successful save while the earlier dispatch failure remains. Keep the hold and checkpoint, but funnel its exit through the accumulated failure reconciliation.",
+        "source": "rrn-2a48251115077fee",
+        "origin": "N402"
+      },
+      {
+        "id": "R4-N403",
+        "round": 4,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": ".pose/specs/2026-12-10-pose-review-batch-retries-an-unengaged-run.md",
+        "line": 84,
+        "summary": "disputes J1: the wait reason states that the independence policy refuses a same-vendor reviewer for Claude-implemented scopes. The sealed brief has a model floor, and `pose delegate agents --json --lead anthropic/claude-opus-5-5` reports Claude Sonnet at model level and a routing default that descends to the floor. Vendor is preferred, not a universal requirement. Alternative routing remains an explicit non-goal and needs user selection, but the categorical reason for waiting is no longer accurate.",
+        "source": "rrn-2a48251115077fee",
+        "origin": "N403"
+      }
+    ]
+  },
+  "thread": {
+    "round": 5,
+    "mode": "new",
+    "from": "rrn-2a48251115077fee",
+    "reason": "review group review-20261211-71606966f20b61f1: a member run on its own opens its own session"
+  },
+  "group": "review-20261211-71606966f20b61f1"
+}
