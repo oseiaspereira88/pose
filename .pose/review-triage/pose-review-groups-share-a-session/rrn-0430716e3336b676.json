@@ -52,7 +52,10 @@
     {
       "id": "G44CancelDisplay",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/delegate.go:917 — An empty cancelled dispatch renders generic failure while outer group adjusts only member exit to 130."
+      "text": "pose-mcp/internal/cli/delegate.go:917 — An empty cancelled dispatch renders generic failure while outer group adjusts only member exit to 130.",
+      "disposition": "fix",
+      "reason": "fixed on dev/lint-gaps: - 2026-12-11 (rodada 27, G44CancelDisplay): um sinal que chegava depois das verificações anteriores ao dispatch e antes de o run existir saía como falha genérica com exit 1. Agora o texto diz que foi interrompido antes de o run começar e o exit é 130; num grupo, o grupo mostra a própria mensagem. TestACancelledDispatchShowsTheInterruption, com o sinal disparado logo antes do dispatch; a mutação re",
+      "decided_at": "2026-12-11T17:36:37Z"
     },
     {
       "id": "G44LaterRound",
