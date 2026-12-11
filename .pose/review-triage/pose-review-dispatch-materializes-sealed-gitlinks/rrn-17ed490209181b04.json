@@ -92,7 +92,10 @@
     {
       "id": "GL15-InventoryFixture",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/gitlink_control_inventory_test.go:16 — Static regular-file fixture cannot distinguish stat-size and actual read accounting."
+      "text": "pose-mcp/internal/pose/gitlink_control_inventory_test.go:16 — Static regular-file fixture cannot distinguish stat-size and actual read accounting.",
+      "disposition": "wait",
+      "reason": "a size-changing read with deterministic instrumentation is in the open fixtures entry of the spec, implemented before it closes",
+      "decided_at": "2026-12-11T17:36:58Z"
     },
     {
       "id": "GL15-DispatchDocs",
