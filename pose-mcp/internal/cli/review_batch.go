@@ -948,7 +948,7 @@ func prepareReviewBatch(root, trailer, lead string, supersede bool, stderr io.Wr
 				break
 			}
 			if blockers := posemodel.RequirementTraceCloseoutBlockers(full.Body); len(blockers) > 0 {
-				scope.State, scope.Reason = batchFailed, "not sealed: requirement trace incomplete: "+strings.Join(blockers, "; ")+" — declare each under `### Requirement trace` and commit, then prepare again; an approval without it cannot close"
+				scope.State, scope.Reason = batchFailed, "not sealed: requirement trace incomplete: "+boundTraceBlockers(blockers)+" — declare each under `### Requirement trace` and commit, then prepare again; an approval without it cannot close"
 				break
 			}
 			code, out, errOut := batchStep(wt, "review", "bundle", ref, "--seal", "--lead", lead)
@@ -2834,4 +2834,25 @@ func closeWaitsOn(wt, slug string) []string {
 		}
 	}
 	return waits
+}
+
+// boundTraceBlockers renders the trace gate's blockers for a scope reason:
+// each one escaped and cut to a line, and at most ten of them, so a
+// malformed trace cannot fill the batch record or the terminal (batch round
+// 27 of pose-review-batch-seals-only-closable-specs, N1).
+func boundTraceBlockers(blockers []string) string {
+	const most, width = 10, 200
+	shown := make([]string, 0, most)
+	for i, b := range blockers {
+		if i == most {
+			shown = append(shown, fmt.Sprintf("and %d more", len(blockers)-most))
+			break
+		}
+		b = escapeFindingText(b)
+		if len(b) > width {
+			b = b[:width] + "…"
+		}
+		shown = append(shown, b)
+	}
+	return strings.Join(shown, "; ")
 }

@@ -69,3 +69,4 @@ Fixture de lote em que a spec beta perde o rastreio: a preparação não a sela 
 
 ### Execution log
 - 2026-12-11: spec aberta a pedido do usuário, depois de duas aprovações da rodada 25 pararem no close por falta de rastreio.
+- 2026-12-11 (rodada 27, N1/N2): o motivo do escopo não selado copiava os bloqueios do gate de trace sem escapar nem limitar; agora cada um é escapado e cortado em 200 bytes, no máximo dez, com 'and N more'. O teste do R1 passa a afirmar o bloqueio concreto, o reparo ('prepare again'), a ausência do escopo nos grupos e a selagem do companheiro elegível. TestTraceBlockersAreBounded; a mutação reprova.
