@@ -283,6 +283,12 @@ func resolveGitChangeSetWithTrailersAndFiles(files posemodel.Files, root, spec, 
 // resolveGitChangeSetWithPatchDigest resolves a change set; a non-nil
 // patchDigest is the digest trailerPatchDigests already streamed for the
 // trailer commits of captured, which this resolution then does not read again.
+// trailerPatchStreamLimit bounds one attributed commit's patch streamed
+// into a digest. The bytes go to the hash, not to memory; a generated index
+// rewritten whole (delivery-integrity.json passed 17 MB in 2026-12) must
+// stay readable, or the spec's change set is lost (batch round 26).
+const trailerPatchStreamLimit = 128 << 20
+
 func resolveGitChangeSetWithPatchDigest(files posemodel.Files, root, spec, base, head string, captured []string, patchDigest []byte) (posemodel.ChangeSet, error) {
 	return resolveGitChangeSetPrefetched(files, root, spec, base, head, captured, patchDigest, nil)
 }
@@ -387,7 +393,7 @@ func resolveGitChangeSetPrefetched(files posemodel.Files, root, spec, base, head
 			if patchDigest != nil {
 				continue
 			}
-			if err := gitStream(16*1024*1024, diffHash, patchShowArgs("--format=", sha, "--")...); err != nil {
+			if err := gitStream(trailerPatchStreamLimit, diffHash, patchShowArgs("--format=", sha, "--")...); err != nil {
 				return posemodel.ChangeSet{}, err
 			}
 		}
@@ -615,7 +621,7 @@ func trailerPatchDigests(files posemodel.Files, root string, order []posemodel.S
 			// the batched copy was streamed for nothing.
 			wasted += int64(len(patch))
 		}
-		if err := stream(16*1024*1024, io.MultiWriter(writers...), patchShowArgs("--format=", entry.SHA, "--")...); err != nil {
+		if err := stream(trailerPatchStreamLimit, io.MultiWriter(writers...), patchShowArgs("--format=", entry.SHA, "--")...); err != nil {
 			for _, spec := range specs {
 				failed[spec] = err
 			}
@@ -2308,7 +2314,7 @@ func legacyTrailerPatchDigest(files posemodel.Files, root string, order []posemo
 	for _, entry := range order {
 		for _, s := range entry.Specs {
 			if s == spec {
-				if err := stream(16*1024*1024, h, patchShowArgsFor(patchRenderingLegacy, "--format=", entry.SHA, "--")...); err != nil {
+				if err := stream(trailerPatchStreamLimit, h, patchShowArgsFor(patchRenderingLegacy, "--format=", entry.SHA, "--")...); err != nil {
 					return nil, err
 				}
 				break
