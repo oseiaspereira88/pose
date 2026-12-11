@@ -68,6 +68,7 @@ Classificar o mérito automaticamente. Mudar o formato da conclusão registrada.
 - created: pose-mcp/internal/cli/review_batch_waits_test.go
 - created: pose-mcp/internal/cli/review_batch_wait_reason_test.go
 - modified: docs-site/docs/cli.md
+- created: pose-mcp/internal/cli/review_batch_triage_read_test.go
 
 ### Delivery targets
 - capability:review-batch-follow-up-disposition module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/review_closeout.go
@@ -100,6 +101,8 @@ Lote de fixture com um scope aprovado com dois follow-ups baixos (o fixture acei
 ## 7. Final Report
 
 ### Delivered scope
+
+2026-12-11 (rodada 27, N902): os quatro leitores do registro de triagem usavam os.ReadFile sem limite e seguindo links. Agora readTriageRecord lê um arquivo regular, sem seguir o link final, até 4 MiB; um registro ilegível ou grande demais conta como nenhuma decisão, a leitura conservadora em que todo follow-up continua indeciso. TestATriageRecordIsReadAsABoundedRegularFile; a mutação reprova.
 
 2026-12-11 (rodada 27, N901): uma aprovação vigente com follow-ups que nenhum batch decidiu (por exemplo depois de finish --abandon) virava skipped com só uma contagem; status e run não listavam os achados nem aceitavam triagem, e a sugestão de editar a spec e fechar direto arriscava invalidar a aprovação. O prepare passa a trazê-la para o batch como aprovada, com o run aprovador e os follow-ups não decididos como triagem; status os lista, triage os decide, e run fecha a aprovação quando cada um tem decisão. TestAPrepareDoesNotCloseAnApprovalWithUndecidedFollowUps cobre o caminho abandon -> prepare -> status -> triage -> run; desligar o transporte reprova.
 

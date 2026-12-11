@@ -209,7 +209,7 @@ func writeInsideRoot(root, rel string, data []byte) error {
 // adoptCommittedTriage takes the decisions of the scope's committed triage
 // record that this copy of the batch does not hold.
 func adoptCommittedTriage(wt, batchID string, s *reviewBatchScope) {
-	raw, err := os.ReadFile(filepath.Join(wt, filepath.FromSlash(triageRecordRel(wt, s.Slug, s.Run))))
+	raw, err := readTriageRecord(wt, triageRecordRel(wt, s.Slug, s.Run))
 	if err != nil {
 		return
 	}
@@ -513,4 +513,25 @@ func fixList(b *reviewBatch) []string {
 		out = append(out, s.Slug+" ("+strings.Join(parts, "; ")+")")
 	}
 	return out
+}
+
+// triageRecordMaxBytes bounds one triage record: a record holds a scope's
+// follow-up decisions, far below this.
+const triageRecordMaxBytes = 4 << 20
+
+// readTriageRecord reads a committed triage record under wt: a regular file
+// within the bound, never through a final link. A record that cannot be read
+// or is too large is an error, which callers take as no decision, the
+// conservative reading: every follow-up stays undecided (batch round 27,
+// N902).
+func readTriageRecord(wt, rel string) ([]byte, error) {
+	path := filepath.Join(wt, filepath.FromSlash(rel))
+	info, err := os.Lstat(path)
+	if err != nil {
+		return nil, err
+	}
+	if !info.Mode().IsRegular() {
+		return nil, fmt.Errorf("%s is not a regular file", rel)
+	}
+	return posemodel.ReadRegularFileBounded(path, info, triageRecordMaxBytes)
 }

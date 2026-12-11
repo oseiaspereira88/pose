@@ -1060,7 +1060,7 @@ func approvalFixes(store posemodel.Store, wt, ref string) []string {
 		return nil
 	}
 	run := v.Attestation.Run.RunID
-	raw, err := os.ReadFile(filepath.Join(wt, filepath.FromSlash(triageRecordRel(wt, strings.TrimPrefix(ref, "spec:"), run))))
+	raw, err := readTriageRecord(wt, triageRecordRel(wt, strings.TrimPrefix(ref, "spec:"), run))
 	if err != nil {
 		return nil
 	}
@@ -1090,7 +1090,7 @@ func approvalFollowUps(store posemodel.Store, wt, ref string) int {
 	decided := map[string]bool{}
 	if v.Attestation.Run != nil && v.Attestation.Run.RunID != "" {
 		slug := strings.TrimPrefix(ref, "spec:")
-		if raw, err := os.ReadFile(filepath.Join(wt, filepath.FromSlash(triageRecordRel(wt, slug, v.Attestation.Run.RunID)))); err == nil {
+		if raw, err := readTriageRecord(wt, triageRecordRel(wt, slug, v.Attestation.Run.RunID)); err == nil {
 			decided = recordedWaits(raw, ref, v.Attestation.Run.RunID)
 		}
 	}
@@ -1115,7 +1115,7 @@ func carryUndecidedApproval(store posemodel.Store, wt, ref string) (reviewBatchS
 	}
 	run := v.Attestation.Run.RunID
 	decided := map[string]bool{}
-	if raw, err := os.ReadFile(filepath.Join(wt, filepath.FromSlash(triageRecordRel(wt, strings.TrimPrefix(ref, "spec:"), run)))); err == nil {
+	if raw, err := readTriageRecord(wt, triageRecordRel(wt, strings.TrimPrefix(ref, "spec:"), run)); err == nil {
 		decided = recordedWaits(raw, ref, run)
 	}
 	follow := []reviewFollowUp{}
