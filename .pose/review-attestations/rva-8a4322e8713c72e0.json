@@ -1,0 +1,226 @@
+{
+  "run": {
+    "run_id": "rrn-b845d52cbe3c08a5",
+    "proof_id": "rrp-f0d456ebb606ba48ad4b5bb94b1938fa0740be6d21b74c49097aef1cbd987bc1"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-8a4322e8713c72e0",
+  "bundle_id": "rvb-ceab482e6324899c",
+  "bundle_digest": "sha256:ceab482e6324899ce6bf69748fe634f36f7d85fed640353acbe00ab7e382d684",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-fdfed79b68973470",
+      "rationale": "R1-R4 and D1/D2 assume a trusted project root and native descriptor support; Unix guarantees were inspected, Windows is cross-build only, and Git worktree path postcheck is an explicit weaker design. Unresolved platform and consumer-test limitations are recorded."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0",
+      "rationale": "Root handles and opened files have explicit lifetime management; capture joins the view lifecycle and holds its mutex; D2 checks the parent after Git exits. Coverage limits recorded separately."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/typed-diagnostics-integration"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-fdfed79b68973470",
+      "rationale": "R1/R2 map to the shared os.Root and bounded descriptor operations; R3 maps to the four consumers; D2 explains the path-only Git interface and parent postcheck. assess design observed all 14 subject entries and returned no structural deltas."
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "structure:design-fdfed79b68973470",
+      "rationale": "Spec requirements, D1/D2 and the trace describe the intended confinement and explicit weaker worktree/platform behavior. No new public command, scaffold or format was introduced; remaining validation gaps are recorded."
+    },
+    {
+      "id": "operability",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/typed-diagnostics-integration",
+      "rationale": "Inspected cache miss diagnostics, settings error wrapping, transcript verification bounds, Windows notice and worktree remediation; the layout-compatibility regression is tracked separately."
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N2"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-fdfed79b68973470",
+      "rationale": "Reviewed the attributed bugfix entries rather than unrelated changes in the batch range; the shared helpers, four consumers and tests are within R1-R4."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Inspected project-root confinement, descriptor-derived type and bounds, exclusive staging, cache MAC preservation, transcript digest and the explicit D1/D2 weaker guarantees; no new secret or authority contract is introduced. Platform evidence limitation is separately tracked."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-fdfed79b68973470",
+      "rationale": "One small shared directory/file helper avoids four independent implementations; simply repeating pathname checks would not supply descriptor binding. Scope excludes unrelated instance I/O and Git is kept path-based by D2. Reconsider the design if the supported platform or filesystem cannot supply the assumed handle guarantees."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" artifact-check --spec pose-instance-io-is-bound-to-the-checked-object --strict",
+      "rationale": "Strict standalone retry exited 0; attributed cs-cc8c6277c7ca (10 commits, 14 claims, 15 observed paths), reported repository-wide warnings. Earlier retry reported changed Git inputs."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-fdfed79b68973470",
+      "rationale": "Observed 14/14 subject entries, no deltas."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess discover --no-persist --component pose-mcp",
+      "rationale": "Read-only discovery completed."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/governance-read-view-integration",
+      "rationale": "Executed --no-persist; 70 contracts, 3 unobserved HTTP consumers outside this scope."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess tech-debt --no-persist",
+      "rationale": "Completed assessment; two unrelated specs unreadable, one uncovered marker reported; no new debt marker in subject."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review/attestation."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review/attestation."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" suggest review --path pose-mcp",
+      "rationale": "Selected backend-go, security, documentation-style."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/delivery-reachability",
+      "rationale": "Strict scope-focused retry exited 0: one target, 244 validation results, zero findings; initial attempt reported changed Git inputs."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Answered by passing sealed validation evidence, per rule (n)."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Answered by the component's sealed evidence, per rule (n)."
+    }
+  ],
+  "evidence_refs": [
+    "N1",
+    "N2",
+    "delegated-run:rrn-b845d52cbe3c08a5",
+    "integration:pose-mcp/go/typed-diagnostics-integration",
+    "structure:design-fdfed79b68973470",
+    "unit:pose-mcp/go/test",
+    "unit:pose-mcp/go/test-pose-0"
+  ],
+  "findings": [
+    {
+      "id": "N1",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/governance_read_view.go:3145",
+      "action": "The public layout-v2 logical-path contract is violated: the new native nonblocking opener does not apply layoutPath, unlike nativeFiles.Open, Stat and EvalSymlinks (operation_files.go:103-110). Both read-view Open and ReadFile use this opener (governance_read_view.go:1739,1904). Valid logical names mapped to canonical layout-v2 files may therefore fail to open despite successful preflight. Preserve layout resolution while retaining nonblocking opening; cover both logical spellings in the read view.",
+      "disposition": "open"
+    },
+    {
+      "id": "N2",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/instance_io_round20_unix_test.go:63",
+      "action": "Extend defensive regression coverage through the actual consumers.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "R4 validation strategy remains incompletely exercised at consumer level: governed settings and transcript tests are static, and verdict publication tests call helpers rather than the save consumer. Helper and worktree regression evidence exists, but does not establish deterministic consumer-level coverage throughout.",
+      "review_by": "2026-12-31"
+    },
+    {
+      "id": "N3",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/governance_read_view.go:1608",
+      "action": "Qualify platform guarantees and make the cross-platform identity regression assertion deterministic using available native identity evidence.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "The new witness comparison is platform-dependent: sameInventoryRecord falls back to size, mtime and mode on non-Unix (review_inventory_budget.go:174-183; review_inventory_id_other.go:10). D1 permits weaker platform checks, but settings_capture_identity_test.go:11 has no platform qualification and cannot reliably establish distinct-object identity there. The sealed Windows builds establish compilation only.",
+      "review_by": "2026-12-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:ceab482e6324899ce6bf69748fe634f36f7d85fed640353acbe00ab7e382d684",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-b845d52cbe3c08a5",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-11T09:17:06Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-ceab482e6324899c",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "Ob5Pdt3CQz6iId/YYds2zy+OaiG85EHB/ZvhKWWSvQONdzn++wcQykvjB+1brQAI4YTILP1gBxKFYzgl1AHIDQ=="
+  },
+  "attested_at": "2026-12-11T09:17:06Z",
+  "path": ".pose/review-attestations/rva-8a4322e8713c72e0.json"
+}
