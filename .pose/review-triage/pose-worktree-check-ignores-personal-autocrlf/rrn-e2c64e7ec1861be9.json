@@ -20,7 +20,10 @@
     {
       "id": "N12FixtureRead",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/worktree_autocrlf_test.go:85 — The controlled autocrlf=true checkout fixture ignores read failures and skips rather than asserting conversion."
+      "text": "pose-mcp/internal/pose/worktree_autocrlf_test.go:85 — The controlled autocrlf=true checkout fixture ignores read failures and skips rather than asserting conversion.",
+      "disposition": "fix",
+      "reason": "fixed on dev/lint-gaps: - [done] The fixtures assert their premise: the autocrlf=true checkout is read with its error checked and must convert, a fresh linked checkout is compared after a forced stat miss, the materialized comparison finds the edit on its own, and a project-committed eol=crlf with HOME and XDG isolated is the expected checkout (rounds 10 N5, 11 N10 and N12, 12 N38, 27 N12FixtureRead, N12FixtureCoverage a",
+      "decided_at": "2026-12-11T17:36:38Z"
     },
     {
       "id": "N12FixtureCoverage",
