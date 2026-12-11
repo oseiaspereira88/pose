@@ -1,0 +1,261 @@
+{
+  "run": {
+    "run_id": "rrn-7ba34bd80c960ede",
+    "proof_id": "rrp-bc72b3fbfa4b06a850d1ca8fae1234bca732fb80c69e24938d3b1546f848b504"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-769a57bfbc75fa21",
+  "bundle_id": "rvb-6aba2cc6e6ef4fb1",
+  "bundle_digest": "sha256:6aba2cc6e6ef4fb1d44922670cb68c2b19d86120a10ad22fa1d46b3dc59c12a8",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-c7b32697b614a463",
+      "rationale": "Reviewed D1/D2, Go 1.26.11 standard-library source, descriptor witnesses and cross-build evidence. Unix file metadata is descriptor-derived, but Go's root APIs have the link and blocking behaviors reported in the findings. Windows runtime behavior remains unverified. D2 permits a postcheck of Git's path-based operation. The spec lists no accepted limits."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "IO9DirectoryOpenBlocks"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "IO9LinkTraversal"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "IO9DisappearingDirectory"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/governance-read-view-integration",
+      "rationale": "Traced the settings and transcript branches through Files and the native governance view, as well as the CLI cache and Git worktree call sites."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "IO9DisappearingDirectory"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "IO9LinkTraversal"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "IO9SettingsPublication"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-c7b32697b614a463",
+      "rationale": "R1 and D1 address parent replacement by sharing the checked root handle. R2 takes file type and size from the opened descriptor. D2 checks the parent after Git because Git accepts a pathname. Design assessment observed no structural deltas; the findings identify incomplete application of those decisions."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "IO9DeliveredScope"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "IO9DisappearingDirectory"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "IO9SettingsPublication"
+    },
+    {
+      "id": "scope",
+      "disposition": "finding",
+      "evidence": "IO9SettingsPublication"
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "IO9SettingsPublication"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-c7b32697b614a463",
+      "rationale": "The common directory handle is the smallest reusable mechanism across the affected consumers. Consumer-specific stat checks leave the check/use gap. The design requires no new schema or provider abstraction. It is insufficient where mutations reopen the path or the platform cannot enforce the required no-follow semantics."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" artifact-check --spec pose-instance-io-is-bound-to-the-checked-object --strict",
+      "rationale": "Strict attribution exited successfully for cs-05eead422655. The output included repository-wide orphan warnings."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-c7b32697b614a463",
+      "rationale": "The dispatching engine observed all subject entries and emitted no structural deltas."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess discover --no-persist --component pose-mcp",
+      "rationale": "Discovered the mapped module without persisting output."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/governance-read-view-integration",
+      "rationale": "The live assessment ran and reported three unobserved HTTP consumers outside the reviewed subject. The sealed integration result covers the read-view boundary."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess tech-debt --no-persist",
+      "rationale": "The command exited successfully and reported incomplete scanning of two unrelated legacy specs."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires the completed review record."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires the completed review record."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" suggest review --path pose-mcp",
+      "rationale": "Selected the Go backend, security and documentation rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/delivery-reachability",
+      "rationale": "Checked the declared capability with the dispatching engine in strict mode."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Answered by sealed pose-mcp evidence under rule (n)."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Answered by sealed pose-mcp evidence under rule (n)."
+    }
+  ],
+  "evidence_refs": [
+    "IO9DeliveredScope",
+    "IO9DirectoryOpenBlocks",
+    "IO9DisappearingDirectory",
+    "IO9LinkTraversal",
+    "IO9SettingsPublication",
+    "delegated-run:rrn-7ba34bd80c960ede",
+    "integration:pose-mcp/go/governance-read-view-integration",
+    "structure:design-c7b32697b614a463"
+  ],
+  "findings": [
+    {
+      "id": "IO9SettingsPublication",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/settings.go:578",
+      "action": "Bind the settings read, permission lookup, staging and publication to the checked policy directory while retaining the writer serialization, conflict checking and sync guarantees.",
+      "disposition": "open"
+    },
+    {
+      "id": "IO9SettingsLock",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/relocation_journal.go:361",
+      "action": "Bind acquisition of settings.lock to the checked lock-directory handle on supported platforms and preserve the repository's common lock ownership across linked worktrees.",
+      "disposition": "open"
+    },
+    {
+      "id": "IO9DisappearingDirectory",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/instance_io.go:74",
+      "action": "Report a failed open of an already-observed component as a change error distinct from initial absence, and test the settings error at the consumer.",
+      "disposition": "open"
+    },
+    {
+      "id": "IO9LinkTraversal",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/instance_io.go:91",
+      "action": "Enforce no-follow for directory components and final files where available and cover linked final files in the production readers.",
+      "disposition": "open"
+    },
+    {
+      "id": "IO9DirectoryOpenBlocks",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/instance_io.go:71",
+      "action": "Ensure the directory-component open cannot block on a substituted non-directory and cover that failure with a bounded negative test.",
+      "disposition": "open"
+    },
+    {
+      "id": "IO9GovernedFixture",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/instance_io_consumers_unix_test.go:45",
+      "action": "Exercise both operations through their governed read views with valid control inputs and assert the swap-specific refusal.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The interleaving tests cover native settings and transcript reads but do not run those swaps through the governed read-view routes. The settings replacement also contains an unsupported top-level key, so a decoder error could satisfy the assertion even if the replacement were read.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "IO9WorktreeFixture",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/specs_worktree_parent_test.go:61",
+      "action": "Require the swap to succeed and assert the specific post-add parent-change diagnostic.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The first-worktree regression only checks for a nonzero command result. A failure before Git reaches the injected swap can make the test pass, and the callback ignores errors from both filesystem operations.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "IO9DeliveredScope",
+      "severity": "low",
+      "evidence": "file:.pose/specs/2026-12-08-pose-instance-io-is-bound-to-the-checked-object.md:92",
+      "action": "Describe which consumers are converted, the remaining settings writer work and the platform guarantees.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The delivered-scope report still says the work is unimplemented, while the requirement trace and the sealed implementation record consumers already converted.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:6aba2cc6e6ef4fb1d44922670cb68c2b19d86120a10ad22fa1d46b3dc59c12a8",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-7ba34bd80c960ede",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-11T23:57:15Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-6aba2cc6e6ef4fb1",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "sInzP6S9emiw3aI0+F77bdn9c42qgXbO00SogXrHtcMtVIL5KCDjKVdgGQYrWeVYe+mKfLvpQtG8SOxdUPlUDg=="
+  },
+  "attested_at": "2026-12-11T23:57:15Z",
+  "path": ".pose/review-attestations/rva-769a57bfbc75fa21.json"
+}
