@@ -1925,6 +1925,63 @@ func verifyBundleMaterialization(root string, bundle ReviewBundle) error {
 	return nil
 }
 
+// verifyBundleAtCommit checks that commit still holds every input the bundle
+// sealed, with the sealed bytes: the persisted inputs of a review whose
+// worktree files moved since.
+func verifyBundleAtCommit(root string, bundle ReviewBundle, commit string) error {
+	if !isGitRevision(commit) {
+		return fmt.Errorf("the run names no sealed commit to verify its inputs at")
+	}
+	blob := func(path string) ([]byte, error) {
+		out, err := RawHistoryGit(root, "cat-file", "blob", commit+":"+path).Output()
+		if err != nil {
+			return nil, &GitSnapshotError{"input " + path + " at " + commit, err}
+		}
+		if len(out) > 256<<20 {
+			return nil, &GitSnapshotError{"input " + path, fmt.Errorf("input exceeds 256 MiB")}
+		}
+		return out, nil
+	}
+	for _, entry := range bundle.Payload.Subject.Entries {
+		path := entry.Path
+		if entry.NewPath != "" {
+			path = entry.NewPath
+		}
+		switch {
+		case entry.Class == "submodule":
+			out, err := RawHistoryGit(root, "rev-parse", "--verify", commit+":"+path).Output()
+			if err != nil || digestBytes([]byte(strings.TrimSpace(string(out)))) != entry.Digest {
+				return fmt.Errorf("dispatch input conflict: submodule %q is not the one sealed at %s", path, commit)
+			}
+		case entry.Action == "removed":
+			if err := RawHistoryGit(root, "cat-file", "-e", commit+":"+path).Run(); err == nil {
+				return fmt.Errorf("dispatch input conflict: removed path %q exists at %s", path, commit)
+			}
+		default:
+			raw, err := blob(path)
+			if err != nil {
+				return err
+			}
+			if digestBytes(bytes.ReplaceAll(raw, []byte("\r\n"), []byte("\n"))) != entry.Digest {
+				return fmt.Errorf("dispatch input conflict: sealed bytes changed for %q at %s", path, commit)
+			}
+		}
+	}
+	for _, input := range bundle.Payload.ConsumedInputs {
+		switch input.Kind {
+		case "governed-config", "review-profile", "rule":
+			raw, err := blob(input.Path)
+			if err != nil {
+				return err
+			}
+			if digestBytes(raw) != input.Digest {
+				return fmt.Errorf("dispatch input conflict: sealed bytes changed for %q at %s", input.Path, commit)
+			}
+		}
+	}
+	return nil
+}
+
 func dispatchInputPath(root, path string) (string, error) {
 	var err error
 	root, err = filepath.Abs(root)
@@ -2120,7 +2177,10 @@ func (s Store) recordReviewRun(run ReviewRun, transcript []byte) (ReviewRun, err
 	return run, nil
 }
 
-func (s Store) dispatchNoLongerGoverns(plan DispatchPlan) string {
+// dispatchBundleAndPolicyHold is what of a dispatch's governance does not
+// depend on the scope's current subject: the reviewed bundle is unchanged and
+// the policy is the one the dispatch read.
+func (s Store) dispatchBundleAndPolicyHold(plan DispatchPlan) string {
 	current, err := s.LoadReviewBundle(plan.Bundle.BundleID)
 	if err != nil {
 		return "stale: the bundle the run reviewed can no longer be read: " + err.Error()
@@ -2139,6 +2199,13 @@ func (s Store) dispatchNoLongerGoverns(plan DispatchPlan) string {
 		if before, ok := s.migratedPolicyBaseline(); !ok || before != plan.PolicyDigest {
 			return "stale: the policy changed or can no longer be read whole while the run was going (" + now + ")"
 		}
+	}
+	return ""
+}
+
+func (s Store) dispatchNoLongerGoverns(plan DispatchPlan) string {
+	if why := s.dispatchBundleAndPolicyHold(plan); why != "" {
+		return why
 	}
 	// Every sealed bundle of the scope must have been read: one that cannot be read may be
 	// the one that superseded this.
@@ -2240,30 +2307,57 @@ func (s Store) ReviewRunRecordStands(run ReviewRun) string {
 // or "": its record stands, Git answers, the persisted review inputs still materialize and the
 // bundle it reviewed is still what the scope prepares.
 func (s Store) ReviewRunStillGoverns(run ReviewRun) string {
-	if why := s.ReviewRunRecordStands(run); why != "" {
+	why, bundle := s.reviewRunGovernsBesideItsSubject(run)
+	if why != "" {
 		return why
 	}
+	return s.dispatchNoLongerGoverns(DispatchPlan{Bundle: bundle, Brief: ReviewBrief{Scope: run.Scope}, SealedCommit: run.SealedCommit, checkoutBasis: run.CheckoutBasis, batchTouched: run.BatchTouched,
+		PolicyDigest: run.PolicyDigest})
+}
+
+// reviewRunGovernsBesideItsSubject runs every check of ReviewRunStillGoverns
+// that does not compare the run's bundle with what the scope prepares now:
+// the record, the origin's identity and HEAD, the persisted inputs'
+// materialization, the bundle and the policy. An approval that carries over
+// other scopes' changes waives only that comparison (batch round 27, RC-02).
+func (s Store) reviewRunGovernsBesideItsSubject(run ReviewRun) (string, ReviewBundle) {
+	return s.reviewRunGoverns(run, false)
+}
+
+// reviewRunGoverns is the check of a run's governance apart from today's
+// subject; carried, the persisted inputs are verified against the commit the
+// run sealed, not the worktree, whose files other scopes' commits changed
+// (batch round 27, RC-02).
+func (s Store) reviewRunGoverns(run ReviewRun, carried bool) (string, ReviewBundle) {
+	if why := s.ReviewRunRecordStands(run); why != "" {
+		return why, ReviewBundle{}
+	}
 	if _, err := dispatchWorktreeIdentity(s.Root); err != nil {
-		return "origin Git identity unknown: " + err.Error()
+		return "origin Git identity unknown: " + err.Error(), ReviewBundle{}
 	}
 	if _, err := ReadGitHead(s.Root); err != nil {
-		return "origin HEAD unknown: " + err.Error()
+		return "origin HEAD unknown: " + err.Error(), ReviewBundle{}
 	}
 	bundle, err := s.LoadReviewBundle(run.BundleID)
 	if err != nil {
-		return "the bundle of the run can no longer be read: " + err.Error()
+		return "the bundle of the run can no longer be read: " + err.Error(), ReviewBundle{}
 	}
 	// The materialization below reads origin objects recursively: on a Git
 	// that would fetch a missing object of a partial repository, it is not
 	// run, as dispatch does not run it (batch round 15, gitlinks N2).
 	if err := RequireGitNeverFetches(); err != nil {
-		return "persisted review inputs cannot be checked without fetching: " + err.Error()
+		return "persisted review inputs cannot be checked without fetching: " + err.Error(), ReviewBundle{}
 	}
-	if err := verifyBundleMaterialization(s.Root, batchMaterialBundle(s.Root, bundle, run.SealedCommit, run.CheckoutBasis, run.BatchTouched)); err != nil {
-		return "persisted review inputs no longer materialize: " + err.Error()
+	material := batchMaterialBundle(s.Root, bundle, run.SealedCommit, run.CheckoutBasis, run.BatchTouched)
+	verify := verifyBundleMaterialization
+	if carried {
+		verify = func(root string, b ReviewBundle) error { return verifyBundleAtCommit(root, b, run.SealedCommit) }
 	}
-	return s.dispatchNoLongerGoverns(DispatchPlan{Bundle: bundle, Brief: ReviewBrief{Scope: run.Scope}, SealedCommit: run.SealedCommit, checkoutBasis: run.CheckoutBasis, batchTouched: run.BatchTouched,
-		PolicyDigest: run.PolicyDigest})
+	if err := verify(s.Root, material); err != nil {
+		return "persisted review inputs no longer materialize: " + err.Error(), ReviewBundle{}
+	}
+	return s.dispatchBundleAndPolicyHold(DispatchPlan{Bundle: bundle, Brief: ReviewBrief{Scope: run.Scope}, SealedCommit: run.SealedCommit, checkoutBasis: run.CheckoutBasis, batchTouched: run.BatchTouched,
+		PolicyDigest: run.PolicyDigest}), bundle
 }
 
 func validateReviewRunRecord(name string, run ReviewRun) error {

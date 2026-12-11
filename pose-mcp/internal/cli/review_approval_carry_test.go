@@ -39,3 +39,52 @@ func TestAnApprovalCarriesOverAnotherSpecsChange(t *testing.T) {
 		t.Fatalf("R2: the spec's own change kept the approval:\n%s", v)
 	}
 }
+
+// Batch round 27, RC-01 and RC-02: a commit of the scope itself sends it
+// back to review whatever path it touched, and a carried approval still
+// needs the policy the run read.
+func TestACarriedApprovalStillNeedsItsHistoryAndPolicy(t *testing.T) {
+	setup := func(t *testing.T) (string, func() string) {
+		root := batchInstance(t, "")
+		writeCloseoutCLIFile(t, root, ".pose/specs/beta/spec.md", "---\nslug: beta\nstatus: in-progress\ncreated_at: 2026-08-02\ncompleted_at:\ndepends_on: alpha\n---\n\n# Spec: beta\n\n## 2. Requirements\n- R1: works\n\n## 6. Validation\n\n### Requirement trace\n- R1 [satisfied] test:TestFixture\n")
+		groupGit(t, root, "add", "-A")
+		groupGit(t, root, "commit", "-q", "-m", "beta waits for alpha", "-m", "POSE-Spec: beta")
+		if code, _, out := runBatch(t, root, "prepare", "--trailer", "batchspec", "--lead", "openai/implementation-model"); code != 0 {
+			t.Fatalf("prepare: %s", out)
+		}
+		code, doc, out := runBatch(t, root, "run", "--agent", "approver")
+		if code != 0 || doc.Batch.scope("beta").State != batchApproved {
+			t.Fatalf("beta was not approved with its close held: %d %s", code, out)
+		}
+		wt := doc.Batch.Worktree
+		writeCloseoutCLIFile(t, wt, "pose-mcp/beta.go", "package posemcp\n\n// shared with alpha\n")
+		groupGit(t, wt, "add", "-A")
+		groupGit(t, wt, "commit", "-q", "-m", "alpha touches a shared file", "-m", "POSE-Spec: alpha")
+		verify := func() string {
+			_, vout, verr := runPoseSplit(t, wt, "review", "verify", "spec:beta")
+			return vout + verr
+		}
+		if v := verify(); !strings.Contains(v, "review_verify.approved=true") {
+			t.Fatalf("control: the approval did not carry:\n%s", v)
+		}
+		return wt, verify
+	}
+	t.Run("a commit of the scope outside its attributed paths", func(t *testing.T) {
+		wt, verify := setup(t)
+		writeCloseoutCLIFile(t, wt, "pose-mcp/beta_extra.go", "package posemcp\n")
+		groupGit(t, wt, "add", "-A")
+		groupGit(t, wt, "commit", "-q", "-m", "beta adds a file", "-m", "POSE-Spec: beta")
+		if v := verify(); !strings.Contains(v, "review_verify.approved=false") {
+			t.Fatalf("RC-01: a commit of the scope on a path its attribution does not hold kept the approval:\n%s", v)
+		}
+	})
+	t.Run("a changed policy", func(t *testing.T) {
+		wt, verify := setup(t)
+		writeCloseoutCLIFile(t, wt, ".pose/policy/extra-note.json", "{}\n")
+		groupGit(t, wt, "add", "-A")
+		groupGit(t, wt, "commit", "-q", "-m", "policy note", "-m", "POSE-Spec: alpha")
+		if v := verify(); !strings.Contains(v, "review_verify.approved=false") {
+			t.Fatalf("RC-02: a carried approval stood under a policy its run did not read:\n%s", v)
+		}
+	})
+}

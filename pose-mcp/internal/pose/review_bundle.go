@@ -7,6 +7,7 @@ package pose
 
 import (
 	"bytes"
+	"context"
 	"crypto/ed25519"
 	"crypto/sha256"
 	"encoding/base64"
@@ -5037,36 +5038,86 @@ func (s Store) approvalCarriesHere(approved, prepared ReviewBundle) bool {
 	if err != nil || ref.Kind != "spec" || !isGitRevision(head) {
 		return false
 	}
+	// The history is read through the governed capture, bounded in bytes
+	// and time (batch round 27, RC-03).
+	ctx, cancel := context.WithTimeout(context.Background(), approvalCarryHistoryTimeout)
+	defer cancel()
+	git := func(args ...string) ([]byte, error) {
+		return CaptureGovernanceRawHistoryGitContextIn(s.fsys(), ctx, s.Root, "approval-carry-over", approvalCarryHistoryMaxBytes, append([]string{"--literal-pathspecs"}, args...)...)
+	}
+	// The approved head is in HEAD's history, so head..HEAD is every commit
+	// since the approval, not a range against an unrelated line (RC-01).
+	if _, err := git("merge-base", "--is-ancestor", head, "HEAD"); err != nil {
+		return false
+	}
+	// No commit since the approval belongs to the scope, whatever path it
+	// touched: a rename or a path the attribution does not hold is still the
+	// scope's change (RC-01).
+	all, err := git("log", "--full-history", "--format=%H%x00%B%x00", head+"..HEAD")
+	if err != nil {
+		return false
+	}
+	for _, c := range splitCarryCommits(all) {
+		if c.names(ref.Slug) {
+			return false
+		}
+	}
+	// Every commit since the approval that touched an attributed path, on
+	// any line of history (no simplification), names another spec.
 	paths := make([]string, 0, len(approved.Payload.Subject.Attribution))
 	for _, a := range approved.Payload.Subject.Attribution {
 		paths = append(paths, a.Path)
 	}
-	cmd := RawHistoryGit(s.Root, append([]string{"--literal-pathspecs", "log", head + "..HEAD", "--format=%H%x00%B%x00", "--"}, paths...)...)
-	out, err := cmd.Output()
+	touched, err := git(append([]string{"log", "--full-history", "--no-renames", "--format=%H%x00%B%x00", head + "..HEAD", "--"}, paths...)...)
 	if err != nil {
 		return false
 	}
-	fields := strings.Split(string(out), "\x00")
-	for i := 0; i+1 < len(fields); i += 2 {
-		if strings.TrimSpace(fields[i]) == "" {
-			continue
-		}
-		others := false
-		for _, line := range strings.Split(fields[i+1], "\n") {
-			line = strings.TrimSpace(line)
-			slug, ok := strings.CutPrefix(line, "POSE-Spec:")
-			if !ok {
-				continue
-			}
-			if slug = strings.TrimSpace(slug); slug == ref.Slug {
-				return false
-			} else if slug != "" {
-				others = true
-			}
-		}
-		if !others {
+	for _, c := range splitCarryCommits(touched) {
+		if !c.namesAnother(ref.Slug) {
 			return false
 		}
 	}
 	return true
+}
+
+// approvalCarryHistoryTimeout and approvalCarryHistoryMaxBytes bound the
+// history an approval carry-over reads.
+const (
+	approvalCarryHistoryTimeout  = 2 * time.Minute
+	approvalCarryHistoryMaxBytes = 64 << 20
+)
+
+// carryCommit is a commit of a carry-over history read: its trailers.
+type carryCommit struct{ specs []string }
+
+func splitCarryCommits(out []byte) []carryCommit {
+	fields := strings.Split(string(out), "\x00")
+	commits := []carryCommit{}
+	for i := 0; i+1 < len(fields); i += 2 {
+		if strings.TrimSpace(fields[i]) == "" {
+			continue
+		}
+		c := carryCommit{}
+		for _, line := range strings.Split(fields[i+1], "\n") {
+			if slug, ok := strings.CutPrefix(strings.TrimSpace(line), "POSE-Spec:"); ok && strings.TrimSpace(slug) != "" {
+				c.specs = append(c.specs, strings.TrimSpace(slug))
+			}
+		}
+		commits = append(commits, c)
+	}
+	return commits
+}
+
+func (c carryCommit) names(slug string) bool {
+	for _, s := range c.specs {
+		if s == slug {
+			return true
+		}
+	}
+	return false
+}
+
+// namesAnother is a commit that names some spec and not slug.
+func (c carryCommit) namesAnother(slug string) bool {
+	return len(c.specs) > 0 && !c.names(slug)
 }

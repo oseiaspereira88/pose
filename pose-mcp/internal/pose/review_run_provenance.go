@@ -835,8 +835,12 @@ func (s Store) runProofContextConflict(run ReviewRun) string {
 		// the bundle the scope prepares now still proves it: only what other
 		// scopes changed moved (spec
 		// pose-review-approval-carries-over-other-scopes-changes R1).
+		// Only the comparison with today's subject is waived: the record,
+		// the origin, the persisted inputs and the policy still have to hold
+		// (batch round 27, RC-02).
 		if why != "" && s.runApprovalCarries(run) {
-			return s.ReviewRunRecordStands(run)
+			beside, _ := s.reviewRunGoverns(run, true)
+			return beside
 		}
 		return why
 	}

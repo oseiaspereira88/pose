@@ -44,7 +44,7 @@ Revisar, na spec aprovada, o efeito cruzado da mudança de outra spec no mesmo a
 - modified: pose-mcp/internal/pose/review_bundle.go
 - modified: pose-mcp/internal/pose/review_run_provenance.go
 - created: pose-mcp/internal/cli/review_approval_carry_test.go
-
+- modified: pose-mcp/internal/pose/review_dispatch.go
 
 ### Delivery targets
 - capability:review-approval-carry module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/review_closeout.go
@@ -75,3 +75,4 @@ Fixture de lote: beta é aprovada com o close retido. Um commit de alpha num arq
 
 ### Execution log
 - 2026-12-11: spec aberta por decisão do usuário (opção "só os trechos da spec"), depois de medir que as aprovações da rodada 25 caíram por mudanças de outras specs em arquivos compartilhados, e não pela edição do rastreio.
+- 2026-12-11 (rodada 27, RC-01/RC-02 high, RC-03): o carry-over exige que o head aprovado seja ancestral de HEAD, recusa qualquer commit desde ele que nomeie a própria spec (qualquer caminho, inclusive renomeado ou fora da atribuição) e lê os caminhos atribuídos com --full-history, tudo pela captura governada com limite de 64 MiB e 2 min. Na prova de um run aprovado, o fallback do carry-over não dispensa mais toda falha de ReviewRunStillGoverns: registro, identidade e HEAD da origem, bundle, policy e materialização continuam exigidos; só a comparação com o assunto de hoje é dispensada, e a materialização é verificada no commit selado (verifyBundleAtCommit), não no worktree que outros escopos mudaram. TestACarriedApprovalStillNeedsItsHistoryAndPolicy: commit da spec fora da atribuição e policy alterada derrubam a aprovação; as duas mutações reprovam.
