@@ -749,16 +749,12 @@ func knowledgeHousekeepingAt(root string, args []string, stdout, stderr io.Write
 			} else {
 				fmt.Fprintf(stdout, "DRY-RUN ARCHIVE|%s|%s|%s\n", path, target, fm["expires_at"])
 			}
-		} else if journaled(root, path) {
+		} else {
 			// An archived file the relocation journal resolves a recorded
 			// path to is kept: purging it would leave sealed evidence citing
 			// bytes that no longer exist.
-			fmt.Fprintf(stdout, "KEPT|%s|%s|the relocation journal resolves a recorded path to it\n", path, fm["expires_at"])
-		} else if apply {
-			err = os.Remove(path)
-			fmt.Fprintf(stdout, "PURGED|%s|%s\n", path, fm["expires_at"])
-		} else {
-			fmt.Fprintf(stdout, "DRY-RUN PURGE|%s|%s\n", path, fm["expires_at"])
+			label, note := purgeLabel(root, path, apply, &err)
+			fmt.Fprintf(stdout, "%s|%s|%s%s\n", label, path, fm["expires_at"], note)
 		}
 		if err != nil {
 			fmt.Fprintln(stderr, err)
@@ -798,6 +794,20 @@ func archiveRecorded(root, from, to, operation string) error {
 		return fmt.Errorf("%s: %v; the move was undone", from, err)
 	}
 	return nil
+}
+
+// purgeLabel purges path when apply is set and the relocation journal does
+// not resolve a recorded path to it, and names what happened.
+func purgeLabel(root, path string, apply bool, err *error) (label, note string) {
+	switch {
+	case journaled(root, path):
+		return "KEPT", "|the relocation journal resolves a recorded path to it"
+	case apply:
+		*err = os.Remove(path)
+		return "PURGED", ""
+	default:
+		return "DRY-RUN PURGE", ""
+	}
 }
 
 // journaled reports an archived file the relocation journal names as a
@@ -890,13 +900,9 @@ func cmdReportsHousekeeping(root string, args []string, stdout, stderr io.Writer
 			} else {
 				fmt.Fprintf(stdout, "DRY-RUN ARCHIVE|%s|%s|%s\n", path, target, e.Name()[:10])
 			}
-		} else if journaled(root, path) {
-			fmt.Fprintf(stdout, "KEPT|%s|%s|the relocation journal resolves a recorded path to it\n", path, e.Name()[:10])
-		} else if apply {
-			err = os.Remove(path)
-			fmt.Fprintf(stdout, "PURGED|%s|%s\n", path, e.Name()[:10])
 		} else {
-			fmt.Fprintf(stdout, "DRY-RUN PURGE|%s|%s\n", path, e.Name()[:10])
+			label, note := purgeLabel(root, path, apply, &err)
+			fmt.Fprintf(stdout, "%s|%s|%s%s\n", label, path, e.Name()[:10], note)
 		}
 		if err != nil {
 			fmt.Fprintln(stderr, err)
