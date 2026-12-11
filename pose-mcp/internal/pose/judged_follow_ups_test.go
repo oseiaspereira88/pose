@@ -50,8 +50,12 @@ func TestTheBriefListsTheJudgedFollowUps(t *testing.T) {
 		t.Fatal("R3: /18 changed its text")
 	}
 	none := renderReviewBriefBody(fixedBriefBundle(), ReviewBriefKindReview, reviewBriefTemplates[ReviewBriefKindReview], "", nil, &ReviewRound{Number: 1}, true, nil)
-	if !strings.Contains(none, "records no open follow-up that says why it waits") {
-		t.Fatal("R2: a scope without judged follow-ups does not say so")
+	if !strings.Contains(none, "No open follow-up of the scope's spec is listed as judged") || strings.Contains(none, "records no open follow-up") {
+		t.Fatal("R2: a scope without listed judged follow-ups does not say so, or says the spec records none")
+	}
+	// /21 keeps the text it rendered.
+	if old := renderReviewBriefBody(fixedBriefBundle(), ReviewBriefKindReview, reviewBriefTemplateReviewerLevel, "", nil, &ReviewRound{Number: 1}, true, nil); !strings.Contains(old, "records no open follow-up that says why it waits") {
+		t.Fatal("/21 changed its text")
 	}
 }
 
@@ -128,5 +132,17 @@ func TestAJudgedReasonIsPresentAndKeptWhole(t *testing.T) {
 	}
 	if !strings.HasSuffix(got[0].Text, "END") || len(got[0].Text) > judgedFollowUpMaxText {
 		t.Fatalf("the reason was cut although it fits the budget (%d bytes): %q", len(got[0].Text), got[0].Text)
+	}
+}
+
+// Batch round 27, N5-ReasonCapacity: a reason that fits beside a short head
+// is listed whole.
+func TestAReasonThatFitsBesideAShortHeadIsListed(t *testing.T) {
+	head := strings.Repeat("d", 300) + " "
+	reason := "waits because " + strings.Repeat("r", 1100-len("waits because "))
+	body := "## 7. Final Report\n\n### Follow-ups\n- [open] " + head + reason + " (owner:@x crit:low review:2027-01-31)\n"
+	got := ParseJudgedFollowUps(body)
+	if len(got) != 1 || !strings.HasSuffix(got[0].Text, reason) || len(got[0].Text) > judgedFollowUpMaxText {
+		t.Fatalf("N5: a 1100-byte reason beside a 300-byte description was not listed whole: %d items", len(got))
 	}
 }

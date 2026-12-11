@@ -29,8 +29,11 @@ var judgedFollowUpOwnershipRE = regexp.MustCompile(`\s*\(owner:[^)]*\)\s*$`)
 const judgedFollowUpMaxText = 1200
 
 // judgedFollowUpMinHead is the least of a long follow-up's head kept before
-// its reason.
-const judgedFollowUpMinHead = 120
+// its reason: enough to name the item, so a reason up to the bound less
+// this and the separator is listed whole (batch round 27,
+// N5-ReasonCapacity; it was 120, which dropped reasons a shorter head would
+// have fit).
+const judgedFollowUpMinHead = 32
 
 // ParseJudgedFollowUps reads the open follow-ups of a spec body's Final
 // Report `### Follow-ups` section that say why they wait, numbered J1, J2, …
