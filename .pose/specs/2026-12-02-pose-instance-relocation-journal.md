@@ -58,6 +58,7 @@ O que não está nos requisitos abaixo.
 - created: pose-mcp/internal/pose/relocation_journal_round20_test.go
 - created: pose-mcp/internal/cli/spec_format_round20_test.go
 - created: pose-mcp/internal/pose/relocation_journal_capacity_test.go
+- created: pose-mcp/internal/cli/release_rollback_retract_test.go
 
 ### Delivery targets
 - capability:instance-relocation-journal module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/pose/relocation_journal.go
@@ -103,6 +104,7 @@ Testes de resolução (direta, em cadeia, conteúdo adulterado, caminho nunca mo
 As mutações de N1, N2, N3, N4 e N8 reprovam.
 - 2026-12-10 (rodada 23): N501 — na resolução de um caminho gravável, os saltos da cadeia de movimentos deixaram de ser presos a um só digest. O resultado da validação, reescrito entre duas relocações, agora resolve até o fim da cadeia, e a leitura presa ao conteúdo continua recusando dois conteúdos. `TestAWritablePathRewrittenBetweenMovesResolves` cobre o caso, e a mutação reprova.
 - 2026-12-11 (rodada 26, rejulgamento por mérito): R8Capacity o escritor recusa uma entrada que levaria a listagem além do teto do leitor, e o leitor lista em blocos e para ao passar dele (TestTheJournalStaysWithinTheReadersCeiling, mutação morta); R8ConfinementFixture o teste do ancestral ligado usa um commit válido e exige a recusa do confinamento; R8Backlog os follow-ups de spec-format (já entregue) e de capacidade passam a done.
+- 2026-12-11 (rodada 22, N401, reavaliado na rodada 27): o rollback do release prepare descartava o erro de cada retração, e uma entrada de movimento desfeito ficava no journal sem aviso. Agora o rollback diz quantas e quais entradas ficaram e pede que sejam removidas antes de preparar de novo. TestAReleaseRollbackReportsAFailedRetraction; a mutação reprova.
 
 ## 7. Final Report
 

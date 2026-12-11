@@ -315,8 +315,11 @@ func cmdReleasePrepare(root string, args []string, stdout, stderr io.Writer) int
 	// 20, N2).
 	var retracts []func() error
 	rollback := func() {
-		for i := len(retracts) - 1; i >= 0; i-- {
-			_ = retracts[i]()
+		// A retraction that fails leaves a record of an undone move: the
+		// rollback says so instead of passing as complete (batch round 22,
+		// N401).
+		if failed := retractRecorded(retracts); len(failed) > 0 {
+			fmt.Fprintf(stderr, "pose release: the rollback is incomplete: %d relocation journal entr%s could not be retracted (%s); remove them from the journal before preparing again\n", len(failed), map[bool]string{true: "y", false: "ies"}[len(failed) == 1], strings.Join(failed, "; "))
 		}
 		for _, f := range fragments {
 			from := filepath.Join(archiveDir, f.Path)
@@ -1015,4 +1018,16 @@ func neverHadAnEvent(root, version string, operationFiles ...posemodel.Files) bo
 func manifestIsNotProvenAbsent(root, target string) bool {
 	absent, err := posemodel.ProvenAbsent(filepath.Join(posemodel.InstancePath(root, "releases"), target, "manifest.json"))
 	return err != nil || !absent
+}
+
+// retractRecorded retracts the journal entries a release preparation
+// published, last first, and returns why each one that failed did.
+func retractRecorded(retracts []func() error) []string {
+	var failed []string
+	for i := len(retracts) - 1; i >= 0; i-- {
+		if err := retracts[i](); err != nil {
+			failed = append(failed, err.Error())
+		}
+	}
+	return failed
 }
