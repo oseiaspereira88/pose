@@ -1,0 +1,266 @@
+{
+  "run": {
+    "run_id": "rrn-0126b50866cceeba",
+    "proof_id": "rrp-b42baec0535ab5f831fa5d2dcf20b502a3f26d399d75bd7049aa36b038e9f9b9"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-9c91e07a6354f02c",
+  "bundle_id": "rvb-6cd21d25da3ed1b2",
+  "bundle_digest": "sha256:6cd21d25da3ed1b2bba20b66524e6f22b029642cc897d2be40f4b1a31f9a29dc",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "Autocrlf11FilterPolicy"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "Autocrlf11Clock"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/git-and-dispatch-snapshot-integrity-integration",
+      "rationale": "No CLI/MCP or persisted schema changed; dispatch and closeout use the same helper signatures and typed snapshot error."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "Autocrlf11StreamError"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/git-and-dispatch-snapshot-integrity-integration",
+      "rationale": "Dispatch at review_dispatch.go:1760 calls the comparison; closeout_plan.go:317 also consumes the shared materialized reader. Integration assessment found only unrelated HTTP consumer gaps."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "Autocrlf11StreamError"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "structure:design-f8a1fb1b867d187a",
+      "rationale": "Inspected signatures, output paths, dispatch and closeout consumers; design assessment has no structural deltas. Error classification regression is recorded separately."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "Autocrlf11StreamError"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-f8a1fb1b867d187a",
+      "rationale": "R1 reports a clean CRLF blob misclassified by ambient clean-side hashing. D1 compares exact checkout bytes under false/true autocrlf and fixed attributes, rather than normalizing edited bytes. The design assessment observed three subject files and no deltas. Error handling and remaining filter provenance are findings."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "Autocrlf11ReadLimit"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "Autocrlf11StreamError"
+    },
+    {
+      "id": "requirements",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "R1 test at worktree_autocrlf_test.go:14–51 covers unchanged CRLF under input and actual edits; :56–98, :136–177 cover true checkout, personal attributes, status reconciliation, mixed endings. Sealed unit evidence passes; fixture residuals are tracked."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-f8a1fb1b867d187a",
+      "rationale": "Only the three sealed implementation entries implement the R1/D1 snapshot comparison and its tests; no new public interfaces or dependencies."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "Autocrlf11FilterPolicy"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-f8a1fb1b867d187a",
+      "rationale": "Pinning hash-object autocrlf alone is smaller but misses actual CRLF checkout bytes and normalizes edits; the two exact expected representations and narrow status reconciliation solve the stated case. No generalized configuration subsystem is introduced. If checkout policy must be identical rather than accept both representations, the separate fixed conversion policy is necessary."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-worktree-check-ignores-personal-autocrlf --strict",
+      "rationale": "Dispatching engine resolved cs-12c6fdb2ffac, 11 commits, 4 claims and 7 observed paths; output included repository-wide orphan warnings. Strict command completed; no scope blocker was established by attribution."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-f8a1fb1b867d187a",
+      "rationale": "Observed subject 3/3, no structural deltas."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Discovered component without persistence."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/git-and-dispatch-snapshot-integrity-integration",
+      "rationale": "Ran no-persist assessment: 70 contracts, 67 active, 3 unrelated HTTP consumer gaps."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Assessment ran; incomplete for two unrelated specs; no new TODO/FIXME markers in subject."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Precondition review-complete is not yet satisfied."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Precondition review-complete is not yet satisfied."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Backend Go, security, documentation rules selected."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/git-and-dispatch-snapshot-integrity-integration",
+      "rationale": "Strict surface check exited 0: 1 target, 244 results, 0 findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed module result, not rerun (rule n)."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Sealed component unit result, not rerun (rule n)."
+    }
+  ],
+  "evidence_refs": [
+    "Autocrlf11Clock",
+    "Autocrlf11FilterPolicy",
+    "Autocrlf11ReadLimit",
+    "Autocrlf11StreamError",
+    "delegated-run:rrn-0126b50866cceeba",
+    "integration:pose-mcp/go/git-and-dispatch-snapshot-integrity-integration",
+    "structure:design-f8a1fb1b867d187a",
+    "unit:pose-mcp/go/test"
+  ],
+  "findings": [
+    {
+      "id": "Autocrlf11StreamError",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/git_snapshot_integrity.go:508",
+      "action": "R10-N6 remains a regression introduced by e2687f628: mismatch kills the producer and discards Wait's outcome, so a conversion failure after partial nonmatching output is returned as ordinary inequality instead of a typed snapshot failure. The previous Output checked the exit status; stderr context is no longer captured. Preserve a bounded, diagnosable conversion failure distinct from deliberate early termination.",
+      "disposition": "open"
+    },
+    {
+      "id": "Autocrlf11Clock",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/git_snapshot_integrity.go:463",
+      "action": "Put comparison and filter lifecycle under a bounded verification context; test cancellation and cleanup.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The per-file comparison has no caller-controlled deadline, including the blocking stdout read. Killing and waiting the direct Git child on mismatch does not establish completion of external filter subprocesses.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Autocrlf11FixtureRead",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/worktree_autocrlf_test.go:85",
+      "action": "Fail on read error and assert exact expected checkout bytes.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The controlled CRLF checkout fixture ignores ReadFile errors and skips if conversion is missing.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Autocrlf11FixtureCoverage",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/worktree_autocrlf_test.go:41",
+      "action": "Add a freshly materialized linked checkout and test negative materialized comparison independently of status.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The R1 positive fixture checks the committing worktree without forcing a stat miss; its negative assertion can be satisfied by ordinary status alone.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Autocrlf11AttributeCoverage",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/worktree_autocrlf_test.go:21",
+      "action": "Control system and personal attributes and verify committed text/eol attributes explicitly.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Fixtures do not isolate all default attribute sources or assert project-declared attribute conversion.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Autocrlf11ReadLimit",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/git_snapshot_integrity.go:490",
+      "action": "Size each read to remaining expected bytes plus one and test the exact bound.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The streamed reader can consume up to a full 32 KiB chunk beyond the expected length, contrary to the documented len(want)+1 bound, although memory remains bounded.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Autocrlf11FilterPolicy",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/git_snapshot_integrity.go:464",
+      "action": "Resolve checkout/verification conversion provenance jointly with the fixed-conversion-policy spec, retaining required project filter behavior.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "D1's fixed attribute selection does not pin external filter definitions or local info/attributes; the spec explicitly defers filter isolation to preserve LFS. The broader project-only assumption is therefore unresolved.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:6cd21d25da3ed1b2bba20b66524e6f22b029642cc897d2be40f4b1a31f9a29dc",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-0126b50866cceeba",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-11T04:01:48Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-6cd21d25da3ed1b2",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "179fJjLar0zjq0HmZJ+EDOSVZXN9kEf+OpI/OfbjLQ/X1U4PMhIkNQu2ZpB9ssqjTktrQgI50LqLZEPN+KUKDg=="
+  },
+  "attested_at": "2026-12-11T04:01:48Z",
+  "path": ".pose/review-attestations/rva-9c91e07a6354f02c.json"
+}
