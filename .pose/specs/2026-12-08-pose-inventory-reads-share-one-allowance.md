@@ -62,6 +62,7 @@ O que não está nos requisitos abaixo.
 - created: pose-mcp/internal/pose/read_closure_admission_test.go
 - modified: pose-mcp/internal/pose/review_ledger_memo.go
 - created: pose-mcp/internal/pose/review_scope_memo_shared_test.go
+- created: pose-mcp/internal/pose/review_inventory_identity_test.go
 
 ### Delivery targets
 - capability:inventory-reads-shared-allowance module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
@@ -105,6 +106,7 @@ Ainda não implementada.
 - 2026-12-11 (rodada 26, N701): o replay lia o arquivo inteiro e só depois consultava o allowance, então o contador não limitava a leitura real. Agora o tamanho do stat é admitido antes da leitura, que lê no máximo esse tamanho; um arquivo que mudou de tamanho não é replayable. TestAReplayedFileIsAdmittedBeforeItIsRead falha sem a correção.
 - 2026-12-11 (rodada 26, N703): ReleaseAbandonedAttempt não vinculava allowance, então a varredura de órfãs lia todos os runs e reservava um allowance novo. O coordenador agora vincula um único allowance (WithReviewInventory), como a listagem já fazia. Sem teste dedicado: o allowance compartilhado não é observável de fora; os testes de release e inventory passam.
 - 2026-12-11 (rodada 26, N702 e N705): cada operação de escopo tinha um memo próprio, então um transcript lido pelo escopo e pela varredura era admitido e verificado duas vezes contra o mesmo allowance. Os valores de operação (operationScopedValue) agora ficam no memo do coordenador, ligado antes da adoção do allowance. TestScopesOfOneCoordinatorShareTheOperationMemo, mutação morta. Com o N701 (admissão antes da leitura) e este, a soma lida passa a ser limitada pelo contador; o N705 fica atendido pelos dois testes.
+- 2026-12-11 (rodada 26, rejulgamento por mérito): N704 onde o stat não traz identidade de arquivo (fallback não-Unix, ou visão de leitura sem ela), tamanho, tempo e modo iguais já não reaproveitam a leitura memorizada: o arquivo é relido e cobrado da franquia em vez de respondido com bytes velhos. Coberto em Linux por TestAStatWithoutIdentityIsNotTheSameRecord, com FileInfo sem Sys; a mutação para o comportamento antigo reprova.
 
 ### Follow-ups
 

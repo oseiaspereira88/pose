@@ -165,7 +165,8 @@ func (b *reviewInventoryBudget) read(files Files, path string, read func() ([]by
 	return raw, nil
 }
 
-// sameInventoryRecord: the same file, unchanged, as far as its stat says.
+// sameInventoryRecord: the same file, unchanged, as far as its stat says;
+// a stat without a file identity is never the same.
 // The identity is compared by device and inode where the platform's stat
 // gives them, not by os.SameFile: an operation's read view hands out its own
 // FileInfo with a copy of the stat, which os.SameFile never recognizes, and
@@ -180,7 +181,11 @@ func sameInventoryRecord(a, b fs.FileInfo) bool {
 	if okA && okB {
 		return idA == idB
 	}
-	return okA == okB
+	// Without an identity on either side, size, time and mode cannot tell a
+	// replaced file from the memoized one: the file is read again, charged
+	// to the allowance, instead of answered from stale bytes (batch round
+	// 26, N704).
+	return false
 }
 
 // exhausted reports whether nothing is left to read.
