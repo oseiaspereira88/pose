@@ -12,6 +12,7 @@ import (
 	"strings"
 	"sync"
 	"syscall"
+	"time"
 
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
 )
@@ -208,10 +209,14 @@ var batchSignalContext = func() (context.Context, context.CancelFunc) {
 type batchChildRegistry struct {
 	mu      sync.Mutex
 	stopped bool
-	cmds    map[*exec.Cmd]struct{}
+	cmds    map[*exec.Cmd]chan struct{}
 }
 
-var batchChildren = &batchChildRegistry{cmds: map[*exec.Cmd]struct{}{}}
+var batchChildren = &batchChildRegistry{cmds: map[*exec.Cmd]chan struct{}{}}
+
+// batchChildGrace is how long a stopped child has to end its own
+// descendants before its group is killed.
+var batchChildGrace = 20 * time.Second
 
 // start starts cmd in its own process group, unless the pass was stopped.
 func (r *batchChildRegistry) start(cmd *exec.Cmd) error {
@@ -224,25 +229,51 @@ func (r *batchChildRegistry) start(cmd *exec.Cmd) error {
 	if err := cmd.Start(); err != nil {
 		return err
 	}
-	r.cmds[cmd] = struct{}{}
+	r.cmds[cmd] = make(chan struct{})
 	return nil
 }
 
 func (r *batchChildRegistry) done(cmd *exec.Cmd) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	delete(r.cmds, cmd)
-}
-
-// stopAll ends the process group of every running child.
-func (r *batchChildRegistry) stopAll() {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	r.stopped = true
-	for cmd := range r.cmds {
-		_ = killProcessGroup(cmd)
+	if ended, ok := r.cmds[cmd]; ok {
+		close(ended)
+		delete(r.cmds, cmd)
 	}
 }
+
+// stopAll asks every running child to stop and kills the group of one that
+// has not ended within the grace. A child is a pose dispatch whose review
+// adapter runs in a process group of its own: killing only the child's group
+// would leave the adapter running, so the child is first told to stop, which
+// makes it end the adapter's group itself (batch round 27, N1).
+func (r *batchChildRegistry) stopAll() {
+	r.mu.Lock()
+	r.stopped = true
+	running := make(map[*exec.Cmd]chan struct{}, len(r.cmds))
+	for cmd, ended := range r.cmds {
+		running[cmd] = ended
+		_ = terminateProcessGroup(cmd)
+	}
+	r.mu.Unlock()
+	deadline := time.After(batchChildGrace)
+	for cmd, ended := range running {
+		select {
+		case <-ended:
+		case <-deadline:
+			deadline = closedTimeChannel
+			_ = killProcessGroup(cmd)
+		}
+	}
+}
+
+// closedTimeChannel is ready at once: after the grace, the remaining
+// children are killed without another wait.
+var closedTimeChannel = func() <-chan time.Time {
+	c := make(chan time.Time)
+	close(c)
+	return c
+}()
 
 // reset readies the registry for another pass.
 func (r *batchChildRegistry) reset() {

@@ -15,3 +15,6 @@ func killProcessGroup(cmd *exec.Cmd) error {
 	}
 	return cmd.Process.Kill()
 }
+
+// terminateProcessGroup has no polite stop here: it kills the direct child.
+func terminateProcessGroup(cmd *exec.Cmd) error { return killProcessGroup(cmd) }

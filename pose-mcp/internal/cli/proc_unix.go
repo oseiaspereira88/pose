@@ -20,3 +20,13 @@ func killProcessGroup(cmd *exec.Cmd) error {
 	}
 	return syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL)
 }
+
+// terminateProcessGroup asks the child's whole process group to stop, so a
+// child that owns descendants in other groups (a review adapter) can end
+// them before it exits (batch round 27, N1).
+func terminateProcessGroup(cmd *exec.Cmd) error {
+	if cmd.Process == nil {
+		return nil
+	}
+	return syscall.Kill(-cmd.Process.Pid, syscall.SIGTERM)
+}

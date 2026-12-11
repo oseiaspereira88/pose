@@ -58,6 +58,9 @@ Paralelizar membros dentro de um grupo (um grupo é uma sessão do agente). Esco
 - modified: pose-mcp/internal/pose/engine_reads_raw_history_test.go
 - modified: pose-mcp/internal/cli/review_batch_test.go
 - created: pose-mcp/internal/cli/review_batch_parallel_setting_problem_test.go
+- modified: pose-mcp/internal/cli/proc_unix.go
+- modified: pose-mcp/internal/cli/proc_windows.go
+- created: pose-mcp/internal/cli/review_batch_parallel_stop_unix_test.go
 
 ### Delivery targets
 - capability:review-batch-parallel-groups module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/review_closeout.go
@@ -88,6 +91,8 @@ O agendador é provado com um despacho substituto que registra início e fim de 
 ## 7. Final Report
 
 ### Delivered scope
+
+2026-12-11 (rodada 27, N1 high): parar uma passada paralela matava só o grupo do processo pose filho, e o adaptador de revisão, que roda num grupo próprio, continuava. Agora cada filho recebe SIGTERM no grupo (o delegate cancela o contexto e mata o grupo do adaptador) e, depois de batchChildGrace (20 s), o grupo de quem não terminou é morto. TestStoppingAPassLetsEachChildEndItsDescendants: um filho que limpa ao receber TERM deixa o marcador; um que ignora TERM é morto depois da graça; trocar o TERM por KILL reprova.
 
 2026-12-11 (rodada 26, rejulgamento por mérito): F07 um valor inválido ou ilegível de review.batch_parallel_groups vira hint com o problema e o recuo para um grupo (batchParallelismOf, TestAnInvalidParallelismSettingIsReported); F08 um ledger ilegível ainda para a passada, mas o hint nomeia o erro de leitura em vez de uma cota.
 
