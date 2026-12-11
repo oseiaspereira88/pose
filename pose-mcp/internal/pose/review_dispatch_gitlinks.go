@@ -125,7 +125,7 @@ func (s *reviewGitlinkSetup) checkout(origin, worktree, path, pin, within string
 	// witnesses the pin's availability in the selected local repository.
 	raw, err := s.git(gitTreeListingMaxBytes, "-C", source, "ls-tree", "-r", "-l", "-z", pin)
 	if err != nil {
-		return fmt.Errorf("read local tree for sealed gitlink %q: %w", path, err)
+		return fmt.Errorf("read local tree for sealed gitlink %q: %w; %s", path, err, gitlinkLocalObjectRemedy(path))
 	}
 	type nestedGitlink struct{ path, pin string }
 	var nested []nestedGitlink
@@ -157,7 +157,7 @@ func (s *reviewGitlinkSetup) checkout(origin, worktree, path, pin, within string
 	}
 	size, err := s.git(64, "-C", source, "cat-file", "-s", pin)
 	if err != nil {
-		return fmt.Errorf("read the commit of sealed gitlink %q: %w", path, err)
+		return fmt.Errorf("read the commit of sealed gitlink %q: %w; %s", path, err, gitlinkLocalObjectRemedy(path))
 	}
 	commitBytes, err := strconv.ParseInt(strings.TrimSpace(string(size)), 10, 64)
 	if err != nil || commitBytes > reviewGitlinkMaxCommitBytes {
@@ -202,7 +202,7 @@ func (s *reviewGitlinkSetup) checkout(origin, worktree, path, pin, within string
 		return err
 	}
 	if _, err := s.git(64<<10, "-C", target, "fetch", "-q", "--depth=1", "--no-tags", "--no-recurse-submodules", "--no-write-fetch-head", "--no-auto-maintenance", "--", source, pin); err != nil {
-		return fmt.Errorf("fetch local objects for sealed gitlink %q: %w", path, err)
+		return fmt.Errorf("fetch local objects for sealed gitlink %q: %w; %s", path, err, gitlinkLocalObjectRemedy(path))
 	}
 	if _, err := s.git(64<<10, "-C", target, "checkout", "-q", "--detach", pin, "--"); err != nil {
 		return fmt.Errorf("check out sealed gitlink %q: %w", path, err)
@@ -385,4 +385,12 @@ func digestControlTree(path, rel string, out map[string]string, budget *gitlinkC
 		out[rel] = info.Mode().String() + ":" + target
 	}
 	return nil
+}
+
+// gitlinkLocalObjectRemedy says how to make a sealed pin readable: the
+// dispatch never fetches, so the pinned commit, its tree and its nested pins
+// must already be in the origin's own nested repository (batch round 26,
+// GL14-Remedy).
+func gitlinkLocalObjectRemedy(path string) string {
+	return fmt.Sprintf("make the sealed pin present locally: in the origin, `git -C %q fetch` (or check the pin out once) so the commit, its tree and its nested pins are in that repository, then dispatch again", path)
 }
