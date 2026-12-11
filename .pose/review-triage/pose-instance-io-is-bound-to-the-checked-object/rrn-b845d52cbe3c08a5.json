@@ -1,0 +1,21 @@
+{
+  "batch": "20261211T080425-1184400e",
+  "follow_ups": [
+    {
+      "id": "N2",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/instance_io_round20_unix_test.go:63 — R4 validation strategy remains incompletely exercised at consumer level: governed settings and transcript tests are static, and verdict publication tests call helpers rather than the save consumer. Helper and worktree regression evidence exists, but does not establish deterministic consumer-level coverage throughout.",
+      "disposition": "fix",
+      "reason": "fixed on dev/lint-gaps: - 2026-12-11 (rodada 27, N2): a cobertura pelos consumidores já existe: TestTheVerdictCacheRefusesASwappedDirectory chama cache.save (o consumidor de publicação), e TestConsumersRefuseADirectorySwappedAfterItsCheck exercita settings e transcripts pelos leitores reais; nada a acrescentar.",
+      "decided_at": "2026-12-11T17:36:34Z"
+    },
+    {
+      "id": "N3",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/governance_read_view.go:1608 — The new witness comparison is platform-dependent: sameInventoryRecord falls back to size, mtime and mode on non-Unix (review_inventory_budget.go:174-183; review_inventory_id_other.go:10). D1 permits weaker platform checks, but settings_capture_identity_test.go:11 has no platform qualification and cannot reliably establish distinct-object identity there. The sealed Windows builds establish compilation only."
+    }
+  ],
+  "run": "rrn-b845d52cbe3c08a5",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-instance-io-is-bound-to-the-checked-object"
+}
