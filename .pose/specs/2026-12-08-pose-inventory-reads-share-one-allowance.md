@@ -101,6 +101,7 @@ Ainda não implementada.
 - 2026-12-10 (follow-up N504 da rodada 24): a mensagem de esgotamento passa a ser derivada de `reviewInventoryAllowance` (768 MiB) e diz que o contador é compartilhado entre registros do ledger, transcripts e replays. Antes ela dizia 256 MiB. Um teste fixa o valor efetivo.
 - 2026-12-11 (bloqueio do push da rodada 26): .pose/review-runs chegou a 540 MB e o check deixou 14 transcripts sem verificar. A franquia de transcripts por operação passa de 512 MiB a 2 GiB (franquia total 2304 MiB) até a spec 17 ler o ledger por escopo. TestTheExhaustionMessageStatesTheSharedAllowance atualizado.
 - 2026-12-11 (rodada 26, N701): o replay lia o arquivo inteiro e só depois consultava o allowance, então o contador não limitava a leitura real. Agora o tamanho do stat é admitido antes da leitura, que lê no máximo esse tamanho; um arquivo que mudou de tamanho não é replayable. TestAReplayedFileIsAdmittedBeforeItIsRead falha sem a correção.
+- 2026-12-11 (rodada 26, N703): ReleaseAbandonedAttempt não vinculava allowance, então a varredura de órfãs lia todos os runs e reservava um allowance novo. O coordenador agora vincula um único allowance (WithReviewInventory), como a listagem já fazia. Sem teste dedicado: o allowance compartilhado não é observável de fora; os testes de release e inventory passam.
 
 ### Follow-ups
 

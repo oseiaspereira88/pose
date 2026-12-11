@@ -47,6 +47,9 @@ func (s Store) ReleaseAbandonedAttempt(attemptID string, now time.Time, operator
 	if !validAttemptFileName(attemptID) {
 		return ReviewRun{}, fmt.Errorf("%w: %q names no attempt", ErrAttemptNotAbandoned, attemptID)
 	}
+	// The release is one operation: every read it makes, the orphan scan's
+	// included, draws from one allowance (batch round 26, inventory N703).
+	s = s.WithReviewInventory()
 	markers, _, err := s.ListDelegationActive()
 	if err != nil {
 		return ReviewRun{}, err
